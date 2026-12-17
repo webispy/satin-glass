@@ -343,6 +343,69 @@ describe.each<V>(['1.0', '0.9'])('v%s', (v) => {
     expect(container.querySelector('strong')?.textContent).toBe('Bold');
   });
 
+  /* #600: a line that starts with a number is a list only when it reads as one, and keeps its number */
+  const text = (t: string) => {
+    const { feed, container } = mount();
+    feed(create(v), components(v, [{ id: 'root', component: 'Text', text: t }]));
+    return container;
+  };
+  it.each(['2025. 12. 17.', '2024. A good year.', '1. Pack', '2. Ship', '2025. 12. 17. 회의\n2025. 12. 18. 출장'])('keeps %j as written, not a list', (t) => {
+    const c = text(t);
+    expect(c.querySelector('ol')).toBeNull();
+    expect(c.textContent).toContain(t);
+  });
+  it('draws a numbered list from its first number', () => {
+    const one = text('1. Pack\n2. Ship');
+    expect(one.querySelector('ol')?.getAttribute('start')).toBeNull();
+    expect([...one.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['Pack', 'Ship']);
+    const later = text('3. Invoice\n4. File');
+    expect(later.querySelector('ol')?.getAttribute('start')).toBe('3');
+    expect([...later.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['Invoice', 'File']);
+    const lazy = text('1. Pack\n1. Ship');
+    expect(lazy.querySelectorAll('li')).toHaveLength(2);
+  });
+
+  /* #600: emphasis needs its delimiters at a word's edge, and stays on one line */
+  it.each([
+    ['set user_id and order_id', null],
+    ['file_name_v2.txt', null],
+    ['2 * 3 * 4', null],
+    ['a *b\nc* d', null],
+    ['_one\ntwo_', null],
+    ['an _italic_ word', 'italic'],
+    ['an *italic* word', 'italic'],
+    ['(_aside_)', 'aside'],
+    ['_변수_ 이름', '변수'],
+    ['cafe\u0301_status_', null],
+    ['src/**/*.ts', null],
+    ['use **/*.ts and **/*.js', null],
+    ['_user_id_', null],
+    ['__init__.py', null],
+  ])('reads emphasis in %j as %j', (t, em) => {
+    const c = text(t);
+    expect(c.querySelector('em')?.textContent ?? null).toBe(em);
+    expect(c.textContent).toContain(em ? t.replace(/[*_]/g, '') : t);
+  });
+  it('reads bold only with its delimiters beside the words', () => {
+    const loose = text('a ** b ** c');
+    expect(loose.querySelector('strong, em')).toBeNull();
+    expect(loose.textContent).toContain('a ** b ** c');
+    expect(text('a **b** c').querySelector('strong')?.textContent).toBe('b');
+  });
+  it('keeps a link\'s words, its URL holding one level of parentheses', () => {
+    const c = text('see [the page](https://x.example/Foo_(bar)) and [another](https://y.example)');
+    expect(c.textContent).toContain('see the page and another');
+    expect(c.querySelector('a')).toBeNull();
+  });
+  /* #600: unmatched brackets, link openings and delimiters are read in one pass: the old link branch took seconds */
+  it('reads a long run of unmatched brackets and delimiters in linear time', () => {
+    const t = ['['.repeat(30000), '[a]('.repeat(8000), '[a](('.repeat(6000), '** a'.repeat(6000), '_a '.repeat(8000)].join('\n\n');
+    const start = performance.now();
+    const c = text(t);
+    expect(performance.now() - start).toBeLessThan(2000);
+    expect(c.textContent).toContain('['.repeat(30000));
+  });
+
   it('keeps list semantics for List', () => {
     const { feed } = mount();
     feed(create(v), components(v, [{ id: 'root', component: 'List', children: ['a', 'b'] }, { id: 'a', component: 'Text', text: 'One' }, { id: 'b', component: 'Text', text: 'Two' }]));
