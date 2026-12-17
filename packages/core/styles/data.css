@@ -1660,13 +1660,9 @@
    its own, so in a row or a shrink-to-fit box it would collapse to the floor) */
 .sg-transitiongraph__scroller { container-type: inline-size; width: calc(var(--_w) * 1px); max-width: 100%; margin-inline: auto; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; }
 /* past the floor the plot scrolls; while more of it waits past the inline end, that edge fades over 24 px (as the
-   DataTable's columns, #303). Scroll-driven, so nothing is read: a scroller that cannot scroll has no timeline, and no
-   fade */
-@property --_tg-fade { syntax: "<length>"; inherits: false; initial-value: 0px; }
-@keyframes sg-transitiongraph-fade { from, 98% { --_tg-fade: 24px; } to { --_tg-fade: 0px; } }
-@supports (animation-timeline: scroll()) {
-  .sg-transitiongraph__scroller { mask-image: linear-gradient(to var(--_sg-end, right), #000 calc(100% - var(--_tg-fade)), transparent); animation: sg-transitiongraph-fade linear both; animation-timeline: scroll(self inline); }
-}
+   DataTable's columns, #303), the mark set from the scroll position (data-sg-more-end), as DataTable sets it: a
+   scroll-driven animation never ends in Firefox, so a page holding one never reads as still */
+.sg-transitiongraph__scroller[data-sg-more-end] { mask-image: linear-gradient(to var(--_sg-end, right), #000 calc(100% - 24px), transparent); }
 .sg-transitiongraph__plot { --_u: clamp(0.75px, 100cqw / var(--_w), 1px); position: relative; width: calc(var(--_u) * var(--_w)); height: calc(var(--_u) * var(--_h)); margin-inline: auto; outline: none; }
 /* the plot's ring (not selectable) is drawn inside its edge, where the scroller does not clip it; while a node is read
    that node carries the ring instead */

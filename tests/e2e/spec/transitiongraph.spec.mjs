@@ -60,12 +60,13 @@ test('390 px, English: the widest graph stops at 0.75 and scrolls; its end fades
   const m = await measure(p);
   check('it stops at 0.75 and scrolls', Math.abs(m.scale - 0.75) < 0.002 && m.scrolls, JSON.stringify(m));
   const sc = p.locator(`${DEMO} .sg-transitiongraph__scroller`);
-  const fade = () => sc.evaluate((e) => getComputedStyle(e).getPropertyValue('--_tg-fade').trim());
+  const fade = () => sc.evaluate((e) => getComputedStyle(e).maskImage.includes('gradient'));
   const before = await fade();
   await sc.evaluate((e) => { e.scrollLeft = e.scrollWidth; });
-  await pw.quiet(p, { max: 1000 });
-  const after = await fade();
-  check('the end fades while more waits there, not at the end', before === '24px' && after === '0px', JSON.stringify({ before, after }));
+  const after = await pw.until(p, () => !getComputedStyle(document.querySelector('[data-demo="transition-graph"] .sg-transitiongraph__scroller')).maskImage.includes('gradient'), null, { max: 1000 });
+  /* and the page is still: nothing left running (a scroll-driven fade never ended in Firefox) */
+  const still = await pw.quiet(p, { max: 3000 });
+  check('the end fades while more waits there, not at the end; the page comes to rest', before && after && still, JSON.stringify({ before, after, still }));
   await p.close();
 });
 

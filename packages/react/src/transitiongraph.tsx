@@ -120,6 +120,26 @@ export const TransitionGraph = /* @__PURE__ */ forwardRef<HTMLElement, Transitio
     doc.fonts?.addEventListener?.('loadingdone', again);
     return () => { live = false; doc.fonts?.removeEventListener?.('loadingdone', again); };
   }, [g.ns.length === 0, roles]);   // eslint-disable-line react-hooks/exhaustive-deps
+  /* more of the plot past the inline end: the scroller's mark for that edge's fade (data.css), as DataTable sets it.
+     The scroll range is read when the scroller or the plot changes size (first when the observer reports them, so a
+     mount forces no layout); a scroll reads only scrollLeft. Right to left it is 0 at the start and negative towards
+     the end */
+  useEffect(() => {
+    const plot = plotRef.current, b = plot?.parentElement;
+    if (!plot || !b || typeof ResizeObserver === 'undefined') return;
+    let range = 0, x = NaN;
+    const mark = () => {
+      /* a negative one asks the direction (a style read, no layout): left to right it is Safari's bounce past the start */
+      const sl = b.scrollLeft, nx = sl >= 0 ? sl : getComputedStyle(b).direction === 'rtl' ? -sl : 0;
+      if (nx === x) return;
+      x = nx; b.toggleAttribute('data-sg-more-end', x < range - 0.5);
+    };
+    const size = () => { range = b.scrollWidth - b.clientWidth; x = NaN; mark(); };
+    const ro = new ResizeObserver(size);
+    ro.observe(b); ro.observe(plot);
+    b.addEventListener('scroll', mark, { passive: true });
+    return () => { ro.disconnect(); b.removeEventListener('scroll', mark); };
+  }, [g.ns.length === 0]);   // eslint-disable-line react-hooks/exhaustive-deps
   const measure = useMemo<Measure>(() => {
     const doc = plotRef.current?.ownerDocument, c = fonts && doc ? canvasOf(doc) : null;
     if (!c || !fonts) return estimate;
