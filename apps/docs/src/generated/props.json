@@ -7508,7 +7508,7 @@
     "type": "((row: T) => void)",
     "required": false,
     "default": null,
-    "description": "Makes rows actionable: called on a click or on Enter in the row."
+    "description": "Makes rows actionable: called on a click or on Enter on a cell of the row (Enter on a control in it is the control's); with `onRowClick` set, F2 rather than Enter goes into a cell with several controls or a field."
    },
    {
     "name": "rowCount",
@@ -13402,7 +13402,7 @@
     "type": "((row: T, ctx: { index: number; selected: boolean; pinned: boolean; }) => ReactNode)",
     "required": false,
     "default": null,
-    "description": "The cell's content (default: `row[key]`, a date written as the locale writes it in the device's time zone, with its time unless it is midnight (a convention: give `render` to always or never show the time), and true or false as text; a server-rendered date is written once the page is hydrated); `pinned` is true in a summary row."
+    "description": "The cell's content (default: `row[key]`, a date written as the locale writes it in the device's time zone, with its time unless it is midnight (a convention: give `render` to always or never show the time), and true or false as text; a server-rendered date is written once the page is hydrated). A cell with a single control hands it the focus; one with several, or with a field, is entered with F2 (or Enter, without `onRowClick`) and left with Escape. `pinned` is true in a summary row."
    },
    {
     "name": "sticky",

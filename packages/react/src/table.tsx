@@ -6,7 +6,9 @@
    - pinned summary rows above the data (best / median / worst), sticky header and sticky first columns
    - thousands of rows: inside a maxHeight the body is virtualised (fixed row height per density)
    - WAI-ARIA grid: one tab stop, arrow keys between cells, Home/End, Ctrl+Home/End, PageUp/PageDown;
-     a cell with a single control (link, button, checkbox) hands focus to it
+     a cell with a single control (link, button, checkbox) hands focus to it. A cell with several, or with a field,
+     keeps the focus itself: F2 (or Enter, when rows have no onRowClick) goes in to its first control, Tab and
+     Shift+Tab go round its controls, and Escape or F2 comes back out to the cell (APG's grid, #600)
    - loading (skeleton rows / dimmed rows with a progress line) and an empty state
    - (#33) the rows as text: tableToCSV writes what the table shows (its columns, sort and pinned rows) as CSV, and with
      `copyable` Ctrl/Cmd+C copies the chosen rows (else the focused one) as tab-separated text */
@@ -84,7 +86,9 @@ export type Column<T> = {
   value?: (row: T) => unknown;
   /** the cell's content (default: `row[key]`, a date written as the locale writes it in the device's time zone, with
       its time unless it is midnight (a convention: give `render` to always or never show the time), and true or false
-      as text; a server-rendered date is written once the page is hydrated); `pinned` is true in a summary row */
+      as text; a server-rendered date is written once the page is hydrated). A cell with a single control hands it the
+      focus; one with several, or with a field, is entered with F2 (or Enter, without `onRowClick`) and left with
+      Escape. `pinned` is true in a summary row */
   render?: (row: T, ctx: { index: number; selected: boolean; pinned: boolean }) => ReactNode;
   /** stays in view when the table scrolls sideways (leading columns only) */
   sticky?: boolean;
@@ -191,7 +195,8 @@ export type DataTableProps<T> = Omit<HTMLAttributes<HTMLDivElement>, 'children' 
   loading?: boolean;
   /** what to show when there are no rows (an EmptyState, usually) */
   empty?: ReactNode;
-  /** makes rows actionable: called on a click or on Enter in the row */
+  /** makes rows actionable: called on a click or on Enter on a cell of the row (Enter on a control in it is the
+      control's); with `onRowClick` set, F2 rather than Enter goes into a cell with several controls or a field */
   onRowClick?: (row: T) => void;
   /** total rows on the server (for screen readers when paging) */
   rowCount?: number;
@@ -216,9 +221,18 @@ export type DataTableProps<T> = Omit<HTMLAttributes<HTMLDivElement>, 'children' 
 
 const ROW_H = { compact: 36, regular: 44 };
 const SEL_W = 44, DEFAULT_W = 120, OVERSCAN = 8, VIRTUAL_FROM = 80, FLING_SETTLE = 120;
-const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]';
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex], [contenteditable]:not([contenteditable="false"])';
+/* (#600) what keeps the arrow keys (and typing) for itself: a field, a slider or spin button, an editor, or a group
+   that moves its own focus; a cell holding one is gone into rather than handing it the focus. The groups' items count
+   as one stop when Tab goes round a cell */
+const COMPOSITE = '[role=radiogroup], [role=toolbar], [role=tablist], [role=listbox], [role=menu], [role=menubar], [role=tree]';
+const KEEPS_KEYS = ['input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=reset]):not([type=image])', 'textarea', 'select',
+  '[role=slider]', '[role=spinbutton]', '[role=combobox]', '[role=textbox]', '[role=searchbox]', '[contenteditable]:not([contenteditable="false"])', COMPOSITE].join(', ');
 /* controls inside cells that are still in the tab order */
-const INNER_TABBABLE = ['a[href]', 'button', 'input', 'select', 'textarea', '[tabindex]'].map((s) => `[data-r] ${s}:not([tabindex="-1"])`).join(', ');
+/* a group's own box, in a cell, with no tabindex of its own (restop) */
+const UNSTOPPED = 'data-sg-table-unstopped';
+const GROUP_BOXES = COMPOSITE.split(', ').map((s) => `[data-r] ${s}:not([tabindex])`).join(', ');
+const INNER_TABBABLE = ['a[href]', 'button', 'input', 'select', 'textarea', '[tabindex]', '[contenteditable]:not([contenteditable="false"])'].map((s) => `[data-r] ${s}:not([tabindex="-1"])`).join(', ');
 
 /* (#378) columns of width 'auto'. With one shown, the table lays itself out (data.css, .sg-table--auto: table-layout
    auto, as wide as its columns' content on one line), so the first paint, on the server too, is content-sized. What
@@ -556,8 +570,44 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
      it: WebKit, laying out the new window's rows under a size container (container-type on an ancestor), can clamp
      the box's scroll back to where the rows were, so it is set again once they are there */
   const want = useRef<{ r: number; c: number; top: number | null } | null>(null);
-  const cellEl = (r: number, c: number) => box.current?.querySelector<HTMLElement>(`[data-r="${r}"][data-c="${c}"]`) ?? null;
-  const target = (el: HTMLElement) => { const inner = Array.from(el.querySelectorAll<HTMLElement>(FOCUSABLE)); return inner.length === 1 ? inner[0] : el; };
+  /* (#600) this grid's own: not a grid's inside one of its cells, which keeps its own cells, stops and keys */
+  const mine = (x: Element) => x.closest('[role="grid"]') === head.current?.parentElement;
+  const cellEl = (r: number, c: number) => Array.from(box.current?.querySelectorAll<HTMLElement>(`[data-r="${r}"][data-c="${c}"]`) ?? []).find(mine) ?? null;
+  /* (#600) a cell's controls, in order. Left out: what cannot take the focus (disabled; hidden or inert in the cell,
+     or not rendered by its styles; only what the cell hides counts, so a table in a hidden panel keeps its stops for
+     when it is shown), and a grid inside the cell (its box, and what is in its cells, which are its own) */
+  const shown = (x: HTMLElement) => typeof x.checkVisibility !== 'function' || x.checkVisibility({ visibilityProperty: true });
+  const controlsIn = (el: HTMLElement) => {
+    const grid = el.closest('[role="grid"]');
+    const all = Array.from(el.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((x) => {
+      if (x.matches(':disabled') || x.hasAttribute(UNSTOPPED) || x.closest('[role="grid"]') !== grid || x.querySelector('[role="grid"]')) return false;
+      const h = x.closest('[hidden], [inert]');
+      return !h || !el.contains(h);
+    });
+    return all.length && shown(el) ? all.filter(shown) : all;
+  };
+  /* a cell whose controls the arrow keys would not pass: several, or one that keeps those keys for itself (a field, a
+     slider, a group that moves its own focus). It keeps the focus while the grid is moved through, and is gone into
+     (APG's grid: F2, or Enter) */
+  const isComplex = (inner: HTMLElement[]) => inner.length > 1 || inner.some((x) => x.matches(KEEPS_KEYS));
+  /* where focus goes in a cell: its control when it has one, else the cell itself */
+  const target = (el: HTMLElement) => { const inner = controlsIn(el); return inner.length && !isComplex(inner) ? inner[0] : el; };
+  /* inside a cell, Tab goes round the cell's stops: each control, but a group that moves its own focus with the arrow
+     keys once, at its chosen item (else its first): a composite (SegmentedControl's radios, a toolbar, tabs, a listbox
+     that is focused itself with its options), or native radios of one name (RadioGroup) */
+  const stopsIn = (el: HTMLElement) => {
+    const out: { at: HTMLElement; items: HTMLElement[] }[] = [], groups = new Map<unknown, HTMLElement[]>();
+    for (const x of controlsIn(el)) {
+      const root = x.matches(COMPOSITE) ? x : x.parentElement?.closest(COMPOSITE);
+      const g = root && el.contains(root) ? root : x instanceof HTMLInputElement && x.type === 'radio' && x.name ? `radio ${x.name}` : null;
+      if (!g) { out.push({ at: x, items: [x] }); continue; }
+      let items = groups.get(g);
+      if (!items) { groups.set(g, (items = [])); out.push({ at: x, items }); }
+      items.push(x);
+    }
+    const chosen = (i: HTMLElement) => i.getAttribute('aria-checked') === 'true' || i.getAttribute('aria-selected') === 'true' || (i instanceof HTMLInputElement && i.checked);
+    return out.map(({ at, items }) => ({ items, at: items.find(chosen) ?? at }));
+  };
   const focusCell = (r: number, c: number) => {
     const rr = Math.max(-1, Math.min(P + N - 1, r)), cc = Math.max(0, Math.min(C - 1, c));
     setCell({ r: rr, c: cc });
@@ -640,12 +690,25 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   const focused = useRef<HTMLElement | null>(null);
   /* roving tab stop: only the current cell (or its single control) is tabbable. Two native queries per render —
      controls not yet taken out of the tab order, and the previous stop — instead of walking every cell (a 60 × 20
-     comparison renders 1,200) */
+     comparison renders 1,200). Inside a cell, Tab goes round its controls (onKey), so the grid stays one stop */
+  /* every control and cell of this grid out of the tab order, the cell given (or its single control) in. Run on each
+     render, and again as focus moves in the grid or leaves it: a control in a cell can put itself back in the tab
+     order without the table rendering (SegmentedControl's radio, chosen by its arrow keys, inside a cell) */
+  const restop = (b: HTMLElement, el: HTMLElement | null) => {
+    /* a box unstopped below that has since been given a stop of its own (a listbox that takes the focus itself once
+       it is ready) is a control of its cell from then on */
+    b.querySelectorAll<HTMLElement>(`[${UNSTOPPED}]:not([tabindex="-1"])`).forEach((x) => { if (mine(x)) x.removeAttribute(UNSTOPPED); });
+    b.querySelectorAll<HTMLElement>(INNER_TABBABLE).forEach((x) => { if (mine(x)) x.tabIndex = -1; });
+    /* a group whose items have just lost their stops: Firefox gives a scroller with no tab stop inside one of its own
+       (SegmentedControl's box scrolls), a stop per row on the way out of the grid. The box is taken out too, and is
+       no control of the cell (UNSTOPPED) */
+    b.querySelectorAll<HTMLElement>(GROUP_BOXES).forEach((x) => { if (mine(x)) { x.tabIndex = -1; x.setAttribute(UNSTOPPED, ''); } });
+    b.querySelectorAll<HTMLElement>('[data-r][tabindex="0"]').forEach((x) => { if (mine(x)) x.tabIndex = -1; });
+    if (el) target(el).tabIndex = 0;
+  };
   useIsoLayoutEffect(() => {
     const b = box.current;
     if (!b) return;
-    b.querySelectorAll<HTMLElement>(INNER_TABBABLE).forEach((x) => { x.tabIndex = -1; });
-    b.querySelectorAll<HTMLElement>('[data-r][tabindex="0"]').forEach((x) => { x.tabIndex = -1; });
     /* a virtualised stop scrolled out of the window would leave the grid with none: the nearest row in its column
        that is in sight holds it until then — not the nearest rendered one, which is an overscan row out of sight
        (behind the sticky header and pinned rows, or below the box), where focus would sit unseen and the next
@@ -663,8 +726,8 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
     /* rows flying past are placeholders: the column's header holds the stop until they are rendered, so Tab still
        reaches the grid */
     if (!el && fling) el = cellEl(-1, cell.c);
+    restop(b, el);
     if (!el) return;
-    target(el).tabIndex = 0;
     /* the focused cell was taken away (its row scrolled out of the window, or was filtered out): focus went to the
        page and the arrow keys with it, so it moves to the stop */
     const a = document.activeElement;
@@ -727,12 +790,33 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
     return last === r ? r + dir : last;
   };
   const onKey = (e: KeyboardEvent<HTMLTableElement>) => {
+    /* a key a control in a cell has handled is its own (SegmentedControl's arrows); so is one in a grid inside a cell */
+    if (e.defaultPrevented || (e.target as HTMLElement).closest('[role="grid"]') !== e.currentTarget) return;
     const from = (e.target as HTMLElement).closest<HTMLElement>('[data-r]');
     if (!from) return;
     const r = +from.dataset.r!, c = +from.dataset.c!;
     const k = e.key, ctrl = e.ctrlKey || e.metaKey;
+    /* (#600) inside a cell of several controls, or with a field: the keys are the controls', but Tab and Shift+Tab go
+       round the cell's controls, and Escape or F2 come back out to the cell */
+    if (e.target !== from && isComplex(controlsIn(from))) {
+      if (k === 'Escape' || k === 'F2') { e.preventDefault(); from.focus(); if (box.current) restop(box.current, from); return; }
+      /* with Alt too: Safari's Option+Tab is its Tab through buttons and links. From what is not one of the cell's
+         controls (Firefox stops on a scroller with no tab stop inside, such as a segmented control's own) Tab is the
+         browser's, on out of the grid, not back into the cell */
+      if (k === 'Tab' && !ctrl) {
+        const stops = stopsIn(from), i = stops.findIndex((x) => x.items.some((y) => y === e.target || y.contains(e.target as Node)));
+        const n = stops.length;
+        if (i >= 0) { e.preventDefault(); stops[(i + (e.shiftKey ? -1 : 1) + n) % n].at.focus(); }
+      }
+      return;
+    }
+    /* F2, or Enter when Enter is not the row's (onRowClick), goes into such a cell, at its first control */
+    if (e.target === from && (k === 'F2' || (k === 'Enter' && !(onRowClick && r >= P)))) {
+      const inner = controlsIn(from);
+      if (isComplex(inner)) { e.preventDefault(); stopsIn(from)[0].at.focus(); return; }
+    }
     /* typing in a field inside a cell keeps its keys */
-    if ((e.target as HTMLElement).matches('input:not([type=checkbox]), textarea, select')) return;
+    if ((e.target as HTMLElement).matches(KEEPS_KEYS)) return;
     let n: [number, number] | null = null;
     if (k === 'ArrowRight') n = [r, c + 1];
     else if (k === 'ArrowLeft') n = [r, c - 1];
@@ -742,7 +826,8 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
     else if (k === 'End') n = ctrl ? [P + N - 1, C - 1] : [r, C - 1];
     else if (k === 'PageDown') n = [Math.min(P + N - 1, wraps ? pageTo(r, 1) : r + pageRows), c];
     else if (k === 'PageUp') n = [Math.max(r < P ? -1 : P, wraps ? pageTo(r, -1) : r - pageRows), c];
-    else if (k === ' ' && selectable && r >= P && !(e.target as HTMLElement).matches('button, a')) { e.preventDefault(); toggleRow(r - P, e.shiftKey); return; }
+    /* Space chooses the row from the cell or its checkbox; a control of the app's in a cell keeps it (#600) */
+    else if (k === ' ' && selectable && r >= P && (e.target === from || from.classList.contains('sg-table__check'))) { e.preventDefault(); toggleRow(r - P, e.shiftKey); return; }
     else if (k === 'Enter' && r >= P && onRowClick && (e.target as HTMLElement) === from) { e.preventDefault(); onRowClick(sorted[r - P]); return; }
     else if (ctrl && (k === 'a' || k === 'A') && selectable) { e.preventDefault(); setSel([...new Set([...sel, ...keys])]); return; }
     if (!n) return;
@@ -752,7 +837,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
 
   const onRowClickCapture = (row: T) => (e: MouseEvent) => {
     if (!onRowClick) return;
-    if ((e.target as HTMLElement).closest('a, button, input, label, [role=button]')) return;
+    if ((e.target as HTMLElement).closest('a, button, input, label, select, textarea, [contenteditable]:not([contenteditable="false"]), [role=button]')) return;
     onRowClick(row);
   };
 
@@ -919,10 +1004,18 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
              without this mattering, so it is decided once the removal is done */
           const t = e.target as HTMLElement, to = e.relatedTarget as Node | null;
           if (to && e.currentTarget.contains(to)) return;
+          if (box.current) restop(box.current, cellEl(cell.r, cell.c));
           want.current = null;   /* a cell asked for by a key, not yet rendered, must not pull focus back later */
           queueMicrotask(() => { if (focused.current === t && t.isConnected && !isFocused(t)) focused.current = null; });
         }}
-        onFocus={(e) => { if (flinging) endFling(); focused.current = e.target as HTMLElement; const el = (e.target as HTMLElement).closest<HTMLElement>('[data-r]'); if (el) { const r = +el.dataset.r!, c = +el.dataset.c!; if (r !== cell.r || c !== cell.c) setCell({ r, c }); } }}>
+        onFocus={(e) => {
+          if (flinging) endFling();
+          focused.current = e.target as HTMLElement;
+          /* focus in a grid inside a cell is that grid's: this one only takes its own controls out of the tab order */
+          const el = mine(e.target as HTMLElement) ? (e.target as HTMLElement).closest<HTMLElement>('[data-r]') : null;
+          if (box.current) restop(box.current, el ?? cellEl(cell.r, cell.c));
+          if (el) { const r = +el.dataset.r!, c = +el.dataset.c!; if (r !== cell.r || c !== cell.c) setCell({ r, c }); }
+        }}>
         {/* an 'auto' table: no width on an 'auto' column; a px column's is its own plus its share of the room */}
         <colgroup>{auto
           ? bases.map((w, i) => { const c = colAt(i); return <col key={i} style={c?.width === 'auto' ? undefined : { width: c ? `calc(${w}px + var(--_tbl-g${i}, 0px))` : w }} />; })

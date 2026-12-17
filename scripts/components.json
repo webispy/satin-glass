@@ -2035,7 +2035,7 @@
    ]
   },
   "ColumnChooser": {
-   "src": "table.tsx:1020-1078",
+   "src": "table.tsx:1113-1171",
    "category": "data",
    "uses": [
     "Button",
@@ -2644,7 +2644,7 @@
    "suites": []
   },
   "DataTable": {
-   "src": "table.tsx:353-992",
+   "src": "table.tsx:367-1085",
    "category": "data",
    "uses": [
     "Checkbox",
@@ -2682,11 +2682,15 @@
     "table-text:shownValue",
     "table-text:sortRows",
     "table-text:valueText",
+    "table:COMPOSITE",
     "table:FOCUSABLE",
+    "table:GROUP_BOXES",
     "table:INNER_TABBABLE",
+    "table:KEEPS_KEYS",
     "table:NO_SPEC",
     "table:ROW_H",
     "table:SEL_W",
+    "table:UNSTOPPED",
     "table:useAutoWidths",
     "utils:MessagesCtx",
     "utils:cx",
@@ -2724,6 +2728,7 @@
     "sg-table--loading",
     "sg-table--scroll-y",
     "sg-table--virtual",
+    "sg-table-unstopped",
     "sg-table__busy",
     "sg-table__check",
     "sg-table__checkbox",
@@ -18078,56 +18083,84 @@
   "table.tsx": [
    {
     "name": "ROW_H",
-    "lines": "217",
+    "lines": "222",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "SEL_W,DEFAULT_W,OVERSCAN,VIRTUAL_FROM,FLING_SETTLE",
-    "lines": "218",
+    "lines": "223",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "FOCUSABLE",
-    "lines": "219",
+    "lines": "224",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "COMPOSITE",
+    "lines": "225-228",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "KEEPS_KEYS",
+    "lines": "229-230",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "UNSTOPPED",
+    "lines": "231-233",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "GROUP_BOXES",
+    "lines": "234",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "INNER_TABBABLE",
-    "lines": "220-221",
+    "lines": "235",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "NO_SPEC",
-    "lines": "230",
+    "lines": "244",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "useAutoWidths",
-    "lines": "231-350",
+    "lines": "245-364",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "DataTable",
-    "lines": "353-992",
+    "lines": "367-1085",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "ColumnChooser",
-    "lines": "1020-1078",
+    "lines": "1113-1171",
     "owners": [
      "ColumnChooser"
     ]
