@@ -7917,6 +7917,7 @@
    ],
    "suites": [
     "spec/a2ui.spec.mjs",
+    "spec/css-split.spec.mjs",
     "spec/data.spec.mjs",
     "spec/forced-colours.spec.mjs",
     "spec/matrix.spec.mjs",

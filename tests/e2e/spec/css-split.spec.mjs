@@ -73,9 +73,14 @@ async function snapshot(newPage, css, page, qs, only, foreign) {
     /* why the page is not settled yet ('' once it is); kept on the page for the check made with the style read */
     window.__sgUnsettled = () => {
       if (!document.querySelector('main .docs__page')?.childElementCount) return 'page not mounted';
-      const bare = [...document.querySelectorAll('.sg-chart__plot, .sg-sparkline')].filter((e) => e.getClientRects().length && !e.querySelector('svg:not([data-sg-probe])')).length;
-      const busy = document.querySelectorAll('[aria-busy="true"]').length;
-      return bare || busy ? `${bare} charts not drawn, ${busy} parts busy` : '';
+      /* the document and every open shadow root in it (the lab's renders a tree with its own copy of the stylesheets,
+         which loads after the page's and changes what the tree measures) */
+      const roots = [document, ...[...document.querySelectorAll('*')].flatMap((e) => (e.shadowRoot ? [e.shadowRoot] : []))];
+      const all = (sel) => roots.flatMap((r) => [...r.querySelectorAll(sel)]);
+      const bare = all('.sg-chart__plot, .sg-sparkline, .sg-spanchart__plot:not(:has(.sg-spanchart__none))').filter((e) => e.getClientRects().length && !e.querySelector('svg:not([data-sg-probe])')).length;
+      const busy = all('[aria-busy="true"]').length;
+      const sheets = roots.slice(1).flatMap((r) => [...r.querySelectorAll('link[rel="stylesheet"]')]).filter((l) => !l.sheet).length;
+      return bare || busy || sheets ? `${bare} charts not drawn, ${busy} parts busy, ${sheets} shadow-root stylesheets loading` : '';
     };
     const sig = () => { const all = document.body.querySelectorAll('*'); let h = all.length; for (const e of all) h = (h * 31 + e.tagName.length + e.childElementCount) | 0; return h; };
     let last = sig(), same = 0;
