@@ -546,6 +546,9 @@
  "TransitionGraph": {
   "target": "figure.sg-chart.sg-transitiongraph"
  },
+ "SequenceChart": {
+  "target": "figure.sg-chart.sg-sequencechart"
+ },
  "Sparkline": {
   "target": "div.sg-sparkline",
   "owned": [

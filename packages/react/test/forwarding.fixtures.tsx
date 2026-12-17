@@ -121,6 +121,7 @@ export const fixtures: Record<string, (p: P) => ReactElement> = {
   SpanChart: (p) => h('SpanChart', { 'aria-label': 'Run', lanes: [{ id: 'm', label: 'Main' }], items: [{ id: 'a', laneId: 'm', startedAt: 0, endedAt: 1000, label: 'Call' }], now: 2000, ...p }),
   Heatmap: (p) => h('Heatmap', { 'aria-label': 'Scores', data: [{ m: 'A', x: 1 }], y: 'm', columns: [{ key: 'x', label: 'X' }], ...p }),
   TransitionGraph: (p) => h('TransitionGraph', { 'aria-label': 'Flow', nodes: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], edges: [{ from: 'a', to: 'b', value: 2 }], ...p }),
+  SequenceChart: (p) => h('SequenceChart', { 'aria-label': 'Calls', lifelines: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], messages: [{ id: 'm', from: 'a', to: 'b', label: 'ask' }], ...p }),
   SplitView: (p) => h('SplitView', { side: 'Side', sideLabel: 'Details', ...p }, 'Main'),
   Skeleton: (p) => h('Skeleton', p),
   Slider: (p) => h('Slider', { 'aria-label': 'Volume', ...p }),

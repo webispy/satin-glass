@@ -6359,6 +6359,7 @@
     "Menu",
     "Popover",
     "Select",
+    "SequenceChart",
     "Sheet",
     "TimePicker",
     "Toaster",
@@ -7286,6 +7287,105 @@
     "spec/visual.spec.mjs"
    ]
   },
+  "SequenceChart": {
+   "src": "sequencechart.tsx:56-390",
+   "category": "data",
+   "uses": [
+    "Portal",
+    "useControllable",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
+    "elapsed:wordsLocale",
+    "messages:fallbackLang",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "sequencechart-layout:ARROW_Y",
+    "sequencechart-layout:BOTTOM",
+    "sequencechart-layout:CHIP_GAP",
+    "sequencechart-layout:CHIP_PAD",
+    "sequencechart-layout:EDGE",
+    "sequencechart-layout:GAP_MIN",
+    "sequencechart-layout:HEAD",
+    "sequencechart-layout:HEAD_LEN",
+    "sequencechart-layout:ROW",
+    "sequencechart-layout:TOP",
+    "sequencechart-layout:estimate",
+    "sequencechart-layout:keyOf",
+    "sequencechart-layout:layoutSequence",
+    "sequencechart-layout:readSequence",
+    "sequencechart:canvasOf",
+    "sequencechart:canvases",
+    "sequencechart:r1",
+    "utils:MessagesCtx",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:useIsoLayoutEffect",
+    "utils:useLatest",
+    "utils:useStableId",
+    "words:cached",
+    "words:en",
+    "words:isSupplied",
+    "words:ko",
+    "words:languageOf",
+    "words:messagesFor",
+    "words:objectParticle",
+    "words:plural",
+    "words:supplied",
+    "words:wordsScope"
+   ],
+   "core": [
+    "dirOf",
+    "place",
+    "pushLayer"
+   ],
+   "classes": [
+    "sg-chart",
+    "sg-chart__caption",
+    "sg-portal--anchored",
+    "sg-portal--passthrough",
+    "sg-seq",
+    "sg-sequencechart",
+    "sg-sequencechart--bounded",
+    "sg-sequencechart__arrow",
+    "sg-sequencechart__body",
+    "sg-sequencechart__divider",
+    "sg-sequencechart__empty",
+    "sg-sequencechart__head",
+    "sg-sequencechart__head-label",
+    "sg-sequencechart__heads",
+    "sg-sequencechart__item",
+    "sg-sequencechart__label",
+    "sg-sequencechart__life",
+    "sg-sequencechart__line",
+    "sg-sequencechart__msg",
+    "sg-sequencechart__plot",
+    "sg-sequencechart__scroller",
+    "sg-sequencechart__svg",
+    "sg-sequencechart__tip",
+    "sg-tooltip",
+    "sg-visually-hidden"
+   ],
+   "stylesheets": [
+    "data.css",
+    "foundation.css",
+    "overlays.css"
+   ],
+   "pages": [
+    "charts"
+   ],
+   "suites": [
+    "spec/data.spec.mjs",
+    "spec/matrix.spec.mjs",
+    "spec/sequencechart.spec.mjs"
+   ]
+  },
   "Sheet": {
    "src": "overlays.tsx:102-195",
    "category": "overlays",
@@ -7982,7 +8082,8 @@
     "spec/css-split.spec.mjs",
     "spec/data.spec.mjs",
     "spec/message.spec.mjs",
-    "spec/prose.spec.mjs"
+    "spec/prose.spec.mjs",
+    "spec/sequencechart.spec.mjs"
    ]
   },
   "Spinner": {
@@ -9227,6 +9328,7 @@
     "ScatterChart",
     "SearchField",
     "Select",
+    "SequenceChart",
     "SourceList",
     "SpanChart",
     "Spinner",
@@ -10802,6 +10904,7 @@
     "MediaViewer",
     "PageControl",
     "SegmentedControl",
+    "SequenceChart",
     "Slider",
     "SpanChart",
     "Stepper",
@@ -10933,6 +11036,7 @@
     "ScatterChart",
     "SearchField",
     "Select",
+    "SequenceChart",
     "SourceList",
     "SpanChart",
     "Spinner",
@@ -12306,6 +12410,7 @@
      "ScatterChart",
      "SearchField",
      "Select",
+     "SequenceChart",
      "SidebarItem",
      "SourceList",
      "SpanChart",
@@ -12408,6 +12513,7 @@
      "ScatterChart",
      "SearchField",
      "Select",
+     "SequenceChart",
      "SidebarItem",
      "SourceList",
      "SpanChart",
@@ -12510,6 +12616,7 @@
      "ScatterChart",
      "SearchField",
      "Select",
+     "SequenceChart",
      "SidebarItem",
      "SourceList",
      "SpanChart",
@@ -12612,6 +12719,7 @@
      "ScatterChart",
      "SearchField",
      "Select",
+     "SequenceChart",
      "SidebarItem",
      "SourceList",
      "SpanChart",
@@ -13588,6 +13696,7 @@
      "DiffView",
      "Link",
      "QuestionRequest",
+     "SequenceChart",
      "SourceList",
      "StreamStatus",
      "Tag",
@@ -15285,6 +15394,7 @@
      "ScatterChart",
      "SearchField",
      "Select",
+     "SequenceChart",
      "SourceList",
      "SpanChart",
      "Spinner",
@@ -15357,6 +15467,7 @@
      "ScatterChart",
      "SearchField",
      "Select",
+     "SequenceChart",
      "SourceList",
      "SpanChart",
      "Spinner",
@@ -15389,6 +15500,7 @@
      "DateRangePicker",
      "DateTimePicker",
      "Link",
+     "SequenceChart",
      "Tag",
      "TimePicker",
      "TimeWheel",
@@ -17036,6 +17148,141 @@
     ]
    }
   ],
+  "sequencechart-layout.ts": [
+   {
+    "name": "estimate",
+    "lines": "40-41",
+    "owners": [
+     "SequenceChart"
+    ]
+   },
+   {
+    "name": "HEAD",
+    "lines": "43",
+    "owners": [
+     "SequenceChart"
+    ]
+   },
+   {
+    "name": "ROW",
+    "lines": "43-44",
+    "owners": [
+     "SequenceChart"
+    ]
+   },
+   {
+    "name": "TOP",
+    "lines": "44-45",
+    "owners": [
+     "SequenceChart"
+    ]
+   },
+   {
+    "name": "BOTTOM",
+    "lines": "45-46",
+    "owners": [
+     "SequenceChart"
+    ]
+   },
+   {
+    "name": "GAP_MIN,GAP_MAX",
+    "lines": "47",
+    "owners": [
+     "SequenceChart"
+    ]
+   },
+   {
+    "name": "EDGE",
+    "lines": "48",
+    "owners": [
+     "SequenceChart"
+    ]
+   },
+   {
+    "name": "CHIP_PAD",
+    "lines": "48-49",
+    "owners": [
+     "SequenceChart"
+    ]
+   },
+   {
+    "name": "CHIP_GAP",
+    "lines": "49-50",
+    "owners": [
+     "SequenceChart"
+    ]
+   },
+   {
+    "name": "INSET",
+    "lines": "50-51",
+    "owners": []
+   },
+   {
+    "name": "ARROW_Y",
+    "lines": "51-52",
+    "owners": [
+     "SequenceChart"
+    ]
+   },
+   {
+    "name": "HEAD_LEN",
+    "lines": "52-53",
+    "owners": [
+     "SequenceChart"
+    ]
+   },
+   {
+    "name": "keyOf",
+    "lines": "66",
+    "owners": [
+     "SequenceChart"
+    ]
+   },
+   {
+    "name": "readSequence",
+    "lines": "68-97",
+    "owners": [
+     "SequenceChart"
+    ]
+   },
+   {
+    "name": "layoutSequence",
+    "lines": "103-142",
+    "owners": [
+     "SequenceChart"
+    ]
+   }
+  ],
+  "sequencechart.tsx": [
+   {
+    "name": "canvases",
+    "lines": "48",
+    "owners": [
+     "SequenceChart"
+    ]
+   },
+   {
+    "name": "canvasOf",
+    "lines": "49-53",
+    "owners": [
+     "SequenceChart"
+    ]
+   },
+   {
+    "name": "r1",
+    "lines": "54",
+    "owners": [
+     "SequenceChart"
+    ]
+   },
+   {
+    "name": "SequenceChart",
+    "lines": "56-390",
+    "owners": [
+     "SequenceChart"
+    ]
+   }
+  ],
   "skeleton.tsx": [
    {
     "name": "CYCLE_MS",
@@ -18489,6 +18736,7 @@
      "ScatterChart",
      "SearchField",
      "Select",
+     "SequenceChart",
      "SourceList",
      "SpanChart",
      "Spinner",
@@ -18562,6 +18810,7 @@
      "ScatterChart",
      "SegmentedControl",
      "Select",
+     "SequenceChart",
      "Sheet",
      "SidebarItem",
      "Skeleton",
@@ -18703,6 +18952,7 @@
      "SearchField",
      "SegmentedControl",
      "Select",
+     "SequenceChart",
      "Sheet",
      "Sidebar",
      "SidebarItem",
@@ -18809,6 +19059,7 @@
      "RangeCalendar",
      "SegmentedControl",
      "Select",
+     "SequenceChart",
      "Sheet",
      "Slider",
      "SplitView",
@@ -19079,6 +19330,7 @@
      "Radio",
      "RadioGroup",
      "Select",
+     "SequenceChart",
      "Sheet",
      "SidebarItem",
      "SidebarSection",
@@ -19137,6 +19389,7 @@
      "Radio",
      "RadioGroup",
      "Select",
+     "SequenceChart",
      "Sheet",
      "SidebarItem",
      "SidebarSection",
@@ -19563,6 +19816,7 @@
      "ScatterChart",
      "SearchField",
      "Select",
+     "SequenceChart",
      "SourceList",
      "SpanChart",
      "Spinner",
@@ -19636,6 +19890,7 @@
      "ScatterChart",
      "SearchField",
      "Select",
+     "SequenceChart",
      "SourceList",
      "SpanChart",
      "Spinner",
@@ -19663,7 +19918,7 @@
    },
    {
     "name": "en",
-    "lines": "10-274",
+    "lines": "10-286",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -19709,6 +19964,7 @@
      "ScatterChart",
      "SearchField",
      "Select",
+     "SequenceChart",
      "SourceList",
      "SpanChart",
      "Spinner",
@@ -19736,7 +19992,7 @@
    },
    {
     "name": "ko",
-    "lines": "279-410",
+    "lines": "291-431",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -19782,6 +20038,7 @@
      "ScatterChart",
      "SearchField",
      "Select",
+     "SequenceChart",
      "SourceList",
      "SpanChart",
      "Spinner",
@@ -19809,7 +20066,7 @@
    },
    {
     "name": "cached",
-    "lines": "412-424",
+    "lines": "433-445",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -19855,6 +20112,7 @@
      "ScatterChart",
      "SearchField",
      "Select",
+     "SequenceChart",
      "SourceList",
      "SpanChart",
      "Spinner",
@@ -19882,7 +20140,7 @@
    },
    {
     "name": "languageOf",
-    "lines": "425-429",
+    "lines": "446-450",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -19928,6 +20186,7 @@
      "ScatterChart",
      "SearchField",
      "Select",
+     "SequenceChart",
      "SourceList",
      "SpanChart",
      "Spinner",
@@ -19955,12 +20214,12 @@
    },
    {
     "name": "freeze",
-    "lines": "431-432",
+    "lines": "452-453",
     "owners": []
    },
    {
     "name": "messagesFor",
-    "lines": "435-436",
+    "lines": "456-457",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -20006,6 +20265,7 @@
      "ScatterChart",
      "SearchField",
      "Select",
+     "SequenceChart",
      "SourceList",
      "SpanChart",
      "Spinner",
@@ -20033,7 +20293,7 @@
    },
    {
     "name": "wordsScope",
-    "lines": "438-442",
+    "lines": "459-463",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -20079,6 +20339,7 @@
      "ScatterChart",
      "SearchField",
      "Select",
+     "SequenceChart",
      "SourceList",
      "SpanChart",
      "Spinner",
@@ -20105,7 +20366,7 @@
    },
    {
     "name": "clean",
-    "lines": "452-467",
+    "lines": "473-488",
     "owners": [
      "ThemeProvider",
      "describeWeekdays"
@@ -20113,21 +20374,21 @@
    },
    {
     "name": "deepMerge",
-    "lines": "468-472",
+    "lines": "489-493",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "addMessages",
-    "lines": "473-479",
+    "lines": "494-500",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "supplied",
-    "lines": "481-482",
+    "lines": "502-503",
     "owners": [
      "ApprovalRequest",
      "Calendar",
@@ -20139,6 +20400,7 @@
      "DiffView",
      "Link",
      "QuestionRequest",
+     "SequenceChart",
      "SourceList",
      "StreamStatus",
      "Tag",
@@ -20155,7 +20417,7 @@
    },
    {
     "name": "isSupplied",
-    "lines": "483-484",
+    "lines": "504-505",
     "owners": [
      "ApprovalRequest",
      "Calendar",
@@ -20167,6 +20429,7 @@
      "DiffView",
      "Link",
      "QuestionRequest",
+     "SequenceChart",
      "SourceList",
      "StreamStatus",
      "Tag",
@@ -20181,7 +20444,7 @@
    },
    {
     "name": "mergeMessages",
-    "lines": "486-507",
+    "lines": "507-528",
     "owners": [
      "ThemeProvider",
      "describeWeekdays"
@@ -20189,7 +20452,7 @@
    },
    {
     "name": "<module>",
-    "lines": "433,433",
+    "lines": "454,454",
     "owners": []
    }
   ]
