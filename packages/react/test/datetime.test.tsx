@@ -168,6 +168,31 @@ describe('DateTimePicker after review', () => {
     const rows = [...screen.getByRole('spinbutton', { name: 'Minute' }).querySelectorAll('.sg-wheel__item')].map((r) => r.textContent);
     expect(rows).toEqual(['00', '15', '30', '45']);
   });
+  it('a minute clicked, then the hour moved (the day\'s bound adds a row), and Done at once take the clicked minute', async () => {
+    const on = vi.fn();
+    render(<DateTimePicker aria-label="When" locale="en-US" hour12={false} minuteStep={15} defaultValue="2026-12-16T09:00" max="2026-12-16T10:37" onChange={on} />);
+    await open(/When/);
+    const minutes = () => [...screen.getByRole('spinbutton', { name: 'Minute' }).querySelectorAll<HTMLElement>('.sg-wheel__item')];
+    fireEvent.click(minutes()[1]);   /* 15, still on its way */
+    /* jsdom does not scroll: the column part of the way there, as the spring would have moved it */
+    const el = screen.getByRole('spinbutton', { name: 'Minute' });
+    Object.defineProperty(el, 'scrollTop', { configurable: true, get: () => 20, set: () => {} });
+    fireEvent.keyDown(screen.getByRole('spinbutton', { name: 'Hour' }), { key: 'ArrowUp' });
+    expect(minutes().map((r) => r.textContent)).toContain('37');
+    fireEvent.click(done());
+    expect(on).toHaveBeenCalledWith('2026-12-16T10:15');
+  });
+  it('a minute clicked, then the hour moved (the day\'s bound adds a row above it), and Done at once take the clicked minute', async () => {
+    const on = vi.fn();
+    render(<DateTimePicker aria-label="When" locale="en-US" hour12={false} minuteStep={15} defaultValue="2026-12-16T11:15" min="2026-12-16T10:07" onChange={on} />);
+    await open(/When/);
+    const minutes = () => [...screen.getByRole('spinbutton', { name: 'Minute' }).querySelectorAll<HTMLElement>('.sg-wheel__item')];
+    fireEvent.click(minutes()[2]);   /* 30, still on its way */
+    fireEvent.keyDown(screen.getByRole('spinbutton', { name: 'Hour' }), { key: 'ArrowDown' });
+    expect(minutes().map((r) => r.textContent).indexOf('30')).toBe(3);
+    fireEvent.click(done());
+    expect(on.mock.calls).toEqual([['2026-12-16T10:30']]);
+  });
   it('two wheels clicked and Done pressed at once take both rows', async () => {
     const on = vi.fn();
     render(<DateTimePicker aria-label="When" locale="en-US" hour12={false} minuteStep={15} defaultValue="2026-12-16T09:00" onChange={on} />);

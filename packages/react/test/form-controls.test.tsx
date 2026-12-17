@@ -5,11 +5,11 @@
    Banner's double dismiss, FilterBar's focus after clearing, compact Pagination's current page, and useBridge
    set-ups. */
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { render, screen, fireEvent, createEvent, waitFor, act } from '@testing-library/react';
 import { Activity, Suspense, useState } from 'react';
 import * as core from '@satin-glass/core';
 import {
-  Select, DatePicker, DateRangePicker, TimePicker, Combobox, Slider, Stepper, Calendar, Wheel, Checkbox, Banner, FilterBar,
+  Select, DatePicker, DateRangePicker, TimePicker, TimeWheel, Combobox, Slider, Stepper, Calendar, Wheel, Checkbox, Banner, FilterBar,
   Pagination, TabBar, Tab, Tabs, Button, ThemeProvider, createTheme, RangeCalendar, Glass,
 } from '../src';
 
@@ -722,6 +722,82 @@ describe('Wheel settling springs and scrolls they did not make (#299)', () => {
       expect(on).toHaveBeenLastCalledWith(5);
     } finally { vi.useRealTimers(); }
   });
+  it('a spring following a controlled value goes on to the newer value when the list is reordered under it', () => {
+    vi.useFakeTimers();
+    try {
+      const on = vi.fn();
+      const abc = ['a', 'b', 'c'].map((v) => ({ value: v, label: v })), acb = ['a', 'c', 'b', 'd'].map((v) => ({ value: v, label: v }));
+      const { rerender } = render(<Wheel aria-label="m" options={abc} value="a" onChange={on} />);
+      const el = document.querySelector<HTMLElement>('.sg-wheel__scroller')!;
+      let top = 0;
+      Object.defineProperty(el, 'scrollTop', { configurable: true, get: () => top, set: (v: number) => { top = v; } });
+      rerender(<Wheel aria-label="m" options={abc} value="c" onChange={on} />);
+      rerender(<Wheel aria-label="m" options={acb} value="b" onChange={on} />);
+      act(() => { vi.advanceTimersByTime(1000); });
+      expect(top).toBe(72);
+      expect(on).not.toHaveBeenCalled();
+    } finally { vi.useRealTimers(); }
+  });
+  it('a controlled value put back while the key\'s spring is still on its way: the spring goes back with it', () => {
+    vi.useFakeTimers();
+    try {
+      const on = vi.fn();
+      const abc = ['a', 'b', 'c'].map((v) => ({ value: v, label: v }));
+      const { rerender } = render(<Wheel aria-label="m" options={abc} value="a" onChange={on} />);
+      const el = document.querySelector<HTMLElement>('.sg-wheel__scroller')!;
+      let top = 0;
+      Object.defineProperty(el, 'scrollTop', { configurable: true, get: () => top, set: (v: number) => { top = v; } });
+      fireEvent.keyDown(screen.getByRole('spinbutton'), { key: 'ArrowUp' });
+      expect(on.mock.calls).toEqual([['b']]);
+      rerender(<Wheel aria-label="m" options={abc} value="b" onChange={on} />);
+      act(() => { vi.advanceTimersByTime(48); });
+      rerender(<Wheel aria-label="m" options={abc} value="a" onChange={on} />);
+      act(() => { vi.advanceTimersByTime(1000); });
+      expect(top).toBe(0);
+      expect(on.mock.calls).toEqual([['b']]);
+    } finally { vi.useRealTimers(); }
+  });
+  it('a key\'s value taken by the app with its row made unchoosable: the spring goes to that row and chooses nothing else', () => {
+    vi.useFakeTimers();
+    try {
+      const on = vi.fn();
+      const abc = ['a', 'b', 'c'].map((v) => ({ value: v, label: v }));
+      const { rerender } = render(<Wheel aria-label="m" options={abc} value="a" onChange={on} />);
+      const el = document.querySelector<HTMLElement>('.sg-wheel__scroller')!;
+      let top = 0;
+      Object.defineProperty(el, 'scrollTop', { configurable: true, get: () => top, set: (v: number) => { top = v; } });
+      fireEvent.keyDown(screen.getByRole('spinbutton'), { key: 'ArrowUp' });
+      rerender(<Wheel aria-label="m" options={abc.map((o) => ({ ...o, disabled: o.value === 'b' }))} value="b" onChange={on} />);
+      act(() => { vi.advanceTimersByTime(1000); });
+      expect(top).toBe(36);
+      expect(on.mock.calls).toEqual([['b']]);
+    } finally { vi.useRealTimers(); }
+  });
+  it('a click whose row and the value\'s are both gone from the list does not land on a row that cannot be chosen', () => {
+    vi.useFakeTimers();
+    try {
+      const on = vi.fn();
+      const abc = ['a', 'b', 'c'].map((v) => ({ value: v, label: v }));
+      const xb = [{ value: 'x', label: 'x', disabled: true }, { value: 'b', label: 'b' }];
+      const { rerender } = render(<Wheel aria-label="m" options={abc} value="a" onChange={on} />);
+      const el = document.querySelector<HTMLElement>('.sg-wheel__scroller')!;
+      let top = 0;
+      Object.defineProperty(el, 'scrollTop', { configurable: true, get: () => top, set: (v: number) => { top = v; } });
+      act(() => { vi.advanceTimersByTime(400); });   /* fake clocks start at 0: past the moment after a drag, when a click is not a choice */
+      fireEvent.click(el.querySelectorAll<HTMLElement>('.sg-wheel__item')[2]);
+      rerender(<Wheel aria-label="m" options={xb} value="a" onChange={on} />);
+      act(() => { vi.advanceTimersByTime(1000); });
+      expect(on.mock.calls).toEqual([['b']]);   /* the nearest that can be chosen */
+      /* none left that can be chosen: the spring stops, choosing nothing */
+      on.mockClear();
+      rerender(<Wheel aria-label="m" options={abc} value="a" onChange={on} />);
+      act(() => { vi.advanceTimersByTime(1000); });
+      fireEvent.click(el.querySelectorAll<HTMLElement>('.sg-wheel__item')[2]);
+      rerender(<Wheel aria-label="m" options={xb.map((o) => ({ ...o, disabled: true }))} value="a" onChange={on} />);
+      act(() => { vi.advanceTimersByTime(1000); });
+      expect(on).not.toHaveBeenCalled();
+    } finally { vi.useRealTimers(); }
+  });
   it('a key\'s spring holds its row through a scroll it did not make (a layout change, say)', () => {
     vi.useFakeTimers();
     try {
@@ -777,6 +853,146 @@ describe('TimePicker draft and first focus', () => {
     fireEvent.keyDown(screen.getByRole('spinbutton', { name: '시' }), { key: 'ArrowUp' });   /* up a value: 9 → 10 */
     fireEvent.pointerDown(screen.getByRole('button', { name: '바깥' }));
     await waitFor(() => expect(on).toHaveBeenCalledWith('10:00'));
+  });
+  /* jsdom runs no springs: a clicked row stays on its way to the lens until the picker lands it (#600, R-004) */
+  const rowsOf = (name: string) => screen.getByRole('spinbutton', { name }).querySelectorAll<HTMLElement>('.sg-wheel__item');
+  it('a clicked row still on its way is taken by Done, together with a second wheel clicked at once', async () => {
+    const on = vi.fn();
+    render(<TimePicker aria-label="Meet" locale="en-US" hour12={false} minuteStep={15} defaultValue="09:30" onChange={on} />);
+    fireEvent.click(screen.getByRole('button', { name: /Meet/ }));
+    await screen.findByRole('dialog');
+    fireEvent.click(rowsOf('Hour')[10]);
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(on.mock.calls).toEqual([['10:30']]);
+    fireEvent.click(screen.getByRole('button', { name: /Meet/ }));
+    await screen.findByRole('dialog');
+    fireEvent.click(rowsOf('Hour')[11]);
+    fireEvent.click(rowsOf('Minute')[1]);
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(on.mock.calls).toEqual([['10:30'], ['11:15']]);
+  });
+  it.each(['outside', 'trigger', 'enter'] as const)('a clicked row still on its way is taken when leaving by %s', async (how) => {
+    const on = vi.fn();
+    render(<><TimePicker aria-label="Meet" locale="en-US" hour12={false} defaultValue="09:30" onChange={on} /><button type="button">outside</button></>);
+    const field = screen.getByRole('button', { name: /Meet/ });
+    fireEvent.click(field);
+    await screen.findByRole('dialog');
+    fireEvent.click(rowsOf('Hour')[10]);
+    if (how === 'outside') fireEvent.pointerDown(screen.getByRole('button', { name: 'outside' }));
+    else if (how === 'trigger') fireEvent.click(field);
+    else fireEvent.keyDown(screen.getByRole('spinbutton', { name: 'Minute' }), { key: 'Enter' });
+    await waitFor(() => expect(field.getAttribute('aria-expanded')).toBe('false'));
+    expect(on.mock.calls).toEqual([['10:30']]);
+  });
+  it('on a 12-hour clock, the hour, minute and period clicked at once all reach Done', async () => {
+    const on = vi.fn();
+    render(<TimePicker aria-label="Meet" locale="en-US" hour12 minuteStep={15} defaultValue="09:30" onChange={on} />);
+    fireEvent.click(screen.getByRole('button', { name: /Meet/ }));
+    await screen.findByRole('dialog');
+    fireEvent.click(rowsOf('Hour')[11]);     /* 12 */
+    fireEvent.click(rowsOf('Minute')[1]);    /* 15 */
+    fireEvent.click(rowsOf('AM/PM')[1]);     /* PM */
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(on.mock.calls).toEqual([['12:15']]);
+  });
+  it('a key past an off-step minute, then Done at once, takes the row the key went to (its row moved up a place)', async () => {
+    const on = vi.fn();
+    render(<TimePicker aria-label="Meet" locale="en-US" hour12={false} minuteStep={15} defaultValue="09:20" onChange={on} />);
+    fireEvent.click(screen.getByRole('button', { name: /Meet/ }));
+    await screen.findByRole('dialog');
+    fireEvent.keyDown(screen.getByRole('spinbutton', { name: 'Minute' }), { key: 'ArrowUp' });
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(on.mock.calls).toEqual([['09:30']]);
+  });
+  it('a key past an off-step minute while a scroll of the column has not settled, then Done at once, takes the key\'s row', async () => {
+    const on = vi.fn();
+    render(<TimePicker aria-label="Meet" locale="en-US" hour12={false} minuteStep={15} defaultValue="09:20" onChange={on} />);
+    fireEvent.click(screen.getByRole('button', { name: /Meet/ }));
+    await screen.findByRole('dialog');
+    const el = screen.getByRole('spinbutton', { name: 'Minute' }) as HTMLElement;
+    let top = 2 * 36;
+    Object.defineProperty(el, 'scrollTop', { configurable: true, get: () => top, set: (v: number) => { top = v; } });
+    fireEvent.wheel(el, { deltaY: 4 });
+    fireEvent.keyDown(el, { key: 'ArrowUp' });
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(on.mock.calls).toEqual([['09:30']]);
+  });
+  it('a minute dragged past an off-step row and landed is what Done takes (its row moved up a place)', async () => {
+    const on = vi.fn();
+    render(<TimePicker aria-label="Meet" locale="en-US" hour12={false} minuteStep={15} defaultValue="09:20" onChange={on} />);
+    fireEvent.click(screen.getByRole('button', { name: /Meet/ }));
+    await screen.findByRole('dialog');
+    vi.useFakeTimers();
+    try {
+      const el = screen.getByRole('spinbutton', { name: 'Minute' }) as HTMLElement;
+      let top = 2 * 36;
+      Object.defineProperty(el, 'scrollTop', { configurable: true, get: () => top, set: (v: number) => { top = v; } });
+      /* a mouse drag up a row, from 20 to 30, let go after a pause (no fling: the release comes 120 ms after the last
+         move, by the events' own clock) */
+      const at = (e: Event, t: number) => { Object.defineProperty(e, 'timeStamp', { value: t }); return e; };
+      fireEvent(el, at(createEvent.pointerDown(el, { pointerId: 1, pointerType: 'mouse', button: 0, clientX: 10, clientY: 200 }), 1000));
+      fireEvent(el, at(createEvent.pointerMove(el, { pointerId: 1, pointerType: 'mouse', clientX: 10, clientY: 164 }), 1016));
+      fireEvent(el, at(createEvent.pointerUp(el, { pointerId: 1, pointerType: 'mouse', clientX: 10, clientY: 164 }), 1136));
+      act(() => { vi.advanceTimersByTime(1000); });
+      expect(on).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+      expect(on.mock.calls).toEqual([['09:30']]);
+    } finally { vi.useRealTimers(); }
+  });
+  it('a row clicked and then cancelled is not taken by Done after reopening while the panel is still leaving', async () => {
+    const on = vi.fn();
+    render(<TimePicker aria-label="Meet" locale="en-US" hour12={false} defaultValue="09:30" onChange={on} />);
+    const field = screen.getByRole('button', { name: /Meet/ });
+    fireEvent.click(field);
+    await screen.findByRole('dialog');
+    fireEvent.click(rowsOf('Hour')[10]);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(field);
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(on).not.toHaveBeenCalled();
+  });
+  it('a column a hand scrolled and let go is taken by Tab out of the panel before it settles', async () => {
+    const on = vi.fn();
+    render(<><TimePicker aria-label="Meet" locale="en-US" hour12={false} defaultValue="09:30" onChange={on} /><button type="button">after</button></>);
+    const field = screen.getByRole('button', { name: /Meet/ });
+    fireEvent.click(field);
+    await screen.findByRole('dialog');
+    /* jsdom does not scroll: the hour column's position, as the browser would keep it (rows 36 px tall) */
+    const el = screen.getByRole('spinbutton', { name: 'Hour' }) as HTMLElement;
+    let top = 9 * 36;
+    Object.defineProperty(el, 'scrollTop', { configurable: true, get: () => top, set: (v: number) => { top = v; } });
+    fireEvent.wheel(el, { deltaY: 72 });
+    top = 11 * 36; fireEvent.scroll(el);
+    const doneButton = screen.getByRole('button', { name: 'Done' });
+    doneButton.focus();
+    fireEvent.keyDown(doneButton, { key: 'Tab' });
+    await waitFor(() => expect(field.getAttribute('aria-expanded')).toBe('false'));
+    expect(on.mock.calls).toEqual([['11:30']]);
+  });
+  it('a key past an off-step minute lands on the row it went to, not on the place it had before the row dropped', () => {
+    vi.useFakeTimers();
+    try {
+      const on = vi.fn();
+      render(<TimeWheel locale="en-US" hour12={false} minuteStep={15} defaultValue="09:20" onChange={on} />);
+      const el = screen.getByRole('spinbutton', { name: 'Minute' }) as HTMLElement;
+      /* jsdom does not scroll: the column's position, as the browser would keep it (rows 36 px tall; 20 is the third) */
+      let top = 72;
+      Object.defineProperty(el, 'scrollTop', { configurable: true, get: () => top, set: (v: number) => { top = v; } });
+      fireEvent.keyDown(el, { key: 'ArrowUp' });
+      expect(on).toHaveBeenLastCalledWith('09:30');
+      act(() => { vi.advanceTimersByTime(1000); });
+      /* 20 dropped out: 30 is now the third row, which the column stays on */
+      expect(top).toBe(72);
+      expect(on).toHaveBeenLastCalledWith('09:30');
+    } finally { vi.useRealTimers(); }
+  });
+  it('a controlled TimeWheel whose app did not take a change builds the next one on its value', async () => {
+    const on = vi.fn();
+    render(<TimeWheel locale="en-US" hour12={false} minuteStep={15} value="09:30" onChange={on} />);
+    fireEvent.keyDown(screen.getByRole('spinbutton', { name: 'Hour' }), { key: 'ArrowUp' });
+    expect(on).toHaveBeenLastCalledWith('10:30');
+    fireEvent.keyDown(screen.getByRole('spinbutton', { name: 'Minute' }), { key: 'ArrowUp' });
+    expect(on).toHaveBeenLastCalledWith('09:45');
   });
   it('opens with focus on the hour, also where the period comes first (TimePicker-2)', async () => {
     render(<TimePicker aria-label="회의" locale="ko-KR" />);

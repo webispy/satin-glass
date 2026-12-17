@@ -19,7 +19,7 @@ import { Button } from './controls';
 import { onPanelTab, useAnchored } from './overlay-hooks';
 import { fallbackLang, isSupplied, useLocaleOf, useMessages } from './messages';
 import { toTimeString } from './time-string';
-import { pad, parseTime as parse, timeLocale, WheelFlush } from './wheel-shared';
+import { pad, parseTime as parse, timeLocale, WheelFlush, type WheelFlushSet } from './wheel-shared';
 export { toTimeString };
 
 /** one row of a Wheel (its `options`) */
@@ -155,7 +155,7 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
   const isOff = useLatest(disabled);
   const [live, setLive] = useState(idx);
   const s = useRef({ timer: 0, raf: 0, dragging: false, user: false, mounted: false, typed: '', typedAt: 0, target: -1, dragged: 0, waits: 0, anim: null as (() => void) | null, hand: false, touching: false, lastAt: -1, prevTop: 0, wrote: NaN, yields: false, looseAt: -1, looseDir: 0, wheelAt: -1, wheelDir: 0, wroteAt: -1, scrollH: 0,
-    h: 0, fade: 0.3, fadeAt: -1e9, lens: null as HTMLElement | null }).current;
+    h: 0, fade: 0.3, fadeAt: -1e9, lens: null as HTMLElement | null, aim: undefined as T | undefined, aimFrom: undefined as T | undefined }).current;
   const opts = useLatest(options);
   /* what the spinbutton reads as its value: the whole number each row shows (10 o'clock is 10, 1월 is 1, 2026년 is
      2026, −5 is −5), when every row starts with one and they only rise or only fall down the column; else (오전 /
@@ -223,7 +223,7 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
      browser goes on scrolling (onScroll); any other (a key's, a click's, a drag's, a new value's) holds its row */
   const go = (i: number, smooth: boolean, yields = false) => {
     const el = sc.current; if (!el) return;
-    s.target = i; stop(); s.yields = yields;
+    s.target = i; s.aim = opts.current[i]?.value; s.aimFrom = cur.current; stop(); s.yields = yields;
     if (!yields) s.wheelAt = -1;   /* a key's, a click's or a new value's: a late scroll is no longer the last wheel's */
     const top = i * rowH();
     if (!smooth || prefersReducedMotion(el)) { el.scrollTop = top; s.wrote = top; s.wroteAt = performance.now(); paint(); if (smooth) land(i); return; }
@@ -349,6 +349,7 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
         if (!s.dragging) return;
         s.dragging = false;
         s.dragged = performance.now();   /* the click that ends a drag lands on the row it grabbed: not a choice */
+        s.user = false;   /* the release spring takes the column: the value and the list are followed again */
         const h = rowH(), target = clamp(Math.round((el.scrollTop - i.vy * 0.2) / h));
         go(enabled(target, -Math.sign(i.vy)), true);
       },
@@ -360,7 +361,25 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
   useIsoLayoutEffect(() => {
     const el = sc.current; if (!el || s.dragging || s.user) return;
     const target = idx * rowH();
-    if (Math.abs(el.scrollTop - target) > 1 && s.target !== idx) go(idx, s.mounted);   /* not when already on its way there (keys, a click) */
+    /* a spring on its way, its target kept by value as well as by row: the list may have changed under it (an off-step
+       minute's row dropped once a key moved past it, rows added by a day's bounds) */
+    const running = !!s.anim && s.target >= 0;
+    if (running && Object.is(v, s.aim)) {
+      /* the value caught up with it (a key's, taken): it follows the value to its row, wherever the list puts it (and
+         even a row the app has just made unchoosable); a later change of the value is a new one */
+      s.aimFrom = v;
+      if (idx !== s.target) go(idx, true, s.yields); else paint();
+    } else if (running && Object.is(v, s.aimFrom)) {
+      /* the value as it was when the spring set out (a click not yet landed, the list changed by another column): it
+         goes on to its own value, where that row is now; that row gone or disabled, to the value's. No row left to
+         choose: it stops, choosing nothing */
+      const own = opts.current.findIndex((x) => Object.is(x.value, s.aim) && !x.disabled), to = own >= 0 ? own : enabled(idx);
+      if (opts.current[to]?.disabled) { stop(); s.target = -1; paint(); }
+      else if (to !== s.target) go(to, true, s.yields); else paint();
+    }
+    /* the value changed: its row, unless already on its way there (keys, a click). A spring heading elsewhere turns even
+       from where it set out (a key's, the row it aimed at now another value's) */
+    else if (s.target !== idx && (running || Math.abs(el.scrollTop - target) > 1)) go(idx, s.mounted);
     else paint();
     setLive(idx);
     s.mounted = true;
@@ -389,7 +408,7 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
        it started: a key that raises the value does not lower it */
     if (opts.current[n]?.disabled) { n = enabled(clamp(i), -dir); if (dir && Math.sign(n - from) !== dir) return; }
     if (n === from || opts.current[n]?.disabled) return;
-    s.hand = true;
+    s.hand = true; s.user = false;   /* the key takes the column from a hand's scroll not yet settled */
     /* the way the rows go from where they are now, not from where the last key sent them (a jump still under way);
        none when they are already there */
     const el = sc.current, travel = n - (el ? el.scrollTop / rowH() : from);
@@ -434,7 +453,7 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
           <div key={String(o.value)} className="sg-wheel__item" aria-hidden="true" data-disabled={o.disabled || undefined} data-at={i === live || undefined}
             onClick={() => {
               if (disabled || s.dragging || o.disabled || performance.now() - s.dragged <= 300) return;
-              s.hand = true;
+              s.hand = true; s.user = false;   /* the click takes the column from a hand's scroll not yet settled */
               const lens = lensOf(), from = Math.round((sc.current?.scrollTop ?? 0) / rowH());
               if (lens && i !== from) turning(lens, Math.sign(i - from));
               go(i, true);
@@ -482,6 +501,9 @@ type TimeWheelOptions = {
 };
 export type TimeWheelProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'role' | 'onChange' | 'defaultValue' | 'aria-disabled'> & TimeWheelOptions;
 
+/* TimePicker's draft as it is now, read by the TimeWheel in its panel (internal, not exported) */
+const TimeDraft = /* @__PURE__ */ createContext<(() => string | null) | null>(null);
+
 /** Hour, minute (and period) wheels for a time of day. Shows `value`, or 09:00 until one is chosen. */
 export const TimeWheel = /* @__PURE__ */ forwardRef<HTMLDivElement, TimeWheelProps>(function TimeWheel({ value, defaultValue = null, onChange, minuteStep = 1, hour12, locale: localeProp, rows = 5, onCommit, disabled, 'aria-label': label, className, ...rest }, ref) {
   const [v, setV] = useControllable<string | null>(value, defaultValue, onChange as (x: string | null) => void);
@@ -498,16 +520,20 @@ export const TimeWheel = /* @__PURE__ */ forwardRef<HTMLDivElement, TimeWheelPro
     return list.map((m) => ({ value: m, label: pad(m) }));
   }, [step, t.m]);
   const pm = t.h >= 12, h12v = ((t.h + 11) % 12) + 1;
+  /* the time a column's change builds on: in a TimePicker, its draft as it is now (a quick Done lands every column in
+     one event, each changing its own part); else the value as drawn */
+  const draftOf = useContext(TimeDraft);
+  const cur = () => (draftOf ? parse(draftOf()) ?? { h: 9, m: 0 } : t);
   const put = (h: number, m: number) => setV(toTimeString(h, m));
   const cols = [
     <Wheel key="h" aria-label={L.labels.hour} lang={fallbackLang(locale, isSupplied(words.time, 'hour'))} options={hours} value={L.h12 ? h12v : t.h} onCommit={onCommit} pageStep={3} align="end"
-      onChange={(h) => put(L.h12 ? (h % 12) + (pm ? 12 : 0) : h, t.m)} />,
+      onChange={(h) => { const c = cur(); put(L.h12 ? (h % 12) + (c.h >= 12 ? 12 : 0) : h, c.m); }} />,
     <Wheel key="m" aria-label={L.labels.minute} lang={fallbackLang(locale, isSupplied(words.time, 'minute'))} options={minutes} value={t.m} onCommit={onCommit} pageStep={Math.max(1, Math.round(15 / step))} align="start"
-      onChange={(m) => put(t.h, m)} />,
+      onChange={(m) => put(cur().h, m)} />,
   ];
   if (L.h12) {
     const period = <Wheel key="p" aria-label={L.labels.period} options={[{ value: 0, label: L.periods[0] }, { value: 1, label: L.periods[1] }]} value={pm ? 1 : 0} onCommit={onCommit}
-      onChange={(p) => put((t.h % 12) + (p ? 12 : 0), t.m)} className="sg-wheel--period" />;
+      onChange={(p) => { const c = cur(); put((c.h % 12) + (p ? 12 : 0), c.m); }} className="sg-wheel--period" />;
     if (L.periodFirst) cols.unshift(period); else cols.push(period);
   }
   /* the built-in name in a language other than the wheels' (English under 'ja-JP'): a hidden text of its own, marked
@@ -577,7 +603,19 @@ export const TimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, TimePick
 ) {
   const [v, setV, resetV] = useResettable<string | null>(value, defaultValue, onChange as (x: string | null) => void);
   const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState<string | null>(null);
+  /* the draft, in a ref so that a commit right after a wheel lands (in the same event) reads what it landed on; the
+     state renders it */
+  const draftNow = useRef<string | null>(null);
+  const [draft, showDraft] = useState<string | null>(null);
+  const setDraft = (d: string | null) => { draftNow.current = d; showDraft(d); };
+  /* the wheels' flushes (wheel-shared.ts), one set for this picker's panel: Done, Enter and leaving land a wheel still
+     on its way first */
+  const flushes = useMemo<WheelFlushSet>(() => new Set(), []);
+  const flush = () => { for (const f of [...flushes]) f(); };
+  const readDraft = useMemo(() => () => draftNow.current, []);
+  /* each opening gets wheels of its own: one reopened while the panel is still leaving does not carry a row the last
+     opening dropped (a spring still on its way, which Done would land) */
+  const [opening, setOpening] = useState(0);
   const trigger = useRef<HTMLButtonElement>(null);
   const triggerRef = useMemo(() => mergeRefs(ref, trigger), [ref]);
   const auto = useStableId('sg-time');
@@ -587,9 +625,9 @@ export const TimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, TimePick
   const lightRef = useGlassLight();
   /* the draft as it opened: leaving without moving a wheel is not a choice (an empty field stays empty) */
   const opened = useRef<string | null>(null);
-  const commit = () => { if (draft && draft !== v) setV(draft); setOpen(false); };
+  const commit = () => { flush(); const d = draftNow.current; if (d && d !== v) setV(d); setOpen(false); };
   const cancel = () => setOpen(false);
-  const leave = () => (draft !== opened.current ? commit() : cancel());
+  const leave = () => { flush(); if (draftNow.current !== opened.current) commit(); else cancel(); };
   /* set below, from the form side: a press on the form's reset button (the reset drops the draft) */
   const pressingReset = useRef<() => boolean>(() => false);
   /* Escape cancels; a click outside or Tab out of the panel takes the draft once a wheel has moved it */
@@ -604,6 +642,7 @@ export const TimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, TimePick
     if (!t) { const m = Math.ceil((n.getHours() * 60 + n.getMinutes()) / step) * step % (24 * 60); t = { h: Math.floor(m / 60), m: m % 60 }; }
     opened.current = toTimeString(t.h, t.m);
     setDraft(opened.current);
+    setOpening((n) => n + 1);
   };
   const { missing, nodes: formNodes, pressingReset: pressing } = useFormField({
     control: trigger, required, form, disabled, filled: parse(v) != null, message: requiredMessage?.trim() || L.labels.required,
@@ -648,7 +687,11 @@ export const TimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, TimePick
         <Portal className="sg-portal--passthrough sg-portal--anchored">
           <div ref={mergeRefs(panel, lightRef)} role="dialog" aria-modal="false" {...names.attrs} tabIndex={-1} className={cx('sg-timepicker-panel', glassClass('strong'))} onKeyDown={onPanelTab}>
             <div data-sg-content {...names.content}>
-              <TimeWheel value={draft} onChange={setDraft} minuteStep={minuteStep} hour12={hour12} locale={locale} onCommit={commit} />
+              <WheelFlush.Provider value={flushes}>
+                <TimeDraft.Provider value={readDraft}>
+                  <TimeWheel key={opening} value={draft} onChange={setDraft} minuteStep={minuteStep} hour12={hour12} locale={locale} onCommit={commit} />
+                </TimeDraft.Provider>
+              </WheelFlush.Provider>
               <div className="sg-timepicker-panel__actions">
                 <Button size="sm" variant="plain" onClick={cancel} lang={fb(words, 'cancel')}>{L.labels.cancel}</Button>
                 <Button size="sm" variant="tinted" onClick={commit} lang={fb(words.time, 'done')}>{L.labels.done}</Button>

@@ -3252,6 +3252,7 @@
    ],
    "usedBy": [],
    "consumers": [
+    "TimePicker",
     "Wheel"
    ],
    "internals": [
@@ -9510,7 +9511,7 @@
    ]
   },
   "TimePicker": {
-   "src": "wheel.tsx:568-662",
+   "src": "wheel.tsx:594-705",
    "category": "selection",
    "uses": [
     "Button",
@@ -9521,7 +9522,11 @@
     "useLocale"
    ],
    "usedBy": [],
-   "consumers": [],
+   "consumers": [
+    "DateTimePicker",
+    "TimeWheel",
+    "Wheel"
+   ],
    "internals": [
     "context:COPY",
     "context:countCopy",
@@ -9615,9 +9620,11 @@
     "utils:usePresence",
     "utils:useResettable",
     "utils:useStableId",
+    "wheel-shared:WheelFlush",
     "wheel-shared:parseTime",
     "wheel-shared:timeLocale",
     "wheel:ClockIcon",
+    "wheel:TimeDraft",
     "words:cached",
     "words:en",
     "words:isSupplied",
@@ -9724,7 +9731,7 @@
    ]
   },
   "TimeWheel": {
-   "src": "wheel.tsx:485-523",
+   "src": "wheel.tsx:507-549",
    "category": "selection",
    "uses": [
     "Wheel",
@@ -9753,6 +9760,7 @@
     "wheel-shared:pad",
     "wheel-shared:parseTime",
     "wheel-shared:timeLocale",
+    "wheel:TimeDraft",
     "words:cached",
     "words:en",
     "words:isSupplied",
@@ -10551,7 +10559,7 @@
    ]
   },
   "Wheel": {
-   "src": "wheel.tsx:147-446",
+   "src": "wheel.tsx:147-465",
    "category": "selection",
    "uses": [
     "useControllable"
@@ -10625,7 +10633,7 @@
    ]
   },
   "WheelGroup": {
-   "src": "wheel.tsx:448-462",
+   "src": "wheel.tsx:467-481",
    "category": "selection",
    "uses": [],
    "usedBy": [
@@ -19647,6 +19655,7 @@
     "lines": "9",
     "owners": [
      "DateTimePicker",
+     "TimePicker",
      "Wheel"
     ]
    },
@@ -19772,35 +19781,43 @@
    },
    {
     "name": "Wheel",
-    "lines": "147-446",
+    "lines": "147-465",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "WheelGroup",
-    "lines": "448-462",
+    "lines": "467-481",
     "owners": [
      "WheelGroup"
     ]
    },
    {
+    "name": "TimeDraft",
+    "lines": "504-505",
+    "owners": [
+     "TimePicker",
+     "TimeWheel"
+    ]
+   },
+   {
     "name": "TimeWheel",
-    "lines": "485-523",
+    "lines": "507-549",
     "owners": [
      "TimeWheel"
     ]
    },
    {
     "name": "ClockIcon",
-    "lines": "564-566",
+    "lines": "590-592",
     "owners": [
      "TimePicker"
     ]
    },
    {
     "name": "TimePicker",
-    "lines": "568-662",
+    "lines": "594-705",
     "owners": [
      "TimePicker"
     ]
