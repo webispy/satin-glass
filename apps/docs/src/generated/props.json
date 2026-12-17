@@ -3519,7 +3519,7 @@
  "Breadcrumbs": {
   "kind": "component",
   "category": "navigation",
-  "description": "",
+  "description": "Where the reader is in a hierarchy: a navigation landmark whose last level is the current page. A trail longer than `maxItems` folds its middle into a \"…\" button, which opens a menu of the hidden levels; a trail too narrow for the levels it shows folds more of them, and gives them back as the room returns. The room is measured in the browser: the server renders what the count gives, and a trail too narrow for that is folded as the page hydrates.",
   "props": [
    {
     "name": "aria-label",
@@ -3540,28 +3540,28 @@
     "type": "number",
     "required": false,
     "default": "5",
-    "description": "Fold the middle when there are more levels than this (0: never)."
+    "description": "Fold the middle when there are more levels than this. A trail too narrow for the levels it shows folds more of them, whatever their number, and gives them back as the room returns; the current page always stays. `Infinity` (or any number the trail never reaches) folds for want of room only; 0 never folds, by count or for want of room: the levels shrink instead. The room is the list's width: where an app sizes the list by its content (`width: max-content` on it, or a wrapper as wide as its content with no upper limit), it is never less than the levels ask for, and nothing folds for want of it. It is known in the browser only: a server-rendered trail follows the count alone until the page hydrates."
    },
    {
     "name": "itemsBeforeCollapse",
     "type": "number",
     "required": false,
     "default": "1",
-    "description": "Levels kept before the fold, from the top."
+    "description": "Levels kept before the fold, from the top. In a trail too narrow, they stay until the levels between them and those `itemsAfterCollapse` keeps have gone, then go, the nearest to the fold first, before the levels `itemsAfterCollapse` keeps."
    },
    {
     "name": "itemsAfterCollapse",
     "type": "number",
     "required": false,
     "default": "2",
-    "description": "Levels kept after the fold, the current page among them."
+    "description": "Levels kept after the fold, the current page among them (so at least 1, whatever is given). In a trail too narrow, they outlast the levels `itemsBeforeCollapse` keeps: they go last, from the fold down, until the current page is alone."
    },
    {
     "name": "moreLabel",
     "type": "string",
     "required": false,
     "default": null,
-    "description": "Label of the \"…\" button (default \"Show hidden levels\")."
+    "description": "Accessible name of the \"…\" button and its menu (default \"Show hidden levels\")."
    }
   ],
   "inherits": [
@@ -12465,28 +12465,28 @@
     "type": "ReactNode",
     "required": true,
     "default": null,
-    "description": "The level's name."
+    "description": "The level's name: text, a number, or other content. Content other than text or a number is rendered a second time, out of sight and inert, for its width to be measured: keep an `id`, a `ref`, effects and anything that renders a portal out of it. A narrow trail is measured with the stylesheet's own padding and spacing around the label: what an app's styles add to the trail's parts is not counted."
    },
    {
     "name": "href",
     "type": "string",
     "required": false,
     "default": null,
-    "description": "Where the level links to; without it the level is a button (give it `onClick`). The last level is the current page, never a link."
+    "description": "Where the level links to; without it the level is a button (give it `onClick`). The last level is the current page, never a link. In the \"…\" menu when folded, the level is a menu item, not a link: choosing it goes to `href` (in a new tab with Ctrl, ⌘ or Shift held; nowhere for a `javascript:` URL), in this window whatever a `<base target>` says, and the browser's own link actions (a middle click, the link's context menu) are not there."
    },
    {
     "name": "onClick",
     "type": "((e: MouseEvent) => void)",
     "required": false,
     "default": null,
-    "description": "Called when the level is pressed, or chosen from the \"…\" menu when folded."
+    "description": "Called when a level that is not the last is pressed, or chosen from the \"…\" menu when folded, with the event of that press; the current page takes none. With `href` too, the link is followed afterwards unless this calls `preventDefault()`, in the trail and in the menu alike; in the menu the event's `currentTarget` is the menu's item, not a link, and the menu has already been asked to close."
    },
    {
     "name": "icon",
     "type": "ReactNode",
     "required": false,
     "default": null,
-    "description": "An icon before the label."
+    "description": "An icon before the label, 16 px: an `<svg>` is sized to that. Anything else keeps its own size, and what it takes beyond 16 px comes out of the label's room in a narrow trail."
    },
    {
     "name": "title",

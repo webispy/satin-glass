@@ -51,6 +51,10 @@ export function Display() {
     ['2XL', t({ en: 'Chest 112–116 · Waist 96–100 · Hips 114–118', ko: '가슴 112–116 · 허리 96–100 · 엉덩이 114–118' })],
   ] as const;
   const home = t({ en: 'Home', ko: '홈' }), docs = t({ en: 'Documents', ko: '문서' }), plans = t({ en: 'Travel plans', ko: '여행 계획' }), seoul = t({ en: 'Seoul', ko: '서울' });
+  const trail = [
+    { label: home, icon: <Home />, onClick: () => toast({ title: home }) }, { label: docs, icon: <Folder />, onClick: () => toast({ title: docs }) },
+    { label: '2026', onClick: () => toast({ title: '2026' }) }, { label: plans, onClick: () => toast({ title: plans }) },
+    { label: seoul, onClick: () => toast({ title: seoul }) }, { label: t({ en: 'Autumn walking route, final', ko: '가을 산책 코스 최종본' }) }];
   return (
     <Page title={t({ en: 'Layout and media', ko: '레이아웃과 미디어' })} intro={<L
       en="An app bar with a large title, breadcrumbs, timelines, accordions, skeletons for content that is loading, and a full-screen media viewer."
@@ -74,19 +78,20 @@ export function Display() {
       </Section>
 
       <Section id="breadcrumbs" refs={['Breadcrumbs']} title={t({ en: 'Breadcrumbs', ko: '브레드크럼' })} intro={<L
-        en="The current location comes last and is not a link. With many levels, the middle folds into a … button that opens the hidden levels in a menu. Long levels, or levels in narrow space, shorten with an ellipsis; set a level’s title option to its full text to show it on hover. A label wrapped in an inline-block element is clipped without an ellipsis."
-        ko="현재 위치는 맨 끝에 오고 링크가 아닙니다. 단계가 많으면 가운데를 … 버튼으로 접어 두고, 누르면 숨은 단계가 메뉴로 열립니다. 단계가 길거나 폭이 좁으면 말줄임표로 줄어들며, 각 단계의 title 옵션에 전체 텍스트를 넣으면 마우스를 올렸을 때 보입니다. 라벨을 inline-block 요소로 감싸면 말줄임표 없이 잘립니다." />}>
+        en="The current location comes last and is not a link. With many levels, the middle folds into a … button that opens the hidden levels in a menu. A long name shortens with an ellipsis; set a level’s title option to its full text to show it on hover. In narrow space the levels share the width: a short name stays whole, and a long one keeps room for about three characters, the current location for twice as many. When the levels do not fit even so, more of them fold into the … button, and come back when there is room. A name shrinks past that room only when the trail still does not fit with every level folded that can be. A name wrapped in an inline-block element is clipped without an ellipsis."
+        ko="현재 위치는 맨 끝에 오고 링크가 아닙니다. 단계가 많으면 가운데를 … 버튼으로 접어 두고, 누르면 숨은 단계가 메뉴로 열립니다. 이름이 길면 말줄임표로 줄어들며, 각 단계의 title 옵션에 전체 텍스트를 넣으면 마우스를 올렸을 때 보입니다. 폭이 좁으면 단계끼리 폭을 나눠 씁니다. 짧은 이름은 그대로 두고, 긴 이름에는 세 글자쯤 들어갈 자리를, 현재 위치에는 그 두 배를 남깁니다. 그래도 들어가지 않으면 더 많은 단계를 … 버튼으로 접고, 자리가 생기면 다시 펼칩니다. 접을 수 있는 단계를 다 접어도 들어가지 않을 때에만 이름이 그보다 더 줄어듭니다. 이름을 inline-block 요소로 감싸면 말줄임표 없이 잘립니다." />}>
         <Demo col data-demo="breadcrumbs">
           <Breadcrumbs aria-label={t({ en: 'Breadcrumb', ko: '경로' })} items={[{ label: home, href: '#/display', icon: <Home /> }, { label: t({ en: 'Travel', ko: '여행' }), href: '#/display' }, { label: t({ en: 'Seoul walks', ko: '서울 산책' }) }]} />
-          <Breadcrumbs aria-label={t({ en: 'Long breadcrumb', ko: '긴 경로' })} moreLabel={t({ en: 'Show hidden levels', ko: '숨은 단계 보기' })} maxItems={4} items={[
-            { label: home, icon: <Home />, onClick: () => toast({ title: home }) }, { label: docs, icon: <Folder />, onClick: () => toast({ title: docs }) },
-            { label: '2026', onClick: () => toast({ title: '2026' }) }, { label: plans, onClick: () => toast({ title: plans }) },
-            { label: seoul, onClick: () => toast({ title: seoul }) }, { label: t({ en: 'Autumn walking route, final', ko: '가을 산책 코스 최종본' }) }]} />
+          <Breadcrumbs aria-label={t({ en: 'Long breadcrumb', ko: '긴 경로' })} moreLabel={t({ en: 'Show hidden levels', ko: '숨은 단계 보기' })} maxItems={4} items={trail} />
           <div style={{ width: 260, maxWidth: '100%' }}>
             {/* every level here is cut short, so each carries its full name as its title */}
             <Breadcrumbs aria-label={t({ en: 'Narrow breadcrumb', ko: '좁은 경로' })} items={[
               t({ en: 'A parent folder with a very long name', ko: '아주 긴 이름의 상위 폴더' }), t({ en: 'Another long subfolder name', ko: '또 하나의 긴 하위 폴더 이름' }), t({ en: 'The very long title of the last document', ko: '마지막 문서의 아주 긴 제목' }),
             ].map((label, i, all) => ({ label, title: label, href: i < all.length - 1 ? '#/display' : undefined }))} />
+          </div>
+          <div style={{ width: 240, maxWidth: '100%' }}>
+            {/* the long trail again, in less room than the levels it shows need: Home joins the hidden levels */}
+            <Breadcrumbs aria-label={t({ en: 'Long breadcrumb in narrow space', ko: '좁은 곳의 긴 경로' })} moreLabel={t({ en: 'Show hidden levels', ko: '숨은 단계 보기' })} maxItems={4} items={trail} />
           </div>
         </Demo>
       </Section>

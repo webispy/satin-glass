@@ -148,6 +148,76 @@ test('breadcrumbs', async ({ newPage }) => {
   check('breadcrumbs (narrow, docs): every level cut short has its full name as its title', cut > 0 && untitled.length === 0, `${cut} cut short; untitled: ${untitled.join(' | ')}`);
 });
 
+/* In narrow room (#600): the levels share the width down to a floor, and what does not fit at its floor folds into
+   "…" and comes back at the same width. The room is set on the landmark itself (the list is as wide as it), so the
+   steps are the same in every language and at every window width. What Breadcrumbs measures is its ruler, a hidden
+   row with a box per level: the first check is that a box is as wide as the level it stands for. */
+test('breadcrumbs in narrow room', async ({ newPage }) => {
+  const p = await newPage();
+  await go(p, 'display');
+  const demo = p.locator('[data-demo="breadcrumbs"]');
+  await demo.scrollIntoViewIfNeeded(); await settle(p, 300);
+  const trails = () => demo.evaluate((d) => [...d.querySelectorAll('nav.sg-breadcrumbs')].map((nav) => {
+    const ol = nav.querySelector('ol'), w = (e) => e.getBoundingClientRect().width;
+    const probes = [...nav.querySelectorAll('.sg-breadcrumbs__ruler [data-sg-level]')].map((x) => ({ level: +x.dataset.sgLevel, own: w(x), floor: w(x.lastElementChild) }));
+    return { room: w(ol), fit: ol.hasAttribute('data-sg-fit'), ruler: w(nav.querySelector('.sg-breadcrumbs__ruler')) > 0 ? nav.querySelector('.sg-breadcrumbs__ruler').getBoundingClientRect().height : -1, probes,
+      levels: [...ol.children].map((li) => ({ more: li.classList.contains('sg-crumb--more'), sep: !!li.querySelector(':scope > .sg-crumb__sep'), w: w(li), right: li.getBoundingClientRect().right - ol.getBoundingClientRect().left,
+        cut: [...li.querySelectorAll('.sg-crumb__label')].some((l) => l.scrollWidth > l.clientWidth) })) };
+  }));
+  const [short, long, narrow, tight] = await trails();
+  /* a level shown whole is as wide as its box in the ruler (the short trail's three, and the long one's at each end) */
+  const whole = [[short, [0, 1, 2]], [long, [0, 4, 5]]].flatMap(([t, levels]) => t.levels.filter((l) => !l.more).map((l, i) => [l.w, t.probes.find((x) => x.level === levels[i])?.own ?? -1]));
+  check('breadcrumbs (narrow room): the ruler\'s boxes are as wide as the levels they stand for, and take no height', whole.length === 6 && whole.every(([a, b]) => Math.abs(a - b) <= 0.6) && [short, long, narrow, tight].every((t) => t.ruler === 0), JSON.stringify(whole.map((x) => x.map((v) => +v.toFixed(1)))));
+  /* 260 px for three long names: every one is cut, none below its floor, and the trail ends inside its room */
+  const floors = narrow.levels.map((l, i) => [l.w, narrow.probes[i].floor, narrow.probes[i].own]);
+  check('breadcrumbs (narrow room): three long names in 260 px share it, each cut short and none below its floor',
+    narrow.fit && narrow.levels.length === 3 && narrow.levels.every((l) => l.cut && !l.more) && floors.every(([w, f, own]) => own > f && w >= f - 0.5) && narrow.levels[2].right <= narrow.room + 0.5 && floors[2][1] > floors[1][1],
+    JSON.stringify({ room: narrow.room, floors: floors.map((x) => x.map((v) => +v.toFixed(1))) }));
+  /* the long trail in 240 px: the head goes into "…" too, which then starts the trail, without a separator */
+  const tightNav = p.getByRole('navigation', { name: L('Long breadcrumb in narrow space', '좁은 곳의 긴 경로'), exact: true });
+  await tightNav.getByRole('button', { name: L('Show hidden levels', '숨은 단계 보기'), exact: true }).click();
+  const menu = p.getByRole('menu');
+  await menu.waitFor({ timeout: 3000 }).catch(() => {}); await settle(p, 400);
+  const listed = await menu.getByRole('menuitem').allTextContents();
+  await p.keyboard.press('Escape'); await menu.waitFor({ state: 'detached', timeout: 3000 }).catch(() => {}); await settle(p, 300);
+  check('breadcrumbs (narrow room): a trail too narrow for its head folds it as well; "…" starts the trail with no separator before it',
+    tight.levels[0].more && !tight.levels[0].sep && tight.levels.length === 3 && tight.levels[2].right <= tight.room + 0.5 && listed.join('|') === L('Home|Documents|2026|Travel plans', '홈|문서|2026|여행 계획'), `${JSON.stringify(tight.levels.map((l) => [l.more, +l.w.toFixed(1)]))} ${listed.join('|')}`);
+
+  /* the short trail, its room taken away and given back a step at a time: what it shows at each width */
+  const nav = p.getByRole('navigation', { name: L('Breadcrumb', '경로'), exact: true });
+  const shown = () => nav.evaluate((n) => [...n.querySelectorAll('ol > li')].map((li) => (li.classList.contains('sg-crumb--more') ? '…' : li.textContent)).join(' > '));
+  const room = async (w) => { await nav.evaluate((n, w) => { n.style.width = w === null ? '' : `${w}px`; }, w); await settle(p, 200); return shown(); };
+  const all = await shown();
+  /* focus on the head, which is the first to go */
+  await nav.locator('ol > li').first().locator('.sg-crumb__item').focus();
+  const y = await p.evaluate(() => scrollY);
+  const widths = [260, 220, 200, 180, 160, 140, 120, 100];
+  const down = []; for (const w of widths) down.push(await room(w));
+  const held = await nav.evaluate((n) => ({ more: document.activeElement === n.querySelector('.sg-crumb__more'), expanded: n.querySelector('.sg-crumb__more')?.getAttribute('aria-expanded'), menus: document.querySelectorAll('[role=menu]').length }));
+  const up = []; for (const w of [...widths].reverse().slice(1)) up.push(await room(w));
+  const back = await room(null);
+  const home = await nav.evaluate((n) => document.activeElement === n.querySelector('ol > li .sg-crumb__item'));
+  check('breadcrumbs (narrow room): levels fold as the room goes, the current page last of all, and come back at the same widths',
+    down[0] === all && down.at(-1).startsWith('…') && down.every((t) => t.endsWith(all.split(' > ').at(-1))) && new Set(down).size >= 2 && up.join('|') === [...down].reverse().slice(1).join('|') && back === all, `${down.join(' | ')} || ${up.join(' | ')}`);
+  check('breadcrumbs (narrow room): focus on a level that folds goes to "…", its menu closed; from a "…" that goes, to the first level it gave back; the page does not scroll',
+    held.more && held.expanded === 'false' && held.menus === 0 && home && (await p.evaluate(() => scrollY)) === y, JSON.stringify({ held, home }));
+
+  /* a list the app sizes itself, narrower than its slot: the trail settles (a width written on what is measured once
+     folded and unfolded it without end) */
+  await p.addStyleTag({ content: '[data-demo="breadcrumbs"] nav.sg-breadcrumbs:first-of-type > ol { width: 130px; }' });
+  const frames = await nav.evaluate((n) => new Promise((done) => { const seen = []; const f = () => { seen.push(n.querySelectorAll('ol > li').length); if (seen.length < 40) requestAnimationFrame(f); else done(seen); }; requestAnimationFrame(f); }));
+  const sized = await shown();
+  check('breadcrumbs (narrow room): a list the app gives a width of its own settles on one trail', new Set(frames.slice(5)).size === 1 && sized.startsWith('…') && sized !== all, `${sized}; levels per frame ${frames.join('')}`);
+
+  /* hidden, given other room, and shown: it is the trail for the room it has now */
+  const el = await nav.elementHandle();   /* (a hidden landmark has no role to find it by) */
+  await el.evaluate((n) => { n.querySelector('ol').style.width = '100%'; n.style.display = 'none'; n.style.width = '120px'; }); await settle(p, 200);
+  await el.evaluate((n) => { n.style.display = ''; }); await settle(p, 300);
+  const reshown = await shown();
+  await nav.evaluate((n) => { n.style.width = ''; }); await settle(p, 300);
+  check('breadcrumbs (narrow room): a trail hidden while its room changed is folded for the room it is shown in', reshown === down[widths.indexOf(120)] && (await shown()) === all, `${reshown} / ${down[widths.indexOf(120)]}`);
+});
+
 /* ================================================================ skeleton */
 test('skeleton', async ({ newPage }) => {
   const p = await newPage();
