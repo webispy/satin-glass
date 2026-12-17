@@ -2035,7 +2035,7 @@
    ]
   },
   "ColumnChooser": {
-   "src": "table.tsx:1004-1062",
+   "src": "table.tsx:1020-1078",
    "category": "data",
    "uses": [
     "Button",
@@ -2644,7 +2644,7 @@
    "suites": []
   },
   "DataTable": {
-   "src": "table.tsx:351-976",
+   "src": "table.tsx:353-992",
    "category": "data",
    "uses": [
     "Checkbox",
@@ -2670,6 +2670,7 @@
     "table-text:collatorFor",
     "table-text:collators",
     "table-text:compareValues",
+    "table-text:dateFormats",
     "table-text:field",
     "table-text:headerTextOf",
     "table-text:isEmpty",
@@ -2678,6 +2679,7 @@
     "table-text:meterShare",
     "table-text:record",
     "table-text:shownColumns",
+    "table-text:shownValue",
     "table-text:sortRows",
     "table-text:valueText",
     "table:FOCUSABLE",
@@ -2690,7 +2692,9 @@
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
+    "utils:noSubscribe",
     "utils:refInProps",
+    "utils:useClient",
     "utils:useIsoLayoutEffect",
     "utils:useLatest",
     "utils:useStableId",
@@ -10821,7 +10825,7 @@
    "suites": []
   },
   "tableToCSV": {
-   "src": "table-text.ts:120-140",
+   "src": "table-text.ts:137-157",
    "category": "data",
    "uses": [],
    "usedBy": [],
@@ -18026,8 +18030,22 @@
     ]
    },
    {
+    "name": "dateFormats",
+    "lines": "84-90",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "shownValue",
+    "lines": "91-100",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
     "name": "FORMULA",
-    "lines": "84-86",
+    "lines": "101-103",
     "owners": [
      "DataTable",
      "tableToCSV"
@@ -18035,7 +18053,7 @@
    },
    {
     "name": "record",
-    "lines": "87-88",
+    "lines": "104-105",
     "owners": [
      "DataTable",
      "tableToCSV"
@@ -18043,7 +18061,7 @@
    },
    {
     "name": "field",
-    "lines": "89-93",
+    "lines": "106-110",
     "owners": [
      "DataTable",
      "tableToCSV"
@@ -18051,7 +18069,7 @@
    },
    {
     "name": "tableToCSV",
-    "lines": "120-140",
+    "lines": "137-157",
     "owners": [
      "tableToCSV"
     ]
@@ -18060,56 +18078,56 @@
   "table.tsx": [
    {
     "name": "ROW_H",
-    "lines": "215",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "SEL_W,DEFAULT_W,OVERSCAN,VIRTUAL_FROM,FLING_SETTLE",
-    "lines": "216",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "FOCUSABLE",
     "lines": "217",
     "owners": [
      "DataTable"
     ]
    },
    {
+    "name": "SEL_W,DEFAULT_W,OVERSCAN,VIRTUAL_FROM,FLING_SETTLE",
+    "lines": "218",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "FOCUSABLE",
+    "lines": "219",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
     "name": "INNER_TABBABLE",
-    "lines": "218-219",
+    "lines": "220-221",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "NO_SPEC",
-    "lines": "228",
+    "lines": "230",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "useAutoWidths",
-    "lines": "229-348",
+    "lines": "231-350",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "DataTable",
-    "lines": "351-976",
+    "lines": "353-992",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "ColumnChooser",
-    "lines": "1004-1062",
+    "lines": "1020-1078",
     "owners": [
      "ColumnChooser"
     ]
@@ -19465,6 +19483,7 @@
      "Badge",
      "Button",
      "Combobox",
+     "DataTable",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -19491,6 +19510,7 @@
      "Badge",
      "Button",
      "Combobox",
+     "DataTable",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",

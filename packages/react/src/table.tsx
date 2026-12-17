@@ -15,7 +15,7 @@ import {
   type ButtonHTMLAttributes, type ClipboardEvent, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode, type Ref, type RefObject,
 } from 'react';
 import { flushSync } from 'react-dom';
-import { chain, cx, mergeRefs, useControllable, useIsoLayoutEffect, useLatest, useStableId, type Tone } from './utils';
+import { chain, cx, mergeRefs, useClient, useControllable, useIsoLayoutEffect, useLatest, useStableId, type Tone } from './utils';
 import { Tooltip } from './feedback';
 import { Skeleton } from './skeleton';
 import { Checkbox } from './selection';
@@ -25,7 +25,7 @@ import type { Placement } from '@satin-glass/core';
 import { useLocaleOf, useMessages } from './messages';
 import { languageOf } from './words';
 import { CopyStatus, focusIn, type CopyState } from './copy';
-import { cellText, field, headerTextOf, isEmpty, meterAmount, meterNumber, meterShare, record, shownColumns, sortRows, valueText } from './table-text';
+import { cellText, field, headerTextOf, isEmpty, meterAmount, meterNumber, meterShare, record, shownColumns, shownValue, sortRows, valueText } from './table-text';
 import { holdsFocus, isFocused } from '@satin-glass/core';
 export { tableToCSV, type TableCSVOptions } from './table-text';
 
@@ -82,7 +82,9 @@ export type Column<T> = {
   firstSort?: SortDir;
   /** value to sort by (default: `row[key]`, or a `meter` column's amount) */
   value?: (row: T) => unknown;
-  /** the cell's content (default: `row[key]`); `pinned` is true in a summary row */
+  /** the cell's content (default: `row[key]`, a date written as the locale writes it in the device's time zone, with
+      its time unless it is midnight (a convention: give `render` to always or never show the time), and true or false
+      as text; a server-rendered date is written once the page is hydrated); `pinned` is true in a summary row */
   render?: (row: T, ctx: { index: number; selected: boolean; pinned: boolean }) => ReactNode;
   /** stays in view when the table scrolls sideways (leading columns only) */
   sticky?: boolean;
@@ -354,6 +356,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   onRowClick, rowCount, rowState, locale: localeProp, copyable, labels = {}, className, style, onScroll: appScroll, onPointerDown: appPointerDown, ...rest
 }: DataTableProps<T>, ref: Ref<HTMLDivElement>) {
   const locale = useLocaleOf(localeProp), words = useMessages(locale), t = words.table, none = words.keyValue.empty;
+  const client = useClient();
   const [sortState, setSort] = useControllable<SortState>(sort, defaultSort, onSortChange);
   const [sel, setSel] = useControllable<string[]>(selected, defaultSelected, onSelectedChange);
   const selSet = useMemo(() => new Set(sel), [sel]);
@@ -820,6 +823,10 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
     if (own?.trim()) return { 'aria-label': own };
     return cols.length ? { 'aria-labelledby': headerFirst ? `${id}-h${ri} ${id}-sel` : `${id}-sel ${id}-h${ri}` } : { 'aria-label': t.selectRow };
   };
+  /* (#600) the device's time zone, read once per render and only when a date is shown: the zone can change while a
+     page is open (travel), and a formatter keeps the one it was made in */
+  let zone: string | undefined;
+  const zoneOf = () => (zone ??= new Intl.DateTimeFormat().resolvedOptions().timeZone);
   /* a missing value shows "–" and is read as "None" (an aria-label on a span without a role is not read); in a summary
      row an empty cell is "not applicable" and stays blank */
   const noneMark = (pinned: boolean) => (pinned ? null : <span className="sg-table__none"><span aria-hidden="true">–</span><span className="sg-visually-hidden">{none}</span></span>);
@@ -874,13 +881,22 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
       )}
       {cols.map((c, ci) => {
         const colIdx = ci + (selectable ? 1 : 0);
-        const v = c.meter ? meterCell(c, c.meter, row, ri, pinned, isSel) : c.render ? c.render(row, { index: ri, selected: isSel, pinned }) : (row as Record<string, unknown>)[c.key];
+        /* (#600) a date is written in the device's time zone, which the server's may not be: it waits for the page to
+           be hydrated, so the two match (a table rendered in the browser has it at once) */
+        let wait = false, v: unknown;
+        if (c.meter) v = meterCell(c, c.meter, row, ri, pinned, isSel);
+        else if (c.render) v = c.render(row, { index: ri, selected: isSel, pinned });
+        else {
+          const own = (row as Record<string, unknown>)[c.key];
+          wait = !client && own instanceof Date && !isEmpty(own);
+          v = wait ? null : own instanceof Date ? shownValue(own, locale, zoneOf()) : shownValue(own, locale);
+        }
         const Tag = colIdx === (selectable ? 1 : 0) ? 'th' : 'td';
         return (
           <Tag key={c.key} {...(Tag === 'th' ? { scope: 'row', id: pinned ? undefined : `${id}-h${ri}` } : {})} data-r={gridRow} data-c={colIdx} tabIndex={-1} data-align={alignOf(c)} data-wrap={(c.wrap && !pinned && !c.meter) || undefined} data-auto={c.width === 'auto' || undefined}
             className={colClass(colIdx, ci)}
             style={cellStyle(colIdx, c)}>
-            {isEmpty(v) ? noneMark(pinned) : (v as ReactNode)}
+            {wait ? null : isEmpty(v) ? noneMark(pinned) : (v as ReactNode)}
           </Tag>
         );
       })}

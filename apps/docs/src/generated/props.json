@@ -13402,7 +13402,7 @@
     "type": "((row: T, ctx: { index: number; selected: boolean; pinned: boolean; }) => ReactNode)",
     "required": false,
     "default": null,
-    "description": "The cell's content (default: `row[key]`); `pinned` is true in a summary row."
+    "description": "The cell's content (default: `row[key]`, a date written as the locale writes it in the device's time zone, with its time unless it is midnight (a convention: give `render` to always or never show the time), and true or false as text; a server-rendered date is written once the page is hydrated); `pinned` is true in a summary row."
    },
    {
     "name": "sticky",
