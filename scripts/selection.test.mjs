@@ -25,7 +25,33 @@ test('a shared test helper: every suite that imports it, every-page ones too', (
 });
 test('a suite gone (deleted, or renamed away): everything', () => assert.equal(pick('tests/e2e/no-such-suite.mjs').all, true));
 test('the selection, the runner or CI: everything', () => {
-  for (const f of ['tests/e2e/affected.mjs', 'tests/e2e/changed.mjs', 'tests/e2e/run.mjs', 'scripts/ci-plan.mjs', 'scripts/components.mjs', '.github/workflows/ci.yml']) assert.equal(pick(f).all, true, f);
+  for (const f of ['tests/e2e/affected.mjs', 'tests/e2e/changed.mjs', 'tests/e2e/categories.mjs', 'tests/e2e/run.mjs', 'scripts/ci-plan.mjs', 'scripts/components.mjs', '.github/workflows/ci.yml']) assert.equal(pick(f).all, true, f);
+  /* and by category (e2e:changed), which reads these files itself: a suite's helper would pick the suites that
+     import it, changed.mjs among them, which is no suite */
+  for (const f of ['tests/e2e/changed.mjs', 'tests/e2e/categories.mjs', 'tests/e2e/run.mjs']) {
+    const c = JSON.parse(spawnSync('node', ['tests/e2e/changed.mjs', '--json', '--files', f], { encoding: 'utf8' }).stdout);
+    assert.equal(c.all, true, f); assert.deepEqual([c.files, c.broad], [[], []], f);
+  }
+});
+/* layout needs the controls and overlays stylesheets (SplitView opens a Sheet or a Drawer): a change confined to
+   one of them once left the layout suites out */
+test('a stylesheet: the suites of the categories that need it too, as the README lists them', async () => {
+  const { CATS, DEPS, dependents } = await import('../tests/e2e/categories.mjs');
+  for (const f of ['packages/core/styles/controls.css', 'packages/core/styles/overlays.css']) {
+    const p = pick(f);
+    assert.equal(p.all, false, f);
+    /* one suite of each category that needs it: layout, selection, data */
+    for (const s of ['spec/splitview.spec.mjs', 'spec/selection.spec.mjs', 'spec/data.spec.mjs']) assert.ok(p.files.includes(s), `${f}: ${s} in ${p.files}`);
+  }
+  assert.ok(!pick('packages/core/styles/navigation.css').files.includes('spec/splitview.spec.mjs'));
+  assert.deepEqual(dependents('controls'), ['layout', 'selection', 'data']);
+  assert.deepEqual(dependents('overlays'), ['layout', 'selection', 'data']);
+  /* the table is the README's, in both languages: "CSS to load as well (besides foundation)" */
+  for (const readme of ['README.md', 'README.ko.md']) {
+    const rows = Object.fromEntries([...readFileSync(readme, 'utf8').matchAll(/^\| `(\w+)` \|.*\| ([^|]*) \|$/gm)].filter(([, c]) => CATS.includes(c)).map(([, c, needs]) => [c, [...needs.matchAll(/`(\w+)`/g)].map((m) => m[1])]));
+    assert.deepEqual(Object.keys(rows), CATS, readme);
+    for (const c of CATS.slice(1)) assert.deepEqual(rows[c], DEPS[c], `${readme}: ${c}`);
+  }
 });
 test('a file traced by component and one by category: both picks, joined', () => {
   const p = pick('tests/e2e/spec/link.spec.mjs', 'packages/core/styles/controls.css');
@@ -43,6 +69,46 @@ test('core, tokens, the docs frame: everything', () => {
 test('the runner refuses a suite it does not know', () => {
   const r = spawnSync('node', ['tests/e2e/run.mjs'], { encoding: 'utf8', env: { ...process.env, E2E_LIST: '1', E2E_ENGINES: 'chromium', E2E_FILES: 'no-such-suite.mjs' } });
   assert.notEqual(r.status, 0); assert.match(r.stderr, /does not run: no-such-suite\.mjs/);
+});
+/* each of these once ran nothing and ended "all 0 suites passed" (the list mode stops where the run would) */
+test('the runner refuses a run with no suite in it, and a share that is not k of n', () => {
+  const run = (env) => spawnSync('node', ['tests/e2e/run.mjs'], { encoding: 'utf8', env: { ...process.env, E2E_LIST: '1', E2E_ENGINES: 'chromium', E2E_FILES: '', E2E_BROAD: '', E2E_ONLY: '', E2E_SKIP: '', E2E_SHARD: '', E2E_PAGES: '', E2E_TIMING: '', E2E_FULL: '', ...env } });
+  for (const env of [{ E2E_ONLY: 'overflw' }, { E2E_ENGINES: 'webkit', E2E_BROAD: 'spec/axe.spec.mjs' }, { E2E_FILES: 'spec/link.spec.mjs', E2E_SKIP: 'spec/link.spec.mjs' }]) {
+    const r = run(env);
+    assert.equal(r.status, 1, JSON.stringify(env)); assert.match(r.stderr, /^no suite to run with E2E_ENGINES=/, JSON.stringify(env));
+  }
+  for (const shard of ['5/4', '0/4', '0/0', '2', '1/', 'a/b', '-1/4', '1.5/4', '1/99999999999999999999']) {
+    const r = run({ E2E_SHARD: shard });
+    assert.equal(r.status, 1, shard); assert.match(r.stderr, /^E2E_SHARD=.*: give the share as k\/n/, shard);
+  }
+  /* a share of a run that has suites may hold none: one suite dealt into two shares */
+  const first = run({ E2E_FILES: 'spec/link.spec.mjs', E2E_SHARD: '1/2' }), second = run({ E2E_FILES: 'spec/link.spec.mjs', E2E_SHARD: '2/2' });
+  assert.equal(first.status, 0, first.stderr); assert.match(first.stdout, /^1 suites, /m);
+  assert.equal(second.status, 0, second.stderr); assert.match(second.stdout, /^0 suites, /m);
+  /* what the filters leave is counted, not what they name: the same broad suite runs where there is Chromium */
+  assert.match(run({ E2E_BROAD: 'spec/axe.spec.mjs' }).stdout, /^1 suites, /m);
+  assert.match(run({ E2E_SHARD: '4/4' }).stdout, /^[1-9]\d* suites, /m);
+});
+/* the list is the run: what one prints the other starts, the timing suites too, by the share's numbers */
+test('the runner lists what it would run: the timing suites with the first share, and not one that is skipped', () => {
+  const run = (env) => spawnSync('node', ['tests/e2e/run.mjs'], { encoding: 'utf8', env: { ...process.env, E2E_LIST: '1', E2E_ENGINES: 'chromium', E2E_FILES: '', E2E_BROAD: '', E2E_ONLY: '', E2E_SKIP: '', E2E_SHARD: '', E2E_PAGES: '', E2E_TIMING: '', E2E_FULL: '', ...env } });
+  const TIMING = /^ *\d+s  arrival timing per personality/m, whole = run({});
+  assert.equal(whole.status, 0, whole.stderr); assert.match(whole.stdout, TIMING);
+  assert.doesNotMatch(run({ E2E_TIMING: '0' }).stdout, TIMING);
+  assert.doesNotMatch(run({ E2E_SKIP: 'timing.mjs' }).stdout, TIMING);
+  assert.match(run({ E2E_SHARD: '1/4' }).stdout, TIMING);
+  assert.doesNotMatch(run({ E2E_SHARD: '2/4' }).stdout, TIMING);
+  /* a share is its numbers: 01/1 is the whole run, as 1/1 is */
+  assert.equal(run({ E2E_SHARD: '01/1' }).stdout, whole.stdout);
+  /* more shares than suites: the first ones hold a suite each, the rest none */
+  const count = Number(/^(\d+) suites, /m.exec(run({ E2E_TIMING: '0' }).stdout)[1]);
+  assert.match(run({ E2E_TIMING: '0', E2E_SHARD: `${count}/4294967296` }).stdout, /^1 suites, /m);
+  const past = run({ E2E_TIMING: '0', E2E_SHARD: `${count + 1}/4294967296` });
+  assert.equal(past.status, 0, past.stderr); assert.match(past.stdout, /^0 suites, /m);
+  /* the performance suite, asked for by name (`pnpm perf`), is listed; skipped as well, nothing is left */
+  assert.match(run({ E2E_FILES: 'perf.mjs' }).stdout, /performance \(Chromium, CPU ×4\)\n1 suites, /);
+  const none = run({ E2E_FILES: 'perf.mjs', E2E_SKIP: 'perf.mjs' });
+  assert.equal(none.status, 1); assert.match(none.stderr, /^no suite to run with /);
 });
 
 /* the pages the suites that walk every page walk (E2E_PAGES): only the pages a change reaches, and every page
@@ -111,6 +177,11 @@ test('a workflow that runs no suite: nothing; one that does: everything', () => 
   const p = pick('.github/workflows/pages.yml', '.github/workflows/publish-release.yml');
   assert.equal(p.all, false); assert.deepEqual([...p.files, ...p.broad], []);
   assert.equal(pick('.github/workflows/nightly.yml').all, true);
+});
+test('the nightly axe scan (nightly-axe.yml): the suite it runs, on every page', () => {
+  const p = pick('.github/workflows/nightly-axe.yml');
+  assert.equal(p.all, false); assert.deepEqual([...p.files, ...p.broad], ['spec/axe.spec.mjs']); assert.equal(p.pages, null);
+  assert.match(p.everyPage, /nightly axe scan/);
 });
 test('run.mjs: a change that only registers new suites picks them; any other change is not recognised', async () => {
   const { addedSuites } = await import('./suite-registration.mjs');

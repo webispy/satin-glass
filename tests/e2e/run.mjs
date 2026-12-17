@@ -54,9 +54,12 @@
 //                                     (E2E_FILES=perf.mjs, as `pnpm perf` sets it, runs only the performance suite)
 //   E2E_VERBOSE=1                     print every suite's full output
 //   E2E_TIMING=0                      skip the timing phase (message list frames, momentum, arrival timing, performance): CI
-//   E2E_SHARD=2/4                     run only the 2nd of 4 shares of the suites (CI: one share per runner)
+//   E2E_SHARD=2/4                     run only the 2nd of 4 shares of the suites (CI: one share per runner; the timing
+//                                     suites go with the first); a value that is not k/n with k from 1 to n ends
+//                                     the run with an error
 //   E2E_FULL=1                        E2E_ENGINES names one engine's part of the full run, not a quick run (CI on main)
-//   E2E_LIST=1                        print the suites that would run, with their estimated time, and stop
+//   E2E_LIST=1                        print the suites that would run (those of the timing phase too), with their
+//                                     estimated time, and stop
 //   E2E_SKIP=a.mjs,b.mjs              leave these suites out (CI: what an engine cannot measure on a shared runner)
 //   E2E_REFERENCE=all                 spec/axe.spec.mjs scans every reference page, not a few samples; with E2E_FILES=spec/axe.spec.mjs in
 //                                     Chromium, it runs in English too (the nightly axe run: nightly-axe.yml)
@@ -67,6 +70,8 @@
 //   E2E_PAGES=charts,lab              the suites that walk every docs page walk only these (tests/e2e/pages.mjs; set
 //                                     by `pnpm e2e:affected` and a pull request's CI for a change that reaches only
 //                                     some pages); the sharded ones run in fewer shares then, one page or more each
+// A run these leave no suite for (a label no suite has, suites that run only in Chromium asked of another engine)
+// ends with an error, not with "all 0 suites passed"; one share of a run that has suites may still hold none.
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { availableParallelism, tmpdir } from 'node:os';
@@ -258,7 +263,15 @@ const only = (l) => l.filter(([label, file, env]) => {
 const EST = { 'spec/css-split.spec.mjs': 126, 'spec/focus.spec.mjs': 40, 'spec/edge.spec.mjs': 75, 'spec/axe.spec.mjs': 45, 'spec/overflow.spec.mjs': 95, 'spec/overflow.spec.mjs#browse': 15, 'spec/matrix.spec.mjs': 52, 'spec/interact.spec.mjs': 59, 'spec/data.spec.mjs': 78,
   'spec/corners.spec.mjs': 51, 'spec/target-size.spec.mjs': 75, 'spec/forced-colours.spec.mjs': 60, 'spec/reduce-motion.spec.mjs': 49, 'spec/pickers.spec.mjs': 37, 'spec/wheel-motion.spec.mjs': 33, 'spec/display.spec.mjs': 32, 'spec/selection.spec.mjs': 28,
   'spec/blur-budget.spec.mjs': 23, 'spec/touch.spec.mjs': 23, 'spec/release-velocity.spec.mjs': 30, 'spec/range.spec.mjs': 15, 'spec/datetime.spec.mjs': 12, 'spec/v05.spec.mjs': 45, 'spec/toast-clear.spec.mjs': 12, 'spec/sweep.spec.mjs': 48, 'spec/settings.spec.mjs': 4, 'spec/a2ui.spec.mjs': 20, 'spec/a2ui-satin.spec.mjs': 20, 'spec/a2ui-agent.spec.mjs': 25, 'spec/v06.spec.mjs': 20, 'spec/link.spec.mjs': 8, 'spec/textarea.spec.mjs': 12, 'spec/number.spec.mjs': 10, 'spec/keyvalue.spec.mjs': 8, 'spec/grid.spec.mjs': 6, 'spec/splitview.spec.mjs': 20, 'spec/statusbar.spec.mjs': 14, 'spec/shadow-root.spec.mjs': 24, 'spec/spanchart.spec.mjs': 12, 'spec/heatmap.spec.mjs': 10, 'spec/transitiongraph.spec.mjs': 8, 'spec/sequencechart.spec.mjs': 8, 'spec/parts.spec.mjs': 8, 'spec/code.spec.mjs': 8, 'spec/logview.spec.mjs': 21, 'spec/prose.spec.mjs': 6, 'spec/message.spec.mjs': 6, 'spec/versions.spec.mjs': 8, 'spec/sources.spec.mjs': 12, 'spec/attachment.spec.mjs': 8, 'spec/stream.spec.mjs': 16, 'spec/toolcall.spec.mjs': 14, 'spec/tasklist.spec.mjs': 16, 'spec/requests.spec.mjs': 14, 'spec/composer.spec.mjs': 13, 'spec/composer-motion.spec.mjs': 5, 'spec/composer-dock.spec.mjs': 20, 'spec/messagelist.spec.mjs': 40, 'spec/conversation-example.spec.mjs': 20, 'spec/workspace.spec.mjs': 45, 'spec/diffview.spec.mjs': 12, 'spec/treeview.spec.mjs': 13, 'spec/visual.spec.mjs': 100 };
-const SHARD = /^(\d+)\/(\d+)$/.exec(process.env.E2E_SHARD || '');
+/* E2E_SHARD, read once, as whole numbers: k/n with k from 1 to n, or unset. A share there is not (5/4, 0/4) would
+   run nothing and pass, and a value not read as a share (2) would start the whole run on a runner meant to take a
+   part of it; everything after goes by these two numbers, not by the text (01/1 is the first share of one) */
+const SHARD = (() => {
+  const raw = process.env.E2E_SHARD, m = /^(\d+)\/(\d+)$/.exec(raw || ''), k = Number(m?.[1]), n = Number(m?.[2]);
+  if (!raw) return null;
+  if (!m || !Number.isSafeInteger(n) || k < 1 || k > n) { console.error(`E2E_SHARD=${raw}: give the share as k/n, k from 1 to n (E2E_SHARD=2/4)`); process.exit(1); }
+  return { k, n };
+})();
 /* with E2E_PAGES, the suites that walk every page take the share of their time spent walking (WALK, estimated)
    in proportion to the pages asked for; a sharded one is also split into fewer shares (FULL_SHARES), each of which
    then holds more of the walk. Never under 5 s: a browser still starts */
@@ -278,16 +291,22 @@ const scale = (file, env) => {
   return 1 - WALK[file] + WALK[file] * part * shares;
 };
 const est = ([, file, env]) => Math.max(5, (EST[env.OVF_PART === 'browse' ? 'spec/overflow.spec.mjs#browse' : file] ?? 60) * scale(file, env)) * ((env.BROWSER ?? 'chromium') === 'chromium' ? 1 : 1.3);
+/* What this run holds, decided once, for the checks below, the list (E2E_LIST) and the run itself: `picked` is what
+   the settings leave of every phase, the timing suites too (E2E_SKIP leaves one of them out like any other), and
+   `plan` this machine's share of it. The timing suites go with the first share */
+const picked = { checks: only(checks), motion: only(motion), timing: only(timing) };
 let mine = null;
 if (SHARD) {
-  const k = +SHARD[1], n = +SHARD[2], load = Array(n).fill(0);
+  /* shares past the number of suites would stay empty: no need to count them (n may be very large) */
+  const dealt = [...picked.checks, ...picked.motion].sort((a, b) => est(b) - est(a)), load = Array(Math.min(SHARD.n, Math.max(1, dealt.length))).fill(0);
   mine = new Set();
-  for (const s of [...only(checks), ...only(motion)].sort((a, b) => est(b) - est(a))) {
+  for (const s of dealt) {
     const i = load.indexOf(Math.min(...load)); load[i] += est(s);
-    if (i === k - 1) mine.add(s[0]);
+    if (i === SHARD.k - 1) mine.add(s[0]);
   }
 }
 const share = (l) => (mine ? l.filter((s) => mine.has(s[0])) : l);
+const plan = { checks: share(picked.checks), motion: share(picked.motion), timing: !SHARD || SHARD.k === 1 ? picked.timing : [] };
 
 const results = [], logs = [];
 const LOG = new URL('./last-run.log', import.meta.url);   /* every suite's whole output (git ignores *.log) */
@@ -374,10 +393,19 @@ const phase = async (name, list, n) => {
   const unknown = asked.filter((f) => !known.has(f));
   if (unknown.length) { console.error(`E2E_FILES/E2E_BROAD name suites this runner does not run: ${unknown.join(', ')} (register them in tests/e2e/run.mjs)`); process.exit(1); }
 }
+/* …and what was asked for must leave a suite to run, or the run would end with "all 0 suites passed": a label no
+   suite has (E2E_ONLY=overflw), suites that run once, in Chromium, asked of a run without it (E2E_ENGINES=webkit
+   E2E_BROAD=spec/axe.spec.mjs), every suite asked for skipped. Counted before the suites are dealt into shares
+   (`picked`, not `plan`): one share of a short run may well hold none, and passes */
+if (![...picked.checks, ...picked.motion, ...picked.timing].length) {
+  const set = ['E2E_ENGINES', 'E2E_ONLY', 'E2E_FILES', 'E2E_BROAD', 'E2E_SKIP'].filter((k) => process.env[k]).map((k) => `${k}=${process.env[k]}`);
+  console.error(`no suite to run with ${set.join(' ') || 'these settings'}`);
+  process.exit(1);
+}
 if (NARROWED) console.log(`pages (E2E_PAGES): ${PAGES.join(', ') || '(no gallery page)'}, ${PAGES.length} of ${ALL_PAGES.length}${SITE_PAGES.length ? `, and the reference's ${SITE_PAGES.length}` : ''}, for the suites that walk every page`);
 if (process.env.E2E_LIST) {
   /* E2E_LIST=1: print what would run (with the estimates), start nothing */
-  const l = [...share(only(checks)), ...share(only(motion))];
+  const l = [...plan.checks, ...plan.motion, ...plan.timing];
   for (const x of l) console.log(`${String(Math.round(est(x))).padStart(4)}s  ${x[0]}`);
   console.log(`${l.length} suites, ~${Math.round(l.reduce((t, x) => t + est(x), 0))}s of suite time`);
   process.exit(0);
@@ -452,11 +480,11 @@ try { rmSync(new URL('./flaky.json', import.meta.url), { force: true }); } catch
 const t0 = performance.now();
 try {
   console.log(`engines: ${ENGINES.join(', ')}`);
-  if (SHARD) console.log(`shard ${SHARD[1]} of ${SHARD[2]}: ${mine.size} suites`);
-  await phase('1/3 checks', share(only(checks)), JOBS);
-  await phase('2/3 motion', share(only(motion)), MOTION_JOBS);
+  if (SHARD) console.log(`shard ${SHARD.k} of ${SHARD.n}: ${mine.size} suites`);
+  await phase('1/3 checks', plan.checks, JOBS);
+  await phase('2/3 motion', plan.motion, MOTION_JOBS);
   /* each failed suite once more, alone, on a quieter machine */
-  const failed = [...share(only(checks)), ...share(only(motion))].filter((x) => results.some(([l, o]) => l === x[0] && !o));
+  const failed = [...plan.checks, ...plan.motion].filter((x) => results.some(([l, o]) => l === x[0] && !o));
   if (failed.length && process.env.E2E_RETRY !== '0') {
     console.log(`\n##### once more, alone: ${failed.length} failed suite(s)`);
     await wait(3000);
@@ -471,10 +499,10 @@ try {
       if (again) flaky.push({ suite: s[0], phase: first?.phase, checks: first?.checks ?? [], last: first?.last ?? '' });
     }
   }
-  if (timing.length && (!SHARD || SHARD[1] === '1')) {
+  if (plan.timing.length) {
     console.log('\n##### 3/3 timing: one at a time');
     await wait(5000);
-    for (const s of timing) {
+    for (const s of plan.timing) {
       phaseJobs = 1; phaseName = 'timing';
       if (await run(s, false)) { results.push([s[0], true]); continue; }
       if (process.env.E2E_RETRY === '0' || s[1] === PERF) { results.push([s[0], false]); continue; }

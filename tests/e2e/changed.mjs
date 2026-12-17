@@ -12,8 +12,8 @@
 //                                  page, or a changed line outside any class rule, means everything
 //    Anything the categories share — tokens, core's behaviour code, foundation, React helpers no entry names, the
 //    docs app's frame, build files — and any file this script does not know means: run everything.
-// 2. A changed stylesheet that others need (README table) pulls those in too: controls -> selection, data;
-//    overlays -> selection; selection -> data.
+// 2. A changed stylesheet that others need (the README's table, in categories.mjs) pulls those in too: controls and
+//    overlays -> layout, selection, data; layout and selection -> data.
 // 3. Every suite says what it covers on a `// covers:` line. A suite runs in all three engines when it covers a
 //    selected category or is itself changed. Suites that cover `*` (render matrix, edge cases, axe, reduced motion) run
 //    once, in Chromium, when anything in the library changed; `css` (the split-stylesheet check) when a stylesheet
@@ -23,11 +23,10 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { posix } from 'node:path';
 import { changedFiles } from '../../scripts/changed-files.mjs';
+import { CATS, dependents } from './categories.mjs';
 
 const ROOT = new URL('../../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, ROOT), 'utf8');
-const CATS = ['foundation', 'controls', 'layout', 'navigation', 'selection', 'overlays', 'feedback', 'data'];
-const DEPENDENTS = { controls: ['selection', 'data'], overlays: ['selection', 'data'], layout: ['data'], selection: ['data'] };
 const IGNORE = [/\.md$/, /^docs\//, /^LICENSE$/, /^packages\/[^/]+\/LICENSE$/, /^packages\/[^/]+\/test\//, /^\.gitignore$/];
 /* the e2e suites and helpers by their path under tests/e2e/: the suites moved to Playwright Test are spec/<name>.spec.mjs
    (#60), which the runner names them by too */
@@ -149,7 +148,7 @@ for (const f of files) {
     const specs = E2E.filter((s) => s.startsWith('spec/') && /^\/\/ covers: /m.test(read(`tests/e2e/${s}`)) && /\btoHaveScreenshot\b/.test(read(`tests/e2e/${s}`)));
     if (!specs.length) everything(f, 'a baseline no spec compares');
     else { specs.forEach((s) => suites.add(s)); why.push(`${f}: a baseline of ${specs.join(', ')}`); }
-  } else if ((m = f.match(/^tests\/e2e\/((?:spec\/)?[\w.-]+\.mjs)$/)) && !['run.mjs', 'changed.mjs', 'affected.mjs', 'flaky-report.mjs', 'pw.mjs', 'pages.mjs'].includes(m[1]) && existsSync(new URL(f, ROOT))) {
+  } else if ((m = f.match(/^tests\/e2e\/((?:spec\/)?[\w.-]+\.mjs)$/)) && !['run.mjs', 'changed.mjs', 'categories.mjs', 'affected.mjs', 'flaky-report.mjs', 'pw.mjs', 'pages.mjs'].includes(m[1]) && existsSync(new URL(f, ROOT))) {
     /* Playwright Test's harness runs every spec; a shared helper (no `covers:` line) the suites that import it */
     const helper = !/^\/\/ covers: /m.test(read(`tests/e2e/${m[1]}`));
     const users = HARNESS.includes(m[1]) ? E2E.filter((s) => s.startsWith('spec/')) : helper ? E2E.filter((s) => importsOf(s).includes(m[1])) : [m[1]];
@@ -158,7 +157,7 @@ for (const f of files) {
   else everything(f, /^packages\/core\/src\//.test(f) ? 'core behaviour shared by every category' : /^apps\/docs\//.test(f) ? 'the docs app frame' : 'not mapped to a category');
 }
 /* a changed stylesheet reaches the categories whose stylesheets build on it */
-for (let grew = true; grew;) { grew = false; for (const c of [...cssCats]) for (const d of DEPENDENTS[c] ?? []) if (!cssCats.has(d)) { cssCats.add(d); cats.add(d); grew = true; why.push(`${d}: needs the ${c} stylesheet`); } }
+for (let grew = true; grew;) { grew = false; for (const c of [...cssCats]) for (const d of dependents(c)) if (!cssCats.has(d)) { cssCats.add(d); cats.add(d); grew = true; why.push(`${d}: needs the ${c} stylesheet`); } }
 
 /* suites and what they cover */
 const covers = {};
