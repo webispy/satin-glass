@@ -543,6 +543,9 @@
  "Heatmap": {
   "target": "figure.sg-chart.sg-heatmap"
  },
+ "TransitionGraph": {
+  "target": "figure.sg-chart.sg-transitiongraph"
+ },
  "Sparkline": {
   "target": "div.sg-sparkline",
   "owned": [

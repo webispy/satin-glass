@@ -1646,6 +1646,113 @@
   .sg-heatmap__corner, .sg-heatmap__row { background: Canvas; }
 }
 
+/* ---------------------------------------------------------------- TransitionGraph (#546) */
+/* One length unit (--_u) scales the whole plot with the scroller's width, never above 1 px and never below 0.75 px; the
+   SVG (lines, arrowheads, value pills) follows its viewBox and the node buttons are placed and sized in --_u. Below the
+   floor the scroller scrolls sideways. Edges are thin neutral lines; a chosen node's edges take the accent and a
+   heavier stroke, the other edges' lines and the other nodes' borders are muted (text stays at full contrast). */
+:where(:root, [data-sg-theme]) { --_tg-edge: var(--sg-label-tertiary); --_tg-muted: var(--sg-separator-strong); --_tg-node-edge: var(--sg-separator-strong); --_tg-pill-edge: var(--sg-separator); }
+:where([data-sg-theme$="-hc"]) { --_tg-edge: var(--sg-label); --_tg-muted: var(--sg-label-tertiary); --_tg-node-edge: var(--sg-label); --_tg-pill-edge: var(--sg-label); }
+@media (prefers-contrast: more) { :where(:root:not([data-sg-theme])) { --_tg-edge: var(--sg-label); --_tg-muted: var(--sg-label-tertiary); --_tg-node-edge: var(--sg-label); --_tg-pill-edge: var(--sg-label); } }
+.sg-transitiongraph { --sg-transitiongraph-plate: var(--sg-bg-elevated); }
+/* the scroller asks for the drawing's full width and takes no more than it is given (a size container has no width of
+   its own, so in a row or a shrink-to-fit box it would collapse to the floor) */
+.sg-transitiongraph__scroller { container-type: inline-size; width: calc(var(--_w) * 1px); max-width: 100%; margin-inline: auto; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; }
+/* past the floor the plot scrolls; while more of it waits past the inline end, that edge fades over 24 px (as the
+   DataTable's columns, #303). Scroll-driven, so nothing is read: a scroller that cannot scroll has no timeline, and no
+   fade */
+@property --_tg-fade { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes sg-transitiongraph-fade { from, 98% { --_tg-fade: 24px; } to { --_tg-fade: 0px; } }
+@supports (animation-timeline: scroll()) {
+  .sg-transitiongraph__scroller { mask-image: linear-gradient(to var(--_sg-end, right), #000 calc(100% - var(--_tg-fade)), transparent); animation: sg-transitiongraph-fade linear both; animation-timeline: scroll(self inline); }
+}
+.sg-transitiongraph__plot { --_u: clamp(0.75px, 100cqw / var(--_w), 1px); position: relative; width: calc(var(--_u) * var(--_w)); height: calc(var(--_u) * var(--_h)); margin-inline: auto; outline: none; }
+/* the plot's ring (not selectable) is drawn inside its edge, where the scroller does not clip it; while a node is read
+   that node carries the ring instead */
+.sg-transitiongraph__plot[role="img"]:focus-visible { outline: none; }
+.sg-transitiongraph__plot[role="img"]:focus-visible:not(:has(.is-active)) { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); border-radius: var(--sg-radius-xs); }
+.sg-transitiongraph__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.sg-transitiongraph__line { fill: none; stroke: var(--_tg-edge); stroke-width: 1; stroke-linecap: round; }
+.sg-transitiongraph__arrow { fill: var(--_tg-edge); stroke: var(--_tg-edge); stroke-width: 1; stroke-linejoin: round; stroke-linecap: round; }
+.sg-transitiongraph__edge.is-unused .sg-transitiongraph__line { stroke-dasharray: 4 3; }
+.sg-transitiongraph__edge.is-unexpected .sg-transitiongraph__line { stroke: var(--sg-danger); stroke-width: 2; }
+.sg-transitiongraph__edge.is-unexpected .sg-transitiongraph__arrow { fill: var(--sg-danger); stroke: var(--sg-danger); }
+.sg-transitiongraph__edge.is-incident:not(.is-unexpected) .sg-transitiongraph__line { stroke: var(--sg-accent); stroke-width: 1.5; }
+.sg-transitiongraph__edge.is-incident:not(.is-unexpected) .sg-transitiongraph__arrow { fill: var(--sg-accent); stroke: var(--sg-accent); }
+.sg-transitiongraph__edge.is-muted:not(.is-unexpected) :is(.sg-transitiongraph__line, .sg-transitiongraph__arrow) { stroke: var(--_tg-muted); }
+.sg-transitiongraph__edge.is-muted:not(.is-unexpected) .sg-transitiongraph__arrow { fill: var(--_tg-muted); }
+/* a choice repaints with the short state change; at once under reduced motion */
+.sg-transitiongraph__line, .sg-transitiongraph__arrow { transition: var(--_rm-none, stroke var(--sg-duration-fast) ease, fill var(--sg-duration-fast) ease); }
+.sg-transitiongraph__pill rect { fill: var(--sg-transitiongraph-plate); stroke: var(--_tg-pill-edge); stroke-width: 1; }
+.sg-transitiongraph__value { fill: var(--sg-label-secondary); font-size: 12px; font-weight: 560; font-variant-numeric: tabular-nums; }
+.sg-transitiongraph__pill.is-incident .sg-transitiongraph__value { fill: var(--sg-accent-text); }
+.sg-transitiongraph__pill.is-unexpected rect { stroke: var(--sg-danger); }
+.sg-transitiongraph__pill.is-unexpected .sg-transitiongraph__value { fill: var(--sg-danger-text); }
+/* the nodes: the library's neutral buttons, placed and sized in the plot's unit */
+.sg-button.sg-transitiongraph__node {
+  position: absolute; left: calc(var(--_u) * var(--_x)); top: calc(var(--_u) * var(--_y));
+  width: calc(var(--_u) * var(--_nw)); height: calc(var(--_u) * var(--_nh)); min-width: 0; max-width: none;
+  /* scrolled into view clear of the inline end's 24 px fade, its ring included */
+  flex-direction: column; justify-content: center; gap: 0; scroll-margin: 6px; scroll-margin-inline-end: 32px;
+  padding: 0 calc(var(--_u) * 12); font-size: calc(var(--_u) * 14); line-height: 1.2;
+  background: var(--sg-transitiongraph-plate); box-shadow: inset 0 0 0 1px var(--_tg-node-edge);
+}
+/* the first line: the kind's mark, the label (cut with an ellipsis when the node is at its widest) and the self count;
+   the description under it, quieter */
+.sg-transitiongraph__head { display: flex; align-items: center; gap: calc(var(--_u) * 8); max-width: 100%; min-width: 0; }
+.sg-transitiongraph__mark { flex: none; width: calc(var(--_u) * 8); height: calc(var(--_u) * 8); margin-inline-end: calc(var(--_u) * -2); border-radius: var(--sg-radius-full); }
+.sg-transitiongraph__label, .sg-transitiongraph__desc { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-transitiongraph__desc { color: var(--sg-label-secondary); font-size: calc(var(--_u) * 12); font-weight: 450; }
+/* the node read with the arrow keys (not selectable): the focus ring, as on a focused control */
+.sg-transitiongraph__node.is-active { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); z-index: 1; }
+.sg-button.sg-transitiongraph__node::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--sg-fill); pointer-events: none; }
+.sg-button.sg-transitiongraph__node > span { position: relative; }
+@media (hover: hover) {
+  .sg-button.sg-transitiongraph__node:hover:not(:disabled):not([aria-disabled="true"]):not([aria-pressed="true"]) { background: var(--sg-transitiongraph-plate); }
+  .sg-button.sg-transitiongraph__node:hover:not(:disabled):not([aria-disabled="true"]):not([aria-pressed="true"])::before { background: var(--sg-fill-hover); }
+}
+span.sg-transitiongraph__node { cursor: default; }
+.sg-transitiongraph__self { color: var(--sg-label-secondary); font-size: calc(var(--_u) * 13); font-variant-numeric: tabular-nums; flex: none; }
+/* a self edge with a state: its count in a capsule outlined as an edge's value is (dashed unused, danger unexpected),
+   kept when its node is chosen */
+.sg-transitiongraph__self:is(.is-unused, .is-unexpected) { padding: 0 calc(var(--_u) * 6); border-radius: var(--sg-radius-full); box-shadow: inset 0 0 0 1px var(--_tg-pill-edge); }
+.sg-transitiongraph__self.is-unused { box-shadow: none; outline: 1px dashed var(--_tg-edge); outline-offset: -1px; }
+.sg-transitiongraph__node .sg-transitiongraph__self.is-unexpected { color: var(--sg-danger-text); box-shadow: inset 0 0 0 1px var(--sg-danger); }
+.sg-button.sg-transitiongraph__node.is-unused { box-shadow: none; outline: 1px dashed var(--_tg-edge); outline-offset: -1px; }
+.sg-button.sg-transitiongraph__node.is-unused:is(:focus-visible, .is-active) { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
+.sg-button.sg-transitiongraph__node.is-muted { box-shadow: inset 0 0 0 1px var(--_tg-muted); }
+.sg-transitiongraph__node.is-muted .sg-transitiongraph__mark { opacity: 0.35; }
+/* the chosen node: an accent tint (the owner's choice over the toggle-button mark, which the dark theme barely told
+   apart from the other nodes) */
+.sg-button.sg-transitiongraph__node[aria-pressed="true"] { background: var(--sg-transitiongraph-plate); color: var(--sg-accent-on-soft); box-shadow: inset 0 0 0 1px var(--sg-accent), var(--sg-selection-outline); }
+.sg-button.sg-transitiongraph__node[aria-pressed="true"]::before { background: var(--sg-accent-soft); }
+.sg-button.sg-transitiongraph__node[aria-pressed="true"] :is(.sg-transitiongraph__self:not(.is-unexpected), .sg-transitiongraph__desc) { color: inherit; }
+/* the legend: keys to read, not buttons */
+.sg-transitiongraph__legend { list-style: none; padding: 0; margin-top: 0; }
+.sg-chart__key.sg-transitiongraph__key { cursor: default; }
+.sg-transitiongraph__empty { padding: 24px 0; text-align: center; color: var(--sg-label-secondary); font-size: 13px; }
+.sg-transitiongraph__tip-desc { display: block; color: var(--sg-label-secondary); font-size: 12px; font-weight: 450; }
+@media (forced-colors: active) {
+  /* the system's colours through the same variables: lines and text CanvasText, a chosen node's edges Highlight; the
+     states keep their geometry (dashed, heavier) where colour is gone */
+  .sg-transitiongraph {
+    --_tg-edge: CanvasText; --_tg-muted: CanvasText; --_tg-node-edge: ButtonText; --_tg-pill-edge: CanvasText; --sg-transitiongraph-plate: Canvas;
+    --sg-accent: Highlight; --sg-accent-text: CanvasText; --sg-danger: CanvasText; --sg-danger-text: CanvasText; --sg-label-secondary: CanvasText;
+  }
+  .sg-transitiongraph__edge.is-unused:not(.is-incident) :is(.sg-transitiongraph__line, .sg-transitiongraph__arrow) { stroke: GrayText; }
+  .sg-button.sg-transitiongraph__node::before { display: none; }
+  .sg-button.sg-transitiongraph__node { border: 1px solid ButtonText; box-shadow: none; padding-inline: calc(var(--_u) * 12 - 1px); }
+  .sg-button.sg-transitiongraph__node.is-unused { border-style: dashed; outline: none; }
+  .sg-button.sg-transitiongraph__node.is-unused:is(:focus-visible, .is-active) { outline: var(--sg-focus-outline); }
+  .sg-transitiongraph__node :is(.sg-transitiongraph__desc, .sg-transitiongraph__self) { color: CanvasText; }
+  .sg-transitiongraph__node .sg-transitiongraph__self.is-unexpected { box-shadow: none; outline: 2px solid CanvasText; outline-offset: -2px; }
+  .sg-transitiongraph__node[aria-pressed="true"] .sg-transitiongraph__self:is(.is-unexpected, .is-unused) { outline-color: HighlightText; }
+  .sg-transitiongraph__self.is-unused { outline-color: CanvasText; }
+  .sg-transitiongraph__mark { forced-color-adjust: none; outline: 1px solid CanvasText; }
+  .sg-button.sg-transitiongraph__node[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; box-shadow: none; }
+  .sg-button.sg-transitiongraph__node[aria-pressed="true"] :is(.sg-transitiongraph__self, .sg-transitiongraph__desc) { color: HighlightText; }
+}
+
 /* ---------------------------------------------------------------- DataTable */
 /* isolation: the sticky header, columns and summary rows stack inside the table only — without it their z-index
    reached past the scroller, over the scroll indicator iOS draws on it (it looked cut in two by the frozen column) */

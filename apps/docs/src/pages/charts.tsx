@@ -1,7 +1,8 @@
 /* Charts and figures: KPI stats, line / area, bars, donut, sparklines and the small marks that live in table cells. */
 import { useEffect, useMemo, useState } from 'react';
 import {
-  BarChart, BarMeter, Button, Checkbox, DonutChart, Heatmap, IntervalPlot, LineChart, Meter, ScatterChart, SegmentedControl, Slider, SpanChart, Sparkline, Stack, Stat, Text, type SpanItem,
+  BarChart, BarMeter, Button, Checkbox, DonutChart, Heatmap, IntervalPlot, LineChart, Meter, ScatterChart, SegmentedControl, Slider, SpanChart, Sparkline, Stack, Stat, Text, TransitionGraph,
+  type SpanItem, type TransitionEdge, type TransitionNode,
 } from '@satin-glass/react';
 import { CircleDollarSign, MousePointerClick, RotateCcw, ShoppingBag } from 'lucide-react';
 import { Demo, Page, Section, Usage } from '../shared';
@@ -18,6 +19,8 @@ import ChartsSpan from '../examples/charts-span';
 import chartsSpanSrc from '../examples/charts-span?raw';
 import ChartsHeatmap from '../examples/charts-heatmap';
 import chartsHeatmapSrc from '../examples/charts-heatmap?raw';
+import ChartsTransition from '../examples/charts-transition';
+import chartsTransitionSrc from '../examples/charts-transition?raw';
 
 type Day = ShopData['DAYS'][number];
 type Key = 'visits' | 'orders' | 'revenue';
@@ -30,8 +33,8 @@ export function ChartsPage() {
   return (
     <Page title={t({ en: 'Charts and measures', ko: '차트와 지표' })}
       intro={<L
-      en="Charts drawn in SVG (the heatmap in HTML), with series colours from theme tokens (--sg-chart-1…6). Moving between points with the keyboard reads each value aloud, and line, bar, scatter and span charts, as well as the heatmap, also give the full data as a table hidden from view."
-      ko="SVG로 그린 차트(히트맵은 HTML)로, 계열 색은 테마 토큰(--sg-chart-1…6)을 씁니다. 키보드로 점 사이를 옮겨 다니면 값을 읽어 주고, 선·막대·산점도·구간 차트와 히트맵은 전체 데이터를 화면에 보이지 않는 표로도 제공합니다." />}>
+      en="Charts drawn in SVG (the heatmap in HTML), with series colours from theme tokens (--sg-chart-1…6). Moving between points with the keyboard reads each value aloud, and line, bar, scatter and span charts, the heatmap and the transition graph also give the full data as a table hidden from view."
+      ko="SVG로 그린 차트(히트맵은 HTML)로, 계열 색은 테마 토큰(--sg-chart-1…6)을 씁니다. 키보드로 점 사이를 옮겨 다니면 값을 읽어 주고, 선·막대·산점도·구간 차트와 히트맵, 전이 그래프는 전체 데이터를 화면에 보이지 않는 표로도 제공합니다." />}>
       <Stats />
       <Meters />
       <Lines />
@@ -39,6 +42,7 @@ export function ChartsPage() {
       <Scatter />
       <Spans />
       <Heatmaps />
+      <Transitions />
       <Donut />
       <Small />
     </Page>
@@ -353,6 +357,76 @@ function Heatmaps() {
           ]} />}
       </Demo>
       <Usage example={ChartsHeatmap} code={chartsHeatmapSrc} />
+    </Section>
+  );
+}
+
+/* three shapes of transition graph, in the shop's terms: a chain (an order's steps, with a step sent back and a refund
+   path never taken), a hub (pages a visit moves between, a search paging through itself and a link that should not be
+   there) and all to all (support teams passing a request on, with the help articles one of them searches) */
+function transitionData(t: ReturnType<typeof useT>) {
+  const n = (id: string, en: string, ko: string, extra?: Partial<TransitionNode>): TransitionNode => ({ id, label: t({ en, ko }), ...extra });
+  const chain = {
+    nodes: [n('placed', 'Order placed', '주문 접수'), n('paid', 'Payment confirmed', '결제 확인'), n('packed', 'Packed', '포장'), n('shipped', 'Shipped', '배송 중'), n('delivered', 'Delivered', '배송 완료')],
+    edges: [
+      { from: 'placed', to: 'paid', value: 240 }, { from: 'paid', to: 'packed', value: 236 }, { from: 'packed', to: 'shipped', value: 236 },
+      { from: 'shipped', to: 'delivered', value: 230 }, { from: 'shipped', to: 'packed', value: 6 }, { from: 'delivered', to: 'paid', state: 'unused' },
+    ] as TransitionEdge[],
+  };
+  const hub = {
+    nodes: [n('home', 'Home', '홈'), n('search', 'Search', '검색'), n('product', 'Product page', '상품 페이지')],
+    edges: [
+      { from: 'search', to: 'search', value: 168 }, { from: 'home', to: 'search', value: 420 }, { from: 'search', to: 'home', value: 96 },
+      { from: 'search', to: 'product', value: 310 }, { from: 'product', to: 'search', value: 142 }, { from: 'product', to: 'home', value: 3, state: 'unexpected' },
+    ] as TransitionEdge[],
+  };
+  const teams: [string, string, string][] = [['support', 'Support', '고객 지원'], ['orders', 'Orders', '주문'], ['billing', 'Billing', '결제'], ['delivery', 'Delivery', '배송']];
+  const vals: Record<string, number> = {
+    'support>orders': 1240, 'support>billing': 310, 'support>delivery': 96, 'orders>support': 88, 'orders>billing': 412, 'orders>delivery': 12,
+    'billing>support': 54, 'billing>orders': 37, 'billing>delivery': 205, 'delivery>support': 19, 'delivery>orders': 4, 'delivery>billing': 8,
+  };
+  const all = {
+    nodes: [...teams.map(([id, en, ko]) => n(id, en, ko, { kind: 'team' })),
+      n('help', 'Help articles', '도움말', { kind: 'auto', description: t({ en: 'Searched for the team', ko: '팀 대신 검색' }) })],
+    edges: [
+      ...teams.flatMap(([a]) => teams.filter(([b]) => b !== a).map(([b]) => ({ from: a, to: b, value: vals[`${a}>${b}`] }))),
+      { from: 'orders', to: 'help', value: 57 }, { from: 'help', to: 'orders', value: 57 },
+    ] as TransitionEdge[],
+    kinds: [{ key: 'team', label: t({ en: 'Team', ko: '팀' }) }, { key: 'auto', label: t({ en: 'Automatic', ko: '자동' }) }],
+  };
+  return { chain, hub, all };
+}
+
+function Transitions() {
+  const t = useT(), lang = useLang(), locale = useLocale();
+  const d = useMemo(() => transitionData(t), [lang]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const [shape, setShape] = useState<'chain' | 'hub' | 'all'>('all');
+  const [selectable, setSelectable] = useState(true);
+  const [chosen, setChosen] = useState<string | null>('orders');
+  const g = d[shape];
+  const name = { chain: t({ en: 'Order steps', ko: '주문 처리 단계' }), hub: t({ en: 'Moves between pages', ko: '페이지 간 이동' }), all: t({ en: 'Requests passed between teams', ko: '팀 간 요청 이관' }) }[shape];
+  const note = {
+    chain: t({ en: 'Last week’s orders. Six went back from shipping to packing; none went back from delivery to payment for a refund (dashed).', ko: '지난주 주문입니다. 6건은 배송 중에 포장으로 되돌아갔고, 배송 완료 뒤 환불로 결제 단계에 되돌아간 주문은 없었습니다(점선).' }),
+    hub: t({ en: 'One day’s visits. Search paged through its own results 168 times; three visits went from a product page straight home, by a link that should not be there (red).', ko: '하루 방문입니다. 검색 결과 안에서 168번 페이지를 넘겼고, 3번은 있으면 안 되는 링크로 상품 페이지에서 바로 홈으로 갔습니다(빨간색).' }),
+    all: t({ en: 'A month of support requests passed from one team to another.', ko: '한 달 동안 팀에서 팀으로 넘긴 상담 요청입니다.' }),
+  }[shape];
+  return (
+    <Section id="transition-graph" refs={['TransitionGraph']} title={t({ en: 'Transition graph', ko: '전이 그래프 (TransitionGraph)' })} intro={<L
+      en="A small directed graph whose edges count how often one step followed another, such as the steps of an order or the pages of a visit: up to about ten nodes. The nodes go down in ranks from the first one, and edges going back or between nodes of one rank curve. An edge expected but never taken is dashed, and one taken but not expected is drawn heavier in the danger colour. A count of a node following itself is written in the node. With selectable, a node can be chosen, and its edges take the accent colour; otherwise the graph is one stop for the Tab key, and the arrow keys read it node by node. It shrinks with its width down to three quarters of its size, then scrolls sideways."
+      ko="한 단계 다음에 어느 단계가 몇 번 왔는지를 엣지로 세는 작은 방향 그래프입니다(주문의 처리 단계, 방문 중 이동한 페이지 등). 노드는 열 개 안팎까지 그립니다. 첫 노드부터 아래로 줄을 나누어 내려가며, 되돌아가는 엣지와 같은 줄의 노드 사이 엣지는 곡선으로 그립니다. 예상했지만 쓰이지 않은 엣지는 점선으로, 예상하지 않았는데 쓰인 엣지는 위험 색의 굵은 선으로 그립니다. 자기 자신으로 가는 엣지의 횟수는 노드 안에 적습니다. selectable 옵션을 켜면 노드를 골라 연결된 엣지를 강조색으로 볼 수 있고, 끄면 Tab 키로는 그래프 전체에 한 번 들어가고 방향키로 노드를 하나씩 읽습니다. 폭이 좁아지면 4분의 3 크기까지 줄어들고, 그보다 좁으면 가로로 스크롤합니다." />}>
+      <Demo col data-demo="transition-graph">
+        <Stack direction="row" gap={4} style={{ flexWrap: 'wrap', alignItems: 'center' }}>
+          <SegmentedControl size="sm" data-case="tg-shape" aria-label={t({ en: 'Graph', ko: '그래프' })} value={shape} onChange={setShape} options={[
+            { value: 'chain', label: t({ en: 'Chain', ko: '체인' }) },
+            { value: 'hub', label: t({ en: 'Hub', ko: '허브' }) },
+            { value: 'all', label: t({ en: 'All to all', ko: '모두 연결' }) },
+          ]} />
+          <Checkbox data-case="tg-selectable" checked={selectable} onChange={setSelectable} label={t({ en: 'Selectable nodes', ko: '노드 선택 가능' })} />
+        </Stack>
+        <TransitionGraph key={shape} aria-label={name} locale={locale} nodes={g.nodes} edges={g.edges} kinds={'kinds' in g ? g.kinds : undefined}
+          selectable={selectable} selected={chosen} onSelectedChange={(id) => setChosen(id)} caption={<bdi>{note}</bdi>} />
+      </Demo>
+      <Usage example={ChartsTransition} code={chartsTransitionSrc} />
     </Section>
   );
 }
