@@ -57,6 +57,8 @@ export type MediaViewerProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' |
 };
 
 const GAP = 24, MAX_ZOOM = 4, DOUBLE_TAP_ZOOM = 2.5;
+/* no tap to pair with: none is ever within 300 ms of it (a time of 0 was, for a page's first 300 ms) */
+const NO_TAP = { t: -Infinity, x: 0, y: 0 };
 type Z = { s: number; x: number; y: number };
 
 /* the viewer's own animations carry this id: taking over from an exit cancels those, and an app's animation on the
@@ -386,7 +388,7 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
     const pts = new Map<number, { x: number; y: number }>();
     type Mode = 'none' | 'pending' | 'pan' | 'page' | 'dismiss' | 'pinch';
     let mode: Mode = 'none', sx = 0, sy = 0, lx = 0, ly = 0, lt = 0, vx = 0, vy = 0, t0 = 0;
-    let base: Z = z.current, offT = 0, dn = 0, pdx = 0, d0 = 1, c0 = { x: 0, y: 0 }, dy = 0, lastTap = { t: 0, x: 0, y: 0 }, tapTimer = 0, freed = false;
+    let base: Z = z.current, offT = 0, dn = 0, pdx = 0, d0 = 1, c0 = { x: 0, y: 0 }, dy = 0, lastTap = NO_TAP, tapTimer = 0, freed = false, still = false;
     const rel = (x: number, y: number) => { const r = st.getBoundingClientRect(); return { x: x - r.left - r.width / 2, y: y - r.top - r.height / 2 }; };
     const pinchInfo = () => { const [a, b] = [...pts.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), c: rel((a.x + b.x) / 2, (a.y + b.y) / 2) }; };
     const rubber = (v: number, lim: number) => (Math.abs(v) <= lim ? v : Math.sign(v) * (lim + Math.sqrt(Math.abs(v) - lim) * 4));
@@ -422,9 +424,16 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
     };
     regrip.current = () => { if (mode === 'page') drag(pdx); };
     const startOne = (p: { x: number; y: number }, e: PointerEvent) => {
-      sx = lx = p.x; sy = ly = p.y; lt = e.timeStamp; vx = vy = 0; t0 = e.timeStamp; freed = false;
+      sx = lx = p.x; sy = ly = p.y; lt = e.timeStamp; vx = vy = 0; t0 = e.timeStamp; freed = false; still = true;
       stopZ.current(); base = { ...z.current };
       mode = z.current.s > 1.01 ? 'pan' : 'pending';
+    };
+    /* a tap at `c`: whether it is the second of two in one place. It is kept as the first if not; the second ends
+       the pair, and the turn of the bars the first had asked for */
+    const second = (e: PointerEvent, c: { x: number; y: number }) => {
+      if (e.timeStamp - lastTap.t < 300 && Math.hypot(c.x - lastTap.x, c.y - lastTap.y) < 30) { clearTimeout(tapTimer); lastTap = NO_TAP; return true; }
+      lastTap = { t: e.timeStamp, ...c };
+      return false;
     };
     const down = (e: PointerEvent) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -435,6 +444,8 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
         if (mode === 'page') live.current.trackTo(atRef.current);
         /* (the bars a swipe down had put aside come back: the photo is not leaving) */
         if (mode === 'dismiss') { dy = 0; setDismiss(0); setChrome(true); }
+        /* two fingers are no tap, and part the taps either side */
+        clearTimeout(tapTimer); lastTap = NO_TAP;
         mode = 'pinch'; stopZ.current(); base = { ...z.current };
         const pi = pinchInfo(); d0 = Math.max(1, pi.d); c0 = pi.c;
       } else if (pts.size === 1) startOne({ x: e.clientX, y: e.clientY }, e);
@@ -458,7 +469,7 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
         mode = Math.abs(dx) > Math.abs(ddy) && live.current.n > 1 ? 'page' : 'dismiss';
         /* a drag is no tap, and ends what the tap before it had asked for: its turn of the bars would otherwise come
            due under the drag, or after a swipe down the app declined, and hide the bars just put back */
-        clearTimeout(tapTimer);
+        clearTimeout(tapTimer); lastTap = NO_TAP;
         /* a page swipe catches the track where it is. A swipe down leaves it alone: one still settling on its item
            goes on doing so under the pull (stopped there, it stayed between two items when the close was declined) */
         if (mode === 'page') { stopT.current(); dn = live.current.n; offT = tx.current ? tx.current.value / live.current.pitch + atRef.current : 0; }
@@ -467,6 +478,7 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
         else setChrome(false);
       }
       if (mode === 'pan') {
+        if (Math.hypot(dx, ddy) >= 8) still = false;
         const { mx, my } = live.current.bounds(base.s);
         z.current = { s: base.s, x: rubber(base.x + dx, mx), y: rubber(base.y + ddy, my) }; paintZ();
       } else if (mode === 'page') drag(dx);
@@ -477,7 +489,7 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
       pts.delete(e.pointerId);
       const cancelled = e.type === 'pointercancel';
       if (mode === 'pinch') {
-        if (pts.size === 1) { const [p] = [...pts.values()]; startOne(p, e); mode = 'pan'; base = { ...z.current }; return; }
+        if (pts.size === 1) { const [p] = [...pts.values()]; startOne(p, e); mode = 'pan'; base = { ...z.current }; still = false; return; }
         if (pts.size === 0) { mode = 'none'; springZ(live.current.clampZ(z.current)); }
         return;
       }
@@ -485,7 +497,17 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
       const m = mode; mode = 'none';
       /* a release after a pause carries no fling */
       if (e.timeStamp - lt > 80) { vx = 0; vy = 0; }
-      if (m === 'pan') { springZ(live.current.clampZ({ s: z.current.s, x: z.current.x + vx * 0.08, y: z.current.y + vy * 0.08 }), 'smooth'); return; }
+      if (m === 'pan') {
+        /* zoomed, every press pans. One let go where it began (its release too, should no move have told of the
+           way there) is a tap all the same, and the second of two zooms back out, as two taps zoomed in (a touch
+           has no dblclick to do it). One tap alone leaves the bars as they are. The finger a pinch leaves on the
+           photo is no tap, and a press that is none (a drag, a hold, one cancelled) parts the taps either side */
+        const tap = still && !cancelled && e.timeStamp - t0 < 350 && Math.hypot(e.clientX - sx, e.clientY - sy) < 8;
+        if (tap && second(e, rel(e.clientX, e.clientY))) { springZ({ s: 1, x: 0, y: 0 }); return; }
+        if (!tap) lastTap = NO_TAP;
+        springZ(live.current.clampZ({ s: z.current.s, x: z.current.x + vx * 0.08, y: z.current.y + vy * 0.08 }), 'smooth');
+        return;
+      }
       if (m === 'page') {
         const dx = e.clientX - sx;
         const i = atRef.current, { box, n, go } = live.current;
@@ -506,12 +528,10 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
       if (m === 'pending' && !cancelled && e.timeStamp - t0 < 350) {
         /* a tap: a double tap zooms at that point; a single tap (touch) shows / hides the bars */
         const c = rel(e.clientX, e.clientY);
-        if (e.timeStamp - lastTap.t < 300 && Math.hypot(c.x - lastTap.x, c.y - lastTap.y) < 30) {
-          clearTimeout(tapTimer); lastTap = { t: 0, x: 0, y: 0 };
+        if (second(e, c)) {
           if (z.current.s > 1.01) springZ({ s: 1, x: 0, y: 0 }); else live.current.zoomAt(c.x, c.y, DOUBLE_TAP_ZOOM);
           return;
         }
-        lastTap = { t: e.timeStamp, ...c };
         if (e.pointerType !== 'mouse') { clearTimeout(tapTimer); tapTimer = window.setTimeout(() => setChrome((v) => !v), 300); }
       }
     };
@@ -530,14 +550,16 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
        whatever shows meanwhile) and put the photo, the backdrop and the track back at rest; a pinch or a pan keeps
        the zoom it reached, within bounds (on the same item: a new one is shown at 1) */
     dropGesture.current = () => {
+      /* (with no finger down too: a tap before is no pair with one after, and its turn of the bars is not owed) */
+      clearTimeout(tapTimer); lastTap = NO_TAP;
       if (!pts.size && mode === 'none') return;
       const m = mode;
-      pts.clear(); mode = 'none'; clearTimeout(tapTimer);
+      pts.clear(); mode = 'none';
       if (m === 'dismiss' || dy) { dy = 0; setDismiss(0); if (backdrop.current) backdrop.current.style.opacity = ''; setChrome(true); }
       else if (m === 'page') live.current.trackTo(atRef.current);
       else if (m === 'pan' || m === 'pinch') springZ(live.current.clampZ(z.current));
     };
-    abandon.current = () => { pts.clear(); mode = 'none'; dy = 0; clearTimeout(tapTimer); };
+    abandon.current = () => { pts.clear(); mode = 'none'; dy = 0; clearTimeout(tapTimer); lastTap = NO_TAP; };
     st.addEventListener('pointerdown', down);
     addEventListener('pointermove', move, true); addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
     st.addEventListener('wheel', wheel, { passive: false });
