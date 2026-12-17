@@ -4095,6 +4095,7 @@
     "spec/interact.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/messagelist.spec.mjs",
+    "spec/parts.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/ring-contrast.spec.mjs",
     "spec/settings.spec.mjs",

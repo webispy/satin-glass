@@ -12,6 +12,12 @@
 //     (Showcase): the phone's fade is a bottom ScrollFade, last in the screen, from the page's background to clear,
 //     at the screen's bottom edge, reaching 40 px past the tab bar 18 px off it, solid up to the bar's top edge,
 //     behind the bar, at the start and scrolled.
+//   Glass, clear and tinted (Showcase, the distance labels on the photos; #600): the tint goes into the clear (dark)
+//     fill, not the regular one, which is white in the light themes. In each of the four themes every card has its
+//     label, tinted, in opaque white ink, its fill the clear fill with 16 % of its tint; and the ink reaches 4.5:1,
+//     7:1 in high contrast, against that fill drawn over each pixel of the photo under the label (the fill alone:
+//     the label's blur, depth, grain and rim are not in it; 1.6–3.2:1 in the light theme before, 1.1–1.3:1 in light
+//     high contrast).
 //   BadgeAnchor (Lists): the badge straddles the top-right corner of what it marks and does not widen it.
 //   StatusDot (Lists): a 12 px mark centred on its line, in a row and inline in a line of text, and 12 px in a
 //     ListItem's leading slot; the six states shown draw six shapes (ring, ring and dot, disc and tick, disc and
@@ -50,7 +56,7 @@
 //   (Q for settings: Q='?mode=dark&hc=1&rt=1'; every test sets its own motion and language, as the suite did, and the
 //   tests that read colours, shadows or painted pixels leave Q's theme and reduced transparency out)
 // covers: foundation, controls, layout, navigation, overlays, data
-// components: BadgeAnchor, CardHeader, StatusDot, ChipGroup, CardMedia, IntervalPlot, MenuLabel, MenuRadioGroup, MenuSeparator, MotionScope, ScrollFade   (for `pnpm e2e:affected`)
+// components: BadgeAnchor, CardHeader, StatusDot, ChipGroup, CardMedia, Glass, IntervalPlot, MenuLabel, MenuRadioGroup, MenuSeparator, MotionScope, ScrollFade   (for `pnpm e2e:affected`)
 //
 // Playwright Test (#60), split as edge.spec.mjs is (its header gives the rules): each block of the suite is a test on
 // a page of its own (the status dot once with motion and once without, the card header at each width, the narrow
@@ -424,6 +430,76 @@ test('showcase fade', async ({ newPage }) => {
       r.left <= r.barLeft + 0.5 && r.right >= r.barRight - 0.5 && r.barInFront, `bar in front ${r.barInFront}`);
   }
   await p.close();
+});
+
+/* the Showcase's distance labels are clear glass tinted by their photo (#600): white ink, so the tint goes into the
+   clear (dark) fill. Every card has its label (the demo's hook), tinted, its ink opaque white; its fill is what a
+   probe beside it computes for the clear fill with 16 % of the label's tint, and not the clear fill alone. Then the
+   fill against the photo: the label hidden for a screenshot of its box, the fill drawn over each pixel of it, the
+   ink against that. This is the fill alone over the photo as drawn: the label's blur and saturation of the photo,
+   its depth gradient, grain, rim and sheen are not in it. 4.5:1 at the least, 7:1 in high contrast */
+test('showcase distance labels: white ink on tinted clear glass, in the four themes', async ({ newPage }) => {
+  const lum = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+  const near = (a, b) => !!a && !!b && a.slice(0, 3).every((v, i) => Math.abs(v - b[i]) <= 2) && Math.abs(a[3] - b[3]) <= 0.01;
+  const out = {}, faults = [];
+  for (const [theme, q, least] of [['light', 'mode=light', 4.5], ['dark', 'mode=dark', 4.5], ['light-hc', 'mode=light&hc=1', 7], ['dark-hc', 'mode=dark&hc=1', 7]]) {
+    const p = await open(newPage, 'showcase', { q: `rm=1&${q}`, drop: PAINT });
+    const phone = p.locator('[data-demo="showcase-phone"]'), all = phone.locator('[data-case="distance"]');
+    await all.first().waitFor();
+    const n = await all.count(), cards = await phone.locator('.places__card').count(), worst = [];
+    if (n === 0 || n !== cards) faults.push(`${theme}: ${n} labels on ${cards} cards`);
+    for (let i = 0; i < n; i++) {
+      const label = all.nth(i);
+      await label.scrollIntoViewIfNeeded();
+      /* until it has held still for three frames (the row snaps), 2 s at most */
+      await label.evaluate((e) => new Promise((done) => {
+        let last = '', same = 0; const t0 = performance.now();
+        const f = () => { const r = e.getBoundingClientRect(), at = `${r.left},${r.top}`; same = at === last ? same + 1 : 0; last = at; if (same >= 3 || performance.now() - t0 > 2000) done(); else requestAnimationFrame(f); };
+        requestAnimationFrame(f);
+      }));
+      /* colours as [r, g, b, alpha] through a canvas (the fill is a color-mix() in oklab; a colour the canvas cannot
+         read leaves the mark set before it, so it is not taken for black); the probes take the label's theme and
+         tint from beside it; its box, and whether the label is what is drawn at its centre and at the middle of each
+         edge (nothing of the phone over it; its corners are round, and a hit test follows them) */
+      const k = await label.evaluate((e) => {
+        const g = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+        const rgba = (col) => { g.clearRect(0, 0, 1, 1); g.fillStyle = '#010203'; g.fillStyle = col; if (g.fillStyle === '#010203') return null; g.fillRect(0, 0, 1, 1); const d = g.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+        const cs = getComputedStyle(e), r = e.getBoundingClientRect(), tint = cs.getPropertyValue('--sg-tint').trim();
+        const probe = (bg) => { const x = document.createElement('i'); x.style.background = bg; e.parentElement.appendChild(x); const c = rgba(getComputedStyle(x).backgroundColor); x.remove(); return c; };
+        const box = { x: Math.ceil(r.left), y: Math.ceil(r.top), width: Math.floor(r.right) - Math.ceil(r.left), height: Math.floor(r.bottom) - Math.ceil(r.top) };
+        const onTop = [[0.5, 0.5], [0.5, 0], [0.5, 1], [0, 0.5], [1, 0.5]].every(([u, v]) => { const top = document.elementFromPoint(box.x + 1 + u * (box.width - 2), box.y + 1 + v * (box.height - 2)); return !!top && e.contains(top); });
+        return { theme: e.closest('[data-sg-theme]')?.getAttribute('data-sg-theme') ?? null, tinted: e.hasAttribute('data-tint') && tint !== '', ink: rgba(cs.color), fill: rgba(cs.backgroundColor),
+          mixed: tint ? probe(`color-mix(in oklab, var(--sg-glass-fill-clear) 84%, ${tint})`) : null, plain: probe('var(--sg-glass-fill-clear)'), box, onTop };
+      });
+      const at = `${theme} ${i + 1}`;
+      if (k.theme !== theme) faults.push(`${at}: theme ${k.theme}`);
+      if (!k.tinted) faults.push(`${at}: no tint`);
+      if (!k.ink || k.ink.join() !== '255,255,255,1') faults.push(`${at}: ink ${k.ink}`);
+      if (!near(k.fill, k.mixed) || near(k.fill, k.plain)) faults.push(`${at}: fill ${k.fill}, the mix ${k.mixed}, the clear fill ${k.plain}`);
+      if (!k.onTop || k.box.width < 3 || k.box.height < 3) { faults.push(`${at}: covered, or no box (${JSON.stringify(k.box)})`); continue; }
+      if (!k.ink || !k.fill) continue;
+      /* the photo behind it: the label hidden for one screenshot of its box */
+      await label.evaluate((e) => new Promise((go) => { e.style.setProperty('visibility', 'hidden', 'important'); requestAnimationFrame(() => requestAnimationFrame(go)); }));
+      const png = await p.screenshot({ clip: k.box });
+      await label.evaluate((e) => e.style.removeProperty('visibility'));
+      const under = await p.evaluate(async (b64) => {
+        const bmp = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
+        const c = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d'); c.drawImage(bmp, 0, 0);
+        const d = c.getImageData(0, 0, bmp.width, bmp.height).data, seen = new Set();
+        for (let j = 0; j < d.length; j += 4) seen.add((d[j] << 16) | (d[j + 1] << 8) | d[j + 2]);
+        return [...seen];
+      }, png.toString('base64'));
+      const a = k.fill[3];
+      worst.push(Math.min(...under.map((v) => ratio(k.ink, [v >> 16, (v >> 8) & 255, v & 255].map((u, c) => k.fill[c] * a + u * (1 - a))))));
+    }
+    out[theme] = { least, n, worst };
+    await p.close();
+  }
+  check('showcase distance labels: one on every card, tinted, in opaque white ink, its fill the clear fill with 16 % of its tint', faults.length === 0, faults.join('; '));
+  check('showcase distance labels: white ink reaches 4.5:1 on the fill over its photo, 7:1 in high contrast',
+    Object.values(out).every((t) => t.n > 0 && t.worst.length === t.n && t.worst.every((v) => v >= t.least)),
+    JSON.stringify(Object.fromEntries(Object.entries(out).map(([t, v]) => [t, v.worst.map((x) => +x.toFixed(2))]))));
 });
 
 /* ---- BadgeAnchor ---- */

@@ -438,7 +438,7 @@ a.sg-link:not([href]) { color: inherit; text-decoration: none; cursor: auto; }
 }
 /* tinted glass: the content's colour seeps into the fill (set --sg-tint, e.g. from useImageTint) */
 .sg-glass[data-tint] { --_fill: var(--_rt-fill, color-mix(in oklab, var(--sg-glass-fill) 84%, var(--sg-tint, transparent))); }
-.sg-glass--clear[data-tint] { --_fill: var(--_rt-clear, color-mix(in oklab, var(--sg-glass-fill) 84%, var(--sg-tint, transparent))); }   /* white ink: the dark plate when solid */
+.sg-glass--clear[data-tint] { --_fill: var(--_rt-clear, color-mix(in oklab, var(--sg-glass-fill-clear) 84%, var(--sg-tint, transparent))); }   /* white ink: the tint goes into the clear (dark) fill (#600); the dark plate when solid */
 
 .sg-dimming { position: absolute; inset: 0; pointer-events: none; background: rgba(0, 0, 0, 0.32); }
 

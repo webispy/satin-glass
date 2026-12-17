@@ -80,7 +80,7 @@ export function Showcase() {
                     </>}>
                       <button type="button" className="places__card" onClick={() => setHero(p.scene % 4)}>
                         <Photo scene={p.scene} style={{ borderRadius: 18 }}>
-                          <Glass variant="clear" tint={sceneTint(p.scene)} style={{ position: 'absolute', left: 8, bottom: 8, zIndex: 2, padding: '4px 10px', borderRadius: 10, fontSize: 12, fontWeight: 650 }}>{p.dist}</Glass>
+                          <Glass variant="clear" tint={sceneTint(p.scene)} data-case="distance" style={{ position: 'absolute', left: 8, bottom: 8, zIndex: 2, padding: '4px 10px', borderRadius: 10, fontSize: 12, fontWeight: 650 }}>{p.dist}</Glass>
                         </Photo>
                         <Text variant="headline" as="span" style={{ display: 'block', marginTop: 8 }}>{p.name}</Text>
                       </button>
