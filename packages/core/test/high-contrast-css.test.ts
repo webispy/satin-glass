@@ -1,6 +1,7 @@
 /* The high-contrast themes' own rules for controls (#600; design-language.md 4. 접근성, 8.5): what the browser
-   computes and paints for them is checked in tests/e2e/spec/interact.spec.mjs and tests/e2e/spec/pickers.spec.mjs;
-   here, that the rules say so, for the high-contrast themes only, and leave the default themes' rules as they were. */
+   computes and paints for them is checked in tests/e2e/spec/interact.spec.mjs, pickers.spec.mjs, sources.spec.mjs and
+   ring-contrast.spec.mjs; here, that the rules say so, for the high-contrast themes only, and leave the default
+   themes' rules as they were. */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -101,5 +102,45 @@ describe('controls drawn by a pale fill alone, in high contrast (#600, R-017)', 
   it('adds no edge in the default themes: the controls\' own rules still draw no shadow', () => {
     for (const [css, selector] of [[controls, '.sg-button--tinted'], [controls, '.sg-button--neutral'], [controls, '.sg-chip'], [controls, '.sg-avatar-group__more'], [navigation, '.sg-tabs--pill .sg-tabs__tab'], [data, '.sg-citation__pill']])
       expect(bodies(css, selector).map((b) => decl(b, 'box-shadow')), selector).toEqual(bodies(css, selector).map(() => undefined));
+  });
+});
+
+describe('the focus ring of a field and a Select in high contrast (#605, R-010)', () => {
+  const W = ':where([data-sg-theme$="-hc"]) ';
+  const RING = 'inset 0 0 0 1.5px var(--sg-focus-ring), 0 0 0 4px var(--sg-accent-soft)', ACCENT = 'inset 0 0 0 1.5px var(--sg-accent), 0 0 0 4px var(--sg-accent-soft)';
+  const FIELD = '.sg-field__control:focus-within', GLASS = '.sg-search--glass .sg-field__control:focus-within', SELECT = ['.sg-select:focus-visible', '.sg-select[aria-expanded="true"]'];
+  const order = (css: string) => rules(css).map((r) => r.selector);
+  it('draws the ring\'s inner line in the theme\'s focus colour, the glass search field\'s too, over its own shadow', () => {
+    expect(bodies(controls, W + FIELD).map(decls)).toEqual([[`box-shadow: ${RING}`]]);
+    expect(bodies(controls, W + GLASS).map(decls)).toEqual([[`box-shadow: ${RING}, var(--_shadow)`]]);
+    expect(bodies(selection, SELECT.map((x) => W + x).join(', ')).map(decls)).toEqual([[`box-shadow: ${RING}`]]);
+  });
+  it('leaves the default themes the accent, and the glass search field its halo alone', () => {
+    expect(decl(first(controls, FIELD), 'box-shadow')).toBe(ACCENT);
+    expect(decl(first(controls, GLASS), 'box-shadow')).toBe('0 0 0 4px var(--sg-accent-soft), var(--_shadow)');
+    expect(decl(first(selection, SELECT.join(', ')), 'box-shadow')).toBe(ACCENT);
+  });
+  it('weighs each rule as the one it follows, so it takes its place and nothing else\'s', () => {
+    for (const [css, base, hc] of [[controls, FIELD, W + FIELD], [controls, GLASS, W + GLASS], [selection, SELECT.join(', '), SELECT.map((x) => W + x).join(', ')]]) {
+      expect(hc.split(', ').map(weight), hc).toEqual(base.split(', ').map(weight));
+      expect(order(css).indexOf(hc), hc).toBeGreaterThan(order(css).indexOf(base));
+    }
+    /* the glass field's own rule outweighs the plain field's, in either kind of theme */
+    expect(weight(GLASS)).toBeGreaterThan(weight(FIELD));
+  });
+  it('keeps an invalid field\'s and an invalid Select\'s ring in the error colour, in every theme: their rules weigh more', () => {
+    const ERROR = 'inset 0 0 0 1.5px var(--sg-danger), 0 0 0 4px var(--sg-danger-soft)';
+    const badField = '.sg-field[data-invalid="true"] .sg-field__control:focus-within', badSelect = ['.sg-field[data-invalid="true"] .sg-select:focus-visible', '.sg-field[data-invalid="true"] .sg-select[aria-expanded="true"]'];
+    expect(decl(first(controls, badField), 'box-shadow')).toBe(ERROR);
+    expect(decl(first(selection, badSelect.join(', ')), 'box-shadow')).toBe(ERROR);
+    expect(weight(badField)).toBeGreaterThan(Math.max(weight(W + FIELD), weight(W + GLASS)));
+    for (const x of badSelect) expect(weight(x), x).toBeGreaterThan(Math.max(...SELECT.map((y) => weight(W + y))));
+    /* and no rule of a high-contrast theme is written for an invalid field */
+    for (const css of [controls, selection]) expect(order(css).filter((sel) => sel.includes('-hc"]') && sel.includes('data-invalid'))).toEqual([]);
+  });
+  it('leaves a composer\'s field without a ring of its own: its rule outweighs the field\'s', () => {
+    const own = '.sg-composer__field .sg-field__control, .sg-composer__field .sg-field__control:focus-within';
+    expect(decl(first(data, own), 'box-shadow')).toBe('none');
+    expect(weight(own.split(', ')[1])).toBeGreaterThan(weight(W + FIELD));
   });
 });

@@ -11,6 +11,10 @@
 // or a Combobox's option the keys moved to (the focus stays on the trigger): ringed on a plate; under the pointer, not.
 // And from the first frame: keyboard focus that lands under a resting pointer, or in a dimmed row, shows its ring on
 // the final ground at once (no fill or opacity still fading under it).
+// And the ring a field draws as a shadow (#600): a text field's and a Select's inner line is the theme's focus colour in
+// the high-contrast themes (3:1 or more on the control, by the two colours) and the accent in the default ones; a
+// glass search field has the line in the high-contrast themes and its halo alone in the default ones; an invalid
+// field's ring stays the error colour.
 // usage: node tests/e2e/run.mjs with E2E_FILES=spec/ring-contrast.spec.mjs; or by hand against a served docs build:
 //   BROWSER=webkit npx playwright test --config tests/e2e/playwright.config.mjs spec/ring-contrast -g 'dark-hc: Step'
 //   (Q for settings: Q='?mode=dark&hc=1&rt=1'; every test names its language, motion and theme, as the suite did, and
@@ -279,5 +283,58 @@ for (const [name, q] of THEMES) {
     await p.evaluate(() => document.querySelectorAll('[data-e2e-ground]').forEach((x) => x.remove()));
     check(`${name}: over ${colour === '#000' ? 'black' : 'white'}, a focused day, month cell, wheel column, tab and floating sidebar item keep their ring at 3:1 on both sides`,
       Object.values(glass).every((g) => g.r >= 3), JSON.stringify(glass));
+  });
+
+  /* (#600) a field's and a Select's focus ring is a shadow in the control: a 1.5 px inner line and a 4 px halo. In a
+     high-contrast theme the inner line is the theme's focus colour, 3:1 or more on the control's own surface for the
+     text field and the Select (the accent was about 1.9:1 there in dark-hc), and the glass search field, which shows
+     the halo alone in a default theme, has the line too; the default themes keep the accent. A Select opened with the
+     pointer shows the same ring. An invalid field keeps its ring in the error colour in every theme. Each shadow is
+     compared with the same declaration computed inside the control, the theme's colours in it */
+  test(`${name}: the focus ring of a text field, a Select and a glass search field`, async ({ newPage }) => {
+    const p = await open1280(newPage);
+    const hc = name.endsWith('-hc'), line = hc ? '--sg-focus-ring' : '--sg-accent';
+    const RING = `inset 0 0 0 1.5px var(${line}), 0 0 0 4px var(--sg-accent-soft)`, ERROR = 'inset 0 0 0 1.5px var(--sg-danger), 0 0 0 4px var(--sg-danger-soft)';
+    /* `box` (the control that draws the ring) once its transition has run: its shadow, the shadow `want` computes to
+       there, and the line's colour against the control's own background */
+    const shown = (box, want) => box.evaluate(async (e, [want, line]) => {
+      await Promise.all(e.getAnimations().map((a) => a.finished.catch(() => {})));
+      const probe = (prop, v) => { const s = document.createElement('span'); s.style[prop] = v; e.append(s); const r = getComputedStyle(s)[prop]; s.remove(); return r; };
+      const c = getComputedStyle(e), rgb = (v) => (v.match(/[\d.]+/g) ?? []).map(Number);
+      return { theme: e.closest('[data-sg-theme]')?.dataset.sgTheme, focused: e.matches(':focus-within, :focus-visible'), open: e.getAttribute('aria-expanded') === 'true', shadow: c.boxShadow, want: probe('boxShadow', want), line: rgb(probe('color', `var(${line})`)), ground: rgb(c.backgroundColor) };
+    }, [want, line]);
+    /* the keyboard focuses `target`; then what `box` shows */
+    const read = async (target, box, want) => { await target.scrollIntoViewIfNeeded(); await p.keyboard.press('Shift'); await target.focus(); await still(p); return shown(box, want); };
+    /* the line on the control's background, when that is opaque */
+    const onGround = (x) => (x.ground.length === 3 || x.ground[3] === 1 ? ratio(x.line, x.ground) : 0);
+    const right = (x) => x.theme === name && x.focused && x.want !== 'none' && x.shadow === x.want;
+
+    await go(p, q, 'inputs');
+    const fields = p.locator('#demo-text-fields');
+    /* the first field of the section and its invalid one, each by its control: the input inside takes the focus */
+    const plain = fields.locator('.sg-field:not([data-invalid="true"]) > .sg-field__control').first(), invalid = fields.locator('.sg-field[data-invalid="true"] > .sg-field__control').first();
+    const field = await read(plain.locator('input.sg-field__input'), plain, RING);
+    const fieldError = await read(invalid.locator('input.sg-field__input'), invalid, ERROR);
+    /* a glass search field as SearchField draws it (the glass on the control itself), built from the library's classes
+       in the demo: no page of the gallery shows one */
+    await fields.locator('.demo').first().evaluate((d) => d.insertAdjacentHTML('beforeend', '<div class="sg-search sg-search--glass" style="width: 240px"><div class="sg-field"><div class="sg-field__control sg-glass" data-e2e-glass-search><input class="sg-field__input" type="search" aria-label="find"></div></div></div>'));
+    const glassBox = p.locator('[data-e2e-glass-search]');
+    const search = await read(glassBox.locator('input'), glassBox, hc ? `${RING}, var(--_shadow)` : '0 0 0 4px var(--sg-accent-soft), var(--_shadow)');
+    await p.evaluate(() => document.activeElement?.blur());
+
+    await go(p, q, 'selection');
+    const select = hook(p, 'combobox', 'travel-mode-select'), selectInvalid = p.locator('.docs__page .sg-field[data-invalid="true"] .sg-select').first();
+    const sel = await read(select, select, RING), selError = await read(selectInvalid, selectInvalid, ERROR);
+    /* opened with the pointer (no keyboard focus ring to show): the open state alone draws the same ring */
+    await p.evaluate(() => document.activeElement?.blur()); await select.click();
+    await p.locator('.sg-option').first().waitFor({ timeout: 3000 }).catch(() => {}); await still(p);
+    const selOpen = await shown(select, RING);
+    await p.keyboard.press('Escape'); await p.locator('.sg-option').first().waitFor({ state: 'detached', timeout: 3000 }).catch(() => {}); await p.mouse.move(5, 5); await still(p);
+
+    const all = { field, fieldError, search, sel, selError };
+    check(`${name}: a focused text field, Select and glass search field show their ring's inner line in ${hc ? 'the theme\'s focus colour, 3:1 or more on the control' : 'the accent, as before'}; an invalid one keeps the error colour (#600)`,
+      Object.values(all).every(right) && field.shadow !== fieldError.shadow && sel.shadow !== selError.shadow && (!hc || (onGround(field) >= 3 && onGround(sel) >= 3))
+        && selOpen.theme === name && selOpen.open && selOpen.want !== 'none' && selOpen.shadow === selOpen.want,
+      JSON.stringify({ ...all, selOpen, ratio: { field: +onGround(field).toFixed(2), select: +onGround(sel).toFixed(2) } }));
   });
 }
