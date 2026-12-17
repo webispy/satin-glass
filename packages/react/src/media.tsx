@@ -74,9 +74,9 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
   const [box, setBox] = useState({ w: typeof window !== 'undefined' ? innerWidth : 1024, h: typeof window !== 'undefined' ? innerHeight : 768 });
   /* natural sizes read from loaded images, by source: by index they stayed with the position when `items` changed.
      A Map (an object answered "constructor"), kept in a ref and pruned to the sources in `items`: a load adds one
-     entry and bumps `sized`, instead of copying every size the viewer had ever loaded */
+     entry and asks for a render (`setSized`), instead of copying every size the viewer had ever loaded */
   const sizes = useRef(new Map<string, [number, number]>());
-  const [sized, setSized] = useState(0);
+  const [, setSized] = useState(0);
   const [chrome, setChrome] = useState(true);
   const [zoomed, setZoomed] = useState(false);
   const release = useRelease(root);
@@ -312,13 +312,33 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
      the viewer's own paging or from outside (the parent's `index`, `items` shrinking under it) — and back to it
      when a page change was declined (from where a swipe let go) */
   const placedAt = useRef(at);
+  /* which item that is: its source, or for one the app draws (`render`) its name. An index alone does not say: the
+     item there may be taken away and the next be in its place */
+  const shown = items[at] ? items[at].src ?? items[at].alt : undefined;
+  const placedItem = useRef(shown);
+  /* a page swipe under way keeps the track: set by the gestures' effect */
+  const regrip = useRef<() => void>(() => {});
   useIsoLayoutEffect(() => {
-    const a = asked.current, moved = placedAt.current !== at;
-    asked.current = null; placedAt.current = at;
+    const a = asked.current, moved = placedAt.current !== at, other = moved || placedItem.current !== shown;
+    asked.current = null; placedAt.current = at; placedItem.current = shown;
     if (!mounted || !tx.current) return;
+    /* A gesture belongs to the item it began on. Another item shown under it (the app's `index`, the items shrinking,
+       a key) lets it go where it is, with no release, as hiding the viewer does: what it had moved goes back to rest,
+       the zoom it had reached does not pass to the photo that comes, and nothing it would have done on release (a
+       page, a close) is done to an item it never touched. So too for another item in the same place (the one shown
+       was taken away and the next has its index): it is shown at 1 */
+    if (other) dropGesture.current();
+    if (other && !moved) resetZ();
+    /* closing (with the index changed in the same update, or since): the item is in its place at once, for the
+       photo's way back to its thumbnail to start from the stage, not from beside it */
+    if (moved && !open) { stopT.current(); tx.current.jump(-at * pitch); paintT(-at * pitch); }
     /* far from where the track is now, not from the last index: two quick steps leave it short of the first */
-    if (moved) page(at, a?.how ?? 'key', a?.velocity ?? 0, Math.abs(tx.current.value / pitch + at) > 1);
+    else if (moved) page(at, a?.how ?? 'key', a?.velocity ?? 0, Math.abs(tx.current.value / pitch + at) > 1);
     else if (a) trackTo(at, a.velocity);
+    /* whatever else this render changed under a page swipe (the count, the stage's width, which the effect above
+       answers by putting the track at rest), the track is back under the finger before it is drawn, a held finger
+       included: no spring begun here runs on under it */
+    regrip.current();
   });
   /* a page button disabled under the focus (its end reached, or the items changed) or taken away (one item left)
      drops the focus to the page, and the arrow keys with it; Chromium does so before this runs, so it is decided
@@ -343,13 +363,18 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
   }, [open, mounted]);
 
   /* ---------------------------------------------------------------- gestures */
+  /* set up once while the viewer is mounted, so a gesture outlives the renders under it: the stage resized, a
+     neighbour's image loaded (its size read), the items changed. What it reads of a render (the stage's size, the
+     count, and what is worked out from them) it reads as last committed, through `live`; all else it calls reads
+     refs only */
+  const live = useLatest({ box, n, pitch, bounds, clampZ, trackTo, go, zoomAt });
   useEffect(() => {
     const st = stage.current;
     if (!mounted || !st) return;
     const pts = new Map<number, { x: number; y: number }>();
     type Mode = 'none' | 'pending' | 'pan' | 'page' | 'dismiss' | 'pinch';
     let mode: Mode = 'none', sx = 0, sy = 0, lx = 0, ly = 0, lt = 0, vx = 0, vy = 0, t0 = 0;
-    let base: Z = z.current, baseT = 0, d0 = 1, c0 = { x: 0, y: 0 }, dy = 0, lastTap = { t: 0, x: 0, y: 0 }, tapTimer = 0, freed = false;
+    let base: Z = z.current, offT = 0, dn = 0, pdx = 0, d0 = 1, c0 = { x: 0, y: 0 }, dy = 0, lastTap = { t: 0, x: 0, y: 0 }, tapTimer = 0, freed = false;
     const rel = (x: number, y: number) => { const r = st.getBoundingClientRect(); return { x: x - r.left - r.width / 2, y: y - r.top - r.height / 2 }; };
     const pinchInfo = () => { const [a, b] = [...pts.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), c: rel((a.x + b.x) / 2, (a.y + b.y) / 2) }; };
     const rubber = (v: number, lim: number) => (Math.abs(v) <= lim ? v : Math.sign(v) * (lim + Math.sqrt(Math.abs(v) - lim) * 4));
@@ -358,10 +383,29 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
       /* finished entrance / settle animations hold their end state (fill): let go of them, the finger rules now.
          Once per gesture: getAnimations() flushes styles, and per move it cost a style recalculation a frame */
       if (!freed) { freed = true; l.getAnimations().forEach((a) => a.cancel()); backdrop.current?.getAnimations().forEach((a) => a.cancel()); }
-      const k = 1 - Math.min(0.3, Math.abs(y) / (box.h * 1.6));
+      const h = live.current.box.h;
+      const k = 1 - Math.min(0.3, Math.abs(y) / (h * 1.6));
       l.style.transform = y || x ? `translate(${x}px, ${y}px) scale(${k})` : '';
-      if (backdrop.current) backdrop.current.style.opacity = String(Math.max(0, 1 - Math.abs(y) / (box.h * 0.55)));
+      if (backdrop.current) backdrop.current.style.opacity = String(Math.max(0, 1 - Math.abs(y) / (h * 0.55)));
     };
+    /* the track under a page swipe, `dx` from where it began. From the item's place as it is now: the stage's width
+       and the count may change under the finger, and a spring sent to the new place gives way to it.
+       `offT` is how far from its item's place the track was caught (a swipe begun while it still settled), in items:
+       at another width it is as far between the same two */
+    const drag = (dx: number) => {
+      const { n, pitch } = live.current, i = atRef.current;
+      /* caught on its way from a neighbour that is no longer there (the count changed under the finger): the offset
+         counts only as far as the items go, or it would hold an empty stage under the finger. Only then: a track
+         caught past an end (let go there a moment before) is caught where it is */
+      if (n !== dn) { dn = n; offT = i - Math.min(n - 1, Math.max(0, i - offT)); }
+      const edge = (i === 0 && dx > 0) || (i === n - 1 && dx < 0);
+      const x = (offT - i) * pitch + (edge ? dx * 0.35 : dx);
+      pdx = dx;
+      stopT.current();
+      if (tx.current) { tx.current.value = x; tx.current.velocity = 0; }
+      paintT(x);
+    };
+    regrip.current = () => { if (mode === 'page') drag(pdx); };
     const startOne = (p: { x: number; y: number }, e: PointerEvent) => {
       sx = lx = p.x; sy = ly = p.y; lt = e.timeStamp; vx = vy = 0; t0 = e.timeStamp; freed = false;
       stopZ.current(); base = { ...z.current };
@@ -373,7 +417,7 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
       try { st.setPointerCapture(e.pointerId); } catch { /* */ }
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pts.size === 2) {
-        if (mode === 'page') trackTo(atRef.current);
+        if (mode === 'page') live.current.trackTo(atRef.current);
         if (mode === 'dismiss') { dy = 0; setDismiss(0); }
         mode = 'pinch'; stopZ.current(); base = { ...z.current };
         const pi = pinchInfo(); d0 = Math.max(1, pi.d); c0 = pi.c;
@@ -395,21 +439,17 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
       }
       if (mode === 'pending') {
         if (Math.hypot(dx, ddy) < 8) return;
-        mode = Math.abs(dx) > Math.abs(ddy) && n > 1 ? 'page' : 'dismiss';
-        stopT.current(); baseT = tx.current?.value ?? -atRef.current * pitch;
+        mode = Math.abs(dx) > Math.abs(ddy) && live.current.n > 1 ? 'page' : 'dismiss';
+        stopT.current(); dn = live.current.n; offT = tx.current ? tx.current.value / live.current.pitch + atRef.current : 0;
         /* the bars step aside only for a dismiss (the photo leaves): paging keeps them, as the buttons do — hiding
            them per flick made them bob on every quick swipe */
         if (mode === 'dismiss') setChrome(false);
       }
       if (mode === 'pan') {
-        const { mx, my } = bounds(base.s);
+        const { mx, my } = live.current.bounds(base.s);
         z.current = { s: base.s, x: rubber(base.x + dx, mx), y: rubber(base.y + ddy, my) }; paintZ();
-      } else if (mode === 'page') {
-        const edge = (atRef.current === 0 && dx > 0) || (atRef.current === n - 1 && dx < 0);
-        const x = baseT + (edge ? dx * 0.35 : dx);
-        if (tx.current) { tx.current.value = x; tx.current.velocity = 0; }
-        paintT(x);
-      } else if (mode === 'dismiss') { dy = ddy; setDismiss(ddy, dx * 0.4); }
+      } else if (mode === 'page') drag(dx);
+      else if (mode === 'dismiss') { dy = ddy; setDismiss(ddy, dx * 0.4); }
     };
     const up = (e: PointerEvent) => {
       if (!pts.has(e.pointerId)) return;
@@ -417,17 +457,17 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
       const cancelled = e.type === 'pointercancel';
       if (mode === 'pinch') {
         if (pts.size === 1) { const [p] = [...pts.values()]; startOne(p, e); mode = 'pan'; base = { ...z.current }; return; }
-        if (pts.size === 0) { mode = 'none'; springZ(clampZ(z.current)); }
+        if (pts.size === 0) { mode = 'none'; springZ(live.current.clampZ(z.current)); }
         return;
       }
       if (pts.size) return;
       const m = mode; mode = 'none';
       /* a release after a pause carries no fling */
       if (e.timeStamp - lt > 80) { vx = 0; vy = 0; }
-      if (m === 'pan') { springZ(clampZ({ s: z.current.s, x: z.current.x + vx * 0.08, y: z.current.y + vy * 0.08 }), 'smooth'); return; }
+      if (m === 'pan') { springZ(live.current.clampZ({ s: z.current.s, x: z.current.x + vx * 0.08, y: z.current.y + vy * 0.08 }), 'smooth'); return; }
       if (m === 'page') {
         const dx = e.clientX - sx;
-        const i = atRef.current;
+        const i = atRef.current, { box, n, go } = live.current;
         const next = cancelled ? i : dx < -box.w * 0.22 || vx < -500 ? i + 1 : dx > box.w * 0.22 || vx > 500 ? i - 1 : i;
         go(Math.min(n - 1, Math.max(0, next)), 'swipe', vx);
         return;
@@ -446,7 +486,7 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
         const c = rel(e.clientX, e.clientY);
         if (e.timeStamp - lastTap.t < 300 && Math.hypot(c.x - lastTap.x, c.y - lastTap.y) < 30) {
           clearTimeout(tapTimer); lastTap = { t: 0, x: 0, y: 0 };
-          if (z.current.s > 1.01) springZ({ s: 1, x: 0, y: 0 }); else zoomAt(c.x, c.y, DOUBLE_TAP_ZOOM);
+          if (z.current.s > 1.01) springZ({ s: 1, x: 0, y: 0 }); else live.current.zoomAt(c.x, c.y, DOUBLE_TAP_ZOOM);
           return;
         }
         lastTap = { t: e.timeStamp, ...c };
@@ -460,34 +500,35 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
         stopZ.current();
         const s = Math.max(1, Math.min(MAX_ZOOM, z.current.s * Math.exp(-e.deltaY * 0.01)));
         const k = s / z.current.s;
-        z.current = clampZ({ s, x: c.x - (c.x - z.current.x) * k, y: c.y - (c.y - z.current.y) * k }); paintZ();
+        z.current = live.current.clampZ({ s, x: c.x - (c.x - z.current.x) * k, y: c.y - (c.y - z.current.y) * k }); paintZ();
         setZoomed(s > 1.01);
-      } else if (z.current.s > 1.01) { stopZ.current(); z.current = clampZ({ ...z.current, x: z.current.x - e.deltaX, y: z.current.y - e.deltaY }); paintZ(); }
+      } else if (z.current.s > 1.01) { stopZ.current(); z.current = live.current.clampZ({ ...z.current, x: z.current.x - e.deltaX, y: z.current.y - e.deltaY }); paintZ(); }
     };
-    /* hidden mid-gesture: let go of it without its release (that would land on whatever shows meanwhile) and put the
-       photo, the backdrop and the track back at rest; a pinch or a pan keeps the zoom it reached, within bounds */
+    /* hidden mid-gesture, or another item shown under it: let go of it without its release (that would land on
+       whatever shows meanwhile) and put the photo, the backdrop and the track back at rest; a pinch or a pan keeps
+       the zoom it reached, within bounds (on the same item: a new one is shown at 1) */
     dropGesture.current = () => {
       if (!pts.size && mode === 'none') return;
       const m = mode;
       pts.clear(); mode = 'none'; clearTimeout(tapTimer);
       if (m === 'dismiss' || dy) { dy = 0; setDismiss(0); if (backdrop.current) backdrop.current.style.opacity = ''; setChrome(true); }
-      else if (m === 'page') trackTo(atRef.current);
-      else if (m === 'pan' || m === 'pinch') springZ(clampZ(z.current));
+      else if (m === 'page') live.current.trackTo(atRef.current);
+      else if (m === 'pan' || m === 'pinch') springZ(live.current.clampZ(z.current));
     };
     abandon.current = () => { pts.clear(); mode = 'none'; dy = 0; clearTimeout(tapTimer); };
     st.addEventListener('pointerdown', down);
     addEventListener('pointermove', move, true); addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
     st.addEventListener('wheel', wheel, { passive: false });
     return () => {
-      /* not let go of here: a resize or a neighbour's image loading sets these listeners up again mid-gesture */
       dropGesture.current = () => {};
       abandon.current = () => {};
+      regrip.current = () => {};
       clearTimeout(tapTimer);
       st.removeEventListener('pointerdown', down);
       removeEventListener('pointermove', move, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true);
       st.removeEventListener('wheel', wheel);
     };
-  }, [mounted, box.w, box.h, n, sized]);
+  }, [mounted]);
 
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest('input, textarea')) return;
