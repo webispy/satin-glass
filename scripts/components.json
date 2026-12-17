@@ -5062,7 +5062,7 @@
    ]
   },
   "MediaViewer": {
-   "src": "media.tsx:69-654",
+   "src": "media.tsx:70-680",
    "category": "layout",
    "uses": [
     "ChevronLeftIcon",
@@ -5081,6 +5081,8 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "inert:INERT",
+    "inert:inertValue",
     "media:GAP",
     "media:NO_TAP",
     "media:OWN",
@@ -14915,6 +14917,7 @@
     "owners": [
      "Accordion",
      "Breadcrumbs",
+     "MediaViewer",
      "NavigationStack",
      "SplitView",
      "Thinking",
@@ -14927,6 +14930,7 @@
     "owners": [
      "Accordion",
      "Breadcrumbs",
+     "MediaViewer",
      "NavigationStack",
      "SplitView",
      "Thinking",
@@ -15325,35 +15329,35 @@
   "media.tsx": [
    {
     "name": "GAP,MAX_ZOOM,DOUBLE_TAP_ZOOM",
-    "lines": "59",
+    "lines": "60",
     "owners": [
      "MediaViewer"
     ]
    },
    {
     "name": "NO_TAP",
-    "lines": "60-61",
+    "lines": "61-62",
     "owners": [
      "MediaViewer"
     ]
    },
    {
     "name": "OWN",
-    "lines": "64-66",
+    "lines": "65-67",
     "owners": [
      "MediaViewer"
     ]
    },
    {
     "name": "fadeOwn",
-    "lines": "67-68",
+    "lines": "68-69",
     "owners": [
      "MediaViewer"
     ]
    },
    {
     "name": "MediaViewer",
-    "lines": "69-654",
+    "lines": "70-680",
     "owners": [
      "MediaViewer"
     ]

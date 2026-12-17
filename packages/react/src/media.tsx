@@ -8,6 +8,7 @@ import { Spring, animate, loop, prefersReducedMotion, pushLayer, trapFocus, timi
 import { chain, cx, mergeRefs, useControllable, useIsoLayoutEffect, useLatest } from './utils';
 import { Portal, useTheme } from './foundation';
 import { IconButton } from './controls';
+import { INERT } from './inert';
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from './icons';
 import { useOverlayLifecycle, useRelease, type CloseReason } from './overlay-hooks';
 import { useMessages } from './messages';
@@ -347,12 +348,34 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
   });
   /* a page button disabled under the focus (its end reached, or the items changed) or taken away (one item left)
      drops the focus to the page, and the arrow keys with it; Chromium does so before this runs, so it is decided
-     from the button that had focus, not from where focus is now. It moves to the other page button, else the viewer. */
+     from the button that had focus, not from where focus is now. It moves to the other page button, else the viewer.
+     So does a control an item drew (its `render`) once that item is paged away, its slide inert now or taken away
+     with it: that focus moves to the viewer itself, which is where a press on the photo leaves it. Not as the
+     viewer closes: the focus goes back to the page from where it is */
   const focused = useRef<HTMLElement | null>(null);
+  /* noted as the focus arrives, on the way down to it: a control whose own focus handler stops the event (an item's
+     `render`) is noted all the same */
+  useEffect(() => {
+    const el = root.current;
+    if (!mounted || !el) return;
+    const on = (e: FocusEvent) => { focused.current = e.target as HTMLElement; };
+    /* (the focus the opening gave, or an app's handler moved on from there, came before this) */
+    const a = deepActive();
+    if (a && a !== el && el.contains(a)) focused.current = a as HTMLElement;
+    el.addEventListener('focusin', on, true);
+    return () => el.removeEventListener('focusin', on, true);
+  }, [mounted]);
   useIsoLayoutEffect(() => {
-    const f = focused.current, el = root.current, a = document.activeElement;
-    if (!f || !el || !(f.isConnected ? (f as HTMLButtonElement).disabled : true) || !(isFocused(f) || !a || a === document.body)) return;
-    const to = el.querySelector<HTMLElement>('.sg-media__nav:not(:disabled)') ?? el;
+    const el = root.current, a = document.activeElement;
+    /* (closing: the exit gives the focus back from where it is) */
+    if (!el || !open) return;
+    /* the focus itself, where the browser has left it for now in a slide just turned inert: a control whose focus
+       event the item kept to itself was never noted. Else the control last noted */
+    const f = a instanceof HTMLElement && el.contains(a) && a.closest('.sg-media__slide[inert]') ? a : focused.current;
+    if (!f) return;
+    const paged = !!f.closest(f.isConnected ? '.sg-media__slide[inert]' : '.sg-media__slide');
+    if (!(paged || (f.isConnected ? (f as HTMLButtonElement).disabled : true)) || !(isFocused(f) || !a || a === document.body)) return;
+    const to = (paged ? null : el.querySelector<HTMLElement>('.sg-media__nav:not(:disabled)')) ?? el;
     focused.current = to; to.focus({ preventScroll: true });
   });
   /* the stage's own size, not the window's: the scroll lock takes the page's scrollbar away (and closing gives it
@@ -609,7 +632,7 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
       {/* tabIndex -1: a click on the photo keeps focus in the viewer, so the keys keep working */}
       <div ref={rootRef} {...rest} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} className={cx('sg-media', className)} data-sg-theme={dark}
         data-chrome={chrome ? 'shown' : 'hidden'} data-zoomed={zoomed || undefined} onKeyDown={chain(onKeyDown, onKey)}
-        onFocus={(e) => { focused.current = e.target as HTMLElement; setChrome(true); onFocus?.(e); }}>
+        onFocus={(e) => { setChrome(true); onFocus?.(e); }}>
         <div ref={backdrop} className="sg-media__backdrop" />
         <div ref={stage} className="sg-media__stage" onDoubleClick={(e) => {
           if (e.nativeEvent instanceof PointerEvent && e.nativeEvent.pointerType !== 'mouse') return;
@@ -618,10 +641,13 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
           if (z.current.s > 1.01) springZ({ s: 1, x: 0, y: 0 }); else zoomAt(c.x, c.y, DOUBLE_TAP_ZOOM);
         }}>
           <div ref={track} className="sg-media__track">
+            {/* the items beside the one shown are off the stage, mounted for the swipe to bring in: hidden from
+                assistive technology and inert, so nothing drawn in them (a video's controls, a button) is a stop for
+                Tab or takes a press */}
             {slides.map((i) => {
               const it = items[i], { fw, fh } = fit(i);
               return (
-                <div key={i} data-sg-slide={i} className="sg-media__slide" style={{ transform: `translateX(${i * pitch}px)` }} aria-hidden={i !== at || undefined}>
+                <div key={i} data-sg-slide={i} className="sg-media__slide" style={{ transform: `translateX(${i * pitch}px)` }} aria-hidden={i !== at || undefined} inert={i !== at ? INERT : undefined}>
                   <div className="sg-media__dismiss">
                     <div className="sg-media__frame" style={{ width: fw, height: fh }}>
                       {it.render ? it.render() : (
