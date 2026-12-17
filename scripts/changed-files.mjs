@@ -1,6 +1,7 @@
-// What changed, for `pnpm test:changed` and `pnpm e2e:changed`.
+// What changed, for `pnpm e2e:changed` and `pnpm e2e:affected`. (`pnpm test:changed` has a list of its own, from
+// the merge base with whatever base it is given, as Vitest's `--changed` compares: scripts/test-changed.mjs.)
 //
-// Base: `--base <ref>` or E2E_BASE / TEST_BASE; otherwise the merge base with main on a branch, and HEAD on main
+// Base: `--base <ref>` or E2E_BASE; otherwise the merge base with main on a branch, and HEAD on main
 // (that is, what is not committed yet). Uncommitted and untracked files always count.
 import { execFileSync } from 'node:child_process';
 

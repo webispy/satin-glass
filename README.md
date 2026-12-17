@@ -103,7 +103,7 @@ pnpm build          # tokens → core → react
 pnpm dev            # docs app (http://localhost:5173)
 pnpm test           # unit tests (Vitest)
 pnpm e2e            # build, then the full check: render matrix, interactions, reduced motion, edge cases, axe (3 engines; matrix and axe in English too)
-pnpm test:changed   # only the unit tests for what changed
+pnpm test:changed   # the unit tests and the scripts' tests for what changed; the packages they import are built first when their build may be out of date (--dry: list them, --no-build: leave the builds alone)
 pnpm e2e:changed    # only the e2e suites for what changed (--dry: list them, --base <ref>: compare with a ref)
 pnpm e2e:changed:quick   # the same in Chromium only, without the setting variants
 pnpm e2e:affected  # while working and before a push: only the suites of what changed, in Chromium, as a pull request's CI picks them (--dry: list them and why)

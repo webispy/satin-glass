@@ -65,6 +65,8 @@ jobs:
         run: pnpm --filter @satin-glass/react test:react18
       - name: Server components in a Next.js app call the plain functions (tests/rsc/run.mjs, #460)
         run: node tests/rsc/run.mjs
+      - name: test:changed counts a change outside packages/ and a build older than its sources (scripts/test-changed.test.mjs)
+        run: node --test scripts/test-changed.test.mjs
       - name: Every workflow's run steps parse as bash, the release workflow's included (scripts/workflow-scripts.mjs)
         run: node scripts/workflow-scripts.mjs && node --test scripts/workflow-scripts.test.mjs
       - name: The e2e pick widens where it cannot trace a change (scripts/selection.test.mjs)
