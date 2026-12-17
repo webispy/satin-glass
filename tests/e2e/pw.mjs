@@ -40,19 +40,55 @@ const withAppData = (type, opts = {}) => {
    site, is let through. A suite's own page.route() runs before this one. */
 const HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 const SHOT = process.env.URL ? new URL(process.env.URL).host : null;
-const offSite = (u) => (u.protocol === 'http:' || u.protocol === 'https:') && !HOSTS.has(u.hostname) && u.host !== SHOT;
+export const offSite = (u) => (u.protocol === 'http:' || u.protocol === 'https:') && !HOSTS.has(u.hostname) && u.host !== SHOT;
 const grey = (url) => {
   const u = new URL(url), w = +u.searchParams.get('w') || 600, h = +u.searchParams.get('h') || 400;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="#8a8f99"/></svg>`;
 };
+/* The requests the guard refused, by the page that made them: an engine reports each as a console error, which
+   ownError (below) tells from the docs' own by these addresses. Kept for the document the page shows and the one
+   before it (a late report of a request made just before a navigation still finds its address), not for the page's
+   life; a move within a document (the gallery's `#/page`) starts no new one. */
+const refusals = new WeakMap();
+const sameDocument = (a, b) => a.split('#')[0] === b.split('#')[0];
+export const refuse = (page, url) => {
+  let r = refusals.get(page);
+  if (!r) {
+    refusals.set(page, r = { now: new Set(), before: new Set(), at: page.url() });
+    page.on('framenavigated', (f) => {
+      if (f !== page.mainFrame() || sameDocument(f.url(), r.at)) return;
+      r.at = f.url(); r.before = r.now; r.now = new Set();
+    });
+  }
+  r.now.add(url);
+};
+export const refused = (page) => { const r = page && refusals.get(page); return r ? new Set([...r.before, ...r.now]) : new Set(); };
 const routed = new WeakSet();
 const offline = async (ctx) => {
   if (routed.has(ctx)) return ctx;
   routed.add(ctx);
-  await ctx.route(offSite, (r) => r.request().resourceType() === 'image'
-    ? r.fulfill({ status: 200, contentType: 'image/svg+xml', body: grey(r.request().url()) }) : r.abort());
+  await ctx.route(offSite, (r) => {
+    const q = r.request();
+    if (q.resourceType() === 'image') return r.fulfill({ status: 200, contentType: 'image/svg+xml', body: grey(q.url()) });
+    try { refuse(q.frame().page(), q.url()); } catch { /* a request of no page (a worker's): no page's errors to tell it from */ }
+    return r.abort();
+  });
   return ctx;
 };
+
+/* A console error of the docs' own, told from what the guard causes. An engine reports a request refused as a
+   console error of its own: at the request's address ("Failed to load resource"), or at the document that asked,
+   with the address in its words ("Loading failed for the <script> with source …", "Access to fetch at … has been
+   blocked"). So an error counts when it is logged from `site` (this machine, or where a suite serves the docs),
+   unless it is logged at a document, not from a script, and its words hold the address of one of `refused`, the
+   requests the guard refused on that page (above). Nothing else is left out by what it says: React's "Minified React
+   error #185; visit https://react.dev/errors/185" is all a production build says of a render error its boundary
+   caught, and the docs' own `console.error('…: https://…')`, logged from their script, counts even when it names a
+   request that was refused. */
+const SCRIPT = /\.(?:[cm]?js|[jt]sx?)$/;
+const fromScript = (url) => { try { return SCRIPT.test(new URL(url).pathname); } catch { return false; } };
+export const ownError = ({ type, url, text }, refused = new Set(), site = 'localhost') => type === 'error' && (url ?? '').includes(site)
+  && (fromScript(url) || ![...refused].some((u) => text.includes(u)));
 
 const withLocale = (type) => new Proxy(type, {
   get(t, k) {

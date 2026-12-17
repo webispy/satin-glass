@@ -19,7 +19,7 @@
 // page had mounted, for it to settle before it is read, is now a wait for the page to be still (pw.quiet, 3 s at
 // most, as edge.spec.mjs's settle). The page errors are also checked together at the end of the run
 // (line-reporter.mjs).
-import { test, check, withQ, engine, pw } from '../fixtures.mjs';
+import { test, check, withQ, engine, docsError, pw } from '../fixtures.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { WALK } from '../pages.mjs';
 /* A2UI's replay adds its form 250 ms after the page mounts (apps/docs/src/a2ui/fixtures.ts), which the suite's fixed
@@ -50,7 +50,7 @@ for (const c of combos) for (const width of WIDTHS) {
     const errs = [];
     p.on('pageerror', (e) => errs.push(e.message));
     /* our own errors only (a third-party CDN failing — the docs' web font — is not a defect of the library) */
-    p.on('console', (m) => { if (m.type() !== 'error') return; const t = m.text(); if (!(m.location()?.url ?? '').includes('localhost') || /https?:\/\/(?!localhost)/.test(t)) return; errs.push(t); });
+    p.on('console', (m) => { if (docsError(m)) errs.push(m.text()); });
     for (const { id, url, ready, fresh } of WALK) {
       errs.length = 0;
       if (fresh) await p.goto('about:blank');

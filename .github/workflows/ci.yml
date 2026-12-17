@@ -69,6 +69,8 @@ jobs:
         run: node scripts/workflow-scripts.mjs && node --test scripts/workflow-scripts.test.mjs
       - name: The e2e pick widens where it cannot trace a change (scripts/selection.test.mjs)
         run: node --test scripts/selection.test.mjs
+      - name: The e2e suites count the docs' own console errors, not the requests they refuse (scripts/e2e-errors.test.mjs)
+        run: node --test scripts/e2e-errors.test.mjs
       - name: Release notes come from one changelog section (scripts/release-notes.test.mjs)
         run: node --test scripts/release-notes.test.mjs
       - name: The commit-msg hook reads the message and the author as git keeps them (scripts/check-commits.test.mjs)
