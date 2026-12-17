@@ -3,6 +3,7 @@ export * from '../table';
 export * from '../charts';
 export * from '../spanchart';
 export * from '../heatmap';
+export * from '../transitiongraph';
 export * from '../stat';
 export * from '../keyvalue';
 export * from '../codeblock';

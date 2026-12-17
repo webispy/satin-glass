@@ -27,6 +27,7 @@ export * from './stat';
 export * from './charts';
 export * from './spanchart';
 export * from './heatmap';
+export * from './transitiongraph';
 export * from './meter';
 export * from './tag';
 export * from './accordion';

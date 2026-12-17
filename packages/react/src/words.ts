@@ -238,6 +238,19 @@ const en = {
     hint: 'Arrow keys read the cells', low: 'Low', high: 'High', perColumn: 'Scaled within each column',
     range: (lo: string, hi: string) => `${lo}–${hi}`,
   },
+  /** TransitionGraph (#546): its two tables' headings, and the name of the nodes' table from the graph's; the edge
+      states and the mark of an edge it could not draw (a missing node, a repeated pair); what a node is read with (its
+      edges out and in as lists of links, a link to itself, no edges at all) and a node read with the arrow keys; the
+      hint read with the plot; a graph with no nodes */
+  transitionGraph: {
+    from: 'From', to: 'To', node: 'Node', value: 'Value', state: 'State', description: 'Description', kind: 'Kind',
+    nodes: (chart: string) => `${chart} — nodes`,
+    unused: 'Unused', unexpected: 'Unexpected', notDrawn: 'Not drawn',
+    outgoing: (list: string) => `to ${list}`, incoming: (list: string) => `from ${list}`,
+    link: (label: string, value: string) => `${label} (${value})`, self: (value: string) => `to itself (${value})`,
+    selfNoValue: 'to itself', noEdges: 'no edges', read: (label: string, details: string) => `${label}: ${details}`,
+    hint: 'Arrow keys read the nodes', noData: 'No data',
+  },
   /** WeekdayPicker and describeWeekdays: no day, every day, Monday to Friday, Saturday and Sunday */
   weekdays: { never: 'Never', every: 'Every day', weekdays: 'Weekdays', weekends: 'Weekends' },
   /** TimePicker and TimeWheel: the wheels' names, the panel's name, the field's text while empty, its done button and
@@ -373,6 +386,15 @@ const ko: Messages = {
     noValue: '값 없음', noData: '데이터 없음', cell: (row, column, value) => `${row}, ${column}: ${value}`,
     hint: '방향키로 칸을 읽습니다', low: '낮음', high: '높음', perColumn: '열마다 따로 매긴 단계',
     range: (lo, hi) => `${lo}–${hi}`,
+  },
+  transitionGraph: {
+    from: '출발', to: '도착', node: '노드', value: '값', state: '상태', description: '설명', kind: '종류',
+    nodes: (chart) => `${chart} — 노드`,
+    unused: '미사용', unexpected: '예상 밖', notDrawn: '그리지 않음',
+    outgoing: (list) => `나가는 엣지: ${list}`, incoming: (list) => `들어오는 엣지: ${list}`,
+    link: (label, value) => `${label} (${value})`, self: (value) => `자기 자신으로 가는 엣지 (${value})`,
+    selfNoValue: '자기 자신으로 가는 엣지', noEdges: '엣지 없음', read: (label, details) => `${label}: ${details}`,
+    hint: '방향키로 노드를 읽습니다', noData: '데이터 없음',
   },
   weekdays: { never: '안 함', every: '매일', weekdays: '주중', weekends: '주말' },
   time: { hour: '시', minute: '분', period: '오전/오후', choose: '시간 선택', placeholder: '시간 선택', done: '완료', required: '시간을 선택하세요' },
