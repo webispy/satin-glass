@@ -274,6 +274,31 @@ test('page control', async ({ newPage }) => {
     return { above: at(x, y - 10), below: at(x, y + 10), gap: at(r.right + 2, y), dead: row.filter((i) => i < 0).length, dot: [r.width, r.height] };
   });
   check('page control: a dot takes the pointer above, below and beside it, no dead gaps; it is still drawn 7 px', hit.above === 3 && hit.below === 3 && hit.gap === 3 && hit.dead === 0 && hit.dot[1] === 7, JSON.stringify(hit));
+  /* (#600) the other pages' dots, plain and on glass: in a high-contrast theme opaque and in the secondary label
+     colour, the plain ones 3:1 or more against the demo's surface (at 0.28 of the label colour they were about 2:1);
+     in the default themes faded as before. The current dot is fully opaque and in the accent's text colour in every
+     theme. The theme read from the page is the one this run asked for (Q) */
+  const paint = await p.locator('.docs__page .sg-pagecontrol:not(.sg-pagecontrol--on-media)').evaluateAll((cs) => cs.slice(0, 2).map((c) => {
+    const tok = (name) => { const s = document.createElement('span'); s.style.color = `var(${name})`; c.parentElement.append(s); const v = getComputedStyle(s).color; s.remove(); return v; };
+    /* rgb()/rgba() (0–255), or color(srgb r g b / a) (0–1) */
+    const rgb = (v) => { const n = v.match(/[\d.]+/g).map(Number), k = /^color\(srgb/.test(v) ? 255 : 1; return [n[0] * k, n[1] * k, n[2] * k, n[3] ?? 1]; };
+    const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+    /* the first painted background up the tree, if it is opaque (the demo's surface); a glass capsule's is not known */
+    let ground = null;
+    for (let e = c; e && !ground; e = e.parentElement) { const s = getComputedStyle(e); if (s.backgroundImage !== 'none' || (s.backdropFilter && s.backdropFilter !== 'none')) break; const b = rgb(s.backgroundColor); if (b[3] > 0) { if (b[3] === 1) ground = b; break; } }
+    const dots = [...c.querySelectorAll('.sg-pagecontrol__dot')].map((d) => {
+      const s = getComputedStyle(d), ink = rgb(s.color), a = +s.opacity * ink[3];
+      const seen = ground && ink.slice(0, 3).map((v, i) => v * a + ground[i] * (1 - a)), [hi, lo] = seen ? [lum(seen), lum(ground)].sort((x, y) => y - x) : [];
+      return { current: d.getAttribute('aria-current') === 'true', opacity: s.opacity, color: s.color, fill: s.backgroundColor, ratio: seen ? +((hi + 0.05) / (lo + 0.05)).toFixed(2) : null };
+    });
+    return { hc: !!c.closest('[data-sg-theme$="-hc"]'), glass: c.classList.contains('sg-pagecontrol--glass'), label: tok('--sg-label'), secondary: tok('--sg-label-secondary'), accent: tok('--sg-accent-text'), dots };
+  }));
+  check('page control: the other pages\' dots are opaque, in the secondary label colour and 3:1 or more on the page in a high-contrast theme, and faded to 0.28 in the default themes; the current dot is fully opaque (#600)',
+    paint.length === 2 && paint.some((c) => c.glass) && paint.some((c) => !c.glass) && paint.every((c) => c.hc === /[?&]hc=1/.test(Q)) && paint.every((c) => {
+      const others = c.dots.filter((d) => !d.current), current = c.dots.filter((d) => d.current);
+      return others.length === 4 && current.length === 1 && current[0].opacity === '1' && current[0].color === c.accent && current[0].fill === c.accent
+        && others.every((d) => (c.hc ? d.opacity === '1' && d.color === c.secondary && d.fill === c.secondary && (c.glass || d.ratio >= 3) : d.opacity === '0.28' && d.color === c.label && d.fill === c.label));
+    }), JSON.stringify(paint));
   const cur = pc.locator('.sg-pagecontrol__dot[aria-current="true"]');
   await cur.focus(); const from = await cur.getAttribute('aria-label');
   await p.keyboard.press('ArrowRight');

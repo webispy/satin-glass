@@ -471,6 +471,9 @@ button.sg-avatar-group__more:focus-visible { outline: var(--sg-focus-outline); o
 .sg-pagecontrol__dot[aria-current="true"] { width: 20px; opacity: 1; color: var(--sg-accent-text); }
 .sg-pagecontrol--on-media .sg-pagecontrol__dot { color: #fff; opacity: 0.5; }
 .sg-pagecontrol--on-media .sg-pagecontrol__dot[aria-current="true"] { color: #fff; opacity: 1; }
+/* higher contrast: the other pages' dots are opaque, in the secondary label colour (at 0.28 they were about 2:1 on
+   the page, and each is a target); the current page keeps its length and its accent */
+[data-sg-theme$="-hc"] .sg-pagecontrol:not(.sg-pagecontrol--on-media) .sg-pagecontrol__dot:not([aria-current="true"]) { opacity: 1; color: var(--sg-label-secondary); }
 /* a dot is drawn 7 px but takes the pointer over the control's whole height and up to its neighbours (half the gap
    each side; the end dots to the capsule's ends), so a tap between two dots or beside one still lands on one. Dots
    sit 24 px apart, centre to centre, so each target is 24 × 28 px (WCAG 2.5.8; at 13 px apart the 24 px circles of
