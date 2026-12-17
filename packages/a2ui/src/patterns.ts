@@ -29,10 +29,9 @@ export function safePattern(source: string): RegExp | null {
     const c = source[i];
     if (c === '\\') { i++; atom = true; lastWasGroup = null; continue; }
     if (c === '[') {
-      /* a character class, to its unescaped closing bracket */
+      /* a character class, to its first unescaped closing bracket: the pattern runs without the u flag, where `[]`
+         (no character) and `[^]` (any character) end at once, as everywhere else */
       let j = i + 1;
-      if (source[j] === '^') j++;
-      if (source[j] === ']') j++;
       for (; j < source.length && source[j] !== ']'; j++) if (source[j] === '\\') j++;
       if (j >= source.length) return null;
       i = j; atom = true; lastWasGroup = null; continue;
