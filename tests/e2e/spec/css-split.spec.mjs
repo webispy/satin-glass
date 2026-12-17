@@ -27,11 +27,10 @@
 import { test, check, withQ, pw } from '../fixtures.mjs';
 import { readFileSync } from 'node:fs';
 import { PAGES as WALK, NARROWED } from '../pages.mjs';
+/* the categories, and what each needs besides foundation (the README's table) */
+import { CATS, DEPS } from '../categories.mjs';
 
 const PAINT = ['mode', 'hc', 'rt'];
-const CATS = ['foundation', 'controls', 'layout', 'navigation', 'selection', 'overlays', 'feedback', 'data'];
-/* what each category needs besides foundation — keep in step with the README's table */
-const DEPS = { controls: [], layout: ['controls', 'overlays'], navigation: [], selection: ['controls', 'overlays'], overlays: [], feedback: [], data: ['controls', 'selection', 'overlays', 'layout'] };
 /* the stylesheets, read once, when a test first needs them */
 let sheets = null;
 const load = () => {

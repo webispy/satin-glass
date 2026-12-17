@@ -47,9 +47,10 @@ const argv = process.argv.slice(2);
 const JSON_OUT = argv.includes('--json');
 const log = (...a) => { if (!JSON_OUT) console.log(...a); };
 const IGNORE = [/\.md$/, /^docs\//, /^LICENSE$/, /^packages\/[^/]+\/LICENSE$/, /^packages\/[^/]+\/test\//, /^\.gitignore$/, /^scripts\/components\.json$/,
-  /* the workflows that run no suite (the docs site, publishing); ci.yml and nightly.yml are in SELECTOR. A workflow
-     that ci.yml or nightly.yml come to call (a reusable one) must join them there */
-  /^\.github\/workflows\/(?!(?:ci|nightly)\.yml$)[\w.-]+$/];
+  /* the workflows that run no suite (the docs site, publishing); ci.yml and nightly.yml are in SELECTOR, and
+     nightly-axe.yml picks the one suite it runs. A workflow that ci.yml or nightly.yml come to call (a reusable one)
+     must join them there */
+  /^\.github\/workflows\/(?!(?:ci|nightly|nightly-axe)\.yml$)[\w.-]+$/];
 const fi = argv.indexOf('--files');
 const { base, files } = fi >= 0 ? { base: argv.includes('--base') ? argv[argv.indexOf('--base') + 1] : null, files: argv[fi + 1].split(',') } : changedFiles(argv, process.env.E2E_BASE);
 
@@ -92,8 +93,9 @@ const inRanges = (ranges, l) => ranges.some(([a, b]) => l >= a && l <= b);
 const parseLines = (s) => s.split(',').map((r) => r.split('-').map(Number)).map(([a, b = a]) => [a, b]);
 
 /* the selection itself, the runner and its shared helpers, the workflows that run the suites (ci.yml, nightly.yml): a
-   change to them can change what runs, so everything. The other workflows (docs, publishing) run no suite */
-const SELECTOR = /^(tests\/e2e\/(affected|changed|run|pw|pages|flaky-report)\.mjs|scripts\/(ci-plan|components|changed-files|suite-registration)\.mjs|\.github\/workflows\/(ci|nightly)\.yml)$/;
+   change to them can change what runs, so everything. nightly-axe.yml runs one suite (NIGHTLY_AXE, below); the
+   other workflows (docs, publishing) run none */
+const SELECTOR = /^(tests\/e2e\/(affected|changed|categories|run|pw|pages|flaky-report)\.mjs|scripts\/(ci-plan|components|changed-files|suite-registration)\.mjs|\.github\/workflows\/(ci|nightly)\.yml)$/;
 /* the e2e suites and their helpers, and who imports whom among them (a helper can import another), by their path under
    tests/e2e/: the suites moved to Playwright Test are spec/<name>.spec.mjs (#60), which the runner names them by too */
 const E2E_DIR = 'tests/e2e/';
@@ -116,6 +118,7 @@ const consumers = (helper) => {   /* every suite that imports it, directly or th
 /* Playwright Test's settings, fixtures and reporter: every spec runs with them, though none imports the first and last */
 const HARNESS = ['playwright.config.mjs', 'fixtures.mjs', 'line-reporter.mjs'];
 let everything = null;   /* why every suite runs */
+const NIGHTLY_AXE = '.github/workflows/nightly-axe.yml';
 
 /* the suites that open the reference document, whose entries generated/props.json fills: those that name it, and
    those that walk the reference's pages (WALK, SITE_PAGES in pages.mjs: the render matrix, axe) */
@@ -142,6 +145,12 @@ for (const f of files) {
     log(`  ${f}: the reference (${REF_SUITES.join(', ')})`); continue;
   }
   if (SELECTOR.test(f)) { everything ??= `${f}: the selection, the runner or CI`; continue; }
+  /* the nightly axe scan: the workflow runs that one suite (over every reference page, in both languages, which no
+     pull request's run does), so a change to it runs the suite, not nothing until the night after the merge */
+  if (f === NIGHTLY_AXE) {
+    pickWhole('spec/axe.spec.mjs', 'the nightly axe scan runs it');
+    log(`  ${f}: runs spec/axe.spec.mjs`); continue;
+  }
   /* a baseline picture (spec/__screenshots__/): the specs that compare screenshots; none found, everything */
   if (f.startsWith(`${E2E_DIR}spec/__screenshots__/`)) {
     const specs = shotSpecs();

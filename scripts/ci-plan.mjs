@@ -64,7 +64,8 @@ if (pr) {
      took 10 to 13 minutes, and eight took 5 to 9 when first measured (the suites are dealt by their estimates, and
      two jobs ran long) */
   const files = pick.all ? '' : pick.files.join(','), broad = pick.all ? '' : pick.broad.join(','), pages = pick.all ? '' : (pick.pages ?? []).join(',');
-  const list = spawnSync('node', ['tests/e2e/run.mjs'], { encoding: 'utf8', env: { ...process.env, E2E_LIST: '1', E2E_ENGINES: 'chromium', E2E_FILES: files, E2E_BROAD: broad, E2E_PAGES: pages, E2E_CHANGED: '1' } });
+  /* E2E_TIMING=0, as the jobs planned here run (ci.yml): the timing suites are in the runner's list otherwise */
+  const list = spawnSync('node', ['tests/e2e/run.mjs'], { encoding: 'utf8', env: { ...process.env, E2E_LIST: '1', E2E_ENGINES: 'chromium', E2E_FILES: files, E2E_BROAD: broad, E2E_PAGES: pages, E2E_CHANGED: '1', E2E_TIMING: '0' } });
   /* the runner must know every suite picked, and run at least one: a pick it cannot run must not pass as empty */
   const count = /^(\d+) suites, ~(\d+)s of suite time/m.exec(list.stdout);
   if (list.status !== 0 || !count || +count[1] === 0) { console.error(`the runner cannot run this pick: ${(list.stderr || list.stdout).trim()}`); process.exit(1); }
