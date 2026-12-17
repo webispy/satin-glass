@@ -5,7 +5,8 @@
 //   charts: stat, line, bar, donut · dashboard: how the parts work together, axe on every section.
 // usage: node tests/e2e/run.mjs with E2E_FILES=spec/data.spec.mjs; or by hand against a served docs build, one case:
 //   BROWSER=webkit npx playwright test --config tests/e2e/playwright.config.mjs spec/data -g 'tooltips' --trace on
-//   (Q for settings, as run.mjs sets it for the variants: Q='?rm=1')
+//   (Q for settings, as run.mjs sets it for the variants: Q='?rm=1'; the banner's tinted action names its four
+//   themes itself and leaves Q's theme and reduced transparency out: it reads colours)
 // covers: data, navigation, feedback, overlays, layout   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
 // components: Accordion, Checkbox, Chip, FilterBar, IconButton, SegmentedControl, Sheet, Switch, Tooltip   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
 //
@@ -15,7 +16,7 @@
 // (pw.quiet), or until a demo's pretend load (a timer, which quiet cannot see) has come and gone; the few fixed ones
 // left are times the checks are about, each with its reason. The page errors of every test are checked together at
 // the end of the run (line-reporter.mjs).
-import { test, check, engine, pw, hook, L } from '../fixtures.mjs';
+import { test, check, withQ, engine, pw, hook, L } from '../fixtures.mjs';
 import { words } from '../words.mjs';
 import { readFileSync } from 'node:fs';
 import { motions, springAt } from '../../../packages/core/dist/index.js';
@@ -146,6 +147,94 @@ test.describe('feedback', () => {
     const even = (o, keys) => Math.max(...keys.map((k) => o[k])) - Math.min(...keys.map((k) => o[k])) <= 1;
     check('banner: one line — icon, title and button centre on one line, in the middle of the banner', even(one, ['banner', 'icon', 'title', 'button']), JSON.stringify(one));
     check('banner: with a body — the button stays level with the title', even(two, ['icon', 'title', 'button']), JSON.stringify(two));
+  });
+
+  /* a tinted action in a toned banner takes the banner's tone (#600): on the accent's translucent fill it turned
+     grey-beige on warning and mauve on danger. Its fill is 14 % of the tone, its text the label colour in every
+     theme, and under the pointer the fill is mixed with 5 % of the tone. The gallery gives a tinted action
+     to the warning and the danger banner: the info and success banners, the neutral banner (which keeps the accent),
+     a neutral button, a button with the danger tone, a banner inside a banner and a Banner above a composer are not
+     shown with one, and are not read here; nor are forced colours or the system's contrast setting. Colours are read
+     as computed, through a canvas, beside probes that compute the expected values in the banner (the same expression
+     takes the same path, so the two agree to the channel); the text against its fill is worked out over the banner's
+     own background and the demo's ground, both plain colours here */
+  test('banner: a tinted action takes the banner\'s tone, in the four themes', async ({ newPage }) => {
+    const lum = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+    const near = (a, b) => !!a && !!b && a.slice(0, 3).every((v, i) => Math.abs(v - b[i]) <= 2) && Math.abs(a[3] - b[3]) <= 0.01;
+    const on = (top, under) => top.slice(0, 3).map((v, i) => v * top[3] + under[i] * (1 - top[3])).concat(1);
+    /* the action's colours now, and what the banner's tone, the accent and the theme give (probes inside the banner) */
+    const read = (action) => action.evaluate((e) => {
+      const g = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+      /* a colour the canvas cannot read leaves the mark set before it: null, not black */
+      const rgba = (col) => { g.clearRect(0, 0, 1, 1); g.fillStyle = '#010203'; g.fillStyle = col; if (g.fillStyle === '#010203') return null; g.fillRect(0, 0, 1, 1); const d = g.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+      const b = e.closest('.sg-banner'), cs = getComputedStyle(e);
+      const probe = (prop, value) => { const x = document.createElement('i'); x.style.position = 'absolute'; x.style.setProperty(prop, value); b.appendChild(x); const c = rgba(getComputedStyle(x).getPropertyValue(prop)); x.remove(); return c; };
+      /* the opaque ground under the banner, and the nearest theme's name (by its data attribute's property) */
+      let ground = null, theme = null;
+      for (let up = b.parentElement; up; up = up.parentElement) {
+        if (!ground) { const c = rgba(getComputedStyle(up).backgroundColor); if (c && c[3] === 1) ground = c; }
+        theme ??= up.dataset.sgTheme ?? null;
+      }
+      return { theme, under: e.matches(':hover'), text: rgba(cs.color), fill: rgba(cs.backgroundColor), ground,
+        tone: probe('color', 'var(--_fg)'), label: probe('color', 'var(--sg-label)'), tint: rgba(getComputedStyle(b).backgroundColor),
+        rest: probe('background-color', 'color-mix(in oklab, var(--_fg) 14%, transparent)'),
+        hover: probe('background-color', 'color-mix(in oklab, color-mix(in oklab, var(--_fg) 14%, transparent), var(--_fg) 5%)'),
+        accent: probe('background-color', 'var(--sg-accent-soft)'), accentText: probe('color', 'var(--sg-accent-on-soft)'),
+        accentHover: probe('background-color', 'color-mix(in oklab, var(--sg-accent-soft), var(--sg-accent) 8%)') };
+    });
+    /* until the fill has held one value for three frames (it eases), 2 s at most: with `from`, a value other than
+       that one, so frames before the easing starts do not count. A fill that never moves is read as it is, and the
+       comparison after it fails */
+    const eased = (action, from = null) => action.evaluate((e, from) => new Promise((done) => {
+      let last = '', same = 0; const t0 = performance.now();
+      const f = () => { const v = getComputedStyle(e).backgroundColor; same = v === last && v !== from ? same + 1 : 0; last = v; if (same >= 3 || performance.now() - t0 > 2000) done(); else requestAnimationFrame(f); };
+      requestAnimationFrame(f);
+    }), from);
+    const faults = [], hovered = [], out = {};
+    for (const [theme, q] of [['light', 'mode=light'], ['dark', 'mode=dark'], ['light-hc', 'mode=light&hc=1'], ['dark-hc', 'mode=dark&hc=1']]) {
+      const hc = theme.endsWith('-hc');
+      const p = await newPage();
+      await p.goto(`${pw.GALLERY}/${withQ(q, ['mode', 'hc', 'rt'])}#/feedback`);
+      await pw.until(p, () => !!document.querySelector('.docs__page [data-demo="banners"]'), null, { max: 10000 }); await settle(p, 900);
+      const d = demo(p, 'banners');
+      await d.scrollIntoViewIfNeeded();
+      out[theme] = {};
+      for (const tone of ['warning', 'danger']) {
+        /* the one button among the banner's own actions */
+        const action = d.locator(`.sg-banner--${tone} > .sg-banner__main > .sg-banner__actions`).getByRole('button'), at = `${theme} ${tone}`;
+        const found = await action.count();
+        if (found !== 1) { faults.push(`${at}: ${found} buttons among its actions`); continue; }
+        if (!await action.evaluate((e) => e.matches('.sg-button--tinted:not([data-tone="danger"])'))) { faults.push(`${at}: its action is not a tinted button`); continue; }
+        await p.mouse.move(0, 0); await eased(action);
+        const k = await read(action);
+        if ([k.text, k.fill, k.ground, k.tone, k.label, k.tint, k.rest, k.hover, k.accent, k.accentText, k.accentHover].some((c) => !c)) { faults.push(`${at}: a colour was not read (${JSON.stringify(k)})`); continue; }
+        if (k.theme !== theme) faults.push(`${at}: theme ${k.theme}`);
+        /* the probes read the banner's tone: a missing --_fg would leave them the banner's label colour and no fill */
+        if (near(k.tone, k.label) || Math.abs(k.rest[3] - 0.14) > 0.01 || Math.abs(k.hover[3] - 0.183) > 0.01 || k.tint[3] === 0) faults.push(`${at}: the probes did not read the tone (${JSON.stringify(k)})`);
+        if (k.under) faults.push(`${at}: under the pointer at rest`);
+        if (!near(k.text, k.label)) faults.push(`${at}: text ${k.text}, the label colour ${k.label}, the tone ${k.tone}`);
+        if (!near(k.fill, k.rest) || near(k.fill, k.accent)) faults.push(`${at}: fill ${k.fill}, 14 % of the tone ${k.rest}, the accent's ${k.accent}`);
+        const banner = on(k.tint, k.ground), now = ratio(k.text, on(k.fill, banner)), was = ratio(k.accentText, on(k.accent, banner));
+        /* under the pointer */
+        const resting = await action.evaluate((e) => getComputedStyle(e).backgroundColor);
+        await action.hover(); await eased(action, resting);
+        const h = await read(action);
+        await p.mouse.move(0, 0);
+        const over = h.text && h.fill ? ratio(h.text, on(h.fill, banner)) : 0, wasOver = ratio(k.accentText, on(k.accentHover, banner));
+        if (!h.under || !near(h.fill, k.hover) || near(h.fill, k.rest) || !near(h.text, k.text)) hovered.push(`${at}: ${h.under ? '' : 'not under the pointer; '}fill ${h.fill}, expected ${k.hover} (at rest ${k.rest}); text ${h.text}`);
+        out[theme][tone] = { hc, now, was, over, wasOver };
+      }
+      await p.close();
+    }
+    const each = Object.values(out).flatMap((t) => Object.values(t));
+    check('banner: a tinted action\'s fill is 14 % of the banner\'s tone and its text the label colour, not the accent\'s', faults.length === 0 && each.length === 8, faults.join('; ') || `${each.length} of 8 read`);
+    check('banner: under the pointer a tinted action\'s fill is mixed with 5 % of the tone, its text unchanged', hovered.length === 0 && each.length === 8, hovered.join('; '));
+    /* under the pointer in dark high contrast the two are 0.07 apart (8.20 on 8.13, warning): a translucent colour read
+       back in 8 bits can move a ratio by that much, so 0.1 is allowed there. The unit test compares them from the tokens */
+    check('banner: a tinted action\'s text on its fill — 7:1 at rest and no less than the accent gave, at rest and (to within 0.1) under the pointer; under the pointer 7:1 in high contrast, 4.5:1 elsewhere',
+      each.length === 8 && each.every((r) => r.now >= 7 && r.over >= (r.hc ? 7 : 4.5) && r.now >= r.was && r.over >= r.wasOver - 0.1),
+      JSON.stringify(Object.fromEntries(Object.entries(out).map(([t, v]) => [t, Object.fromEntries(Object.entries(v).map(([tone, r]) => [tone, [r.was, r.now, r.wasOver, r.over].map((x) => +x.toFixed(2))]))]))) + ' (at rest: the accent\'s, now; under the pointer: the accent\'s, now)');
   });
 
   test('banner dismissed', async ({ newPage }) => {
