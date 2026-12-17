@@ -4,6 +4,7 @@ export * from '../charts';
 export * from '../spanchart';
 export * from '../heatmap';
 export * from '../transitiongraph';
+export * from '../sequencechart';
 export * from '../stat';
 export * from '../keyvalue';
 export * from '../codeblock';

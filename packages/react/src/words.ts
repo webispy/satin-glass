@@ -251,6 +251,18 @@ const en = {
     selfNoValue: 'to itself', noEdges: 'no edges', read: (label: string, details: string) => `${label}: ${details}`,
     hint: 'Arrow keys read the nodes', noData: 'No data',
   },
+  /** SequenceChart (#561): its table's headings and caption; a message's route, type and state, and the mark of a message it
+      could not draw (a missing lifeline, a repeated id, a message from a lifeline to itself); where a message stands in its
+      exchange; a message read with the arrow keys; the hint read with the plot; a chart with no messages to draw */
+  sequenceChart: {
+    order: 'Order', from: 'From', to: 'To', message: 'Message', type: 'Type', state: 'State',
+    messages: (chart: string) => `${chart} — messages`,
+    request: 'Request', reply: 'Reply', unrecorded: 'Not recorded', notDrawn: 'Not drawn',
+    route: (from: string, to: string) => `${from} to ${to}`,
+    exchange: (i: number, n: number) => `${i} of ${n} in this exchange`,
+    read: (label: string, details: string) => `${label}: ${details}`,
+    hint: 'Up and down arrow keys read the messages', noData: 'No data',
+  },
   /** WeekdayPicker and describeWeekdays: no day, every day, Monday to Friday, Saturday and Sunday */
   weekdays: { never: 'Never', every: 'Every day', weekdays: 'Weekdays', weekends: 'Weekends' },
   /** TimePicker and TimeWheel: the wheels' names, the panel's name, the field's text while empty, its done button and
@@ -395,6 +407,15 @@ const ko: Messages = {
     link: (label, value) => `${label} (${value})`, self: (value) => `자기 자신으로 가는 엣지 (${value})`,
     selfNoValue: '자기 자신으로 가는 엣지', noEdges: '엣지 없음', read: (label, details) => `${label}: ${details}`,
     hint: '방향키로 노드를 읽습니다', noData: '데이터 없음',
+  },
+  sequenceChart: {
+    order: '순서', from: '출발', to: '도착', message: '메시지', type: '유형', state: '상태',
+    messages: (chart) => `${chart} — 메시지`,
+    request: '요청', reply: '응답', unrecorded: '기록되지 않음', notDrawn: '그리지 않음',
+    route: (from, to) => `출발 ${from}, 도착 ${to}`,
+    exchange: (i, n) => `같은 교환의 ${n}개 중 ${i}번째`,
+    read: (label, details) => `${label}: ${details}`,
+    hint: '위아래 방향키로 메시지를 읽습니다', noData: '데이터 없음',
   },
   weekdays: { never: '안 함', every: '매일', weekdays: '주중', weekends: '주말' },
   time: { hour: '시', minute: '분', period: '오전/오후', choose: '시간 선택', placeholder: '시간 선택', done: '완료', required: '시간을 선택하세요' },

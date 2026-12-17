@@ -1,7 +1,7 @@
 /* Charts and figures: KPI stats, line / area, bars, donut, sparklines and the small marks that live in table cells. */
 import { useEffect, useMemo, useState } from 'react';
 import {
-  BarChart, BarMeter, Button, Checkbox, DonutChart, Heatmap, IntervalPlot, LineChart, Meter, ScatterChart, SegmentedControl, Slider, SpanChart, Sparkline, Stack, Stat, Text, TransitionGraph,
+  BarChart, BarMeter, Button, Checkbox, DonutChart, Heatmap, IntervalPlot, LineChart, Meter, ScatterChart, SegmentedControl, Slider, SpanChart, Sparkline, Stack, Stat, Text, TransitionGraph, SequenceChart, type SequenceLifeline, type SequenceMessage,
   type SpanItem, type TransitionEdge, type TransitionNode,
 } from '@satin-glass/react';
 import { CircleDollarSign, MousePointerClick, RotateCcw, ShoppingBag } from 'lucide-react';
@@ -21,6 +21,8 @@ import ChartsHeatmap from '../examples/charts-heatmap';
 import chartsHeatmapSrc from '../examples/charts-heatmap?raw';
 import ChartsTransition from '../examples/charts-transition';
 import chartsTransitionSrc from '../examples/charts-transition?raw';
+import ChartsSequence from '../examples/charts-sequence';
+import chartsSequenceSrc from '../examples/charts-sequence?raw';
 
 type Day = ShopData['DAYS'][number];
 type Key = 'visits' | 'orders' | 'revenue';
@@ -43,6 +45,7 @@ export function ChartsPage() {
       <Spans />
       <Heatmaps />
       <Transitions />
+      <Sequences />
       <Donut />
       <Small />
     </Page>
@@ -427,6 +430,59 @@ function Transitions() {
           selectable={selectable} selected={chosen} onSelectedChange={(id) => setChosen(id)} caption={<bdi>{note}</bdi>} />
       </Demo>
       <Usage example={ChartsTransition} code={chartsTransitionSrc} />
+    </Section>
+  );
+}
+
+/* one turn of a shopping assistant: the requests that left the machine, through a local proxy and a page container,
+   to the services it called; two searches in flight at once, and a reply the proxy did not record */
+function sequenceData(t: ReturnType<typeof useT>): { lifelines: SequenceLifeline[]; messages: SequenceMessage[] } {
+  const lifelines: SequenceLifeline[] = [
+    { id: 'agent', label: t({ en: 'Assistant', ko: '어시스턴트' }), group: 'local' },
+    { id: 'proxy', label: t({ en: 'Local proxy', ko: '로컬 프록시' }), group: 'local' },
+    { id: 'page', label: t({ en: 'Page container', ko: '페이지 컨테이너' }), group: 'local' },
+    { id: 'model', label: t({ en: 'Model API', ko: '모델 API' }), group: 'model' },
+    { id: 'search', label: t({ en: 'Product search', ko: '상품 검색' }), group: 'web' },
+    { id: 'shop', label: 'shop.example', group: 'web' },
+  ];
+  const m = (id: string, from: string, to: string, label: string, exchange: string, more: Partial<SequenceMessage> = {}): SequenceMessage => ({ id, from, to, label, exchange, ...more });
+  const messages: SequenceMessage[] = [
+    m('m1', 'agent', 'model', t({ en: 'POST /v1/messages (plan the search)', ko: 'POST /v1/messages (검색 계획)' }), 'plan'),
+    m('m2', 'model', 'agent', t({ en: '200 OK · 2 tool calls', ko: '200 OK · 도구 호출 2개' }), 'plan', { reply: true }),
+    m('s1', 'agent', 'proxy', 'GET /search?q=running+shoes', 'search-1'),
+    m('s2', 'agent', 'proxy', 'GET /search?q=trail+shoes', 'search-2'),
+    m('s1p', 'proxy', 'search', 'GET /search?q=running+shoes', 'search-1'),
+    m('s2p', 'proxy', 'search', 'GET /search?q=trail+shoes', 'search-2'),
+    m('s2r', 'search', 'proxy', t({ en: '200 OK · 18 results', ko: '200 OK · 결과 18개' }), 'search-2', { reply: true }),
+    m('s1r', 'search', 'proxy', t({ en: '200 OK · 40 results', ko: '200 OK · 결과 40개' }), 'search-1', { reply: true }),
+    m('s2a', 'proxy', 'agent', t({ en: '200 OK · 18 results', ko: '200 OK · 결과 18개' }), 'search-2', { reply: true }),
+    m('s1a', 'proxy', 'agent', t({ en: '200 OK · 40 results', ko: '200 OK · 결과 40개' }), 'search-1', { reply: true }),
+    m('p1', 'agent', 'page', t({ en: 'open the product page', ko: '상품 페이지 열기' }), 'page'),
+    m('p2', 'page', 'shop', 'GET /p/trail-runner-2', 'page'),
+    m('p3', 'shop', 'page', '200 OK · text/html', 'page', { reply: true }),
+    m('p4', 'page', 'agent', t({ en: 'page text, 3,200 words', ko: '페이지 텍스트, 3,200단어' }), 'page', { reply: true, state: 'unrecorded' }),
+    m('m3', 'agent', 'model', t({ en: 'POST /v1/messages (compare the two)', ko: 'POST /v1/messages (두 상품 비교)' }), 'answer'),
+    m('m4', 'model', 'agent', t({ en: '200 OK · answer', ko: '200 OK · 답변' }), 'answer', { reply: true }),
+  ];
+  return { lifelines, messages };
+}
+
+function Sequences() {
+  const t = useT(), lang = useLang(), locale = useLocale();
+  const d = useMemo(() => sequenceData(t), [lang]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const [selectable, setSelectable] = useState(true);
+  const [chosen, setChosen] = useState<string | null>('search-2');
+  return (
+    <Section id="sequence-chart" refs={['SequenceChart']} title={t({ en: 'Sequence chart', ko: '시퀀스 차트 (SequenceChart)' })} intro={<L
+      en="Who sent what to whom, in what order: each message is an arrow on its own row between two lifelines, a request solid and a reply dashed. Messages that belong together (a request, its reply, the legs it takes through a proxy) share an exchange and are chosen together. A message known to have happened but not recorded is drawn quieter, with an open arrowhead. The lifelines' names stay at the top while the rows scroll, and a chart wider than its card scrolls sideways. With selectable, an exchange can be chosen; otherwise the chart is one stop for the Tab key, and the up and down arrow keys read it message by message."
+      ko="누가 누구에게 무엇을 어떤 순서로 보냈는지를 그립니다. 메시지는 두 라이프라인 사이에 한 줄씩 화살표로 놓이며, 요청은 실선, 응답은 점선입니다. 함께 묶이는 메시지(요청과 그 응답, 프록시를 거쳐 가는 구간들)는 같은 교환에 속하고 함께 선택됩니다. 실제로 오간 것은 알지만 기록되지 않은 메시지는 흐리게, 속이 빈 화살촉으로 그립니다. 줄을 스크롤해도 라이프라인 이름은 위에 남고, 카드보다 넓은 차트는 가로로 스크롤합니다. selectable 옵션을 켜면 교환을 고를 수 있고, 끄면 Tab 키로는 차트 전체에 한 번 들어가고 위아래 방향키로 메시지를 하나씩 읽습니다." />}>
+      <Demo col data-demo="sequence-chart">
+        <Checkbox data-case="seq-selectable" checked={selectable} onChange={setSelectable} label={t({ en: 'Selectable messages', ko: '메시지 선택 가능' })} />
+        <SequenceChart aria-label={t({ en: 'Requests in one turn', ko: '한 턴의 요청' })} locale={locale} lifelines={d.lifelines} messages={d.messages}
+          selectable={selectable} selected={chosen} onSelectedChange={(k) => setChosen(k)} maxHeight={420}
+          caption={<bdi>{t({ en: 'One turn of a shopping assistant. The proxy did not record what the page container sent back (open arrowhead).', ko: '쇼핑 어시스턴트의 한 턴입니다. 페이지 컨테이너가 돌려준 내용은 프록시가 기록하지 못했습니다(속이 빈 화살촉).' })}</bdi>} />
+      </Demo>
+      <Usage example={ChartsSequence} code={chartsSequenceSrc} />
     </Section>
   );
 }
