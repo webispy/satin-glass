@@ -4,9 +4,11 @@
    node scripts/glossary.mjs           prints the glossary as a table, for a prose reviewer's prompt
    node scripts/glossary.mjs --check   fails on a malformed glossary, or on a `not` variant in the Korean docs
 
-   The Korean text checked: the `ko` of every `{ en, ko }` pair and `<L en ko />` in apps/docs/src, the Korean
-   messages in packages/react/src/messages.ts, and docs/design-language.md. Code is left out: JSX comments, `<Code>`,
-   `<code>` and `<pre>` elements, template substitutions, and, in Markdown, code spans, code blocks and HTML comments.
+   The Korean text checked: the `ko` of every `{ en, ko }` pair and `<L en ko />` in apps/docs/src, the built-in
+   Korean words (the `ko` table of packages/react/src/words.ts, each value as it can read; the check fails when the
+   table is not there or holds something it cannot read: scanWords), and docs/design-language.md. Code is left out:
+   JSX comments, `<Code>`, `<code>` and `<pre>` elements, types, the docs' template substitutions, and, in Markdown,
+   code spans, code blocks and HTML comments.
    The text of one `ko` is checked as it reads, its JSX pieces joined (체크 <em>상자</em> is 체크 상자). A variant is
    found as a whole word: not inside a longer word (레이블링), but with particles after it (레이블을, 레이블에는).
    Standalone strings in the demos are not checked. `avoid` variants are for the reviewer only: they can be right for
@@ -59,6 +61,7 @@ function texts(sf, file, node) {
   const flush = () => { if (run.trim()) pieces.push([file, at, run]); run = ''; };
   const add = (n, text) => { if (!run) at = lineOf(sf, n.getStart(sf)); run += text; };
   const visit = (n) => {
+    if (ts.isTypeNode(n)) return;                                   // `'a' as 'a' | 'b'`: the types are not text
     if (isCode(sf, n)) { add(n, ' '); return; }
     if (ts.isJsxText(n)) add(n, n.text);
     else if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) { if (ts.isJsxAttribute(n.parent) || ts.isJsxExpression(n.parent)) add(n, n.text); else { flush(); add(n, n.text); flush(); } }
@@ -83,11 +86,101 @@ function scanTsx(path) {
   };
   visit(sf);
 }
-function scanMessages(path) {
-  const text = readFileSync(path, 'utf8'), file = relative(root, path);
+/* The built-in words: the table declared as `const ko = { … }` at the top of the file, each value as it can read.
+   Unlike a docs string, a word here is often put together: `'a' + 'b'` reads joined, a condition reads once for each
+   branch (inside a template too), a list item by item, a helper declared at the top of the same file as each string
+   it can return, and what the caller gives (a parameter, a number) reads as a letter. What the scan cannot read is
+   not passed over: a spread, a reference to something outside the table, a call to something from elsewhere. Each
+   is a problem, returned with the number of pieces the table gave. */
+const GIVEN = new Set(['Boolean', 'String', 'Number', 'Math', 'Intl', 'undefined']);
+function scanWords(path) {
+  const text = readFileSync(path, 'utf8'), file = relative(root, path), before = pieces.length, problems = [];
   const sf = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const cannot = (n, what) => { problems.push(`${file}:${lineOf(sf, n.getStart(sf))}: ${what}: \`${n.getText(sf).replace(/\s+/g, ' ').slice(0, 60)}\``); return ['X']; };
+  const piece = (n, all) => { for (const t of all) if (t.trim()) pieces.push([file, lineOf(sf, n.getStart(sf)), t]); };
+  /* the expression itself, without brackets and types around it */
+  const bare = (n) => { while (ts.isParenthesizedExpression(n) || ts.isAsExpression(n) || ts.isSatisfiesExpression(n) || ts.isNonNullExpression(n) || ts.isTypeAssertionExpression(n)) n = n.expression; return n; };
+  const isFunction = (n) => ts.isArrowFunction(n) || ts.isFunctionExpression(n) || ts.isFunctionDeclaration(n) || ts.isMethodDeclaration(n);
+  const joined = (as, bs, n) => (as.length * bs.length > 64 ? cannot(n, 'more ways to read than the check follows') : as.flatMap((a) => bs.map((b) => a + b)));
+  const names = (name) => (ts.isIdentifier(name) ? [name.text] : name.elements.flatMap((e) => (ts.isOmittedExpression(e) ? [] : names(e.name))));
+  /* the file's own helpers (objectParticle), and those being read, so that one that calls itself ends */
+  const helpers = new Map(), reading = new Set();
+  for (const s of sf.statements) {
+    if (ts.isFunctionDeclaration(s) && s.name) helpers.set(s.name.text, s);
+    if (ts.isVariableStatement(s)) for (const d of s.declarationList.declarations) if (ts.isIdentifier(d.name) && d.initializer && isFunction(bare(d.initializer))) helpers.set(d.name.text, bare(d.initializer));
+  }
+  /* what is in reach inside a function: its parameters too (a parameter's default reads on its own) */
+  const within = (fn, given) => {
+    const inside = new Set([...given, ...fn.parameters.flatMap((p) => names(p.name))]);
+    for (const p of fn.parameters) if (p.initializer) piece(p.initializer, reads(p.initializer, inside));
+    return inside;
+  };
+  /* every string a function written as statements can return; what it keeps in a variable on the way reads on its
+     own, and the variable as a letter */
+  const returned = (fn, given) => {
+    const inside = within(fn, given), out = [];
+    if (!fn.body) return cannot(fn, 'a value the check cannot read');
+    if (!ts.isBlock(fn.body)) return reads(fn.body, inside);
+    const walk = (n) => {
+      if (isFunction(n)) cannot(n, 'a function the check cannot follow');
+      else if (ts.isVariableDeclaration(n)) { for (const v of names(n.name)) inside.add(v); if (n.initializer) piece(n.initializer, reads(n.initializer, inside)); }
+      else if (ts.isReturnStatement(n)) { if (n.expression) out.push(...reads(n.expression, inside)); }
+      else ts.forEachChild(n, walk);
+    };
+    walk(fn.body);
+    return out;
+  };
+  /* every string an expression can be; `given` is the parameters and variables in reach */
+  const reads = (node, given) => {
+    const n = bare(node);
+    if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) return [n.text];
+    if (ts.isTemplateExpression(n)) return n.templateSpans.reduce((all, s) => joined(joined(all, reads(s.expression, given), n), [s.literal.text], n), [n.head.text]);
+    if (ts.isConditionalExpression(n)) return [...reads(n.whenTrue, given), ...reads(n.whenFalse, given)];
+    if (ts.isBinaryExpression(n)) {
+      const op = n.operatorToken.kind, l = reads(n.left, given), r = reads(n.right, given);
+      return op === ts.SyntaxKind.PlusToken ? joined(l, r, n) : op === ts.SyntaxKind.AmpersandAmpersandToken ? r
+        : op === ts.SyntaxKind.BarBarToken || op === ts.SyntaxKind.QuestionQuestionToken ? [...l, ...r] : ['X'];
+    }
+    if (ts.isArrayLiteralExpression(n)) return n.elements.flatMap((e) => (ts.isSpreadElement(e) ? cannot(e, 'a spread the check cannot follow') : reads(e, given)));
+    if (ts.isNumericLiteral(n) || ts.isPrefixUnaryExpression(n) || [ts.SyntaxKind.TrueKeyword, ts.SyntaxKind.FalseKeyword, ts.SyntaxKind.NullKeyword].includes(n.kind)) return ['X'];
+    if (ts.isIdentifier(n)) return given.has(n.text) || GIVEN.has(n.text) ? ['X'] : cannot(n, 'a reference the check cannot follow');
+    /* a.b and a[0] are what they are taken from: the caller's, from a parameter */
+    if (ts.isPropertyAccessExpression(n) || ts.isElementAccessExpression(n)) return reads(n.expression, given);
+    if (ts.isCallExpression(n)) {
+      /* what a call is given reads on its own. A method reads as what it is called on (a list's
+         .filter(Boolean).join(', ') keeps the list's words); a helper of this file, as what it returns */
+      for (const a of n.arguments) piece(a, reads(a, given));
+      const f = bare(n.expression);
+      if (!ts.isIdentifier(f)) return reads(ts.isPropertyAccessExpression(f) ? f.expression : f, given);
+      if (given.has(f.text) || GIVEN.has(f.text) || reading.has(f.text)) return ['X'];
+      if (!helpers.has(f.text)) return cannot(n, 'a call the check cannot follow');
+      reading.add(f.text);
+      const out = returned(helpers.get(f.text), new Set());
+      reading.delete(f.text);
+      return out.length ? out : ['X'];
+    }
+    return cannot(n, 'a value the check cannot read');
+  };
+  /* a value of the table: a section of it, a function of what it is given, or words */
+  const value = (node, given) => {
+    const n = bare(node);
+    if (ts.isObjectLiteralExpression(n)) table(n, given);
+    else if (isFunction(n) && n.body && !ts.isBlock(n.body)) value(n.body, within(n, given));
+    else piece(n, isFunction(n) ? returned(n, given) : reads(n, given));
+  };
+  const table = (o, given) => {
+    for (const p of o.properties) {
+      if (ts.isPropertyAssignment(p)) value(p.initializer, given);
+      else if (ts.isMethodDeclaration(p)) value(p, given);
+      else cannot(p, ts.isSpreadAssignment(p) ? 'a spread the check cannot follow' : 'a reference the check cannot follow');
+    }
+  };
   for (const s of sf.statements) if (ts.isVariableStatement(s))
-    for (const d of s.declarationList.declarations) if (d.name.getText(sf) === 'ko' && d.initializer) texts(sf, file, d.initializer);
+    for (const d of s.declarationList.declarations) if (d.name.getText(sf) === 'ko' && d.initializer) {
+      if (ts.isObjectLiteralExpression(bare(d.initializer))) table(bare(d.initializer), new Set());
+      else cannot(d.initializer, 'a table the check cannot follow');
+    }
+  return { count: pieces.length - before, problems };
 }
 function scanMarkdown(path) {
   const file = relative(root, path);
@@ -121,7 +214,16 @@ if (!check) {
 const errors = validate();
 if (errors.length) { console.error(`docs/glossary.json is malformed:\n  ${errors.join('\n  ')}`); process.exit(1); }
 for (const p of walk(join(root, 'apps/docs/src'))) scanTsx(p);
-scanMessages(join(root, 'packages/react/src/messages.ts'));
+/* a table that is not there must not pass for one with nothing wrong in it, nor one the scan reads a part of: the
+   words moved here from messages.ts once, and the check went on passing with no built-in word read.
+   `--words <file>` reads the table from another file (scripts/glossary.test.mjs) */
+const WORDS = process.argv.includes('--words') ? process.argv[process.argv.indexOf('--words') + 1] : join(root, 'packages/react/src/words.ts');
+const words = scanWords(WORDS);
+if (!words.count && !words.problems.length) words.problems.push(`${relative(root, WORDS)}: no Korean words (a table written out as \`const ko = { … }\` at the top of the file)`);
+if (words.problems.length) {
+  console.error(`The built-in Korean words cannot all be checked:\n  ${words.problems.join('\n  ')}\nWrite the words out in the table, or teach scripts/glossary.mjs (scanWords) to read them where they are.`);
+  process.exit(1);
+}
 scanMarkdown(join(root, 'docs/design-language.md'));
 const found = [];
 for (const e of glossary.terms) for (const v of list(e.not)) {

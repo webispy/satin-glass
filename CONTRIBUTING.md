@@ -71,8 +71,8 @@ Signed-off-by: Your Name <you@example.com>
 2. Build it in `packages/react/src` and put its styles in the category stylesheet under `packages/core/styles`.
    Export it from `packages/react/src/index.ts` and from its category entry in `packages/react/src/entries/` (the
    entry is how `e2e:changed` and `scripts/docs-props.mjs` find it).
-3. Put the words it writes itself (labels, accessible names, announcements) in `packages/react/src/messages.ts`, in
-   English and Korean, and give every option JSDoc.
+3. Put the words it writes itself (labels, accessible names, announcements) in `packages/react/src/words.ts`, in
+   English and Korean; the component reads them with `useMessages` (`messages.ts`). Give every option JSDoc.
 4. Show it in the docs: a section on its category page of the gallery in both languages, with its name in the
    section's `refs` (the section then links to its reference entry, and the entry back to the section), and a usage
    example in `apps/docs/src/examples/`. Run `node scripts/docs-props.mjs`; its reference entry is generated.
