@@ -178,18 +178,24 @@ jobs:
             sleep 60
           done
           # WebKit on macOS (Nightly), not waited for: the newest finished run of this commit whose four WebKit shards
-          # ran decides, as in publish-nightly.yml; a run in progress, or none, does not block, a failed one does
+          # ran decides, as in publish-nightly.yml; a run in progress, or none, does not block, a failed one does, and
+          # so does one with a shard missing or under another name. A night on an unchanged main ran none of them and
+          # says nothing: GitHub lists its WebKit job once, skipped, under the name as nightly.yml writes it (in two
+          # parts here, or GitHub would fill the expression in)
           webkit() {
-            local runs_ jobs id st con
-            runs_="$(api "$repo/actions/workflows/nightly.yml/runs?head_sha=$SHA&per_page=100" '.workflow_runs[] | "\(.id) \(.status) \(.conclusion)"')"
+            local runs_ jobs id st con as_written
+            as_written='WebKit on macOS ${''{ matrix.shard }}/4'
+            shards() { printf 'WebKit on macOS 1/4=%s, WebKit on macOS 2/4=%s, WebKit on macOS 3/4=%s, WebKit on macOS 4/4=%s' "$1" "$1" "$1" "$1"; }
+            # a call that fails ends the function, and the step with it: `set -e` does not reach into the $( ) this runs in
+            runs_="$(api "$repo/actions/workflows/nightly.yml/runs?head_sha=$SHA&per_page=100" '.workflow_runs[] | "\(.id) \(.status) \(.conclusion)"')" || exit 1
             while read -r id st con; do
               [ -n "$id" ] || continue
               [ "$st" = completed ] || continue
               [ "$con" = success ] || { echo failed; return; }
-              jobs="$(api "$repo/actions/runs/$id/jobs?per_page=50" '[.jobs[] | select(.name | test("^WebKit on macOS [1-4]/4$")) | .conclusion] | sort | join(" ")')"
+              jobs="$(api "$repo/actions/runs/$id/jobs?per_page=50" '[.jobs[] | select(.name | startswith("WebKit on macOS")) | "\(.name)=\(.conclusion)"] | sort | join(", ")')" || exit 1
               case "$jobs" in
-                "success success success success") echo ok; return ;;
-                "skipped skipped skipped skipped") continue ;;
+                "$(shards success)") echo ok; return ;;
+                "$as_written=skipped" | "$(shards skipped)") continue ;;
                 *) echo failed; return ;;
               esac
             done <<< "$runs_"

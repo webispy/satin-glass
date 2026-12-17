@@ -1,10 +1,14 @@
 // scripts/workflow-scripts.mjs (#428): it reads the steps' `run:` as the runner decodes them, and only the steps; a
 // script bash cannot parse (the apostrophe in `node -e '…'` that stopped the first publish of 0.9.0) fails, as do
 // the cases a word cannot stand in for an expression and bash's warnings.
+// Also here, since they are cut from the workflows the same way: the publish gates' reading of the Nightly runs.
 // usage: node --test scripts/workflow-scripts.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { runSteps, parseError } from './workflow-scripts.mjs';
 
 const wf = `jobs:
@@ -95,4 +99,107 @@ test('an expression is a word: a whole condition parses; as a heredoc delimiter 
 const bashMajor = +(spawnSync('bash', ['-c', 'echo $BASH_VERSINFO'], { encoding: 'utf8' }).stdout.trim() || 0);
 test('a heredoc never closed: a warning, which fails the check', { skip: bashMajor < 4 && `bash ${bashMajor} does not warn` }, () => {
   assert.match(parseError('cat <<EOF\nnever closed\n'), /here-document|warning/);
+});
+
+/* The publish gates read the Nightly runs of a commit (publish-nightly.yml and publish-release.yml, `webkit()`): here
+   each workflow's own function, with the step's own `api` wrapper and the paths it builds, runs against made-up
+   answers of the GitHub API. The stand-in is `gh` itself, on PATH: it answers only the two addresses the gate should
+   ask for (anything else fails, as would the API), page by page as `--paginate` does, through the step's jq filter.
+   A night on an unchanged main runs no WebKit shard, and GitHub lists that matrix job once, skipped, under its name
+   as written (the shard's expression not filled in): read as a failed run, it kept a release from being published. */
+const hasJq = spawnSync('jq', ['--version']).status === 0;
+/* without jq the filters cannot run: said and skipped on a developer's machine, a failure in CI */
+const needsJq = { skip: !hasJq && !process.env.CI && 'no jq on this machine to apply the workflows\' filters with: not run here (CI runs them)' };
+const workflow = (name) => readFileSync(new URL(`../.github/workflows/${name}`, import.meta.url), 'utf8');
+const AS_WRITTEN = /^ {4}name: (WebKit on macOS \$\{\{ matrix\.shard \}\}\/4)$/m.exec(workflow('nightly.yml'))?.[1];
+const shards = (conclusions, name = (i) => `WebKit on macOS ${i + 1}/4`) => conclusions.map((conclusion, i) => ({ name: name(i), conclusion }));
+const NIGHT = { passed: shards(['success', 'success', 'success', 'success']),
+  unchanged: [{ name: AS_WRITTEN, conclusion: 'skipped' }],
+  fourSkipped: shards(['skipped', 'skipped', 'skipped', 'skipped']),
+  oneFailed: shards(['success', 'failure', 'success', 'success']),
+  threeShards: shards(['success', 'success', 'success']),
+  /* four jobs that pass, one of them not a shard */
+  threeAndAnother: [...shards(['success', 'success', 'success']), { name: 'WebKit on macOS setup', conclusion: 'success' }],
+  oneShardSkipped: shards(['skipped']),
+  shardTwice: shards(['success', 'success', 'success', 'success'], (i) => `WebKit on macOS ${Math.min(i + 1, 3)}/4`),
+  writtenButRan: [{ name: AS_WRITTEN, conclusion: 'success' }],
+  noWebKit: [] };
+const OTHERS = [{ name: 'Has main changed since the last night that passed?', conclusion: 'success' }, { name: 'Report a failed night', conclusion: 'skipped' }];
+const bin = mkdtempSync(join(tmpdir(), 'sg-workflow-gh-'));
+test.after(() => rmSync(bin, { recursive: true, force: true }));
+writeFileSync(join(bin, 'gh'), `#!/bin/bash
+# gh api --paginate <path> --jq <filter>, for the two reads of the gate; $LIST is the pages of the runs list, $JOBS
+# the jobs by run
+if [ "$1" != api ] || [ "$2" != --paginate ] || [ "$4" != --jq ] || [ $# != 5 ]; then echo "gh (stand-in): not a call the gate makes: $*" >&2; exit 2; fi
+case "$3" in
+  "repos/o/r/actions/workflows/nightly.yml/runs?head_sha=abc&per_page=100")
+    [ -z "$FAIL_RUNS" ] || { echo "HTTP 502" >&2; exit 1; }
+    printf '%s' "$LIST" | jq -c '.[]' | while read -r page; do printf '%s' "$page" | jq -r "$5" || exit 1; done ;;
+  repos/o/r/actions/runs/*/jobs\\?per_page=50)
+    [ -z "$FAIL_JOBS" ] || { echo "HTTP 502" >&2; exit 1; }
+    id="\${3#repos/o/r/actions/runs/}"; printf '%s' "$JOBS" | jq -c --arg id "\${id%%/*}" '.[$id]' | jq -r "$5" ;;
+  *) echo "gh (stand-in): HTTP 404 for $3" >&2; exit 1 ;;
+esac
+`);
+chmodSync(join(bin, 'gh'), 0o755);
+/* `pages` of runs, newest first: [jobs of NIGHT, the run's status, its conclusion] each. The answer is what the gate
+   prints, or `stopped` when the step ends with an error */
+function webkitVerdict(name, pages, env = {}) {
+  const step = runSteps(workflow(name)).find((s) => /^\s*webkit\(\) \{$/m.test(s.script ?? ''));
+  assert.ok(step, `${name}: a step that defines webkit()`);
+  const lines = step.script.split('\n'), from = lines.findIndex((l) => /^\s*webkit\(\) \{$/.test(l));
+  const indent = /^\s*/.exec(lines[from])[0], to = lines.findIndex((l, i) => i > from && l === `${indent}}`);
+  assert.ok(to > from, `${name}: webkit() ends`);
+  /* the step's own wrapper around `gh api`, and the line that builds the paths it asks for */
+  const api = lines.filter((l) => /^\s*api\(\) \{.*\}$/.test(l)), paths = lines.filter((l) => /\b(runs|repo)="repos\/\$GITHUB_REPOSITORY/.test(l));
+  assert.equal(api.length, 1, `${name}: api()`); assert.equal(paths.length, 1, `${name}: the paths`);
+  let id = 100;
+  const runs = pages.map((page) => page.map(([night, status, conclusion]) => ({ id: id++, night, status, conclusion })));
+  const LIST = JSON.stringify(runs.map((page) => ({ workflow_runs: page.map(({ night, ...run }) => run) })));
+  const JOBS = JSON.stringify(Object.fromEntries(runs.flat().map((r) => [r.id, { jobs: [...OTHERS, ...NIGHT[r.night]] }])));
+  /* as the runner starts a step: bash -e -o pipefail */
+  const r = spawnSync('bash', ['--noprofile', '--norc', '-e', '-o', 'pipefail', '-c', `${api[0]}\n${paths[0]}\n${lines.slice(from, to + 1).join('\n')}\nwk="$(webkit)"\necho "verdict=$wk"`], { encoding: 'utf8',
+    env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, LIST, JOBS, SHA: 'abc', VERSION: '0.0.0', MANUAL: 'false', GITHUB_REPOSITORY: 'o/r', ...env } });
+  const verdict = /^verdict=(.*)$/m.exec(r.stdout)?.[1];
+  if (r.status === 0) assert.ok(verdict, `${name}: ${r.stderr}`); else assert.equal(verdict, undefined, `${name}: a step that failed went on`);
+  return r.status === 0 ? verdict : `stopped: ${r.stderr.trim().split('\n').at(-1)}`;
+}
+const done = (night, conclusion = 'success') => [night, 'completed', conclusion];
+
+test('the gates know the skipped WebKit job by the name nightly.yml gives it, and its four shards', () => {
+  assert.ok(AS_WRITTEN, 'nightly.yml names the job "WebKit on macOS ${{ matrix.shard }}/4"');
+  assert.match(workflow('nightly.yml'), /^ {8}shard: \[1, 2, 3, 4\]$/m);
+  assert.ok(hasJq || !process.env.CI, 'CI has jq: without it the gates\' tests below do not run');
+});
+for (const name of ['publish-nightly.yml', 'publish-release.yml']) {
+  test(`${name}: a night on an unchanged main says nothing, and the run before it decides`, needsJq, () => {
+    assert.equal(webkitVerdict(name, [[done('passed')]]), 'ok');
+    assert.equal(webkitVerdict(name, [[done('unchanged'), done('unchanged'), done('passed')]]), 'ok');
+    assert.equal(webkitVerdict(name, [[done('unchanged')]]), 'none');
+    assert.equal(webkitVerdict(name, [[done('fourSkipped'), done('passed')]]), 'ok');
+    assert.equal(webkitVerdict(name, [[]]), 'none');
+    /* a pass on the second page of runs, after a page of unchanged nights */
+    assert.equal(webkitVerdict(name, [[done('unchanged'), done('unchanged')], [done('unchanged'), done('passed')]]), 'ok');
+    assert.equal(webkitVerdict(name, [[done('unchanged')], [done('oneFailed', 'failure'), done('passed')]]), 'failed');
+  });
+  test(`${name}: a failed run blocks, and so does a passed one without each of its four shards passed`, needsJq, () => {
+    assert.equal(webkitVerdict(name, [[done('unchanged'), done('oneFailed', 'failure'), done('passed')]]), 'failed');
+    assert.equal(webkitVerdict(name, [[done('passed', 'cancelled')]]), 'failed');
+    for (const night of ['oneFailed', 'threeShards', 'threeAndAnother', 'oneShardSkipped', 'shardTwice', 'writtenButRan', 'noWebKit'])
+      assert.equal(webkitVerdict(name, [[done(night), done('passed')]]), 'failed', night);
+  });
+  test(`${name}: an API call that fails stops the step; it does not read as "no run"`, needsJq, () => {
+    assert.match(webkitVerdict(name, [[done('passed')]], { FAIL_RUNS: '1' }), /^stopped: ::error::GitHub API failed: repos\/o\/r\/actions\/workflows\/nightly\.yml\/runs/);
+    assert.match(webkitVerdict(name, [[done('passed')]], { FAIL_JOBS: '1' }), /^stopped: ::error::GitHub API failed: repos\/o\/r\/actions\/runs\/100\/jobs/);
+    /* the stand-in answers the commit's runs only */
+    assert.match(webkitVerdict(name, [[done('passed')]], { SHA: 'other' }), /^stopped: /);
+  });
+}
+test('a Nightly run in progress: waited for after a night, passed over by hand and for a release', needsJq, () => {
+  const running = ['passed', 'in_progress', ''], passed = done('passed'), failed = done('oneFailed', 'failure');
+  assert.equal(webkitVerdict('publish-nightly.yml', [[running, passed]]), 'pending');
+  assert.equal(webkitVerdict('publish-nightly.yml', [[running, failed]], { MANUAL: 'true' }), 'failed');
+  assert.equal(webkitVerdict('publish-nightly.yml', [[running]], { MANUAL: 'true' }), 'none');
+  assert.equal(webkitVerdict('publish-release.yml', [[running, passed]]), 'ok');
+  assert.equal(webkitVerdict('publish-release.yml', [[running, failed]]), 'failed');
 });
