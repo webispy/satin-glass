@@ -125,18 +125,45 @@ export function A2uiCheckBox(r: Rendered<{ label?: unknown; value?: unknown; set
 
 /* ---- Slider: the track moves in whole positions (v1.0 `steps` divisions of the range, otherwise 100), each mapped to
    a model value; so a range of any size, however small, moves, and the value written is exact at each position.
-   v1.0's 4 steps over 0–100 move in 25s. A range of no width is shown disabled. */
-const shown = (v: number) => String(Number(v.toPrecision(10)));
+   v1.0's 4 steps over 0–100 move in 25s. With no `steps` (v0.9.1 has none), a scale of whole numbers gives whole
+   values (the reference renderer's range input moves by 1): one position for each whole number when the bounds are
+   100 or less apart (a rating of 1 to 5 moves 1, 2 … 5, not 1.04), and beyond that 100 positions, each at its nearest
+   whole number (not every whole number can be reached there). A scale is one of whole numbers when both bounds are
+   whole and more than 1 apart (0 to 1 is a share, and moves in hundredths), until a value with a fraction arrives (a
+   temperature of 0.7 between 0 and 2): from then on, while its bounds stay, it keeps the 100 exact positions. A range
+   of no width is shown disabled. What the agent sends is not trusted to be a number: a bound that is not a finite
+   number is 0 or 100, `steps` that do not round to 1 or more are no steps, and a value that is neither a number nor
+   a number written as text sits at the minimum. */
+/* to 10 significant digits; the largest numbers round past what a number holds, and are shown as they are */
+const shown = (v: number) => { const r = Number(v.toPrecision(10)); return String(Number.isFinite(r) ? r : v); };
+const finite = (v: unknown, otherwise: number) => (typeof v === 'number' && Number.isFinite(v) ? v : otherwise);
+/* a number, or text that reads as one; never converted otherwise (an object may refuse the conversion, and throw) */
+const numeric = (v: unknown) => (typeof v === 'number' ? v : typeof v === 'string' && v.trim() ? Number(v) : NaN);
 export function A2uiSlider(r: Rendered<{ label?: unknown; min?: number; max?: number; value?: unknown; setValue?: (v: number) => void; steps?: number }>) {
   const { props } = r;
-  const id = useId(), min = props.min ?? 0, max = props.max ?? 100;
+  const id = useId(), min = finite(props.min, 0), max = finite(props.max, 100);
   const label = props.label == null ? '' : String(props.label);
   const { ref, aria, described, describe } = useAgentName<HTMLDivElement>(r, label);
   const fe = useFieldErrors(r);
-  const n = props.steps && props.steps > 0 ? Math.round(props.steps) : 100;
-  const width = max - min;
-  const toValue = (p: number) => (p >= n ? max : min + (width * p) / n);
-  const value = Number(props.value ?? min);
+  /* bounds too far apart to subtract (their difference overflows) are a range of no width: it has no positions */
+  const apart = max - min, width = Number.isFinite(apart) ? apart : 0;
+  const steps = Math.round(finite(props.steps, 0));
+  const given = numeric(props.value), value = Number.isFinite(given) ? given : min;
+  /* only the agent's value (or the model's) has a fraction on a scale of whole numbers: this slider writes none there,
+     so the positions never change under the hand */
+  const [seen, setSeen] = useState({ min, max, fractions: false });
+  const fraction = Number.isFinite(given) && !Number.isInteger(given);
+  /* for the scale it arrived on: other bounds are another scale, and start again from the value they come with */
+  const fractions = seen.min === min && seen.max === max ? seen.fractions || fraction : fraction;
+  if (seen.min !== min || seen.max !== max || seen.fractions !== fractions) setSeen({ min, max, fractions });
+  const whole = !(steps >= 1) && !fractions && Number.isInteger(min) && Number.isInteger(max) && width >= 2;
+  const n = steps >= 1 ? steps : whole && width <= 100 ? width : 100;
+  /* exact at each position; where the product is too large to hold (bounds near the largest number), the same share
+     of the width taken the other way round */
+  const toValue = (p: number) => {
+    const across = (width * p) / n, v = p >= n ? max : min + (Number.isFinite(across) ? across : width * (p / n));
+    return whole ? Math.round(v) : v;
+  };
   const pos = width > 0 ? Math.round(((Math.min(max, Math.max(min, value)) - min) / width) * n) : 0;
   const slot = useSlot(r);
   return (

@@ -4,6 +4,7 @@ import { A2uiSurface as Surface } from '@a2ui/react';
 import { MessageProcessor } from '@a2ui/web_core';
 import { ThemeProvider, createTheme } from '@satin-glass/react';
 import { A2uiProvider, satinCatalogs, type A2uiReport } from '../src';
+import { A2uiSlider } from '../src/components/inputs';
 import { call, checks, components, create, data, mount, path, tick, type V } from './helpers';
 
 /* #606: an envelope the feed cannot even describe is reported and skipped; the ones after it still apply */
@@ -141,5 +142,117 @@ describe.each<V>(['1.0', '0.9'])('a blocked button on a surface the app draws it
     await press(box);
     expect(within(box).getByText('Give an address.')).toBeTruthy();
     expect(document.activeElement).toBe(within(box).getByRole('textbox', { name: 'Email' }));
+  });
+});
+
+/* #604: a Slider with no `steps` (v0.9.1 has none) moves in whole numbers between whole bounds, and a value that is
+   not a number sits at the minimum instead of reaching Satin's Slider as NaN */
+describe('a Slider with no steps', () => {
+  const slider = (v: V, props: Record<string, unknown>, value: unknown, name = 'Rating') => {
+    const m = mount({ onReport: () => {} });
+    m.feed(create(v), data(v, { n: value }), components(v, [{ id: 'root', component: 'Slider', label: 'Rating', value: path(v, '/n'), ...props }]));
+    const el = screen.getByRole('slider', { name });
+    return { el, right: () => fireEvent.keyDown(el, { key: 'ArrowRight' }), n: () => (m.session().dataModel(v) as { surfaces: Record<string, { n: unknown }> }).surfaces.s.n };
+  };
+  it.each<V>(['1.0', '0.9'])('writes whole numbers for a range of 1 to 5, in v%s', (v) => {
+    const s = slider(v, { min: 1, max: 5 }, 1);
+    expect(s.el.getAttribute('aria-valuetext')).toBe('1');
+    s.right();
+    expect(s.n()).toBe(2);
+    s.right(); s.right(); s.right(); s.right();
+    expect(s.n()).toBe(5);
+  });
+  it('writes whole numbers for whole bounds further apart than its 100 positions', () => {
+    const s = slider('0.9', { min: 0, max: 250 }, 0);
+    const seen: unknown[] = [];
+    for (let i = 0; i < 4; i++) { s.right(); seen.push(s.n()); }
+    expect(seen).toEqual([3, 5, 8, 10]);
+    fireEvent.keyDown(s.el, { key: 'End' });
+    expect(s.n()).toBe(250);
+  });
+  it.each([0, 0.5, 1])('still moves a share, 0 to 1, in hundredths from %s', (from) => {
+    const s = slider('0.9', { min: 0, max: 1 }, from);
+    fireEvent.keyDown(s.el, { key: from === 1 ? 'ArrowLeft' : 'ArrowRight' });
+    expect(s.n()).toBeCloseTo(from === 1 ? 0.99 : from + 0.01, 10);
+  });
+  it('keeps its 100 exact positions between whole bounds once a value has a fraction', () => {
+    const m = mount();
+    m.feed(create('0.9'), data('0.9', { n: 0.7 }), components('0.9', [{ id: 'root', component: 'Slider', label: 'Temperature', min: 0, max: 2, value: path('0.9', '/n') }]));
+    const el = screen.getByRole('slider', { name: 'Temperature' });
+    const n = () => (m.session().dataModel('0.9') as { surfaces: Record<string, { n: number }> }).surfaces.s.n;
+    expect(el.getAttribute('aria-valuetext')).toBe('0.7');
+    fireEvent.keyDown(el, { key: 'ArrowRight' });
+    expect(n()).toBeCloseTo(0.72, 10);
+    /* a whole value written on the way does not bring the whole numbers back under the hand */
+    for (let i = 0; i < 14; i++) fireEvent.keyDown(el, { key: 'ArrowRight' });
+    expect(n()).toBe(1);
+    fireEvent.keyDown(el, { key: 'ArrowRight' });
+    expect(n()).toBeCloseTo(1.02, 10);
+  });
+  it.each([['text', 'abc'], ['an object', { a: 1 }], ['an object that cannot be converted', { toString: null, valueOf: null }], ['a list', [3]], ['true', true]])('sits at the minimum for a value that is %s', (_, value) => {
+    const s = slider('0.9', { min: 2, max: 6 }, value);
+    expect(s.el.getAttribute('aria-valuenow')).toBe('0');
+    expect(s.el.getAttribute('aria-valuetext')).toBe('2');
+    s.right();
+    expect(s.n()).toBe(3);
+  });
+  it('reads a number written as text', () => {
+    const s = slider('0.9', { min: 2, max: 6 }, '4');
+    expect(s.el.getAttribute('aria-valuetext')).toBe('4');
+  });
+  /* the processor refuses such a component by its schema; a processor of the app's own may not */
+  const direct = (props: Record<string, unknown>) => {
+    const written: number[] = [];
+    const r = { props: { label: 'Rating', value: 0, setValue: (x: number) => written.push(x), ...props }, buildChild: () => null, context: { componentModel: { id: 'x', properties: {} } } };
+    render(<ThemeProvider theme={createTheme({ locale: 'en' })}><A2uiProvider><A2uiSlider {...(r as unknown as Parameters<typeof A2uiSlider>[0])} /></A2uiProvider></ThemeProvider>);
+    const el = screen.getByRole('slider', { name: 'Rating' });
+    fireEvent.keyDown(el, { key: 'ArrowRight' });
+    return { el, written };
+  };
+  it.each([0.4, 0, -3, Number.NaN, Number.POSITIVE_INFINITY, '4'])('takes steps of %s as no steps, not as a track of no positions', (steps) => {
+    const s = direct({ min: 0, max: 100, steps });
+    expect(s.el.getAttribute('aria-disabled')).toBeNull();
+    expect(s.el.getAttribute('aria-valuemax')).toBe('100');
+    expect(s.written).toEqual([1]);
+  });
+  it.each([['text', { min: '5', max: 'x' }, 100, 1], ['not finite', { min: Number.NEGATIVE_INFINITY, max: Number.NaN }, 100, 1]])('takes bounds that are %s as the catalog\'s defaults', (_, bounds, top, first) => {
+    const s = direct(bounds);
+    expect(s.el.getAttribute('aria-valuemax')).toBe(String(top));
+    expect(s.written).toEqual([first]);
+  });
+  it('writes finite numbers, and says them, on a range as wide as numbers go', () => {
+    const s = slider('0.9', { min: 0, max: 1e308 }, 0);
+    s.right();
+    expect(s.n()).toBe(1e306);
+    /* the product of the width and the position is past what a number holds from here on */
+    s.right();
+    expect(s.n()).toBe(2e306);
+    fireEvent.keyDown(s.el, { key: 'End' });
+    expect(s.n()).toBe(1e308);
+    const top = slider('0.9', { min: 0, max: Number.MAX_VALUE, label: 'Widest' }, Number.MAX_VALUE, 'Widest');
+    expect(top.el.getAttribute('aria-valuetext')).toBe(String(Number.MAX_VALUE));
+  });
+  it('goes to its 100 exact positions when a fraction arrives later, and back to whole numbers on other bounds', () => {
+    const m = mount();
+    const draw = (min: number, max: number) => components('0.9', [{ id: 'root', component: 'Slider', label: 'Level', min, max, value: path('0.9', '/n') }]);
+    m.feed(create('0.9'), data('0.9', { n: 1 }), draw(0, 2));
+    const el = screen.getByRole('slider', { name: 'Level' });
+    const n = () => (m.session().dataModel('0.9') as { surfaces: Record<string, { n: number }> }).surfaces.s.n;
+    m.feed(data('0.9', { n: 0.7 }));
+    for (let i = 0; i < 16; i++) fireEvent.keyDown(el, { key: 'ArrowRight' });
+    expect(n()).toBeCloseTo(1.02, 10);
+    /* the agent turns the same slider into a rating: a new scale, of whole numbers */
+    m.feed(data('0.9', { n: 1 }), draw(1, 5));
+    fireEvent.keyDown(el, { key: 'ArrowRight' });
+    expect(n()).toBe(2);
+  });
+  it.each([0.4, -3, Number.NaN])('takes steps of %j as none, on a rating too', (steps) => {
+    expect(direct({ min: 1, max: 5, steps }).written).toEqual([2]);
+  });
+  it('disables a range too wide to have positions', () => {
+    const s = direct({ min: -Number.MAX_VALUE, max: Number.MAX_VALUE });
+    expect(s.el.getAttribute('aria-disabled')).toBe('true');
+    expect(s.el.getAttribute('aria-valuenow')).toBe('0');
+    expect(s.written).toEqual([]);
   });
 });
