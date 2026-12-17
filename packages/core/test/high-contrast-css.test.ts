@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const read = (f: string) => readFileSync(join(import.meta.dirname, '../styles', f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-const controls = read('controls.css'), selection = read('selection.css');
+const controls = read('controls.css'), selection = read('selection.css'), navigation = read('navigation.css'), data = read('data.css');
 const HC = '[data-sg-theme$="-hc"] ';
 /* every rule, in the file's order (an at-rule's prelude before its first rule is dropped: a rule inside an at-rule
    reads as one outside it) */
@@ -16,6 +16,17 @@ const decl = (body: string, prop: string) => body.split(';').map((d) => [d.slice
 const bodies = (css: string, selector: string) => rules(css).filter((r) => r.selector === selector).map((r) => r.body);
 /* a body's declarations, sorted: their order in the rule is not what is checked */
 const decls = (body: string) => body.split(';').map((d) => d.trim()).filter(Boolean).sort();
+/* a selector's weight in classes, attributes and pseudo-classes: what is inside :where() weighs nothing, and :is()
+   and :not() weigh their argument (one argument each, in the selectors measured here) */
+const weight = (selector: string) => {
+  let s = selector;
+  for (let i = s.indexOf(':where('); i >= 0; i = s.indexOf(':where(')) {
+    let depth = 1, j = i + 7;
+    for (; j < s.length && depth; j++) { if (s[j] === '(') depth++; else if (s[j] === ')') depth--; }
+    s = s.slice(0, i) + s.slice(j);
+  }
+  return (s.replace(/:(is|not)\(/g, '(').match(/\.[\w-]+|\[[^\]]*\]|:(?!:)[\w-]+/g) ?? []).length;
+};
 /* the first rule written under that selector (the component's own; later ones add parts, or are forced colours') */
 const first = (css: string, selector: string) => bodies(css, selector)[0] ?? '';
 
@@ -52,5 +63,43 @@ describe('Wheel and TimeWheel in high contrast (#600, R-018)', () => {
     expect(order.filter((sel) => sel.includes('-hc"]') && sel.includes('.sg-wheel'))).toEqual([`${HC}.sg-wheel__scroller`]);
     /* and no other rule sets a wheel's mask, for any theme or setting */
     expect(rules(selection).filter((r) => r.selector.includes('.sg-wheel') && /mask-image/.test(r.body)).map((r) => r.selector)).toEqual(['.sg-wheel__scroller', `${HC}.sg-wheel__scroller`]);
+  });
+});
+
+describe('controls drawn by a pale fill alone, in high contrast (#600, R-017)', () => {
+  const EDGE = ['box-shadow: inset 0 0 0 1px var(--sg-separator-strong)'];
+  const BUTTONS = ':where([data-sg-theme$="-hc"]) .sg-button--tinted, :where([data-sg-theme$="-hc"]) .sg-button--neutral:where(:not([aria-pressed="true"]))';
+  const CHIP = ':where([data-sg-theme$="-hc"]) .sg-chip:where(:not([aria-pressed="true"]):not([aria-checked="true"]))';
+  const PILL = `${HC}.sg-tabs--pill .sg-tabs__tab:not([aria-selected="true"])`, CITATION = `${HC}.sg-citation__pill`, MORE = `${HC}.sg-avatar-group__more`;
+  it('gives each the surface\'s 1 px edge and nothing else, in the stylesheet that draws the control', () => {
+    for (const [css, selector] of [[controls, BUTTONS], [controls, CHIP], [controls, MORE], [navigation, PILL], [data, CITATION]]) expect(bodies(css, selector).map(decls), selector).toEqual([EDGE]);
+    /* once each: no other stylesheet repeats a rule for another's control */
+    for (const css of [controls, navigation, data, selection]) for (const selector of [BUTTONS, CHIP, MORE, PILL, CITATION]) {
+      const owner = { [BUTTONS]: controls, [CHIP]: controls, [MORE]: controls, [PILL]: navigation, [CITATION]: data }[selector];
+      if (css !== owner) expect(bodies(css, selector), selector).toEqual([]);
+    }
+  });
+  it('leaves what is chosen or pressed its own outline: the edge is for the others', () => {
+    expect(BUTTONS).toContain('.sg-button--neutral:where(:not([aria-pressed="true"]))');
+    expect(decl(first(controls, ':where(.sg-button--plain, .sg-button--neutral):where(button, [role="button"])[aria-pressed="true"]'), 'box-shadow')).toBe('inset 0 0 0 1px var(--sg-label-tertiary), var(--sg-selection-outline)');
+    expect(decl(first(controls, `${HC}.sg-chip[aria-pressed="true"], ${HC}.sg-chip[aria-checked="true"]`), 'box-shadow')).toBe('var(--sg-selection-outline)');
+    expect(decl(first(navigation, `${HC}.sg-tabs--pill .sg-tabs__tab[aria-selected="true"]`), 'box-shadow')).toBe('var(--sg-selection-outline)');
+  });
+  it('weighs a button\'s and a chip\'s edge as one class, under the rules that already draw a line on one', () => {
+    for (const part of [...BUTTONS.split(', '), CHIP]) expect(weight(part), part).toBe(1);
+    /* a transition graph's node (a neutral button) keeps its own edge, its dashed and muted states too; the chips over
+       a docked composer keep their edge and their shadow */
+    for (const own of ['.sg-button.sg-transitiongraph__node', '.sg-button.sg-transitiongraph__node.is-unused', '.sg-button.sg-transitiongraph__node.is-muted', '.sg-composer-dock__above .sg-chip']) {
+      expect(decl(first(data, own), 'box-shadow'), own).toBeDefined();
+      expect(weight(own), own).toBeGreaterThan(1);
+    }
+  });
+  it('lets the "+N" edge take the place of the group\'s ring, which weighs less', () => {
+    expect(decl(first(controls, '.sg-avatar-group > *'), 'box-shadow')).toBe('0 0 0 2px var(--sg-avatar-ring, var(--sg-surface))');
+    expect(weight(MORE)).toBeGreaterThan(weight('.sg-avatar-group > *'));
+  });
+  it('adds no edge in the default themes: the controls\' own rules still draw no shadow', () => {
+    for (const [css, selector] of [[controls, '.sg-button--tinted'], [controls, '.sg-button--neutral'], [controls, '.sg-chip'], [controls, '.sg-avatar-group__more'], [navigation, '.sg-tabs--pill .sg-tabs__tab'], [data, '.sg-citation__pill']])
+      expect(bodies(css, selector).map((b) => decl(b, 'box-shadow')), selector).toEqual(bodies(css, selector).map(() => undefined));
   });
 });

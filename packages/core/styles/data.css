@@ -471,6 +471,8 @@
 @media (hover: hover) { .sg-citation:hover > .sg-citation__pill { background: var(--sg-fill-strong); color: var(--sg-label); } }
 .sg-citation:active > .sg-citation__pill, .sg-citation[aria-expanded="true"] > .sg-citation__pill { background: var(--sg-fill-strong); color: var(--sg-label); }
 .sg-citation:focus-visible > .sg-citation__pill { outline: var(--sg-focus-width) solid var(--sg-focus-ring); outline-offset: 1px; }
+/* higher contrast (#600): the pill has only a pale fill, so it takes the surface's 1 px edge */
+[data-sg-theme$="-hc"] .sg-citation__pill { box-shadow: inset 0 0 0 1px var(--sg-separator-strong); }
 @media (forced-colors: active) {
   .sg-citation__pill { border: 1px solid ButtonText; color: ButtonText; }
   .sg-citation[aria-expanded="true"] > .sg-citation__pill { border-color: Highlight; }
