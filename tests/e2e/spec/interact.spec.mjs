@@ -1172,6 +1172,43 @@ test('motion personalities', async ({ newPage }) => {
   check('personalities: a menu opened inside a playful scope blooms with the playful springs (portal carries it)', pm === 'playful', String(pm));
 });
 
+/* (#600) each personality's "+30" button shows its whole label, on one line with its progress bar: the bar takes the
+   room the button leaves (it was as wide as the row, so the button, shrinking, read "+…" in the three-column layout,
+   and went to a line of its own where the row wraps, at 900 px and below). At 1440 px; on each side of the widths
+   where the cards go between three columns and two (where scrollbars take no room, the page's column is 760 px in a
+   window of 1100 px with the sidebar and of 792 px without it, and the sidebar comes in at 901 px); at 390 px; and
+   back at 1440 px, the window having grown again. A card is found by its personality (its MotionScope) */
+test('motion personalities: the +30 button', async ({ newPage }) => {
+  const p = await newPage();
+  await go(p, 'motion');
+  const card = (motion) => p.locator(`.docs__page [data-sg-motion="${motion}"]`);
+  /* the label is cut when its box scrolls (by more than a pixel of rounding), or when its text, as a Range's box,
+     runs past its box or the button's; the bar is beside the button when they do not overlap sideways and the bar's
+     middle is within the button's height */
+  const read = async () => {
+    const buttons = [];
+    for (const motion of ['calm', 'lively', 'playful']) buttons.push(await hook(card(motion), 'button', 'raise').evaluate((b, motion) => {
+      const label = b.querySelector(':scope > span:not(.sg-button__spinner)'), bar = b.parentElement.querySelector('[role="progressbar"]').getBoundingClientRect();
+      const r = document.createRange(); r.selectNodeContents(label);
+      const text = r.getBoundingClientRect(), box = label.getBoundingClientRect(), own = b.getBoundingClientRect(), middle = (bar.top + bar.bottom) / 2;
+      /* the card's scope takes no box (display: contents): its parent is the grid */
+      return { motion, columns: getComputedStyle(b.closest('[data-sg-motion]').parentElement).gridTemplateColumns.trim().split(/\s+/).length, text: b.textContent, label: [label.scrollWidth, label.clientWidth], whole: label.scrollWidth <= label.clientWidth + 1 && text.width > 0 && text.left >= box.left - 0.5 && text.right <= box.right + 0.5 && box.left >= own.left - 0.5 && box.right <= own.right + 0.5,
+        beside: (bar.right <= own.left + 0.5 || bar.left >= own.right - 0.5) && middle > own.top && middle < own.bottom, button: +own.width.toFixed(1), bar: +bar.width.toFixed(1) };
+    }, motion));
+    return { columns: buttons[0].columns, buttons };
+  };
+  const seen = [];
+  for (const width of [1440, 1100, 1099, 901, 900, 792, 791, 390, 1440]) {
+    await p.setViewportSize({ width, height: 900 }); await settle(p, 400);
+    const { columns, buttons } = await read();
+    seen.push(`${width}:${columns}`);
+    /* the button is as wide in every card, and the bar at least the 48 px a progress bar asks for */
+    check(`personalities: at ${width} px (${columns} columns) each card's +30 button shows its whole label, on one line with a progress bar at least 48 px wide`,
+      buttons.length === 3 && buttons.every((b) => b.columns === columns && b.text === '+30' && b.whole && b.beside && b.bar >= 47.5 && Math.abs(b.button - buttons[0].button) < 0.5), JSON.stringify(buttons));
+  }
+  check('personalities: those widths show the cards in three columns (1440 px) and in two (390 px, and one more at least)', seen[0] === '1440:3' && seen.at(-1) === '1440:3' && seen.includes('390:2') && seen.filter((s) => s.endsWith(':2')).length >= 2, seen.join(' '));
+});
+
 /* ================================================================ the pointer highlight never creates scrollbars: no glass surface scrolls itself */
 /* the pages with glass surfaces of their own (the gallery's overview has only the site's: its header and sidebar) */
 const GLASSY = ['material', 'buttons', 'inputs', 'navigation', 'lists', 'overlays', 'motion', 'showcase'];
