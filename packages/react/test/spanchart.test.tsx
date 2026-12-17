@@ -397,8 +397,10 @@ describe('SpanChart: a picture (not actionable)', () => {
     fireEvent.keyDown(plot, { key: 'End' });
     expect(live.textContent).toBe('run_tests, Sub-agent: Tool run, Running, started at 3.5 seconds, 3.5 seconds so far');
     expect(c.querySelector('.sg-spanchart__focus')).not.toBeNull();
-    fireEvent.keyDown(plot, { key: 'Escape' });
+    expect(fireEvent.keyDown(plot, { key: 'Escape' })).toBe(false);   /* taken (preventDefault) */
     expect(live.textContent).toBe('');
+    /* nothing active: Escape is left to what is around (a dialog's layer, which skips a key already taken) */
+    expect(fireEvent.keyDown(plot, { key: 'Escape' })).toBe(true);
   });
   it('selected without selectable marks the item and keeps the picture', async () => {
     const c = await mount({ selected: 'b' });

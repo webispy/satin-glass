@@ -839,6 +839,20 @@ describe('layer stack', () => {
     pop();
   });
 
+  it('Escape already taken by what has the focus (preventDefault) does not close the top layer too', () => {
+    const esc = vi.fn();
+    const dialog = html('<input id="f">'), f = dialog.querySelector('#f') as HTMLInputElement;
+    const pop = pushLayer(esc, true, dialog);
+    const own = (e: KeyboardEvent) => { if (e.key === 'Escape') e.preventDefault(); };   /* a combobox putting its text back */
+    f.addEventListener('keydown', own);
+    f.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    expect(esc).not.toHaveBeenCalled();
+    f.removeEventListener('keydown', own);
+    f.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    expect(esc).toHaveBeenCalledTimes(1);
+    pop();
+  });
+
   it('a modal hides an app that holds a live region; a live region or the toaster at the top of <body> stays', () => {
     const app = html('<main><span aria-live="polite"></span></main>');
     const live = html(''); live.setAttribute('aria-live', 'polite');
@@ -851,6 +865,385 @@ describe('layer stack', () => {
     expect(dialog.hasAttribute('aria-hidden')).toBe(false);
     pop();
     expect(app.hasAttribute('aria-hidden')).toBe(false);
+  });
+});
+
+/* a modal trap keeps the focus at the document's level, not only Tab inside it: a control taken out with the focus
+   on it, or a script focusing the page, leaves the focus outside, where the next Tab reaches the page under it */
+describe('a modal trap holds the focus', () => {
+  /* the microtasks, and a frame and the task after it (a removed control's focus is given back then) */
+  const flush = () => new Promise<void>((r) => requestAnimationFrame(() => setTimeout(() => setTimeout(r, 0), 0)));
+  const setup = (before?: () => void) => {
+    const page = html('<button id="p">p</button>');
+    before?.();
+    const portal = html('<div id="d"><button id="a">a</button><div id="step"><button id="b">b</button></div><button id="c">c</button></div>');
+    const d = portal.querySelector('#d') as HTMLElement;
+    (page.querySelector('#p') as HTMLElement).focus();
+    const pop = pushLayer(() => {}, true, d);
+    const trap = trapFocus(d);
+    return { page, portal, d, pop, trap, $: (id: string) => document.getElementById(id) as HTMLElement };
+  };
+
+  it('takes the focus back into the trap when the focused control is removed', async () => {
+    const { d, pop, trap, $ } = setup();
+    $('b').focus();
+    $('step').remove();   /* a wizard's step replaced */
+    expect(document.activeElement).toBe(document.body);
+    await flush();
+    expect(document.activeElement).toBe($('a'));   /* the first stop: the control that had it is gone */
+    expect(d.contains(document.activeElement)).toBe(true);
+    pop(); trap();
+  });
+
+  it('gives the focus back while the content goes on changing (a ticking clock)', async () => {
+    const { d, pop, trap, $ } = setup();
+    $('b').focus();
+    $('step').remove();
+    let back = false;
+    for (let k = 0; k < 200 && !back; k++) {
+      d.append(document.createElement('span'));
+      await new Promise((r) => setTimeout(r, 0));
+      back = document.activeElement === $('a');
+    }
+    expect(back).toBe(true);
+    pop(); trap();
+  });
+
+  it('takes Tab into the trap while the focus is lost and not yet given back', () => {
+    const { pop, trap, $ } = setup();
+    $('b').focus();
+    $('step').remove();
+    expect(document.activeElement).toBe(document.body);
+    const e = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+    document.body.dispatchEvent(e);
+    expect([e.defaultPrevented, document.activeElement]).toEqual([true, $('a')]);
+    pop(); trap();
+  });
+
+  it('takes Tab to the panel itself when no stop is left in it', () => {
+    const page = html('<button id="p">p</button>'), portal = html('<div id="d"><div id="w"><button id="a">a</button></div></div>');
+    const d = portal.querySelector('#d') as HTMLElement;
+    (page.firstElementChild as HTMLElement).focus();
+    const pop = pushLayer(() => {}, true, d), trap = trapFocus(d);
+    d.querySelector('#w')!.remove();
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(d);
+    pop(); trap();
+  });
+
+  it('leaves the focus alone when something else in the trap is removed', async () => {
+    const { pop, trap, $ } = setup();
+    $('c').focus();
+    $('step').remove();   /* not the focused control */
+    await flush();
+    expect(document.activeElement).toBe($('c'));
+    pop(); trap();
+  });
+
+  it('does not chase a focus handler in the trap that sends the focus back to the page', async () => {
+    const { pop, trap, $ } = setup();
+    $('c').focus();
+    let sent = 0;
+    const away = () => { if (sent++ < 50) $('p').focus(); };
+    const all = ['a', 'b', 'c', 'd'].map($);
+    for (const b of all) b.addEventListener('focus', away);   /* every stop and the panel: none keeps it */
+    $('p').focus();
+    await flush();
+    const n = sent;   /* each tried once as the focus came back (the last stop first), then left where they sent it */
+    expect(n).toBeLessThanOrEqual(5);
+    await flush();
+    expect(sent).toBe(n);
+    for (const b of all) b.removeEventListener('focus', away);
+    pop(); trap();
+  });
+
+  it('gives up, until the next task, on a script that keeps sending the focus back to the page a microtask at a time', async () => {
+    const { pop, trap, $ } = setup();
+    $('c').focus();
+    let sent = 0;
+    const away = () => { if (sent < 100) queueMicrotask(() => { sent++; $('p').focus(); }); };
+    $('c').addEventListener('focus', away);
+    $('p').focus();
+    await flush();
+    expect(sent).toBeLessThanOrEqual(3);
+    $('c').removeEventListener('focus', away);
+    pop(); trap();
+  });
+
+  it('remembers the control a document listener before it moved the focus on to', async () => {
+    const away = (e: Event) => { if ((e.target as HTMLElement).id === 'a') document.getElementById('b')!.focus(); };
+    document.addEventListener('focusin', away, true);   /* set up before the trap */
+    const { pop, trap, $ } = setup();
+    $('c').focus(); $('a').focus();
+    expect(document.activeElement).toBe($('b'));
+    document.removeEventListener('focusin', away, true);
+    await flush();
+    $('step').remove();   /* b, the focused one */
+    await flush();
+    expect(document.activeElement).toBe($('a'));
+    pop(); trap();
+  });
+
+  it('remembers the control a focusin handler moved the focus on to, not the one it left', async () => {
+    const { pop, trap, $ } = setup();
+    $('a').addEventListener('focusin', () => $('b').focus(), { once: true });
+    $('c').focus(); $('a').focus();
+    expect(document.activeElement).toBe($('b'));
+    await flush();
+    $('step').remove();   /* b, the focused one */
+    await flush();
+    expect(document.activeElement).toBe($('a'));
+    pop(); trap();
+  });
+
+  it('takes the focus back from the page where the first stop\'s focus handler sent it as the trap began', async () => {
+    const page = html('<button id="p">p</button>'), portal = html('<div id="d"><button id="a">a</button><button id="b">b</button></div>');
+    const d = portal.querySelector('#d') as HTMLElement, a = d.querySelector('#a') as HTMLElement;
+    a.addEventListener('focus', () => (page.firstElementChild as HTMLElement).focus(), { once: true });
+    const pop = pushLayer(() => {}, true, d), trap = trapFocus(d);
+    expect(document.activeElement?.id).toBe('p');
+    await flush();
+    expect(document.activeElement).toBe(a);
+    pop(); trap();
+  });
+
+  it('knows the focused control removed when it stopped the focus event on its way up', async () => {
+    const { pop, trap, $ } = setup();
+    $('b').addEventListener('focusin', (e) => e.stopPropagation());
+    $('b').focus();
+    $('step').remove();
+    await flush();
+    expect(document.activeElement).toBe($('a'));
+    pop(); trap();
+  });
+
+  it('knows the focused control removed when it stopped the focus event inside a shadow root', async () => {
+    const { pop, trap, $ } = setup();
+    const host = document.createElement('div'); $('d').append(host);
+    const sr = host.attachShadow({ mode: 'open' }); sr.innerHTML = '<button id="i1">1</button><button id="i2">2</button>';
+    const [i1, i2] = [sr.getElementById('i1') as HTMLElement, sr.getElementById('i2') as HTMLElement];
+    i2.addEventListener('focusin', (e) => e.stopPropagation());
+    i1.focus(); i2.focus();   /* a move inside the shadow root: the document does not hear it */
+    await flush();
+    i2.remove();
+    await flush();
+    expect(document.activeElement).toBe($('a'));
+    pop(); trap();
+  });
+
+  it('knows the focused control removed by its own focus handler', async () => {
+    const { pop, trap, $ } = setup();
+    $('b').addEventListener('focus', () => $('step').remove(), { once: true });
+    $('b').focus();
+    expect(document.activeElement).toBe(document.body);
+    await flush();
+    expect(document.activeElement).toBe($('a'));
+    pop(); trap();
+  });
+
+  it('gives the focus back when the stop the trap began on takes itself out as it is focused', async () => {
+    const page = html('<button id="p">p</button>'), portal = html('<div id="d"><div id="w"><button id="a">a</button></div><button id="b">b</button></div>');
+    const d = portal.querySelector('#d') as HTMLElement, a = d.querySelector('#a') as HTMLElement;
+    (page.firstElementChild as HTMLElement).focus();
+    a.addEventListener('focus', () => d.querySelector('#w')!.remove(), { once: true });
+    const pop = pushLayer(() => {}, true, d), trap = trapFocus(d, a);
+    expect(document.activeElement).toBe(document.body);
+    await flush();
+    expect(document.activeElement?.id).toBe('b');
+    pop(); trap();
+  });
+
+  it('still holds the page when a registration of its panel above it is set aside', async () => {
+    const { d, pop, trap, $ } = setup();
+    const again = pushLayer(() => {}, true, d);   /* the same panel registered again, then hidden (paused) */
+    again.pause(true);
+    $('c').focus();
+    $('p').focus();
+    await flush();
+    expect(document.activeElement).toBe($('c'));
+    again(); pop(); trap();
+  });
+
+  it('is not handed to a trap whose own layer is set aside: an inline panel inside it, or one beside it in its portal', async () => {
+    const { d, pop, trap, $ } = setup();
+    const inline = document.createElement('div'); inline.innerHTML = '<button id="i">i</button>'; d.append(inline);
+    const beside = document.createElement('div'); beside.innerHTML = '<button id="s">s</button>'; d.parentElement!.append(beside);
+    const popI = pushLayer(() => {}, false, inline, { inert: false }), trapI = trapFocus(inline);
+    const popS = pushLayer(() => {}, false, beside, { inert: false }), trapS = trapFocus(beside);
+    popI.pause(true); popS.pause(true);   /* both hidden for now, their traps set up after the dialog's */
+    $('c').focus();
+    $('p').focus();
+    await flush();
+    expect(document.activeElement).toBe($('c'));
+    trapS(); popS(); trapI(); popI();
+    /* nor to a trap in no layer that shares the dialog's portal (a core user's own panel) */
+    const own = document.createElement('div'); own.innerHTML = '<button id="o">o</button>'; d.parentElement!.append(own);
+    const trapO = trapFocus(own);
+    $('c').focus();
+    $('p').focus();
+    await flush();
+    expect(document.activeElement).toBe($('c'));
+    trapO(); pop(); trap();
+  });
+
+  it('knows a focused SVG link removed, also one the trap began on', async () => {
+    const { d, pop, trap, $ } = setup();
+    d.insertAdjacentHTML('beforeend', '<svg><a id="g" href="#x"><text>g</text></a></svg>');
+    const g = d.querySelector('#g') as unknown as HTMLElement;
+    g.focus();
+    expect(document.activeElement).toBe(g);
+    await flush();   /* its own arrival, seen */
+    g.closest('svg')!.remove();
+    await flush();
+    expect(document.activeElement).toBe($('a'));
+    pop(); trap();
+    const portal = html('<div><svg><a id="g2" href="#x"><text>g</text></a></svg><button id="z">z</button></div>');
+    const d2 = portal.firstElementChild as HTMLElement, g2 = d2.querySelector('#g2') as unknown as HTMLElement;
+    const pop2 = pushLayer(() => {}, true, d2), trap2 = trapFocus(d2, g2);
+    expect(document.activeElement).toBe(g2);
+    await flush();
+    g2.closest('svg')!.remove();
+    await flush();
+    expect(document.activeElement).toBe($('z'));
+    pop2(); trap2();
+  });
+
+  it('is held by the newest setup in the top layer, also after an older one on the same root is let go', async () => {
+    const portal = html('<div id="d"><div id="r1"><button id="x">x</button></div><div id="r2"><button id="y">y</button></div></div>');
+    const page = html('<button id="p">p</button>');
+    const d = portal.querySelector('#d') as HTMLElement, r1 = d.querySelector('#r1') as HTMLElement, r2 = d.querySelector('#r2') as HTMLElement;
+    const pop = pushLayer(() => {}, true, d);
+    const a1 = trapFocus(r1), b = trapFocus(r2), a2 = trapFocus(r1);
+    a1();   /* the older setup on r1 */
+    (page.querySelector('#p') as HTMLElement).focus();
+    await flush();
+    expect(document.activeElement?.id).toBe('x');   /* r1's newer setup, not r2's */
+    a2(); b(); pop();
+  });
+
+  it('waits a frame after the latest loss, so a control that gives the focus back itself on the next frame does', async () => {
+    const { d, pop, trap, $ } = setup();
+    $('b').focus();
+    $('step').remove();   /* lost once */
+    await Promise.resolve();
+    const x = document.createElement('button'); x.textContent = 'x'; d.append(x);
+    x.focus(); x.remove();   /* another control took it, and went too: its owner gives it back a frame later, if lost,
+                                asking for that frame only after a microtask */
+    queueMicrotask(() => queueMicrotask(() => requestAnimationFrame(() => { if (document.activeElement === document.body) $('c').focus(); })));
+    await flush();
+    expect(document.activeElement).toBe($('c'));
+    pop(); trap();
+  });
+
+  it('gives up on a control that is moved each time it takes the focus (rendered again, a moment later)', async () => {
+    const { d, pop, trap, $ } = setup();
+    let moved = 0;
+    const move = (e: Event) => { const el = e.currentTarget as HTMLElement; if (moved++ < 50) queueMicrotask(() => d.append(el)); };
+    $('b').addEventListener('focus', move);
+    $('b').focus();
+    for (let k = 0; k < 10; k++) await flush();
+    expect(moved).toBeLessThanOrEqual(4);   /* its own, and three given back */
+    $('b').removeEventListener('focus', move);
+    /* the reader goes on: a later loss is given back again */
+    $('c').focus();
+    $('c').remove();
+    await flush();
+    expect(d.contains(document.activeElement)).toBe(true);
+    pop(); trap();
+  });
+
+  it('puts the focus back on the focused control when it is moved (taken out and put back)', async () => {
+    const { d, pop, trap, $ } = setup();
+    $('b').focus();
+    d.append($('b'));   /* a list sorted again */
+    await flush();
+    expect(document.activeElement).toBe($('b'));
+    pop(); trap();
+  });
+
+  it('takes the focus back from a control on the page a script focused, to the control that had it', async () => {
+    const { pop, trap, $ } = setup();
+    $('c').focus();
+    $('p').focus();
+    await flush();   /* once the task that moved it is done */
+    expect(document.activeElement).toBe($('c'));
+    pop(); trap();
+  });
+
+  it('lets the focus go to a layer opened above it, the toaster and live regions', async () => {
+    /* there before the modal: what it leaves out of what it hides */
+    const { pop, trap, $ } = setup(() => {
+      const toasts = html('<div class="sg-toaster"><button id="t">undo</button></div>'); toasts.className = 'sg-portal sg-portal--toasts';
+      const live = html('<button id="l">retry</button>'); live.setAttribute('role', 'status');
+    });
+    expect($('p').closest('[aria-hidden="true"]')).not.toBeNull();   /* the page is hidden, these are not */
+    const menu = html('<button id="m">m</button>');
+    const popM = pushLayer(() => {}, false, menu, { inert: false });
+    $('m').focus(); await flush();
+    expect(document.activeElement).toBe($('m'));
+    $('t').focus(); await flush();
+    expect(document.activeElement).toBe($('t'));
+    $('l').focus(); await flush();
+    expect(document.activeElement).toBe($('l'));
+    popM(); pop(); trap();
+  });
+
+  it('lets an overlay opened above it take the focus before its layer is pushed (its trap first, an autoFocus field)', async () => {
+    const { pop, trap, $ } = setup();
+    const sheet = html('<input id="s0"><button id="s1">s1</button>');
+    pop.pause(true); pop.pause(false);   /* the sheet's portal is there as the page is hidden again */
+    expect(sheet.getAttribute('aria-hidden')).toBe('true');
+    $('s0').focus();   /* an autoFocus field as it mounts */
+    const trapS = trapFocus(sheet, $('s0')), popS = pushLayer(() => {}, true, sheet);
+    await flush();
+    expect(document.activeElement).toBe($('s0'));
+    $('a').focus();   /* now under the sheet */
+    await flush();
+    expect(document.activeElement).toBe($('s0'));
+    popS(); trapS(); pop(); trap();
+  });
+
+  it('takes the focus back when the focused control inside a shadow root in the trap is removed', async () => {
+    const { pop, trap, $ } = setup();
+    const host = document.createElement('div'); $('d').append(host);
+    const sr = host.attachShadow({ mode: 'open' }); sr.innerHTML = '<button id="in">in</button>';
+    const inner = sr.getElementById('in') as HTMLElement;
+    inner.focus();
+    expect(sr.activeElement).toBe(inner);
+    await flush();   /* the host's own arrival, seen */
+    inner.remove();
+    await flush();
+    expect(document.activeElement).toBe($('a'));
+    pop(); trap();
+  });
+
+  it('holds nothing once released, under a modal opened above it, or set aside', async () => {
+    const { pop, trap, $ } = setup();
+    /* a modal above (an action sheet from the dialog) holds the page now: its trap, not this one */
+    const sheet = html('<button id="s1">s1</button><button id="s2">s2</button>');
+    const popS = pushLayer(() => {}, true, sheet), trapS = trapFocus(sheet);
+    $('s2').focus();
+    $('a').focus();   /* the dialog is under the sheet, hidden: back to the sheet */
+    await flush();
+    expect(document.activeElement).toBe($('s2'));
+    popS(); trapS();
+    $('a').focus();
+    pop.pause(true);   /* hidden (Activity): nothing hides the page */
+    $('p').focus(); await flush();
+    expect(document.activeElement).toBe($('p'));
+    pop.pause(false);
+    trap.resume();
+    pop(); trap();
+    $('p').focus(); await flush();
+    expect(document.activeElement).toBe($('p'));
+  });
+
+  it('leaves a trap outside any layer (a core user\'s own panel) as it was', async () => {
+    const page = html('<button id="p">p</button>'), panel = html('<button id="x">x</button>');
+    const trap = trapFocus(panel);
+    (page.querySelector('#p') as HTMLElement).focus(); await flush();
+    expect(document.activeElement?.id).toBe('p');
+    trap();
   });
 });
 
