@@ -10,7 +10,7 @@ import {
   Button, ButtonGroup, Checkbox, Chip, ChoiceList, Combobox, DataTable, DatePicker, DateRangePicker, Dialog, Radio, RadioGroup, TimePicker, Divider, Select, IconButton, List, ListItem, ListSection, Menu, MenuItem,
   PageControl, Progress, SearchField, SegmentedControl, Slider, Stack, Stepper, Switch, Tab, TabBar, TabBarAction, Tag, Text, TextField, Badge, BadgeAnchor, Avatar,
   Message, MessageCopyButton, NumberField, SpanChart, Tabs, ThemeProvider, useTheme, type SpanItem,
-  AppBar, Sidebar, SidebarItem, SidebarSection, SplitView,
+  AppBar, Sidebar, SidebarItem, SidebarSection, SplitView, NavigationPage, NavigationStack, useNavigation,
 } from '@satin-glass/react';
 import { Home, Map, Bookmark, User, Settings, Bell, Heart, Share, Trash2, Search, Image as ImageIcon, Film, FileText, Music, Download, SquareCheck, Star } from 'lucide-react';
 import { Demo, Page, Section } from '../shared';
@@ -162,6 +162,26 @@ function ShadowLab() {
       <div><Button variant="neutral" data-lab="shadow-drop" onClick={() => setDropped((v) => !v)}>{dropped ? t({ en: 'Put “Search” back', ko: '“Search” 다시 넣기' }) : t({ en: 'Take “Search” out', ko: '“Search” 빼기' })}</Button></div>
     </Stack>
   );
+}
+
+/* (#600) a stack that pushes a page with a large title: the push moves the focus to that page's title, and while the
+   large title is the one in view the focus ring is drawn round it, not round the small title the bar does not show
+   yet; scrolled past the hand-over, round the small one (edge.spec.mjs) */
+function NavLargeRoot({ t }: { t: T }) {
+  const nav = useNavigation();
+  return (
+    <NavigationPage level={3} data-case="trips-page" title={t({ en: 'Trips', ko: '여행' })}>
+      <ListSection>
+        <List><ListItem title={t({ en: 'Autumn walks', ko: '가을 산책' })} chevron data-case="walks-row" onClick={() => nav.push(
+          <NavigationPage level={3} data-case="walks-page" title={t({ en: 'Autumn walks', ko: '가을 산책' })} largeTitle>
+            <ListSection><List>{Array.from({ length: 14 }, (_, i) => <ListItem key={i} title={t({ en: `Walk ${i + 1}`, ko: `산책 ${i + 1}` })} />)}</List></ListSection>
+          </NavigationPage>)} /></List>
+      </ListSection>
+    </NavigationPage>
+  );
+}
+function NavLargeLab({ t }: { t: T }) {
+  return <div data-lab="nav-large" style={{ width: 360, maxWidth: '100%' }}><NavigationStack labels={{ back: t({ en: 'Back', ko: '뒤로' }) }} className="settings-stack"><NavLargeRoot t={t} /></NavigationStack></div>;
 }
 
 /* (#600) a table whose cells hold several controls, a field and a group that moves its own focus: the keys that go
@@ -434,6 +454,11 @@ export function Lab() {
         en="A cell with one control hands it the focus. A cell with several controls, a text field or a segmented control keeps the focus itself: F2 goes in (Enter too, when rows have no action of their own), Tab goes round its controls, and Escape comes back out to the cell."
         ko="컨트롤이 하나인 셀은 그 컨트롤이 포커스를 받습니다. 컨트롤이 여러 개이거나 텍스트 필드나 세그먼트 컨트롤이 있는 셀은 셀 자체가 포커스를 받습니다. F2로 들어가고(행에 자체 동작이 없으면 Enter로도), Tab으로 셀 안의 컨트롤 사이를 이동하며, Esc를 누르면 셀로 돌아옵니다." />}>
         <Demo col><TableCellsLab t={t} /></Demo>
+      </Section>
+      <Section title={t({ en: 'A pushed page with a large title (#600)', ko: '큰 제목이 있는 페이지로 들어갈 때 (#600)' })} intro={<L
+        en="Pressing the row from the keyboard pushes a page with a large title and moves the focus to its title. The focus ring is drawn round whichever title is the more visible: the large title at the top of the page, and the small title in the app bar once the page has scrolled far enough for that one to be the clearer."
+        ko="키보드로 행을 누르면 큰 제목이 있는 다음 페이지가 들어오고 포커스가 그 제목으로 갑니다. 포커스 링은 둘 중 더 잘 보이는 제목에 그려집니다. 페이지 맨 위에서는 큰 제목에, 스크롤해서 앱 바의 작은 제목이 더 또렷해진 뒤에는 그 작은 제목에 그려집니다." />}>
+        <Demo col><NavLargeLab t={t} /></Demo>
       </Section>
       <Section title={t({ en: 'Rapid presses', ko: '빠르게 여러 번 누르기' })}>
         <Demo data-lab="spam">

@@ -1,4 +1,4 @@
-import { Children, Fragment, forwardRef, isValidElement, useEffect, useRef, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type CSSProperties, type ElementType, type HTMLAttributes, type ReactNode } from 'react';
+import { Children, Fragment, cloneElement, forwardRef, isValidElement, useEffect, useRef, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type CSSProperties, type ElementType, type HTMLAttributes, type ReactNode } from 'react';
 import { cx, mergeRefs, useMergedRefs, plainTone, relFor, useIsoLayoutEffect, useStableId } from './utils';
 import { useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
@@ -301,23 +301,36 @@ export const AppBar = /* @__PURE__ */ forwardRef<HTMLElement, AppBarProps>(funct
   /* Scroll-linked, written straight to the DOM (no React render per scroll event):
      --_p  0 → 1 while the large title slides under the bar: the large title fades out as the small one rises in,
            so the title hands over continuously instead of swapping at a threshold
-     data-at-top: the bar's glass fades in once content is under it (transparentAtTop) */
+     data-at-top: the bar's glass fades in once content is under it (transparentAtTop)
+     data-large-shown: the large title is the more visible of the two (the CSS fades: 1 − 1.6 p against
+           (p − 0.45) / 0.55, equal at p = 1 / 1.88); a focus ring on the title is drawn round that one */
   useIsoLayoutEffect(() => {
     const target: HTMLElement | Window = scrollTarget ?? window;
     const h = header.current, b = bar.current, l = large.current;
     if (!h || !b) return;
     let last = -1, top: boolean | null = null;
+    /* a NavigationPage's large copy keeps room round its text for the focus ring (padding, given back by its margins:
+       navigation.css); the hand-over is measured on the text without it, so it does not move. The style is live, and
+       its lengths are scaled to the drawn box (a transformed ancestor) */
+    const ls = l && getComputedStyle(l);
+    const room = (drawn: number) => {
+      if (!l || !ls || !l.firstElementChild?.hasAttribute('data-sg-nav-copy')) return [0, 0];
+      const k = l.offsetHeight ? drawn / l.offsetHeight : 1;
+      return [(parseFloat(ls.paddingTop) || 0) * k, (parseFloat(ls.paddingBottom) || 0) * k];
+    };
     const read = () => {
       const y = target instanceof Window ? target.scrollY : target.scrollTop;
       const atTop = y < 4;
       if (atTop !== top) { top = atTop; h.toggleAttribute('data-at-top', atTop); }
       if (!showLarge || !l) return;
       const br = b.getBoundingClientRect(), lr = l.getBoundingClientRect();
-      const p = Math.min(1, Math.max(0, (br.bottom - lr.top) / Math.max(1, lr.height)));
+      const [pt, pb] = room(lr.height);
+      const p = Math.min(1, Math.max(0, (br.bottom - lr.top - pt) / Math.max(1, lr.height - pt - pb)));
       if (Math.abs(p - last) < 0.002) return;
       last = p;
       h.style.setProperty('--_p', p.toFixed(3)); l.style.setProperty('--_p', p.toFixed(3));
       h.toggleAttribute('data-collapsed', p >= 0.999);
+      h.toggleAttribute('data-large-shown', p < 1 / 1.88);
     };
     read();
     target.addEventListener('scroll', read, { passive: true });
@@ -325,9 +338,14 @@ export const AppBar = /* @__PURE__ */ forwardRef<HTMLElement, AppBarProps>(funct
     return () => { target.removeEventListener('scroll', read); removeEventListener('resize', read); };
   }, [scrollTarget, showLarge]);
   const forwarded = useMergedRefs(ref, header);
+  /* the large copy of a NavigationPage's title is not where its focus goes: it holds no second focus target, only the
+     mark the CSS draws the ring round while the large title shows (#600) */
+  const copy = isValidElement<Record<string, unknown>>(title) && title.props['data-sg-nav-title'] !== undefined
+    ? cloneElement(title, { tabIndex: undefined, 'data-sg-nav-title': undefined, 'data-sg-nav-copy': '' })
+    : title;
   return (
     <>
-      <header ref={forwarded} className={cx('sg-appbar', attached && 'sg-appbar--attached', className)} data-large={showLarge || undefined} data-transparent-top={(transparentAtTop && !attached) || undefined} data-at-top="" {...rest}>
+      <header ref={forwarded} className={cx('sg-appbar', attached && 'sg-appbar--attached', className)} data-large={showLarge || undefined} data-transparent-top={(transparentAtTop && !attached) || undefined} data-at-top="" data-large-shown={showLarge ? '' : undefined} {...rest}>
         <div ref={mergeRefs(bar, lightRef)} className={cx('sg-appbar__bar', attached ? 'sg-appbar__bar--solid' : glassClass('regular'))}>
           <div className="sg-appbar__leading">{leading}</div>
           {/* one heading, the small title's, through the whole hand-over; with no title an empty cell keeps the grid */}
@@ -337,7 +355,7 @@ export const AppBar = /* @__PURE__ */ forwardRef<HTMLElement, AppBarProps>(funct
         {children}
       </header>
       {/* the large title is the heading's visual copy: hidden from assistive technology, not a heading of its own */}
-      {showLarge && <div ref={large} className="sg-appbar__large" aria-hidden="true">{title}</div>}
+      {showLarge && <div ref={large} className="sg-appbar__large" aria-hidden="true">{copy}</div>}
     </>
   );
 });
