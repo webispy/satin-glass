@@ -92,6 +92,22 @@ const KINDS: Record<Version, string[]> = {
   '0.9': ['createSurface', 'updateComponents', 'updateDataModel', 'deleteSurface'],
 };
 const versionOf = (wire: string): Version | undefined => (Object.keys(ACCEPTS) as Version[]).find((v) => ACCEPTS[v].includes(wire));
+/* how a refusal names the version an envelope gave: text as written, a number or a boolean by its value, and anything
+   else by what it is. Nothing but a primitive is converted: an object's `toString` may be missing, or throw */
+const versionSaid = (version: unknown): string => {
+  if (version === undefined) return 'version 0.8 (no version)';
+  if (typeof version === 'string') return `version ${version}`;
+  if (version === null) return 'version null (not text)';
+  if (typeof version === 'number' || typeof version === 'boolean') return `version ${version} (a ${typeof version}, not text)`;
+  return `version that is ${Array.isArray(version) ? 'an array' : typeof version === 'object' ? 'an object' : `a ${typeof version}`}, not text,`;
+};
+/* what was thrown, for a report: an error's message, else a primitive's text; cut short, and never thrown from */
+const thrownSaid = (e: unknown): string => {
+  try {
+    const text = e instanceof Error ? e.message : e === null || typeof e !== 'object' && typeof e !== 'function' && typeof e !== 'symbol' ? `${e as string}` : undefined;
+    return typeof text === 'string' && text ? text.slice(0, 200) : 'an error with no message';
+  } catch { return 'an error with no message'; }
+};
 
 /* reports without an onReport go to the console once each per session; the memory of what was said is bounded */
 const teller = () => {
@@ -200,9 +216,7 @@ export function useA2ui(options: A2uiOptions = {}): A2uiSession {
       if (!m || typeof m !== 'object' || Array.isArray(m)) return 'A message that is not an object was refused.';
       const { version, ...rest } = m as Record<string, unknown>;
       const accepted = state.live.versions.flatMap((v) => ACCEPTS[v]);
-      if (typeof version !== 'string' || !accepted.includes(version)) {
-        return `A message of protocol version ${version === undefined ? '0.8 (no version)' : String(version)} was refused: this session accepts ${accepted.join(', ')}.`;
-      }
+      if (typeof version !== 'string' || !accepted.includes(version)) return `A message of protocol ${versionSaid(version)} was refused: this session accepts ${accepted.join(', ')}.`;
       const keys = Object.keys(rest), v = versionOf(version)!;
       if (keys.length !== 1 || !KINDS[v].includes(keys[0])) return `A message with ${keys.join(', ') || 'nothing'} was refused: a ${version} message has exactly one of ${KINDS[v].join(', ')}.`;
       return undefined;
@@ -213,10 +227,16 @@ export function useA2ui(options: A2uiOptions = {}): A2uiSession {
          been meant for the old session. JSONL is parsed and applied line by line, in order */
       const live = state.live;
       const lines = typeof input === 'string' ? input.split(/\r?\n/) : undefined;
-      const list = lines ?? (Array.isArray(input) ? input : [input]);
-      for (let i = 0; i < list.length; i++) {
+      /* a feed that cannot be told from one envelope, or counted (a revoked proxy, a `length` that throws or is no
+         count), is refused whole: there is nothing in it to go on with */
+      let list: unknown[], count: number;
+      try { list = lines ?? (Array.isArray(input) ? input : [input]); count = list.length; if (!Number.isSafeInteger(count) || count < 0) throw new Error('its length is not a count'); } catch (e) { report({ kind: 'input', message: `Input that could not be read (${thrownSaid(e)}) was refused.` }); return; }
+      for (let i = 0; i < count; i++) {
         if (state.live !== live || live.retired) return;
-        let m: unknown = list[i];
+        /* reading the envelope out of the feed can throw too (a getter in its place): it is refused with the rest */
+        let m: unknown, unread: string | undefined;
+        try { m = list[i]; } catch (e) { unread = `A message that could not be read (${thrownSaid(e)}) was refused.`; }
+        if (unread) { report({ kind: 'input', message: unread }); continue; }
         if (lines) {
           if (!lines[i].trim()) continue;
           try { m = JSON.parse(lines[i]); } catch { report({ kind: 'input', message: `Line ${i + 1} of the JSONL input is not JSON; it was skipped.` }); continue; }
@@ -224,12 +244,19 @@ export function useA2ui(options: A2uiOptions = {}): A2uiSession {
         /* the component that owns the session has unmounted, and the session ends at the next tick: the envelope is
            applied as usual, in order, sends nothing, and is counted in what is reported then */
         if (state.deleted) state.late++;
-        const why = check(m);
+        /* whatever the envelope holds, it alone is refused: reading it can throw (a getter, a proxy), which is told
+           as a refusal after the read, so a report callback that throws is not called twice for it */
+        let why: string | undefined, copy: unknown;
+        try {
+          why = check(m);
+          if (!why) try { copy = structuredClone(m); } catch { why = 'A message that cannot be copied (it holds a function or similar) was refused.'; }
+        } catch (e) { why = `A message that could not be read (${thrownSaid(e)}) was refused.`; }
         if (why) { report({ kind: 'input', message: why }); continue; }
-        let copy: unknown;
-        try { copy = structuredClone(m); } catch { report({ kind: 'input', message: 'A message that cannot be copied (it holds a function or similar) was refused.' }); continue; }
-        /* one at a time: web_core prepares a whole batch before applying any of it */
-        live.proc.processMessages(copy as never);
+        /* one at a time: web_core prepares a whole batch before applying any of it. It reports what the agent got
+           wrong; should it throw instead, that is reported here and the feed goes on */
+        let failed: string | undefined;
+        try { live.proc.processMessages(copy as never); } catch (e) { failed = `A message could not be processed (${thrownSaid(e)}).`; }
+        if (failed) report({ kind: 'input', message: failed });
       }
     };
     const session: A2uiSession = {
