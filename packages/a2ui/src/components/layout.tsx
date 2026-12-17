@@ -86,12 +86,16 @@ function numbered(lines: string[]): Block | null {
   if (!n.every((x, i) => x === n[0] + i) && !n.every((x) => x === 1)) return null;
   return { kind: 'ol', start: n[0], items: lines.map((l) => l.replace(OL, '')) };
 }
+/* a heading line: #s, white space, then the rest of the line. The white space is taken whole (nothing after it starts
+   with more), so a line that is no heading after all — one with a line separator in its text (U+2028, U+2029: white
+   space that "." does not match) — is given up in one pass, not once for every split of the spaces before it */
+const HEADING_LINE = /^(#{1,6})\s+(?!\s)(.*)$/;
 function blocks(md: string): Block[] {
   const out: Block[] = [];
   for (const chunk of md.replace(/\r\n?/g, '\n').split(/\n{2,}/)) {
     const lines = chunk.split('\n').filter((l) => l.trim());
     if (!lines.length) continue;
-    const h = /^(#{1,6})\s+(.*)$/.exec(lines[0]);
+    const h = HEADING_LINE.exec(lines[0]);
     if (h && lines.length === 1) { out.push({ kind: 'h', level: h[1].length, text: h[2] }); continue; }
     if (lines.every((l) => /^\s*[-*+]\s+/.test(l))) { out.push({ kind: 'ul', items: lines.map((l) => l.replace(/^\s*[-*+]\s+/, '')) }); continue; }
     const ol = numbered(lines);
@@ -100,6 +104,15 @@ function blocks(md: string): Block[] {
     out.push({ kind: 'p', text: lines.join('\n') });
   }
   return out;
+}
+/* a Text as parsed: one run of inline nodes (a heading by its variant, a paragraph, a label), or its blocks */
+type Parsed = { one: ReactNode[]; many?: undefined } | { one?: undefined; many: ({ kind: 'h'; level: number; nodes: ReactNode[] } | { kind: 'p'; nodes: ReactNode[] } | { kind: 'ul'; items: ReactNode[][] } | { kind: 'ol'; start: number; items: ReactNode[][] })[] };
+function parse(raw: string, heading: boolean, keep: boolean): Parsed {
+  if (heading) return { one: inline(raw, keep) };
+  const list = blocks(raw);
+  if (list.length <= 1 && (!list[0] || list[0].kind === 'p')) return { one: inline(list[0]?.kind === 'p' ? list[0].text : raw, keep) };
+  return { many: list.map((b) => (b.kind === 'h' ? { kind: b.kind, level: b.level, nodes: inline(b.text, keep) } : b.kind === 'p' ? { kind: b.kind, nodes: inline(b.text, keep) }
+    : b.kind === 'ul' ? { kind: b.kind, items: b.items.map((it) => inline(it, keep)) } : { kind: b.kind, start: b.start, items: b.items.map((it) => inline(it, keep)) })) };
 }
 export function A2uiText(r: Rendered<{ text?: unknown; variant?: string }>) {
   const { props } = r;
@@ -110,6 +123,10 @@ export function A2uiText(r: Rendered<{ text?: unknown; variant?: string }>) {
   const raw = props.text == null ? '' : String(props.text);
   const caption = props.variant === 'caption';
   const vh = /^h([1-5])$/.exec(props.variant ?? '');
+  /* parsed once for a text, not each time it is drawn again (a weight, a sibling, a context changes): an agent's
+     text can be long, and is parsed again only when it changes (as a streamed one does each time it grows) or when
+     how it is read does (as a heading, with its words kept whole) */
+  const parsed = useMemo(() => parse(raw, !!vh, keep), [raw, !!vh, keep]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* a word longer than its line breaks, others do not: in a Row, text gives way to its siblings down to its longest
      word, wrapping between words (a table's cells keep theirs whole: see TableContext) */
   const style: CSSProperties = {
@@ -120,24 +137,21 @@ export function A2uiText(r: Rendered<{ text?: unknown; variant?: string }>) {
   };
   if (vh) {
     const level = Number(vh[1]);
-    return <Text variant={HEADING[level]} as={`h${Math.min(level + 1, 6)}` as 'h2'} style={style}>{inline(raw, keep)}</Text>;
+    return <Text variant={HEADING[level]} as={`h${Math.min(level + 1, 6)}` as 'h2'} style={style}>{parsed.one}</Text>;
   }
-  const list = blocks(raw);
   /* a plain label in a button: no paragraph and no text style of its own, so it takes the button's type and colour.
      Its line breaks and wrapping stay as the paragraph had them (the button keeps its own label on one line) */
-  if (inButton && !caption && list.length <= 1 && (!list[0] || list[0].kind === 'p')) {
-    return <span style={{ ...style, whiteSpace: 'pre-line' }}>{inline(list[0]?.kind === 'p' ? list[0].text : raw, true)}</span>;
-  }
-  const para = (s: string, key?: number) => (
-    <Text key={key} variant={caption ? 'footnote' : 'body'} tone={caption ? 'secondary' : 'neutral'} style={{ whiteSpace: 'pre-line', ...(key === undefined ? style : {}) }}>{inline(s, keep)}</Text>
+  if (inButton && !caption && parsed.one) return <span style={{ ...style, whiteSpace: 'pre-line' }}>{parsed.one}</span>;
+  const para = (nodes: ReactNode[], key?: number) => (
+    <Text key={key} variant={caption ? 'footnote' : 'body'} tone={caption ? 'secondary' : 'neutral'} style={{ whiteSpace: 'pre-line', ...(key === undefined ? style : {}) }}>{nodes}</Text>
   );
-  if (list.length <= 1 && (!list[0] || list[0].kind === 'p')) return para(list[0]?.kind === 'p' ? list[0].text : raw);
+  if (parsed.one) return para(parsed.one);
   return (
     <Stack gap={2} style={style}>
-      {list.map((b, i) => b.kind === 'h'
-        ? <Text key={i} variant={HEADING[b.level] ?? 'headline'} as={`h${Math.min(b.level + 1, 6)}` as 'h2'}>{inline(b.text, keep)}</Text>
-        : b.kind === 'p' ? para(b.text, i)
-          : <Text key={i} as={b.kind} {...(b.kind === 'ol' && b.start !== 1 ? { start: b.start } : {})} variant={caption ? 'footnote' : 'body'} style={{ margin: 0, paddingInlineStart: '1.4em' }}>{b.items.map((it, j) => <li key={j}>{inline(it, keep)}</li>)}</Text>)}
+      {parsed.many.map((b, i) => b.kind === 'h'
+        ? <Text key={i} variant={HEADING[b.level] ?? 'headline'} as={`h${Math.min(b.level + 1, 6)}` as 'h2'}>{b.nodes}</Text>
+        : b.kind === 'p' ? para(b.nodes, i)
+          : <Text key={i} as={b.kind} {...(b.kind === 'ol' && b.start !== 1 ? { start: b.start } : {})} variant={caption ? 'footnote' : 'body'} style={{ margin: 0, paddingInlineStart: '1.4em' }}>{b.items.map((it, j) => <li key={j}>{it}</li>)}</Text>)}
     </Stack>
   );
 }
