@@ -232,10 +232,10 @@ function useOrderColumns(): Column<Order>[] {
   return useMemo(() => [
     { key: 'id', header: t({ en: 'Order', ko: '주문 번호' }), width: 104, sortable: true },
     { key: 'time', header: t({ en: 'Time', ko: '주문 시각' }), width: 112, sortable: true, firstSort: 'desc', value: (o) => o.at },
-    { key: 'customer', header: t({ en: 'Customer', ko: '주문자' }), width: 88, sortable: true },
+    { key: 'customer', header: t({ en: 'Customer', ko: '주문자' }), width: 112, sortable: true },
     { key: 'product', header: t({ en: 'Product', ko: '상품' }), width: 180, sortable: true, render: (o) => (o.qty > 1 ? `${o.product} ×${o.qty}` : o.product) },
     { key: 'amount', header: t({ en: 'Amount', ko: '금액' }), align: 'end', width: 108, sortable: true, firstSort: 'desc', render: (o) => d.won(o.amount) },
-    { key: 'channel', header: t({ en: 'Channel', ko: '채널' }), width: 72, sortable: true },
+    { key: 'channel', header: t({ en: 'Channel', ko: '채널' }), width: 96, sortable: true },
     { key: 'status', header: t({ en: 'Status', ko: '상태' }), width: 104, sortable: true, value: (o) => d.STATUS[o.status].label, render: (o) => <Tag tone={d.STATUS[o.status].tone}>{d.STATUS[o.status].label}</Tag> },
   ] as Column<Order>[], [d]);
 }

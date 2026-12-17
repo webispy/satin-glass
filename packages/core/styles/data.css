@@ -1873,8 +1873,14 @@ button.sg-sequencechart__item { cursor: pointer; }
 .sg-table__head { display: inline-flex; flex-direction: column; min-width: 0; max-width: 100%; vertical-align: bottom; }
 [data-align="end"] .sg-table__head { align-items: flex-end; }
 [data-align="center"] .sg-table__head { align-items: center; }
-.sg-table__title { color: var(--sg-label); white-space: normal; overflow-wrap: anywhere; }
-.sg-table__title--term { text-decoration: underline dotted 1.5px; text-underline-offset: 4px; text-decoration-color: var(--sg-label-tertiary); }
+/* a title wraps between words only; a word too long for its column ends in an ellipsis, as a cell's text does
+   (overflow-wrap is set back to normal: a table in a container that breaks anywhere, a message's text for one, would
+   inherit that). The title's own box is what cuts it, so a control in a title (a link, a button) is not cut while its
+   focus ring shows, and a term's title reaches 2 px below its line for the dotted underline: the padding, taken back
+   by the margin, moves nothing */
+.sg-table__title { color: var(--sg-label); min-width: 0; max-width: 100%; white-space: normal; word-break: keep-all; overflow-wrap: normal; overflow: hidden; text-overflow: ellipsis; }
+.sg-table__title:has(:focus-visible) { overflow: visible; }
+.sg-table__title--term { text-decoration: underline dotted 1.5px; text-underline-offset: 4px; text-decoration-color: var(--sg-label-tertiary); padding-bottom: 2px; margin-bottom: -2px; }
 .sg-table__sub { font-size: 12px; font-weight: 450; color: var(--sg-label-tertiary); white-space: normal; }
 .sg-table__sortbtn { appearance: none; border: 0; margin: 0; padding: 2px 4px; margin: -2px -4px; max-width: calc(100% + 8px); background: none; font: inherit; color: inherit; text-align: inherit; cursor: pointer; display: inline-flex; border-radius: var(--sg-radius-xs); }
 /* the title and its arrow share a line (the second line below them): the arrow stays beside the title however long
