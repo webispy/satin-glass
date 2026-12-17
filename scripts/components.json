@@ -10056,7 +10056,7 @@
    ]
   },
   "TransitionGraph": {
-   "src": "transitiongraph.tsx:77-439",
+   "src": "transitiongraph.tsx:77-459",
    "category": "data",
    "uses": [
     "Portal",
@@ -10146,6 +10146,7 @@
     "sg-chart__key",
     "sg-chart__legend",
     "sg-chart__swatch",
+    "sg-more-end",
     "sg-portal--anchored",
     "sg-portal--passthrough",
     "sg-tg",
@@ -18247,7 +18248,7 @@
    },
    {
     "name": "TransitionGraph",
-    "lines": "77-439",
+    "lines": "77-459",
     "owners": [
      "TransitionGraph"
     ]
