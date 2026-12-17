@@ -543,7 +543,7 @@ function MotionColumn({ motion }: { motion: MotionName }) {
         <div className="label-row"><Text variant="subhead">{t({ en: 'Switch', ko: '스위치' })}</Text><Switch checked={sw} onChange={setSw} aria-label={t({ en: `${motion} switch`, ko: `${motion} 스위치` })} /></div>
         <Slider value={val} onChange={setVal} aria-label={t({ en: `${motion} slider`, ko: `${motion} 슬라이더` })} format={(v) => `${v}%`} />
         <div className="label-row"><Text variant="subhead">{t({ en: 'Stepper · badge', ko: '스테퍼 · 배지' })}</Text><Stepper value={n} onChange={setN} min={0} max={20} label={t({ en: `${motion} count`, ko: `${motion} 개수` })} /></div>
-        <div className="label-row" style={{ gap: 12 }}><Progress value={prog} label={t({ en: `${motion} progress`, ko: `${motion} 진행` })} /><Button size="sm" variant="neutral" onClick={() => setProg((v) => (v >= 90 ? 10 : v + 30))}>+30</Button></div>
+        <div className="label-row" style={{ gap: 12 }}><Progress value={prog} label={t({ en: `${motion} progress`, ko: `${motion} 진행` })} style={{ flex: '1 1 0' }} /><Button size="sm" variant="neutral" data-case="raise" style={{ flex: 'none' }} onClick={() => setProg((v) => (v >= 90 ? 10 : v + 30))}>+30</Button></div>
         <div className="label-row"><PageControl count={5} page={page} onChange={setPage} label={t({ en: `${motion} pages`, ko: `${motion} 페이지` })} />
           <Button size="sm" variant="tinted" data-case="menu" ref={setAnchor as never} onClick={() => setMenu((v) => !v)}>{t({ en: 'Menu', ko: '메뉴' })}</Button></div>
         <Menu open={menu} onClose={() => setMenu(false)} anchor={anchor} placement="bottom-end" aria-label={t({ en: `${motion} menu`, ko: `${motion} 메뉴` })}>
