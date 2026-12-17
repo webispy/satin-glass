@@ -7288,7 +7288,7 @@
    ]
   },
   "SequenceChart": {
-   "src": "sequencechart.tsx:56-390",
+   "src": "sequencechart.tsx:55-420",
    "category": "data",
    "uses": [
     "Portal",
@@ -7314,12 +7314,14 @@
     "sequencechart-layout:GAP_MIN",
     "sequencechart-layout:HEAD",
     "sequencechart-layout:HEAD_LEN",
+    "sequencechart-layout:INSET",
     "sequencechart-layout:ROW",
     "sequencechart-layout:TOP",
     "sequencechart-layout:estimate",
     "sequencechart-layout:keyOf",
     "sequencechart-layout:layoutSequence",
     "sequencechart-layout:readSequence",
+    "sequencechart:LABEL_PAD",
     "sequencechart:canvasOf",
     "sequencechart:canvases",
     "sequencechart:r1",
@@ -17215,7 +17217,9 @@
    {
     "name": "INSET",
     "lines": "50-51",
-    "owners": []
+    "owners": [
+     "SequenceChart"
+    ]
    },
    {
     "name": "ARROW_Y",
@@ -17276,8 +17280,15 @@
     ]
    },
    {
+    "name": "LABEL_PAD",
+    "lines": "55",
+    "owners": [
+     "SequenceChart"
+    ]
+   },
+   {
     "name": "SequenceChart",
-    "lines": "56-390",
+    "lines": "55-420",
     "owners": [
      "SequenceChart"
     ]
