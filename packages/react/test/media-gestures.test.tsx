@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { MediaViewer, ThemeProvider, createTheme, type MediaViewerProps } from '../src';
 
@@ -540,5 +540,181 @@ describe('MediaViewer: a swipe down that asks to close (#603, R-032)', () => {
     expect(layerOf(0).style.transform).toBe('');
     point('pointerup', 600, 200, { id: 2 }); point('pointerup', 500, 200);
     await settle();
+  });
+});
+
+describe('MediaViewer: two taps on a zoomed photo (#603, R-033)', () => {
+  const zoomed = () => dialog().hasAttribute('data-zoomed');
+  const zoomIn = async () => { tap(500, 350); tap(500, 350); await settle(); expect(zoomed()).toBe(true); expect(frameOf(0).style.transform).toContain('scale(2.5)'); };
+  for (const pointerType of ['touch', 'pen']) it(`${pointerType}: two taps zoom in, and two more zoom back out`, async () => {
+    await show();
+    const t = (x: number, y: number) => { point('pointerdown', x, y, { after: 100, pointerType }); point('pointerup', x, y, { after: 40, pointerType }); };
+    t(500, 350); t(500, 350); await settle();
+    expect(frameOf(0).style.transform).toContain('scale(2.5)');
+    t(510, 355); t(512, 352); await settle();
+    expect(zoomed()).toBe(false);
+    expect(frameOf(0).style.transform).toBe('');
+    t(500, 350); t(500, 350); await settle();   /* and in again: the taps that zoomed out are not counted twice */
+    expect(frameOf(0).style.transform).toContain('scale(2.5)');
+  });
+  it('a finger that wavers a little under each tap still zooms out', async () => {
+    await show();
+    await zoomIn();
+    for (let i = 0; i < 2; i++) { point('pointerdown', 500, 350, { after: 100 }); point('pointermove', 503, 352); point('pointerup', 503, 352, { after: 30 }); }
+    await settle();
+    expect(zoomed()).toBe(false);
+  });
+  it('one tap leaves the photo zoomed and the bars as they are', async () => {
+    await show();
+    await zoomIn();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      tap(500, 350);
+      act(() => { vi.advanceTimersByTime(1000); });
+    } finally { vi.useRealTimers(); }
+    await settle();
+    expect(zoomed()).toBe(true);
+    expect(dialog().getAttribute('data-chrome')).toBe('shown');
+  });
+  it('taps too far apart, in time or in place, do not zoom out', async () => {
+    await show();
+    await zoomIn();
+    tap(500, 350); tap(500, 350, 400); await settle();
+    expect(zoomed()).toBe(true);
+    tap(300, 350, 1000); tap(360, 350); await settle();
+    expect(zoomed()).toBe(true);
+  });
+  it('a drag is not a tap: a pan then a tap, or a tap then a pan, leaves the photo zoomed', async () => {
+    await show();
+    await zoomIn();
+    const before = frameOf(0).style.transform;
+    /* jsdom gives the stage no place, so the taps zoomed about a point far from the centre and the photo is at the
+       end of its way left and up: it is panned right */
+    point('pointerdown', 500, 350, { after: 1000 }); point('pointermove', 540, 350); point('pointerup', 540, 350, { after: 100 });
+    tap(540, 350);
+    await settle();
+    expect(zoomed()).toBe(true);
+    expect(frameOf(0).style.transform).not.toBe(before);   /* panned */
+    tap(540, 350, 1000);
+    point('pointerdown', 540, 350, { after: 100 }); point('pointermove', 580, 350); point('pointerup', 580, 350, { after: 100 });
+    await settle();
+    expect(zoomed()).toBe(true);
+    /* nor one that went away and came back to where it began */
+    tap(580, 350, 1000);
+    point('pointerdown', 580, 350, { after: 100 }); point('pointermove', 620, 350); point('pointermove', 580, 350); point('pointerup', 580, 350, { after: 30 });
+    await settle();
+    expect(zoomed()).toBe(true);
+  });
+  it('a press let go 20 px from where it began is not a tap, though no move told of it', async () => {
+    await show();
+    await zoomIn();
+    tap(500, 350, 1000);
+    point('pointerdown', 500, 350, { after: 100 }); point('pointerup', 520, 350, { after: 40 });
+    await settle();
+    expect(zoomed()).toBe(true);
+  });
+  it('a quick drag between two taps parts them', async () => {
+    await show();
+    await zoomIn();
+    tap(500, 350, 1000);
+    point('pointerdown', 500, 350, { after: 20 }); point('pointermove', 520, 350); point('pointerup', 520, 350);
+    point('pointerdown', 505, 350, { after: 30 }); point('pointerup', 505, 350, { after: 40 });   /* 122 ms after the first tap, 5 px from it */
+    await settle();
+    expect(zoomed()).toBe(true);
+    tap(505, 350);   /* and that last tap is the first of a new pair */
+    await settle();
+    expect(zoomed()).toBe(false);
+  });
+  it('the first tap of all is not a second one, however early and wherever', async () => {
+    await show();
+    act(() => { fireEvent.keyDown(dialog(), { key: '+' }); });
+    await settle();
+    now = 100;   /* the page's first 300 ms, and a tap at the point no tap is kept at */
+    tap(5, 5);
+    await settle();
+    expect(zoomed()).toBe(true);
+  });
+  it('a press held is not a tap', async () => {
+    await show();
+    await zoomIn();
+    point('pointerdown', 500, 350, { after: 1000 }); point('pointerup', 500, 350, { after: 400 });
+    tap(500, 350);   /* soon after the press was let go: the first tap, not the second */
+    await settle();
+    expect(zoomed()).toBe(true);
+  });
+  it('the finger left on the photo after a pinch is not a tap', async () => {
+    await show();
+    point('pointerdown', 450, 350, { id: 1 }); point('pointerdown', 550, 350, { id: 2 });
+    point('pointermove', 400, 350, { id: 1 }); point('pointermove', 600, 350, { id: 2 });
+    point('pointerup', 600, 350, { id: 2 }); point('pointerup', 400, 350, { id: 1 });
+    expect(zoomed()).toBe(true);
+    tap(400, 350);   /* soon after, where that finger was: the first tap, not the second */
+    await settle();
+    expect(zoomed()).toBe(true);
+  });
+  it('a mouse zooms out once, by its two presses and its dblclick together', async () => {
+    await show();
+    const t = (x: number, y: number) => { point('pointerdown', x, y, { after: 100, pointerType: 'mouse' }); point('pointerup', x, y, { after: 40, pointerType: 'mouse' }); };
+    t(500, 350); t(500, 350); fireEvent.doubleClick(stage(), { clientX: 500, clientY: 350 }); await settle();
+    expect(frameOf(0).style.transform).toContain('scale(2.5)');
+    t(500, 350); t(500, 350); fireEvent.doubleClick(stage(), { clientX: 500, clientY: 350 }); await settle();
+    expect(zoomed()).toBe(false);
+    expect(frameOf(0).style.transform).toBe('');
+  });
+});
+
+describe('MediaViewer: what parts two taps (#603)', () => {
+  const never = new Promise<never>(() => {});
+  function Gate({ hold }: { hold: boolean }): null { if (hold) throw never; return null; }
+  const held = (hold: boolean) => <ThemeProvider theme={createTheme({ reduceMotion: false })}>
+    <Suspense fallback={null}><MediaViewer open onClose={() => {}} items={sized} aria-label="photos" /><Gate hold={hold} /></Suspense></ThemeProvider>;
+  const timed = async (run: () => Promise<void>) => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }); try { await run(); } finally { vi.useRealTimers(); } };
+  it('hidden by Suspense and shown again: a tap before and one after are not a pair', async () => {
+    mock();
+    const r = render(held(false));
+    await act(async () => {}); await settle();
+    tap(500, 350);
+    await act(async () => { r.rerender(held(true)); });
+    await act(async () => { r.rerender(held(false)); });
+    tap(500, 350, 60);
+    await settle();
+    expect(dialog().hasAttribute('data-zoomed')).toBe(false);
+  });
+  it('hidden by Suspense and shown again: the turn of the bars a tap had asked for is not owed', async () => {
+    mock();
+    const r = render(held(false));
+    await act(async () => {}); await settle();
+    await timed(async () => {
+      tap(500, 350);
+      await act(async () => { r.rerender(held(true)); });
+      await act(async () => { r.rerender(held(false)); });
+      act(() => { vi.advanceTimersByTime(1000); });
+      expect(dialog().getAttribute('data-chrome')).toBe('shown');
+    });
+  });
+  it('closed and opened again before the exit has ended: a tap before and one after are not a pair', async () => {
+    const { again } = await show();
+    tap(500, 350);
+    /* the exit held, so the viewer stays mounted */
+    const spy = vi.spyOn(Element.prototype, 'animate').mockImplementation(() => ({ finished: new Promise<void>(() => {}), cancel() {}, finish() {}, onfinish: null }) as unknown as Animation);
+    try {
+      again({ open: false });
+      await act(async () => {});
+      again({ open: true });
+      await act(async () => {});
+      tap(500, 350, 60);
+      await settle();
+      expect(dialog().hasAttribute('data-zoomed')).toBe(false);
+    } finally { spy.mockRestore(); }
+  });
+  it('two fingers are no tap: the turn of the bars a tap had asked for is dropped', async () => {
+    await show();
+    await timed(async () => {
+      tap(500, 350);
+      point('pointerdown', 400, 350, { after: 60 }); point('pointerdown', 600, 350, { id: 2 });
+      act(() => { vi.advanceTimersByTime(1000); });
+      expect(dialog().getAttribute('data-chrome')).toBe('shown');
+      point('pointerup', 600, 350, { id: 2 }); point('pointerup', 400, 350);
+    });
   });
 });
