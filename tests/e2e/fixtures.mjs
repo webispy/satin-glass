@@ -26,11 +26,14 @@ export { expect, pw };
 export const engine = process.env.BROWSER || 'chromium';
 export const launch = (options) => pw[engine].launch(options);
 
-/* a page error, or an error the docs' own code logs (not a request refused off this machine) */
-const own = (m) => m.type() === 'error' && (m.location()?.url ?? '').includes('localhost') && !/https?:\/\/(?!localhost)/.test(m.text());
+/* an error the docs' own code logs, not an engine's report of a request refused off this machine (pw.ownError, by
+   the requests pw.mjs's guard refused on the message's page); `site` for a suite that serves the docs from another
+   host than localhost */
+export const docsError = (m, site) => pw.ownError({ type: m.type(), url: m.location()?.url, text: m.text() }, pw.refused(m.page()), site);
+/* a page error, or a console error of the docs' own */
 export const watch = (page, errors) => {
   page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => { if (own(m)) errors.push(m.text()); });
+  page.on('console', (m) => { if (docsError(m)) errors.push(m.text()); });
   return page;
 };
 

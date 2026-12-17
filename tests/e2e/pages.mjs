@@ -41,7 +41,7 @@ export const SITE_PAGES = !NARROWED ? SITE : asked.includes('reference') ? SITE.
    would pass for this one's) */
 export const WALK = [
   /* a gallery page is up when the sidebar marks it and its page has drawn: a hash change alone keeps the last page's */
-  ...PAGES.map((id) => ({ id, url: (origin, q = '') => `${origin}/gallery/${q}#/${id}`, ready: [`.docs__nav a[aria-current="page"][href="#/${id}"]`, 'main .docs__page > *'] })),
+  ...PAGES.map((id) => ({ id, url: (origin, q = '') => `${origin}/gallery/${q}#/${id}`, ready: [`.docs__nav a[aria-current="page"][href="#/${id}"]`, 'main .docs__page:not([role="alert"]) > *'] })),
   ...SITE_PAGES.map((pg) => ({ id: pg.id, url: (origin, q = '') => `${origin}${pg.path}${q}${pg.hash}`, ready: [pg.ready], fresh: true })),
 ];
 

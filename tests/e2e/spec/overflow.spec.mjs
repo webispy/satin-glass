@@ -27,7 +27,7 @@
 // errors of every test are checked together at the end of the run (line-reporter.mjs), in place of the suite's own
 // "no console errors" line (under DIST=1 the served build's console errors are added to them here).
 import { readFile } from 'node:fs/promises';
-import { test as base, check, skip, withQ, engine, launch, pw } from '../fixtures.mjs';
+import { test as base, check, skip, withQ, engine, launch, docsError, pw } from '../fixtures.mjs';
 
 /* Firefox refuses a few "bad" ports (4190 is one); the override is harmless for any other port */
 const test = base.extend({
@@ -47,7 +47,7 @@ const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 
    origin counted with the run's page errors (fixtures.mjs counts those from localhost), as the suite counted them */
 const open = async (newPage, viewport, pageErrors) => {
   const p = await newPage({ viewport });
-  if (process.env.DIST) p.on('console', (m) => { if (m.type() === 'error' && (m.location()?.url ?? '').includes('satin-glass.test') && !/https?:\/\/(?!localhost|satin-glass\.test)/.test(m.text())) pageErrors.push(m.text()); });
+  if (process.env.DIST) p.on('console', (m) => { if (docsError(m, 'satin-glass.test')) pageErrors.push(m.text()); });
   if (process.env.DIST) await p.context().route(`${ORIGIN}/**`, async (r) => {
     let path = new URL(r.request().url()).pathname.slice(1);
     if (!path || path.endsWith('/')) path += 'index.html';   /* a document is its folder's index.html */
