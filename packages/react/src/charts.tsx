@@ -333,6 +333,79 @@ function tickLayer(next: number[], prev: number[], p: number): { t: number; o: n
   return [...all].map(([t, o]) => ({ t, o }));
 }
 
+/* ---- the ticks of a scale that runs up the plot (LineChart, upright bars), which never show outside it (#600: the
+   scale carried the ticks it was leaving out of the plot and over the legend, still half shown) */
+/* how far past the plot's edge a tick may still show while its scale moves, in px. A label at rest on the edge stands
+   half its 14 px line past it, in the room the chart keeps for it (M.top); its figures reach some 4 px to either side
+   of its gridline, so 3 px further out they are still within that room */
+const TICK_PAD = 3;
+/** where a value stands along a scale from `lo` to `hi`, as a fraction of its length (in halves: the span of −1e308 to
+    1e308 is past the largest number; halving is exact, so nothing else moves) */
+const along = (v: number, lo: number, hi: number) => (v / 2 - lo / 2) / (hi / 2 - lo / 2 || 1);
+/** a value's y in a plot `ih` px high under `top`, on a scale from `lo` (the plot's bottom) to `hi`. The one mapping for
+    what is drawn and for whether a tick is inside the plot: two ways round the same sum part at 1e16 by more than
+    TICK_PAD */
+const plotY = (v: number, lo: number, hi: number, top: number, ih: number) => top + ih - along(v, lo, hi) * ih;
+/** a place held within a million px (a tick of a huge new scale, placed on a tiny old one, would land at Infinity) */
+const held = (y: number) => Math.max(-1e6, Math.min(1e6, y));
+/** a tick as drawn: its opacity and the label it was drawn with */
+type TickMark = { t: number; o: number; label: string };
+/** the ticks a chart drew last (`drawn`: by a commit that stands, or by the painter since); of those the ones that
+    showed when the move now running began (`start`; null at rest), and how far past the plot's edge a tick may show
+    in that move, as a fraction of the plot's height then (`pad`); the move itself (`from`) */
+type TickCarry = { from: number[] | null; start: Map<number, TickMark> | null; pad: number; drawn: TickMark[] };
+/** Keeps what a chart's ticks showed when its present move began, so a move that starts while another is running (a
+    legend key pressed twice) fades each tick on from the opacity it has, with the label it has, rather than from
+    full or from nothing. Called after useMorph: a new move is one with a new `from` (useMorph makes one per move, and
+    at its end); with no move running there is nothing to carry. A tick showed if the opacity written for it (three
+    decimals) is not 0. `pad` is kept with it (TICK_PAD over the plot's height), so a plot resized while the move
+    runs keeps each fade's timing.
+    What was drawn last is recorded by the chart, and only what reached the page: the painter's ticks once it has
+    painted them, and a commit's own only when no move began or ended in it (the commit in which one begins was
+    rendered before it began, and React renders again before the page is painted). So two changes before the first
+    frame both start from what was on screen */
+function useTickCarry(sample: () => [number[], number[], number], pad: number) {
+  const carry = useRef<TickCarry>({ from: null, start: null, pad, drawn: [] });
+  useIsoLayoutEffect(() => {
+    const c = carry.current, [, from, p] = sample();
+    if (from === c.from) return;
+    c.from = from; c.pad = pad;
+    c.start = p < 1 ? new Map(c.drawn.filter((k) => +k.o.toFixed(3) > 0).map((k) => [k.t, k])) : null;
+  });
+  return carry;
+}
+/** The ticks of a scale that moves from the ends `from` to the ends `to` (in a straight line, as useMorph moves every
+    number), `p` of the way: the scale's own (`next`, with their labels as written for this set, `texts`) and the ones
+    that showed when the move began (`carry.start`), each with the label it has, fading on from the opacity it had
+    then, to shown or to gone, and placed by the chart's own mapping for a tick (`Y`). Where the scale carries a tick is
+    known from the move's ends, so the fade is fitted to its way: a tick carried out of the plot (from `top`, `ih` px
+    high) has faded out when it reaches the edge, not cut there part shown; one that comes in from outside starts to
+    fade in at the edge; a tick that stays inside fades over the whole move. "The edge" is TICK_PAD past the plot as
+    it was when the move began, and a tick whose place as drawn now is further out than TICK_PAD is not shown,
+    whatever its fade: that test is on the very number drawn. At rest, the scale's ticks, shown. Arithmetic on the
+    move's own numbers: nothing is read from the page, and no label is written anew */
+function fadingTicks(next: number[], texts: string[], carry: TickCarry, p: number, from: [number, number], to: [number, number], Y: (t: number) => number, top: number, ih: number): (TickMark & { y: number })[] {
+  const start = carry.start;
+  if (!start || p >= 1) return next.map((t, i) => ({ t, o: 1, label: texts[i], y: Y(t) }));
+  /* scaled down by a power of two (exact): neither a span of the whole number line nor its padded edge overflows */
+  const K = 1 / 64, pad = carry.pad, slack = 1e-9 * Math.abs(from[1] * K - from[0] * K);
+  /* how far a tick is past the padded edge at the high end (`up`) or the low end of a scale, in the scale's units: above
+     0 it is outside. Along the move each is a straight line in the progress, so where it crosses 0 is where the tick
+     crosses that edge (and it crosses one only once: its place on the scale goes one way) */
+  const past = (t: number, [lo, hi]: [number, number], up: boolean) => (up ? t * K - lo * K - (1 + pad) * (hi * K - lo * K) : lo * K - t * K - pad * (hi * K - lo * K));
+  return [...new Set([...next, ...start.keys()])].map((t) => {
+    const was = start.get(t), o0 = was?.o ?? 0, mine = next.indexOf(t);
+    const up0 = past(t, from, true), dn0 = past(t, from, false), up1 = past(t, to, true), dn1 = past(t, to, false);
+    const in0 = up0 <= slack && dn0 <= slack, in1 = !(up1 > 0) && !(dn1 > 0);
+    /* the progress at which it is on the edge it crosses, on its way out or on its way in */
+    const q = (in0 ? up1 > 0 : up0 > 0) ? up0 / (up0 - up1) : dn0 / (dn0 - dn1);
+    const o = mine >= 0 ? o0 + (1 - o0) * (in0 ? p : p > q ? (p - q) / (1 - q) : 0) : !in0 ? 0 : in1 ? o0 * (1 - p) : q > p ? o0 * (1 - p / q) : 0;
+    const y = Y(t), inside = y >= top - TICK_PAD && y <= top + ih + TICK_PAD;
+    /* (0 too for what is not a number) */
+    return { t, o: inside && o > 0 ? Math.min(1, o) : 0, label: mine >= 0 ? texts[mine] : was?.label ?? '', y };
+  });
+}
+
 /** a value to plot: a finite number (anything else is a gap) */
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 /** A series' values with each gap set on the straight line between the values around it (the nearest one at an
@@ -467,15 +540,21 @@ export const LineChart = /* @__PURE__ */ forwardRef<HTMLElement, LineChartProps>
   const vals = shown.flatMap((s) => data.map((d) => d[s.key]).filter(isNum));
   const [vlo, hi] = extent(vals), lo = Math.min(vlo, zero ?? area ? 0 : Infinity);
   const ticks = niceTicks(lo, hi, Math.max(2, Math.round(height / 56)));
-  const axis = useAxisLabels(ticks, locale, yFormat), tickFmt = axis.fmt;
+  const tickFmt = useAxisLabels(ticks, locale, yFormat).fmt, ticksKey = ticks.join(',');
+  /* the ticks' labels, written when React renders (so a formatter that reads what the app keeps beside it is asked
+     again whenever the app renders) and not on a move's frames: what the painter keeps as drawn is what React wrote */
+  const tickTexts = ticks.map(tickFmt);
   const y0 = ticks[0], y1 = ticks[ticks.length - 1];
   /* the gutter for the labels moves with the scale (useMorph): set at once, the plot jumped sideways when the labels'
      width changed (0.25 → 90) */
-  const leftTo = yAxisWidth(ticks.map(tickFmt)), ih = height - M.top - M.bottom;
+  const leftTo = yAxisWidth(tickTexts), ih = height - M.top - M.bottom;
   /* the scale and every point (per series × point, in data units) move as one (useMorph). A gap stands on the
      straight line between its neighbours: unseen while it is a gap, and where a value that fills it rises from */
   const painter = useRef<Painter | null>(null);
-  const morph = useMorph([y0, y1, ...series.flatMap((s) => bridged(data.map((d) => d[s.key]), y0)), leftTo], box, undefined, '', painter);
+  /* the ticks are part of the move, as the bars' are: a new step between the same ends (a change of height makes one)
+     fades in, also while a move is running, when its ticks would else change under it */
+  const morph = useMorph([y0, y1, ...series.flatMap((s) => bridged(data.map((d) => d[s.key]), y0)), leftTo], box, undefined, ticksKey, painter);
+  const carry = useTickCarry(morph.sample, TICK_PAD / Math.max(1, ih));
   const stepOf = (iw: number) => strideAt(iw, 72, data.length);
   /* a label's width, near enough (11.5 px figures; wide characters about an em) */
   const labelW = (i: number) => tickTextW(xFormat(String(data[i][x])));
@@ -499,10 +578,11 @@ export const LineChart = /* @__PURE__ */ forwardRef<HTMLElement, LineChartProps>
     const iw = Math.max(10, width - left - M.right);
     const X = (i: number) => left + (data.length <= 1 ? iw / 2 : (i / (data.length - 1)) * iw);
     const [sy0, sy1] = now, [py0, py1] = from;
-    const Y = (v: number) => M.top + ih - ((v - sy0) / (sy1 - sy0 || 1)) * ih;
+    const Y = (v: number) => plotY(v, sy0, sy1, M.top, ih);
     const ys = now.slice(2, -1).map(Y);
-    /* the ticks on screen when the axis changed fade out, each with the label it was drawn with */
-    const grid = tickLayer(ticks, py0 === y0 && py1 === y1 ? ticks : axis.outgoing(p), p).map(({ t, o }) => ({ t, o, y: Y(t) }));
+    /* the ticks that showed when the move began fade out, each with the label it was drawn with, and none shows
+       outside the plot (fadingTicks); a tick far outside it is held (the lines and the area are drawn where they are) */
+    const grid = fadingTicks(ticks, tickTexts, carry.current, p, [py0, py1], [y0, y1], (t) => held(Y(t)), M.top, ih);
     const base = Y(Math.max(sy0, 0));
     /* nothing is drawn until the width is known (the server, the first render) */
     const lines = series.map((s, si) => {
@@ -528,11 +608,10 @@ export const LineChart = /* @__PURE__ */ forwardRef<HTMLElement, LineChartProps>
   const { left, iw, X } = G;
   /* while it moves, every label the moving gutter can make room for is mounted, and the painter shows the ones it does */
   const labelled = labelSteps(moving ? [Math.max(10, width - morph.from[morph.from.length - 1] - M.right), Math.max(10, width - leftTo - M.right), iw] : [iw], 72, data.length);
-  const tickLabel = axis.label;
   useDrawIn(g, [measured !== null]);
   /* the layout as last drawn: what a pointer is over (React's at rest, the painter's while it moves) */
   const geo = useRef(G);
-  useIsoLayoutEffect(() => { geo.current = G; });
+  useIsoLayoutEffect(() => { geo.current = G; if (measured !== null && morph.sample()[1] === morph.from) carry.current.drawn = G.grid; });
   /* draws a sample into what React mounted; false when it needs something that is not there (React renders instead) */
   const draw = (now: number[], from: number[], p: number): boolean => {
     const svg = box.current?.querySelector('svg');
@@ -540,6 +619,7 @@ export const LineChart = /* @__PURE__ */ forwardRef<HTMLElement, LineChartProps>
     const D = geom(now, from, p);
     geo.current = D;
     if (!paintGrid(svg, D.grid, D.left, D.iw)) return false;
+    carry.current.drawn = D.grid;
     if (!paintLabels(svg, data.length, D.X, (i) => every(i, D.step, D.iw))) return false;
     /* by the key as data, not in a selector (a key can hold what a selector cannot) */
     const groups = new Map([...svg.querySelectorAll<SVGGElement>('g[data-k]')].map((el) => [el.dataset.k, el]));
@@ -580,7 +660,7 @@ export const LineChart = /* @__PURE__ */ forwardRef<HTMLElement, LineChartProps>
           <defs>{series.map((s, i) => (
             <linearGradient key={s.key} id={`${gid}-${i}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={s.color ?? COLOR(i)} stopOpacity="0.22" /><stop offset="1" stopColor={s.color ?? COLOR(i)} stopOpacity="0" /></linearGradient>
           ))}</defs>
-          {G.grid.map(({ t, o, y }) => <g key={t} data-grid={t} opacity={o < 1 ? o.toFixed(3) : undefined}><line className="sg-chart__grid" x1={left} x2={left + iw} y1={y} y2={y} /><text className="sg-chart__tick" x={left - 8} y={y} dy="0.35em" textAnchor="end">{tickLabel(t)}</text></g>)}
+          {G.grid.map(({ t, o, y, label: text }) => <g key={t} data-grid={t} opacity={o < 1 ? o.toFixed(3) : undefined}><line className="sg-chart__grid" x1={left} x2={left + iw} y1={y} y2={y} /><text className="sg-chart__tick" x={left - 8} y={y} dy="0.35em" textAnchor="end">{text}</text></g>)}
           {data.map((d, i) => labelled(i, every) ? (
             <text key={i} data-xl={i} className="sg-chart__tick" x={X(i)} y={height - 6} textAnchor={i === 0 ? 'start' : i === data.length - 1 ? 'end' : 'middle'} display={every(i, G.step, G.iw) ? undefined : 'none'}>{xFormat(String(d[x]))}</text>
           ) : null)}
@@ -1334,7 +1414,7 @@ function BarColumns({ data, x, series, stacked, height = 240, yFormat, xFormat: 
     const [sBot, sTop] = now;
     /* in halves: the span of −1e308 to 1e308 is past the largest number (halving is exact, so nothing else moves) */
     /* held within a million px: a tick of a huge new scale, placed on a tiny old one, would land at Infinity */
-    const Y = (v: number) => Math.max(-1e6, Math.min(1e6, M.top + ih - ((v / 2 - sBot / 2) / (sTop / 2 - sBot / 2 || 1)) * ih));
+    const Y = (v: number) => held(plotY(v, sBot, sTop, M.top, ih));
     const nS = now[nAt], n = Math.max(1, shown.length);
     /* narrower bars than the band allows: a stack at most 40 px, a group's bars 22 px each */
     const wS = Math.min(band - pad, 40), wG = Math.min(band - pad, n * 22 + (n - 1) * 2);
@@ -1426,11 +1506,14 @@ function BarColumns({ data, x, series, stacked, height = 240, yFormat, xFormat: 
      sign it moves as before, also when the layout and the values change together (each share moves in a straight
      line, as each bar's ends did). Where each series' bar sits across its category is in fractions (no pixels, so a
      resize still redraws at once); with "stackedness" they move with the heights, so switching layouts is one motion. */
-  /* the ticks are part of the move (a new step between the same ends, as a change of height can make, fades in), and
-     the labels know which move changed them; the gutter for the labels moves with the rest */
-  const head = [...(fit?.dom ?? [bot, top]), ...vals, ...shares, stacked ? 1 : 0, ...slots], move = `${ticks.join(',')}|${head.join(',')}`;
-  const axis = useAxisLabels(ticks, locale, yFormat, move), tickFmt = axis.fmt;
-  const leftTo = yAxisWidth(ticks.map(tickFmt));
+  /* the ticks are part of the move (a new step between the same ends, as a change of height can make, fades in), each
+     fading on from what it showed when the move began (useTickCarry); the gutter for the labels moves with the rest */
+  const head = [...(fit?.dom ?? [bot, top]), ...vals, ...shares, stacked ? 1 : 0, ...slots];
+  const tickFmt = useAxisLabels(ticks, locale, yFormat).fmt;
+  /* the ticks' labels, written when React renders (so a formatter that reads what the app keeps beside it is asked
+     again whenever the app renders) and not on a move's frames: what the painter keeps as drawn is what React wrote */
+  const tickTexts = ticks.map(tickFmt);
+  const leftTo = yAxisWidth(tickTexts);
   const painter = useRef<Painter | null>(null);
   const target = [...head, leftTo];
   /* which bars are labelled is part of the move's target (not of its numbers, so a chart without labels moves as it
@@ -1438,13 +1521,15 @@ function BarColumns({ data, x, series, stacked, height = 240, yFormat, xFormat: 
      layout once the width is known is drawn at once (whether they fit comes with it), not moved into */
   const shownTexts = fit ? texts : null;
   const morph = useMorph(target, box, undefined, shownTexts ? `${ticks.join(',')}|${shownTexts.map((t) => (t === null ? 0 : 1)).join('')}` : ticks.join(','), painter, JSON.stringify(valueLabels && measured === null ? [data.length, series.map((s) => s.key), 0] : [data.length, series.map((s) => s.key)]));
+  const carry = useTickCarry(morph.sample, TICK_PAD / Math.max(1, ih));
   const plan = useValuePlan(!!valueLabels, morph.sample, target, shownTexts, data, series);
   /* everything that moves, for one sample of the move: React renders it, and the painter writes it on every frame of a
      move (#85). The value labels as the plan has them, each placed on its bar as it is now */
   const geom = (now: number[], from: number[], p: number) => {
     const D = layout(now), Y = D.Y;
-    /* the ticks this move is leaving fade out: when the scale's ends move, or when its step changed with them in place */
-    const grid = tickLayer(ticks, from[0] === head[0] && from[1] === head[1] && !axis.changedWith(move) ? ticks : axis.outgoing(p), p).map(({ t, o }) => ({ t, o, y: Y(t) }));
+    /* the ticks that showed when the move began fade out (when the scale's ends move, or when its step changed with
+       them in place), each with the label it was drawn with, and none shows outside the plot (fadingTicks) */
+    const grid = fadingTicks(ticks, tickTexts, carry.current, p, [from[0], from[1]], [head[0], head[1]], Y, M.top, ih);
     const labels: ValueLabel[] = [];
     for (const e of plan.current.entries) {
       const q = D.cols[e.i]?.find((s) => s.key === e.key);
@@ -1460,7 +1545,7 @@ function BarColumns({ data, x, series, stacked, height = 240, yFormat, xFormat: 
   const every = (i: number, k: number) => i % k === 0;
   /* the layout as last drawn: what a pointer is over (React's at rest, the painter's while it moves) */
   const geo = useRef(G);
-  useIsoLayoutEffect(() => { geo.current = G; });
+  useIsoLayoutEffect(() => { geo.current = G; if (measured !== null && morph.sample()[1] === morph.from) carry.current.drawn = G.grid; });
   const tipAt = (l: number, b: number) => l + (active ?? 0) * b + b / 2;
   /* draws a sample into what React mounted; false when it needs something that is not there (React renders instead) */
   const draw = (now: number[], from: number[], p: number): boolean => {
@@ -1470,6 +1555,7 @@ function BarColumns({ data, x, series, stacked, height = 240, yFormat, xFormat: 
     geo.current = D;
     plan.current.p = p;
     if (!paintGrid(svg, D.grid, D.left, D.iw)) return false;
+    carry.current.drawn = D.grid;
     if (!paintLabels(svg, data.length, (i) => D.left + i * D.band + D.band / 2, (i) => every(i, D.step))) return false;
     const bars = new Map<string, Element>();
     for (const el of svg.querySelectorAll<SVGPathElement>('path[data-bar]')) bars.set(`${el.dataset.i}|${el.dataset.k}`, el);
@@ -1486,7 +1572,6 @@ function BarColumns({ data, x, series, stacked, height = 240, yFormat, xFormat: 
     return true;
   };
   usePainter(painter, draw, morph.sample, moving);
-  const tickLabel = axis.label;
   /* entrance: each category grows out of the zero line as one bar (its pieces stay stacked; a part above the line
      rises, a part below it drops), one after another; the value labels after them (useValuesIn) */
   const drawn = useRef<number | null>(null), faded = useRef<SVGGElement>(null);
@@ -1522,7 +1607,7 @@ function BarColumns({ data, x, series, stacked, height = 240, yFormat, xFormat: 
         onKeyDown={(e) => { setKbd(true); plotKeys(e, data.length, active, setActive); }}>
         {measured === null ? <div style={{ height }} /> : <svg ref={drawing} width={width} height={height} aria-hidden="true">
           {active !== null && <rect data-band className="sg-chart__band" x={left + active * band} y={M.top} width={band} height={ih} rx={6} />}
-          {G.grid.map(({ t, o, y }) => <g key={t} data-grid={t} opacity={o < 1 ? o.toFixed(3) : undefined}><line className="sg-chart__grid" x1={left} x2={left + iw} y1={y} y2={y} /><text className="sg-chart__tick" x={left - 8} y={y} dy="0.35em" textAnchor="end">{tickLabel(t)}</text></g>)}
+          {G.grid.map(({ t, o, y, label: text }) => <g key={t} data-grid={t} opacity={o < 1 ? o.toFixed(3) : undefined}><line className="sg-chart__grid" x1={left} x2={left + iw} y1={y} y2={y} /><text className="sg-chart__tick" x={left - 8} y={y} dy="0.35em" textAnchor="end">{text}</text></g>)}
           {data.map((d, i) => (labelled(i, every) ? <text key={i} data-xl={i} className="sg-chart__tick" x={left + i * band + band / 2} y={height - 6} textAnchor="middle" display={i % G.step === 0 ? undefined : 'none'}>{xFormat(String(d[x]))}</text> : null))}
           {/* the bars and their value labels: one group for the fade that brings them in under reduced motion */}
           <g ref={faded}>
