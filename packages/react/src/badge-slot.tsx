@@ -15,6 +15,11 @@ const BadgeSlotContext = /* @__PURE__ */ createContext<SlotHistory | null>(null)
     (a host that hides more, as SidebarItem hides '', passes its own `empty`). */
 export const emptySlot = (n: ReactNode): boolean => n == null || typeof n === 'boolean';
 
+/** Content worth a part of its own (a span with its class, a line): a 0 is content; null, undefined, booleans and ''
+    are not (React draws nothing for them). The guard for a slot, where `x && <span>…</span>` would print a 0 as bare
+    text outside the span, and `(x || y) && …` would drop it. */
+export const shownSlot = (n: ReactNode): boolean => !emptySlot(n) && n !== '';
+
 /** A host's side: the history of its badge slot, from what the slot holds in this render. Call it where the host is
     always rendered (not inside the part shown only when the slot is full), and hand the result to BadgeSlotProvider
     around the slot alone, so badges elsewhere in the host do not read it. */

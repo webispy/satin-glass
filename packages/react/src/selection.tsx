@@ -8,7 +8,7 @@ import { createContext } from './context';
 import { chain, cx, mergeRefs, useMergedRefs, useControllable, useIsoLayoutEffect, useResettable, useStableId } from './utils';
 import { useFormField } from './form-field';
 import { CheckIcon } from './icons';
-import { BadgeSlot, emptySlot } from './badge-slot';
+import { BadgeSlot, shownSlot } from './badge-slot';
 import { activeIn } from '@satin-glass/core';
 
 /* ================================================================================================ Checkbox */
@@ -175,9 +175,6 @@ export type ChoiceListProps<T extends string = string> =
       /** several can be chosen (checkboxes, and the value is an array); otherwise one (a radiogroup) */
       multiple: true; value?: T[]; defaultValue?: T[]; onChange?: (value: T[]) => void });
 
-/* a slot shows what React would draw: not null, undefined, a boolean or '' (a visible 0 is content) */
-const shown = (n: ReactNode) => !emptySlot(n) && n !== '';
-
 /** Rows of a grouped list are the options; a check mark marks the chosen ones (settings-style). Single choice is a
     radiogroup (arrow keys move and select), multiple choice a group of checkboxes (arrow keys move, Space toggles). */
 export const ChoiceList = /* @__PURE__ */ forwardRef(function ChoiceList<T extends string = string>(props: ChoiceListProps<T>, ref: Ref<HTMLDivElement>) {
@@ -225,7 +222,7 @@ export const ChoiceList = /* @__PURE__ */ forwardRef(function ChoiceList<T exten
       style={columns > 1 ? ({ '--_cols': columns, ...style } as CSSProperties) : style} onKeyDown={chain(onKeyDown, onKey)}>
       {options.map((o, i) => {
         const id = `${ids}-${i}`;
-        const hasDescription = shown(o.description), hasTrailing = shown(o.trailing);
+        const hasDescription = shownSlot(o.description), hasTrailing = shownSlot(o.trailing);
         const described = [hasDescription && `${id}-d`, hasTrailing && `${id}-t`].filter(Boolean).join(' ') || undefined;
         return (
           <div key={o.value} className="sg-list-row" data-has-leading={o.icon ? true : undefined}>

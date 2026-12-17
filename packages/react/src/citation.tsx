@@ -8,6 +8,7 @@ import { Link, type LinkProps } from './link';
 import { isSupplied, NoticeCtx, useLocaleOf, useMessages, type Messages } from './messages';
 import { wordsLocale } from './elapsed';
 import { useLocale } from './foundation';
+import { shownSlot } from './badge-slot';
 
 /** one source of an answer: a page, a file, a document */
 export type Source = {
@@ -105,14 +106,14 @@ export const Citation = /* @__PURE__ */ forwardRef<HTMLButtonElement, CitationPr
   const notice = useMemo(() => noticeOf(m, loc, themeLoc), [m, loc, themeLoc]);
   const name = (labels?.source ?? m.citation.source)(index, source.title);
   const titleId = useId();
-  const site = siteOf(source);
+  const site = siteOf(source), hasDate = shownSlot(source.date);
   const card = (
     <div className="sg-source-card" lang={locale}>
-      {(site || source.date) && (
+      {(site || hasDate) && (
         <div className="sg-source-card__site">
           <SourceIcon source={source} />
           {site && <span className="sg-source-card__site-name" lang={siteLang(source)}>{site}</span>}
-          {source.date && <span className="sg-source-card__date">{source.date}</span>}
+          {hasDate && <span className="sg-source-card__date">{source.date}</span>}
         </div>
       )}
       <SourceTitle id={titleId} source={source} linkProps={linkProps} notice={notice} />

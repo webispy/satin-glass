@@ -6,6 +6,7 @@ import { cx, useIsoLayoutEffect } from './utils';
 import { Skeleton } from './skeleton';
 import { Sparkline } from './charts';
 import { useMessages } from './messages';
+import { shownSlot } from './badge-slot';
 
 /* aria-busy is its own while `loading` */
 export type StatProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
@@ -58,6 +59,7 @@ export const Stat = /* @__PURE__ */ forwardRef<HTMLDivElement, StatProps>(functi
     const v = val.current;
     if (v && !prefersReducedMotion(v)) animate(v, [{ opacity: 0.2, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], 'snappy');
   }, [typeof value === 'string' || typeof value === 'number' ? value : null]);
+  const hasHint = shownSlot(hint);
   const foot = (
     <>
       {delta !== undefined && (
@@ -65,7 +67,7 @@ export const Stat = /* @__PURE__ */ forwardRef<HTMLDivElement, StatProps>(functi
           <Arrow d={dir} /><span className="sg-visually-hidden">{(dir === 'up' ? labels.up ?? words.up : dir === 'down' ? labels.down ?? words.down : labels.flat ?? words.flat)} </span>{delta}
         </span>
       )}
-      {hint && <span className="sg-stat__hint">{hint}</span>}
+      {hasHint && <span className="sg-stat__hint">{hint}</span>}
     </>
   );
   return (
@@ -78,13 +80,13 @@ export const Stat = /* @__PURE__ */ forwardRef<HTMLDivElement, StatProps>(functi
            a skeleton's own corners (xs); the foot's is a line of text, with a text line's */
         <>
           <Skeleton variant="rect" width="55%" height={30} style={{ margin: '6px 0 4px' }} />
-          {(delta !== undefined || hint) && <div className="sg-stat__foot sg-stat__foot--loading" aria-hidden="true"><Skeleton width="40%" height={12} className="sg-stat__foot-skeleton" style={{ margin: 0 }} />{foot}</div>}
+          {(delta !== undefined || hasHint) && <div className="sg-stat__foot sg-stat__foot--loading" aria-hidden="true"><Skeleton width="40%" height={12} className="sg-stat__foot-skeleton" style={{ margin: 0 }} />{foot}</div>}
           {trend && trend.length > 1 && <Skeleton variant="rect" height={32} style={{ margin: '8px 0 -6px' }} />}
         </>
       ) : (
         <>
           <div ref={val} className="sg-stat__value">{value}</div>
-          {(delta !== undefined || hint) && <div className="sg-stat__foot">{foot}</div>}
+          {(delta !== undefined || hasHint) && <div className="sg-stat__foot">{foot}</div>}
           {trend && trend.length > 1 && <Sparkline className="sg-stat__spark" values={trend} tone={good === 'bad' ? 'danger' : good === 'good' ? 'success' : 'accent'} />}
         </>
       )}
