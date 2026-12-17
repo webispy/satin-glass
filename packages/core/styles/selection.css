@@ -296,6 +296,9 @@
   touch-action: pan-y; outline: none; cursor: grab;
   -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent);
 }
+/* higher contrast: no fade at the drum's ends. The rows already fade less with their distance (wheel.tsx, paint),
+   and the mask on top of that left the outer rows at about a third of their ink */
+[data-sg-theme$="-hc"] .sg-wheel__scroller { -webkit-mask-image: none; mask-image: none; }
 .sg-wheel__scroller::-webkit-scrollbar { display: none; }
 .sg-wheel__scroller:active { cursor: grabbing; }
 .sg-wheel__item {
