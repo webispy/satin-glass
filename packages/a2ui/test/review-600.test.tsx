@@ -1,5 +1,5 @@
 /* The review of #600: each case here failed before its fix. */
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { A2uiSurface as Surface } from '@a2ui/react';
 import { MessageProcessor } from '@a2ui/web_core';
 import { ThemeProvider, createTheme } from '@satin-glass/react';
@@ -384,5 +384,95 @@ describe('a DateTimeInput\'s calendar limits for bounds with an offset', () => {
     expect(boundDay('', 0)).toBeUndefined();
     expect(boundDay('2026-99-99T10:00Z', 0)).toEqual(new Date(2026, 98, 99));
     expect(boundDay('soon', undefined)).toBeUndefined();
+  });
+});
+
+/* #604: a tab is known by its child, not by its place: the selection stays on its tab when the agent adds, removes
+   or reorders tabs, and goes to the tab that took its place when the selected one is removed */
+describe.each<V>(['1.0', '0.9'])('Tabs whose tabs the agent changes, in v%s', (v) => {
+  const panels = ['a', 'b', 'c', 'x'].map((id) => ({ id, component: 'Text', text: `Panel ${id}` }));
+  const tabs = (...list: [string, string?][]) => components(v, [{ id: 'root', component: 'Tabs', tabs: list.map(([title, child]) => ({ title, ...(child ? { child } : {}) })) }, ...panels]);
+  const selected = () => screen.getAllByRole('tab').filter((t) => t.getAttribute('aria-selected') === 'true').map((t) => t.textContent);
+  const panel = () => screen.getByRole('tabpanel').textContent;
+  /* (the panel's content is drawn again all the same when its tab changes place: @a2ui/react 0.17 makes a new node
+     for a tab's child whose place in `tabs` changed) */
+  it('keeps the selection on its tab when a tab is inserted before it, or the tabs change order', async () => {
+    const { feed } = mount();
+    feed(create(v), tabs(['One', 'a'], ['Two', 'b']));
+    fireEvent.click(screen.getByRole('tab', { name: 'Two' }));
+    await waitFor(() => expect(panel()).toBe('Panel b'));
+    feed(tabs(['Zero', 'x'], ['One', 'a'], ['Two', 'b']));
+    expect(selected()).toEqual(['Two']);
+    await waitFor(() => expect(panel()).toBe('Panel b'));
+    feed(tabs(['Two', 'b'], ['One', 'a']));
+    expect(selected()).toEqual(['Two']);
+    await waitFor(() => expect(panel()).toBe('Panel b'));
+    /* a new title on the same child is the same tab */
+    feed(tabs(['Second', 'b'], ['One', 'a']));
+    expect(selected()).toEqual(['Second']);
+  });
+  it('moves the focus to the tab that takes a removed tab\'s place, and leaves a focus elsewhere alone', async () => {
+    const { feed } = mount();
+    feed(create(v), tabs(['One', 'a'], ['Two', 'b'], ['Three', 'c']));
+    fireEvent.click(screen.getByRole('tab', { name: 'Two' }));
+    act(() => screen.getByRole('tab', { name: 'Two' }).focus());
+    feed(tabs(['One', 'a'], ['Three', 'c']));
+    expect(selected()).toEqual(['Three']);
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Three' }));
+    /* B's latest place is remembered: moved to the front and then removed, the tab now first takes over */
+    feed(tabs(['Three', 'c'], ['One', 'a']));
+    expect(selected()).toEqual(['Three']);
+    feed(tabs(['One', 'a']));
+    expect(selected()).toEqual(['One']);
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'One' }));
+    feed(tabs(['One', 'a'], ['Two', 'b']));
+    fireEvent.click(screen.getByRole('tab', { name: 'Two' }));
+    /* the selected tab goes while the focus is somewhere else: the focus stays there */
+    const other = document.body.appendChild(document.createElement('button'));
+    act(() => other.focus());
+    feed(tabs(['One', 'a']));
+    expect(selected()).toEqual(['One']);
+    expect(document.activeElement).toBe(other);
+    other.remove();
+  });
+  it('keeps the first tab selected, as it was shown, when one is inserted before it', async () => {
+    const { feed } = mount();
+    feed(create(v), tabs(['One', 'a'], ['Two', 'b']));
+    expect(selected()).toEqual(['One']);
+    feed(tabs(['Zero', 'x'], ['One', 'a'], ['Two', 'b']));
+    expect(selected()).toEqual(['One']);
+    await waitFor(() => expect(panel()).toBe('Panel a'));
+  });
+  it('selects the tab that took its place when the selected one is removed, and the last when it was the last', async () => {
+    const { feed } = mount();
+    feed(create(v), tabs(['One', 'a'], ['Two', 'b'], ['Three', 'c']));
+    fireEvent.click(screen.getByRole('tab', { name: 'Two' }));
+    feed(tabs(['One', 'a'], ['Three', 'c']));
+    expect(selected()).toEqual(['Three']);
+    await waitFor(() => expect(panel()).toBe('Panel c'));
+    feed(tabs(['One', 'a']));
+    expect(selected()).toEqual(['One']);
+    await waitFor(() => expect(panel()).toBe('Panel a'));
+  });
+  it('tells apart two tabs that show the same child', async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const { feed } = mount();
+      feed(create(v), tabs(['One', 'a'], ['Again', 'a'], ['Two', 'b']));
+      expect(screen.getAllByRole('tab')).toHaveLength(3);
+      fireEvent.click(screen.getByRole('tab', { name: 'Again' }));
+      expect(selected()).toEqual(['Again']);
+      fireEvent.click(screen.getByRole('tab', { name: 'Two' }));
+      feed(tabs(['Again', 'a'], ['Two', 'b']));
+      expect(selected()).toEqual(['Two']);
+      expect(errors.mock.calls.filter((c) => /same key|unique "key"/.test(String(c[0])))).toEqual([]);
+    } finally { errors.mockRestore(); }
+  });
+  it('draws no tab, and throws nothing, while the agent has sent none', () => {
+    const { feed, container } = mount({ onReport: () => {} });
+    feed(create(v), components(v, [{ id: 'root', component: 'Tabs', tabs: [] }, ...panels]));
+    expect(container.querySelectorAll('[role=tab]')).toHaveLength(0);
+    feed(tabs(['One', 'a'], ['Two', 'b']));
+    expect(selected()).toEqual(['One']);
   });
 });

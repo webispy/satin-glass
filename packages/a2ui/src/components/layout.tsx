@@ -1,5 +1,5 @@
 /* Text, Row, Column, List, Card, Divider, Tabs and Modal of the A2UI basic catalog, drawn with Satin controls. */
-import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
+import { createContext, Fragment, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { Button, Card, CardBody, Dialog, Divider, Stack, Tabs, Text } from '@satin-glass/react';
 import { agentA11y, AgentLangContext, CardDepthContext, CONTENT, langAt, EdgeContext, FlowContext, grow, InButtonContext, InTriggerContext, MEDIA_TEXT_MIN, PANEL_MIN, RowContext, useEnv, useHostSink, useSlot, type Child, type Edge, type Rendered } from './shared';
 
@@ -447,14 +447,56 @@ export function A2uiDivider({ props }: Rendered<{ axis?: string }>) {
   return <Divider vertical={props.axis === 'vertical'} style={props.axis === 'vertical' ? { alignSelf: 'stretch', height: 'auto' } : undefined} />;
 }
 
-/* ---- Tabs: Satin's underline tabs; each tab's child is its panel */
-export function A2uiTabs({ props, buildChild }: Rendered<{ tabs?: { title?: unknown; child?: string }[] }>) {
-  const tabs = props.tabs ?? [];
-  const [value, setValue] = useState('0');
+/* the focused element, inside the shadow roots it is in: document.activeElement is the outermost host */
+const deepActive = () => {
+  let a = typeof document === 'undefined' ? null : document.activeElement;
+  while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement;
+  return a;
+};
+
+/* ---- Tabs: Satin's underline tabs; each tab's child is its panel. A tab is known by its child's ID as the agent
+   wrote it (the binder hands `child` over as a node ID of its own), with how many tabs before it show the same child;
+   one with no child, by its place. So the selection stays with its tab when the agent adds, removes or reorders tabs
+   (its panel's content is still drawn again when the tab changes place: @a2ui/react 0.17 makes a new node for the
+   child then). When the selected tab itself goes, the tab now in its place is selected, else the last, and takes the
+   focus if the tab that went had it. Tabs that show the same child are told apart only by their order: adding one
+   before them moves the selection among them. */
+export function A2uiTabs({ props, buildChild, context }: Rendered<{ tabs?: { title?: unknown; child?: string }[] }>) {
+  const tabs = Array.isArray(props.tabs) ? props.tabs : [];
+  const raw = context.componentModel.properties.tabs, written = Array.isArray(raw) && raw.length === tabs.length ? raw : null;
+  const times = new Map<string, number>();
+  const values = tabs.map((tab, i) => {
+    const own = (written?.[i] as { child?: unknown } | null | undefined)?.child;
+    const id = typeof own === 'string' ? own : typeof tab?.child === 'string' ? tab.child : null;
+    if (id === null) return `#${i}`;
+    const n = times.get(id) ?? 0;
+    times.set(id, n + 1);
+    /* the count first, then the ID whole: no two tabs share a value, whatever the agent's IDs hold */
+    return `${n}:${id}`;
+  });
+  /* the selected tab's value, and where it stood when last drawn: the first tab until another is chosen */
+  const [chosen, setChosen] = useState<{ value?: string; index: number }>({ index: 0 });
+  const at = chosen.value === undefined ? -1 : values.indexOf(chosen.value);
+  const index = at >= 0 ? at : Math.max(0, Math.min(chosen.index, values.length - 1));
+  const value = values[index];
+  /* followed as the tabs change, so a tab that goes is replaced by the one in the place it last had; kept while the
+     agent has sent no tabs */
+  if (values.length && (chosen.value !== value || chosen.index !== index)) setChosen({ value, index });
+  /* the tab that holds the focus as this is drawn, if it is one of these: should the agent's change take it away, the
+     focus goes to the selected tab instead of being left on the page */
+  const own = useId(), box = useRef<HTMLDivElement>(null);
+  const active = deepActive();
+  const held = active?.getAttribute('role') === 'tab' && active.closest('[data-sg-a2ui-tabs]')?.getAttribute('data-sg-a2ui-tabs') === own ? active : null;
+  useLayoutEffect(() => {
+    if (!held || held.isConnected) return;
+    /* only a focus that was lost with the tab: one that has gone somewhere since stays there */
+    const now = deepActive();
+    if (!now || now === now.ownerDocument.body) box.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
+  });
   return (
-    <div style={{ minWidth: 0, ...grow(props.weight) }}>
-      <Tabs value={value} onChange={setValue} items={tabs.map((tab, i) => ({
-        value: String(i), label: tab.title == null ? '' : String(tab.title), content: tab.child ? buildChild(tab.child) : null,
+    <div ref={box} data-sg-a2ui-tabs={own} style={{ minWidth: 0, ...grow(props.weight) }}>
+      <Tabs value={value ?? ''} onChange={(next) => setChosen({ value: next, index: Math.max(0, values.indexOf(next)) })} items={tabs.map((tab, i) => ({
+        value: values[i], label: tab?.title == null ? '' : String(tab.title), content: tab?.child ? buildChild(tab.child) : null,
       }))} />
     </div>
   );
