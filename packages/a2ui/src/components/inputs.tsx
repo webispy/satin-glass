@@ -3,7 +3,7 @@
    left it; a button its checks disable says why at once. */
 import { useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button, Checkbox, Chip, ChipGroup, ChoiceList, DatePicker, SegmentedControl, Radio, RadioGroup, SearchField, Slider, Stack, Text, TextField, TimePicker, VisuallyHidden } from '@satin-glass/react';
-import { AgentLangContext, fieldBox, Parts, uniqueParts, grow, ids, InButtonContext, FieldScopeContext, pathsIn, resolvePaths, revealFields, useAgentName, useEnv, useFieldErrors, useSlot, type Rendered } from './shared';
+import { AgentLangContext, fieldBox, Parts, uniqueParts, grow, ids, InButtonContext, pathsIn, resolvePaths, revealFields, useAgentName, useEnv, useFieldErrors, useFieldScope, useSlot, type Rendered } from './shared';
 import { checkPart, type MessagePart } from '../words';
 import { inPress } from '../urls';
 import { MAX_TEXT, safePattern } from '../patterns';
@@ -27,7 +27,7 @@ export function A2uiButton(r: Rendered<{ child?: string; variant?: keyof typeof 
      reader from the start. A press sends nothing: it shows why below it, shows the errors of the fields its checks
      read and moves the focus to the first of them still wrong (or keeps it). Once its checks pass, the reason goes;
      failing again, it starts quiet */
-  const scope = useContext(FieldScopeContext);
+  const scope = useFieldScope();
   const [tried, setTried] = useState(false), [attempt, setAttempt] = useState(0), [toFix, setToFix] = useState(0);
   const targets = useRef<HTMLElement[]>([]), self = useRef<HTMLButtonElement | null>(null);
   /* once the checks pass, the press is forgotten: if they fail again, nothing is said until the next press */
