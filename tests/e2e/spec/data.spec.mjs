@@ -1,7 +1,7 @@
 // The 0.3 components on their own pages, then put together in the dashboard example.
 //   navigation: tabs (auto / manual activation, many tabs), pagination · feedback: banner, tooltip · selection: filter
 //   select · display: accordion · table: sort, selection, keyboard grid, cells with several controls (on the lab
-//   page), sticky, states, server mode, 5,000 rows ·
+//   page), sticky, states, server mode, 5,000 rows, column titles ·
 //   charts: stat, line, bar, donut · dashboard: how the parts work together, axe on every section.
 // usage: node tests/e2e/run.mjs with E2E_FILES=spec/data.spec.mjs; or by hand against a served docs build, one case:
 //   BROWSER=webkit npx playwright test --config tests/e2e/playwright.config.mjs spec/data -g 'tooltips' --trace on
@@ -893,6 +893,72 @@ test.describe('table', () => {
       await keyTo('PageDown');
       const pd = +(await p.evaluate(() => document.activeElement.closest('tr')?.getAttribute('aria-rowindex')));
       check('virtual table: PageDown moves a screenful', pd > 6 && pd < 20, String(pd));
+    });
+  });
+
+  /* (#600) a column's title wraps between words only, and a word too long for its column ends in an ellipsis on its
+     line. The order tables' columns are as wide as their titles in both languages ("Customer" in 88 px was
+     "Custome / r", and its stray letter made the header a line taller), so the page is opened in each language here,
+     whichever the run is in, with the run's other settings (Q). Whether every title fits its column whole is not
+     asked: that goes by the machine's font (a runner without the docs' font draws wider letters), and a title that
+     does not fit is cut on its line, which is what the checks here hold */
+  test('column titles', async ({ newPage }) => {
+    const p = await newPage();
+    const inLang = (lang) => { const q = new URLSearchParams(Q); q.set('lang', lang); return `${pw.GALLERY}/?${q}#/table`; };
+    /* a title's words, each with the number of lines it is on (one, unless it was broken inside), whether the title
+       is cut, and how many lines it takes */
+    const read = (grid) => grid.evaluate((t) => [...t.querySelectorAll('thead .sg-table__title')].map((e) => {
+      const text = e.textContent, node = e.firstChild;
+      const words = [...text.matchAll(/\S+/g)].map((m) => { const r = document.createRange(); r.setStart(node, m.index); r.setEnd(node, m.index + m[0].length); return new Set([...r.getClientRects()].map((c) => Math.round(c.top))).size; });
+      return { text, words, cut: e.scrollWidth > e.clientWidth + 1, lines: e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight) };
+    }));
+    for (const lang of ['en', 'ko']) {
+      await test.step(lang, async () => {
+        await p.goto(inLang(lang)); await pw.until(p, () => !!document.querySelector('.docs__page [data-demo]'), null, { max: 10000 }); await settle(p, 900);
+        for (const id of ['table-server', 'table-virtual']) {
+          const grid = demo(p, id).getByRole('grid');
+          await grid.scrollIntoViewIfNeeded(); await idle(p, `[data-demo="${id}"] .sg-table--loading`);
+          const titles = await read(grid), show = JSON.stringify(titles.map((x) => [x.text, x.words.join('+'), x.cut, +x.lines.toFixed(2)]));
+          check(`table: column titles (${id}, ${lang}) — no word of the seven titles is on two lines`, titles.length === 7 && titles.every((x) => x.words.length > 0 && x.words.every((n) => n === 1)), show);
+          check(`table: column titles (${id}, ${lang}) — a title of one word is one line high`, titles.some((x) => x.words.length === 1) && titles.filter((x) => x.words.length === 1).every((x) => x.lines > 0.9 && x.lines < 1.5), show);
+          if (lang === 'en') {
+            /* every English title is one word and fits its column: a header cell's box less its padding, in lines */
+            const cells = await grid.evaluate((t) => [...t.querySelectorAll('thead th[scope=col]')].map((th) => { const s = getComputedStyle(th); return (th.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom)) / parseFloat(s.lineHeight); }));
+            check(`table: column titles (${id}, en) — the header's cells are one line high`, titles.every((x) => x.words.length === 1) && cells.length === 7 && cells.every((n) => n > 0.9 && n < 1.5), cells.map((n) => n.toFixed(2)).join(','));
+          }
+        }
+      });
+    }
+    /* whatever the font: a header squeezed (its sort button, the box the title and its arrow are in, held to a width)
+       until the title has 20 px, less than its word but room for an ellipsis, keeps the word whole on its one line
+       and cuts it at the title's edge, the arrow at its 12 px still beside it; the column header and its button keep
+       the whole title as their name. The page is in Korean now (the loop's last), where two titles are of two words:
+       with room for one word only, such a title is on two lines, a word on each, and nothing is cut */
+    const grid = demo(p, 'table-virtual').getByRole('grid');
+    const squeeze = (words, room) => grid.evaluate((t, [words, room]) => {
+      const e = [...t.querySelectorAll('thead .sg-table__title')].find((x) => x.textContent.trim().split(/\s+/).length === words), b = e.closest('button'), s = getComputedStyle(e);
+      const r = document.createRange(), widths = [...e.textContent.matchAll(/\S+/g)].map((m) => { r.setStart(e.firstChild, m.index); r.setEnd(e.firstChild, m.index + m[0].length); return r.getBoundingClientRect().width; });
+      const full = e.getBoundingClientRect().width, around = b.getBoundingClientRect().width - full;   /* the arrow, its gap and the button's padding */
+      b.setAttribute('data-squeezed', ''); b.style.maxWidth = `${around + (room ?? Math.ceil(Math.max(...widths)) + 2)}px`;
+      const lines = [...e.textContent.matchAll(/\S+/g)].map((m) => { r.setStart(e.firstChild, m.index); r.setEnd(e.firstChild, m.index + m[0].length); return [...new Set([...r.getClientRects()].map((c) => Math.round(c.top)))]; });
+      const box = e.getBoundingClientRect(), arrow = b.querySelector('.sg-table__sort').getBoundingClientRect(), inside = b.getBoundingClientRect();
+      return { text: e.textContent, full, width: box.width, height: box.height / parseFloat(s.lineHeight), lines, cut: e.scrollWidth > e.clientWidth + 1, arrow: Math.abs(arrow.width - 12) < 0.5 && arrow.left >= inside.left - 0.5 && arrow.right <= inside.right + 0.5 && (arrow.left >= box.right - 0.5 || arrow.right <= box.left + 0.5),
+        css: [s.whiteSpaceCollapse ?? s.whiteSpace, s.wordBreak, s.overflowWrap, s.overflowX, s.textOverflow].join(' '), display: s.display };
+    }, [words, room]);
+    const release = () => grid.evaluate((t) => { for (const b of t.querySelectorAll('[data-squeezed]')) { b.style.maxWidth = ''; b.removeAttribute('data-squeezed'); } });
+    await test.step('a word too long for its column', async () => {
+      const one = await squeeze(1, 20);
+      check('table: a title with 20 px left for its word keeps the word whole on one line and is cut there (ellipsis), the arrow beside it', one.full > 24 && Math.abs(one.width - 20) < 1.5 && one.height > 0.9 && one.height < 1.5 && one.lines.length === 1 && one.lines[0].length === 1 && one.cut && one.arrow
+        && /^(collapse|normal) keep-all normal hidden ellipsis$/.test(one.css) && /^(block|flow-root)$/.test(one.display), JSON.stringify(one));
+      /* the name is the text, not what is drawn of it */
+      const named = [await grid.getByRole('columnheader', { name: one.text, exact: true }).count(), await grid.locator('thead [data-squeezed]').and(grid.getByRole('button', { name: one.text, exact: true })).count()];
+      check('table: the cut title is still the whole name of its column header and of its sort button', named.join() === '1,1', `${one.text}: ${named.join()}`);
+      await release();
+    });
+    await test.step('two words, room for one', async () => {
+      const two = await squeeze(2, null);
+      check('table: a title of two words with room for one is on two lines, a word on each, neither cut', two.width < two.full - 4 && two.height > 1.9 && two.height < 2.5 && two.lines.length === 2 && two.lines.every((l) => l.length === 1) && two.lines[0][0] < two.lines[1][0] && !two.cut && two.arrow, JSON.stringify(two));
+      await release();
     });
   });
 });
