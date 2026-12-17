@@ -1,9 +1,9 @@
-/* The review of #600: each case here failed before its fix. */
+/* The review of #600: the cases its fixes are held to. */
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { A2uiSurface as Surface } from '@a2ui/react';
 import { MessageProcessor } from '@a2ui/web_core';
 import { ThemeProvider, createTheme } from '@satin-glass/react';
-import { A2uiProvider, satinCatalogs, type A2uiReport } from '../src';
+import { A2uiProvider, A2uiSurfaces, satinCatalogs, useA2ui, type A2uiReport } from '../src';
 import { A2uiSlider, against, boundDay } from '../src/components/inputs';
 import { a11y, call, checks, components, create, data, mount, path, tick, type V } from './helpers';
 
@@ -598,5 +598,31 @@ describe.each<V>(['1.0', '0.9'])('a Modal whose trigger is an Icon, in v%s', (v)
     ]));
     /* the visible text stays in the name as a word (WCAG 2.5.3) */
     expect(screen.getByRole('button', { name: 'Help Rules' })).toBeTruthy();
+  });
+});
+
+/* #605: the surfaces' region takes the focus when the agent deletes the surface that held it; nothing in its own
+   style hides the focus ring the stylesheet (or the browser) then draws for a keyboard user */
+describe('the surfaces\' region as the focus\'s fallback', () => {
+  it('does not reset its outline, and sets the ring in from its edge', async () => {
+    const { feed } = mount();
+    feed(create('1.0'), components('1.0', [{ id: 'root', component: 'Button', child: 't', action: { event: { name: 'go' } } }, { id: 't', component: 'Text', text: 'Go' }]));
+    const region = screen.getByRole('region', { name: 'Agent content' });
+    expect(region.style.outline).toBe('');
+    expect(region.style.outlineStyle).toBe('');
+    expect(region.style.outlineWidth).toBe('');
+    expect(region.style.outlineOffset).toBe('-2px');
+    act(() => screen.getByRole('button', { name: 'Go' }).focus());
+    feed({ version: '1.0', deleteSurface: { surfaceId: 's' } });
+    await act(() => new Promise<void>((res) => requestAnimationFrame(() => res())));
+    expect(document.activeElement).toBe(region);
+    expect(region.getAttribute('tabindex')).toBe('-1');
+  });
+  it('still takes the app\'s own style over its own', () => {
+    function App() { const a2ui = useA2ui(); return <A2uiSurfaces a2ui={a2ui} style={{ outlineOffset: 4, gap: 8 }} />; }
+    render(<ThemeProvider theme={createTheme({ locale: 'en' })}><App /></ThemeProvider>);
+    const region = screen.getByRole('region', { name: 'Agent content' });
+    expect(region.style.outlineOffset).toBe('4px');
+    expect(region.style.gap).toBe('8px');
   });
 });

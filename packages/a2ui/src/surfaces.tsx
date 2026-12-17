@@ -97,8 +97,11 @@ export function A2uiSurfaces({ a2ui, lang, ground, className, style }: {
   const depth = useGround(ground);
   return (
     <EnvContext.Provider value={env}><CardDepthContext.Provider value={depth}>
+      {/* the region takes the focus when the surface that held it goes: its ring is the stylesheet's (shown for a
+          keyboard user, as on any focused element), drawn inside its box, where a parent that clips at the region's edge
+          does not cut it */}
       <Region box={box} lang={lang} env={env} tabIndex={-1} className={className}
-        style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0, outline: 'none', ...style }}>
+        style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0, outlineOffset: -2, ...style }}>
         {surfaces.map((s) => <Drawn key={s.id} s={s} focus={focus} />)}
       </Region>
     </CardDepthContext.Provider></EnvContext.Provider>
