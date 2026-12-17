@@ -54,8 +54,13 @@ function inline(s: string, keep = false): ReactNode[] {
   const raw: ReactNode[] = [];
   const text = (t: string) => tokens(t, `n${raw.length}`, keep);
   const out = { push: (n: ReactNode) => { if (typeof n === 'string') raw.push(...text(n)); else raw.push(n); } };
-  /* ![alt](url) and [text](url) keep their text; **bold**, *italic* / _italic_, `code` */
-  const re = /!?\[([^\]]*)\]\([^)]*\)|\*\*([^*]+)\*\*|\*([^*]+)\*|_([^_]+)_|`([^`]+)`/g;
+  /* ![alt](url) and [text](url) keep their text; **bold**, *italic* / _italic_, `code`. Emphasis keeps to one line, and
+     its delimiters touch the words they enclose, as CommonMark's flanking rules have it: `2 * 3 * 4` stays as it is. A
+     single asterisk next to another is not one (a glob, `**` then `/*.ts`, keeps its stars), and an underscore marks
+     emphasis only at a word's edge, so `user_id`, `_user_id_` and `file_name_v2.txt` keep theirs. A link keeps to one
+     line, its text holds no bracket and its URL one level of parentheses, so text full of unmatched brackets is read
+     in one pass */
+  const re = /!?\[([^[\]\n]*)\]\((?:[^()\n]|\([^()\n]*\))*\)|\*\*(?!\s)([^*\n]+)(?<!\s)\*\*|(?<!\*)\*(?![\s*])([^*\n]+)(?<!\s)\*(?!\*)|(?<![\p{L}\p{M}\p{N}_])_(?![\s_])([^_\n]+)(?<!\s)_(?![\p{L}\p{M}\p{N}_])|`([^`]+)`/gu;
   let last = 0, m: RegExpExecArray | null, k = 0;
   while ((m = re.exec(s))) {
     if (m.index > last) out.push(s.slice(last, m.index));
@@ -68,7 +73,19 @@ function inline(s: string, keep = false): ReactNode[] {
   if (last < s.length) out.push(s.slice(last));
   return raw;
 }
-type Block = { kind: 'h'; level: number; text: string } | { kind: 'p'; text: string } | { kind: 'ul' | 'ol'; items: string[] };
+type Block = { kind: 'h'; level: number; text: string } | { kind: 'p'; text: string } | { kind: 'ul'; items: string[] } | { kind: 'ol'; start: number; items: string[] };
+const OL = /^\s*(\d{1,9})[.)]\s+/;
+/* a numbered list keeps its first number. Lines that start with numbers are a list when there are two or more and the
+   numbers count up from the first (or are all 1, Markdown's lazy numbering), so the list shows the numbers as written.
+   One line alone stays text: a date ("2025. 12. 17."), a year ("2024. A good year.") or a step an agent gives as a
+   Text of its own ("2. Ship", beside "1. Pack" in a Column) reads as written, the steps in line with one another */
+function numbered(lines: string[]): Block | null {
+  if (lines.length < 2) return null;
+  const n: number[] = [];
+  for (const l of lines) { const m = OL.exec(l); if (!m) return null; n.push(Number(m[1])); }
+  if (!n.every((x, i) => x === n[0] + i) && !n.every((x) => x === 1)) return null;
+  return { kind: 'ol', start: n[0], items: lines.map((l) => l.replace(OL, '')) };
+}
 function blocks(md: string): Block[] {
   const out: Block[] = [];
   for (const chunk of md.replace(/\r\n?/g, '\n').split(/\n{2,}/)) {
@@ -77,7 +94,8 @@ function blocks(md: string): Block[] {
     const h = /^(#{1,6})\s+(.*)$/.exec(lines[0]);
     if (h && lines.length === 1) { out.push({ kind: 'h', level: h[1].length, text: h[2] }); continue; }
     if (lines.every((l) => /^\s*[-*+]\s+/.test(l))) { out.push({ kind: 'ul', items: lines.map((l) => l.replace(/^\s*[-*+]\s+/, '')) }); continue; }
-    if (lines.every((l) => /^\s*\d+[.)]\s+/.test(l))) { out.push({ kind: 'ol', items: lines.map((l) => l.replace(/^\s*\d+[.)]\s+/, '')) }); continue; }
+    const ol = numbered(lines);
+    if (ol) { out.push(ol); continue; }
     if (h) { out.push({ kind: 'h', level: h[1].length, text: h[2] }); lines.shift(); }
     out.push({ kind: 'p', text: lines.join('\n') });
   }
@@ -119,7 +137,7 @@ export function A2uiText(r: Rendered<{ text?: unknown; variant?: string }>) {
       {list.map((b, i) => b.kind === 'h'
         ? <Text key={i} variant={HEADING[b.level] ?? 'headline'} as={`h${Math.min(b.level + 1, 6)}` as 'h2'}>{inline(b.text, keep)}</Text>
         : b.kind === 'p' ? para(b.text, i)
-          : <Text key={i} as={b.kind} variant={caption ? 'footnote' : 'body'} style={{ margin: 0, paddingInlineStart: '1.4em' }}>{b.items.map((it, j) => <li key={j}>{inline(it, keep)}</li>)}</Text>)}
+          : <Text key={i} as={b.kind} {...(b.kind === 'ol' && b.start !== 1 ? { start: b.start } : {})} variant={caption ? 'footnote' : 'body'} style={{ margin: 0, paddingInlineStart: '1.4em' }}>{b.items.map((it, j) => <li key={j}>{inline(it, keep)}</li>)}</Text>)}
     </Stack>
   );
 }
