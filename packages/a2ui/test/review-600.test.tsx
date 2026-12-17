@@ -1,7 +1,10 @@
 /* The review of #600: each case here failed before its fix. */
-import { act, screen } from '@testing-library/react';
-import type { A2uiReport } from '../src';
-import { components, create, mount } from './helpers';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { A2uiSurface as Surface } from '@a2ui/react';
+import { MessageProcessor } from '@a2ui/web_core';
+import { ThemeProvider, createTheme } from '@satin-glass/react';
+import { A2uiProvider, satinCatalogs, type A2uiReport } from '../src';
+import { call, checks, components, create, data, mount, path, tick, type V } from './helpers';
 
 /* #606: an envelope the feed cannot even describe is reported and skipped; the ones after it still apply */
 describe('a feed with an envelope that throws when it is read', () => {
@@ -84,5 +87,59 @@ describe('a feed with an envelope that throws when it is read', () => {
     expect(inputs(reports)).toEqual(['A message could not be processed (an error with no message).']);
     expect(screen.getByText('After the throw')).toBeTruthy();
     expect(screen.queryByText('Thrown on')).toBeNull();
+  });
+});
+
+/* #604: an app that owns its processor draws each surface with @a2ui/react's own A2uiSurface inside an A2uiProvider:
+   a blocked button there shows and focuses the fields of its own surface only */
+describe.each<V>(['1.0', '0.9'])('a blocked button on a surface the app draws itself, in v%s', (v) => {
+  const form = (surfaceId: string) => [
+    create(v, surfaceId), data(v, { email: '' }, surfaceId),
+    components(v, [
+      { id: 'root', component: 'Column', children: ['email', 'send'] },
+      { id: 'email', component: 'TextField', label: 'Email', value: path(v, '/email'),
+        ...checks(v, [{ condition: call(v, 'length', { value: path(v, '/email'), min: 3 }), message: 'Give an address.' }]) },
+      { id: 'send', component: 'Button', child: 'st', action: { event: { name: 'send' } },
+        ...checks(v, [{ condition: call(v, 'length', { value: path(v, '/email'), min: 3 }), message: 'Not yet.' }]) },
+      { id: 'st', component: 'Text', text: 'Send' },
+    ], surfaceId),
+  ];
+  const drawn = (ids: string[], surfaces: string[]) => {
+    const proc = new MessageProcessor(satinCatalogs({ versions: [v] }));
+    proc.processMessages(surfaces.flatMap(form) as never);
+    return render(
+      <ThemeProvider theme={createTheme({ locale: 'en' })}><A2uiProvider>
+        {ids.map((id, i) => <div key={i} data-testid={`box-${i}`}><Surface surface={proc.model.surfacesMap.get(id) as never} /></div>)}
+      </A2uiProvider></ThemeProvider>,
+    );
+  };
+  const press = async (box: HTMLElement) => {
+    await act(async () => { fireEvent.click(within(box).getByRole('button', { name: 'Send' })); await Promise.resolve(); });
+    await tick();
+  };
+  it('shows and focuses the field of its own surface, not one bound to the same path on another', async () => {
+    drawn(['a', 'b'], ['a', 'b']);
+    const first = screen.getByTestId('box-0'), second = screen.getByTestId('box-1');
+    await press(second);
+    expect(within(second).getByText('Give an address.')).toBeTruthy();
+    expect(document.activeElement).toBe(within(second).getByRole('textbox', { name: 'Email' }));
+    expect(within(first).queryByText('Give an address.')).toBeNull();
+    expect(within(first).getByRole('textbox', { name: 'Email' }).getAttribute('aria-invalid')).not.toBe('true');
+  });
+  it('and the other way round: the first surface\'s button leaves the second\'s field as it was', async () => {
+    drawn(['a', 'b'], ['a', 'b']);
+    const first = screen.getByTestId('box-0'), second = screen.getByTestId('box-1');
+    await press(first);
+    expect(within(first).getByText('Give an address.')).toBeTruthy();
+    expect(document.activeElement).toBe(within(first).getByRole('textbox', { name: 'Email' }));
+    expect(within(second).queryByText('Give an address.')).toBeNull();
+    expect(within(second).getByRole('textbox', { name: 'Email' }).getAttribute('aria-invalid')).not.toBe('true');
+  });
+  it('still finds its own surface\'s field when the surface is drawn alone', async () => {
+    drawn(['a'], ['a']);
+    const box = screen.getByTestId('box-0');
+    await press(box);
+    expect(within(box).getByText('Give an address.')).toBeTruthy();
+    expect(document.activeElement).toBe(within(box).getByRole('textbox', { name: 'Email' }));
   });
 });

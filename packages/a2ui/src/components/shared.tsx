@@ -1,6 +1,7 @@
 /* What every A2UI component here shares: the session's environment (words, icons, URL policy, diagnostics), the
    binder's props, child building, and the accessible-name policy. */
 import { createContext, Fragment, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useA2uiSurface } from '@a2ui/react';
 import { Text, VisuallyHidden } from '@satin-glass/react';
 import type { DataContext } from '@a2ui/web_core';
 import { checkPart, type A2uiWords, type MessagePart } from '../words';
@@ -221,11 +222,26 @@ export function pathsIn(v: unknown, out: string[] = []): string[] {
 }
 export const resolvePaths = (r: Rendered<unknown>, paths: string[]) => paths.map((p) => { try { return r.context.dataContext?.resolvePath(p) ?? p; } catch { return p; } });
 /* the fields of each drawn surface, so that a blocked button can show the errors of the fields its checks read. Per
-   drawing, not per surface ID: one surface may be drawn twice (a preview and its full view) */
+   drawing, not per surface ID, where this package draws the surface (A2uiSurfaces, A2uiSurface): one surface may be
+   drawn twice (a preview and its full view). A surface the app draws itself with @a2ui/react's A2uiSurface inside an
+   A2uiProvider has no drawing of this package's around it: its fields are kept by the surface (its model), so a
+   button there never reaches a field of another surface, whatever path the two are bound to. (Two such drawings of
+   one model share their fields, there being nothing to tell them apart by; and one drawn inside a surface this
+   package draws is part of that drawing) */
 type FieldEntry = { paths: () => string[]; reveal: () => void; invalid: () => boolean; el: () => HTMLElement | null };
-const everywhere = new Set<FieldEntry>();
-export const FieldScopeContext = createContext<Set<FieldEntry>>(everywhere);
+export const FieldScopeContext = createContext<Set<FieldEntry> | null>(null);
 export const newFieldScope = () => new Set<FieldEntry>();
+const surfaceScopes = new WeakMap<object, Set<FieldEntry>>();
+/* outside any surface (@a2ui/react draws components only inside one) */
+const NO_SURFACE = {};
+/** the fields a blocked button may show: its drawing's, else its surface's */
+export function useFieldScope(): Set<FieldEntry> {
+  const drawing = useContext(FieldScopeContext), surface: object = useA2uiSurface() ?? NO_SURFACE;
+  if (drawing) return drawing;
+  let own = surfaceScopes.get(surface);
+  if (!own) surfaceScopes.set(surface, own = newFieldScope());
+  return own;
+}
 /** show the errors of the fields bound to these paths in this drawing; the invalid ones that take focus, in document
     order */
 export function revealFields(scope: Set<FieldEntry>, paths: string[]): HTMLElement[] {
@@ -263,7 +279,7 @@ export function useFieldErrors(r: Rendered<unknown>, own: (keyof A2uiWords)[] = 
   const errors = [...(r.props.validationErrors ?? []).map((m) => checkPart(String(m), env.words)), ...own.map((w): MessagePart => ({ text: env.words[w] as string, word: w }))].filter((p) => p.text);
   const shown = left && errors.length ? <Parts parts={uniqueParts(errors)} /> : undefined;
   /* registered in its surface: a press on a blocked button whose checks read this field's value shows its errors */
-  const scope = useContext(FieldScopeContext);
+  const scope = useFieldScope();
   const host = useRef<HTMLElement | null>(null), latest = useRef({ r, errors });
   latest.current = { r, errors };
   useEffect(() => {
