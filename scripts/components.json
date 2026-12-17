@@ -9955,7 +9955,7 @@
    ]
   },
   "Toaster": {
-   "src": "overlays.tsx:847-1017",
+   "src": "overlays.tsx:857-1066",
    "category": "overlays",
    "uses": [
     "Button",
@@ -9989,6 +9989,7 @@
     "overlays:lastLeft",
     "overlays:layoutBox",
     "overlays:onLeft",
+    "overlays:sameStyle",
     "overlays:seat",
     "overlays:spoken",
     "overlays:stays",
@@ -17054,49 +17055,56 @@
    },
    {
     "name": "KEEP_CLEAR",
-    "lines": "777-782",
+    "lines": "777-784",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "layoutBox",
-    "lines": "784-795",
+    "lines": "786-797",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "topModal",
-    "lines": "796-801",
+    "lines": "798-803",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "clearance",
-    "lines": "802-845",
+    "lines": "804-848",
+    "owners": [
+     "Toaster"
+    ]
+   },
+   {
+    "name": "sameStyle",
+    "lines": "849-855",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "Toaster",
-    "lines": "847-1017",
+    "lines": "857-1066",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "spoken",
-    "lines": "1019-1032",
+    "lines": "1068-1081",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "ToastView",
-    "lines": "1034-1112",
+    "lines": "1083-1161",
     "owners": [
      "Toaster"
     ]

@@ -776,9 +776,11 @@ const hearLeft = () => {
 };
 /* ---- the toasts keep clear of the top modal panel's handles (#469): a drawer's header and resize grip, a sheet's
    grabber and header. The stack stays on its edge; where a toast would cover one, the whole stack moves inward until
-   it is 8 px past it, measured from the stack's own place each time (so it never chases itself). Layout boxes, not
-   drawn ones: a panel sliding in or dragged to dismiss is measured at rest, and a toast entering where it will sit.
-   While the top drawer is resized the stack holds where it is, and is placed again once the drawer is let go. */
+   it is 8 px past it, measured from the stack's own place each time (so it never chases itself): the place the
+   stylesheet gives it, which an app moves with `--sg-toaster-inset` on a screen with a bar at that edge (#600; the
+   library does not look for bars: where a screen's bar goes is the app's). Layout boxes, not drawn ones: a panel
+   sliding in or dragged to dismiss is measured at rest, and a toast entering where it will sit. While the top drawer
+   is resized the stack holds where it is, and is placed again once the drawer is let go. */
 const KEEP_CLEAR = '.sg-drawer__header, .sg-drawer__grip, [data-sg-drag]';
 type Box = { l: number; t: number; r: number; b: number };
 /* an element's box in the viewport by layout (offsets, and the borders of the boxes they are measured from;
@@ -799,17 +801,18 @@ function topModal(doc: Document): HTMLElement | undefined {
   return [...doc.querySelectorAll<HTMLElement>('[aria-modal="true"]')].reverse()
     .find((m) => !covered(m) && m.offsetWidth > 0 && getComputedStyle(m).visibility !== 'hidden');
 }
-/* how far (px, inward) the stack moves: 0 when it covers none of the top panel's handles; null to hold it where it is
-   (the panel being resized) */
-function clearance(region: HTMLElement, edge: 'top' | 'bottom', now: number): number | null {
+/* how far (px, inward) the stack moves from where the stylesheet puts it: 0 when it covers none of the top panel's
+   handles; and whether it is clear of them there, 8 px past each it would cover (not, when there was no room in
+   sight for that and it took the nearest place there was). null to hold it where it is (the panel being resized) */
+function clearance(region: HTMLElement, edge: 'top' | 'bottom', now: number): { by: number; clear: boolean } | null {
   const top = topModal(region.ownerDocument);
   if (top?.hasAttribute('data-resizing')) return null;
   const keep = top ? [...top.querySelectorAll<HTMLElement>(KEEP_CLEAR)].filter((e) => e.offsetWidth > 0 && e.offsetHeight > 0).map(layoutBox) : [];
-  if (!keep.length) return 0;
+  if (!keep.length) return { by: 0, clear: true };
   /* the cards where they would be with no move (the stack is now `now` px in from its edge) */
   const back = edge === 'top' ? -now : now;
   const cards = [...region.children].filter((c): c is HTMLElement => c instanceof HTMLElement && c.offsetWidth > 0).map(layoutBox).map((c) => ({ ...c, t: c.t + back, b: c.b + back }));
-  if (!cards.length) return 0;
+  if (!cards.length) return { by: 0, clear: true };
   /* moved only where a card covers a handle, then 8 px past it; each move can bring a card onto another handle, so
      until nothing is covered (at most once per card and handle) */
   let shift = 0;
@@ -830,7 +833,7 @@ function clearance(region: HTMLElement, edge: 'top' | 'bottom', now: number): nu
   const vv = region.ownerDocument.defaultView?.visualViewport, vTop = vv ? vv.offsetTop : 0;
   const vBottom = vTop + (vv ? vv.height : region.ownerDocument.defaultView?.innerHeight ?? 0);
   const room = Math.max(0, edge === 'top' ? vBottom - 12 - Math.max(...cards.map((c) => c.b)) : Math.min(...cards.map((c) => c.t)) - (vTop + 12));
-  if (shift <= room) return shift;
+  if (shift <= room) return { by: shift, clear: true };
   /* no room for all of it: the least move in sight that covers nothing (just past a handle, or touching it), else as
      far as there is room for */
   const covers = (s: number) => cards.some((c) => keep.some((k) => {
@@ -841,9 +844,32 @@ function clearance(region: HTMLElement, edge: 'top' | 'bottom', now: number): nu
   const least = Math.max(0, edge === 'top' ? vTop + 12 - Math.min(...cards.map((c) => c.t)) : Math.max(...cards.map((c) => c.b)) - (vBottom - 12));
   const tries = [0, ...cards.flatMap((c) => keep.flatMap((k) => (edge === 'top' ? [k.b + 8 - c.t, k.b - c.t] : [c.b - (k.t - 8), c.b - k.t])))]
     .filter((s) => s >= (least <= room ? least : 0) && s <= room).sort((a, b) => a - b);
-  return tries.find((s) => !covers(s)) ?? room;
+  return { by: tries.find((s) => !covers(s)) ?? room, clear: false };
+}
+/* an inline style as the app gave it, compared with the one before: the same declarations, in any order */
+function sameStyle(a: CSSProperties | undefined, b: CSSProperties | undefined): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  const ka = Object.keys(a), kb = Object.keys(b);
+  return ka.length === kb.length && ka.every((k) => Object.prototype.hasOwnProperty.call(b, k) && Object.is((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]));
 }
 
+/** Wrap the app in it once: `useToast()` then shows toasts from anywhere inside it, in a stack at the top or the
+    bottom edge of the window, above every overlay. The stack starts 12 px from the top edge or 16 px from the
+    bottom one, or at the safe-area inset where that is larger. A floating bar sits at the same 12 px and an attached
+    one at the edge itself, so a toast at a bar's edge covers the bar's buttons: on a screen with a bar at the
+    toasts' edge, set the CSS variable `--sg-toaster-inset` to where the stack should start, which is the bar's
+    distance from the edge plus its height plus 8 px. It is a CSS length, written with its unit:
+    `style={{ '--sg-toaster-inset': '76px' } as CSSProperties}`. One variable serves either `position`, and the stack
+    comes no nearer the edge than without it. Set it on the Toaster (`style`, or a class given as `className`) or on
+    the page's root: the toasts are drawn in a portal in `<body>`, so a value on an element around the app does not
+    reach them. A modal's handles (see `position`) come before the bar: on a screen too short for the stack to be
+    clear of them from the inset, the stack is placed as if no inset were set, for as long as that is so. When the
+    value changes, the stack follows at once. How far it has moved past a modal's handles is worked out again only
+    when the stack is next placed: at once for a change of the Toaster's own `style` or `className`; for a value
+    changed anywhere else (a class on the page's root), not until a toast or a panel comes, goes or changes size, or
+    the window is resized, and until then a toast may cover a handle it was clear of. While the topmost modal drawer is
+    being resized it is not worked out at all: the stack keeps that move until the drawer is let go. */
 export const Toaster = /* @__PURE__ */ forwardRef<HTMLDivElement, Omit<HTMLAttributes<HTMLDivElement>, 'role'> & {
   children?: ReactNode;
   /** the edge the toasts appear at, and swipe towards to dismiss. When the stack would cover the top modal panel's
@@ -933,18 +959,40 @@ export const Toaster = /* @__PURE__ */ forwardRef<HTMLDivElement, Omit<HTMLAttri
      changes under them, while there are toasts */
   const shown = items.some((t) => !t.queued);
   const shiftNow = useRef(0);
+  /* the top panel's handles come before the app's bar (#600): where the stack cannot be 8 px clear of them from the
+     app's inset (a short screen: the room the inset takes is the room it needed), it is placed from its own distance
+     from the edge instead, as if no inset were set (`--_toast-inset: 0px`, which the stylesheet reads before the
+     app's), and moved from there: never worse than without an inset. Each placing starts from the app's inset again,
+     so the stack is back at it once the panel is gone or leaves room, or the last toast has left; the second measure
+     is made only when the first found no such place */
+  const atEdge = useRef(false);
   const placeStack = useCallback(() => {
     const r = region.current;
     if (!r) return;
-    const s = clearance(r, position, shiftNow.current);
-    if (s === null) return;
+    /* held (the panel being resized): as it is, its place from the edge too, with nothing written or measured */
+    if (atEdge.current && topModal(r.ownerDocument)?.hasAttribute('data-resizing')) return;
+    if (atEdge.current) r.style.removeProperty('--_toast-inset');
+    let c = clearance(r, position, shiftNow.current);
+    if (c === null) return;
+    atEdge.current = !c.clear;
+    if (!c.clear) { r.style.setProperty('--_toast-inset', '0px'); c = clearance(r, position, shiftNow.current) ?? c; }
     /* whole pixels, and the same number kept as set (the next measure takes it back off) */
-    const px = Math.round(s);
+    const px = Math.round(c.by);
     if (px === shiftNow.current) return;
     shiftNow.current = px;
     r.style.setProperty('--_clear', `${px}px`);
   }, [position]);
-  useIsoLayoutEffect(placeStack, [items, placeStack]);
+  /* placed as the toasts change (or the edge), and, while there are toasts, when the app moves the stack through the
+     Toaster's own style or class (`--sg-toaster-inset`, #600): what it covers from its new place may differ. The style
+     and the class are compared with the ones last committed (the same declarations, not the same object: an inline
+     style is a new object at every render); once for a render that changes both the toasts and the style. An inset set
+     anywhere else is not watched for */
+  const last = useRef<{ items: ToastItem[]; place: () => void; className?: string; style?: CSSProperties } | null>(null);
+  useIsoLayoutEffect(() => {
+    const was = last.current, style = rest.style;
+    last.current = { items, place: placeStack, className, style };
+    if (!was || was.items !== items || was.place !== placeStack || (shown && (was.className !== className || !sameStyle(was.style, style)))) placeStack();
+  });
   useEffect(() => {
     const r = region.current;
     if (!shown || !r) { if (r && shiftNow.current) { shiftNow.current = 0; r.style.removeProperty('--_clear'); } return; }
@@ -979,6 +1027,7 @@ export const Toaster = /* @__PURE__ */ forwardRef<HTMLDivElement, Omit<HTMLAttri
       if (m) inPanel.observe(m.parentElement ?? m, { attributes: true, childList: true, subtree: true, attributeFilter: ['data-resizing', 'data-side'] });
     };
     watch();
+    if (!watched) observeAll();   /* no panel yet: the toasts are watched all the same */
     /* the toasts themselves, as they come and go */
     const cards = new MutationObserver(() => { observeAll(); soon(); });
     cards.observe(r, { childList: true });

@@ -31,10 +31,15 @@ const logs = (p) => hook(p, 'dialog', 'logs');
 
 /* until the page is still (pw.quiet, 3 s at most) */
 const settle = (p) => pw.quiet(p);
-const open = async (newPage, q = '') => {
+/* The docs start their toasts 8 px under the site's header (`--sg-toaster-inset` on the Toaster, #600), which is
+   past a bottom drawer's header at its largest: nothing of that drawer's is then under a toast. The suite is about
+   a stack at its own 12 px, as in an app with no bar at that edge, so it takes the inset away (an important
+   declaration, over the Toaster's inline one), except where a test asks for the site's (`bar`) */
+const open = async (newPage, q = '', { bar = false } = {}) => {
   const p = await newPage({ viewport: { width: 390, height: 844 } });
   await p.goto(`${pw.GALLERY}/${withQ(`lang=ko${q}`, ['toasts'])}#/overlays`);
   await errorToast(p).waitFor();
+  if (!bar) await p.addStyleTag({ content: '.sg-toaster { --sg-toaster-inset: 0px !important; }' });
   await settle(p);
   return p;
 };
@@ -138,13 +143,30 @@ test('a press held through the close and the reopening', async ({ newPage }) => 
 });
 
 /* ---- a sheet taller than a short screen: its grabber and header are at the top edge */
-test('a sheet on a short screen', async ({ newPage }) => {
-  const p = await open(newPage);
+test('a sheet on a short screen, from the inset the site sets', async ({ newPage }) => {
+  const p = await open(newPage, '', { bar: true });
   await p.setViewportSize({ width: 390, height: 420 }); await settle(p);
   await errorToast(p).click(); await settle(p);
+  /* where the toast is before the sheet opens (under the site's header, which sets the stack's inset): "moved" is
+     against this, not against the stack's own 12 px */
+  const at = (await boxes(p, '.sg-toast'))[0], head = (await boxes(p, '.site-head'))[0];
   await hook(demo(p, 'dialogs-sheets'), 'button', 'edit-place').click(); await settle(p);
   const c = await clear(p, 1, '[role="dialog"] [data-sg-drag]');
-  check('sheet: the toast below its grabber and header, 8 px clear, and its Cancel button can be pressed', c.ok && c.toasts[0].t > 12 && await pressed(p, '[role="dialog"] [data-sg-drag] button') === 'itself', JSON.stringify(c));
+  check('sheet: the toast, from 8 px under the site\'s header, below its grabber and header, 8 px clear, and its Cancel button can be pressed', at.t === head.b + 8 && c.ok && c.toasts[0].t > at.t && await pressed(p, '[role="dialog"] [data-sg-drag] button') === 'itself', JSON.stringify({ at, head, ...c }));
+});
+
+/* ---- the site's own inset: its toasts start under its header, and a bottom drawer's handles end short of them */
+test('the site\'s inset: a toast under the header, clear of a bottom drawer at its largest', async ({ newPage }) => {
+  const p = await open(newPage, '', { bar: true });
+  await errorToast(p).click(); await settle(p);
+  const at = (await boxes(p, '.sg-toast'))[0], head = (await boxes(p, '.site-head'))[0];
+  check('the toast starts 8 px under the site\'s header', at && head && at.t === head.b + 8, JSON.stringify({ at, head }));
+  await openLogs(p).click(); await settle(p);
+  await logs(p).getByRole('separator').focus(); await p.keyboard.press('End'); await settle(p);
+  const high = await clear(p);
+  /* at its largest: its handles end where the site's header does (not the drawer at the height it opened with,
+     which is clear of any toast) */
+  check('…and stays there over a bottom drawer at its largest, 8 px clear of its header and grip', high.ok && Math.max(...high.keep.map((k) => k.b)) === head.b && high.toasts[0].t === at.t, JSON.stringify({ at, head, ...high }));
 });
 
 /* ---- a top drawer: its header is at the top edge from the start */

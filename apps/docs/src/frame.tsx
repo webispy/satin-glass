@@ -1,7 +1,7 @@
 /* What the three documents share: the display settings (and the theme they make), the links between the documents,
    and the frame of the gallery and the reference — a sidebar (a drawer on narrow screens) beside a page, with the
    floating top bar of display settings. */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { ThemeProvider, createTheme, Sidebar, Glass, IconButton, Popover, Toaster, type GrooveStyle, type ThemeMode } from '@satin-glass/react';
 import type { MotionName } from '@satin-glass/tokens';
 import { ExternalLink, Menu as MenuIcon, SlidersHorizontal, X } from 'lucide-react';
@@ -103,8 +103,10 @@ export function Themed({ children }: { children: ReactNode }) {
     <DisplaySettingsProvider value={display}>
       <ThemeProvider theme={theme} style={{ minHeight: '100vh' }}>
         <PageColours />
-        {/* `?toasts=bottom`: the toasts at the bottom edge, for the e2e suites (spec/toast-clear.spec.mjs) */}
-        <Toaster position={TOASTS_AT}>{children}</Toaster>
+        {/* `?toasts=bottom`: the toasts at the bottom edge, for the e2e suites (spec/toast-clear.spec.mjs). At the top
+            they start 8 px under the site's header (SiteHeader, which ends at --site-head): the stack is 12 px from
+            the edge otherwise, where the header's bar is. Nothing is at the bottom edge, so no inset there */}
+        <Toaster position={TOASTS_AT} style={TOASTS_AT === 'top' ? { '--sg-toaster-inset': 'calc(var(--site-head) + 8px)' } as CSSProperties : undefined}>{children}</Toaster>
       </ThemeProvider>
     </DisplaySettingsProvider>
   );

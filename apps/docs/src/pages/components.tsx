@@ -989,8 +989,8 @@ export function Overlays() {
       </Section>
       <Drawers />
       <Section id="context-menu-toast" refs={['ContextMenu', 'Toaster', 'useToast']} title={t({ en: 'Context menu · toast', ko: '컨텍스트 메뉴 · 토스트' })} intro={<L
-        en="A long press or a right-click (keyboard: Shift+F10) lifts the item and opens a menu beside it."
-        ko="길게 누르거나 마우스 오른쪽 버튼을 클릭하면(키보드: Shift+F10) 항목이 떠오르고 메뉴가 옆에 나타납니다." />}>
+        en="A long press or a right-click (keyboard: Shift+F10) lifts the item and opens a menu beside it. By default toasts start 12 px from the top edge, which is where a floating bar sits. On a screen with a bar at the toasts’ edge, set the CSS variable --sg-toaster-inset on the Toaster to the sum of the bar’s distance from the edge, its height and 8 px (a CSS length such as 76px), so the toasts start past the bar, as they do under this site’s header."
+        ko="길게 누르거나 마우스 오른쪽 버튼을 클릭하면(키보드: Shift+F10) 항목이 떠오르고 메뉴가 옆에 나타납니다. 토스트는 기본으로 위쪽 가장자리에서 12px 떨어진 곳에서 시작하는데, 떠 있는 바도 같은 자리에 놓입니다. 토스트가 뜨는 가장자리에 바가 있는 화면에서는 Toaster에 CSS 변수 --sg-toaster-inset을 바와 가장자리 사이의 거리, 바의 높이, 8px을 더한 값(76px 같은 CSS 길이)으로 주어 토스트가 바를 지난 자리에서 시작하게 합니다. 이 사이트의 헤더 아래에 뜨는 토스트가 그렇게 놓인 것입니다." />}>
         <Demo data-demo="context-menu-toast">
           <ContextMenu aria-label={t({ en: 'Photo', ko: '사진' })} menu={<>
             <MenuItem icon={<Share />}>{t({ en: 'Share', ko: '공유' })}</MenuItem><MenuItem icon={<Heart />}>{t({ en: 'Favourite', ko: '즐겨찾기' })}</MenuItem><MenuItem icon={<Copy />}>{t({ en: 'Copy', ko: '복사' })}</MenuItem>
