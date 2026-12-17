@@ -153,8 +153,15 @@
 .sg-lift { position: fixed; margin: 0; pointer-events: none; border-radius: var(--sg-radius-lg); overflow: hidden; box-shadow: var(--sg-shadow-lg); will-change: transform; }
 
 /* ---- Toast ---- */
-.sg-toaster { position: fixed; z-index: var(--sg-z-toast); left: 0; right: 0; top: calc(max(12px, env(safe-area-inset-top)) + var(--_clear, 0px)); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; padding: 0 12px; }
-.sg-toaster--bottom { top: auto; bottom: calc(max(16px, env(safe-area-inset-bottom)) + var(--_clear, 0px)); flex-direction: column-reverse; }
+/* --sg-toaster-inset is the app's (only read here, never declared): the stack's distance from its edge, for a screen
+   with a bar there; a CSS length, the bar's distance from the edge + its height + 8 px (8.6). Never nearer than the
+   stack's own 12 px (16 px at the bottom) or the safe-area inset, so unset or negative it changes nothing; nor does
+   a value that is no length where @property is supported (without it, such a value makes `top` or `bottom` invalid).
+   --_clear and --_toast-inset are the Toaster's own: how far in it has moved the stack past a modal's handles, and
+   0px in place of the app's inset where the stack cannot be clear of them from there (the handles come first). */
+@property --sg-toaster-inset { syntax: "<length>"; inherits: true; initial-value: 0px; }
+.sg-toaster { position: fixed; z-index: var(--sg-z-toast); left: 0; right: 0; top: calc(max(12px, var(--_toast-inset, var(--sg-toaster-inset, 0px)), env(safe-area-inset-top)) + var(--_clear, 0px)); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; padding: 0 12px; }
+.sg-toaster--bottom { top: auto; bottom: calc(max(16px, var(--_toast-inset, var(--sg-toaster-inset, 0px)), env(safe-area-inset-bottom)) + var(--_clear, 0px)); flex-direction: column-reverse; }
 .sg-toast {
   pointer-events: auto; display: flex; align-items: center; gap: 10px; min-height: 48px; max-width: min(460px, 100%);
   padding: 8px 8px 8px 14px; --_radius: var(--sg-radius-lg); touch-action: pan-y; will-change: transform;
