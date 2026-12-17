@@ -141,7 +141,7 @@ export function A2uiSlider(r: Rendered<{ label?: unknown; min?: number; max?: nu
   const slot = useSlot(r);
   return (
     <Stack ref={fe.host} gap={1} style={fieldBox(r, slot)} onFocus={fe.onFocus} onBlur={fe.onBlur}>
-      {label && <Text id={id} variant="subhead">{label}</Text>}
+      {label && <span id={id} className="sg-field__label">{label}</span>}
       <Slider ref={ref} aria-labelledby={label && !aria['aria-label'] ? id : undefined} {...aria} min={0} max={n} step={1} disabled={!(width > 0)}
         aria-invalid={fe.invalid} aria-describedby={ids(described, fe.describedBy)}
         value={pos} format={(p) => shown(toValue(p))} onChange={(p) => props.setValue?.(toValue(p))} />
@@ -246,7 +246,7 @@ export function A2uiChoicePicker(r: Rendered<{ label?: unknown; variant?: string
   if (props.displayStyle !== 'chips' && !segment) body = <div role="group" aria-invalid={fe.invalid} aria-describedby={ids(described, fe.describedBy)}>{body}</div>;
   return (
     <Stack ref={(el: HTMLDivElement | null) => { host.current = el; fe.host(el); }} gap={2} style={{ position: 'relative', ...fieldBox(r, slot) }} onFocus={fe.onFocus} onBlur={fe.onBlur}>
-      {label && <Text id={labelId} variant="subhead">{label}</Text>}
+      {label && <span id={labelId} className="sg-field__label">{label}</span>}
       {filter}{shown.length ? body : empty}
       {candidate && (
         /* the rail is drawn at its own width inside an empty box, so a rail wider than the picker adds nothing to the

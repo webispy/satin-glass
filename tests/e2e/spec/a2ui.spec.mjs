@@ -7,7 +7,8 @@
 // full size in the sheet: surface and outlined cards, button labels in the control text role, an image at a card's top
 // running to its sides (photos fulfilled here with a local picture), a cropped one opening whole in the media viewer,
 // a short single choice as a segmented control, weighted panels in a narrow row stacking, in the themes and settings
-// that change cards, and the nested corners (corners-scan.mjs) of what an example draws.
+// that change cards, and the nested corners (corners-scan.mjs) of what an example draws. And, in the agent turn
+// replayed at the top of the page, a ChoicePicker's and a Slider's label drawn as a TextField's, in each theme.
 // usage: node tests/e2e/run.mjs with E2E_FILES=spec/a2ui.spec.mjs; or by hand against a served docs build, one case:
 //   BROWSER=webkit npx playwright test --config tests/e2e/playwright.config.mjs spec/a2ui -g 'in the sheet' --trace on
 //   (Q for settings: Q='?mode=dark&hc=1&rt=1'; the tests named for a theme, or for motion reduced or not, leave Q's
@@ -440,6 +441,39 @@ test.describe('Satin Glass\'s look', () => {
     check(`${where}: Incremental Dashboard's card, in a panel of a row, is a surface card too`, ic.length > 0 && ic.every((x) => x.outer && !x.outlined && (x.shadow || x.border)), JSON.stringify(ic));
     c = await corners(p);
     check(`${where}: Incremental Dashboard's corners nest (${c.pairs} compared)`, c.bad.length === 0, c.bad.slice(0, 4).join(' ;; '));
+  });
+});
+
+/* (#600) the agent turn replayed at the top of the page is one form: a TextField (the alert's name), a ChoicePicker
+   (its severity) and a Slider (the sound's volume) among its fields. The picker's and the slider's labels are field
+   labels as the text field's is, in every theme: they were subhead text (14 px, 500, the primary label colour) beside
+   field labels, and read as headings. Found by role, each the only one of its role in the form; the label is the
+   element that names the control, and its words are the form's own (apps/docs/src/pages/a2ui.tsx) */
+const FORM = { field: L('Alert name', '알림 이름'), picker: L('Severity', '심각도'), slider: L('Sound volume', '알림음 크기') };
+const labelOf = (control) => control.evaluate((e) => {
+  const l = e.labels?.[0] ?? document.getElementById((e.getAttribute('aria-labelledby') ?? '').split(' ')[0]);
+  if (!l) return null;
+  const c = getComputedStyle(l), box = l.getBoundingClientRect();
+  return { text: l.textContent.trim(), shown: box.width > 0 && box.height > 0 && c.visibility === 'visible' && (l.checkVisibility?.({ opacityProperty: true }) ?? true), size: c.fontSize, line: c.lineHeight, weight: c.fontWeight, tracking: c.letterSpacing, colour: c.color };
+});
+test.describe('a form\'s field labels', () => {
+  for (const query of ['?mode=light', '?mode=dark', '?mode=light&hc=1', '?mode=dark&hc=1']) test(query, async ({ newPage }) => {
+    const where = query;
+    const p = await open(newPage, [], 1440, { query, drop: THEME });
+    const form = p.locator('[data-demo="a2ui"] .a2ui-replay');
+    await form.scrollIntoViewIfNeeded();
+    /* the turn arrives message by message (timers): until its last has, and the slider is drawn */
+    need(await pw.until(p, () => { const r = document.querySelector('[data-demo="a2ui"] .a2ui-replay'); return !!r && !r.hasAttribute('aria-busy') && !!r.querySelector('.a2ui-replay__surface [role="slider"]'); }, null, { max: 10000 }), 'the agent turn was not replayed to its end');
+    await settle(p);
+    const surface = form.locator('.a2ui-replay__surface');
+    const controls = { field: surface.getByRole('textbox'), picker: surface.getByRole('radiogroup'), slider: surface.getByRole('slider') };
+    const counts = [await controls.field.count(), await controls.picker.count(), await controls.slider.count()];
+    need(counts.join() === '1,1,1', `the form should have one text field, one single choice and one slider: ${counts.join()}`);
+    const field = await labelOf(controls.field), picker = await labelOf(controls.picker), slider = await labelOf(controls.slider);
+    const type = (l) => l && [l.size, l.line, l.weight, l.tracking, l.colour].join(' / ');
+    check(`${where}: the text field, the choice and the slider are each named by their own label, which is shown`, [field, picker, slider].every((l) => l && l.shown) && field?.text === FORM.field && picker?.text === FORM.picker && slider?.text === FORM.slider, JSON.stringify({ field, picker, slider }));
+    check(`${where}: a ChoicePicker's label has the size, line, weight, tracking and colour of a TextField's label`, !!field && type(picker) === type(field), `${type(picker)} vs ${type(field)}`);
+    check(`${where}: a Slider's label has the size, line, weight, tracking and colour of a TextField's label`, !!field && type(slider) === type(field), `${type(slider)} vs ${type(field)}`);
   });
 });
 

@@ -214,6 +214,39 @@ describe.each<V>(['1.0', '0.9'])('protocol v%s', (v) => {
     const model = session().dataModel(v) as { surfaces: Record<string, { volume: number }> };
     expect(model.surfaces.s.volume).toBe(v === '1.0' ? 75 : 51);
   });
+  /* (#600) a Slider's and a ChoicePicker's label is a field label, as a TextField's is: they were subhead text, larger
+     and in the primary colour, and read as headings among the fields of one form */
+  it('draws a Slider\'s and a ChoicePicker\'s label as a field label and keeps their names', () => {
+    const options = [{ label: 'Small', value: 'a' }, { label: 'Large', value: 'b' }];
+    const { feed, container } = mount();
+    feed(create(v), data(v, { name: '', volume: 50, gain: 5, chips: ['a'], radios: ['a'], many: ['a'], list: ['a'] }), components(v, [
+      { id: 'root', component: 'Column', children: ['name', 'volume', 'chips', 'radios', 'many', 'list', 'gain'] },
+      { id: 'name', component: 'TextField', label: 'Name', value: path(v, '/name') },
+      { id: 'volume', component: 'Slider', label: 'Volume', min: 0, max: 100, value: path(v, '/volume') },
+      { id: 'chips', component: 'ChoicePicker', label: 'Size', variant: 'mutuallyExclusive', displayStyle: 'chips', options, value: path(v, '/chips') },
+      { id: 'radios', component: 'ChoicePicker', label: 'Colour', variant: 'mutuallyExclusive', options, value: path(v, '/radios') },
+      { id: 'many', component: 'ChoicePicker', label: 'Extras', variant: 'multipleSelection', displayStyle: 'chips', options, value: path(v, '/many') },
+      { id: 'list', component: 'ChoicePicker', label: 'Toppings', variant: 'multipleSelection', options, value: path(v, '/list') },
+      { id: 'gain', component: 'Slider', label: 'Gain', ...a11y(v, 'Gain of the microphone'), min: 0, max: 10, value: path(v, '/gain') },
+    ]));
+    /* one label a field, in the form's order, and no subhead text left */
+    const labels = [...container.querySelectorAll('.sg-field__label')];
+    expect(labels.map((l) => l.textContent)).toEqual(['Name', 'Volume', 'Size', 'Colour', 'Extras', 'Toppings', 'Gain']);
+    expect(container.querySelector('.sg-text--subhead')).toBeNull();
+    const by = (text: string) => labels.find((l) => l.textContent === text)!;
+    /* the TextField's is a <label> for its input; the others are no paragraph */
+    expect([by('Name').tagName, (by('Name') as HTMLLabelElement).htmlFor]).toEqual(['LABEL', screen.getByRole('textbox', { name: 'Name' }).id]);
+    expect(['Volume', 'Size', 'Colour', 'Extras', 'Toppings', 'Gain'].map((text) => by(text).tagName)).toEqual(['SPAN', 'SPAN', 'SPAN', 'SPAN', 'SPAN', 'SPAN']);
+    /* the slider and the chips are named by their label's id */
+    expect(screen.getByRole('slider', { name: 'Volume' }).getAttribute('aria-labelledby')).toBe(by('Volume').id);
+    expect(screen.getByRole('radiogroup', { name: 'Size' }).getAttribute('aria-labelledby')).toBe(by('Size').id);
+    expect(screen.getByRole('group', { name: 'Extras' }).getAttribute('aria-labelledby')).toBe(by('Extras').id);
+    /* radio buttons and the choice list take the same words as their own name (aria-label), under the label shown */
+    expect(screen.getByRole('group', { name: 'Colour' }).getAttribute('aria-label')).toBe('Colour');
+    expect(container.querySelector('.sg-choice-list')?.getAttribute('aria-label')).toBe('Toppings');
+    /* the agent's own name, which holds the label's words, names the slider in the label's place; the label still shows */
+    expect(screen.getByRole('slider', { name: 'Gain of the microphone' }).getAttribute('aria-labelledby')).toBeNull();
+  });
 
   it('gives a List item to a child only once it is sent', () => {
     const { feed } = mount();
