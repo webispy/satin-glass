@@ -292,17 +292,46 @@
 
 /* ============================================================================================
    Breadcrumbs: a quiet trail; the current page ends it in full-strength text. Levels truncate rather than wrap.
+   In narrow room the levels share the width evenly, each up to its own: a short name stays whole while the long
+   ones give way, as the status bar's items do. The list is a grid for that, one column to a level, from nothing up
+   to the level's own width; a trail as wide as its content (beside other things in a row) is still as wide as its
+   levels. The "…" button never gives way.
    ============================================================================================ */
 .sg-breadcrumbs { min-width: 0; font-size: var(--sg-text-subhead-size); line-height: 20px; }
-.sg-breadcrumbs ol { display: flex; align-items: center; min-width: 0; margin: 0; padding: 0; list-style: none; }
-.sg-crumb { display: flex; align-items: center; min-width: 0; flex: 0 1 auto; }
-.sg-crumb:last-child { flex-shrink: 0.4; }
+.sg-breadcrumbs ol { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(auto, max-content); justify-content: start; align-items: center; min-width: 0; max-width: 100%; margin: 0; padding: 0; list-style: none; }
+.sg-crumb { display: flex; align-items: center; min-width: 0; }
+.sg-crumb--more { min-width: max-content; }
+/* Once Breadcrumbs has measured the trail (data-sg-fit: the levels it shows fit at these widths; it folds more of
+   them into "…" until they do), no level gives way past a floor. A name keeps about three characters' room, by the
+   language's script as in the status bar: 2.5em for Latin letters (three or four and the ellipsis), 3em for Korean,
+   Japanese and Chinese (two full-width characters and the ellipsis). The current page keeps twice that: it is where
+   the reader is, and the only level that leads nowhere else. Around the name, the floor counts the item's padding
+   (12 px), the separator (18 px; the first level has none) and an icon (16 px and the 6 px gap, where Breadcrumbs
+   marks the level as having one, data-sg-icon: whatever it is drawn with, text as well; an icon of another size
+   takes the difference from the name's room). A level no wider than its floor keeps its own width instead
+   (data-sg-whole): the floor would push the next level away from it.
+   Without data-sg-fit (the server's render; a trail whose levels do not fit at their floors however many are
+   folded) the levels shrink as far as they can rather than overflow: down to what does not shrink, which is "…",
+   the separator after it and the current page's padding (62 px). "…" itself never gives way: in a room narrower
+   than the button it reaches out of the list, whole, where it can still be pressed.
+   The ruler's levels (.sg-crumb__probe, below) take these values too: what is around a name is counted once, for the
+   floor and for the level's own width alike */
+.sg-crumb, .sg-crumb__probe { --_keep: 2.5em; --_keeps: 1; --_sep: 18px; --_icon: 0px; --_around: calc(12px + var(--_sep) + var(--_icon)); --_floor: calc(var(--_keep) * var(--_keeps) + var(--_around)); }
+:is(.sg-crumb, .sg-crumb__probe):is(:lang(ko), :lang(ja), :lang(zh)) { --_keep: 3em; }
+:is(.sg-crumb, .sg-crumb__probe):first-child { --_sep: 0px; }
+.sg-crumb[data-sg-icon], .sg-crumb__probe[data-sg-icon] { --_icon: 22px; }
+.sg-crumb:has(> .sg-crumb__item[aria-current="page"]), .sg-crumb__probe[data-sg-current] { --_keeps: 2; }
+.sg-breadcrumbs ol[data-sg-fit] > .sg-crumb:not(.sg-crumb--more) { min-width: var(--_floor); }
+.sg-breadcrumbs ol[data-sg-fit] > .sg-crumb[data-sg-whole] { min-width: max-content; }
 .sg-crumb__sep { flex: none; width: 14px; height: 14px; margin: 0 2px; color: var(--sg-label-tertiary); stroke-width: 2.4; transform: scaleX(var(--_sg-flip, 1)); }   /* points down the trail: to the left, right to left */
 .sg-crumb__item {
   display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 14em; height: 32px; padding: 0 6px; border: 0; border-radius: var(--sg-radius-sm);
   background: none; color: var(--sg-label-secondary); font: inherit; text-decoration: none; cursor: pointer;
   transition: background-color var(--sg-duration-fast) ease, color var(--sg-duration-fast) ease;
 }
+/* a level that is a button has the trail's letter and word spacing, as a link has: `font: inherit` does not carry
+   them, and with the browser's own for a button its name is a fraction wider than the ruler's box for it */
+.sg-crumb__item { letter-spacing: inherit; word-spacing: inherit; }
 .sg-crumb__item > svg:not(.sg-crumb__sep) { flex: none; width: 16px; height: 16px; }
 .sg-crumb__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (hover: hover) { a.sg-crumb__item:hover, button.sg-crumb__item:hover { background: var(--sg-fill); color: var(--sg-label); } }
@@ -315,6 +344,23 @@ a.sg-crumb__item:active, button.sg-crumb__item:active { background: var(--sg-fil
 /* in the menu of hidden levels, a level without an icon keeps an icon's room (the menu's icons are 18 px) when others
    have one, so the names line up */
 .sg-crumb__icon-room { flex: none; width: 18px; }
+/* The ruler (Breadcrumbs measures it, not the trail): after the list, a box for each level the count rule shows, as
+   wide as the level is by itself whatever the room: its name (drawn from an attribute where it is text, so the
+   page's text has it once), in the current page's weight where it is that, and before it what is around a name in
+   the trail (--_around), up to the item's widest (14em, the current page's 22em) and its separator. Inside each, a
+   box as wide as the level's floor. Out of sight, 0 tall and clipped; as wide as the landmark, it asks for the whole
+   trail's width where the landmark is sized by its content (beside other things in a row), so the room a folded
+   trail is given is the room the whole one would have, and for none at the least (minmax(0, …)), as the list.
+   "…" is there as well, 32 px and its separator: in the row where the count rule folds, and aside (out of the row)
+   alone and after a separator, for the trails that fold for want of room */
+.sg-breadcrumbs__ruler { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); justify-content: start; height: 0; overflow: hidden; visibility: hidden; }
+.sg-crumb__probe { position: relative; box-sizing: border-box; width: max-content; max-width: calc(14em + var(--_sep)); padding-inline-start: var(--_around); white-space: nowrap; }
+.sg-crumb__probe[data-sg-current] { max-width: calc(22em + var(--_sep)); font-weight: 600; }
+.sg-crumb__probe[data-label]::before { content: attr(data-label); }
+.sg-crumb__floor { position: absolute; top: 0; inset-inline-start: 0; width: var(--_floor); height: 0; }
+.sg-crumb__probe--more { width: calc(32px + var(--_sep)); padding: 0; }
+.sg-crumb__probe--aside { position: absolute; top: 0; }
+.sg-crumb__probe--alone { --_sep: 0px; }
 
 /* ============================================================================================
    Navigation stack: pages slide in over each other inside a region (the region sets the height)

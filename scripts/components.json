@@ -871,7 +871,7 @@
    ]
   },
   "Breadcrumbs": {
-   "src": "breadcrumbs.tsx:41-89",
+   "src": "breadcrumbs.tsx:148-374",
    "category": "navigation",
    "uses": [
     "ChevronRightIcon",
@@ -882,14 +882,25 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "breadcrumbs:BeforeCommit",
+    "breadcrumbs:UNREAD",
+    "breadcrumbs:counted",
+    "breadcrumbs:destination",
+    "breadcrumbs:fold",
+    "breadcrumbs:next",
+    "breadcrumbs:plan",
     "context:COPY",
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "inert:INERT",
+    "inert:inertValue",
     "messages:useLocaleOf",
     "messages:useMessages",
     "utils:MessagesCtx",
     "utils:cx",
+    "utils:useIsoLayoutEffect",
+    "utils:useLatest",
     "words:cached",
     "words:en",
     "words:ko",
@@ -899,16 +910,28 @@
     "words:plural",
     "words:wordsScope"
    ],
-   "core": [],
+   "core": [
+    "activeIn",
+    "containsDeep",
+    "deepActive"
+   ],
    "classes": [
     "sg-breadcrumbs",
+    "sg-breadcrumbs__ruler",
     "sg-crumb",
     "sg-crumb--more",
+    "sg-crumb__floor",
     "sg-crumb__icon-room",
     "sg-crumb__item",
     "sg-crumb__label",
     "sg-crumb__more",
-    "sg-crumb__sep"
+    "sg-crumb__probe",
+    "sg-crumb__probe--alone",
+    "sg-crumb__probe--aside",
+    "sg-crumb__probe--more",
+    "sg-crumb__sep",
+    "sg-level",
+    "sg-more"
    ],
    "stylesheets": [
     "navigation.css"
@@ -11440,8 +11463,57 @@
   ],
   "breadcrumbs.tsx": [
    {
+    "name": "counted",
+    "lines": "95-104",
+    "owners": [
+     "Breadcrumbs"
+    ]
+   },
+   {
+    "name": "next",
+    "lines": "105-108",
+    "owners": [
+     "Breadcrumbs"
+    ]
+   },
+   {
+    "name": "fold",
+    "lines": "109",
+    "owners": [
+     "Breadcrumbs"
+    ]
+   },
+   {
+    "name": "plan",
+    "lines": "110-115",
+    "owners": [
+     "Breadcrumbs"
+    ]
+   },
+   {
+    "name": "UNREAD",
+    "lines": "123",
+    "owners": [
+     "Breadcrumbs"
+    ]
+   },
+   {
+    "name": "destination",
+    "lines": "127-138",
+    "owners": [
+     "Breadcrumbs"
+    ]
+   },
+   {
+    "name": "BeforeCommit",
+    "lines": "139-146",
+    "owners": [
+     "Breadcrumbs"
+    ]
+   },
+   {
     "name": "Breadcrumbs",
-    "lines": "41-89",
+    "lines": "148-374",
     "owners": [
      "Breadcrumbs"
     ]
@@ -14693,6 +14765,7 @@
     "lines": "6",
     "owners": [
      "Accordion",
+     "Breadcrumbs",
      "NavigationStack",
      "SplitView",
      "Thinking",
@@ -14704,6 +14777,7 @@
     "lines": "8-9",
     "owners": [
      "Accordion",
+     "Breadcrumbs",
      "NavigationStack",
      "SplitView",
      "Thinking",
@@ -18871,6 +18945,7 @@
      "Badge",
      "BadgeAnchor",
      "BarChart",
+     "Breadcrumbs",
      "Calendar",
      "Checkbox",
      "ChipGroup",
@@ -19135,6 +19210,7 @@
     "owners": [
      "ActionSheet",
      "AttachmentCard",
+     "Breadcrumbs",
      "Checkbox",
      "ChipGroup",
      "Combobox",
