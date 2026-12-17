@@ -69,6 +69,8 @@ jobs:
         run: node --test scripts/selection.test.mjs
       - name: Release notes come from one changelog section (scripts/release-notes.test.mjs)
         run: node --test scripts/release-notes.test.mjs
+      - name: The commit-msg hook reads the message and the author as git keeps them (scripts/check-commits.test.mjs)
+        run: node --test scripts/check-commits.test.mjs
 
   # which e2e jobs run (scripts/ci-plan.mjs): on a pull request, in Chromium, only the suites of what it changes,
   # picked by tests/e2e/affected.mjs (the components its changed lines reach, the docs pages it changes; what cannot
