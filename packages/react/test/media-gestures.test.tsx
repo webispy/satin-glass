@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
+import { useState } from 'react';
+import { flushSync } from 'react-dom';
 import { MediaViewer, ThemeProvider, createTheme, type MediaViewerProps } from '../src';
 
 /* MediaViewer's gestures on the stage (#603). jsdom lays nothing out: the stage is given a size, frames are stepped by
@@ -337,5 +339,206 @@ describe('MediaViewer: a gesture outlives a render under it (#603, R-030)', () =
     await settle();
     expect(count()).toBe('2 / 2');
     expect(tx()).toBe(-1024);
+  });
+});
+
+describe('MediaViewer: a swipe down that asks to close (#603, R-032)', () => {
+  /* what the viewer animates, by element: [first keyframe, last keyframe] */
+  const animated = () => {
+    const calls: { el: Element; from: Keyframe; to: Keyframe }[] = [];
+    const spy = vi.spyOn(Element.prototype, 'animate').mockImplementation(function (this: Element, frames) {
+      const k = frames as Keyframe[]; calls.push({ el: this, from: k[0], to: k[k.length - 1] });
+      return { finished: Promise.resolve(), cancel() {}, finish() {}, onfinish: null } as unknown as Animation;
+    });
+    return { calls, of: (el: Element) => calls.filter((c) => c.el === el), end: () => spy.mockRestore() };
+  };
+  const swipeDown = (by: number) => {
+    point('pointerdown', 500, 100);
+    point('pointermove', 500, 120); point('pointermove', 500, 100 + by);
+    point('pointerup', 500, 100 + by, { after: 200 });
+  };
+  it('kept open by the app: the photo, the backdrop and the bars go back to rest', async () => {
+    const onClose = vi.fn();
+    await show({ onClose });
+    const a = animated();
+    try {
+      point('pointerdown', 500, 100);
+      point('pointermove', 500, 120); point('pointermove', 500, 300);
+      const dragged = layerOf(0).style.transform;
+      expect(dragged).toContain('translate(0px, 200px)');
+      expect(Number(backdrop().style.opacity)).toBeCloseTo(1 - 200 / 385, 5);
+      expect(dialog().getAttribute('data-chrome')).toBe('hidden');
+      point('pointerup', 500, 300, { after: 200 });
+      await act(async () => {});
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(onClose).toHaveBeenCalledWith('swipe');
+      expect(layerOf(0).style.transform).toBe('');
+      expect(backdrop().style.opacity).toBe('');
+      expect(dialog().getAttribute('data-chrome')).toBe('shown');
+      /* from where it was let go, as after a swipe too short to close */
+      expect(a.of(layerOf(0)).map((c) => [c.from.transform, c.to.transform])).toEqual([[dragged, 'none']]);
+      expect(a.of(backdrop()).map((c) => [Number(c.from.opacity).toFixed(3), c.to.opacity])).toEqual([[(1 - 200 / 385).toFixed(3), 1]]);
+    } finally { a.end(); }
+  });
+  it('kept open after a swipe that took the backdrop away: it comes back from nothing, not at once', async () => {
+    await show();
+    const a = animated();
+    try {
+      swipeDown(500);   /* past 55% of the stage's height */
+      await act(async () => {});
+      expect(backdrop().style.opacity).toBe('');
+      expect(a.of(backdrop()).map((c) => [c.from.opacity, c.to.opacity])).toEqual([[0, 1]]);
+    } finally { a.end(); }
+  });
+  it('kept open, it can be swiped away again', async () => {
+    const onClose = vi.fn();
+    await show({ onClose });
+    swipeDown(200);
+    await act(async () => {});
+    swipeDown(200);
+    await act(async () => {});
+    expect(onClose).toHaveBeenCalledTimes(2);
+    expect(layerOf(0).style.transform).toBe('');
+  });
+  it('closed by the app: the photo stays where it was let go, for its way back to start from', async () => {
+    mock();
+    const onClose = vi.fn();
+    const ui = (open: boolean) => <ThemeProvider theme={createTheme({ reduceMotion: false })}>
+      <MediaViewer open={open} onClose={onClose} items={sized} aria-label="photos" /></ThemeProvider>;
+    const { rerender } = render(ui(true));
+    await act(async () => {}); await settle();
+    onClose.mockImplementation(() => rerender(ui(false)));
+    /* the exit held, so the viewer is still there to read */
+    const anim = vi.spyOn(Element.prototype, 'animate').mockImplementation(() => ({ finished: new Promise<void>(() => {}), cancel() {}, finish() {}, onfinish: null }) as unknown as Animation);
+    try {
+      swipeDown(200);
+      await act(async () => {});
+      expect(onClose).toHaveBeenCalledWith('swipe');
+      expect(layerOf(0).style.transform).toContain('translate(0px, 200px)');
+      expect(dialog().getAttribute('data-chrome')).toBe('hidden');
+      /* no way back to rest was begun under the exit */
+      expect(anim.mock.calls.some(([k]) => (k as Keyframe[])[1]?.transform === 'none')).toBe(false);
+    } finally { anim.mockRestore(); }
+  });
+  it('kept open on another item: the photo that was pulled goes back, not the one shown now', async () => {
+    mock();
+    function T() {
+      const [i, setI] = useState(0);
+      return <ThemeProvider theme={createTheme({ reduceMotion: false })}>
+        <MediaViewer open onClose={() => setI(1)} items={sized} index={i} onIndexChange={setI} aria-label="photos" /></ThemeProvider>;
+    }
+    render(<T />);
+    await act(async () => {}); await settle();
+    const a = animated();
+    try {
+      point('pointerdown', 500, 100);
+      point('pointermove', 500, 120); point('pointermove', 500, 300);
+      const first = layerOf(0), dragged = first.style.transform;
+      point('pointerup', 500, 300, { after: 200 });
+      await act(async () => {});
+      expect(count()).toBe('2 / 3');
+      expect(first.isConnected).toBe(true);   /* beside the one shown */
+      expect(first.style.transform).toBe('');
+      expect(a.of(first).map((c) => [c.from.transform, c.to.transform])).toEqual([[dragged, 'none']]);
+      expect(a.of(layerOf(1))).toEqual([]);
+      expect(dialog().getAttribute('data-chrome')).toBe('shown');
+    } finally { a.end(); }
+  });
+  it('the item changes under a swipe down: the photo pulled so far is let go, the one shown stays at rest, and nothing closes', async () => {
+    const onClose = vi.fn();
+    const { again } = await show({ index: 0, onClose });
+    point('pointerdown', 500, 100);
+    point('pointermove', 500, 120); point('pointermove', 500, 160);
+    const first = layerOf(0);
+    expect(first.style.transform).toContain('translate(0px, 60px)');
+    expect(dialog().getAttribute('data-chrome')).toBe('hidden');
+    again({ index: 1 });
+    await act(async () => {});
+    expect(first.style.transform).toBe('');
+    expect(backdrop().style.opacity).toBe('');
+    expect(dialog().getAttribute('data-chrome')).toBe('shown');
+    point('pointermove', 500, 400);   /* far enough to close, had the swipe gone on */
+    expect(layerOf(1).style.transform).toBe('');
+    point('pointerup', 500, 400, { after: 200 });
+    await act(async () => {});
+    expect(layerOf(1).style.transform).toBe('');
+    expect(onClose).not.toHaveBeenCalled();
+  });
+  it('a swipe down begun while the track still settles, and declined: the track ends on its item', async () => {
+    const onClose = vi.fn();
+    await show({ onClose });
+    act(() => { fireEvent.keyDown(dialog(), { key: 'ArrowRight' }); });
+    act(() => step(3));   /* on its way to the second item */
+    expect(tx()).toBeGreaterThan(-1024);
+    swipeDown(300);   /* far enough to ask; the app keeps the viewer open */
+    expect(onClose.mock.calls).toEqual([['swipe']]);
+    await act(async () => {});
+    await settle();
+    expect(tx()).toBe(-1024);
+    expect(count()).toBe('2 / 3');
+  });
+  it('a tap just before a swipe down that is declined: the bars put back stay', async () => {
+    const onClose = vi.fn();
+    await show({ onClose });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      tap(500, 350);
+      point('pointerdown', 500, 100, { after: 60 });
+      point('pointermove', 500, 120); point('pointermove', 500, 400);
+      point('pointerup', 500, 400, { after: 40 });
+      expect(onClose.mock.calls).toEqual([['swipe']]);
+      await act(async () => {});
+      expect(dialog().getAttribute('data-chrome')).toBe('shown');
+      act(() => { vi.advanceTimersByTime(1000); });
+      expect(dialog().getAttribute('data-chrome')).toBe('shown');
+    } finally { vi.useRealTimers(); }
+  });
+  it('closed by the app after a commit of its own on the way: no way back to rest is begun in between', async () => {
+    mock();
+    const seen: string[] = [];
+    function T() {
+      const [open, setOpen] = useState(true), [why, setWhy] = useState('');
+      return <ThemeProvider theme={createTheme({ reduceMotion: false })}><output>{why}</output>
+        <MediaViewer open={open} onClose={(r) => { flushSync(() => setWhy(r)); seen.push(layerOf(0).style.transform); setOpen(false); }} items={sized} aria-label="photos" /></ThemeProvider>;
+    }
+    render(<T />);
+    await act(async () => {}); await settle();
+    const anim = vi.spyOn(Element.prototype, 'animate').mockImplementation(() => ({ finished: new Promise<void>(() => {}), cancel() {}, finish() {}, onfinish: null }) as unknown as Animation);
+    try {
+      swipeDown(200);
+      await act(async () => {});
+      expect(screen.getByRole('status').textContent).toBe('swipe');
+      expect(seen).toHaveLength(1);
+      expect(seen[0]).toContain('translate(0px, 200px)');   /* still where it was let go, after that commit */
+      expect(layerOf(0).style.transform).toContain('translate(0px, 200px)');
+      expect(anim.mock.calls.some(([k]) => (k as Keyframe[])[1]?.transform === 'none')).toBe(false);
+    } finally { anim.mockRestore(); }
+  });
+  it('a swipe too short to close still goes back the same way', async () => {
+    const onClose = vi.fn();
+    await show({ onClose });
+    const a = animated();
+    try {
+      point('pointerdown', 500, 100);
+      point('pointermove', 500, 120); point('pointermove', 500, 180);
+      const dragged = layerOf(0).style.transform;
+      point('pointerup', 500, 180, { after: 200 });
+      await act(async () => {});
+      expect(onClose).not.toHaveBeenCalled();
+      expect(a.of(layerOf(0)).map((c) => [c.from.transform, c.to.transform])).toEqual([[dragged, 'none']]);
+      expect(a.of(backdrop()).map((c) => [Number(c.from.opacity).toFixed(3), c.to.opacity])).toEqual([[(1 - 80 / 385).toFixed(3), 1]]);
+      expect(dialog().getAttribute('data-chrome')).toBe('shown');
+    } finally { a.end(); }
+  });
+  it('a second finger on a photo being swiped down: the photo is not leaving, and the bars come back', async () => {
+    await show();
+    point('pointerdown', 500, 100);
+    point('pointermove', 500, 120); point('pointermove', 500, 200);
+    expect(dialog().getAttribute('data-chrome')).toBe('hidden');
+    point('pointerdown', 600, 200, { id: 2 });
+    expect(dialog().getAttribute('data-chrome')).toBe('shown');
+    expect(layerOf(0).style.transform).toBe('');
+    point('pointerup', 600, 200, { id: 2 }); point('pointerup', 500, 200);
+    await settle();
   });
 });
