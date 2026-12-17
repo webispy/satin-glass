@@ -75,10 +75,15 @@ function measure({ roots, MIN, still = false }) {
     if (el.closest('[inert]')) return false;
     return !el.matches(':disabled, [aria-disabled="true"]');
   };
-  /* not cut away by an ancestor that clips or scrolls (a row scrolled out of a list, a slide off its strip) */
+  /* not cut away by an ancestor that clips or scrolls (a row scrolled out of a list, a slide off its strip). The
+     root does not clip at its own box, nor does the body while the root's overflow is visible: theirs is the
+     window's (a scroll lock's `overflow: hidden` on the body too), and a panel fixed to the window is not cut by a
+     body as tall as the window that the page has scrolled past. The window itself is `whole`'s to check */
+  const rootCs = getComputedStyle(document.documentElement), rootVisible = rootCs.overflowX === 'visible' && rootCs.overflowY === 'visible';
   const inView = (el) => {
     const r = el.getBoundingClientRect();
     for (let a = el.parentElement; a; a = a.parentElement) {
+      if (a === document.documentElement || (a === document.body && rootVisible)) continue;
       const cs = getComputedStyle(a);
       if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
       const q = a.getBoundingClientRect();

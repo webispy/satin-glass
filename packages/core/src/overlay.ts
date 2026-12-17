@@ -359,6 +359,11 @@ type Shared = {
   gone: WeakMap<HTMLElement, Layer>; following: Set<Layer>; traps: HTMLElement[]; entries: TrapEntry[]; stack: Layer[];
   nextRank: number; seq?: number; ranks: WeakMap<LayerOrder, number>; hostOrder: WeakMap<HTMLElement, LayerOrder>; orderedHosts: Set<HTMLElement>; closed: WeakSet<LayerOrder>;
   locked: boolean; savedPad: string; savedOverflow: string; holds: number; madeHidden: Set<HTMLElement>;
+  /** the scrollbar's width published as --sg-scroll-lock-gap for the lock now held, 0 or unset for none (a later
+      field, kept by an accessor on `locked`: see the scroll lock) */
+  gap?: number;
+  /** the page's width before the lock, where the copy taking it is to read it again to find the gap (see there) */
+  gapFrom?: number;
   closingHidden: boolean; closingQuietly: boolean;
   /** the Escape handler on the document while a layer is open (one, whichever copy put it there) */
   keydown: ((e: KeyboardEvent) => void) | null;
@@ -1101,16 +1106,74 @@ function layerIndexOf(node: Node): number {
 }
 const layerOf = (node: Node): Layer | undefined => stack[layerIndexOf(node)];
 
+/* The page stops scrolling under a modal layer. Where its scrollbar takes room (a mouse on Windows, macOS set to always
+   show it), hiding the overflow gives that room back to the page, and everything would move sideways by it. What is
+   laid out in the page is held by adding the scrollbar's width to the body's padding. What is fixed to the window is
+   not in the body's padding: it is told the width as --sg-scroll-lock-gap on the root (the library's to write, an
+   app's to read; 0 unless a lock has hidden a scrollbar that took room), for an app's fixed bar to add to its right
+   inset, as the toasts do (#600: the docs' fixed header grew from 1425 to 1440 px whenever a dialog opened).
+   - Not scrollbar-gutter on the root, which would hold everything by itself: the scrim is an ordinary fixed box and
+     does not reach into the root's gutter, so the dimming would end a scrollbar's width short of the window's edge.
+   - The width is the room this lock gives back, found as the lock is taken. A page that keeps a scrollbar gutter
+     of its own gives none back. On an ordinary page (the root's overflow visible on both axes, no containment on
+     the root or the body, stated or implied, and a body with a box) the body's overflow is the viewport's and the scrollbar goes: its width, from the one
+     layout read there always was. On any other page that is not known beforehand (a root that scrolls by itself
+     keeps its scrollbar, unless what overflowed was the body's own), so there the page's width is read again once
+     the overflow is hidden, and the gap is what it grew by: one more layout, on such pages only. Where nothing is
+     given back the page is not padded either (the padding moved its content by the scrollbar's width).
+   - Read once: a page that starts or stops overflowing, or is zoomed, while locked keeps the width it had, and the
+     body keeps the padding it had (its own, in its own px, read as the lock is taken: a padding that changes at a
+     breakpoint while locked, or a body under CSS zoom, is not allowed for).
+   - The scrollbar is taken to be at the right, as the padding always has: that is where the engines put the
+     page's own, also on a right-to-left page. A browser set to put it at the left (Firefox's layout.scrollbar.side,
+     a right-to-left system) is not allowed for; nothing here can read which side it is on.
+   - Two copies of this package share the lock (above), and one of an earlier version neither writes the gap nor takes
+     it back. So the gap follows the shared state's `locked` itself, whichever copy changes it, from when a copy with
+     this code is loaded: written as it turns true (every copy sets it before it hides the overflow, so the scrollbar
+     is still there to measure), taken back as it turns false. A lock an earlier copy took before that has no gap;
+     one it takes on a page that is not ordinary (above) has none either, since it reads nothing again. */
+const LOCK_GAP = '--sg-scroll-lock-gap';
+const publishGap = (px: number) => {
+  const root = document.documentElement;
+  if (S.gap) root.style.removeProperty(LOCK_GAP);
+  S.gap = px > 0 ? px : 0;
+  if (S.gap) root.style.setProperty(LOCK_GAP, `${S.gap}px`);
+};
+if (!Object.getOwnPropertyDescriptor(S, 'locked')?.set) {
+  let locked = S.locked;
+  Object.defineProperty(S, 'locked', {
+    configurable: true, enumerable: true, get: () => locked,
+    set(v: boolean) {
+      if (v === locked) return;
+      locked = v;
+      S.gapFrom = undefined;
+      if (!v) return publishGap(0);
+      const root = document.documentElement, b = document.body, w = root.clientWidth, sw = innerWidth - w;
+      if (!(sw > 0)) return publishGap(0);
+      const cs = getComputedStyle(root), bs = getComputedStyle(b);
+      /* containment, stated or implied (a size container, content-visibility), keeps the body's overflow its own */
+      const free = (x: CSSStyleDeclaration) => (!x.contain || x.contain === 'none') && (!x.containerType || x.containerType === 'normal' || x.containerType === 'scroll-state') && (!x.contentVisibility || x.contentVisibility === 'visible');
+      const plain = (cs.overflowX || 'visible') === 'visible' && (cs.overflowY || 'visible') === 'visible' && free(cs) && free(bs) && bs.display !== 'contents';
+      /* a gutter kept: its room stays, though the root's width reads as if it had gone (Chromium) */
+      if ((cs.getPropertyValue('scrollbar-gutter') || 'auto') !== 'auto') return publishGap(0);
+      if (plain) return publishGap(sw);
+      /* not known beforehand: the copy that takes the lock reads the width again (syncLock), if it has this code */
+      publishGap(0); S.gapFrom = w;
+    },
+  });
+}
 function syncLock() {
   const need = stack.some((l) => l.modal && !l.paused) || S.holds > 0;
   if (need === S.locked) return;
-  S.locked = need;
   const b = document.body;
+  /* read before anything is written: the padding the body has, from a stylesheet or its own style */
+  const pad = need ? parseFloat(getComputedStyle(b).paddingRight) || 0 : 0;
+  S.locked = need;   /* (and the gap with it: above) */
   if (need) {
-    const sw = innerWidth - document.documentElement.clientWidth;
     S.savedPad = b.style.paddingRight; S.savedOverflow = b.style.overflow;
     b.style.overflow = 'hidden';
-    if (sw > 0) b.style.paddingRight = `${sw}px`;
+    if (S.gapFrom !== undefined) { publishGap(document.documentElement.clientWidth - S.gapFrom); S.gapFrom = undefined; }
+    if (S.gap) b.style.paddingRight = `${pad + S.gap}px`;
   } else {
     b.style.overflow = S.savedOverflow; b.style.paddingRight = S.savedPad;
   }

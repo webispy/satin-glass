@@ -953,6 +953,33 @@ test('classic scrollbars', async () => {
         check(`classic ${width} px scrollbar — ${name}: the page behind does not shift when it opens, and the panel does not slide sideways while it closes`, Math.abs(x1 - x0) < 0.5 && xs.length >= 4 && spread < 0.5, `page ${x0.toFixed(1)} → ${x1.toFixed(1)}, panel centre moves up to ${spread.toFixed(1)} px from where it was open (${xs.length - 1} frames)`);
       });
     }
+    /* what is fixed to the window (#600): the body's padding holds the page, not these; they add the scrollbar's
+       width to their right inset while it is hidden (--sg-scroll-lock-gap), the toasts by themselves and the docs'
+       header by its own rule. In every frame from before a dialog opens until after it has closed: the header's and
+       the toast's edges are where they were, and the gap and the scrollbar together are one scrollbar's width (the
+       gap is there exactly while the scrollbar is not). Open, the scrim covers the whole window */
+    await test.step('fixed to the window', async () => {
+      await p.locator('[data-demo="context-menu-toast"] [data-case="error-toast"]').click(); await p.waitForTimeout(600);
+      const lock = () => p.evaluate(() => [parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sg-scroll-lock-gap')) || 0, innerWidth - document.documentElement.clientWidth]);
+      const closed = await lock();
+      await p.evaluate(() => {
+        const edges = () => ['.site-head__bar', '.sg-toast'].flatMap((s) => { const q = document.querySelector(s).getBoundingClientRect(); return [q.left, q.right]; });
+        const at = edges(), w = window.__lock = { worst: 0, frames: 0, sums: new Set(), gaps: new Set(), on: true };
+        const f = () => { if (!w.on) return; w.frames++; edges().forEach((x, i) => { w.worst = Math.max(w.worst, Math.abs(x - at[i])); });
+          const gap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sg-scroll-lock-gap')) || 0; w.gaps.add(gap); w.sums.add(gap + innerWidth - document.documentElement.clientWidth);
+          requestAnimationFrame(f); };
+        requestAnimationFrame(f);
+      });
+      await opener(p, 'delete-place').click(); await p.waitForTimeout(900);
+      const scrim = await p.evaluate(() => { const q = document.querySelector('.sg-scrim')?.getBoundingClientRect(); return q ? [q.left, q.right, innerWidth] : null; });
+      const open = await lock();
+      await p.keyboard.press('Escape'); await p.waitForTimeout(1000);
+      const after = await lock();
+      const seen = await p.evaluate(() => { const w = window.__lock; w.on = false; return { worst: w.worst, frames: w.frames, sums: [...w.sums], gaps: [...w.gaps].sort((a, b) => a - b) }; });
+      check(`classic ${width} px scrollbar — a dialog opens and closes: the fixed header and a toast stay where they are in every frame, the gap is the scrollbar's width exactly while the scrollbar is hidden, and the scrim covers the window`,
+        seen.worst < 0.5 && seen.frames >= 20 && seen.sums.length === 1 && seen.sums[0] === width && seen.gaps.join() === `0,${width}` && `${closed}` === `0,${width}` && `${open}` === `${width},0` && `${after}` === `0,${width}` && !!scrim && scrim[0] === 0 && scrim[1] === scrim[2],
+        JSON.stringify({ seen, closed, open, after, scrim }));
+    });
     await test.step('media viewer', async () => {
       await p.goto(U('display')); await p.waitForTimeout(700);
       await p.locator('[data-demo=media] button').nth(0).scrollIntoViewIfNeeded(); await p.locator('[data-demo=media] button').nth(0).click(); await p.waitForTimeout(800);

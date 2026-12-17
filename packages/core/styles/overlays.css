@@ -225,3 +225,13 @@
   padding-inline-end: max(4px, calc(20px - var(--_rim) - var(--_bar, 0px)));
 }
 .sg-drawer__body[data-sg-bar-start] { padding-inline: max(4px, calc(20px - var(--_rim) - var(--_bar, 0px))) calc(20px - var(--_rim)); }
+
+/* ---------------------------------------------------------------- the page's scroll lock
+   --sg-scroll-lock-gap is the library's to write and an app's to read: the width of the page's scrollbar while a modal
+   has hidden it (core/overlay, the scroll lock), 0 otherwise and wherever the lock gives no room back. The body's
+   padding grows by it, which holds the page's content still; what is fixed to the window adds it to its right inset,
+   or it would widen by a scrollbar when a modal opens and narrow when it closes. The toasts do (centred over the page
+   as before the lock, not over the window). The modal's own scrim and the box its panel is placed in cover the
+   window; a menu or popover already open follows its anchor. */
+@property --sg-scroll-lock-gap { syntax: "<length>"; inherits: true; initial-value: 0px; }
+.sg-toaster, .sg-toaster--bottom { right: var(--sg-scroll-lock-gap, 0px); }
