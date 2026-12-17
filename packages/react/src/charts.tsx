@@ -384,7 +384,7 @@ function useDrawIn(ref: React.RefObject<SVGGElement | null>, deps: unknown[] = [
 
 type Active = number | null;
 
-/** keyboard on a plot: ←/→ Home/End move the active index; Escape clears */
+/** keyboard on a plot: ←/→ Home/End move the active index; Escape clears it (none: left to what is around) */
 function plotKeys(e: KeyboardEvent, count: number, active: Active, set: (a: Active) => void) {
   const k = e.key;
   if (count <= 0) active = null;
@@ -393,7 +393,7 @@ function plotKeys(e: KeyboardEvent, count: number, active: Active, set: (a: Acti
   else if (k === 'ArrowLeft' || k === 'ArrowUp') n = active === null ? count - 1 : Math.max(0, active - 1);
   else if (k === 'Home') n = 0;
   else if (k === 'End') n = count - 1;
-  else if (k === 'Escape') n = null;
+  else if (k === 'Escape' && active !== null) n = null;
   if (n === undefined) return;
   e.preventDefault();
   set(n !== null && n >= 0 && n < count ? n : null);   /* nothing to step to without data */

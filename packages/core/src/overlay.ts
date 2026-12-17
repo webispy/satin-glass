@@ -548,6 +548,24 @@ function topCover(root: HTMLElement): Layer | null {
   }
   return null;
 }
+/* the trap that keeps the focus while a layer hides the page: the newest setup in the top layer that hides it, or in a
+   shown layer above that one (its record: two setups on one root are told apart); null when nothing hides the page */
+function pageTrap(): TrapEntry | null {
+  const m = hidingIndex();
+  if (m < 0) return null;
+  let best: TrapEntry | null = null, at = -1;
+  /* each by the top shown layer whose element holds it (not one beside it in a shared portal); not one in no layer,
+     nor one whose own layer is set aside (an inline panel hidden for now) unless its element has a shown registration
+     too */
+  for (const en of entries) {
+    const own = layerOfTrap(en.root);
+    if (!own || (own.paused && !stack.some((l) => !l.paused && l.el === own.el))) continue;
+    let i = stack.length - 1;
+    while (i >= 0 && !(!stack[i].paused && stack[i].el && containsDeep(stack[i].el!, en.root))) i--;
+    if (i >= m && i >= at) { best = en; at = i; }
+  }
+  return best;
+}
 /* puts the focus into layer `l`: through the top trap in it (that trap's first stop and fallbacks), else on the
    layer's first control, also one reached by the arrow keys (a menu's items), else on the layer's element. Nothing
    inside `skip` (a closing inline panel, about to go) */
@@ -639,7 +657,9 @@ export function heldAbove(el: HTMLElement): 'focus' | 'modal' | false {
   if (a && a !== document.body && layerIndexOf(a) > i) return 'focus';
   return stack.slice(i + 1).some((l) => !l.paused && l.modal) ? 'modal' : false;
 }
-/** Moves focus into `root` and keeps Tab inside it. Returns a release function that gives the focus back to the
+/** Moves focus into `root` and keeps Tab inside it. While it is the newest trap in the top layer that hides the page
+    (pushLayer's modal), focus that leaves by other ways comes back: a script focusing a control in what that layer
+    hid, or the focused control taken out of `root`. Returns a release function that gives the focus back to the
     element that had it when the trap began, even one inside `root`.
     `from` is the element that had the focus before the overlay opened, read before its contents mounted. When it is
     passed and, as the trap begins, nothing has the focus or an element inside `root` has it (an `autoFocus` field
@@ -673,14 +693,15 @@ export function trapFocus(root: HTMLElement, initial?: HTMLElement | null, from?
   const first = firstOf();
   if (first === root && !root.hasAttribute('tabindex')) root.tabIndex = -1;
   /* focus `to`, or when it no longer takes it (disabled while hidden), the first control that does, else the panel;
-     never one `blocked` rules out (under a modal) */
-  const land = (to: HTMLElement, blocked?: (h: HTMLElement) => boolean, self = true): HTMLElement | null => {
+     never one `blocked` rules out (under a modal). `scroll`: into view as Tab would (not as the overlay opens, whose
+     panel reveals its first stop itself) */
+  const land = (to: HTMLElement, blocked?: (h: HTMLElement) => boolean, self = true, scroll = false): HTMLElement | null => {
     /* `to` first: the fallbacks are listed only when it refuses */
     for (const c of (function* () { yield to; yield* focusables(root); yield root; })()) {
       if (blocked?.(c) || (!self && c === root)) continue;
       if (c === root && !root.hasAttribute('tabindex')) root.tabIndex = -1;
       const was = deepActive();
-      c.focus({ preventScroll: true });
+      c.focus({ preventScroll: !scroll });
       if (isFocused(c)) return c;
       const a = deepActive() as HTMLElement | null;
       /* a focus handler moved it on (to a field of its own choosing, or into a menu it opened): that is where it went */
@@ -718,8 +739,113 @@ export function trapFocus(root: HTMLElement, initial?: HTMLElement | null, from?
   root.addEventListener('keydown', onKey);
   /* the last element in the root that had the focus: shown again (resume), the focus goes back there (#104) */
   const had = focusedIn(root);
-  let lastIn: HTMLElement | null = had instanceof HTMLElement && had !== root && containsDeep(root, had) ? had : null;
-  const unhear = hearFocusIn(root, (t) => { if (t instanceof HTMLElement && t !== root) lastIn = t; });
+  /* a control that takes the focus: an HTML element, or an SVG one (a focusable chart mark) */
+  const control = (t: unknown): t is HTMLElement => t instanceof HTMLElement || (typeof SVGElement !== 'undefined' && t instanceof SVGElement);
+  let lastIn: HTMLElement | null = control(had) && had !== root && containsDeep(root, had) ? had : null;
+  const lostFocus = () => { const a = document.activeElement; return !a || a === document.body; };
+  /* given back once the next frame's callbacks have run, after the latest loss: a control that gives it back itself on
+     the next frame (a calendar whose second month went with its focused day) does so first. Three times at most while
+     each one given it is lost again by then (a control rendered anew as it takes the focus): then left */
+  const afterFrame = (f: () => void) => { if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => setTimeout(f, 0)); else setTimeout(f, 16); };
+  /* `loss` counts the losses (a control taking the focus ends the one pending); `pending`, the one waiting */
+  let loss = 0, pending = 0, streak = 0;
+  const watch = typeof MutationObserver === 'undefined' ? null : new MutationObserver((records) => {
+    if (pending || !lostFocus() || !lastIn) return;
+    /* gone from the trap, or taken out and put back (moved): either way the browser let the focus go */
+    const out = !containsDeep(root, lastIn) || records.some((r) => Array.from(r.removedNodes).some((n) => n === lastIn || containsDeep(n, lastIn)));
+    if (out) giveBack();
+  });
+  function giveBack() {
+    const mine = pending = ++loss;
+    afterFrame(() => {
+      if (mine !== loss) return;
+      pending = 0;
+      if (!lostFocus() || streak >= 3) return;
+      streak++;
+      mend();
+      afterFrame(() => { if (loss === mine) streak = 0; });
+    });
+  }
+  /* the trees watched for the focused control's removal: the root, and the shadow roots in it that hold the control
+     that had the focus last (a mutation observer does not see into a shadow tree). Those shadow roots are listened
+     to as the focus is captured too: a move inside one never reaches the document */
+  let watched: ShadowRoot[] = [];
+  /* a control in the trap took the focus: the last one; a loss waiting to be given back is over; and, taken other than
+     by the trap giving it back, the count of recoveries in a row starts over */
+  const took = (t: HTMLElement) => { lastIn = t; if (!mending) streak = 0; if (pending) { pending = 0; loss++; } rewatch(); };
+  const rewatch = () => {
+    const now = lastIn ? shadowRootsOf(lastIn).filter((r) => containsDeep(root, r.host)) : [];
+    if (now.length === watched.length && now.every((r, k) => r === watched[k])) return;
+    for (const r of watched) for (const k of ['focus', 'focusin']) r.removeEventListener(k, onDocFocus as EventListener, true);
+    watch?.disconnect();
+    watched = now;
+    for (const r of now) for (const k of ['focus', 'focusin']) r.addEventListener(k, onDocFocus as EventListener, true);
+    for (const t of [root, ...now]) watch?.observe(t, { childList: true, subtree: true });
+  };
+  /* only while it still has the focus: a focusin handler on the way up may have moved it on (heard first, below) */
+  const unhear = hearFocusIn(root, (t) => { if (control(t) && t !== root && deepActive() === t) took(t); });
+  /* back into the trap: on the control that had the focus last, if it is still there and can take it, else on the
+     first stop (and with nothing to focus left, the panel itself). `scroll`: into view, as Tab would */
+  const backIn = (scroll = false) => {
+    const back = lastIn && containsDeep(root, lastIn) && !closestDeep(lastIn, '[inert]') && !lastIn.matches(':disabled') ? lastIn : null;
+    return land(back ?? firstOf(), undefined, true, scroll);
+  };
+  /* Tab is kept in above, but the focus can leave by other ways while this is the trap that holds the page (see
+     pageTrap): a script focusing a control in what the modal hid (the page, or a layer under it), or the focused
+     control taken out (a step replaced, a row removed with its button, or moved), when the browser drops the focus
+     to <body> and the next Tab goes to the page. Either way it comes back: to the control, put back, else into the
+     trap. Layers above it (a menu, a popover), the toaster and live regions are not hidden, and the focus goes there
+     freely. Focus in what is hidden is judged once the task that moved it is done (a microtask): an overlay opening
+     above may take the focus before its layer is pushed and its portal shown (an `autoFocus` field as it mounts, its
+     trap set up before its layer), and is shown by then */
+  let mending = false;
+  const mend = () => {
+    if (released || mending || pageTrap() !== entry || !root.isConnected) return;
+    mending = true;
+    try { backIn(true); } finally { mending = false; }
+  };
+  const inHidden = (t: EventTarget | null) => { const h = isNode(t) && t.nodeType === 1 ? hostOf(t as HTMLElement) : null; return !!h && madeHidden.has(h); };
+  /* once per task, and not again for the focus the mending itself moves (a focus handler in the trap that sends it
+     back to the page is left as it is, not chased); and a few times at most before the next task, so a script that
+     keeps sending it back (a microtask at a time) cannot hold the page up */
+  let judging = false, rounds = 0;
+  const judge = () => {
+    if (judging) return;
+    judging = true;
+    queueMicrotask(() => {
+      try {
+        if (!inHidden(document.activeElement) || rounds >= 3) return;
+        if (!rounds++) setTimeout(() => { rounds = 0; }, 0);
+        mend();
+      } finally { judging = false; }
+    });
+  };
+  /* heard as it is captured on the document (and in the shadow roots watched): a control in the trap that stops the
+     event on its way up is still the one that had the focus last. Only while it still has it: a listener before this
+     one may have moved it on */
+  const onDocFocus = (e: FocusEvent) => {
+    const o = eventOrigin(e);
+    if (control(o) && o !== root && containsDeep(root, o)) { if (deepActive() === o) took(o); return; }
+    if (inHidden(e.target)) judge();
+  };
+  /* `focus` too, which comes first: a control taken out by its own focus handler is known before it goes */
+  document.addEventListener('focus', onDocFocus, true);
+  document.addEventListener('focusin', onDocFocus, true);
+  /* Tab while the focus is on <body> (lost, and not yet given back): into the trap, not to the page */
+  const onDocKey = (e: KeyboardEvent) => {
+    if (e.key !== 'Tab' || e.defaultPrevented || !lostFocus() || released || pageTrap() !== entry) return;
+    e.preventDefault();
+    step(root, lastIn && containsDeep(root, lastIn) ? lastIn : null, e.shiftKey);
+    /* no stop left to Tab to: the panel itself */
+    if (lostFocus()) backIn(true);
+  };
+  document.addEventListener('keydown', onDocKey);
+  watch?.observe(root, { childList: true, subtree: true });
+  rewatch();
+  /* and the focus as this trap begins: a focus handler on its first stop may have sent it to the page already, or
+     taken that stop out */
+  judge();
+  if (lostFocus()) giveBack();
   if (above === 'focus') {
     /* the nearest trap above this one, among those opened inside it: it gives the focus here from now on (while this
        one is still set up), and this one gives it where that one would have */
@@ -764,6 +890,11 @@ export function trapFocus(root: HTMLElement, initial?: HTMLElement | null, from?
     released = true;
     root.removeEventListener('keydown', onKey);
     unhear();
+    document.removeEventListener('focus', onDocFocus, true);
+    document.removeEventListener('focusin', onDocFocus, true);
+    document.removeEventListener('keydown', onDocKey);
+    for (const r of watched) for (const k of ['focus', 'focusin']) r.removeEventListener(k, onDocFocus as EventListener, true);
+    watch?.disconnect();
     const t = traps.lastIndexOf(root);
     if (t >= 0) traps.splice(t, 1);
     entries.splice(entries.indexOf(entry), 1);
@@ -827,11 +958,9 @@ export function trapFocus(root: HTMLElement, initial?: HTMLElement | null, from?
       /* a modal opened above it meanwhile (outside what was hidden) keeps the focus: this one is under it */
       const mineL = layerOfTrap(root), i = mineL ? stack.indexOf(mineL) : -1;
       if (i >= 0 && stack.slice(i + 1).some((l) => !l.paused && l.modal)) return null;
-      /* the control that had the focus last, if it is still there and can take it; what it holds may have changed
-         while hidden: a control gone or disabled gives way to the first, and with nothing to focus left, the panel
-         itself takes it */
-      const back = lastIn && containsDeep(root, lastIn) && !closestDeep(lastIn, '[inert]') && !lastIn.matches(':disabled') ? lastIn : null;
-      return land(back ?? firstOf());
+      /* the control that had the focus last (backIn); what it holds may have changed while hidden: a control gone or
+         disabled gives way to the first */
+      return backIn();
     },
   });
 }
@@ -995,9 +1124,13 @@ function syncLock() {
    recalculation of the page, so the overlay's first frame stays light. Only what this hid is given back. */
 const madeHidden = S.madeHidden;
 const hostOf = (el: HTMLElement | null) => { let e = el; while (e && e.parentElement && e.parentElement !== document.body) e = e.parentElement; return e && e.parentElement === document.body ? e : null; };
+/* the index of the top layer that hides the page under it: shown, inert, in a portal (-1: none) */
+function hidingIndex(): number {
+  for (let i = stack.length - 1; i >= 0; i--) if (stack[i].inert && !stack[i].paused && hostOf(stack[i].el)) return i;
+  return -1;
+}
 function syncHidden() {
-  let m = -1;
-  for (let i = stack.length - 1; i >= 0; i--) if (stack[i].inert && !stack[i].paused && hostOf(stack[i].el)) { m = i; break; }
+  const m = hidingIndex();
   const keep = new Set<Element>();
   if (m >= 0) for (let i = m; i < stack.length; i++) { const h = hostOf(stack[i].el); if (h && !stack[i].paused) keep.add(h); }
   const want = new Set<HTMLElement>();
@@ -1011,6 +1144,9 @@ function syncHidden() {
 const onKeydown = (e: KeyboardEvent) => {
   /* an Escape that ends an IME composition (Korean, Japanese) belongs to the text field, not the layer */
   if (e.key !== 'Escape' || e.isComposing || e.keyCode === 229) return;
+  /* taken already by what has the focus (a combobox putting its text back, a field's own Escape): not the layer's too,
+     which would close the dialog around it on the same key */
+  if (e.defaultPrevented) return;
   /* the top layer that is shown: a hidden one (paused) passes Escape to the one under it */
   let top: Layer | undefined;
   for (let i = stack.length - 1; i >= 0 && !top; i--) if (!stack[i].paused) top = stack[i];

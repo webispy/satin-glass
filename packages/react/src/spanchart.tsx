@@ -1311,7 +1311,7 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
     if (next && next !== id) focusItem(next);
   };
   /* the plot as a picture: → (↓) to the next item by start across lanes, ← (↑) back (mirrored right to left), Home/End,
-     Escape clears; the active item announced */
+     Escape clears (with none, it is left to what is around, a dialog); the active item announced */
   const onPlotKey = (ev: KeyboardEvent<HTMLDivElement>) => {
     const order = orderAll.filter((id) => isShown(id)), n = order.length, k = active === null ? -1 : order.indexOf(active), key = ev.key;
     const fwd = rtl ? 'ArrowLeft' : 'ArrowRight', back = rtl ? 'ArrowRight' : 'ArrowLeft';
@@ -1320,7 +1320,7 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
     else if (key === back || key === 'ArrowUp') nx = k < 0 ? n - 1 : Math.max(0, k - 1);
     else if (key === 'Home') nx = 0;
     else if (key === 'End') nx = n - 1;
-    else if (key === 'Escape') nx = null;
+    else if (key === 'Escape' && active !== null) nx = null;
     if (nx === undefined) return;
     ev.preventDefault();
     setKbd(true);

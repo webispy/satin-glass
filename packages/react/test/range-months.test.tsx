@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { hydrateRoot } from 'react-dom/client';
-import { RangeCalendar, DateRangePicker, Calendar } from '../src';
+import { RangeCalendar, DateRangePicker, Calendar, Dialog } from '../src';
 
 /* two months side by side (#5) */
 /* a ResizeObserver that reports, as a browser's does, as soon as it observes a range calendar's box: it is this wide.
@@ -234,6 +234,16 @@ describe('months={2}: around the first measurement (#138, second review)', () =>
     report(1280);
     act(() => dayIn(container, '2026-12-15').focus());
     report(400);
+    await act(async () => { await new Promise((r) => requestAnimationFrame(() => r(null))); });
+    expect(focusedDate()).toBe('2026-12-15');
+  });
+
+  it('…also in a dialog, whose trap leaves the calendar to give it back first', async () => {
+    render(<Dialog open onClose={() => {}} title="t"><button>first</button><RangeCalendar months={2} aria-label="s" defaultMonth={d(2026, 10, 1)} locale="en-US" /></Dialog>);
+    report(1280);
+    act(() => dayIn(document.body, '2026-12-15').focus());
+    report(400);
+    await act(async () => { await new Promise((r) => requestAnimationFrame(() => r(null))); });
     await act(async () => { await new Promise((r) => requestAnimationFrame(() => r(null))); });
     expect(focusedDate()).toBe('2026-12-15');
   });

@@ -3,7 +3,7 @@ import { render, screen, fireEvent, act, waitFor, cleanup } from '@testing-libra
 import { Activity, StrictMode, Suspense, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import { flushSync } from 'react-dom';
 import { topLayerCount, pushLayer } from '@satin-glass/core';
-import { Button, Combobox, Dialog, Menu, MenuItem, Popover, ActionSheet, Sheet, Drawer, ContextMenu, Toaster, useToast, ThemeProvider, createTheme, MediaViewer, Switch, SegmentedControl, TabBar, Tab, TabBarAction, PageControl, Portal, Tooltip } from '../src';
+import { Button, Combobox, Dialog, Menu, MenuItem, Popover, ActionSheet, Sheet, Drawer, ContextMenu, Toaster, useToast, ThemeProvider, createTheme, MediaViewer, Switch, SegmentedControl, TabBar, Tab, TabBarAction, PageControl, Portal, Tooltip, MessageCopyButton, LineChart } from '../src';
 
 /* jsdom lays nothing out: offsetParent is always null and getClientRects empty. Stand in for layout so focus traps
    see their stops and anchors count as shown; an element under display: none has neither. */
@@ -139,6 +139,77 @@ describe('Escape calls the latest onClose', () => {
     expect(first).not.toHaveBeenCalled();
     expect(latest).toHaveBeenCalledWith('escape');
     unmount();
+  });
+});
+
+/* the overlays' Escape listens on the document, after the content's own handlers: a key the content took (with
+   preventDefault) is not the dialog's too, and one it left still is */
+describe('Escape a control inside a dialog takes', () => {
+  afterEach(() => { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined }); });
+  it('an app\'s field that takes Escape (preventDefault) leaves the dialog open; one that leaves it does not', () => {
+    const close = vi.fn();
+    render(<Dialog open onClose={close} title="t"><input aria-label="own" onKeyDown={(e) => { if (e.key === 'Escape') e.preventDefault(); }} /><input aria-label="plain" /></Dialog>);
+    act(() => { fireEvent.keyDown(screen.getByRole('textbox', { name: 'own' }), { key: 'Escape' }); });
+    expect(close).not.toHaveBeenCalled();
+    act(() => { fireEvent.keyDown(screen.getByRole('textbox', { name: 'plain' }), { key: 'Escape' }); });
+    expect(close).toHaveBeenCalledWith('escape');
+  });
+  it('the field of a refused copy closes alone', async () => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.reject(new Error('no')) } });
+    const close = vi.fn();
+    render(<Dialog open onClose={close} title="t"><MessageCopyButton copyText="one" /></Dialog>);
+    const b = screen.getByRole('button', { name: 'Copy message' });
+    act(() => { b.focus(); });
+    await act(async () => { fireEvent.click(b); });
+    act(() => { fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Escape' }); });
+    expect([screen.queryByRole('textbox'), document.activeElement === b, close.mock.calls.length]).toEqual([null, true, 0]);
+  });
+  it('a chart with nothing active leaves Escape to the dialog; with a point active, Escape clears it first', () => {
+    const close = vi.fn();
+    render(<Dialog open onClose={close} title="t"><LineChart aria-label="c" data={[{ m: 'a', v: 1 }, { m: 'b', v: 2 }]} x="m" series={[{ key: 'v', label: 'V' }]} /></Dialog>);
+    const plot = screen.getByRole('img', { name: 'c' });
+    act(() => { plot.focus(); });
+    act(() => { fireEvent.keyDown(plot, { key: 'ArrowRight' }); });
+    act(() => { fireEvent.keyDown(plot, { key: 'Escape' }); });
+    expect(close).not.toHaveBeenCalled();
+    act(() => { fireEvent.keyDown(plot, { key: 'Escape' }); });
+    expect(close).toHaveBeenCalledWith('escape');
+  });
+});
+
+/* a Dialog keeps the focus at the document's level: a control removed with the focus on it, or a script focusing the
+   page, leaves the focus where the next Tab would reach the page under the dialog */
+describe('a Dialog holds the focus', () => {
+  it('the focused control removed (a step replaced): back into the dialog', async () => {
+    function T() {
+      const [step, setStep] = useState(1);
+      return (<><button>page</button><Dialog open onClose={() => {}} title="t">
+        <button>first</button>{step === 1 ? <button onClick={() => setStep(2)}>next</button> : <p>done</p>}
+      </Dialog></>);
+    }
+    render(<T />);
+    const next = screen.getByRole('button', { name: 'next' });
+    act(() => { next.focus(); });
+    act(() => { fireEvent.click(next); });
+    await act(async () => { await new Promise((r) => requestAnimationFrame(() => setTimeout(() => setTimeout(r, 0), 0))); });   /* given back after the next frame */
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'first' }));
+  });
+  it('a script focusing the page: back on the control that had it', async () => {
+    render(<><button>page</button><Dialog open onClose={() => {}} title="t"><button>first</button><button>second</button></Dialog></>);
+    const second = screen.getByRole('button', { name: 'second' });
+    act(() => { second.focus(); });
+    await act(async () => { (document.querySelector('button') as HTMLButtonElement).focus(); });   /* the page's, hidden */
+    expect(document.activeElement).toBe(second);
+  });
+  it('a dialog opened from a dialog keeps the focus its field took as it mounted (autoFocus)', async () => {
+    function T() {
+      const [inner, setInner] = useState(false);
+      return (<Dialog open onClose={() => {}} title="a"><button onClick={() => setInner(true)}>more</button>
+        <Dialog open={inner} onClose={() => {}} title="b"><button>help</button><input aria-label="name" autoFocus data-autofocus /></Dialog></Dialog>);
+    }
+    render(<T />);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'more' })); });
+    expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'name' }));
   });
 });
 
