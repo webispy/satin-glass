@@ -411,6 +411,14 @@ describe('agent patterns run only with bounded work', () => {
   it.each(['^(a+)+$', '^(a|a)*$', '^(a{1,10}){1,10}$', '^\\w*\\w*\\w*$', '(a)\\1', '(?=a)a', '(?<!a)b', '^a{1,40}b{1,40}$', '('])('refuses %s', (p) => {
     expect(safePattern(p)).toBeNull();
   });
+  /* #600: without the u flag, `[^]` and `[]` end at their first `]`: what follows is not inside the class. Checked
+     without running the match, which would take seconds */
+  it.each(['[^](a+)+]', '[](a+)+]', '^[^](a|a)*]$', '[^]\\w*\\w*\\w*]'])('refuses %s, whose class ends at the first ]', (p) => {
+    expect(safePattern(p)).toBeNull();
+  });
+  it.each(['^[^]$', 'a[]?b', '^[^]{1,3}$', '^[\\]a]+$', '^[a\\]]+$'])('accepts %s', (p) => {
+    expect(safePattern(p)).toBeInstanceOf(RegExp);
+  });
 });
 
 describe('the session at its edges', () => {
