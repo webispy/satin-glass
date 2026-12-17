@@ -3,12 +3,9 @@ import { cx, mergeRefs, useMergedRefs, plainTone, relFor, useIsoLayoutEffect, us
 import { useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { CheckIcon, ChevronRightIcon } from './icons';
-import { BadgeSlotProvider, useSlotHistory } from './badge-slot';
+import { BadgeSlotProvider, shownSlot, useSlotHistory } from './badge-slot';
 import { useMessages } from './messages';
 import { createOverflowStrip, glide, prefersReducedMotion, type OverflowStrip } from '@satin-glass/core';
-
-/** content worth a slot or a line: 0 is content; null, undefined, booleans and '' are not (React draws nothing for them) */
-const shown = (n: ReactNode) => n !== undefined && n !== null && typeof n !== 'boolean' && n !== '';
 
 /* ================================================================================================ List */
 export const ListSection = /* @__PURE__ */ forwardRef<HTMLElement, HTMLAttributes<HTMLElement> & {
@@ -22,9 +19,9 @@ export const ListSection = /* @__PURE__ */ forwardRef<HTMLElement, HTMLAttribute
   const H = `h${level}` as 'h2';
   return (
     <section ref={ref} className={cx('sg-list-section', className)} {...rest}>
-      {shown(header) && <H className="sg-list-section__header">{header}</H>}
+      {shownSlot(header) && <H className="sg-list-section__header">{header}</H>}
       {children}
-      {footer && <p className="sg-list-section__footer">{footer}</p>}
+      {shownSlot(footer) && <p className="sg-list-section__footer">{footer}</p>}
     </section>
   );
 });
@@ -107,15 +104,16 @@ export const ListItem = /* @__PURE__ */ forwardRef<HTMLElement, ListItemProps>(f
   const rest = selected ? { ...own, 'aria-current': current && current !== 'false' ? current : 'true' } : own;
   const Inner = (href ? 'a' : 'button') as ElementType;
   /* the trailing slot's history, kept while it is empty, so a Badge arriving there pops (see Badge's `appear`) */
+  const hasLeading = shownSlot(leading), hasTrailing = shownSlot(trailing);
   const trailingSlot = useSlotHistory(trailing);
   const content = (
     <>
-      {leading && <span className={cx('sg-list-item__leading', plainLeading && 'sg-list-item__leading--plain')} style={tileColor ? ({ '--_tile': tileColor } as CSSProperties) : undefined} aria-hidden="true">{leading}</span>}
+      {hasLeading && <span className={cx('sg-list-item__leading', plainLeading && 'sg-list-item__leading--plain')} style={tileColor ? ({ '--_tile': tileColor } as CSSProperties) : undefined} aria-hidden="true">{leading}</span>}
       <span className="sg-list-item__text">
         <span className="sg-list-item__title">{title}</span>
-        {subtitle && <span className="sg-list-item__subtitle">{subtitle}</span>}
+        {shownSlot(subtitle) && <span className="sg-list-item__subtitle">{subtitle}</span>}
       </span>
-      {(trailing || chevron || selected !== undefined) && (
+      {(hasTrailing || chevron || selected !== undefined) && (
         <span className="sg-list-item__trailing">
           <BadgeSlotProvider value={trailingSlot}>{trailing}</BadgeSlotProvider>
           {/* the check's room is kept on every row that can be selected; it shows on the selected one */}
@@ -126,7 +124,7 @@ export const ListItem = /* @__PURE__ */ forwardRef<HTMLElement, ListItemProps>(f
     </>
   );
   if (!action) {
-    return <li ref={ref as React.Ref<HTMLLIElement>} className={cx('sg-list-row', 'sg-list-item', className)} data-has-leading={leading ? true : undefined} data-tone={plainTone(tone) ? undefined : tone} rel={rel} {...rest}>{content}</li>;
+    return <li ref={ref as React.Ref<HTMLLIElement>} className={cx('sg-list-row', 'sg-list-item', className)} data-has-leading={hasLeading || undefined} data-tone={plainTone(tone) ? undefined : tone} rel={rel} {...rest}>{content}</li>;
   }
   /* an action row: the caller's attributes go to the control that takes focus (#117), where a screen reader reads
      aria-current and the rest. The li keeps what concerns the row as a list item: whether it is shown, the slot it
@@ -134,12 +132,12 @@ export const ListItem = /* @__PURE__ */ forwardRef<HTMLElement, ListItemProps>(f
   const { hidden, slot, 'aria-posinset': posInSet, 'aria-setsize': setSize, 'aria-level': level, ...attrs } = rest;
   const blank = typeof target === 'string' && target.toLowerCase() === '_blank';
   return (
-    <li className="sg-list-row" data-has-leading={leading ? true : undefined} hidden={hidden} slot={slot} aria-posinset={posInSet} aria-setsize={setSize} aria-level={level}>
+    <li className="sg-list-row" data-has-leading={hasLeading || undefined} hidden={hidden} slot={slot} aria-posinset={posInSet} aria-setsize={setSize} aria-level={level}>
       <Inner
         ref={ref}
         {...attrs}
         className={cx('sg-list-item', 'sg-list-item--action', className)}
-        data-has-leading={leading ? true : undefined}
+        data-has-leading={hasLeading || undefined}
         data-tone={plainTone(tone) ? undefined : tone}
         {...(href
           ? { href, target, rel: blank ? relFor(rel) : rel, download, hrefLang, referrerPolicy, onClick: disabled ? undefined : onClick }
@@ -242,8 +240,8 @@ export const StatusItem = /* @__PURE__ */ forwardRef<HTMLSpanElement, StatusItem
   const short = (typeof children === 'string' || typeof children === 'number' || typeof children === 'bigint') && [...String(children)].length <= 4;
   return (
     <span ref={ref} className={cx('sg-statusbar__item', short && 'sg-statusbar__item--short', className)} {...rest}>
-      {shown(icon) && <span className="sg-statusbar__icon" aria-hidden="true">{icon}</span>}
-      {shown(children) && <span className="sg-statusbar__text">{children}</span>}
+      {shownSlot(icon) && <span className="sg-statusbar__icon" aria-hidden="true">{icon}</span>}
+      {shownSlot(children) && <span className="sg-statusbar__text">{children}</span>}
     </span>
   );
 });
@@ -263,10 +261,10 @@ export type StatusButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'c
 /** A quick setting in a StatusBar: a flat native button (type "button"), 24 px tall and at least as wide, that keeps
     its size (it does not shrink). Named by its text, or by `label` when it shows only its icon. */
 export const StatusButton = /* @__PURE__ */ forwardRef<HTMLButtonElement, StatusButtonProps>(function StatusButton({ icon, label, className, children, type = 'button', title, ...rest }, ref) {
-  const only = !shown(children);
+  const only = !shownSlot(children);
   return (
     <button ref={ref} type={type} aria-label={only ? label : undefined} title={title ?? (only ? label : undefined)} className={cx('sg-statusbar__button', only && 'sg-statusbar__button--icon', className)} {...rest}>
-      {shown(icon) && <span className="sg-statusbar__icon" aria-hidden="true">{icon}</span>}
+      {shownSlot(icon) && <span className="sg-statusbar__icon" aria-hidden="true">{icon}</span>}
       {!only && <span className="sg-statusbar__text">{children}</span>}
     </button>
   );
@@ -299,7 +297,7 @@ export const AppBar = /* @__PURE__ */ forwardRef<HTMLElement, AppBarProps>(funct
   const header = useRef<HTMLElement>(null), bar = useRef<HTMLDivElement>(null), large = useRef<HTMLDivElement>(null);
   const H = `h${level}` as 'h1';
   /* a large title only with a title to show (no empty block with its margins) */
-  const hasTitle = shown(title), showLarge = !!largeTitle && hasTitle;
+  const hasTitle = shownSlot(title), showLarge = !!largeTitle && hasTitle;
   /* Scroll-linked, written straight to the DOM (no React render per scroll event):
      --_p  0 → 1 while the large title slides under the bar: the large title fades out as the small one rises in,
            so the title hands over continuously instead of swapping at a threshold
@@ -442,9 +440,9 @@ export const Sidebar = /* @__PURE__ */ forwardRef<HTMLElement, SidebarProps>(fun
   return (
     <div ref={forwarded} className={cx('sg-sidebar', attached && 'sg-sidebar--attached', isGlass && glassClass('regular'), className)} {...rest}>
       <div className="sg-sidebar__frame">
-        {shown(header) && <div className="sg-sidebar__header">{header}</div>}
+        {shownSlot(header) && <div className="sg-sidebar__header">{header}</div>}
         <nav ref={navRef} className="sg-sidebar__scroll" role={role} aria-label={ariaLabel} aria-labelledby={ariaLabelledBy} aria-describedby={ariaDescribedBy}>{children}</nav>
-        {shown(footer) && <div className="sg-sidebar__footer">{footer}</div>}
+        {shownSlot(footer) && <div className="sg-sidebar__footer">{footer}</div>}
       </div>
     </div>
   );
@@ -460,7 +458,7 @@ export type SidebarSectionProps = HTMLAttributes<HTMLDivElement> & {
 /** A group of items under a small heading. */
 export const SidebarSection = /* @__PURE__ */ forwardRef<HTMLDivElement, SidebarSectionProps>(function SidebarSection({ header, children, className, ...rest }, ref) {
   const id = useStableId('sg-sidebar-section');
-  const named = shown(header);
+  const named = shownSlot(header);
   return (
     <div ref={ref} role="group" aria-labelledby={named ? id : undefined} className={cx('sg-sidebar__section', className)} {...rest}>
       {named && <div id={id} className="sg-sidebar__section-header">{header}</div>}
@@ -494,21 +492,21 @@ export const SidebarItem = /* @__PURE__ */ forwardRef<HTMLElement, SidebarItemPr
   const link = href !== undefined;
   const Comp = (link ? 'a' : 'button') as ElementType;
   const id = useStableId('sg-sidebar-item');
-  const hasSub = shown(subtitle);
+  const hasSub = shownSlot(subtitle);
   /* the count's history, kept while it is empty, so a Badge arriving there pops (see Badge's `appear`) */
-  const countSlot = useSlotHistory(count, !shown(count));
+  const countSlot = useSlotHistory(count, !shownSlot(count));
   /* the name is the visible label and count, from the content (so a voice command naming what shows finds it); the
      subtitle stays out of it, hidden from the name and read as the description */
   const a11y = hasSub ? { 'aria-describedby': cx(`${id}-sub`, rest['aria-describedby']) } : {};
   return (
     <Comp ref={ref} className={cx('sg-sidebar__item', className)} aria-current={selected ? 'page' : undefined} {...(link ? { href } : { type: 'button' })} {...rest} {...a11y}>
-      {shown(icon) && <span className="sg-sidebar__icon">{icon}</span>}
+      {shownSlot(icon) && <span className="sg-sidebar__icon">{icon}</span>}
       <span className="sg-sidebar__text">
         <span className="sg-sidebar__label">{children}</span>
         {hasSub && <span id={`${id}-sub`} className="sg-sidebar__subtitle" aria-hidden="true">{subtitle}</span>}
       </span>
       {/* the space keeps the label and count apart in the name; between flex items it takes no room */}
-      {shown(count) && <>{' '}<span className="sg-sidebar__count"><BadgeSlotProvider value={countSlot}>{count}</BadgeSlotProvider></span></>}
+      {shownSlot(count) && <>{' '}<span className="sg-sidebar__count"><BadgeSlotProvider value={countSlot}>{count}</BadgeSlotProvider></span></>}
     </Comp>
   );
 });

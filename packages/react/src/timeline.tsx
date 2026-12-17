@@ -18,6 +18,7 @@ import { createContext } from './context';
 import { loop, motionFor, prefersReducedMotion, Spring } from '@satin-glass/core';
 import { cx, mergeRefs, useIsoLayoutEffect, type Tone } from './utils';
 import { CheckIcon } from './icons';
+import { shownSlot } from './badge-slot';
 import { useMessages } from './messages';
 import { useRows } from './rows';
 
@@ -182,7 +183,7 @@ export const TimelineItem = /* @__PURE__ */ forwardRef<HTMLLIElement, TimelineIt
             {title}
             {status && <span className="sg-visually-hidden">{`, ${labels?.status?.[status] ?? words[status]}`}</span>}
           </span>
-          {time && <span className="sg-timeline__time">{time}</span>}
+          {shownSlot(time) && <span className="sg-timeline__time">{time}</span>}
         </div>
         {description && <div className="sg-timeline__desc">{description}</div>}
       </div>

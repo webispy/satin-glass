@@ -9,6 +9,7 @@ import { forwardRef, useMemo, type CSSProperties, type HTMLAttributes, type Reac
 import { cx, useStableId, type Tone } from './utils';
 import { useLocaleOf, useMessages } from './messages';
 import { meterTone } from './meter-tone';
+import { shownSlot } from './badge-slot';
 export { meterTone };
 
 /* the meter role and its value attributes are on the inner track; the root takes the app's attributes */
@@ -55,6 +56,7 @@ export const Meter = /* @__PURE__ */ forwardRef<HTMLDivElement, MeterProps>(func
   const v = ok ? clamp(value, min, max) : 0;
   const p = ok ? (v - min) / (max - min) : 0;
   const shown = ok ? (format ? format(v) : pct.format(p)) : labels?.unavailable ?? words.unavailable;
+  const hasStatus = shownSlot(status);
   const t = tone ?? (ok ? meterTone(v, min, max, low, high, optimum) : null) ?? 'accent';
   return (
     <div ref={ref} {...rest} className={cx('sg-meter', size === 'sm' && 'sg-meter--sm', className)} data-tone={t}>
@@ -65,12 +67,12 @@ export const Meter = /* @__PURE__ */ forwardRef<HTMLDivElement, MeterProps>(func
       {ok
         ? (
           <div className="sg-meter__track" role="meter" aria-labelledby={`${id}-label`} aria-valuemin={min} aria-valuemax={max} aria-valuenow={v}
-            aria-valuetext={valueText ?? shown} aria-describedby={status ? `${id}-status` : undefined}>
+            aria-valuetext={valueText ?? shown} aria-describedby={hasStatus ? `${id}-status` : undefined}>
             <span className="sg-meter__fill" style={{ width: `${(p * 100).toFixed(2)}%` }} />
           </div>
         )
         : <div className="sg-meter__track" aria-hidden="true" />}
-      {status && <span id={`${id}-status`} className="sg-meter__status">{status}</span>}
+      {hasStatus && <span id={`${id}-status`} className="sg-meter__status">{status}</span>}
     </div>
   );
 });

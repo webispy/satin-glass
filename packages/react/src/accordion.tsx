@@ -10,6 +10,7 @@ import { loop, motionFor, prefersReducedMotion, Spring } from '@satin-glass/core
 import { cx, mergeRefs, useControllable, useIsoLayoutEffect, useStableId } from './utils';
 import { ChevronDownIcon } from './icons';
 import { INERT } from './inert';
+import { shownSlot } from './badge-slot';
 
 /** one section of an Accordion (its `items`) */
 export type AccordionItem = {
@@ -112,7 +113,7 @@ export const Accordion = /* @__PURE__ */ forwardRef<HTMLDivElement, AccordionPro
             <H className="sg-accordion__heading">
               <button type="button" id={`${id}-b${i}`} className="sg-accordion__trigger" aria-expanded={on} aria-controls={`${id}-r${i}`} disabled={it.disabled} onClick={() => toggle(it.value)}>
                 <span className="sg-accordion__title">{it.title}</span>
-                {it.meta && <span className="sg-accordion__meta">{it.meta}</span>}
+                {shownSlot(it.meta) && <span className="sg-accordion__meta">{it.meta}</span>}
                 <ChevronDownIcon className="sg-accordion__chevron" />
               </button>
             </H>
