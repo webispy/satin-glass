@@ -204,10 +204,15 @@ for (const q of ['mode=light', 'mode=dark', 'mode=light&hc=1', 'mode=dark&hc=1']
     const bgOf = (e) => { const layers = []; for (let n = e; n; n = n.parentElement) { const c = rgb(getComputedStyle(n).backgroundColor); if (c[3] > 0) { layers.push(c); if (c[3] === 1) break; } } let base = [255, 255, 255]; for (const l of layers.reverse()) base = base.map((v, i) => v * (1 - l[3]) + l[i] * l[3]); return base; };
     const ratio = (e, bg = bgOf(e)) => { const f = rgb(getComputedStyle(e).color); const mix = f.map((v, i) => (i < 3 ? v * f[3] + bg[i] * (1 - f[3]) : 1)); const [a, z] = [lum(mix), lum(bg)].sort((x, y) => y - x); return Math.round(((a + 0.05) / (z + 0.05)) * 100) / 100; };
     const d = document.querySelector('[data-demo="sources"]');
-    return { pill: ratio(d.querySelectorAll('.sg-citation__pill')[1]), site: ratio(d.querySelector('.sg-sources__site')), number: ratio(d.querySelector('.sg-sources__number')) };
+    /* (#600) the pill's edge, and the surface's 1 px edge as the theme computes it beside it */
+    const pill = d.querySelectorAll('.sg-citation__pill')[1], probe = document.createElement('span');
+    probe.style.boxShadow = 'inset 0 0 0 1px var(--sg-separator-strong)'; pill.append(probe);
+    const edge = getComputedStyle(probe).boxShadow; probe.remove();
+    return { pill: ratio(pill), site: ratio(d.querySelector('.sg-sources__site')), number: ratio(d.querySelector('.sg-sources__number')), shadow: getComputedStyle(pill).boxShadow, edge, theme: d.closest('[data-sg-theme]')?.dataset.sgTheme };
   });
-  const min = q.includes('hc') ? 7 : 4.5;
+  const hc = q.includes('hc'), min = hc ? 7 : 4.5;
   check(`${q}: the chip's number, a list's number and its site at least ${min}:1`, res.pill >= min && res.site >= min && res.number >= min, JSON.stringify(res));
+  check(`${q}: the chip's pill ${hc ? 'takes the surface\'s 1 px edge' : 'has no edge'} (#600)`, res.theme === `${q.includes('dark') ? 'dark' : 'light'}${hc ? '-hc' : ''}` && res.edge !== 'none' && res.shadow === (hc ? res.edge : 'none'), JSON.stringify(res));
 });
 test('forced colours', async ({ newPage }) => {
   const { demo } = await open(newPage, 'rm=1&lang=ko', 1280, { forcedColors: 'active' }, PAINT);

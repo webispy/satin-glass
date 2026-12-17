@@ -459,6 +459,56 @@ test('chips', async ({ newPage }) => {
   check('chip: a disabled chip does not press in or toggle', Math.abs(scale - 1) < 0.005 && (await off.getAttribute('aria-pressed')) === 'false', `scale ${scale}, aria-pressed ${await off.getAttribute('aria-pressed')}`);
 });
 
+/* ================================================================ pale fills in high contrast (#600): a control drawn by a pale fill alone (a
+   tinted or neutral button, a chip, a pill tab, AvatarGroup's "+N") takes the surface's 1 px edge in a high-contrast
+   theme, and what is chosen keeps its 1.5 px outline; in the default themes none of them has an edge (the "+N" keeps
+   the group's ring, as the portrait before it; a chosen pill its raised face). Each shadow is compared with the same declaration computed beside
+   it, so the theme's own colours are what is read. The theme read from the page is the one this run asked for (Q) */
+test('pale fills in high contrast', async ({ newPage }) => {
+  const p = await newPage();
+  const hc = /[?&]hc=1/.test(Q);
+  const look = (loc) => loc.evaluateAll((es) => es.filter((e) => e.getClientRects().length).map((e) => {
+    const as = (v) => { const s = document.createElement('span'); s.style.boxShadow = v; e.append(s); const r = getComputedStyle(s).boxShadow; s.remove(); return r; };
+    return {
+      kind: ['sg-button--tinted', 'sg-button--neutral', 'sg-button--filled', 'sg-button--plain'].find((c) => e.classList.contains(c)) ?? '',
+      chosen: ['aria-pressed', 'aria-checked', 'aria-selected'].some((a) => e.getAttribute(a) === 'true'),
+      shadow: getComputedStyle(e).boxShadow, edge: as('inset 0 0 0 1px var(--sg-separator-strong)'), outline: as('var(--sg-selection-outline)'),
+      /* the element before it: for "+N", the last portrait, which wears the group's ring */
+      before: e.previousElementSibling ? getComputedStyle(e.previousElementSibling).boxShadow : '',
+      hc: !!e.closest('[data-sg-theme$="-hc"]'),
+    };
+  }));
+  /* a control that is not chosen: the edge in high contrast, no shadow otherwise */
+  const pale = (x) => x.hc === hc && x.edge !== 'none' && x.shadow === (hc ? x.edge : 'none');
+  /* one that is chosen: the theme's selection outline, a real 1.5 px line, in high contrast */
+  const outlined = (x) => /1\.5px/.test(x.outline) && /inset/.test(x.outline) && x.outline !== x.edge && x.shadow === x.outline;
+  const brief = (xs) => JSON.stringify(xs.map((x) => ({ kind: x.kind || undefined, chosen: x.chosen || undefined, shadow: x.shadow, hc: x.hc })));
+
+  await go(p, 'buttons');
+  const buttons = await look(p.locator('#demo-variants > .demo .sg-button'));
+  const of = (kind) => buttons.filter((b) => b.kind === kind);
+  check(`buttons: tinted and neutral ${hc ? 'take the 1 px edge in high contrast' : 'have no edge in a default theme'}; filled and plain have none (#600)`,
+    of('sg-button--tinted').length === 2 && of('sg-button--neutral').length === 1 && [...of('sg-button--tinted'), ...of('sg-button--neutral')].every(pale)
+      && of('sg-button--filled').length === 2 && of('sg-button--plain').length === 1 && [...of('sg-button--filled'), ...of('sg-button--plain')].every((b) => b.hc === hc && b.shadow === 'none'), brief(buttons));
+
+  await go(p, 'inputs');
+  const chips = await look(p.locator('.docs__page .sg-chip'));
+  check(`chips: one that is not chosen ${hc ? 'takes the 1 px edge in high contrast, a chosen one keeps its 1.5 px outline' : 'has no edge in a default theme, nor a chosen one'} (#600)`,
+    chips.filter((c) => !c.chosen).length >= 6 && chips.filter((c) => c.chosen).length >= 2 && chips.filter((c) => !c.chosen).every(pale)
+      && chips.filter((c) => c.chosen).every((c) => c.hc === hc && (hc ? outlined(c) : c.shadow === 'none')), brief(chips));
+
+  await go(p, 'navigation');
+  const pills = await look(p.locator('[data-demo="tabs-pill"] .sg-tabs--pill .sg-tabs__tab'));
+  check(`pill tabs: the ones not chosen ${hc ? 'take the 1 px edge in high contrast, the chosen one keeps its 1.5 px outline' : 'have no edge in a default theme, the chosen one keeps its raised face'} (#600)`,
+    pills.filter((t) => !t.chosen).length >= 5 && pills.filter((t) => t.chosen).length === 1 && pills.filter((t) => !t.chosen).every(pale)
+      && pills.filter((t) => t.chosen).every((t) => t.hc === hc && (hc ? outlined(t) : t.shadow !== 'none' && t.shadow !== t.edge)), brief(pills));
+
+  await go(p, 'lists');
+  const more = await look(p.locator('[data-demo="avatar-group"] .sg-avatar-group__more'));
+  check(`avatar group: "+N" ${hc ? 'takes the 1 px edge in high contrast' : 'keeps the group\'s ring in a default theme'} (#600)`,
+    more.length >= 2 && more.every((m) => m.hc === hc && m.before !== 'none' && m.before !== '' && m.edge !== m.before && m.shadow === (hc ? m.edge : m.before)), JSON.stringify(more));
+});
+
 /* ================================================================ menu: the bloom, the keys */
 test('menu', async ({ newPage }) => {
   const p = await newPage();

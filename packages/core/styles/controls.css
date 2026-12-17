@@ -41,6 +41,10 @@
 .sg-button--plain:active:not(:disabled):not([aria-disabled="true"]) { background: var(--_sg-pressed, var(--sg-fill-strong)); }
 .sg-button--neutral { background: var(--sg-fill); color: var(--sg-label); }
 @media (hover: hover) { .sg-button--neutral:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--_sg-pressed, var(--sg-fill-hover)); } }
+/* higher contrast (#600): a tinted or neutral button has only a pale fill (about 1.2:1 on the page), so it takes the
+   surface's 1 px edge, as a field or a card has. The rule weighs one class, as the variant's own (:where), so a
+   button that already draws a line keeps it: a pressed toggle button (below), a transition graph's node (data.css) */
+:where([data-sg-theme$="-hc"]) .sg-button--tinted, :where([data-sg-theme$="-hc"]) .sg-button--neutral:where(:not([aria-pressed="true"])) { box-shadow: inset 0 0 0 1px var(--sg-separator-strong); }
 /* pressed (#382): a plain or neutral button with aria-pressed="true" turns something on and off (8.2). It shows the
    press held: the strong fill, a 1 px stroke in the tertiary label colour (3:1 or more against the fill and against
    the ground in every theme; the fill alone is about 1.2:1) and the text in the label colour (accent text on the
@@ -375,6 +379,10 @@ textarea.sg-field__input {
 .sg-chip:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
 .sg-chip[aria-pressed="true"], .sg-chip[aria-checked="true"] { background: var(--sg-accent-soft); color: var(--sg-accent-on-soft); }
 [data-sg-theme$="-hc"] .sg-chip[aria-pressed="true"], [data-sg-theme$="-hc"] .sg-chip[aria-checked="true"] { box-shadow: var(--sg-selection-outline); }   /* chosen: an outline, not the tint alone */
+/* higher contrast (#600): a chip that is not chosen has only its pale fill, so it takes the surface's 1 px edge; the
+   chosen one keeps its 1.5 px outline. The rule weighs one class, as the chip's own (:where), so a chip that already
+   draws an edge keeps it (the chips over a docked composer, data.css) */
+:where([data-sg-theme$="-hc"]) .sg-chip:where(:not([aria-pressed="true"]):not([aria-checked="true"])) { box-shadow: inset 0 0 0 1px var(--sg-separator-strong); }
 /* ChipGroup (#126): the title over the chips (as a radio group's legend), the chips wrapping 8 px apart */
 .sg-chip-group { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .sg-chip-group__label { font-size: 13px; line-height: 18px; font-weight: 620; color: var(--sg-label-secondary); }
@@ -445,6 +453,9 @@ button.sg-avatar-group__more { cursor: pointer; transition: background-color var
 @media (hover: hover) { button.sg-avatar-group__more:hover { background: linear-gradient(var(--sg-fill-hover), var(--sg-fill-hover)), var(--sg-avatar-ring, var(--sg-surface)); } }
 button.sg-avatar-group__more:active { transform: var(--_rm-none, scale(0.9)); }   /* a small round target, as a day or a weekday */
 button.sg-avatar-group__more:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); position: relative; z-index: 1; }
+/* higher contrast (#600): "+N" has only a pale fill, so it takes the surface's 1 px edge. The edge is its whole
+   shadow: it parts "+N" from the portrait before it, in place of the group's ring */
+[data-sg-theme$="-hc"] .sg-avatar-group__more { box-shadow: inset 0 0 0 1px var(--sg-separator-strong); }
 
 /* ============================================================================================
    Progress, spinner, page control

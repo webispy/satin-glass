@@ -451,6 +451,9 @@ a.sg-crumb__item:active, button.sg-crumb__item:active { background: var(--sg-fil
 .sg-tabs--pill .sg-tabs__tab[aria-selected="true"] { background-color: var(--sg-depth-raised-bg); background-image: var(--sg-depth-sheen); box-shadow: var(--sg-depth-raised), var(--sg-depth-raised-edge); }
 .sg-tabs--pill .sg-tabs__tab:focus-visible { outline-offset: var(--sg-focus-offset); }
 [data-sg-theme$="-hc"] .sg-tabs--pill .sg-tabs__tab[aria-selected="true"] { box-shadow: var(--sg-selection-outline); }
+/* higher contrast (#600): the other pills have only a pale fill, so they take the surface's 1 px edge; the chosen
+   pill keeps its 1.5 px outline */
+[data-sg-theme$="-hc"] .sg-tabs--pill .sg-tabs__tab:not([aria-selected="true"]) { box-shadow: inset 0 0 0 1px var(--sg-separator-strong); }
 
 /* ---------------------------------------------------------------- Pagination */
 /* a size container (for the compact switch): it fills its line, the controls sit at its end */
