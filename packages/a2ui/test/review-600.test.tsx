@@ -256,3 +256,48 @@ describe('a Slider with no steps', () => {
     expect(s.written).toEqual([]);
   });
 });
+
+/* #604: a half of a date and time chosen against one value is dropped for good when the value changes; it does not
+   come back when the value returns to what it was */
+describe.each<V>(['1.0', '0.9'])('a DateTimeInput\'s half-chosen value, in v%s', (v) => {
+  const field = (extra: Record<string, unknown> = {}, first = '') => {
+    const m = mount();
+    m.feed(create(v), data(v, { when: first }), components(v, [{ id: 'root', component: 'DateTimeInput', label: 'When', enableDate: true, enableTime: true, value: path(v, '/when'), ...extra }]));
+    const shown = () => [...m.container.querySelectorAll('.sg-select__value')].map((e) => (e.querySelector('.sg-select__placeholder') ? '' : e.textContent ?? ''));
+    const when = () => (m.session().dataModel(v) as { surfaces: Record<string, { when: string }> }).surfaces.s.when;
+    const pickDay = async (iso?: string) => {
+      fireEvent.click(m.container.querySelectorAll<HTMLElement>('button.sg-select')[0]);
+      const panel = await screen.findByRole('dialog');
+      const day = iso ? panel.querySelector<HTMLElement>(`.sg-day[data-date="${iso}"]`)! : panel.querySelector<HTMLElement>('.sg-day[tabindex="0"]')!;
+      fireEvent.click(day);
+      return day.getAttribute('data-date')!;
+    };
+    return { ...m, shown, when, pickDay };
+  };
+  it('does not bring a date chosen alone back when the value returns to empty', async () => {
+    const f = field();
+    await f.pickDay();
+    expect(f.shown()[0]).not.toBe('');
+    expect(f.when()).toBe('');
+    f.feed(data(v, { when: '2026-03-04T10:00' }));
+    expect(f.shown()[0]).toMatch(/Mar 4, 2026/);
+    f.feed(data(v, { when: '' }));
+    expect(f.shown()).toEqual(['', '']);
+  });
+  it('does not bring a refusal back when the value returns to the one it was refused against', async () => {
+    /* the minimum's own day can be picked; with the value's time it falls before the minimum */
+    const f = field({ min: '2026-03-10T09:00' }, '2026-03-12T08:00');
+    await f.pickDay('2026-03-10');
+    const group = screen.getByRole('group', { name: 'When' });
+    act(() => { group.querySelector<HTMLElement>('button.sg-select')!.focus(); });
+    act(() => { (document.activeElement as HTMLElement).blur(); });
+    await tick();
+    expect(screen.getByText('Choose a value within the allowed range.')).toBeTruthy();
+    expect(f.when()).toBe('2026-03-12T08:00');
+    f.feed(data(v, { when: '2026-03-20T10:00' }));
+    expect(screen.queryByText('Choose a value within the allowed range.')).toBeNull();
+    f.feed(data(v, { when: '2026-03-12T08:00' }));
+    expect(screen.queryByText('Choose a value within the allowed range.')).toBeNull();
+    expect(f.shown()[0]).toMatch(/Mar 12, 2026/);
+  });
+});

@@ -295,8 +295,8 @@ export function A2uiChoicePicker(r: Rendered<{ label?: unknown; variant?: string
    an offset) is kept as it came. A value is compared with `min` and `max` as an instant when both carry an offset,
    and otherwise as text with the time filled to seconds (so 09:30 meets a 09:30:00 minimum). The calendar's limits
    are the bounds' days (a bound with an offset, the day it falls on here). A half of a combined value is kept until
-   the other half is chosen, for the value it was chosen against: a new value from the agent drops it. A whole value
-   outside the bounds is not written, and says so. */
+   the other half is chosen, for the value it was chosen against: another value, once the field is drawn with it,
+   drops it for good. A whole value outside the bounds is not written, and says so. */
 const pad = (n: number) => String(n).padStart(2, '0');
 const isoDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 function split(v: string) {
@@ -327,8 +327,11 @@ export function A2uiDateTimeInput(r: Rendered<{ value?: unknown; setValue?: (v: 
   const value = props.value == null ? '' : String(props.value);
   const parts = split(value);
   const min = props.min == null ? '' : String(props.min), max = props.max == null ? '' : String(props.max);
-  /* the half chosen so far, and a refused whole, for the value they were chosen against */
+  /* the half chosen so far, and a refused whole, for the value they were chosen against. Another value drops them for
+     good, in the render that brings it: matched by text alone, they would come back when the value returns to what
+     it was (an empty field the agent filled and then cleared again) */
   const [draft, setDraft] = useState<{ against: string; date?: string; time?: string; refused?: boolean }>({ against: value });
+  if (draft.against !== value) setDraft({ against: value });
   const own = draft.against === value ? draft : { against: value };
   const fe = useFieldErrors(r, own.refused ? ['range'] : []);
   const d = own.date ?? parts.date, t = own.time ?? parts.time;
