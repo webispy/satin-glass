@@ -137,21 +137,27 @@ jobs:
           # WebKit on macOS (Nightly): the newest run of this commit whose four WebKit shards ran decides. A run in
           # progress is waited for (by hand it is passed over, so an older failure on the commit still blocks); a run
           # whose shards were skipped (a night on an unchanged main) says nothing, so the next older one is read; all
-          # four passed is ok, any other ending fails
+          # four passed is ok, any other ending fails: a shard missing, listed twice or under another name too.
+          # A skipped night has one skipped job, not four: the job's `if` is read before its matrix, so GitHub lists
+          # it once, under the name as nightly.yml writes it, the shard's expression not filled in. That name is
+          # written in two parts here, or GitHub would fill the expression in
           webkit() {
-            local runs_ jobs id st con
-            # newest first, every page (twenty unchanged nights must not hide an older pass)
-            runs_="$(api "$runs/nightly.yml/runs?head_sha=$SHA&per_page=100" '.workflow_runs[] | "\(.id) \(.status) \(.conclusion)"')"
+            local runs_ jobs id st con as_written
+            as_written='WebKit on macOS ${''{ matrix.shard }}/4'
+            shards() { printf 'WebKit on macOS 1/4=%s, WebKit on macOS 2/4=%s, WebKit on macOS 3/4=%s, WebKit on macOS 4/4=%s' "$1" "$1" "$1" "$1"; }
+            # newest first, every page (twenty unchanged nights must not hide an older pass). A call that fails ends
+            # the function, and the step with it: `set -e` does not reach into the $( ) this runs in
+            runs_="$(api "$runs/nightly.yml/runs?head_sha=$SHA&per_page=100" '.workflow_runs[] | "\(.id) \(.status) \(.conclusion)"')" || exit 1
             while read -r id st con; do
               [ -n "$id" ] || continue
               if [ "$st" != completed ]; then [ "$MANUAL" = true ] && continue; echo pending; return; fi
               # only a passed run whose four shards were all skipped (a night on an unchanged main) says nothing;
               # a failed or cancelled run, or a passed one without its four shards passed, blocks
               [ "$con" = success ] || { echo failed; return; }
-              jobs="$(api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?per_page=50" '[.jobs[] | select(.name | test("^WebKit on macOS [1-4]/4$")) | .conclusion] | sort | join(" ")')"
+              jobs="$(api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?per_page=50" '[.jobs[] | select(.name | startswith("WebKit on macOS")) | "\(.name)=\(.conclusion)"] | sort | join(", ")')" || exit 1
               case "$jobs" in
-                "success success success success") echo ok; return ;;
-                "skipped skipped skipped skipped") continue ;;
+                "$(shards success)") echo ok; return ;;
+                "$as_written=skipped" | "$(shards skipped)") continue ;;
                 *) echo failed; return ;;
               esac
             done <<< "$runs_"
