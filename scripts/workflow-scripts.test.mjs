@@ -1,7 +1,8 @@
 // scripts/workflow-scripts.mjs (#428): it reads the steps' `run:` as the runner decodes them, and only the steps; a
 // script bash cannot parse (the apostrophe in `node -e '…'` that stopped the first publish of 0.9.0) fails, as do
 // the cases a word cannot stand in for an expression and bash's warnings.
-// Also here, since they are cut from the workflows the same way: the publish gates' reading of the Nightly runs.
+// Also here, since they are cut from the workflows the same way: the publish gates' reading of the Nightly runs, and
+// the nightly workflows' report of a night that did not pass.
 // usage: node --test scripts/workflow-scripts.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,6 +10,7 @@ import { spawnSync } from 'node:child_process';
 import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { parse } from 'yaml';
 import { runSteps, parseError } from './workflow-scripts.mjs';
 
 const wf = `jobs:
@@ -203,3 +205,53 @@ test('a Nightly run in progress: waited for after a night, passed over by hand a
   assert.equal(webkitVerdict('publish-release.yml', [[running, passed]]), 'ok');
   assert.equal(webkitVerdict('publish-release.yml', [[running, failed]]), 'failed');
 });
+
+/* The nightly workflows open an issue from a job of the same run (nightly.yml and nightly-axe.yml, `report`). It ran on
+   failure(), which does not count a job cancelled at its timeout-minutes: a night that hung told no one. GitHub
+   alone decides a job's `if`; here the condition is read as it is written, for the few names it uses, and the
+   step's script runs against a stand-in `gh` that keeps what it is asked to post. */
+const reportJob = (name) => parse(workflow(name)).jobs.report;
+function reports(name, event, results) {
+  const condition = reportJob(name).if;
+  /* always(), github.event_name and needs.<job>.result, compared and joined: the expression then reads as
+     JavaScript once a job's name with a hyphen is put in brackets */
+  assert.match(condition, /^always\(\) && [\w\s.()'!=&|-]+$/, `${name}: a condition this test can read`);
+  assert.doesNotMatch(condition.slice(8), /\w\(/, `${name}: no other function`);
+  const needs = Object.fromEntries(Object.entries(results).map(([job, result]) => [job, { result }]));
+  return new Function('always', 'github', 'needs', `return (${condition.replace(/needs\.([\w-]+)/g, "needs['$1']")});`)(() => true, { event_name: event }, needs);
+}
+for (const [name, job, subject] of [['nightly.yml', 'webkit-macos', 'WebKit on macOS'], ['nightly-axe.yml', 'axe', 'The axe scan of every reference page']]) {
+  test(`${name}: a scheduled night that fails, is cancelled or cannot be planned is reported; a passed or unchanged one is not`, () => {
+    assert.deepEqual(reportJob(name).needs, ['plan', job]);
+    const night = (plan, ended, event = 'schedule') => reports(name, event, { plan, [job]: ended });
+    assert.equal(night('success', 'failure'), true);
+    assert.equal(night('success', 'cancelled'), true, 'a job out of its time');
+    assert.equal(night('failure', 'skipped'), true);
+    assert.equal(night('cancelled', 'skipped'), true);
+    assert.equal(night('success', 'success'), false);
+    assert.equal(night('success', 'skipped'), false, 'main unchanged');
+    for (const ended of ['failure', 'cancelled']) assert.equal(night('success', ended, 'workflow_dispatch'), false, 'a run by hand');
+  });
+  test(`${name}: the issue says how the night ended, under the title the next night finds it by`, () => {
+    const dir = mkdtempSync(join(tmpdir(), 'sg-workflow-report-'));
+    try {
+      /* `gh issue list` answers the open issue's number ($OPEN, or nothing); what is posted is kept */
+      writeFileSync(join(dir, 'gh'), '#!/bin/bash\nif [ "$1 $2" = "issue list" ]; then echo "$OPEN"; else printf \'%s\\n\' "$@" > "$POSTED"; fi\n');
+      chmodSync(join(dir, 'gh'), 0o755);
+      const script = reportJob(name).steps[0].run;
+      const post = (PLAN, ENDED, OPEN = '') => {
+        const r = spawnSync('bash', ['--noprofile', '--norc', '-e', '-o', 'pipefail', '-c', script], { encoding: 'utf8',
+          env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, POSTED: join(dir, 'posted'), OPEN, PLAN, ENDED, SINCE: 'aaa', GITHUB_SHA: 'bbb', GITHUB_RUN_ID: '7', GITHUB_REPOSITORY: 'o/r', GITHUB_SERVER_URL: 'https://github.com' } });
+        assert.equal(r.status, 0, r.stderr);
+        return readFileSync(join(dir, 'posted'), 'utf8');
+      };
+      const title = /^\s*title="(Nightly [^"$]+)"$/m.exec(script)?.[1];
+      assert.ok(title, 'a fixed title');
+      assert.match(post('success', 'failure'), new RegExp(`^issue\ncreate\n-R\no/r\n--title\n${title}\n--body\n${subject} failed on main at bbb: https://github\\.com/o/r/actions/runs/7\n\nCommits since the last night that passed: https://github\\.com/o/r/compare/aaa\\.\\.\\.bbb\n`));
+      assert.match(post('success', 'cancelled'), new RegExp(`\n${subject} did not finish \\(cancelled: out of time, or stopped\\) on main at bbb: `));
+      assert.match(post('failure', 'skipped'), new RegExp(`\n${subject} did not run \\(the plan job: failure\\) on main at bbb: `));
+      /* an issue still open: a comment on it */
+      assert.match(post('success', 'cancelled', '41'), new RegExp(`^issue\ncomment\n41\n-R\no/r\n--body\n${subject} did not finish `));
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+}

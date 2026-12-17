@@ -5,7 +5,11 @@ name: Nightly
 # Linux runner WebKit misses frames as each wheel turn starts and its motion checks are only reported as warnings
 # (#113, ci.yml); here they count. Chromium and Firefox run in full on every push to main (ci.yml). The timing phase
 # stays off on a shared runner; the full `pnpm e2e` runs it before a release (CONTRIBUTING.md).
-# A failed night opens an issue, or comments on the one still open, with the commits since the last night that passed.
+# A night that fails or does not finish (a job out of its time ends as cancelled) opens an issue, or comments on the
+# one still open, with the commits since the last night that passed. The report is a job of the same run, so it
+# covers the endings that still let that job start, and not a run that is force-cancelled, which stops it as well.
+# One more ending may go unreported: a shard cancelled before a runner took it has been seen to read as passed to
+# the job that waits for it, in other repositories' macOS matrices, though the run itself ends as failed.
 # A run by hand (workflow_dispatch) reports only in its own result and is not a night to compare with.
 
 on:
@@ -89,7 +93,13 @@ jobs:
   report:
     name: Report a failed night
     needs: [plan, webkit-macos]
-    if: failure() && github.event_name == 'schedule'
+    # a night that did not pass, not only one that failed: a job that runs out of its time (timeout-minutes) ends as
+    # cancelled, which failure() does not count, so a night that hung opened no issue. A night with nothing to run
+    # (main unchanged: the job skipped) has nothing to report. always() starts this job after a cancelled one, and
+    # after a run is cancelled in the usual way; nothing starts it in a run that is force-cancelled
+    if: >-
+      always() && github.event_name == 'schedule' &&
+      (needs.plan.result != 'success' || (needs.webkit-macos.result != 'success' && needs.webkit-macos.result != 'skipped'))
     runs-on: ubuntu-latest
     permissions:
       issues: write
@@ -97,10 +107,18 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           SINCE: ${{ needs.plan.outputs.since }}
+          PLAN: ${{ needs.plan.result }}
+          ENDED: ${{ needs.webkit-macos.result }}
         run: |
+          # how the night ended: a job out of its time ends as cancelled, as does one in a run cancelled by hand
+          case "$PLAN/$ENDED" in
+            success/failure) how="failed" ;;
+            success/*) how="did not finish ($ENDED: out of time, or stopped)" ;;
+            *) how="did not run (the plan job: $PLAN)" ;;
+          esac
           run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           range="${SINCE:+$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/${SINCE}...${GITHUB_SHA}}"
-          body="WebKit on macOS failed on main at $GITHUB_SHA: $run"$'\n\n'"Commits since the last night that passed: ${range:-(no night has passed yet)}"$'\n\n'"Rerun each failed suite alone before fixing; a suite that then passes goes into tests/e2e/FLAKES.md."
+          body="WebKit on macOS $how on main at $GITHUB_SHA: $run"$'\n\n'"Commits since the last night that passed: ${range:-(no night has passed yet)}"$'\n\n'"Rerun each failed suite alone before fixing; a suite that then passes goes into tests/e2e/FLAKES.md."
           title="Nightly e2e: WebKit on macOS failed"
           open="$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number -q '.[0].number // ""')"
           if [ -n "$open" ]; then gh issue comment "$open" -R "$GITHUB_REPOSITORY" --body "$body"; else gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --body "$body"; fi
