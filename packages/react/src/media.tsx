@@ -82,7 +82,10 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
   const release = useRelease(root);
   const close = useLatest(onClose);
   const atRef = useLatest(at);
+  /* a swipe down has asked the app to close, and its answer is not in yet (see the gestures) */
   const swiped = useRef(false);
+  /* the photo's layer a swipe down has pulled from its place: the one to put back, whatever item is shown by then */
+  const pulled = useRef<HTMLElement | null>(null);
   /* closing: a gesture still under way (begun before the close) is let go where it is, with no release: it moves,
      pages and closes nothing more, in this opening or the next (#369). The photo's way back starts from where it is */
   const abandon = useRef<() => void>(() => {});
@@ -214,7 +217,7 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
   const { mounted } = useOverlayLifecycle(open, (opener) => {
     const el = root.current!;
     opening.current++;
-    swiped.current = false; setChrome(true);
+    swiped.current = false; pulled.current = null; setChrome(true);
     /* lock first, then measure: the lock takes the page's scrollbar away and the stage widens */
     const pop = pushLayer(() => close.current('escape'), true, el);
     /* the release is registered at once: anything below that throws (an app's getOrigin) still gives back the
@@ -363,6 +366,15 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
   }, [open, mounted]);
 
   /* ---------------------------------------------------------------- gestures */
+  /* a swipe down that does not close: the photo, the backdrop and the bars go back to rest from where they were let
+     go. The backdrop from the opacity it was dragged to, none included */
+  const undismiss = () => {
+    const l = pulled.current, b = backdrop.current;
+    pulled.current = null;
+    if (l) { const tr = l.style.transform; l.style.transform = ''; if (tr) animate(l, [{ transform: tr }, { transform: 'none' }], 'smooth', { id: OWN }); }
+    if (b) { const o = b.style.opacity; b.style.opacity = ''; if (o !== '' && +o < 1) fadeOwn(b, +o, 1, 160); }
+    setChrome(true);
+  };
   /* set up once while the viewer is mounted, so a gesture outlives the renders under it: the stage resized, a
      neighbour's image loaded (its size read), the items changed. What it reads of a render (the stage's size, the
      count, and what is worked out from them) it reads as last committed, through `live`; all else it calls reads
@@ -380,6 +392,9 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
     const rubber = (v: number, lim: number) => (Math.abs(v) <= lim ? v : Math.sign(v) * (lim + Math.sqrt(Math.abs(v) - lim) * 4));
     const setDismiss = (y: number, x = 0) => {
       const l = layer(); if (!l) return;
+      /* the item changed under the swipe: the photo pulled so far is let go, and this one follows the finger */
+      if (pulled.current && pulled.current !== l) pulled.current.style.transform = '';
+      pulled.current = y || x ? l : null;
       /* finished entrance / settle animations hold their end state (fill): let go of them, the finger rules now.
          Once per gesture: getAnimations() flushes styles, and per move it cost a style recalculation a frame */
       if (!freed) { freed = true; l.getAnimations().forEach((a) => a.cancel()); backdrop.current?.getAnimations().forEach((a) => a.cancel()); }
@@ -418,7 +433,8 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pts.size === 2) {
         if (mode === 'page') live.current.trackTo(atRef.current);
-        if (mode === 'dismiss') { dy = 0; setDismiss(0); }
+        /* (the bars a swipe down had put aside come back: the photo is not leaving) */
+        if (mode === 'dismiss') { dy = 0; setDismiss(0); setChrome(true); }
         mode = 'pinch'; stopZ.current(); base = { ...z.current };
         const pi = pinchInfo(); d0 = Math.max(1, pi.d); c0 = pi.c;
       } else if (pts.size === 1) startOne({ x: e.clientX, y: e.clientY }, e);
@@ -440,10 +456,15 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
       if (mode === 'pending') {
         if (Math.hypot(dx, ddy) < 8) return;
         mode = Math.abs(dx) > Math.abs(ddy) && live.current.n > 1 ? 'page' : 'dismiss';
-        stopT.current(); dn = live.current.n; offT = tx.current ? tx.current.value / live.current.pitch + atRef.current : 0;
+        /* a drag is no tap, and ends what the tap before it had asked for: its turn of the bars would otherwise come
+           due under the drag, or after a swipe down the app declined, and hide the bars just put back */
+        clearTimeout(tapTimer);
+        /* a page swipe catches the track where it is. A swipe down leaves it alone: one still settling on its item
+           goes on doing so under the pull (stopped there, it stayed between two items when the close was declined) */
+        if (mode === 'page') { stopT.current(); dn = live.current.n; offT = tx.current ? tx.current.value / live.current.pitch + atRef.current : 0; }
         /* the bars step aside only for a dismiss (the photo leaves): paging keeps them, as the buttons do — hiding
            them per flick made them bob on every quick swipe */
-        if (mode === 'dismiss') setChrome(false);
+        else setChrome(false);
       }
       if (mode === 'pan') {
         const { mx, my } = live.current.bounds(base.s);
@@ -473,12 +494,13 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
         return;
       }
       if (m === 'dismiss') {
-        if (!cancelled && (Math.abs(dy) > 110 || Math.abs(vy) > 700)) { swiped.current = true; close.current('swipe'); return; }
-        const l = layer(), from = dy;
+        const far = !cancelled && (Math.abs(dy) > 110 || Math.abs(vy) > 700);
         dy = 0;
-        if (l) { const tr = l.style.transform; l.style.transform = ''; if (tr) animate(l, [{ transform: tr }, { transform: 'none' }], 'smooth', { id: OWN }); }
-        if (backdrop.current) { const o = +backdrop.current.style.opacity || 1; backdrop.current.style.opacity = ''; if (from) fadeOwn(backdrop.current, o, 1, 160); }
-        setChrome(true);
+        /* far or fast enough: the app is asked to close, and the photo stays where it was let go, for its way back
+           to its thumbnail to start from. A render is asked for too, in which the app's answer is read (below): one
+           after `onClose` has returned (or thrown), not one it commits on its way (a flushSync, a root that does not
+           batch) before it has set `open` */
+        if (far) { try { close.current('swipe'); } finally { swiped.current = true; ask((k) => k + 1); } } else undismiss();
         return;
       }
       if (m === 'pending' && !cancelled && e.timeStamp - t0 < 350) {
@@ -529,6 +551,14 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
       st.removeEventListener('wheel', wheel);
     };
   }, [mounted]);
+  /* a swipe down asked to close and the app kept the viewer open (a controlled `open` left as it was: a confirmation
+     first, say): the photo goes back to rest, as after a swipe too short to close. Closed after all later, it leaves
+     from where it is by then */
+  useIsoLayoutEffect(() => {
+    if (!swiped.current) return;
+    swiped.current = false;
+    if (open) undismiss();
+  });
 
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest('input, textarea')) return;
