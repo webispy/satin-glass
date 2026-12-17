@@ -342,6 +342,19 @@ a.sg-crumb__item:active, button.sg-crumb__item:active { background: var(--sg-fil
 .sg-nav__back > svg { flex: none; transform: scaleX(var(--_sg-flip, 1)); }   /* right to left, back is to the right (foundation.css) */
 [data-sg-nav-title] { outline: none; border-radius: var(--sg-radius-xs); }
 [data-sg-nav-title]:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
+/* the titles clip their text (the ellipsis): the heading that holds the focus, and the large copy, keep 4 px round
+   the text for the ring inside the room they take (padding, given back by negative margins), so the ring is not cut
+   off and nothing moves. The hand-over is measured on the large copy's text, without this padding (AppBar) */
+.sg-appbar__title:has(> [data-sg-nav-title]) { padding: 4px; margin: -4px; }
+.sg-appbar__large:has(> [data-sg-nav-copy]) { padding-block: 4px; margin-block: 8px 0; }
+/* with a large title the focus stays on the heading's title (what is read stays the same), but while the large title
+   is the more visible of the two (data-large-shown) the ring is drawn round the large copy instead: the small title
+   is see-through at the top of the page (#600) */
+.sg-appbar__large > [data-sg-nav-copy] { border-radius: var(--sg-radius-xs); }
+.sg-appbar[data-large-shown] > .sg-appbar__bar > .sg-appbar__title > [data-sg-nav-title]:focus-visible { outline: none; }
+.sg-appbar[data-large-shown]:has(> .sg-appbar__bar > .sg-appbar__title > [data-sg-nav-title]:focus-visible) + .sg-appbar__large > [data-sg-nav-copy] {
+  outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset);
+}
 
 /* ---------------------------------------------------------------- Tabs */
 .sg-tabs { min-width: 0; }

@@ -4,7 +4,7 @@
 // usage: node tests/e2e/run.mjs with E2E_FILES=spec/edge.spec.mjs; or by hand against a served docs build, one case:
 //   BROWSER=webkit npx playwright test --config tests/e2e/playwright.config.mjs -g 'dialog' --trace on
 // covers: *   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
-// components: Button, Checkbox, DatePicker, IconButton, Select, Stepper, Switch   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
+// components: Button, Checkbox, DatePicker, IconButton, NavigationPage, NavigationStack, Select, Stepper, Switch   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
 //
 // Playwright Test (#60): each test is one scenario on a page of its own, so one that throws ends only itself and the
 // rest still run. A test changes the page (presses, keys, navigation, the window's size) as one scenario does. Where
@@ -962,6 +962,50 @@ test('classic scrollbars', async () => {
       check('classic scrollbar: afterwards the page scrolls again and its scrollbar is back', await p.evaluate(() => getComputedStyle(document.body).overflow !== 'hidden' && innerWidth - document.documentElement.clientWidth > 0));
     });
   } finally { await sb.close(); }
+});
+
+/* ================================================================ a pushed page with a large title (#600) */
+/* A push moves the focus to the new page's title, the span in the bar's heading. On a page with a large title that
+   heading is see-through at the top, so the ring is drawn round the large title while it is the one in view, whole
+   (the titles clip their text), and round the small one once the page has scrolled past the hand-over. What has the
+   focus, and so what is read, is the heading either way. */
+test('large title pushed', async ({ newPage }) => {
+  const p = await newPage();
+  await p.goto(U('lab')); await settle(p, 700);
+  const box = lab(p, 'nav-large');
+  await box.scrollIntoViewIfNeeded(); await settle(p, 300);
+  await hook(box, 'button', 'walks-row').focus();
+  await p.keyboard.press('Enter');
+  /* up to 10 s for the push to end (a stalled runner): a page that is not there by then is reported, not read */
+  const moved = await pw.until(p, () => { const s = document.querySelector('[data-lab="nav-large"] .sg-nav'); return !!s?.querySelector('[data-case="walks-page"]') && !s.hasAttribute('data-moving'); }, null, { max: 10000 });
+  if (!moved) { check('large title pushed: the pushed page is there and at rest', false, 'not within 10 s'); return; }
+  const read = async () => ({ still: await settle(p, 400), ...await box.evaluate((b) => {
+    const page = b.querySelector('[data-case="walks-page"]'), bar = page.querySelector('.sg-appbar'), small = bar.querySelector('.sg-appbar__title > [data-sg-nav-title]'), large = bar.parentElement.querySelector(':scope > .sg-appbar__large'), copy = large?.querySelector('[data-sg-nav-copy]');
+    if (!small || !large || !copy) return { parts: false };
+    /* a ring that is drawn: its width, 0 when there is none or it has no colour to show */
+    const alpha = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c)?.[1].split(/[,/\s]+/).filter(Boolean); return !m ? 1 : m.length > 3 ? parseFloat(m[3]) : 1; };
+    const ring = (e) => { const cs = getComputedStyle(e); return cs.outlineStyle === 'none' || alpha(cs.outlineColor) === 0 ? 0 : parseFloat(cs.outlineWidth); }, out = (e) => { const cs = getComputedStyle(e); return (cs.outlineStyle === 'none' ? 0 : parseFloat(cs.outlineWidth)) + parseFloat(cs.outlineOffset); };
+    const sc = page.closest('.sg-nav__scroll'), box = (e) => e.getBoundingClientRect();
+    const c = box(copy), s = box(small);
+    /* how much of a ring is cut off: by the box that clips the title, by the page, and by the stack's own scroller
+       and frame, which are what the reader sees through */
+    const cut = (r, o, clip) => Math.max(0, clip.left - (r.left - o), (r.right + o) - clip.right, clip.top - (r.top - o), (r.bottom + o) - clip.bottom);
+    const cuts = (r, o, own) => +Math.max(...[own, page, sc, b.querySelector('.sg-nav')].map((e) => cut(r, o, box(e)))).toFixed(1);
+    return { parts: true, at: sc.scrollTop, focus: document.activeElement === small && small.matches(':focus-visible'), heading: /^H[1-6]$/.test(small.parentElement.tagName), shown: bar.hasAttribute('data-large-shown'), small: ring(small), large: ring(copy),
+      largeOpacity: +getComputedStyle(large).opacity, smallOpacity: +getComputedStyle(small.parentElement).opacity, hidden: copy.closest('[aria-hidden="true"]') !== null && !copy.hasAttribute('tabindex'),
+      cutLarge: cuts(c, out(copy), large), cutSmall: cuts(s, out(small), small.parentElement) };
+  }) });
+  const top = await read();
+  check('large title pushed: the focus is on the new page\'s heading; at the top its ring is drawn round the large title, whole, and not round the small one the bar does not show',
+    top.parts && top.still && top.at === 0 && top.focus && top.heading && top.shown && top.small === 0 && top.large >= 2 && top.largeOpacity === 1 && top.smallOpacity === 0 && top.cutLarge === 0 && top.hidden, JSON.stringify(top));
+  /* scrolled past the hand-over: the bar holds the title, and the ring with it */
+  const scroll = (y) => box.evaluate((b, y) => { const sc = b.querySelector('[data-case="walks-page"]').closest('.sg-nav__scroll'); sc.scrollTop = y; return sc.scrollTop; }, y);
+  const went = await scroll(240);
+  const past = await read();
+  check('large title pushed: scrolled past the large title, the ring is round the small title in the bar, whole', went > 100 && past.still && past.focus && !past.shown && past.small >= 2 && past.large === 0 && past.smallOpacity === 1 && past.cutSmall === 0, JSON.stringify({ went, ...past }));
+  await scroll(0);
+  const again = await read();
+  check('large title pushed: back at the top, the ring is round the large title again, whole', again.still && again.at === 0 && again.focus && again.shown && again.small === 0 && again.large >= 2 && again.largeOpacity === 1 && again.cutLarge === 0, JSON.stringify(again));
 });
 
 /* ================================================================ 320 px reflow (≈ 400 % zoom) */
