@@ -15,7 +15,7 @@ import { dirOf, place, pushLayer } from '@satin-glass/core';
 import { cx, useControllable, useIsoLayoutEffect, useLatest, useStableId } from './utils';
 import { fallbackLang, isSupplied, useLocaleOf, useMessages } from './messages';
 import { Portal } from './foundation';
-import { estimate, HEAD, HEAD_LEN, keyOf, layoutSequence, readSequence, ROW, TOP, type Measure, type SequenceLifeline, type SequenceMessage } from './sequencechart-layout';
+import { estimate, HEAD, HEAD_LEN, INSET, keyOf, layoutSequence, readSequence, ROW, TOP, type Measure, type SequenceLifeline, type SequenceMessage } from './sequencechart-layout';
 
 export type { SequenceLifeline, SequenceMessage } from './sequencechart-layout';
 
@@ -52,6 +52,7 @@ function canvasOf(doc: Document) {
   return c;
 }
 const r1 = (v: number) => Math.round(v * 10) / 10;
+const LABEL_PAD = 6;   /* a label's text from its sides (.sg-sequencechart__label's padding) */
 
 export const SequenceChart = /* @__PURE__ */ forwardRef<HTMLElement, SequenceChartProps>(function SequenceChart({
   lifelines, messages, selectable = false, selected, defaultSelected = null, onSelectedChange, maxHeight,
@@ -104,6 +105,15 @@ export const SequenceChart = /* @__PURE__ */ forwardRef<HTMLElement, SequenceCha
     return (t) => { c.font = font.f; return c.measureText(t).width; };
   }, [font]);
   const L = useMemo(() => layoutSequence(s, measure, avail, rtl), [s, measure, avail, rtl]);
+  /* where each label sits (centred on its arrow, inside the inset): the lifelines and dividers break there, so a line
+     never strikes a label through and whatever the chart sits on shows behind it. The width is the label as drawn
+     (its text as cut, at its weight, with its padding), read once laid out; the server and the first render estimate it */
+  const [drawn, setDrawn] = useState<number[] | null>(null);
+  const gaps = useMemo(() => L.msgs.map((q, i) => {
+    const lo = Math.min(q.x1, q.x2) + INSET, hi = Math.max(q.x1, q.x2) - INSET;
+    const w = Math.min(hi - lo, drawn && drawn.length === L.msgs.length ? drawn[i] : Math.ceil(estimate(q.m.label) * 12 / 13) + 2 * LABEL_PAD + 2);
+    return { x: (lo + hi - w) / 2, y: TOP + q.row * ROW + 1, w, h: 16 };
+  }), [L, drawn]);
   const order = useMemo(() => s.ms.map((m) => m.id), [s]);
   const index = useMemo(() => new Map(order.map((id, i) => [id, i])), [order]);
   const idBase = useStableId('sg-seq');
@@ -145,6 +155,20 @@ export const SequenceChart = /* @__PURE__ */ forwardRef<HTMLElement, SequenceCha
     if (next !== undefined) { setStop(next); msgEl(next)?.focus(); }
   }, [order]);
 
+  /* the labels' drawn widths, again whenever the drawing, its font or the chosen exchange (drawn heavier) changes */
+  useIsoLayoutEffect(() => {
+    const el = plotRef.current;
+    if (!el) return;
+    /* the text as laid out (letter spacing, features and weight included), no wider than its label, plus its padding */
+    const range = el.ownerDocument.createRange();
+    if (typeof range.getBoundingClientRect !== 'function' || !el.offsetWidth) return;   // nothing laid out: the estimate stays
+    const w = [...el.querySelectorAll<HTMLElement>('.sg-sequencechart__label')].map((e) => {
+      range.selectNodeContents(e);
+      return Math.ceil(Math.min(range.getBoundingClientRect().width, e.clientWidth - 2 * LABEL_PAD)) + 2 * LABEL_PAD + 2;
+    });
+    range.detach?.();
+    setDrawn((o) => (o && o.length === w.length && o.every((x, i) => x === w[i]) ? o : w));
+  }, [L, font, chosenNow]);
   /* ---- reading with the arrow keys (not selectable) */
   const [act, setAct] = useState<string | null>(null);
   const actNow = !selectable && act !== null && index.has(act) ? act : null;
@@ -335,8 +359,14 @@ export const SequenceChart = /* @__PURE__ */ forwardRef<HTMLElement, SequenceCha
             </div>
             <div className="sg-sequencechart__body">
               <svg className="sg-sequencechart__svg" viewBox={`0 0 ${L.W} ${L.body}`} aria-hidden="true" focusable="false">
-                {L.dividers.map((x, i) => <line key={`d${i}`} className="sg-sequencechart__divider" x1={r1(x)} x2={r1(x)} y1={0} y2={L.body} />)}
-                {L.lines.map((c) => <line key={c.l.id} className="sg-sequencechart__life" x1={r1(c.x)} x2={r1(c.x)} y1={0} y2={L.body} />)}
+                <mask id={`${idBase}-gaps`} maskUnits="userSpaceOnUse" x={0} y={0} width={L.W} height={L.body}>
+                  <rect x={0} y={0} width={L.W} height={L.body} fill="#fff" />
+                  {gaps.map((g, i) => <rect key={i} x={r1(g.x)} y={g.y} width={r1(g.w)} height={g.h} fill="#000" />)}
+                </mask>
+                <g mask={`url(#${idBase}-gaps)`}>
+                  {L.dividers.map((x, i) => <line key={`d${i}`} className="sg-sequencechart__divider" x1={r1(x)} x2={r1(x)} y1={0} y2={L.body} />)}
+                  {L.lines.map((c) => <line key={c.l.id} className="sg-sequencechart__life" x1={r1(c.x)} x2={r1(c.x)} y1={0} y2={L.body} />)}
+                </g>
                 {L.msgs.map((q) => {
                   const dir = q.x2 > q.x1 ? 1 : -1, end = q.x2, tip0 = end - dir * HEAD_LEN;
                   const chosenHere = chosenNow !== null && keyOf(q.m) === chosenNow;

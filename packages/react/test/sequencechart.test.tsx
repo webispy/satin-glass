@@ -111,6 +111,21 @@ describe('SequenceChart', () => {
     expect(g.map((x) => x.classList.contains('is-reply'))).toEqual([false, false, false, true, true, true, false]);
     expect(g[5].classList.contains('is-unrecorded')).toBe(true);
   });
+  it('each label cuts a gap in the lifelines and dividers it crosses: one masked hole per drawn message, inside its span', async () => {
+    const c = await mount();
+    const holes = [...c.querySelectorAll('.sg-sequencechart__svg mask rect[fill="#000"]')];
+    expect(holes).toHaveLength(7);
+    const lines = [...c.querySelectorAll('.sg-sequencechart__line')].map((l) => l.getAttribute('d')!);
+    holes.forEach((h, i) => {
+      const x = +h.getAttribute('x')!, w = +h.getAttribute('width')!;
+      const [x1, x2] = lines[i].match(/M([\d.]+) [\d.]+H([\d.]+)/)!.slice(1).map(Number);
+      expect(w).toBeGreaterThan(0);
+      expect(x).toBeGreaterThanOrEqual(Math.min(x1, x2) + 16 - 8);
+      expect(x + w).toBeLessThanOrEqual(Math.max(x1, x2) - 16 + 8);
+    });
+    const mask = c.querySelector('.sg-sequencechart__svg mask')!;
+    for (const l of c.querySelectorAll('.sg-sequencechart__life, .sg-sequencechart__divider')) expect(l.parentElement!.getAttribute('mask')).toBe(`url(#${mask.id})`);
+  });
   it('reads with the arrow keys into the live region: down from the top, up from the end, Home, End, Escape', async () => {
     const c = await mount();
     const plot = c.querySelector<HTMLElement>('.sg-sequencechart__plot')!;

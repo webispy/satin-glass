@@ -1,9 +1,10 @@
-// SequenceChart (#561), in the charts gallery: every label ends above its arrow and inside its row, no head is cut or
-// meets another, and rows are 32 px apart, in all four themes at the gallery's width; at 390 px the chart scrolls
-// sideways at full size; the heads stay at the top while the rows scroll under them, and a message reached with the
-// keys comes into view below them; choosing presses a whole exchange and its arrows take the accent; Escape lets it
-// go; without selectable the plot is one stop, read message by message into the live region, the read message ringed;
-// a cut label shows whole in a tooltip, and on a tap; in forced colours the chosen labels are Highlight.
+// SequenceChart (#561), in the charts gallery: every label ends above its arrow and inside its row, in a gap of the
+// lines it crosses, no head is cut or meets another, and rows are 32 px apart, in all four themes at the gallery's width; at
+// 390 px the chart scrolls sideways at full size; the heads stay at the top while the rows scroll under them, and a
+// message reached with the keys comes into view below them; choosing presses a whole exchange and its arrows take the
+// accent; Escape lets it go; without selectable the plot is one stop, read message by message into the live region, the
+// read message ringed; a cut label shows whole in a tooltip, and on a tap; in forced colours the chosen labels are
+// Highlight.
 // usage: node tests/e2e/run.mjs with E2E_FILES=spec/sequencechart.spec.mjs
 // components: SequenceChart   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
 // covers: data, css, tokens
@@ -38,7 +39,19 @@ const measure = (p) => p.locator(DEMO).evaluate((d) => {
   const heads = [...d.querySelectorAll('.sg-sequencechart__head')].map((h) => h.getBoundingClientRect());
   const meet = heads.slice(1).filter((h, i) => h.left < heads[i].right - 0.5).length;
   const cutHeads = [...d.querySelectorAll('.sg-sequencechart__head-label')].filter((s) => s.scrollWidth > s.clientWidth + 0.5).length;
-  return { above: +above.toFixed(2), outside, steps: [...new Set(steps)], meet, cutHeads, plotW: Math.round(plot.getBoundingClientRect().width), scW: sc.clientWidth, scrollsX: sc.scrollWidth > sc.clientWidth + 1 };
+  /* every label's drawn text inside a gap the lifelines and dividers break at, so no line strikes it (#600) */
+  const svgBox = d.querySelector('.sg-sequencechart__svg').getBoundingClientRect();
+  const holes = [...d.querySelectorAll('.sg-sequencechart__svg mask rect[fill="#000"]')].map((r) => ({ l: svgBox.left + +r.getAttribute('x'), t: svgBox.top + +r.getAttribute('y'), r: svgBox.left + +r.getAttribute('x') + +r.getAttribute('width'), b: svgBox.top + +r.getAttribute('y') + +r.getAttribute('height') }));
+  const maskId = d.querySelector('.sg-sequencechart__svg mask')?.id;
+  const unmasked = [...d.querySelectorAll('.sg-sequencechart__life, .sg-sequencechart__divider')].filter((l) => l.parentElement.getAttribute('mask') !== `url(#${maskId})`).length;
+  const unguarded = items.filter((it) => {
+    const g = it.querySelector('.sg-sequencechart__label'), range = document.createRange(); range.selectNodeContents(g);
+    /* what shows: the text, clipped to its label where an ellipsis cuts it */
+    const r = range.getBoundingClientRect(), box = g.getBoundingClientRect();
+    const t = { left: Math.max(r.left, box.left), right: Math.min(r.right, box.right), top: r.top, bottom: r.bottom };
+    return !holes.some((h) => h.l <= t.left + 0.5 && h.r >= t.right - 0.5 && h.t <= t.top + 1.5 && h.b >= t.bottom - 1.5);
+  }).length;
+  return { unguarded, unmasked, holes: holes.length, n: items.length, above: +above.toFixed(2), outside, steps: [...new Set(steps)], meet, cutHeads, plotW: Math.round(plot.getBoundingClientRect().width), scW: sc.clientWidth, scrollsX: sc.scrollWidth > sc.clientWidth + 1 };
 });
 
 test('every label above its arrow, heads clear and whole, rows 32 px apart, in all four themes; 390 px scrolls at full size', async ({ newPage }) => {
@@ -48,6 +61,7 @@ test('every label above its arrow, heads clear and whole, rows 32 px apart, in a
     const m = await measure(p);
     check(`${q}: each label ends 4 px or more above its arrow, inside its row; rows 32 px apart`, m.above >= 4 && m.outside === 0 && m.steps.length === 1 && m.steps[0] === 32, JSON.stringify(m));
     check(`${q}: no head cut or meeting another; no sideways scroll at the gallery's width`, m.meet === 0 && m.cutHeads === 0 && !m.scrollsX, JSON.stringify(m));
+    check(`${q}: every label's text inside a gap in the lifelines and dividers`, m.unguarded === 0 && m.unmasked === 0 && m.holes === m.n, JSON.stringify(m));
     if (q === 'mode=light') full = m.plotW;
     await p.close();
   }
