@@ -222,15 +222,50 @@ export function usePresence(open: boolean): { mounted: boolean; closing: boolean
   return { mounted: mounted && client, closing, done };
 }
 
-/** Average colour of an image (for tinted glass over media), read from a 16 × 16 canvas whenever `src` changes.
+/** Average colour of an image (for tinted glass over media), read from a 16 × 16 canvas once the image has loaded.
     @param src the image's URL; a cross-origin image needs CORS for its pixels to be read
-    @returns the colour as rgb(…), once the image has loaded and its pixels have been read; undefined until then.
-    Changing `src` keeps the previous colour until the new image has been read */
+    @returns the colour as `rgb(…)`, or `undefined` when `src` is unset or empty, until an image has been read, and
+    once an image does not load or its pixels cannot be read (a cross-origin image without CORS). While a replacement
+    image loads, the colour before stays; a failure, or `src` taken away, clears it */
 export function useImageTint(src: string | undefined): string | undefined {
-  const [tint, setTint] = useState<string>();
+  /* a colour belongs to the run of images it was read in: `run` goes up each time `src` is taken away, and a colour
+     of an earlier run is never given. Counted while rendering, in state of its own that nothing else updates, so it
+     holds wherever that render commits, also where effects do not run (hidden by an Activity) */
+  const [seen, setSeen] = useState({ run: 0, none: !src });
+  const run = !src && !seen.none ? seen.run + 1 : seen.run;
+  if (!src !== seen.none) setSeen({ run, none: !src });
+  /* the colour itself is kept outside React's state, and read as a store: what an image says is written when it says
+     it, once, in the order things happened. In state it was an update in a queue, which React may hold back behind
+     more urgent ones and work out again later against another image */
+  const [store] = useState(() => {
+    /* a new object for each thing an image says, "no colour" too: React 18 can be left holding a snapshot older than
+       the one it rendered (a render begun again by a state update made while rendering), and would take a second
+       `undefined` for no change */
+    let tint: { c?: string; run: number } | undefined;
+    const subs = new Set<() => void>();
+    return {
+      get: () => tint,
+      set: (to: typeof tint) => { tint = to; subs.forEach((f) => f()); },
+      subscribe: (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; },
+    };
+  });
+  const tint = useSyncExternalStore(store.subscribe, () => store.get(), () => undefined);
+  /* the image the hook has now, as last committed: an image no longer it says nothing, from that commit on (its
+     request is only ended by the effect below, some time later) */
+  const now = useLatest({ src, run });
   useEffect(() => {
     if (!src) return;
+    now.current = { src, run };   /* here too, should a commit behind a Suspense fallback have run this effect only */
     let alive = true;
+    /* its colour, or none: it did not load, or could not be read */
+    const say = (c?: string) => {
+      if (!alive || now.current.src !== src || now.current.run !== run) return;
+      /* no colour where the hook gives none already is nothing new: no render for it (an app that makes a new URL
+         on each render would ask again after each failure) */
+      const was = store.get();
+      if (c === undefined && !(was?.run === run && was.c !== undefined)) return;
+      store.set({ c, run });
+    };
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
@@ -242,13 +277,14 @@ export function useImageTint(src: string | undefined): string | undefined {
         let r = 0, gg = 0, b = 0;
         for (let i = 0; i < d.length; i += 4) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; }
         const n = d.length / 4;
-        if (alive) setTint(`rgb(${Math.round(r / n)}, ${Math.round(gg / n)}, ${Math.round(b / n)})`);
-      } catch { /* cross-origin image without CORS: no tint */ }
+        say(`rgb(${Math.round(r / n)}, ${Math.round(gg / n)}, ${Math.round(b / n)})`);
+      } catch { say(); /* the canvas could not be read (no 2D context, or tainted by a cross-origin image) */ }
     };
+    img.onerror = () => say();   /* it does not load: missing, or cross-origin and served without CORS */
     img.src = src;
     return () => { alive = false; };
-  }, [src]);
-  return tint;
+  }, [src, run, store, now]);
+  return src && tint?.run === run ? tint.c : undefined;
 }
 
 /** The one item of a roving group that takes Tab: the chosen one, or the first enabled one when the chosen one is
