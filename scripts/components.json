@@ -2074,7 +2074,7 @@
    ]
   },
   "ColumnChooser": {
-   "src": "table.tsx:1113-1171",
+   "src": "table.tsx:1173-1231",
    "category": "data",
    "uses": [
     "Button",
@@ -2683,7 +2683,7 @@
    "suites": []
   },
   "DataTable": {
-   "src": "table.tsx:367-1085",
+   "src": "table.tsx:368-1145",
    "category": "data",
    "uses": [
     "Checkbox",
@@ -2721,6 +2721,7 @@
     "table-text:shownValue",
     "table-text:sortRows",
     "table-text:valueText",
+    "table:CELL",
     "table:COMPOSITE",
     "table:FOCUSABLE",
     "table:GROUP_BOXES",
@@ -18394,43 +18395,50 @@
     ]
    },
    {
+    "name": "CELL",
+    "lines": "234-235",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
     "name": "GROUP_BOXES",
-    "lines": "234",
+    "lines": "236",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "INNER_TABBABLE",
-    "lines": "235",
+    "lines": "237",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "NO_SPEC",
-    "lines": "244",
+    "lines": "246",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "useAutoWidths",
-    "lines": "245-364",
+    "lines": "247-366",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "DataTable",
-    "lines": "367-1085",
+    "lines": "368-1145",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "ColumnChooser",
-    "lines": "1113-1171",
+    "lines": "1173-1231",
     "owners": [
      "ColumnChooser"
     ]

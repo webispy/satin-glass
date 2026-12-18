@@ -231,6 +231,8 @@ const KEEPS_KEYS = ['input:not([type=checkbox]):not([type=radio]):not([type=butt
 /* controls inside cells that are still in the tab order */
 /* a group's own box, in a cell, with no tabindex of its own (restop) */
 const UNSTOPPED = 'data-sg-table-unstopped';
+/* a cell of the grid (an app's own control in a cell may carry `data-r` too: it is not one) */
+const CELL = 'td[data-r], th[data-r]';
 const GROUP_BOXES = COMPOSITE.split(', ').map((s) => `[data-r] ${s}:not([tabindex])`).join(', ');
 const INNER_TABBABLE = ['a[href]', 'button', 'input', 'select', 'textarea', '[tabindex]', '[contenteditable]:not([contenteditable="false"])'].map((s) => `[data-r] ${s}:not([tabindex="-1"])`).join(', ');
 
@@ -362,7 +364,6 @@ function useAutoWidths(on: boolean, observed: string, spec: AutoSpec, box: RefOb
   const sig = JSON.stringify(spec);
   useIsoLayoutEffect(() => { run.current?.(); }, [sig]);
 }
-
 
 export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   rows, columns: allColumns, hiddenColumns, rowKey, 'aria-label': label, 'aria-describedby': describedBy, sort, defaultSort = null, onSortChange, manualSort, selectable,
@@ -563,16 +564,59 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
 
   /* ---- keyboard grid: rows −1 (header) · pinned · data; one tab stop */
   const P = pinnedRows.length, N = sorted.length;
-  const [cellState, setCell] = useState<{ r: number; c: number }>({ r: -1, c: 0 });
+  /* (#605) the stop is a row's by its key, as the selection's anchor is: `k` is the key of the row of `rows` the stop
+     was put on (null on the header and on a summary row, which hold it by their place), and `r` where that row was
+     last. Rows sorted, filtered or given in another order, or summary rows added above them, take the stop with the
+     row; when the row is gone, the row now in its place holds the stop, and the key is kept until the focus is put on
+     a cell, so a row that is only away for a while (a filter, a reload) has the stop again when it is back */
+  const [cellState, setCell] = useState<{ r: number; c: number; k: string | null }>({ r: -1, c: 0, k: null });
+  /* the rows as last committed: a place read from the document (a cell's data-r) is a place among those, whatever
+     render the function reading it was made in (a handler that commits other rows before the grid's own handler runs
+     leaves that one with the rows before) */
+  const drawn = useLatest({ keys, P, N });
+  const stopAt = (r: number, c: number) => { const d = drawn.current; return { r, c, k: r >= d.P && r < d.P + d.N ? d.keys[r - d.P] : null }; };
+  /* where that row is now (-1: gone, or no row's): its place checked first, so a search of every key is only made
+     when the rows under the stop have changed */
+  const held = useMemo(() => {
+    const k = cellState.k;
+    if (k === null) return -1;
+    const i = cellState.r - P;
+    return i >= 0 && keys[i] === k ? i : keys.indexOf(k);
+  }, [keys, cellState, P]);
+  const stopR = held >= 0 ? P + held : cellState.r;
+  /* the row has moved: its new place is kept (state adjusted while rendering, as React allows for its own), so that
+     once the row is gone the stop is on the row where it was last, not where it was first focused */
+  if (stopR !== cellState.r) setCell({ ...cellState, r: stopR });
   /* the tab stop stays on the grid when rows are filtered away or columns hidden under it */
-  const cell = { r: Math.max(-1, Math.min(P + N - 1, cellState.r)), c: Math.max(0, Math.min(C - 1, cellState.c)) };
+  const cell = { r: Math.max(-1, Math.min(P + N - 1, stopR)), c: Math.max(0, Math.min(C - 1, cellState.c)) };
+  /* the stop put on the cell that has taken the focus. A cell where this render's stop is, its row the same one, brings
+     no update, as before #605: how the grid hears of the focus, and in what order when a handler of the app's sends it
+     on, is not changed here. Two things are new. The place may hold another row than in this render (a control's own
+     focus handler gave the rows in another order, at once): that is another cell, and takes the stop if it still has
+     the focus (the handler may have sent it on, and the cell it went to has said so already). And where the stop was
+     only standing in (the key kept is not the key of the row drawn there: its row is gone, or the place was asked for
+     before its row was drawn), it is this row's from now on, unless the stop has been put elsewhere since this render */
+  const putStop = (r: number, c: number) => {
+    const to = stopAt(r, c), k = cell.r >= P && cell.r < P + N ? keys[cell.r - P] : null;
+    if (r !== cell.r || c !== cell.c || (to.k !== k && holdsFocus(cellEl(r, c)))) setCell(to);
+    else if (cellState.k !== k) setCell((s) => (s === cellState ? to : s));
+  };
   /* a cell a key asked for that was not rendered: focused once its row is. `top` is where the box was scrolled to reach
      it: WebKit, laying out the new window's rows under a size container (container-type on an ancestor), can clamp
      the box's scroll back to where the rows were, so it is set again once they are there */
   const want = useRef<{ r: number; c: number; top: number | null } | null>(null);
   /* (#600) this grid's own: not a grid's inside one of its cells, which keeps its own cells, stops and keys */
   const mine = (x: Element) => x.closest('[role="grid"]') === head.current?.parentElement;
-  const cellEl = (r: number, c: number) => Array.from(box.current?.querySelectorAll<HTMLElement>(`[data-r="${r}"][data-c="${c}"]`) ?? []).find(mine) ?? null;
+  /* (#605) a cell of this grid: a td or th of its own table. What an app puts in a cell may carry data-r too (a
+     control, or a cell of a plain table of its own), and is no cell of the grid */
+  const own = (x: Element) => x.matches(CELL) && x.closest('table') === head.current?.parentElement;
+  /* the grid's cell at or around a node; none from inside a grid in a cell, whose cells are its own */
+  const cellOf = (n: Element | null) => {
+    if (!n || !mine(n)) return null;
+    for (let c = n.closest<HTMLElement>(CELL); c; c = c.parentElement?.closest<HTMLElement>(CELL) ?? null) if (own(c)) return c;
+    return null;
+  };
+  const cellEl = (r: number, c: number) => Array.from(box.current?.querySelectorAll<HTMLElement>(`[data-r="${r}"][data-c="${c}"]`) ?? []).find(own) ?? null;
   /* (#600) a cell's controls, in order. Left out: what cannot take the focus (disabled; hidden or inert in the cell,
      or not rendered by its styles; only what the cell hides counts, so a table in a hidden panel keeps its stops for
      when it is shown), and a grid inside the cell (its box, and what is in its cells, which are its own) */
@@ -610,11 +654,14 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   };
   const focusCell = (r: number, c: number) => {
     const rr = Math.max(-1, Math.min(P + N - 1, r)), cc = Math.max(0, Math.min(C - 1, c));
-    setCell({ r: rr, c: cc });
     want.current = null;   /* a newer key supersedes a cell still awaited */
     const el = cellEl(rr, cc);
-    if (el) { target(el).focus({ preventScroll: false }); el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); return; }
-    /* not rendered (virtualised): scroll it into the window, focus once rendered */
+    /* set on every key, also one that leaves the stop where it is (an arrow at the grid's edge): the render it
+       brings puts the tab order right after every handler of the key has run */
+    if (el) { setCell(stopAt(rr, cc)); target(el).focus({ preventScroll: false }); el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); return; }
+    /* not rendered (virtualised): scroll it into the window, focus once rendered. Until then the stop is that place's,
+       not a row's (#605): the row there now may not be the one drawn there */
+    setCell({ r: rr, c: cc, k: null });
     want.current = { r: rr, c: cc, top: null };
     const b = box.current;
     if (b && rr >= P) {
@@ -633,7 +680,11 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
     want.current = null;
     const b = box.current;
     if (b && w.top !== null && Math.abs(b.scrollTop - w.top) >= 1) b.scrollTop = w.top;
-    target(el).focus({ preventScroll: true });
+    /* (#605) the stop, the place's until now, is the row's that is drawn there (the rows may have been given in
+       another order since the key). The focus event says so as the cell takes the focus; when the cell has it
+       already no event comes, so it is said here. A cell that cannot take the focus is not given the stop */
+    const to = target(el);
+    if (isFocused(to)) putStop(w.r, w.c); else to.focus({ preventScroll: true });
   });
   /* header rows stick one under another: each header cell's top is the offset of its row (measured; a sticky
      <thead> would not carry the sticky-left cells along in every engine) */
@@ -706,14 +757,17 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
     b.querySelectorAll<HTMLElement>('[data-r][tabindex="0"]').forEach((x) => { if (mine(x)) x.tabIndex = -1; });
     if (el) target(el).tabIndex = 0;
   };
-  useIsoLayoutEffect(() => {
+  /* (#605) the cell that holds the stop now: the stop's own, or the one standing in for it while it is not drawn.
+     Asked on each render and as focus moves in the grid or leaves it, so the stand-in keeps the stop then too (focus
+     going into a grid inside a cell, or out of one, had left this grid with no stop) */
+  const stopCell = () => {
     const b = box.current;
-    if (!b) return;
     /* a virtualised stop scrolled out of the window would leave the grid with none: the nearest row in its column
        that is in sight holds it until then — not the nearest rendered one, which is an overscan row out of sight
        (behind the sticky header and pinned rows, or below the box), where focus would sit unseen and the next
        arrow key scroll the table back */
     let el = cellEl(cell.r, cell.c);
+    if (!b) return el;
     if (!el && cell.r >= P && range.end > range.start && !fling) {
       const top = (head.current?.offsetHeight ?? 0) + (pin.current?.offsetHeight ?? 0);
       /* rows wholly in sight; when the pinned rows leave room for less than one, the row that shows more */
@@ -726,6 +780,12 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
     /* rows flying past are placeholders: the column's header holds the stop until they are rendered, so Tab still
        reaches the grid */
     if (!el && fling) el = cellEl(-1, cell.c);
+    return el;
+  };
+  useIsoLayoutEffect(() => {
+    const b = box.current;
+    if (!b) return;
+    const el = stopCell();
     restop(b, el);
     if (!el) return;
     /* the focused cell was taken away (its row scrolled out of the window, or was filtered out): focus went to the
@@ -756,7 +816,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   /* this grid's cell around a node, also from inside a shadow root in a cell (its host is in the cell) */
   const ownCell = (grid: HTMLElement, n: Element | null) => {
     for (let el = n; el; el = ((el.getRootNode() as ShadowRoot).host ?? null)) {
-      if (grid.contains(el)) { const c = el.closest<HTMLElement>('[data-r]'); return c && c.closest('[role="grid"]') === grid ? c : null; }
+      if (grid.contains(el)) return cellOf(el);
     }
     return null;
   };
@@ -792,7 +852,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   const onKey = (e: KeyboardEvent<HTMLTableElement>) => {
     /* a key a control in a cell has handled is its own (SegmentedControl's arrows); so is one in a grid inside a cell */
     if (e.defaultPrevented || (e.target as HTMLElement).closest('[role="grid"]') !== e.currentTarget) return;
-    const from = (e.target as HTMLElement).closest<HTMLElement>('[data-r]');
+    const from = cellOf(e.target as HTMLElement);
     if (!from) return;
     const r = +from.dataset.r!, c = +from.dataset.c!;
     const k = e.key, ctrl = e.ctrlKey || e.metaKey;
@@ -1004,7 +1064,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
              without this mattering, so it is decided once the removal is done */
           const t = e.target as HTMLElement, to = e.relatedTarget as Node | null;
           if (to && e.currentTarget.contains(to)) return;
-          if (box.current) restop(box.current, cellEl(cell.r, cell.c));
+          if (box.current) restop(box.current, stopCell());
           want.current = null;   /* a cell asked for by a key, not yet rendered, must not pull focus back later */
           queueMicrotask(() => { if (focused.current === t && t.isConnected && !isFocused(t)) focused.current = null; });
         }}
@@ -1012,9 +1072,9 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
           if (flinging) endFling();
           focused.current = e.target as HTMLElement;
           /* focus in a grid inside a cell is that grid's: this one only takes its own controls out of the tab order */
-          const el = mine(e.target as HTMLElement) ? (e.target as HTMLElement).closest<HTMLElement>('[data-r]') : null;
-          if (box.current) restop(box.current, el ?? cellEl(cell.r, cell.c));
-          if (el) { const r = +el.dataset.r!, c = +el.dataset.c!; if (r !== cell.r || c !== cell.c) setCell({ r, c }); }
+          const el = cellOf(e.target as HTMLElement);
+          if (box.current) restop(box.current, el ?? stopCell());
+          if (el) putStop(+el.dataset.r!, +el.dataset.c!);
         }}>
         {/* an 'auto' table: no width on an 'auto' column; a px column's is its own plus its share of the room */}
         <colgroup>{auto
