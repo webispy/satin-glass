@@ -60,14 +60,20 @@ export type TabsProps<T extends string = string> = Omit<HTMLAttributes<HTMLDivEl
 
 export const Tabs = /* @__PURE__ */ forwardRef(function Tabs<T extends string = string>({ items, value, defaultValue, onChange, variant = 'underline', activation = 'auto', 'aria-label': label, 'aria-labelledby': labelledBy, className, panelClassName, keepMounted = false, ...rest }: TabsProps<T>, ref: Ref<HTMLDivElement>) {
   const [v, setV] = useControllable<T>(value, defaultValue ?? items.find((i) => !i.disabled)?.value ?? items[0]?.value, onChange);
-  const index = Math.max(0, items.findIndex((i) => i.value === v));
+  /* no tab holds the value (the items came after the first render, the selected tab was removed, the value names
+     none): the first enabled tab, or the first when all are disabled, as the default above. The value itself is
+     kept, and no onChange is called: nobody chose, and a tab that comes back is selected again */
+  const held = items.findIndex((i) => i.value === v);
+  const index = held >= 0 ? held : Math.max(0, items.findIndex((i) => !i.disabled));
+  const target = items[index]?.value;
   const stop = tabStop(index, items.length, (i) => !!items[i].disabled);
   const list = useRef<HTMLDivElement>(null), ind = useRef<HTMLSpanElement>(null), panel = useRef<HTMLDivElement>(null);
   const id = useStableId('sg-tabs');
   /* the tab itself answers at once; the panel's content (charts, tables…) renders as a transition, in slices,
      so a heavy panel never blocks the frame the tap lands in. The value is deferred, not the position, so reordering
-     or removing items meanwhile never gives the panel another tab's content (or label) */
-  const shownValue = useDeferredValue(v);
+     or removing items meanwhile never gives the panel another tab's content (or label); the selected tab's value, not
+     the value given, so the press that leaves a tab chosen for want of one is deferred as any other */
+  const shownValue = useDeferredValue(target);
   const found = items.findIndex((i) => i.value === shownValue);
   const shown = found >= 0 ? found : index;
   const cur = items[shown];
@@ -85,7 +91,6 @@ export const Tabs = /* @__PURE__ */ forwardRef(function Tabs<T extends string = 
      removes does. It holds until the panel shown changes, which may be a deferred render later */
   const shownPanel = useRef<HTMLDivElement | null>(null);
   const heldFocus = useRef(false);
-  const target = items[index]?.value;
   const lastTarget = useRef(target);
   if (keepMounted && target !== lastTarget.current) {
     lastTarget.current = target;
@@ -115,6 +120,9 @@ export const Tabs = /* @__PURE__ */ forwardRef(function Tabs<T extends string = 
     const from = items.findIndex((i) => i.value === before.value);
     const dir = Math.sign(shown - (from >= 0 ? from : before.index));
     if (!p || !dir) return;
+    /* the first tabs to arrive with none of them holding the value: no panel was shown and nobody moved, so the one
+       chosen does not slide in (it did not when that was always the first) */
+    if (before.value === undefined && held < 0) return;
     if (prefersReducedMotion(p)) { fade(p, 0, 1, timing.appear); return; }
     animate(p, [{ opacity: 0, transform: `translateX(${dir * 12}px)` }, { opacity: 1, transform: 'none' }], 'snappy');
   }, [key]);
