@@ -6101,7 +6101,7 @@
    ]
   },
   "PageControl": {
-   "src": "controls.tsx:1752-1802",
+   "src": "controls.tsx:1757-1807",
    "category": "controls",
    "uses": [
     "useControllable",
@@ -6495,7 +6495,7 @@
    ]
   },
   "Progress": {
-   "src": "controls.tsx:1719-1734",
+   "src": "controls.tsx:1721-1739",
    "category": "controls",
    "uses": [
     "useLocale"
@@ -13244,14 +13244,14 @@
    },
    {
     "name": "Progress",
-    "lines": "1719-1734",
+    "lines": "1721-1739",
     "owners": [
      "Progress"
     ]
    },
    {
     "name": "PageControl",
-    "lines": "1752-1802",
+    "lines": "1757-1807",
     "owners": [
      "PageControl"
     ]

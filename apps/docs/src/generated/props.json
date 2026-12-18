@@ -1933,14 +1933,14 @@
     "type": "number",
     "required": false,
     "default": null,
-    "description": "Progress from 0 to `max`; leave unset while the amount is not known (an indeterminate bar)."
+    "description": "Progress from 0 to `max`; a value below 0 counts as 0, and one above `max` as `max`. Leave unset while the amount is not known (an indeterminate bar); NaN is taken as unset."
    },
    {
     "name": "max",
     "type": "number",
     "required": false,
     "default": "100",
-    "description": "The value at which it is complete."
+    "description": "The value at which progress is complete (default 100). When `max` is 0, negative or not finite (such as 0 while a total is not known yet), the bar is indeterminate."
    },
    {
     "name": "size",
