@@ -642,16 +642,17 @@ describe('LineChart: its ticks are part of its move (#600)', () => {
     expect(end.every((k) => k.o === 1)).toBe(true);
   });
 
-  /* the lines and the area are drawn where their values are, however far outside the plot: only a tick is held within
-     a million px (an area over values far below zero closes on the zero line, some two million px up) */
-  it('an area far from zero closes where zero is, not where a tick would be held', async () => {
+  /* the lines are drawn where their values are; an area closes inside the plot (#604: over values far below zero it
+     closed on the zero line, some two million px up, and lay over what stood above the chart). With no zero on the
+     scale it closes on the plot's edge nearest zero */
+  it('an area far from zero, with no zero on its scale, closes on the plot\'s edge and not where zero would be', async () => {
     const deep = [{ d: 'p', small: -10000 }, { d: 'q', small: -9999 }];
     const { container } = await mount(<LineChart aria-label="Deep" data={deep} x="d" series={series.slice(1)} area zero={false} locale="en-US" />);
     const ts = values(ticks(container)), lo = ts[0], hi = ts[ts.length - 1];
     const zero = TOP + IH - ((0 - lo) / (hi - lo)) * IH;
     expect(zero).toBeLessThan(-1e6);
     const d = container.querySelector('path[data-fade]')!.getAttribute('d')!;
-    expect(+/L[-\d.e+]+,([-\d.e+]+)Z$/.exec(d)![1]).toBe(zero);
+    expect(+/L[-\d.e+]+,([-\d.e+]+)Z$/.exec(d)![1]).toBe(TOP);
   });
 });
 
