@@ -704,7 +704,7 @@
    ]
   },
   "BarChart": {
-   "src": "charts.tsx:1380-1384",
+   "src": "charts.tsx:1382-1386",
    "category": "data",
    "uses": [
     "niceTicks",
@@ -853,7 +853,7 @@
    ]
   },
   "BarMeter": {
-   "src": "charts.tsx:2155-2163",
+   "src": "charts.tsx:2180-2188",
    "category": "data",
    "uses": [],
    "usedBy": [],
@@ -3730,7 +3730,7 @@
    ]
   },
   "DonutChart": {
-   "src": "charts.tsx:1968-2081",
+   "src": "charts.tsx:1970-2083",
    "category": "data",
    "uses": [
     "useLocale"
@@ -4502,7 +4502,7 @@
    "suites": []
   },
   "IntervalPlot": {
-   "src": "charts.tsx:2185-2196",
+   "src": "charts.tsx:2210-2221",
    "category": "data",
    "uses": [],
    "usedBy": [],
@@ -4621,7 +4621,7 @@
    ]
   },
   "LineChart": {
-   "src": "charts.tsx:526-686",
+   "src": "charts.tsx:528-688",
    "category": "data",
    "uses": [
     "niceTicks",
@@ -6840,7 +6840,7 @@
    ]
   },
   "ScatterChart": {
-   "src": "charts.tsx:803-1053",
+   "src": "charts.tsx:805-1055",
    "category": "data",
    "uses": [
     "niceTicks",
@@ -8103,7 +8103,7 @@
    ]
   },
   "Sparkline": {
-   "src": "charts.tsx:2098-2139",
+   "src": "charts.tsx:2100-2164",
    "category": "data",
    "uses": [],
    "usedBy": [
@@ -8113,7 +8113,9 @@
    "internals": [
     "chart-kit:setAttrs",
     "chart-kit:useWidth",
+    "charts:bridged",
     "charts:extent",
+    "charts:isNum",
     "charts:pathOf",
     "charts:useDrawIn",
     "charts:usePainter",
@@ -11788,7 +11790,7 @@
    },
    {
     "name": "useTween",
-    "lines": "133-172",
+    "lines": "133-174",
     "owners": [
      "DonutChart",
      "Sparkline"
@@ -11796,7 +11798,7 @@
    },
    {
     "name": "useMorph",
-    "lines": "190-239",
+    "lines": "192-241",
     "owners": [
      "BarChart",
      "LineChart",
@@ -11805,7 +11807,7 @@
    },
    {
     "name": "paintGrid",
-    "lines": "241-253",
+    "lines": "243-255",
     "owners": [
      "BarChart",
      "LineChart"
@@ -11813,7 +11815,7 @@
    },
    {
     "name": "paintLabels",
-    "lines": "254-267",
+    "lines": "256-269",
     "owners": [
      "BarChart",
      "LineChart"
@@ -11821,7 +11823,7 @@
    },
    {
     "name": "paintTip",
-    "lines": "268-272",
+    "lines": "270-274",
     "owners": [
      "BarChart",
      "LineChart",
@@ -11830,14 +11832,14 @@
    },
    {
     "name": "useTickFont",
-    "lines": "273-302",
+    "lines": "275-304",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "strideAt",
-    "lines": "303-304",
+    "lines": "305-306",
     "owners": [
      "BarChart",
      "LineChart"
@@ -11845,7 +11847,7 @@
    },
    {
     "name": "labelSteps",
-    "lines": "305-313",
+    "lines": "307-315",
     "owners": [
      "BarChart",
      "LineChart"
@@ -11853,7 +11855,7 @@
    },
    {
     "name": "usePainter",
-    "lines": "314-325",
+    "lines": "316-327",
     "owners": [
      "BarChart",
      "DonutChart",
@@ -11864,7 +11866,7 @@
    },
    {
     "name": "tickLayer",
-    "lines": "327-334",
+    "lines": "329-336",
     "owners": [
      "BarChart",
      "ScatterChart"
@@ -11872,7 +11874,7 @@
    },
    {
     "name": "TICK_PAD",
-    "lines": "336-341",
+    "lines": "338-343",
     "owners": [
      "BarChart",
      "LineChart"
@@ -11880,7 +11882,7 @@
    },
    {
     "name": "along",
-    "lines": "342-344",
+    "lines": "344-346",
     "owners": [
      "BarChart",
      "LineChart",
@@ -11889,7 +11891,7 @@
    },
    {
     "name": "plotY",
-    "lines": "345-348",
+    "lines": "347-350",
     "owners": [
      "BarChart",
      "LineChart"
@@ -11897,7 +11899,7 @@
    },
    {
     "name": "held",
-    "lines": "349-350",
+    "lines": "351-352",
     "owners": [
      "BarChart",
      "LineChart"
@@ -11905,7 +11907,7 @@
    },
    {
     "name": "useTickCarry",
-    "lines": "357-376",
+    "lines": "359-378",
     "owners": [
      "BarChart",
      "LineChart"
@@ -11913,7 +11915,7 @@
    },
    {
     "name": "fadingTicks",
-    "lines": "377-407",
+    "lines": "379-409",
     "owners": [
      "BarChart",
      "LineChart"
@@ -11921,23 +11923,25 @@
    },
    {
     "name": "isNum",
-    "lines": "409-410",
+    "lines": "411-412",
     "owners": [
      "BarChart",
      "DonutChart",
-     "LineChart"
+     "LineChart",
+     "Sparkline"
     ]
    },
    {
     "name": "bridged",
-    "lines": "411-427",
+    "lines": "413-429",
     "owners": [
-     "LineChart"
+     "LineChart",
+     "Sparkline"
     ]
    },
    {
     "name": "pathOf",
-    "lines": "429-443",
+    "lines": "431-445",
     "owners": [
      "LineChart",
      "Sparkline"
@@ -11945,7 +11949,7 @@
    },
    {
     "name": "useDrawIn",
-    "lines": "445-456",
+    "lines": "447-458",
     "owners": [
      "LineChart",
      "Sparkline"
@@ -11953,7 +11957,7 @@
    },
    {
     "name": "plotKeys",
-    "lines": "460-473",
+    "lines": "462-475",
     "owners": [
      "BarChart",
      "DonutChart",
@@ -11963,7 +11967,7 @@
    },
    {
     "name": "tipShift",
-    "lines": "476-477",
+    "lines": "478-479",
     "owners": [
      "BarChart",
      "LineChart",
@@ -11972,7 +11976,7 @@
    },
    {
     "name": "Tip",
-    "lines": "478-486",
+    "lines": "480-488",
     "owners": [
      "BarChart",
      "LineChart",
@@ -11981,7 +11985,7 @@
    },
    {
     "name": "M",
-    "lines": "488",
+    "lines": "490",
     "owners": [
      "BarChart",
      "LineChart",
@@ -11990,7 +11994,7 @@
    },
    {
     "name": "within",
-    "lines": "489-490",
+    "lines": "491-492",
     "owners": [
      "BarChart",
      "DonutChart",
@@ -11999,7 +12003,7 @@
    },
    {
     "name": "yAxisWidth",
-    "lines": "491",
+    "lines": "493",
     "owners": [
      "BarChart",
      "LineChart",
@@ -12008,266 +12012,266 @@
    },
    {
     "name": "LineChart",
-    "lines": "526-686",
+    "lines": "528-688",
     "owners": [
      "LineChart"
     ]
    },
    {
     "name": "lg",
-    "lines": "738",
+    "lines": "740",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "logTicks",
-    "lines": "739-746",
+    "lines": "741-748",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "axisOf",
-    "lines": "747-760",
+    "lines": "749-762",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "carriedPlace",
-    "lines": "766-776",
+    "lines": "768-778",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "drawnTicks",
-    "lines": "777-801",
+    "lines": "779-803",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "ScatterChart",
-    "lines": "803-1053",
+    "lines": "805-1055",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "barPath",
-    "lines": "1085-1094",
+    "lines": "1087-1096",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "barPathH",
-    "lines": "1096-1103",
+    "lines": "1098-1105",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "barModel",
-    "lines": "1105-1134",
+    "lines": "1107-1136",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "stackPieces",
-    "lines": "1135-1148",
+    "lines": "1137-1150",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "VAL",
-    "lines": "1149-1153",
+    "lines": "1151-1155",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "valueMetrics",
-    "lines": "1155-1157",
+    "lines": "1157-1159",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "reserve",
-    "lines": "1158-1173",
+    "lines": "1160-1175",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "beyond",
-    "lines": "1174-1179",
+    "lines": "1176-1181",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "widen",
-    "lines": "1180-1186",
+    "lines": "1182-1188",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "valueOpacity",
-    "lines": "1205-1221",
+    "lines": "1207-1223",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "planValues",
-    "lines": "1222-1253",
+    "lines": "1224-1255",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "planIds",
-    "lines": "1254",
+    "lines": "1256",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "useValuePlan",
-    "lines": "1255-1273",
+    "lines": "1257-1275",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "useValueTexts",
-    "lines": "1274-1283",
+    "lines": "1276-1285",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "paintValues",
-    "lines": "1285-1294",
+    "lines": "1287-1296",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "useValueFont",
-    "lines": "1295-1324",
+    "lines": "1297-1326",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "valueProbe",
-    "lines": "1325-1327",
+    "lines": "1327-1329",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "useValuesIn",
-    "lines": "1328-1348",
+    "lines": "1330-1350",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "ValueTexts",
-    "lines": "1350-1371",
+    "lines": "1352-1373",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "useBarTable",
-    "lines": "1373-1378",
+    "lines": "1375-1380",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "BarChart",
-    "lines": "1380-1384",
+    "lines": "1382-1386",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "BarColumns",
-    "lines": "1386-1631",
+    "lines": "1388-1633",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "ROW",
-    "lines": "1633-1641",
+    "lines": "1635-1643",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "rowBand",
-    "lines": "1642",
+    "lines": "1644",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "rowTicks",
-    "lines": "1643-1664",
+    "lines": "1645-1666",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "rowTickLabels",
-    "lines": "1665-1679",
+    "lines": "1667-1681",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "BarRows",
-    "lines": "1681-1935",
+    "lines": "1683-1937",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "DonutChart",
-    "lines": "1968-2081",
+    "lines": "1970-2083",
     "owners": [
      "DonutChart"
     ]
    },
    {
     "name": "Sparkline",
-    "lines": "2098-2139",
+    "lines": "2100-2164",
     "owners": [
      "Sparkline"
     ]
    },
    {
     "name": "BarMeter",
-    "lines": "2155-2163",
+    "lines": "2180-2188",
     "owners": [
      "BarMeter"
     ]
    },
    {
     "name": "IntervalPlot",
-    "lines": "2185-2196",
+    "lines": "2210-2221",
     "owners": [
      "IntervalPlot"
     ]

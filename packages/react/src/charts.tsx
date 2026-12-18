@@ -138,7 +138,9 @@ function useTween(target: number[], el: React.RefObject<Element | null>, key: st
   const springs = useRef<Spring[] | null>(null), stop = useRef<(() => void) | null>(null);
   useIsoLayoutEffect(() => {
     const b = target, cur = springs.current;
-    if (!cur || cur.length !== b.length || prefersReducedMotion(el.current)) {
+    /* (a target that is not a finite number, or a spring one has left without one, is set at once too: such a spring
+       never settles, and its loop would run for good) */
+    if (!cur || cur.length !== b.length || prefersReducedMotion(el.current) || !b.every(Number.isFinite) || !cur.every((sp) => Number.isFinite(sp.value) && Number.isFinite(sp.velocity))) {
       stop.current?.(); stop.current = null;
       springs.current = b.map((v) => new Spring(v, 'smooth', el.current));
       paint((n) => n + 1);
@@ -2101,24 +2103,47 @@ export const Sparkline = /* @__PURE__ */ forwardRef<HTMLDivElement, SparklinePro
   const width = measured ?? 0;
   const g = useRef<SVGGElement>(null);
   const gid = useStableId('sg-sp');
-  const [lo, hi] = extent(values), pad = 3;
+  /* a value that is not a finite number is a gap, as in a LineChart: the line and the fill break there, and the range
+     is the numbers' alone (NaN in a path stops the browser drawing it, and a spring sent to NaN never settles) */
+  const last = values.length - 1;
+  /* looked for by index, and the values read from a dense copy when there is one: a hole in a sparse array is a gap
+     too, and an array's own methods pass over holes */
+  let gaps = false;
+  for (let i = 0; i <= last && !gaps; i++) gaps = !isNum(values[i]);
+  const vals: unknown[] = gaps ? Array.from(values) : values;
+  const nums = gaps ? vals.filter(isNum) : values;
+  const [lo, hi] = nums.length || !gaps ? extent(nums) : [0, 0], pad = 3;
   const Y = (v: number) => pad + (height - pad * 2) * (1 - (v - lo) / (hi - lo || 1));
+  /* the pieces of the line, each from its first index to its last: the runs of numbers between the gaps (without a
+     gap, the whole line) */
+  const runs: [number, number][] = [];
+  if (!gaps) runs.push([0, last]);
+  else vals.forEach((v, i) => { if (!isNum(v)) return; if (i > 0 && isNum(vals[i - 1])) runs[runs.length - 1][1] = i; else runs.push([i, i]); });
   const painter = useRef<((now: number[]) => boolean | void) | null>(null);
-  const tween = useTween(values.map(Y), box, values.join(','), painter);
-  const X = (i: number) => pad + (i / Math.max(1, values.length - 1)) * (width - pad * 2);
+  /* a gap stands on the straight line between its neighbours (unseen while it is a gap, and where a value that fills
+     it rises from), so every number that moves is finite */
+  /* (the move's key tells a gap from a number that reads the same: '1', a gap, and 1) */
+  const tween = useTween((gaps ? bridged(vals, lo) : values).map(Y), box, gaps ? vals.map((v) => (isNum(v) ? v : '-')).join(',') : values.join(','), painter);
+  const X = (i: number) => pad + (i / Math.max(1, last)) * (width - pad * 2);
   const geom = (ys: number[]) => {
-    const pts = ys.map((y, i) => [X(i), y] as [number, number]), line = pathOf(pts, true);
-    return { pts, line, fill: `${line}L${X(values.length - 1)},${height}L${X(0)},${height}Z` };
+    const pts = ys.map((y, i) => [X(i), y] as [number, number]);
+    const pieces = runs.map(([a, b]) => pathOf(gaps ? pts.slice(a, b + 1) : pts, true));
+    /* a number alone between gaps is a dot: a zero-length piece drawn with the line's round caps (the last value has
+       the dot the line ends in) */
+    const line = runs.map((r, k) => pieces[k] + (r[0] === r[1] && r[1] < last ? 'h0' : '')).join('');
+    const fill = runs.map((r, k) => `${pieces[k]}L${X(r[1])},${height}L${X(r[0])},${height}Z`).join('');
+    /* the dot: where the line ends, at its last number */
+    return { line, fill, end: runs.length ? pts[runs[runs.length - 1][1]] as [number, number] | undefined : undefined };
   };
-  const { pts, line, fill } = geom(tween.now);
+  const { line, fill, end } = geom(tween.now);
   /* draws a sample of the move into what React mounted (#85) */
   const draw = (now: number[]) => {
     const svg = box.current?.querySelector('svg');
     if (!svg) return true;
-    const D = geom(now), end = D.pts[D.pts.length - 1];
+    const D = geom(now);
     setAttrs(svg.querySelector('[data-draw]'), { d: D.line });
     setAttrs(svg.querySelector('[data-fade]'), { d: D.fill });
-    if (end) setAttrs(svg.querySelector('circle'), { cx: end[0], cy: end[1] });
+    if (D.end) setAttrs(svg.querySelector('circle'), { cx: D.end[0], cy: D.end[1] });
     return true;
   };
   usePainter(painter, draw, () => [tween.sample()] as [number[]], tween.moving);
@@ -2132,7 +2157,7 @@ export const Sparkline = /* @__PURE__ */ forwardRef<HTMLDivElement, SparklinePro
           {area && <path data-fade d={fill} fill={`url(#${gid})`} />}
           <path data-draw className="sg-sparkline__line" d={line} pathLength={1} />
         </g>
-        {pts.length > 0 && <circle cx={pts[pts.length - 1][0]} cy={pts[pts.length - 1][1]} r={2.5} fill="currentColor" />}
+        {end && <circle cx={end[0]} cy={end[1]} r={2.5} fill="currentColor" />}
       </svg>}
     </div>
   );
