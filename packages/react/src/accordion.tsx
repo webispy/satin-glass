@@ -42,7 +42,9 @@ export type AccordionProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | '
   className?: string; style?: CSSProperties;
 };
 
-type Run = { s: Spring; P: Spring; stop: (() => void) | null; open: boolean };
+/* one section's motion. While it moves, `stop` cancels its frames and `atRest` gives the styles they painted back to
+   the stylesheet; both are null at rest */
+type Run = { s: Spring; P: Spring; stop: (() => void) | null; atRest: (() => void) | null; open: boolean };
 
 export const Accordion = /* @__PURE__ */ forwardRef<HTMLDivElement, AccordionProps>(function Accordion({ items, multiple = true, value, defaultValue = [], onChange, level = 3, variant = 'flush', className, ...rest }, ref) {
   const [open, setOpen] = useControllable<string[]>(value, defaultValue, onChange);
@@ -60,7 +62,7 @@ export const Accordion = /* @__PURE__ */ forwardRef<HTMLDivElement, AccordionPro
     for (const item of Array.from(el.querySelectorAll<HTMLElement>(':scope > .sg-accordion__item'))) {
       const key = item.dataset.value!, on = item.hasAttribute('data-open');
       const run = runs.current.get(key);
-      if (!run) { runs.current.set(key, { s: new Spring(0, 'smooth', item), P: new Spring(on ? 1 : 0, 'pop', item), stop: null, open: on }); continue; }
+      if (!run) { runs.current.set(key, { s: new Spring(0, 'smooth', item), P: new Spring(on ? 1 : 0, 'pop', item), stop: null, atRest: null, open: on }); continue; }
       if (run.open === on) continue;
       run.open = on;
       const region = item.querySelector<HTMLElement>('.sg-accordion__region')!, chev = item.querySelector<HTMLElement>('.sg-accordion__chevron');
@@ -69,12 +71,15 @@ export const Accordion = /* @__PURE__ */ forwardRef<HTMLDivElement, AccordionPro
       /* where the content blooms from: a little small, more so the livelier the personality */
       const sq = motionFor(item).squash;
       const sx0 = 0.98 - sq * 0.15, sy0 = 0.92 - sq * 0.75;
-      if (prefersReducedMotion(item)) { run.stop?.(); run.stop = null; region.style.height = ''; if (chev) chev.style.transform = ''; continue; }
+      if (prefersReducedMotion(item)) { run.stop?.(); run.stop = run.atRest = null; region.style.height = ''; if (chev) chev.style.transform = ''; continue; }
       /* where it starts: mid-way, wherever the spring is; at rest, the height it had (the stylesheet already shows the
          new state, so the DOM cannot say) */
       if (!run.stop) { run.s.set('smooth', item); run.s.jump(on ? 0 : full); run.P.set('pop', item); run.P.jump(on ? 0 : 1); }
       run.s.target = on ? full : 0;
       run.P.target = on ? 1 : 0;
+      /* at rest the stylesheet holds it: auto height when open (content may change), none when closed */
+      const atRest = () => { region.style.height = ''; if (chev) chev.style.transform = ''; if (con) { con.style.transform = ''; con.style.transformOrigin = ''; } };
+      run.atRest = atRest;
       const paint = () => {
         const h = Math.max(0, run.s.value);
         region.style.height = `${h.toFixed(2)}px`;
@@ -95,14 +100,18 @@ export const Accordion = /* @__PURE__ */ forwardRef<HTMLDivElement, AccordionPro
         paint();
         if (!shut && !(run.s.settled && run.P.settled)) return;
         run.s.jump(run.s.target); run.P.jump(run.P.target);
-        /* at rest the stylesheet holds it: auto height when open (content may change), none when closed */
-        region.style.height = ''; if (chev) chev.style.transform = ''; if (con) { con.style.transform = ''; con.style.transformOrigin = ''; }
-        run.stop = null;
+        atRest();
+        run.stop = run.atRest = null;
         return false;
       });
     }
   });
-  useIsoLayoutEffect(() => () => { for (const r of runs.current.values()) r.stop?.(); }, []);
+  /* hidden (Suspense, Activity) or removed mid-way: a section still moving stops and is at rest, as the stylesheet
+     shows it, so it is whole when shown again and its next press starts a new run. Cancelling the frames alone left
+     the height it had reached, and a run that looked alive: no press moved the section again */
+  useIsoLayoutEffect(() => () => {
+    for (const r of runs.current.values()) if (r.stop) { r.stop(); r.atRest?.(); r.stop = r.atRest = null; }
+  }, []);
 
   return (
     <div ref={refs} {...rest} className={cx('sg-accordion', variant === 'inset' && 'sg-accordion--inset', className)}>
