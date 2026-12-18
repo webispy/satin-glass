@@ -7734,7 +7734,7 @@
     "type": "boolean",
     "required": false,
     "default": null,
-    "description": "Start the y axis at zero (default: for areas)."
+    "description": "Have zero on the y axis, at its start under values above zero and at its end over values below (default: for areas, whose fill closes on the zero line). Where zero is not on the axis, an area's fill closes on the plot's edge nearest zero."
    },
    {
     "name": "height",

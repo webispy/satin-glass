@@ -507,7 +507,9 @@ export type LineChartProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
   area?: boolean;
   /** 'smooth' (monotone: it never overshoots a point) or 'linear' (straight segments) */
   curve?: 'smooth' | 'linear';
-  /** start the y axis at zero (default: for areas) */
+  /** have zero on the y axis, at its start under values above zero and at its end over values below (default: for
+      areas, whose fill closes on the zero line). Where zero is not on the axis, an area's fill closes on the plot's
+      edge nearest zero */
   zero?: boolean;
   /** the plot's height in px; the width follows the container */
   height?: number;
@@ -526,6 +528,19 @@ export type LineChartProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
   className?: string; style?: CSSProperties;
 };
 
+/* an area's fill at the line (it fades to nothing where the area closes) */
+const FILL = 0.22;
+/* wider than any drawing (the fills' clip is to the plot's height alone) */
+const CLIP = 1e6;
+type Fade = { y1: number; y2: number; at: number; a: number; b: number };
+/* writes a frame's fade into the gradient React mounted; false when it is not there */
+function paintFade(el: Element | null, g: Fade): boolean {
+  const stops = el?.children;
+  if (!el || !stops || stops.length < 3) return false;
+  setAttrs(el, { y1: g.y1, y2: g.y2 });
+  setAttrs(stops[0], { 'stop-opacity': g.a }); setAttrs(stops[1], { offset: g.at }); setAttrs(stops[2], { 'stop-opacity': g.b });
+  return true;
+}
 export const LineChart = /* @__PURE__ */ forwardRef<HTMLElement, LineChartProps>(function LineChart({ data, x, series, area, curve = 'smooth', zero, height = 240, yFormat, xFormat: xFormatProp, legend = true, locale: localeProp, 'aria-label': label, caption, className, style, ...rest }, fref) {
   const locale = useLocaleOf(localeProp);
   const fmt = yFormat ?? defaultFmt(locale), xFormat = xFormatProp ?? asIs;
@@ -543,7 +558,9 @@ export const LineChart = /* @__PURE__ */ forwardRef<HTMLElement, LineChartProps>
   const gid = useStableId('sg-lc');
   const shown = series.filter((s) => !hidden.has(s.key));
   const vals = shown.flatMap((s) => data.map((d) => d[s.key]).filter(isNum));
-  const [vlo, hi] = extent(vals), lo = Math.min(vlo, zero ?? area ? 0 : Infinity);
+  /* zero on the scale, whichever side of it the values are: an area stands on the zero line or hangs from it (zero
+     joined the scale only from below, and the fill of values all below zero closed far above the plot) */
+  const [vlo, vhi] = extent(vals), toZero = zero ?? area, lo = Math.min(vlo, toZero ? 0 : Infinity), hi = vals.length ? Math.max(vhi, toZero ? 0 : -Infinity) : vhi;
   const ticks = niceTicks(lo, hi, Math.max(2, Math.round(height / 56)));
   const tickFmt = useAxisLabels(ticks, locale, yFormat).fmt, ticksKey = ticks.join(',');
   /* the ticks' labels, written when React renders (so a formatter that reads what the app keeps beside it is asked
@@ -588,7 +605,9 @@ export const LineChart = /* @__PURE__ */ forwardRef<HTMLElement, LineChartProps>
     /* the ticks that showed when the move began fade out, each with the label it was drawn with, and none shows
        outside the plot (fadingTicks); a tick far outside it is held (the lines and the area are drawn where they are) */
     const grid = fadingTicks(ticks, tickTexts, carry.current, p, [py0, py1], [y0, y1], (t) => held(Y(t)), M.top, ih);
-    const base = Y(Math.max(sy0, 0));
+    /* the area closes on the zero line, or with no zero on the scale (`zero` off, or a scale on its way) on the
+       plot's edge nearest to it, never outside the plot */
+    const base = Y(Math.min(Math.max(sy0, 0), sy1));
     /* nothing is drawn until the width is known (the server, the first render) */
     const lines = series.map((s, si) => {
       if (hidden.has(s.key) || measured === null) return null;
@@ -603,7 +622,16 @@ export const LineChart = /* @__PURE__ */ forwardRef<HTMLElement, LineChartProps>
       /* a value alone between gaps is a dot: a zero-length piece drawn with the line's round caps */
       const line = runs.map((r) => pathOf(r, curve === 'smooth') + (r.length === 1 ? 'h0' : '')).join('');
       const fill = runs.filter((r) => r.length > 1).map((r) => `${pathOf(r, curve === 'smooth')}L${r[r.length - 1][0]},${base}L${r[0][0]},${base}Z`).join('');
-      return { key: s.key, si, line, fill };
+      /* the fill is strongest at the line and fades to nothing at the line it closes on, from above and from below
+         (in the drawing's own units, as it is in this frame: a line that crosses zero fades to it from both sides, at
+         one slope, and one that moves across it has no frame where the fill turns over) */
+      let top = base, bot = base;
+      /* over the pieces that are filled (a value alone between gaps is a dot, with no fill), as far as the plot goes:
+         a line that is outside it for now (shown again beside a scale that has yet to reach it) is clipped there */
+      if (area) for (const r of runs) if (r.length > 1) for (const q of r) { const y = Math.min(M.top + ih, Math.max(M.top, q[1])); if (y < top) top = y; else if (y > bot) bot = y; }
+      const up = base - top, down = bot - base, most = Math.max(up, down, 1e-6);
+      const grad: Fade = bot - top > 1e-6 ? { y1: top, y2: bot, at: up / (bot - top), a: FILL * (up / most), b: FILL * (down / most) } : { y1: base, y2: base + 1, at: 0, a: 0, b: 0 };
+      return { key: s.key, si, line, fill, grad };
     });
     /* the crosshair's dots sit on the lines as drawn (on the target values, they left the line while it moved) */
     const dot = (si: number, i: number) => ys[si * data.length + i] ?? Y(y0);
@@ -635,6 +663,7 @@ export const LineChart = /* @__PURE__ */ forwardRef<HTMLElement, LineChartProps>
       setAttrs(sg.querySelector('[data-draw]'), { d: l.line });
       const f = sg.querySelector('[data-fade]');
       if (f) setAttrs(f, { d: l.fill }); else if (area && l.fill) return false;
+      if (f && !paintFade(svg.querySelector(`[data-grad="${l.si}"]`), l.grad)) return false;
     }
     if (active !== null) {
       setAttrs(svg.querySelector('.sg-chart__cross line'), { x1: D.X(active), x2: D.X(active) });
@@ -664,9 +693,17 @@ export const LineChart = /* @__PURE__ */ forwardRef<HTMLElement, LineChartProps>
         onPointerMove={onMove} onPointerDown={(e) => { tips.left(); onMove(e); }} onPointerLeave={() => { tips.left(); setActive(null); }} onBlur={() => setActive(null)}
         onKeyDown={(e) => { tips.keyed(e, active); setKbd(true); plotKeys(e, data.length, active, setActive); }}>
         {measured === null ? <div style={{ height }} /> : <svg width={width} height={height} aria-hidden="true">
-          <defs>{series.map((s, i) => (
-            <linearGradient key={s.key} id={`${gid}-${i}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={s.color ?? COLOR(i)} stopOpacity="0.22" /><stop offset="1" stopColor={s.color ?? COLOR(i)} stopOpacity="0" /></linearGradient>
-          ))}</defs>
+          <defs>
+            {/* the fills are kept to the plot's height: a series shown again is drawn where its values are before the
+                scale has reached them, and its fill ran over what stood above or below the chart. To its height only:
+                in a box narrower than the plot's least width the drawing runs past the box, as it did */}
+            {area && <clipPath id={`${gid}-plot`}><rect x={-CLIP} y={M.top} width={2 * CLIP} height={ih} /></clipPath>}
+            {area && G.lines.map((l) => l && (
+            <linearGradient key={l.key} id={`${gid}-${l.si}`} data-grad={l.si} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1={l.grad.y1} y2={l.grad.y2}>
+              <stop offset="0" stopColor={series[l.si].color ?? COLOR(l.si)} stopOpacity={l.grad.a} /><stop offset={l.grad.at} stopColor={series[l.si].color ?? COLOR(l.si)} stopOpacity="0" /><stop offset="1" stopColor={series[l.si].color ?? COLOR(l.si)} stopOpacity={l.grad.b} />
+            </linearGradient>
+            ))}
+          </defs>
           {G.grid.map(({ t, o, y, label: text }) => <g key={t} data-grid={t} opacity={o < 1 ? o.toFixed(3) : undefined}><line className="sg-chart__grid" x1={left} x2={left + iw} y1={y} y2={y} /><text className="sg-chart__tick" x={left - 8} y={y} dy="0.35em" textAnchor="end">{text}</text></g>)}
           {data.map((d, i) => labelled(i, every) ? (
             <text key={i} data-xl={i} className="sg-chart__tick" x={X(i)} y={height - 6} textAnchor={i === 0 ? 'start' : i === data.length - 1 ? 'end' : 'middle'} display={every(i, G.step, G.iw) ? undefined : 'none'}>{xFormat(String(d[x]))}</text>
@@ -674,7 +711,7 @@ export const LineChart = /* @__PURE__ */ forwardRef<HTMLElement, LineChartProps>
           <g ref={g}>
             {G.lines.map((l) => l && (
               <g key={l.key} data-k={l.key} style={{ color: series[l.si].color ?? COLOR(l.si) }}>
-                {area && l.fill && <path data-fade d={l.fill} fill={`url(#${gid}-${l.si})`} />}
+                {area && l.fill && <path data-fade d={l.fill} fill={`url(#${gid}-${l.si})`} clipPath={`url(#${gid}-plot)`} />}
                 <path data-draw className="sg-chart__line" d={l.line} pathLength={1} />
               </g>
             ))}

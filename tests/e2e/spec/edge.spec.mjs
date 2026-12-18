@@ -1195,8 +1195,9 @@ test('timeline dot while a step goes', async ({ newPage }) => {
 /* the last check, that no page of any test logged an error, is line-reporter.mjs's: it adds up every test's */
 
 /* charts at their limits (#604): a group's bars with under 2 px each are all drawn and apart (the 2 px between them,
-   taken whole, left none) */
-test('dense grouped bars', async ({ newPage }) => {
+   taken whole, left none), and an area's fill stays in the plot and closes on the zero line, in every frame, as its
+   values go from below zero to across it and above (it closed on a zero line far above the plot) */
+test('dense grouped bars; an area either side of zero', async ({ newPage }) => {
   const p = await newPage();
   await p.goto(U('lab')); await settle(p, 600);
   const demo = lab(p, 'chart-limits');
@@ -1207,4 +1208,32 @@ test('dense grouped bars', async ({ newPage }) => {
   });
   check(`dense groups: all 120 bars drawn, each over 1 px and under 2, none touching the next — ${JSON.stringify(bars)}`,
     bars.n === 120 && bars.least > 1 && bars.most < 2 && bars.gap > 0.2);
+  /* the plot, from the gridlines of the chart at rest (the scale's two ends): its top and bottom do not move */
+  const plot = await demo.locator('[data-case="area"]').evaluate((d) => { const ys = [...d.querySelectorAll('g[data-grid] line')].map((l) => l.getBoundingClientRect().top - d.querySelector('svg').getBoundingClientRect().top); return [Math.min(...ys), Math.max(...ys)]; });
+  /* the fill against the plot, and where its fade is clear against the zero gridline, read in every frame of a move:
+     from the press on the nth choice of values (in the page, so no frame is missed), until the fill has stood still */
+  const watch = (nth = null) => demo.evaluate((demo, nth) => new Promise((done) => {
+    const d = demo.querySelector('[data-case="area"]');
+    const out = []; let quiet = 0, last = '';
+    if (nth !== null) demo.querySelectorAll('[data-case="side"] [role="radio"]')[nth].click();
+    const f = () => {
+      const svg = d.querySelector('svg').getBoundingClientRect(), fill = d.querySelector('path[data-fade]'), r = fill.getBoundingClientRect();
+      const zero = [...d.querySelectorAll('g[data-grid]')].find((x) => x.dataset.grid === '0');
+      const g = d.querySelector('linearGradient'), st = [...g.children], y1 = +g.getAttribute('y1'), y2 = +g.getAttribute('y2');
+      out.push({ top: r.top - svg.top, bottom: r.bottom - svg.top, clear: y1 + +st[1].getAttribute('offset') * (y2 - y1), zero: zero ? +zero.querySelector('line').getAttribute('y1') : null, st: st.map((x) => +x.getAttribute('stop-opacity')) });
+      const d0 = fill.getAttribute('d'); quiet = d0 === last ? quiet + 1 : 0; last = d0;
+      if (quiet > 20 || out.length > 400) done(out); else requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  }), nth);
+  const judge = (name, frames, ends) => {
+    const out = frames.filter((x) => x.top < plot[0] - 1 || x.bottom > plot[1] + 1 || !x.st.every(Number.isFinite)), end = frames.at(-1);
+    check(`area ${name}: the fill is inside the plot (${plot.map((v) => v.toFixed(1))}) in all ${frames.length} frames — worst ${JSON.stringify(out[0] ?? null)}`, frames.length > 3 && out.length === 0);
+    /* (across zero: both sides fade to it, the one that reaches further at full strength) */
+    check(`area ${name}: at rest the fill is clear on the zero line and strongest at the line — ${JSON.stringify(end)}`,
+      end.zero !== null && Math.abs(end.clear - end.zero) < 1 && end.st[1] === 0 && (ends ? Math.abs(end.st[0] - ends[0]) < 0.005 && Math.abs(end.st[2] - ends[1]) < 0.005 : Math.min(end.st[0], end.st[2]) > 0.1 && Math.abs(Math.max(end.st[0], end.st[2]) - 0.22) < 0.005));
+  };
+  judge('below zero', await watch(), [0, 0.22]);
+  judge('across zero', await watch(1), null);
+  judge('above zero', await watch(2), [0.22, 0]);
 });
