@@ -907,7 +907,8 @@ type FieldBase = {
   'aria-label'?: string | undefined;
   /** a hint under the field, read with it as its description; an `error` message takes its place */
   helperText?: ReactNode;
-  /** marks the field invalid (aria-invalid); text is shown under the field in place of `helperText` */
+  /** marks the field invalid (aria-invalid); text is shown under the field in place of `helperText`. An empty string
+      counts as no error and keeps `helperText` */
   error?: ReactNode | boolean;
   /** inside the field, before the text: an icon, a currency sign */
   startAdornment?: ReactNode;
@@ -1022,7 +1023,8 @@ export const TextField = /* @__PURE__ */ forwardRef<HTMLInputElement | HTMLTextA
   const filled = rest.value !== undefined ? shows(rest.value) : own;
   if (filled !== own) setFilled(filled);
   const invalid = Boolean(error);
-  const help = typeof error === 'string' || (error && typeof error !== 'boolean') ? error : helperText;
+  /* '' (a form library's "no error") is no message: the helper text stays */
+  const help = error && typeof error !== 'boolean' ? error : helperText;
   const helpId = help ? `${fid}-help` : undefined;
   /* the app's description first, then the helper text or error: added to, not replaced */
   const described = cx(describedBy, helpId) || undefined;

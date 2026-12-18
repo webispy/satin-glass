@@ -41,8 +41,9 @@ type Own = {
   'aria-label'?: string | undefined;
   /** a hint under the field, read with it as its description; an error takes its place */
   helperText?: ReactNode;
-  /** marks the field invalid; text is shown under the field in place of `helperText`. Text that is not a number shows
-      the built-in message unless this is a message of its own */
+  /** marks the field invalid (aria-invalid); text is shown under the field in place of `helperText`. Input that is
+      not a number shows the built-in message unless `error` gives one of its own. An empty string counts as no error
+      and leaves `helperText`, or the built-in message, in place */
   error?: ReactNode | boolean;
   /** inside the field, before the number: an icon, a currency sign */
   startAdornment?: ReactNode;
@@ -266,7 +267,9 @@ export const NumberField = /* @__PURE__ */ forwardRef<HTMLInputElement, NumberFi
   };
 
   const invalid = Boolean(error) || bad !== null;
-  const help = typeof error === 'string' || (error && typeof error !== 'boolean') ? error : bad !== null ? m.numberInvalid : helperText;
+  /* '' (a form library's "no error") is no message: the field's own (the number could not be read) or the helper
+     text stays, as in TextField */
+  const help = error && typeof error !== 'boolean' ? error : bad !== null ? m.numberInvalid : helperText;
   const helpId = help ? `${fid}-help` : undefined;
   const valueNow = parsed !== undefined && parsed !== null && parsed >= (min ?? -Infinity) && parsed <= (max ?? Infinity) ? parsed : undefined;
   /* value text only where the writing adds meaning (15%, €12.00, 12 kg) */
