@@ -1146,4 +1146,50 @@ test('no width of their own', async ({ newPage }) => {
   });
   check('a vertical divider: the row\'s height in a row, a line of text (1em) where nothing stretches it', Math.abs(v.inRow - 40) < 0.5 && Math.abs(v.alone - 20) < 0.5, JSON.stringify(v));
 });
+/* ---------------------------------------------------------------- a Timeline's dot while a row above it folds away or
+   opens (#604): it leaves from the mark of the step that was current and is on the new one's mark when the mark takes
+   over, wherever the rows have carried them (worked out once from the rows at the start, it ended a row's height from
+   the mark and jumped there). Read each frame: the dot's centre against the two marks' */
+test('timeline dot while a step goes', async ({ newPage }) => {
+  const p = await newPage();
+  await p.goto(U('lab')); await settle(p, 600);
+  const demo = lab(p, 'timeline-steps');
+  await demo.scrollIntoViewIfNeeded();
+  const run = () => demo.evaluate((d) => new Promise((done) => {
+    const ol = d.querySelector('.sg-timeline'), bead = ol.querySelector('.sg-timeline__bead');
+    const cur = () => ol.querySelector('.sg-timeline__item[aria-current="step"]:not([data-phase="leave"])');
+    const mid = (li) => { const r = li.querySelector('.sg-timeline__marker').getBoundingClientRect(); return r.top + r.height / 2; };
+    const midX = (r) => r.left + r.width / 2;
+    const from = cur();
+    d.querySelector('[data-case="move"]').click();
+    /* (the new current step is read in the first frame: React has rendered the press by then) */
+    const frames = [];
+    let n = 0, to = null;
+    const tick = () => {
+      to ??= cur();
+      const on = 'moving' in ol.dataset && getComputedStyle(bead).display !== 'none', r = bead.getBoundingClientRect();
+      if (on) frames.push({ dot: r.top + r.height / 2, from: from.isConnected ? mid(from) : null, to: mid(to), dx: midX(r) - midX(to.querySelector('.sg-timeline__marker').getBoundingClientRect()) });
+      if ((frames.length && !on) || ++n > 300) done({ frames, same: from === to, over: !on, look: to.dataset.look });
+      else requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }));
+  for (const [name, rows] of [['a step above folds away', 3], ['a step above opens', 4]]) {
+    const m = await run();
+    const a = m.frames[0], z = m.frames.at(-1);
+    check(`timeline, ${name}: the dot travels`, !m.same && m.frames.length > 3, `${m.frames.length} frames`);
+    check(`timeline, ${name}: the dot starts on the mark of the step that was current`, !!a && a.from !== null && Math.abs(a.dot - a.from) <= 1, a && `${a.dot.toFixed(1)} against ${a.from?.toFixed(1)}`);
+    check(`timeline, ${name}: the dot is on the new current step's mark when it hands over`, !!z && Math.abs(z.dot - z.to) <= 1, z && `${z.dot.toFixed(1)} against ${z.to.toFixed(1)}`);
+    /* in every frame between: on the line (the marks' x), and between the two marks as they stand in that frame */
+    const out = m.frames.filter((f) => f.from === null || Math.abs(f.dx) > 1 || f.dot < Math.min(f.from, f.to) - 1 || f.dot > Math.max(f.from, f.to) + 1);
+    check(`timeline, ${name}: the dot stays on the line, between the two marks, in every frame`, out.length === 0, JSON.stringify(out.slice(0, 2)));
+    /* and it goes there by degrees: never further from the mark than the frame before, with frames on the way */
+    const left = m.frames.map((f) => Math.abs(f.dot - f.to)), back = left.findIndex((d, i) => i > 0 && d > left[i - 1] + 1);
+    const way = left.filter((d) => d > left[0] * 0.1 && d < left[0] * 0.9).length;
+    check(`timeline, ${name}: the dot nears the mark frame by frame, with no jump to it`, back < 0 && way >= 2, `${way} frames on the way${back < 0 ? '' : `, further at frame ${back}`}`);
+    check(`timeline, ${name}: the mark takes over (the dot gone, the step drawn current)`, m.over && m.look === 'current', `${m.over} ${m.look}`);
+    await settle(p, 900);
+    check(`timeline, ${name}: ${rows} steps at rest`, await demo.locator('.sg-timeline__item').count() === rows);
+  }
+});
 /* the last check, that no page of any test logged an error, is line-reporter.mjs's: it adds up every test's */

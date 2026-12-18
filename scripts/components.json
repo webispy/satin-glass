@@ -9866,7 +9866,7 @@
    ]
   },
   "Timeline": {
-   "src": "timeline.tsx:39-143",
+   "src": "timeline.tsx:39-207",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -9903,6 +9903,7 @@
     "prefersReducedMotion"
    ],
    "classes": [
+    "sg-moving",
     "sg-timeline",
     "sg-timeline__bead",
     "sg-timeline__item",
@@ -9913,14 +9914,16 @@
    ],
    "pages": [
     "display",
+    "lab",
     "overlays"
    ],
    "suites": [
+    "spec/edge.spec.mjs",
     "spec/v05.spec.mjs"
    ]
   },
   "TimelineItem": {
-   "src": "timeline.tsx:171-192",
+   "src": "timeline.tsx:235-256",
    "category": "layout",
    "uses": [
     "CheckIcon",
@@ -9967,9 +9970,12 @@
    ],
    "pages": [
     "display",
+    "lab",
     "overlays"
    ],
    "suites": [
+    "spec/a2ui.spec.mjs",
+    "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/v05.spec.mjs"
@@ -18512,14 +18518,14 @@
    },
    {
     "name": "Timeline",
-    "lines": "39-143",
+    "lines": "39-207",
     "owners": [
      "Timeline"
     ]
    },
    {
     "name": "TimelineItem",
-    "lines": "171-192",
+    "lines": "235-256",
     "owners": [
      "TimelineItem"
     ]

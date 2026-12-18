@@ -9,7 +9,7 @@ import { A2UI_ICONS } from '../a2ui/icons';
 import {
   Button, ButtonGroup, Checkbox, Chip, ChoiceList, Combobox, DataTable, DatePicker, DateRangePicker, Dialog, Radio, RadioGroup, TimePicker, Divider, Select, IconButton, List, ListItem, ListSection, Menu, MenuItem,
   PageControl, Progress, SearchField, SegmentedControl, Slider, Stack, Stepper, Switch, Tab, TabBar, TabBarAction, Tag, Text, TextField, Badge, BadgeAnchor, Avatar,
-  Message, MessageCopyButton, NumberField, SpanChart, Tabs, ThemeProvider, useTheme, type SpanItem,
+  Message, MessageCopyButton, NumberField, SpanChart, Tabs, ThemeProvider, Timeline, TimelineItem, useTheme, type SpanItem,
   AppBar, Sidebar, SidebarItem, SidebarSection, SplitView, NavigationPage, NavigationStack, useNavigation,
 } from '@satin-glass/react';
 import { Home, Map, Bookmark, User, Settings, Bell, Heart, Share, Trash2, Search, Image as ImageIcon, Film, FileText, Music, Download, SquareCheck, Star } from 'lucide-react';
@@ -17,6 +17,21 @@ import { Demo, Page, Section } from '../shared';
 import { L, useLocale, useT } from '../i18n';
 
 type T = ReturnType<typeof useT>;
+
+/* a Timeline whose first step is removed as the last becomes current, and comes back as the second does (#604) */
+function TimelineStepsLab({ t }: { t: T }) {
+  const [late, setLate] = useState(false);
+  const names = [t({ en: 'Ordered', ko: '주문' }), t({ en: 'Paid', ko: '결제' }), t({ en: 'Packed', ko: '포장' }), t({ en: 'Shipped', ko: '발송' })];
+  const current = late ? 3 : 1;
+  return (
+    <>
+      <div><Button variant="tinted" data-case="move" onClick={() => setLate((v) => !v)}>{late ? t({ en: 'Put the first step back', ko: '첫 단계 다시 넣기' }) : t({ en: 'Take the first step out', ko: '첫 단계 빼기' })}</Button></div>
+      <Timeline aria-label={t({ en: 'Order progress', ko: '주문 진행' })}>
+        {names.map((n, i) => (late && i === 0 ? null : <TimelineItem key={i} title={n} status={i < current ? 'done' : i === current ? 'current' : 'upcoming'} />))}
+      </Timeline>
+    </>
+  );
+}
 
 /* a label longer than any sensible width (the Korean one mixes both scripts) */
 const LONG_TEXT = { en: 'A place with a very, very long name — Very long place name that keeps going past any sensible width', ko: '아주 긴 이름을 가진 장소 — Very long place name that keeps going past any sensible width' };
@@ -459,6 +474,11 @@ export function Lab() {
         en="Pressing the row from the keyboard pushes a page with a large title and moves the focus to its title. The focus ring is drawn round whichever title is the more visible: the large title at the top of the page, and the small title in the app bar once the page has scrolled far enough for that one to be the clearer."
         ko="키보드로 행을 누르면 큰 제목이 있는 다음 페이지가 들어오고 포커스가 그 제목으로 갑니다. 포커스 링은 둘 중 더 잘 보이는 제목에 그려집니다. 페이지 맨 위에서는 큰 제목에, 스크롤해서 앱 바의 작은 제목이 더 또렷해진 뒤에는 그 작은 제목에 그려집니다." />}>
         <Demo col><NavLargeLab t={t} /></Demo>
+      </Section>
+      <Section title={t({ en: 'Timeline: a step is removed as the current step moves (#604)', ko: '타임라인: 현재 단계가 옮겨 가면서 다른 단계가 빠질 때 (#604)' })} intro={<L
+        en="The button takes the first step out and makes the last one current; pressed again, it puts the first step back and makes the second current. The dot leaves the mark of the step that was current and arrives at the mark of the new one, while the first step's row folds away or opens above them."
+        ko="버튼을 누르면 첫 단계가 빠지고 마지막 단계가 현재 단계가 됩니다. 다시 누르면 첫 단계가 돌아오고 두 번째 단계가 현재 단계가 됩니다. 위에서 첫 단계의 행이 접히거나 펼쳐지는 동안에도 점은 바뀌기 전 현재 단계의 표시에서 출발해 새 현재 단계의 표시에 도착합니다." />}>
+        <Demo col data-lab="timeline-steps"><TimelineStepsLab t={t} /></Demo>
       </Section>
       <Section title={t({ en: 'Rapid presses', ko: '빠르게 여러 번 누르기' })}>
         <Demo data-lab="spam">
