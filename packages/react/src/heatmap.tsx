@@ -9,7 +9,7 @@
 import { Fragment, forwardRef, useEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { cx, useIsoLayoutEffect, useStableId } from './utils';
 import { useLocaleOf, useMessages } from './messages';
-import { srTable, tickTextW, type TickFont } from './chart-kit';
+import { onHoverEscape, srTable, tickTextW, type TickFont } from './chart-kit';
 import { boundsFormat, defaultFmt, type Fmt } from './chart-format';
 import type { ChartDatum } from './charts';
 
@@ -256,16 +256,9 @@ export const Heatmap = /* @__PURE__ */ forwardRef<HTMLElement, HeatmapProps>(fun
   };
   /* Escape puts hover details away wherever the focus is (WCAG 1.4.13); on the plot its own key handler does it */
   const hoverOpen = !!active && !kbd && pointerType.current !== 'touch';
-  useEffect(() => {
+  useIsoLayoutEffect(() => {
     if (!hoverOpen) return;
-    const doc = plot.current?.ownerDocument;
-    const on = (e: globalThis.KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.defaultPrevented || plot.current?.contains(e.target as Node)) return;
-      dismissed.current = active;
-      setActive(null);
-    };
-    doc?.addEventListener('keydown', on);
-    return () => doc?.removeEventListener('keydown', on);
+    return onHoverEscape(plot.current, () => { dismissed.current = active; setActive(null); });
   }, [hoverOpen, active?.r, active?.c]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   /* the active cell in view (clear of the sticky row names), and the tooltip beside it, inside the chart. When the
