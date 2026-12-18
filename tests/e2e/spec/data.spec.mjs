@@ -183,12 +183,14 @@ test.describe('feedback', () => {
         accent: probe('background-color', 'var(--sg-accent-soft)'), accentText: probe('color', 'var(--sg-accent-on-soft)'),
         accentHover: probe('background-color', 'color-mix(in oklab, var(--sg-accent-soft), var(--sg-accent) 8%)') };
     });
-    /* until the fill has held one value for three frames (it eases), 2 s at most: with `from`, a value other than
-       that one, so frames before the easing starts do not count. A fill that never moves is read as it is, and the
-       comparison after it fails */
+    /* until the fill has held one value for three frames (it eases) and its transition is no longer running, 2 s
+       at most: with `from`, a value other than that one, so frames before the easing starts do not count. Three equal
+       frames alone come 25 ms apart on a 120 Hz display, on the tail of the ease, one step of alpha before its end,
+       and a translucent colour read back through a canvas is then several steps off in a channel. A fill that never
+       moves is read as it is, and the comparison after it fails */
     const eased = (action, from = null) => action.evaluate((e, from) => new Promise((done) => {
       let last = '', same = 0; const t0 = performance.now();
-      const f = () => { const v = getComputedStyle(e).backgroundColor; same = v === last && v !== from ? same + 1 : 0; last = v; if (same >= 3 || performance.now() - t0 > 2000) done(); else requestAnimationFrame(f); };
+      const f = () => { const v = getComputedStyle(e).backgroundColor; same = v === last && v !== from ? same + 1 : 0; last = v; if ((same >= 3 && !e.getAnimations().some((a) => a.transitionProperty === 'background-color')) || performance.now() - t0 > 2000) done(); else requestAnimationFrame(f); };
       requestAnimationFrame(f);
     }), from);
     const faults = [], hovered = [], out = {};
