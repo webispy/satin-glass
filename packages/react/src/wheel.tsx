@@ -240,11 +240,18 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
       return false;
     });
   };
-  /* arrived on row i: report it; a hand-turned wheel lets the lens go */
+  /* where a spring heading for row i may rest: row i, or, when it cannot be chosen (made so while the spring was on
+     its way: the list the same length, the value the same), the nearest that can. The value's own row is its place,
+     even one the app has made unchoosable, and with no row left to choose it is row i */
+  const resting = (i: number) => { const o = opts.current[i]; return !o?.disabled || Object.is(o.value, cur.current) ? i : enabled(i); };
+  /* arrived on row i: report it, unless it cannot be chosen (it goes on to one that can; with none left the column
+     rests there, choosing nothing); a hand-turned wheel lets the lens go */
   const land = (i: number) => {
+    const to = resting(i);
+    if (to !== i) { go(to, true, s.yields); return; }   /* as the spring it takes over from: one that settles a hand's scroll still gives way to it */
     s.target = -1;
     const o = opts.current[i];
-    if (o && !Object.is(o.value, cur.current)) set.current(o.value);
+    if (o && !o.disabled && !Object.is(o.value, cur.current)) set.current(o.value);
     if (s.hand) { const lens = lensOf(); if (lens) letGo(lens); }
     s.hand = false;
   };
@@ -265,8 +272,9 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
     const flush = () => {
       const el = sc.current; if (!el || s.dragging || s.touching) return;
       clearTimeout(s.timer);
-      const i = s.anim && s.target >= 0 ? s.target : s.user || s.hand ? enabled(clamp(Math.round(el.scrollTop / rowH()))) : -1;
-      if (i < 0) return;
+      const at = s.anim && s.target >= 0 ? s.target : s.user || s.hand ? enabled(clamp(Math.round(el.scrollTop / rowH()))) : -1;
+      if (at < 0) return;
+      const i = resting(at);
       stop(); s.user = false;
       el.scrollTop = i * rowH(); s.wrote = el.scrollTop; s.wroteAt = performance.now(); paint(); land(i);
     };
@@ -350,8 +358,12 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
         s.dragging = false;
         s.dragged = performance.now();   /* the click that ends a drag lands on the row it grabbed: not a choice */
         s.user = false;   /* the release spring takes the column: the value and the list are followed again */
-        const h = rowH(), target = clamp(Math.round((el.scrollTop - i.vy * 0.2) / h));
-        go(enabled(target, -Math.sign(i.vy)), true);
+        const h = rowH(), target = clamp(Math.round((el.scrollTop - i.vy * 0.2) / h)), dir = -Math.sign(i.vy);
+        /* a row that cannot be chosen is passed over, the way the column was flung; with none left that way (a
+           DatePicker's months past its max), it turns back to the nearest one the opposite way, as a key does */
+        let to = enabled(target, dir);
+        if (opts.current[to]?.disabled) to = enabled(target, -dir);
+        go(to, true);
       },
     });
     return () => { off(); stop(); el.removeEventListener('scroll', onScroll); el.removeEventListener('scrollend', onEnd); el.removeEventListener('wheel', onWheel); el.removeEventListener('touchstart', touchStart); el.removeEventListener('touchend', touchEnd); el.removeEventListener('touchcancel', touchEnd); cancelAnimationFrame(s.raf); clearTimeout(s.timer); };

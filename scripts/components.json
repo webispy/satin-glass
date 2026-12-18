@@ -9566,7 +9566,7 @@
    ]
   },
   "TimePicker": {
-   "src": "wheel.tsx:594-705",
+   "src": "wheel.tsx:606-717",
    "category": "selection",
    "uses": [
     "Button",
@@ -9786,7 +9786,7 @@
    ]
   },
   "TimeWheel": {
-   "src": "wheel.tsx:507-549",
+   "src": "wheel.tsx:519-561",
    "category": "selection",
    "uses": [
     "Wheel",
@@ -10616,7 +10616,7 @@
    ]
   },
   "Wheel": {
-   "src": "wheel.tsx:147-465",
+   "src": "wheel.tsx:147-477",
    "category": "selection",
    "uses": [
     "useControllable"
@@ -10690,7 +10690,7 @@
    ]
   },
   "WheelGroup": {
-   "src": "wheel.tsx:467-481",
+   "src": "wheel.tsx:479-493",
    "category": "selection",
    "uses": [],
    "usedBy": [
@@ -19992,21 +19992,21 @@
    },
    {
     "name": "Wheel",
-    "lines": "147-465",
+    "lines": "147-477",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "WheelGroup",
-    "lines": "467-481",
+    "lines": "479-493",
     "owners": [
      "WheelGroup"
     ]
    },
    {
     "name": "TimeDraft",
-    "lines": "504-505",
+    "lines": "516-517",
     "owners": [
      "TimePicker",
      "TimeWheel"
@@ -20014,21 +20014,21 @@
    },
    {
     "name": "TimeWheel",
-    "lines": "507-549",
+    "lines": "519-561",
     "owners": [
      "TimeWheel"
     ]
    },
    {
     "name": "ClockIcon",
-    "lines": "590-592",
+    "lines": "602-604",
     "owners": [
      "TimePicker"
     ]
    },
    {
     "name": "TimePicker",
-    "lines": "594-705",
+    "lines": "606-717",
     "owners": [
      "TimePicker"
     ]
