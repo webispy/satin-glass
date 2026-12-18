@@ -5890,7 +5890,7 @@
    ]
   },
   "NavigationPage": {
-   "src": "navstack.tsx:289-308",
+   "src": "navstack.tsx:299-318",
    "category": "navigation",
    "uses": [
     "AppBar",
@@ -5936,7 +5936,7 @@
    ]
   },
   "NavigationStack": {
-   "src": "navstack.tsx:55-275",
+   "src": "navstack.tsx:55-285",
    "category": "navigation",
    "uses": [
     "useLocale"
@@ -15785,14 +15785,14 @@
    },
    {
     "name": "NavigationStack",
-    "lines": "55-275",
+    "lines": "55-285",
     "owners": [
      "NavigationStack"
     ]
    },
    {
     "name": "NavigationPage",
-    "lines": "289-308",
+    "lines": "299-318",
     "owners": [
      "NavigationPage"
     ]

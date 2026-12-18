@@ -134,12 +134,14 @@ export const NavigationStack = /* @__PURE__ */ forwardRef<HTMLDivElement, Naviga
       /* the leaving page keeps its end state until React removes it: cancelling its animation here put it back over
          the screen for a frame (a flash of the page just left) */
       clear(b, sh);
+      /* asked before the entries go: the commit that drops the page reads it, and that commit may come before this
+         function returns (forced from onDepthChange) */
+      refocus.current = { el: e?.from ?? null, page: to };
       asked.current = { entries: stack().entries.slice(0, to), move: null };
       setEntries((x) => x.slice(0, to));
       setMove(null);
       busy.current = false;
       depthCb.current?.(to);
-      refocus.current = { el: e?.from ?? null, page: to };
     };
     if (!a || !b) { done(); return; }
     if (prefersReducedMotion(a)) { clear(b, sh); fade(a, 1, 0, timing.pageOut).then(done); return; }
@@ -166,11 +168,19 @@ export const NavigationStack = /* @__PURE__ */ forwardRef<HTMLDivElement, Naviga
   /* after a pop has been drawn (the page below is no longer inert): focus back to the row that opened the page */
   const refocus = useRef<{ el: Element | null; page: number } | null>(null);
   useIsoLayoutEffect(() => {
-    const r = refocus.current; if (!r) return;
+    /* kept until the commit that has put its page on top: this effect also runs when a hidden stack is shown again,
+       which may be before the pop has been committed */
+    const r = refocus.current; if (!r || r.page !== entries.length) return;
     refocus.current = null;
-    /* the row that opened the page (Safari does not focus a clicked button: then the page's title) */
-    const at = layer(r.page);
-    if (r.el instanceof HTMLElement && at && containsDeep(at, r.el)) r.el.focus({ preventScroll: true }); else focusTitle(r.page);
+    /* back to the row that opened the page, if it can take the focus; else to the page's title: when there is no row
+       (Safari does not focus a clicked button), and when the focus is where it was after the try (the row has been
+       disabled or hidden meanwhile), which with the page that held it gone is <body>. A row that sends the focus on
+       itself (a focus handler) has taken it */
+    const at = layer(r.page), el = r.el;
+    const row = el instanceof HTMLElement && !!at && containsDeep(at, el);
+    const before = row ? deepActive(el.ownerDocument) : null;
+    if (row) el.focus({ preventScroll: true });
+    if (!row || (before !== el && deepActive(el.ownerDocument) === before)) focusTitle(r.page);
   }, [entries.length]);
 
   /* push: run the slide once the new page is in the DOM */
