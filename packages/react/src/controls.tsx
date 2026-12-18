@@ -694,11 +694,17 @@ export const Stepper = /* @__PURE__ */ forwardRef<HTMLDivElement, StepperProps>(
   /* a press the stepper cancelled (disabled while it was down): the click that ends it is not a step, even when the
      stepper is enabled again before the release */
   const cancelled = useRef(false);
+  /* the pointer whose press holds (and what it is: a mouse, a finger, a pen): its own release, leaving or cancelling
+     ends the hold, not another pointer's */
+  const by = useRef<{ id: number; type: string; on: Element | null }>({ id: -1, type: '', on: null });
   const hold = (d: number) => (e: PointerEvent<HTMLButtonElement>) => {
     const b = e.currentTarget;
+    /* only the primary button starts a hold, as only it clicks: a secondary or middle one (a mouse's, a pen's barrel)
+       would step with no click, and a context menu it opens can take the release */
+    if (e.button !== 0) return;
     /* a disabled button's press changes nothing, the end of a press cancelled before it included */
     if (b.matches(':disabled')) return;
-    stop(); cancelReplay(); repeated.current = false; cancelled.current = false;
+    stop(); cancelReplay(); repeated.current = false; cancelled.current = false; by.current = { id: e.pointerId, type: e.pointerType, on: e.currentTarget };
     /* a fieldset around the stepper disabled during the press is seen when the hold would start and at each repeat; one
        disabled and enabled again in between is not (nothing tells the stepper), and its release steps as a tap would */
     timer.current.t = window.setTimeout(() => {
@@ -719,6 +725,22 @@ export const Stepper = /* @__PURE__ */ forwardRef<HTMLDivElement, StepperProps>(
     if (e.detail > 0 && (repeated.current || cancelled.current)) { repeated.current = false; cancelled.current = false; return; }
     cancelReplay(); bump(d);
   };
+  const letGo = (e: PointerEvent<HTMLButtonElement>) => { if (e.pointerId === by.current.id) stop(); };
+  /* a hold whose release may never come ends where it is. A mouse with a second button down sends no pointerup until
+     the last one is let go: the primary button's release is seen in a move. A context menu opened under the mouse that
+     holds, on the button it holds (Ctrl+click on macOS), can take the release; a finger's long press may fire contextmenu with no menu and goes
+     on (where a menu does open, the browser cancels the pointer). And the window losing focus mid-press (the one the
+     stepper is in: a frame's own): the release goes elsewhere */
+  const moved = (e: PointerEvent<HTMLButtonElement>) => {
+    if (by.current.type === 'mouse' && e.pointerId === by.current.id && !(e.buttons & 1) && (timer.current.t ?? timer.current.i) !== undefined) stop();
+  };
+  const menu = (e: MouseEvent<HTMLButtonElement>) => { if (by.current.type === 'mouse' && e.currentTarget === by.current.on) stop(); };
+  const end = useLatest(stop);
+  useEffect(() => {
+    const w = root.current?.ownerDocument.defaultView ?? window, blur = () => end.current();
+    w.addEventListener('blur', blur);
+    return () => w.removeEventListener('blur', blur);
+  }, []);
   /* disabled: whatever press is under way ends before the next paint (its timers stop, a repeat says its number once) */
   useIsoLayoutEffect(() => {
     if (!disabled) return;
@@ -732,14 +754,14 @@ export const Stepper = /* @__PURE__ */ forwardRef<HTMLDivElement, StepperProps>(
   const forwarded = useMergedRefs(ref, root);
   return (
     <div ref={forwarded} role="group" aria-label={label} className={cx('sg-stepper', className)} {...rest} aria-disabled={disabled || ariaDisabled} data-disabled={disabled || undefined}>
-      <button type="button" className="sg-stepper__btn" aria-label={m.decrease(label)} disabled={disabled || v <= min} onClick={press(-step)} onPointerDown={hold(-step)} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}><MinusIcon /></button>
+      <button type="button" className="sg-stepper__btn" aria-label={m.decrease(label)} disabled={disabled || v <= min} onClick={press(-step)} onPointerDown={hold(-step)} onPointerMove={moved} onPointerUp={letGo} onPointerLeave={letGo} onPointerCancel={letGo} onContextMenu={menu}><MinusIcon /></button>
       <span className="sg-stepper__value" aria-live={held ? 'off' : 'polite'}>
         {leaving.map((l) => (
           <span key={`out-${l.id}`} data-leave={l.dir} aria-hidden="true" onAnimationEnd={() => setLeaving((xs) => xs.filter((x) => x.id !== l.id))}>{format(l.v)}</span>
         ))}
         <span ref={now} key={again ? `${v}:${replay.n}` : v} data-roll={again ? undefined : dir}>{format(v)}</span>
       </span>
-      <button type="button" className="sg-stepper__btn" aria-label={m.increase(label)} disabled={disabled || v >= max} onClick={press(step)} onPointerDown={hold(step)} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}><PlusIcon /></button>
+      <button type="button" className="sg-stepper__btn" aria-label={m.increase(label)} disabled={disabled || v >= max} onClick={press(step)} onPointerDown={hold(step)} onPointerMove={moved} onPointerUp={letGo} onPointerLeave={letGo} onPointerCancel={letGo} onContextMenu={menu}><PlusIcon /></button>
     </div>
   );
 });
