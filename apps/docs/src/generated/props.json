@@ -39,7 +39,7 @@
  "useImageTint": {
   "kind": "hook",
   "category": "foundation",
-  "description": "Average colour of an image (for tinted glass over media), read from a 16 × 16 canvas whenever `src` changes.",
+  "description": "Average colour of an image (for tinted glass over media), read from a 16 × 16 canvas once the image has loaded.",
   "signatures": [
    {
     "code": "useImageTint(src: string | undefined): string | undefined",
@@ -54,7 +54,7 @@
     ],
     "returns": {
      "type": "string | undefined",
-     "description": "The colour as rgb(…), once the image has loaded and its pixels have been read; undefined until then. Changing `src` keeps the previous colour until the new image has been read."
+     "description": "The colour as `rgb(…)`, or `undefined` when `src` is unset or empty, until an image has been read, and once an image does not load or its pixels cannot be read (a cross-origin image without CORS). While a replacement image loads, the colour before stays; a failure, or `src` taken away, clears it."
     }
    }
   ]

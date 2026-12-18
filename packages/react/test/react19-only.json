@@ -90,5 +90,9 @@
  ],
  "tooltip-disabled-activity.test.tsx": [
   "Tooltip: disabled while an Activity hides it > disabled and enabled again while hidden, it is closed when shown again"
+ ],
+ "image-tint.test.tsx": [
+  "useImageTint > `src` taken away while an Activity hides it: shown again with another image, it starts with no colour",
+  "useImageTint > hidden by an Activity and shown again with the same image: its colour is still there"
  ]
 }
