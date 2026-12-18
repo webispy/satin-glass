@@ -3,7 +3,7 @@
    Tab or Alt+↑ choose; Esc or a click outside closes without change. The panel blooms from the button. */
 import { forwardRef, useEffect, useMemo, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import type { Placement } from '@satin-glass/core';
-import { chain, cx, mergeRefs, popupLabel, startsWithTyped, useResettable, useStableId } from './utils';
+import { chain, cx, mergeRefs, popupLabel, startsWithTyped, useIsoLayoutEffect, useResettable, useStableId } from './utils';
 import { useFormField } from './form-field';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
@@ -91,7 +91,38 @@ export const Select = /* @__PURE__ */ forwardRef(function Select<T extends strin
   const selectedIndex = flat.findIndex((o) => o.value === v);
   const selected = selectedIndex >= 0 ? flat[selectedIndex] : null;
   const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(-1);
+  /* the active option: its place, in the list it was given for. In a list that has changed since (results that load,
+     options another control narrows, an array written inline) it is the option of the same value, worked out as the
+     new list renders, so the keys, the highlight and aria-activedescendant agree from that first commit. Gone, or
+     disabled since the list before, it is the first that can be chosen (none while closed); one that was disabled
+     already (a chosen option the list opened on) keeps its place. What a change of list settled is kept with that
+     list, so the next change is read against it and not against the list of the last key or pointer */
+  const [at, setAt] = useState({ i: -1, of: flat });
+  const settle = (prev: typeof at) => {
+    if (prev.of === flat) return prev.i;
+    const old = prev.of[prev.i], i = old ? flat.findIndex((o) => o.value === old.value) : -1;
+    return i >= 0 && (!flat[i].disabled || old?.disabled) ? i : open ? enabled[0] ?? -1 : -1;
+  };
+  const active = settle(at);
+  /* only when the list changed something for the active option (a list written inline is new at each render, and
+     equal each time), and only on to an option: with none to settle on (results that are loading), the one it had
+     is kept for the list that comes next. Kept once the list is committed, as an update like any other: set while
+     rendering, it was worked out afresh by every render that still had an earlier update to wait for (a pointer's
+     move, behind a commit the app forced), and none of those renders could then be skipped. A move already made in
+     this list (a key sent as the list was laid out) is the newer word and stays */
+  const moved = at.of !== flat && active >= 0 && (() => {
+    const old = at.of[at.i], now = flat[active];
+    return active !== at.i || now.value !== old?.value || !now.disabled !== !old?.disabled;
+  })();
+  useIsoLayoutEffect(() => {
+    if (!moved) return;
+    /* one object, whenever React works the update out again (it does while an earlier update waits): a new one each
+       time would be a new state at every render */
+    const to = { i: active, of: flat };
+    setAt((prev) => (prev.of === flat ? prev : to));
+  });
+  /* a move from where the active option is by then: two keys in one batch are two moves */
+  const setActive = (next: number | ((a: number) => number)) => setAt((prev) => ({ i: typeof next === 'function' ? next(settle(prev)) : next, of: flat }));
   /* keys: the active option was last moved by the keyboard (not the pointer), so it carries the focus ring (#355): the
      focus stays on the trigger (aria-activedescendant), and a fill alone is not 3:1. Each opening starts without */
   const [keys, setKeys] = useState(false);

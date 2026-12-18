@@ -7138,7 +7138,7 @@
    ]
   },
   "Select": {
-   "src": "select.tsx:83-288",
+   "src": "select.tsx:83-319",
    "category": "selection",
    "uses": [
     "CheckIcon",
@@ -17305,7 +17305,7 @@
    },
    {
     "name": "Select",
-    "lines": "83-288",
+    "lines": "83-319",
     "owners": [
      "Select"
     ]
