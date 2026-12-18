@@ -199,8 +199,8 @@ export const NavigationStack = /* @__PURE__ */ forwardRef<HTMLDivElement, Naviga
   /* swipe back from the leading edge (touch and pen; a mouse has the back button) */
   useIsoLayoutEffect(() => {
     const el = box.current; if (!el) return;
-    let W = 0, x0 = 0;
-    return drag(el, {
+    let W = 0, x0 = 0, gone = false;
+    const off = drag(el, {
       axis: 'x', threshold: 8,
       start: (i) => {
         if (i.event.pointerType === 'mouse' || busy.current || stack().entries.length === 0) return false;
@@ -230,7 +230,7 @@ export const NavigationStack = /* @__PURE__ */ forwardRef<HTMLDivElement, Naviga
            width it measured) to where they rest in the stack as it is now (under 1 px from there: done) */
         const back = () => { clear(a, b, sh); askMove(null); busy.current = false; };
         const now = width(), seeds = stackSeeds(v, x0, W, now, SHIFT, false);
-        if (seeds.top === null && seeds.below === null && seeds.shade === null) { back(); return; }
+        if (gone || (seeds.top === null && seeds.below === null && seeds.shade === null)) { back(); return; }
         const [t, tb, ts] = layerTimings(a, seeds);
         Promise.all([
           a ? animate(a, [{ transform: tx(x0) }, { transform: 'translateX(0px)' }], 'smooth', t).finished : null,
@@ -239,6 +239,10 @@ export const NavigationStack = /* @__PURE__ */ forwardRef<HTMLDivElement, Naviga
         ]).then(back, back);
       },
     });
+    /* this effect taken down mid-swipe (the stack hidden by Suspense or Activity, or removed): the swipe is cancelled,
+       its drag styles cleared and the stack free at once, with no slide back for nobody to see. Removing the drag
+       alone ends nothing: the stack stayed busy, and no push, pop or swipe worked once it was shown again */
+    return () => { gone = true; off.cancel(); off(); };
   }, [popFrom]);
 
   const api = useMemo<NavigationApi>(() => ({ push, pop, popToRoot, depth }), [push, pop, popToRoot, depth]);
