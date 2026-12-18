@@ -1,8 +1,8 @@
 /* Internal: what the charts share (charts.tsx and spanchart.tsx): the palette, the width a chart lays out to, the
    figure around a chart (legend, caption, live region, the table for screen readers), hiding a series, measuring a
    label and setting attributes while a move is painted. Not exported from the package. */
-import { startTransition, useEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode, type Ref } from 'react';
-import { cx } from './utils';
+import { startTransition, useEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode, type Ref, type RefObject } from 'react';
+import { cx, useIsoLayoutEffect } from './utils';
 import { useMessages } from './messages';
 import type { ChartSeries } from './charts';
 
@@ -132,4 +132,52 @@ export function useHidden(series: ChartSeries[], legend = true) {
     return n;
   });
   return [hidden, toggle] as const;
+}
+
+/** Listens for the Escape that puts a chart's hover details away with the focus anywhere (WCAG 1.4.13), and returns
+    the way to stop. Nothing of the key is taken: it is neither prevented nor stopped. It is read on the plot's window,
+    after everything on the document has had it, so which of the two put its listener there first does not matter: an
+    Escape that something took (a layer closing, a field putting its text back: `defaultPrevented`) is not the
+    chart's, and the next one is. Nor is one that ends an IME composition, or one on the plot itself (also inside a
+    shadow root: the event's path), which the plot's own key handler takes. */
+export function onHoverEscape(plot: Element | null | undefined, away: () => void): (() => void) | undefined {
+  const win = plot?.ownerDocument.defaultView;
+  if (!plot || !win) return;
+  const on = (e: KeyboardEvent) => {
+    if (e.key !== 'Escape' || e.isComposing || e.keyCode === 229 || e.defaultPrevented || e.composedPath().includes(plot)) return;
+    away();
+  };
+  win.addEventListener('keydown', on);
+  return () => win.removeEventListener('keydown', on);
+}
+
+const STEPS = /* @__PURE__ */ new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End']);
+/** Escape and the details a chart shows for the point under the pointer (WCAG 1.4.13, as Heatmap's): while they show
+    (`active`, a point's index, opened by a pointer that hovers: `hover`), Escape puts them away (`clear`) wherever the
+    focus is in the plot's document (onHoverEscape; a key pressed in another document, a frame's or its parent's, is
+    not heard), and they stay away from that point until the pointer moves to another, presses or leaves, so the next
+    pixel of movement does not bring them back. On the plot itself (`el`: an element in it) the plot's own key handler
+    takes the key, and tells this with `keyed`. The listener is there only while such details
+    show, and not while the chart is hidden (Suspense, Activity). `has(i)`: whether the chart still has point `i`; a
+    point put away that the chart no longer has is forgotten, so the one that takes its index shows.
+    Returns what the chart's pointer and key handlers ask: `shows(i)`, whether the pointer may show point `i` (not the
+    one Escape put away, until it has been off it); `left()`, the pointer has left or pressed; `keyed(e, active)`, a
+    key on the plot, with the point whose details show (null for none, and for a row a touch tapped). */
+export function useHoverEscape(el: RefObject<Element | null>, active: number | null, hover: boolean, clear: () => void, has: (i: number) => boolean) {
+  const away = useRef<number | null>(null);
+  const open = hover && active !== null;
+  useIsoLayoutEffect(() => {
+    if (!open) return;
+    return onHoverEscape(el.current?.closest('.sg-chart__plot'), () => { away.current = active; clear(); });
+  }, [open, active]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useIsoLayoutEffect(() => { if (away.current !== null && !has(away.current)) away.current = null; });
+  /* (one object for the chart's life: its handlers may keep it) */
+  return useRef({
+    shows: (i: number | null) => { if (away.current === null) return true; if (i === away.current) return false; away.current = null; return true; },
+    left: () => { away.current = null; },
+    /* Escape on the details keeps them away from the point under the pointer, as with the focus elsewhere (whichever
+       opened them: a key pressed since, Shift even, makes them the keys'), and a key that steps to a point lets that
+       go; any other key (Escape again as it repeats, with nothing showing) changes nothing */
+    keyed: (e: { key: string }, at: number | null) => { if (e.key === 'Escape') { if (at !== null) away.current = at; } else if (STEPS.has(e.key)) away.current = null; },
+  }).current;
 }
