@@ -1193,3 +1193,18 @@ test('timeline dot while a step goes', async ({ newPage }) => {
   }
 });
 /* the last check, that no page of any test logged an error, is line-reporter.mjs's: it adds up every test's */
+
+/* charts at their limits (#604): a group's bars with under 2 px each are all drawn and apart (the 2 px between them,
+   taken whole, left none) */
+test('dense grouped bars', async ({ newPage }) => {
+  const p = await newPage();
+  await p.goto(U('lab')); await settle(p, 600);
+  const demo = lab(p, 'chart-limits');
+  await demo.scrollIntoViewIfNeeded(); await settle(p, 900);
+  const bars = await demo.locator('[data-case="dense"]').evaluate((d) => {
+    const r = [...d.querySelectorAll('path[data-bar]')].map((b) => b.getBoundingClientRect()).sort((a, b) => a.left - b.left);
+    return { n: r.length, least: Math.min(...r.map((x) => x.width)), most: Math.max(...r.map((x) => x.width)), gap: Math.min(...r.slice(1).map((x, i) => x.left - r[i].right)) };
+  });
+  check(`dense groups: all 120 bars drawn, each over 1 px and under 2, none touching the next — ${JSON.stringify(bars)}`,
+    bars.n === 120 && bars.least > 1 && bars.most < 2 && bars.gap > 0.2);
+});

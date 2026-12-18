@@ -1431,7 +1431,6 @@ function BarColumns({ data, x, series, stacked, height = 240, yFormat, xFormat: 
     /* narrower bars than the band allows: a stack at most 40 px, a group's bars 22 px each */
     const wS = Math.min(band - pad, 40), wG = Math.min(band - pad, n * 22 + (n - 1) * 2);
     const inner = wG + (wS - wG) * nS;
-    const gapX = shown.length > 1 ? 2 * (1 - nS) : 0;
     /* nothing is drawn until the width is known (the server, the first render) */
     const cols = (measured === null ? [] : data).map((_, i) => {
       const x0 = left + i * band + (band - inner) / 2;
@@ -1439,6 +1438,12 @@ function BarColumns({ data, x, series, stacked, height = 240, yFormat, xFormat: 
       const segs = stackPieces(now, i, series, V).map(({ key, si, base, end, down }) => {
         const y = Y(Math.max(base, end)), h = Math.max(0, Y(Math.min(base, end)) - y);
         const st = now[slot0 + si * 2], sw = now[slot0 + si * 2 + 1];
+        /* the 2 px between a group's bars, and a quarter of the bar's share at most, as between a group's rows: taken
+           whole, it left the bars of a dense chart (a share of 2 px or less) no width at all. From the share the bar
+           has in this frame, so it follows a series that comes or goes; and none round a bar that has the group to
+           itself: it goes as the bar's share grows past a half of the group (the last but one series leaving, where
+           it went at the press and the bar jumped) */
+        const gapX = Math.min(2, (sw * inner) / 4) * (1 - nS) * Math.min(1, 2 * (1 - sw));
         const w = Math.max(0, sw * inner - gapX);
         return { key, si, base, end, down, y, h, x: x0 + st * inner + gapX / 2, w, live: !hidden.has(key) || h > 0.5 || w > 0.5 };
       });

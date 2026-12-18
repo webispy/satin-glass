@@ -9,7 +9,7 @@ import { A2UI_ICONS } from '../a2ui/icons';
 import {
   Button, ButtonGroup, Checkbox, Chip, ChoiceList, Combobox, DataTable, DatePicker, DateRangePicker, Dialog, Radio, RadioGroup, TimePicker, Divider, Select, IconButton, List, ListItem, ListSection, Menu, MenuItem,
   PageControl, Progress, SearchField, SegmentedControl, Slider, Stack, Stepper, Switch, Tab, TabBar, TabBarAction, Tag, Text, TextField, Badge, BadgeAnchor, Avatar,
-  Message, MessageCopyButton, NumberField, SpanChart, Tabs, ThemeProvider, Timeline, TimelineItem, useTheme, type SpanItem,
+  BarChart, Message, MessageCopyButton, NumberField, SpanChart, Tabs, ThemeProvider, Timeline, TimelineItem, useTheme, type SpanItem,
   AppBar, Sidebar, SidebarItem, SidebarSection, SplitView, NavigationPage, NavigationStack, useNavigation,
 } from '@satin-glass/react';
 import { Home, Map, Bookmark, User, Settings, Bell, Heart, Share, Trash2, Search, Image as ImageIcon, Film, FileText, Music, Download, SquareCheck, Star } from 'lucide-react';
@@ -17,6 +17,17 @@ import { Demo, Page, Section } from '../shared';
 import { L, useLocale, useT } from '../i18n';
 
 type T = ReturnType<typeof useT>;
+
+/* charts at their limits (#604): a group's bars with under 2 px each */
+const DENSE = Array.from({ length: 60 }, (_, i) => ({ day: String(i + 1), a: 20 + ((i * 7) % 60), b: 20 + ((i * 7 + 13) % 60) }));
+function ChartLimitsLab({ t }: { t: T }) {
+  return (
+    <div style={{ width: 340, maxWidth: '100%' }} data-case="dense">
+      <BarChart aria-label={t({ en: 'Two series over 60 days', ko: '60일 동안의 두 계열' })} data={DENSE} x="day" height={160}
+        series={[{ key: 'a', label: t({ en: 'Sent', ko: '보냄' }) }, { key: 'b', label: t({ en: 'Received', ko: '받음' }) }]} />
+    </div>
+  );
+}
 
 /* a Timeline whose first step is removed as the last becomes current, and comes back as the second does (#604) */
 function TimelineStepsLab({ t }: { t: T }) {
@@ -479,6 +490,11 @@ export function Lab() {
         en="The button takes the first step out and makes the last one current; pressed again, it puts the first step back and makes the second current. The dot leaves the mark of the step that was current and arrives at the mark of the new one, while the first step's row folds away or opens above them."
         ko="버튼을 누르면 첫 단계가 빠지고 마지막 단계가 현재 단계가 됩니다. 다시 누르면 첫 단계가 돌아오고 두 번째 단계가 현재 단계가 됩니다. 위에서 첫 단계의 행이 접히거나 펼쳐지는 동안에도 점은 바뀌기 전 현재 단계의 표시에서 출발해 새 현재 단계의 표시에 도착합니다." />}>
         <Demo col data-lab="timeline-steps"><TimelineStepsLab t={t} /></Demo>
+      </Section>
+      <Section title={t({ en: 'Charts: too many bars for the width (#604)', ko: '차트: 폭에 비해 너무 많은 막대 (#604)' })} intro={<L
+        en="Sixty categories of two series in 340 px leave each bar under 2 px of space: every bar is still drawn, with a gap a quarter of that space."
+        ko="340px에 두 계열을 60개 범주로 그리면 막대 하나의 자리가 2px도 안 됩니다. 그래도 모든 막대가 그려지고, 막대 사이 틈은 막대 자리의 4분의 1입니다." />}>
+        <Demo col data-lab="chart-limits"><ChartLimitsLab t={t} /></Demo>
       </Section>
       <Section title={t({ en: 'Rapid presses', ko: '빠르게 여러 번 누르기' })}>
         <Demo data-lab="spam">
