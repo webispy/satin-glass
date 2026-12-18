@@ -701,10 +701,16 @@ test.describe('panel scroll areas, classic scrollbars', () => {
     const f = await scrollbarPage({ forcedColors: 'active' });
     await f.goto(U('overlays')); await settle(f, 900);
     const sys = await f.evaluate(() => { const d = document.createElement('div'); d.style.cssText = 'position:absolute;width:100px;height:100px;overflow:scroll'; document.body.append(d); const w = d.offsetWidth - d.clientWidth; d.remove(); return w; });
-    await hook(f.locator('[data-demo="drawer"]'), 'button', 'open-filters').click(); await settle(f, 900);
-    const fd = await f.evaluate(() => { const b = document.querySelector('.sg-drawer__body'), t = b.firstElementChild.getBoundingClientRect(), pr = b.parentElement.getBoundingClientRect(), pc = getComputedStyle(b.parentElement);
-      return { gutter: b.offsetWidth - b.clientWidth, start: t.left - pr.left - parseFloat(pc.borderLeftWidth), end: pr.right - t.right - parseFloat(pc.borderRightWidth) }; });
-    await f.keyboard.press('Escape'); await settle(f, 800);
+    /* a Mac whose "Show scroll bars" setting is not "Always" gives a scroller no bar of the system's under forced
+       colours either (0 px, where CI's Linux and a Mac set to "Always" give a wide one): there is nothing for the
+       drawer to give back, and it is not opened there, which the check's name says */
+    let fd = null;
+    if (sys > 0) {
+      await hook(f.locator('[data-demo="drawer"]'), 'button', 'open-filters').click(); await settle(f, 900);
+      fd = await f.evaluate(() => { const b = document.querySelector('.sg-drawer__body'), t = b.firstElementChild.getBoundingClientRect(), pr = b.parentElement.getBoundingClientRect(), pc = getComputedStyle(b.parentElement);
+        return { gutter: b.offsetWidth - b.clientWidth, start: t.left - pr.left - parseFloat(pc.borderLeftWidth), end: pr.right - t.right - parseFloat(pc.borderRightWidth) }; });
+      await f.keyboard.press('Escape'); await settle(f, 800);
+    }
     /* a list held to its least height (the window short, the field in the middle): one 40 px row, seen whole */
     await f.goto(U('selection')); await settle(f, 900);
     const fcity = hook(f.locator('[data-demo="combobox"]'), 'combobox', 'city');
@@ -714,8 +720,9 @@ test.describe('panel scroll areas, classic scrollbars', () => {
     for (let k = 0; k < 4; k++) { await f.keyboard.press('ArrowDown'); await settle(f, 100); }
     const least = await f.evaluate(() => { const pa = document.querySelector('.sg-combobox__panel'), sc = pa.querySelector('[data-sg-content]'), o = document.getElementById(document.activeElement.getAttribute('aria-activedescendant')), s = sc.getBoundingClientRect(), r = o.getBoundingClientRect(), top = s.top + sc.clientTop;
       return { panel: pa.getBoundingClientRect().height, scrollport: sc.clientHeight, row: r.height, above: r.top - top, below: top + sc.clientHeight - r.bottom }; });
-    check(`panel scroll areas, forced colours — the drawer gives the system's ${sys} px bar back down to the 4 px floor; a list at its least height shows a row whole`,
-      sys > 0 && fd.gutter === sys && Math.abs(fd.start - 20) < 0.5 && Math.abs(fd.end - Math.max(20, 8 + sys)) < 0.5 && least.panel >= 54 - 0.5 && least.scrollport >= least.row && least.above >= -0.5 && least.below >= -0.5,
+    const drawer = !fd || (fd.gutter === sys && Math.abs(fd.start - 20) < 0.5 && Math.abs(fd.end - Math.max(20, 8 + sys)) < 0.5);
+    check(`panel scroll areas, forced colours — ${sys > 0 ? `the drawer gives the system's ${sys} px bar back down to the 4 px floor` : 'no bar of the system\'s on this machine, the drawer is not read'}; a list at its least height shows a row whole`,
+      drawer && least.panel >= 54 - 0.5 && least.scrollport >= least.row && least.above >= -0.5 && least.below >= -0.5,
       JSON.stringify({ sys, fd, least }));
   });
 });
