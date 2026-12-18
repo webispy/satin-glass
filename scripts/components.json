@@ -843,9 +843,11 @@
    ],
    "pages": [
     "charts",
-    "dashboard"
+    "dashboard",
+    "lab"
    ],
    "suites": [
+    "spec/a2ui.spec.mjs",
     "spec/css-split.spec.mjs",
     "spec/data.spec.mjs",
     "spec/matrix.spec.mjs",
@@ -856,7 +858,7 @@
    ]
   },
   "BarMeter": {
-   "src": "charts.tsx:2196-2204",
+   "src": "charts.tsx:2201-2209",
    "category": "data",
    "uses": [],
    "usedBy": [],
@@ -3733,7 +3735,7 @@
    ]
   },
   "DonutChart": {
-   "src": "charts.tsx:1986-2099",
+   "src": "charts.tsx:1991-2104",
    "category": "data",
    "uses": [
     "useLocale"
@@ -4506,7 +4508,7 @@
    "suites": []
   },
   "IntervalPlot": {
-   "src": "charts.tsx:2226-2237",
+   "src": "charts.tsx:2231-2242",
    "category": "data",
    "uses": [],
    "usedBy": [],
@@ -8116,7 +8118,7 @@
    ]
   },
   "Sparkline": {
-   "src": "charts.tsx:2116-2180",
+   "src": "charts.tsx:2121-2185",
    "category": "data",
    "uses": [],
    "usedBy": [
@@ -10864,7 +10866,8 @@
    "pages": [
     "charts",
     "dashboard",
-    "evaluation"
+    "evaluation",
+    "lab"
    ],
    "suites": []
   },
@@ -12257,70 +12260,70 @@
    },
    {
     "name": "BarColumns",
-    "lines": "1396-1645",
+    "lines": "1396-1650",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "ROW",
-    "lines": "1647-1655",
+    "lines": "1652-1660",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "rowBand",
-    "lines": "1656",
+    "lines": "1661",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "rowTicks",
-    "lines": "1657-1678",
+    "lines": "1662-1683",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "rowTickLabels",
-    "lines": "1679-1693",
+    "lines": "1684-1698",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "BarRows",
-    "lines": "1695-1953",
+    "lines": "1700-1958",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "DonutChart",
-    "lines": "1986-2099",
+    "lines": "1991-2104",
     "owners": [
      "DonutChart"
     ]
    },
    {
     "name": "Sparkline",
-    "lines": "2116-2180",
+    "lines": "2121-2185",
     "owners": [
      "Sparkline"
     ]
    },
    {
     "name": "BarMeter",
-    "lines": "2196-2204",
+    "lines": "2201-2209",
     "owners": [
      "BarMeter"
     ]
    },
    {
     "name": "IntervalPlot",
-    "lines": "2226-2237",
+    "lines": "2231-2242",
     "owners": [
      "IntervalPlot"
     ]
