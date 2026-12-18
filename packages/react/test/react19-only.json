@@ -87,5 +87,8 @@
  ],
  "form-controls.test.tsx": [
   "Stepper > hidden mid-hold and shown again, it is not held (#395, L6)"
+ ],
+ "tooltip-disabled-activity.test.tsx": [
+  "Tooltip: disabled while an Activity hides it > disabled and enabled again while hidden, it is closed when shown again"
  ]
 }

@@ -626,7 +626,7 @@
    ]
   },
   "Banner": {
-   "src": "feedback.tsx:180-241",
+   "src": "feedback.tsx:192-253",
    "category": "feedback",
    "uses": [
     "AlertIcon",
@@ -3949,7 +3949,7 @@
    ]
   },
   "EmptyState": {
-   "src": "feedback.tsx:263-274",
+   "src": "feedback.tsx:275-286",
    "category": "feedback",
    "uses": [],
    "usedBy": [],
@@ -10178,7 +10178,7 @@
    ]
   },
   "Tooltip": {
-   "src": "feedback.tsx:38-132",
+   "src": "feedback.tsx:39-144",
    "category": "overlays",
    "uses": [
     "Portal"
@@ -10207,6 +10207,7 @@
     "utils:refOf",
     "utils:useClient",
     "utils:useIsoLayoutEffect",
+    "utils:useLatest",
     "utils:usePresence",
     "utils:useStableId"
    ],
@@ -14037,42 +14038,42 @@
    },
    {
     "name": "Tooltip",
-    "lines": "38-132",
+    "lines": "39-144",
     "owners": [
      "Tooltip"
     ]
    },
    {
     "name": "TONE_ICON",
-    "lines": "156",
+    "lines": "168",
     "owners": [
      "Banner"
     ]
    },
    {
     "name": "giveFocus",
-    "lines": "158-177",
+    "lines": "170-189",
     "owners": [
      "Banner"
     ]
    },
    {
     "name": "CLOSE",
-    "lines": "178",
+    "lines": "190",
     "owners": [
      "Banner"
     ]
    },
    {
     "name": "Banner",
-    "lines": "180-241",
+    "lines": "192-253",
     "owners": [
      "Banner"
     ]
    },
    {
     "name": "EmptyState",
-    "lines": "263-274",
+    "lines": "275-286",
     "owners": [
      "EmptyState"
     ]
@@ -19323,6 +19324,7 @@
      "Tabs",
      "TimePicker",
      "Toaster",
+     "Tooltip",
      "TransitionGraph",
      "Wheel"
     ]

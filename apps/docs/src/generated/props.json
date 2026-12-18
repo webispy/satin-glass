@@ -6050,7 +6050,7 @@
     "type": "boolean",
     "required": false,
     "default": null,
-    "description": "Shows no tooltip; the trigger itself is unchanged."
+    "description": "Shows no tooltip, without disabling the trigger. Setting it ends a wait to open and closes an open tooltip; once it is false or unset again, the tooltip opens only on a new hover or keyboard focus."
    }
   ],
   "inherits": [

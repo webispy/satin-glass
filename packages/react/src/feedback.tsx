@@ -4,7 +4,7 @@ import {
   type CSSProperties, type HTMLAttributes, type ReactElement, type ReactNode, type Ref,
 } from 'react';
 import { animate, dirOf, easing, fade, focusables, place, prefersReducedMotion, pushLayer, type Placement, timing, holdsFocus, closestDeep, containsDeep, deepActive } from '@satin-glass/core';
-import { cx, InTooltip, mergeRefs, refOf, useIsoLayoutEffect, usePresence, useStableId } from './utils';
+import { cx, InTooltip, mergeRefs, refOf, useIsoLayoutEffect, useLatest, usePresence, useStableId } from './utils';
 import { Portal } from './foundation';
 import { useMessages } from './messages';
 import { IconButton } from './controls';
@@ -31,7 +31,8 @@ export type TooltipProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'co
   placement?: Placement;
   /** the wait in ms before it appears on hover (instant when another tooltip was just open) */
   delay?: number;
-  /** shows no tooltip; the trigger itself is unchanged */
+  /** shows no tooltip, without disabling the trigger. Setting it ends a wait to open and closes an open tooltip;
+      once it is false or unset again, the tooltip opens only on a new hover or keyboard focus */
   disabled?: boolean;
 };
 
@@ -39,6 +40,12 @@ export type TooltipProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'co
     stays open while the pointer moves onto it, closes on Escape, and never takes focus. Not for touch. */
 export const Tooltip = /* @__PURE__ */ forwardRef<HTMLDivElement, TooltipProps>(function Tooltip({ content, children, placement = 'top', delay = 500, disabled, className, onPointerEnter: tipEnter, onPointerLeave: tipLeave, ...rest }, ref) {
   const [open, setOpen] = useState(false);
+  /* `disabled` shows none, whenever it is set: one that is open, or opens late, is closed as it renders, before
+     anything of it is committed (it leaves the trigger's description at once, and fades as any other close), and it
+     stays closed once enabled again. As it renders, not in an effect: hidden by an Activity it still renders, with
+     its effects taken down */
+  if (disabled && open) setOpen(false);
+  const off = useLatest(disabled);
   /* it fades out (110 ms, as the other overlays' quick exits) — except when the next tooltip takes over */
   const { mounted, closing, done } = usePresence(open);
   const instant = useRef(false);
@@ -51,7 +58,8 @@ export const Tooltip = /* @__PURE__ */ forwardRef<HTMLDivElement, TooltipProps>(
   /* taken down while open: set up again, it was already shown */
   const kept = useRef(false);
   const show = (now = false) => {
-    if (disabled) return;
+    /* as committed now: the trigger's own handler, which runs first, may have disabled it (flushSync) */
+    if (off.current) return;
     clearTimeout(timer.current);
     if (now || shown || performance.now() < warmUntil) setOpen(true);
     else timer.current = window.setTimeout(() => setOpen(true), delay);
@@ -62,6 +70,10 @@ export const Tooltip = /* @__PURE__ */ forwardRef<HTMLDivElement, TooltipProps>(
     else setOpen(false);
   };
   useEffect(() => () => clearTimeout(timer.current), []);
+  /* disabled: the wait to open ends too, so that it does not open once enabled again with no new hover or focus */
+  /* and a close is queued behind an opening the timer has already asked for and React has not yet rendered (React 18
+     can render `disabled` set and unset before it) */
+  useIsoLayoutEffect(() => { if (disabled) { clearTimeout(timer.current); setOpen(false); } }, [disabled]);
   useIsoLayoutEffect(() => {
     const t = tip.current, a = trigger.current;
     if (!open || !mounted || !t || !a) return;   /* the tip mounts one render after open (it stays for its exit) */
