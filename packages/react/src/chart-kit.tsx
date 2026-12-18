@@ -1,7 +1,7 @@
 /* Internal: what the charts share (charts.tsx and spanchart.tsx): the palette, the width a chart lays out to, the
    figure around a chart (legend, caption, live region, the table for screen readers), hiding a series, measuring a
    label and setting attributes while a move is painted. Not exported from the package. */
-import { startTransition, useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode, type Ref } from 'react';
+import { startTransition, useEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode, type Ref } from 'react';
 import { cx } from './utils';
 import { useMessages } from './messages';
 import type { ChartSeries } from './charts';
@@ -96,11 +96,39 @@ export function ChartChrome({ label, series, hidden, toggle, legend, table, anno
   );
 }
 
-export function useHidden(series: ChartSeries[]) {
-  const [hidden, setHidden] = useState<Set<string>>(() => new Set());
+/** the hidden keys that count for the series a chart has now: only their keys, and none while no legend key could
+    show a series again (`legend` off, or fewer than two series) or when every series would be hidden. The same set
+    when nothing in it is ruled out, and one empty set when all of it is */
+const NONE: Set<string> = /* @__PURE__ */ new Set();
+function hiddenAmong(h: Set<string>, series: ChartSeries[], legend: boolean): Set<string> {
+  if (h.size === 0) return h;
+  const n = new Set<string>();
+  if (legend && series.length > 1) for (const s of series) if (h.has(s.key)) n.add(s.key);
+  if (n.size > 0 && series.every((s) => n.has(s.key))) n.clear();
+  /* (none hidden is one set whatever ruled the choices out, so what a chart keeps by the set is kept) */
+  return n.size === h.size ? h : n.size ? n : NONE;
+}
+/** The series a chart's legend has hidden, and the legend keys' toggle. What is kept is the reader's choices; what
+    hides a series is those of them that count for the series the chart has now, with the legend it has (`legend`: whether
+    it shows one, given two or more series), as SpanChart reads its kinds: a key whose series has gone hides nothing
+    and does not count towards "at least one stays", and a series left alone, left with only hidden ones, or left
+    without a legend shows. A change of series or legend forgets nothing: a choice applies again when the series, the
+    others or the legend come back. A press that takes effect starts again from what is hidden then (a choice that
+    did not count is dropped, as SpanChart drops one), keeping the choices for series that are away. */
+export function useHidden(series: ChartSeries[], legend = true) {
+  const [stored, setHidden] = useState<Set<string>>(() => new Set());
+  /* (as JSON: a key may hold any character, a separator too) */
+  const seriesKey = JSON.stringify(series.map((s) => s.key));
+  const hidden = useMemo(() => hiddenAmong(stored, series, legend), [stored, seriesKey, legend]);   // eslint-disable-line react-hooks/exhaustive-deps
   const toggle = (k: string) => setHidden((h) => {
-    const n = new Set(h);
-    if (n.has(k)) n.delete(k); else if (series.length - n.size > 1) n.add(k);   /* at least one series stays */
+    if (!series.some((s) => s.key === k)) return h;
+    const now = hiddenAmong(h, series, legend);
+    /* at least one series stays: a press that would hide the last one changes nothing, the choices kept included */
+    if (!now.has(k) && !series.some((s) => s.key !== k && !now.has(s.key))) return h;
+    /* from what is hidden now, keeping the choices for series that are away */
+    const n = new Set(now);
+    if (now !== h) for (const x of h) if (!series.some((s) => s.key === x)) n.add(x);
+    if (n.has(k)) n.delete(k); else n.add(k);
     return n;
   });
   return [hidden, toggle] as const;

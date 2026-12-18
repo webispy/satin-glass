@@ -715,6 +715,8 @@
    "internals": [
     "chart-kit:COLOR",
     "chart-kit:ChartChrome",
+    "chart-kit:NONE",
+    "chart-kit:hiddenAmong",
     "chart-kit:setAttrs",
     "chart-kit:srTable",
     "chart-kit:tickCtxs",
@@ -4630,6 +4632,8 @@
    "internals": [
     "chart-kit:COLOR",
     "chart-kit:ChartChrome",
+    "chart-kit:NONE",
+    "chart-kit:hiddenAmong",
     "chart-kit:setAttrs",
     "chart-kit:srTable",
     "chart-kit:tickCtxs",
@@ -6847,6 +6851,8 @@
    "internals": [
     "chart-kit:COLOR",
     "chart-kit:ChartChrome",
+    "chart-kit:NONE",
+    "chart-kit:hiddenAmong",
     "chart-kit:setAttrs",
     "chart-kit:srTable",
     "chart-kit:useHidden",
@@ -11669,8 +11675,26 @@
     ]
    },
    {
+    "name": "NONE",
+    "lines": "99-102",
+    "owners": [
+     "BarChart",
+     "LineChart",
+     "ScatterChart"
+    ]
+   },
+   {
+    "name": "hiddenAmong",
+    "lines": "103-110",
+    "owners": [
+     "BarChart",
+     "LineChart",
+     "ScatterChart"
+    ]
+   },
+   {
     "name": "useHidden",
-    "lines": "99-107",
+    "lines": "111-135",
     "owners": [
      "BarChart",
      "LineChart",

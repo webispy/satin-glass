@@ -529,7 +529,7 @@ export const LineChart = /* @__PURE__ */ forwardRef<HTMLElement, LineChartProps>
   const [box, measured] = useWidth<HTMLDivElement>();
   const width = measured ?? 0;
   const g = useRef<SVGGElement>(null);
-  const [hidden, toggle] = useHidden(series);
+  const [hidden, toggle] = useHidden(series, legend);
   const [activeState, setActive] = useState<Active>(null);
   const active = within(activeState, data.length);
   /* a point the data no longer has is let go, so it does not come back when the data grows again */
@@ -806,7 +806,7 @@ export const ScatterChart = /* @__PURE__ */ forwardRef<HTMLElement, ScatterChart
   const [box, measured] = useWidth<HTMLDivElement>();
   const width = measured ?? 0;
   const g = useRef<SVGGElement>(null);
-  const [hidden, toggle] = useHidden(groups);
+  const [hidden, toggle] = useHidden(groups, legend && !!group);
   const [activeState, setActive] = useState<Active>(null);
   const [kbd, setKbd] = useState(false);
   const xl = xScale === 'log', yl = yScale === 'log';
@@ -1391,7 +1391,7 @@ function BarColumns({ data, x, series, stacked, height = 240, yFormat, xFormat: 
   const g = useRef<SVGGElement>(null);
   /* the drawing (not the value labels' font probe beside it) */
   const drawing = useRef<SVGSVGElement>(null);
-  const [hidden, toggle] = useHidden(series);
+  const [hidden, toggle] = useHidden(series, legend);
   const [activeState, setActive] = useState<Active>(null);
   const active = within(activeState, data.length);
   /* a point the data no longer has is let go, so it does not come back when the data grows again */
@@ -1687,7 +1687,7 @@ function BarRows({ data, x, series, stacked, height: heightProp, yFormat, xForma
   const g = useRef<SVGGElement>(null);
   /* the drawing (not the value labels' font probe beside it) */
   const drawing = useRef<SVGSVGElement>(null);
-  const [hidden, toggle] = useHidden(series);
+  const [hidden, toggle] = useHidden(series, legend);
   const [activeState, setActive] = useState<Active>(null);
   const n = data.length, active = within(activeState, n);
   /* a row the data no longer has is let go, so it does not come back when the data grows again */
