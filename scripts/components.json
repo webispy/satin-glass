@@ -7123,7 +7123,6 @@
     "createOverflowStrip"
    ],
    "classes": [
-    "sg-dragging",
     "sg-item",
     "sg-segmented",
     "sg-segmented--icons",
@@ -8857,7 +8856,6 @@
     "createOverflowStrip"
    ],
    "classes": [
-    "sg-dragging",
     "sg-glass",
     "sg-glass--*",
     "sg-glass--overlay",
@@ -8982,7 +8980,6 @@
     "timing"
    ],
    "classes": [
-    "sg-dragging",
     "sg-item",
     "sg-tabs",
     "sg-tabs--pill",
@@ -19049,7 +19046,7 @@
    },
    {
     "name": "useBridge",
-    "lines": "9-62",
+    "lines": "9-73",
     "owners": [
      "SegmentedControl",
      "TabBar",

@@ -17,7 +17,9 @@ export function useBridge(container: React.RefObject<HTMLElement | null>, indica
      underline gains an indicator; a TabBar made draggable later). `draggable` alone sets up only the drop, so the
      strip keeps where the user scrolled it */
   const made = useRef<{ c: HTMLElement; ind: HTMLElement; draggable: boolean } | null>(null);
-  const teardown = () => { bridge.current?.destroy(); bridge.current = null; strip.current?.destroy(); strip.current = null; sizes.current?.disconnect(); sizes.current = null; made.current = null; };
+  /* the index and the items the drop was last placed for; and whether this commit's setup has placed it */
+  const placed = useRef<{ index: number; items: HTMLElement[] } | null>(null), fresh = useRef(false);
+  const teardown = () => { bridge.current?.destroy(); bridge.current = null; strip.current?.destroy(); strip.current = null; sizes.current?.disconnect(); sizes.current = null; made.current = null; placed.current = null; };
   useIsoLayoutEffect(() => () => teardown(), []);
   useIsoLayoutEffect(() => {
     const c = container.current, ind = indicator.current, was = made.current;
@@ -32,6 +34,7 @@ export function useBridge(container: React.RefObject<HTMLElement | null>, indica
         onHover: (i) => items().forEach((el, j) => el.toggleAttribute('data-hover', i === j)),
       });
       bridge.current.moveTo(at.current, false);
+      fresh.current = true;
     };
     if (was && was.c === c && was.ind === ind) { bridge.current?.destroy(); made.current = { c, ind, draggable }; makeBridge(); return; }
     teardown();
@@ -40,23 +43,31 @@ export function useBridge(container: React.RefObject<HTMLElement | null>, indica
     strip.current = createOverflowStrip(c, items);
     strip.current.reveal(items()[index], false);
     /* items sized to their labels can change width without the track changing (e.g. a late font): the drop follows
-       (retargeted, so a move in flight keeps going; never while a finger holds it) */
+       (retargeted, so a move in flight keeps going; held by a finger, it stays with that: bridge.ts) */
     const seen = new WeakMap<Element, number>();
     sizes.current = typeof ResizeObserver !== 'undefined' ? new ResizeObserver((entries) => {
       let moved = false;
       for (const e of entries) { const w = e.contentRect.width, was = seen.get(e.target); seen.set(e.target, w); if (was !== undefined && Math.abs(w - was) >= 0.5) moved = true; }
-      if (moved && !c.hasAttribute('data-sg-dragging')) bridge.current?.moveTo(at.current);
+      if (moved) bridge.current?.moveTo(at.current);
     }) : null;
   });
   useIsoLayoutEffect(() => {
-    bridge.current?.moveTo(index);
     const c = container.current;
-    if (c) strip.current?.reveal(itemsOf(c)[index]);
-  }, [index]);
-  /* items added or removed: watch the new first / last item for the edge fades, and every item's size */
-  useIsoLayoutEffect(() => {
+    if (!c || !bridge.current) return;
+    const items = itemsOf(c), was = placed.current, made = fresh.current;
+    fresh.current = false;
+    const others = !!was && (was.items.length !== items.length || items.some((el, i) => el !== was.items[i]));
+    /* another selection, or other items than before (loaded later, one replaced, added or removed, another order), which
+       can move the selected one, or bring the first there is, with no size reported as changed: the drop goes to it
+       (during a drag, once let go: bridge.ts). The strip scrolls to a selected item that is another one, or the first there is, not
+       for items that change around it: the user may have scrolled it elsewhere */
+    if (!was || was.index !== index || others) {
+      placed.current = { index, items };
+      if (!made) bridge.current.moveTo(index);
+      if (was && items[index] !== was.items[was.index]) strip.current?.reveal(items[index]);
+    }
+    /* watch the new first / last item for the edge fades, and every item's size */
     strip.current?.refresh();
-    const c = container.current;
-    if (c && sizes.current) for (const el of itemsOf(c)) sizes.current.observe(el);
+    if (sizes.current) for (const el of items) sizes.current.observe(el);
   });
 }
