@@ -11,7 +11,7 @@ import { PortalOrder, SharedPortalOrder } from './portal-order';
 import { Button, IconButton } from './controls';
 import { CheckIcon, CloseIcon, ErrorIcon, InfoIcon, SuccessIcon } from './icons';
 
-import { AnchorSource, enterEdge, exitEdge, track, useAnchored, useOverlayLifecycle, usePanelScroll, useRelease, useSwipeAnswer, useSwipeRelease, type Anchor, type CloseReason } from './overlay-hooks';
+import { AnchorSource, enterEdge, exitEdge, track, useAnchored, useOverlayLifecycle, usePanelScroll, revealFocus, useRelease, useSwipeAnswer, useSwipeRelease, type Anchor, type CloseReason } from './overlay-hooks';
 import { useMessages } from './messages';
 export type { CloseReason } from './overlay-hooks';
 
@@ -239,8 +239,9 @@ export const MenuItem = /* @__PURE__ */ forwardRef<HTMLButtonElement, MenuItemPr
   return (
     <button ref={ref} role={role} aria-checked={on} aria-disabled={disabled || undefined} tabIndex={-1}
       data-tone={plainTone(tone) ? undefined : tone} className={cx('sg-menu__item', className)} {...own} type="button"
-      /* the app's onClick runs first and can keep the menu open with preventDefault; it no longer replaces choosing */
-      onClick={(e) => { onClick?.(e); if (!disabled && !e.defaultPrevented) select(choose); }}>
+      /* the app's onClick runs first and can keep the menu open with preventDefault; it no longer replaces choosing. A
+         disabled item, still focusable, is inert: no onClick, and no click for what is around it (as Button) */
+      onClick={(e) => { if (disabled) { e.preventDefault(); e.stopPropagation(); return; } onClick?.(e); if (!e.defaultPrevented) select(choose); }}>
       {icon}
       <span className="sg-menu__item-label">{children}</span>
       {hint && <span className="sg-menu__item-hint">{hint}</span>}
@@ -359,7 +360,11 @@ export const Menu = /* @__PURE__ */ forwardRef<HTMLDivElement, MenuProps>(functi
   const lightRef = useGlassLight();
   const { panel, mounted } = useAnchored(open, anchor, placement, onClose, (p) => {
     menuTyped.delete(p);
-    (p.querySelector<HTMLElement>('.sg-menu__item:not([aria-disabled="true"])') ?? p).focus({ preventScroll: true });
+    const first = p.querySelector<HTMLElement>('.sg-menu__item:not([aria-disabled="true"])'), list = p.querySelector<HTMLElement>(':scope > [data-sg-content]');
+    (first ?? p).focus({ preventScroll: true });
+    /* into view in the menu's own list, once it is placed (its height is capped then): past disabled items that fill
+       it, or where it was scrolled to before it was opened again */
+    if (first && list) revealFocus(list, first, true);
   }, { lockScroll, tab: 'close' });
   const ctx = useMemo<MenuCtx>(() => ({ select: (fn) => { onClose('select'); fn?.(); } }), [onClose]);
   const panelRef = useMemo(() => mergeRefs(ref, panel, lightRef), [ref, panel, lightRef]);
