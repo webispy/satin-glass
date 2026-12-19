@@ -755,7 +755,7 @@
     "type": "string",
     "required": true,
     "default": null,
-    "description": "Where the link goes."
+    "description": "Where the link goes. It is used as given: an address from a model, a tool or a user should be checked first (React 18 renders a `javascript:` href, which runs in the app's page when pressed). SourceList, Citation and AttachmentCard check theirs."
    },
    {
     "name": "component",
@@ -10640,7 +10640,7 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "The file's URL: the tile and the name are a link to it."
+    "description": "The file's URL: the tile and the name are a link to it. Only an http, https, blob or data address, or one with no scheme (relative), is a link: any other (`javascript:`) is left out, as if not given, since a file's address may come from a model or a tool, and React 18 renders a `javascript:` href, which runs in the app's page when pressed."
    },
    {
     "name": "download",
@@ -14227,7 +14227,7 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "Where it is; without one the source is shown as text only (a file, a document without a link)."
+    "description": "Where it is; without one the source is shown as text only (a file, a document without a link). Only an http, https or mailto address, or one with no scheme (relative), is a link: any other (`javascript:`, `data:`) is shown as text, as without one, since a source's address often comes from a model or a tool."
    },
    {
     "name": "site",
@@ -14241,7 +14241,7 @@
     "type": "ReactNode",
     "required": false,
     "default": null,
-    "description": "A 16 px favicon or file icon (decorative); left out, a globe for a source with a `url`, else a page."
+    "description": "A 16 px favicon or file icon (decorative); left out, a globe for a source with a `url` that is a link, else a page."
    },
    {
     "name": "snippet",

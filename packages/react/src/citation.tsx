@@ -18,11 +18,14 @@ export type Source = {
   id?: string;
   /** the source's title: the link's text */
   title: string;
-  /** where it is; without one the source is shown as text only (a file, a document without a link) */
+  /** where it is; without one the source is shown as text only (a file, a document without a link). Only an http,
+      https or mailto address, or one with no scheme (relative), is a link: any other (`javascript:`, `data:`) is
+      shown as text, as without one, since a source's address often comes from a model or a tool */
   url?: string;
   /** the site's or the publisher's name, shown with the icon; left out, the host of an absolute http(s) `url` */
   site?: string;
-  /** a 16 px favicon or file icon (decorative); left out, a globe for a source with a `url`, else a page */
+  /** a 16 px favicon or file icon (decorative); left out, a globe for a source with a `url` that is a link, else a
+      page */
   icon?: ReactNode;
   /** the passage the answer drew on: in the card (up to 4 lines), not in the list */
   snippet?: ReactNode;
@@ -38,6 +41,15 @@ export type Source = {
 export type SourceLinkProps = Omit<LinkProps, 'href' | 'children' | 'component'>;
 
 const absolute = (url?: string) => !!url && /^https?:\/\//i.test(url);
+/* an address that can be a link: http, https or mailto, or one with no scheme (relative, or `//host/…`). A source's
+   url often comes from a model or a tool, and React 18 renders a `javascript:` href (with only a warning), which
+   would run in the app's page when pressed. Its start is read as the browser reads it: without tabs and line breaks,
+   or the spaces and control characters before it */
+const linkable = (url: string) => {
+  const u = url.replace(/[\t\n\r]/g, '').replace(/^[\u0000-\u0020]+/, '');
+  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(u)?.[1].toLowerCase();
+  return scheme === undefined || scheme === 'http' || scheme === 'https' || scheme === 'mailto';
+};
 /* the host of an absolute http(s) address, without a leading www. (the same on the server and the client) */
 function hostOf(url?: string): string | undefined {
   if (!absolute(url)) return undefined;
@@ -58,7 +70,7 @@ const PageGlyph = () => (
   </svg>
 );
 const SourceIcon = ({ source }: { source: Source }) => (
-  <span className="sg-source__icon" aria-hidden="true">{source.icon ?? (source.url ? <GlobeGlyph /> : <PageGlyph />)}</span>
+  <span className="sg-source__icon" aria-hidden="true">{source.icon ?? (source.url && linkable(source.url) ? <GlobeGlyph /> : <PageGlyph />)}</span>
 );
 
 /* the new-tab notice in the component's words, marked with the language they are written in: the built-in word is
@@ -71,10 +83,11 @@ const noticeOf = (m: Messages, loc: string, themeLoc: string) => ({ text: m.open
 function SourceTitle({ source, linkProps, notice, id }: { source: Source; linkProps?: SourceLinkProps; notice: { text: string; lang?: string }; id?: string }) {
   /* the id that names the card is on the title's own text: an `id` in linkProps stays the link's */
   const text = <span id={id} lang={source.lang}>{source.title}</span>;
-  if (!source.url) return <span className="sg-source__title">{text}</span>;
+  if (!source.url || !linkable(source.url)) return <span className="sg-source__title">{text}</span>;
+  /* the address after linkProps: an object with an `href` in it (which the type refuses) must not replace the one checked */
   return (
     <NoticeCtx.Provider value={notice}>
-      <Link href={source.url} external={absolute(source.url)} {...linkProps} className={cx('sg-source__title', linkProps?.className as string | undefined)}>
+      <Link external={absolute(source.url)} {...linkProps} href={source.url} className={cx('sg-source__title', linkProps?.className as string | undefined)}>
         {text}
       </Link>
     </NoticeCtx.Provider>

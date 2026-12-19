@@ -25,7 +25,9 @@ type NoInnerHtml = {
 
 /** A native link: an `<a>` with an `href`. */
 export type LinkProps = LinkOwnProps & NoInnerHtml & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, NotOwn | 'href'> & {
-  /** where the link goes */
+  /** where the link goes. It is used as given: an address from a model, a tool or a user should be checked first
+      (React 18 renders a `javascript:` href, which runs in the app's page when pressed). SourceList, Citation and
+      AttachmentCard check theirs */
   href: string;
   /** a router's link component to render in place of the `<a>`; Link then takes that component's options (`to`, …)
       instead of `href`, and the component must render an `<a href>` (default: 'a') */
