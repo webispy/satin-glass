@@ -1112,6 +1112,17 @@ export const TextField = /* @__PURE__ */ forwardRef<HTMLInputElement | HTMLTextA
        value back once its handlers have run (a microtask queued by a listener on the field itself would run first) */
     if (multiline) queueMicrotask(remeasure);
   };
+  /* text the browser gave the field itself: put back before hydration (Back, a restored form), which no event tells,
+     read once the field is there; or filled in by autofill, which may send only a change event. (A controlled field's
+     own state is set from `value` as it renders, so reading it here changes nothing for one) */
+  useIsoLayoutEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    const read = () => setFilled(Boolean(el.value));
+    read();
+    el.addEventListener('change', read);
+    return () => el.removeEventListener('change', read);
+  }, [multiline]);
   /* a form reset puts the default value back without an input event: the clear button and the height follow it once
      the browser has (reset fires before it does) */
   useEffect(() => {
