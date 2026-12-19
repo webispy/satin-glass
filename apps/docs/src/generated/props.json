@@ -2836,6 +2836,13 @@
     "required": false,
     "default": null,
     "description": "What a screen reader hears for each status (default Completed / Current / Upcoming)."
+   },
+   {
+    "name": "locale",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The locale of the built-in words (default: the theme's, else 'en-US')."
    }
   ],
   "inherits": [
@@ -3842,6 +3849,13 @@
     "default": "{}",
     "description": "Text the component writes itself (names for assistive technology, button text…), for translation; by default in English, or Korean under a Korean locale.",
     "common": true
+   },
+   {
+    "name": "locale",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The locale of the built-in words (default: the theme's, else 'en-US')."
    }
   ],
   "inherits": [
@@ -8975,6 +8989,13 @@
     "required": false,
     "default": "{}",
     "description": "Spoken words for the direction (default: Up / Down / No change, in Korean for a Korean locale); an element (a span with its own `lang`, say) for words in another language than the text around them."
+   },
+   {
+    "name": "locale",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The locale of the built-in words (default: the theme's, else 'en-US')."
    }
   ],
   "inherits": [
@@ -11095,6 +11116,13 @@
     "default": null,
     "description": "Text the component writes itself (names for assistive technology, button text…), for translation; by default in English, or Korean under a Korean locale.",
     "common": true
+   },
+   {
+    "name": "locale",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The locale of the built-in words and of the percentage (default: the theme's, else 'en-US')."
    }
   ],
   "inherits": [

@@ -19,18 +19,21 @@ import { loop, motionFor, prefersReducedMotion, Spring } from '@satin-glass/core
 import { cx, mergeRefs, useIsoLayoutEffect, type Tone } from './utils';
 import { CheckIcon } from './icons';
 import { shownSlot } from './badge-slot';
-import { useMessages } from './messages';
+import { useMessages, useWordLang } from './messages';
 import { useRows } from './rows';
 
 /** a TimelineItem's place in a sequence of steps: done (a tick), current or upcoming (an empty ring) */
 export type TimelineStatus = 'done' | 'current' | 'upcoming';
 type Labels = { status?: Partial<Record<TimelineStatus, string>> };
-const LabelsCtx = /* @__PURE__ */ createContext<Labels | undefined>(undefined);
+/* the list's own words and locale, for its items */
+const LabelsCtx = /* @__PURE__ */ createContext<{ labels?: Labels; locale?: string }>({});
 
 export type TimelineProps = Omit<OlHTMLAttributes<HTMLOListElement>, 'children'> & {
   children: ReactNode;
   /** what a screen reader hears for each status (default Completed / Current / Upcoming) */
   labels?: Labels;
+  /** the locale of the built-in words (default: the theme's, else 'en-US') */
+  locale?: string;
   'aria-label'?: string;
   /** the id of a heading that names the list (in place of `aria-label`) */
   'aria-labelledby'?: string;
@@ -38,7 +41,7 @@ export type TimelineProps = Omit<OlHTMLAttributes<HTMLOListElement>, 'children'>
 
 const MARK = 24;   /* the marker box; its centre is where the dot sits */
 
-export const Timeline = /* @__PURE__ */ forwardRef<HTMLOListElement, TimelineProps>(function Timeline({ children, labels, className, ...rest }, ref) {
+export const Timeline = /* @__PURE__ */ forwardRef<HTMLOListElement, TimelineProps>(function Timeline({ children, labels, locale, className, ...rest }, ref) {
   const list = useRef<HTMLOListElement>(null), bead = useRef<HTMLLIElement>(null);
   const refs = useMemo(() => mergeRefs(ref, list), [ref]);
   /* the step that was current at the last commit (none: null); undefined before the first */
@@ -194,8 +197,9 @@ export const Timeline = /* @__PURE__ */ forwardRef<HTMLOListElement, TimelinePro
      steps say (the effect above finds the same step current, and nothing to do) */
   useIsoLayoutEffect(() => () => { const d = dot.current; if (d?.stop) d.end(); else d?.ring?.(); }, []);
 
+  const own = useMemo(() => ({ labels, locale }), [labels, locale]);
   return (
-    <LabelsCtx.Provider value={labels}>
+    <LabelsCtx.Provider value={own}>
       <ol ref={refs} {...rest} className={cx('sg-timeline', className)}>
         {/* the travelling dot: first, and an <li> (an <ol> holds only items), hidden from assistive technology, so the
             last step stays :last-child (no line or gap after it) */}
@@ -233,7 +237,7 @@ export type TimelineItemProps = ItemBase & (
 );
 
 export const TimelineItem = /* @__PURE__ */ forwardRef<HTMLLIElement, TimelineItemProps>(function TimelineItem({ title, description, time, status, tone, icon, itemKey, phase, className, ...rest }, ref) {
-  const labels = useContext(LabelsCtx), words = useMessages().timeline;
+  const { labels, locale } = useContext(LabelsCtx), words = useMessages(locale).timeline, lang = useWordLang(locale);
   const kind = status ? 'step' : icon ? 'icon' : 'event';
   return (
     <li ref={ref} {...rest} className={cx('sg-timeline__item', className)} data-key={itemKey} data-phase={phase} data-kind={kind} data-status={status ?? kind} data-look={status ?? kind} data-tone={status ? undefined : tone ?? 'neutral'}
@@ -245,7 +249,7 @@ export const TimelineItem = /* @__PURE__ */ forwardRef<HTMLLIElement, TimelineIt
         <div className="sg-timeline__head">
           <span className="sg-timeline__title">
             {title}
-            {status && <span className="sg-visually-hidden">{`, ${labels?.status?.[status] ?? words[status]}`}</span>}
+            {status && <span className="sg-visually-hidden" lang={lang(labels?.status?.[status], words, status)}>{`, ${labels?.status?.[status] ?? words[status]}`}</span>}
           </span>
           {shownSlot(time) && <span className="sg-timeline__time">{time}</span>}
         </div>
