@@ -11,6 +11,7 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { loop, motionFor, prefersReducedMotion, Spring } from '@satin-glass/core';
 import { useIsoLayoutEffect } from './utils';
 import { languageOf } from './words';
+import { nf } from './chart-format';
 
 /* the language the built-in words are written in: Korean for 'ko', English for anything else (messagesFor) */
 export const wordsLocale = (loc: string) => (/^(ko|en)$/.test(languageOf(loc)) ? loc : 'en-US');
@@ -32,12 +33,13 @@ export const spanOf = (start: number | undefined, end: number | undefined) => (u
 
 type Unit = 'hour' | 'minute' | 'second';
 /* a whole number of seconds as words, each unit in the locale's own writing ("1 minute 5 seconds", "1분 5초"):
-   unit by unit with Intl.NumberFormat, not Intl.DurationFormat, so the server and the browser write the same */
+   unit by unit with Intl.NumberFormat, not Intl.DurationFormat, so the server and the browser write the same; each
+   formatter is kept for its locale and options and shared (a SpanChart writes spans on every tick) */
 export function formatDuration(seconds: number, locale: string, display: 'long' | 'short' = 'long'): string {
   const s = Math.max(0, Math.floor(seconds));
   const parts: [number, Unit][] = [[Math.floor(s / 3600), 'hour'], [Math.floor((s % 3600) / 60), 'minute'], [s % 60, 'second']];
   const shown = parts.filter(([n]) => n > 0);
-  return (shown.length ? shown : [parts[2]]).map(([n, unit]) => new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: display }).format(n)).join(' ');
+  return (shown.length ? shown : [parts[2]]).map(([n, unit]) => nf(locale, { style: 'unit', unit, unitDisplay: display }).format(n)).join(' ');
 }
 
 /* a finished span in ms: under a second in whole milliseconds, under ten seconds to one decimal (no trailing .0),
@@ -46,8 +48,8 @@ export function formatDuration(seconds: number, locale: string, display: 'long' 
    (the locale's own short units), `long` to be heard */
 export function formatSpan(ms: number, locale: string, display: 'long' | 'short' = 'short'): string {
   const v = Math.max(0, ms);
-  if (v < 1000) return new Intl.NumberFormat(locale, { style: 'unit', unit: 'millisecond', unitDisplay: display, maximumFractionDigits: 0 }).format(Math.floor(v));
-  if (v < 10_000) return new Intl.NumberFormat(locale, { style: 'unit', unit: 'second', unitDisplay: display, maximumFractionDigits: 1 }).format(Math.floor(v / 100) / 10);
+  if (v < 1000) return nf(locale, { style: 'unit', unit: 'millisecond', unitDisplay: display, maximumFractionDigits: 0 }).format(Math.floor(v));
+  if (v < 10_000) return nf(locale, { style: 'unit', unit: 'second', unitDisplay: display, maximumFractionDigits: 1 }).format(Math.floor(v / 100) / 10);
   return formatDuration(v / 1000, locale, display);
 }
 
