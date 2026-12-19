@@ -5,7 +5,7 @@ import { animate, prefersReducedMotion } from '@satin-glass/core';
 import { cx, useIsoLayoutEffect } from './utils';
 import { Skeleton } from './skeleton';
 import { Sparkline } from './charts';
-import { useMessages } from './messages';
+import { useMessages, useWordLang } from './messages';
 import { shownSlot } from './badge-slot';
 
 /* aria-busy is its own while `loading` */
@@ -37,6 +37,8 @@ export type StatProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
   /** spoken words for the direction (default: Up / Down / No change, in Korean for a Korean locale); an element (a
       span with its own `lang`, say) for words in another language than the text around them */
   labels?: { up?: ReactNode; down?: ReactNode; flat?: ReactNode };
+  /** the locale of the built-in words (default: the theme's, else 'en-US') */
+  locale?: string;
   className?: string; style?: CSSProperties;
 };
 
@@ -44,10 +46,10 @@ const Arrow = ({ d }: { d: 'up' | 'down' | 'flat' }) => (
   <svg viewBox="0 0 16 16" aria-hidden="true" className="sg-stat__arrow">{d === 'flat' ? <path d="M3 8h10" /> : d === 'up' ? <path d="M8 13V3.5M4 7.5l4-4 4 4" /> : <path d="M8 3v9.5M4 8.5l4 4 4-4" />}</svg>
 );
 
-export const Stat = /* @__PURE__ */ forwardRef<HTMLDivElement, StatProps>(function Stat({ label, value, delta, direction, invert, deltaMeaning, hint, trend, icon, loading, labels = {}, className, 'aria-busy': appBusy, ...rest }, ref) {
+export const Stat = /* @__PURE__ */ forwardRef<HTMLDivElement, StatProps>(function Stat({ label, value, delta, direction, invert, deltaMeaning, hint, trend, icon, loading, labels = {}, locale, className, 'aria-busy': appBusy, ...rest }, ref) {
   const val = useRef<HTMLDivElement>(null);
   const first = useRef(true);
-  const words = useMessages().stat;
+  const words = useMessages(locale).stat, lang = useWordLang(locale);
   const text = typeof delta === 'string' || typeof delta === 'number' ? String(delta) : '';
   /* the sign says which way, unless every digit is a zero ("+0%", "-0.0%" from a formatter that always signs): no
      change, whatever its sign. Every digit, not the first number: "+0:30" and "+0 001" are a rise */
@@ -67,7 +69,7 @@ export const Stat = /* @__PURE__ */ forwardRef<HTMLDivElement, StatProps>(functi
     <>
       {delta !== undefined && (
         <span className="sg-stat__delta" data-good={good}>
-          <Arrow d={dir} /><span className="sg-visually-hidden">{(dir === 'up' ? labels.up ?? words.up : dir === 'down' ? labels.down ?? words.down : labels.flat ?? words.flat)} </span>{delta}
+          <Arrow d={dir} /><span className="sg-visually-hidden" lang={lang(labels[dir], words, dir)}>{(dir === 'up' ? labels.up ?? words.up : dir === 'down' ? labels.down ?? words.down : labels.flat ?? words.flat)} </span>{delta}
         </span>
       )}
       {hasHint && <span className="sg-stat__hint">{hint}</span>}

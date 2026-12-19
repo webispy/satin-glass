@@ -7,7 +7,8 @@
    is shown under the bar and read with it. */
 import { forwardRef, useMemo, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
 import { cx, useStableId, type Tone } from './utils';
-import { useLocaleOf, useMessages } from './messages';
+import { useLocaleOf, useMessages, useWordLang } from './messages';
+import { numberFormat } from './number-format';
 import { meterTone } from './meter-tone';
 import { shownSlot } from './badge-slot';
 export { meterTone };
@@ -42,16 +43,18 @@ export type MeterProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
   /** 'sm' is a thinner bar and smaller text */
   size?: 'sm' | 'md';
   labels?: { unavailable?: string };
+  /** the locale of the built-in words and of the percentage (default: the theme's, else 'en-US') */
+  locale?: string;
   className?: string; style?: CSSProperties;
 };
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 
-export const Meter = /* @__PURE__ */ forwardRef<HTMLDivElement, MeterProps>(function Meter({ value, min = 0, max = 100, label, format, valueText, low, high, optimum, tone, status, showValue = true, size = 'md', labels, className, ...rest }, ref) {
+export const Meter = /* @__PURE__ */ forwardRef<HTMLDivElement, MeterProps>(function Meter({ value, min = 0, max = 100, label, format, valueText, low, high, optimum, tone, status, showValue = true, size = 'md', labels, locale: localeProp, className, ...rest }, ref) {
   const id = useStableId('sg-meter');
-  const locale = useLocaleOf(), words = useMessages();
-  const pct = useMemo(() => new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }), [locale]);
+  const locale = useLocaleOf(localeProp), words = useMessages(locale), lang = useWordLang(localeProp);
+  const pct = useMemo(() => numberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }), [locale]);
   const ok = Number.isFinite(value) && Number.isFinite(min) && Number.isFinite(max) && max > min;
   const v = ok ? clamp(value, min, max) : 0;
   const p = ok ? (v - min) / (max - min) : 0;
@@ -62,7 +65,7 @@ export const Meter = /* @__PURE__ */ forwardRef<HTMLDivElement, MeterProps>(func
     <div ref={ref} {...rest} className={cx('sg-meter', size === 'sm' && 'sg-meter--sm', className)} data-tone={t}>
       <div className="sg-meter__head">
         <span id={`${id}-label`} className="sg-meter__label">{label}</span>
-        {(showValue || !ok) && <span className="sg-meter__value" aria-hidden={ok || undefined}>{shown}</span>}
+        {(showValue || !ok) && <span className="sg-meter__value" aria-hidden={ok || undefined} lang={ok ? undefined : lang(labels?.unavailable, words, 'unavailable')}>{shown}</span>}
       </div>
       {ok
         ? (

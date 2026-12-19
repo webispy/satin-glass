@@ -32,6 +32,15 @@ export const fallbackLang = (locale: string, own: boolean) => {
   return own || languageOf(built) === languageOf(locale) ? undefined : built;
 };
 
+/** the `lang` for a word a component with a `locale` of its own writes among the page's: the language the built-in word
+    is written in where it is not the theme's; none for the app's word (`own`, given as an option, or the theme's), which
+    is in the page's */
+export function useWordLang(locale?: string) {
+  const theme = useLocale(), built = wordsLocale(useLocaleOf(locale));
+  const lang = languageOf(built) === languageOf(theme) ? undefined : built;
+  return (own: unknown, section: object, key: string): string | undefined => (own !== undefined || isSupplied(section, key) ? undefined : lang);
+}
+
 /** the new-tab notice a Link inside a component draws in that component's words (Citation's card, SourceList): the
     text in the component's locale and the language it is written in (none for an app's word, which is in the page's) */
 export const NoticeCtx = /* @__PURE__ */ createContext<{ text: string; lang?: string } | null>(null);

@@ -5826,7 +5826,7 @@
    ]
   },
   "Meter": {
-   "src": "meter.tsx:51-78",
+   "src": "meter.tsx:54-81",
    "category": "data",
    "uses": [
     "meterTone",
@@ -5841,20 +5841,25 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "elapsed:wordsLocale",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "messages:useWordLang",
     "meter:clamp",
+    "number-format:numberFormat",
     "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:isSupplied",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
     "words:plural",
+    "words:supplied",
     "words:wordsScope"
    ],
    "core": [],
@@ -6210,7 +6215,7 @@
    ]
   },
   "Pagination": {
-   "src": "pagination.tsx:25-54",
+   "src": "pagination.tsx:27-60",
    "category": "navigation",
    "uses": [
     "ChevronLeftIcon",
@@ -6225,17 +6230,21 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "elapsed:wordsLocale",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "messages:useWordLang",
     "utils:MessagesCtx",
     "utils:cx",
     "words:cached",
     "words:en",
+    "words:isSupplied",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
     "words:plural",
+    "words:supplied",
     "words:wordsScope"
    ],
    "core": [],
@@ -8360,7 +8369,7 @@
    ]
   },
   "Stat": {
-   "src": "stat.tsx:47-98",
+   "src": "stat.tsx:49-100",
    "category": "data",
    "uses": [
     "Skeleton",
@@ -8376,19 +8385,23 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "elapsed:wordsLocale",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "messages:useWordLang",
     "stat:Arrow",
     "utils:MessagesCtx",
     "utils:cx",
     "utils:useIsoLayoutEffect",
     "words:cached",
     "words:en",
+    "words:isSupplied",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
     "words:plural",
+    "words:supplied",
     "words:wordsScope"
    ],
    "core": [
@@ -9905,7 +9918,7 @@
    ]
   },
   "Timeline": {
-   "src": "timeline.tsx:39-207",
+   "src": "timeline.tsx:42-211",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -9962,7 +9975,7 @@
    ]
   },
   "TimelineItem": {
-   "src": "timeline.tsx:235-256",
+   "src": "timeline.tsx:239-260",
    "category": "layout",
    "uses": [
     "CheckIcon",
@@ -9977,18 +9990,22 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "elapsed:wordsLocale",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "messages:useWordLang",
     "timeline:LabelsCtx",
     "utils:MessagesCtx",
     "utils:cx",
     "words:cached",
     "words:en",
+    "words:isSupplied",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
     "words:plural",
+    "words:supplied",
     "words:wordsScope"
    ],
    "core": [],
@@ -14080,15 +14097,19 @@
      "DateTimePicker",
      "DiffView",
      "Link",
+     "Meter",
+     "Pagination",
      "QuestionRequest",
      "SequenceChart",
      "SourceList",
+     "Stat",
      "StreamStatus",
      "Tag",
      "TaskItem",
      "Thinking",
      "TimePicker",
      "TimeWheel",
+     "TimelineItem",
      "ToolCall",
      "TransitionGraph",
      "TreeView"
@@ -15905,8 +15926,18 @@
     ]
    },
    {
+    "name": "useWordLang",
+    "lines": "35-42",
+    "owners": [
+     "Meter",
+     "Pagination",
+     "Stat",
+     "TimelineItem"
+    ]
+   },
+   {
     "name": "NoticeCtx",
-    "lines": "35-37",
+    "lines": "44-46",
     "owners": [
      "Citation",
      "Link",
@@ -15934,14 +15965,14 @@
   "meter.tsx": [
    {
     "name": "clamp",
-    "lines": "48",
+    "lines": "51",
     "owners": [
      "Meter"
     ]
    },
    {
     "name": "Meter",
-    "lines": "51-78",
+    "lines": "54-81",
     "owners": [
      "Meter"
     ]
@@ -16132,7 +16163,8 @@
     "lines": "200-204",
     "owners": [
      "AttachmentCard",
-     "Composer"
+     "Composer",
+     "Meter"
     ]
    },
    {
@@ -17340,7 +17372,7 @@
   "pagination.tsx": [
    {
     "name": "Pagination",
-    "lines": "25-54",
+    "lines": "27-60",
     "owners": [
      "Pagination"
     ]
@@ -18271,14 +18303,14 @@
   "stat.tsx": [
    {
     "name": "Arrow",
-    "lines": "43-45",
+    "lines": "45-47",
     "owners": [
      "Stat"
     ]
    },
    {
     "name": "Stat",
-    "lines": "47-98",
+    "lines": "49-100",
     "owners": [
      "Stat"
     ]
@@ -18652,7 +18684,7 @@
   "timeline.tsx": [
    {
     "name": "LabelsCtx",
-    "lines": "28",
+    "lines": "28-29",
     "owners": [
      "Timeline",
      "TimelineItem"
@@ -18660,21 +18692,21 @@
    },
    {
     "name": "MARK",
-    "lines": "39",
+    "lines": "42",
     "owners": [
      "Timeline"
     ]
    },
    {
     "name": "Timeline",
-    "lines": "39-207",
+    "lines": "42-211",
     "owners": [
      "Timeline"
     ]
    },
    {
     "name": "TimelineItem",
-    "lines": "235-256",
+    "lines": "239-260",
     "owners": [
      "TimelineItem"
     ]
@@ -20907,9 +20939,12 @@
      "DateTimePicker",
      "DiffView",
      "Link",
+     "Meter",
+     "Pagination",
      "QuestionRequest",
      "SequenceChart",
      "SourceList",
+     "Stat",
      "StreamStatus",
      "Tag",
      "TaskItem",
@@ -20917,6 +20952,7 @@
      "Thinking",
      "TimePicker",
      "TimeWheel",
+     "TimelineItem",
      "ToolCall",
      "TransitionGraph",
      "TreeView",
@@ -20936,15 +20972,19 @@
      "DateTimePicker",
      "DiffView",
      "Link",
+     "Meter",
+     "Pagination",
      "QuestionRequest",
      "SequenceChart",
      "SourceList",
+     "Stat",
      "StreamStatus",
      "Tag",
      "TaskItem",
      "Thinking",
      "TimePicker",
      "TimeWheel",
+     "TimelineItem",
      "ToolCall",
      "TransitionGraph",
      "TreeView"
