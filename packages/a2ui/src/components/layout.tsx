@@ -323,18 +323,93 @@ function useChildKinds(context: Rendered<unknown>['context'], ids: string[]) {
   });
 }
 
-/* a table's rows report the width they need to their Column */
-type TableHost = { report: (key: object, width: number) => void; drop: (key: object) => void };
+/* a table's rows are measured by their Column, which gives every row the widest need. A row that may need another
+   width (it is new, or its text, a cell's style, its size or the fonts changed) asks for a measure; the Column
+   measures every row that asked in one pass, before the browser paints: first it reads what needs no change, then it
+   sets every weighted cell of them to its narrowest width, then reads them all, then puts them all back. Two layouts
+   for the lot, not one for each cell. It keeps the widest need as it goes, and works it out again at most once a pass,
+   when a row that had it narrowed or went */
+type TableRow = { row: HTMLElement; settle: () => void };
+type TableHost = { dirty: (r: TableRow) => void; drop: (r: TableRow) => void };
 const TableContext = createContext<TableHost | null>(null);
 /* words are kept whole here, long tokens too: in a table's row, whose cells are measured at their narrowest width
    without breaking a word (#100); everything inside a cell, a nested Column's text too, is part of that width */
 const KeepWords = createContext(false);
 function useTableHost(on: boolean, setNeed: (n: number) => void): TableHost | null {
-  const needs = useRef(new Map<object, number>());
-  return useMemo(() => (on ? {
-    report: (key, width) => { needs.current.set(key, width); setNeed(Math.ceil(Math.max(0, ...needs.current.values()))); },
-    drop: (key) => { needs.current.delete(key); setNeed(Math.ceil(Math.max(0, ...needs.current.values()))); },
-  } : null), [on]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const [, again] = useState(0);
+  const host = useMemo(() => {
+    if (!on) return null;
+    const needs = new Map<TableRow, number>(), pending = new Set<TableRow>();
+    let max = 0, queued = false, lost = false;   /* lost: a row that had the widest need narrowed or went */
+    const flush = () => {
+      queued = false;
+      if (typeof getComputedStyle !== 'function') pending.clear();
+      if (!pending.size && !lost) return;
+      const rows = [...pending].filter((r) => r.row.isConnected);
+      pending.clear();
+      /* reads, before any write: what each row's gaps, padding and unweighted cells take, and its weighted cells */
+      const plans = rows.map((r) => {
+        const cs = getComputedStyle(r.row), list = cells(r.row);
+        let fixed = (parseFloat(cs.columnGap) || 0) * Math.max(0, list.length - 1) + parseFloat(cs.paddingLeft || '0') + parseFloat(cs.paddingRight || '0');
+        let total = 0;
+        const weighted: { el: HTMLElement; w: number; over: number; was: string; mc: number }[] = [];
+        for (const el of list) {
+          const w = parseFloat(getComputedStyle(el).flexGrow) || 0;
+          /* at least what a cell shows now when its content runs over it (an unbreakable number wider than its share) */
+          if (w > 0) { weighted.push({ el, w, over: el.scrollWidth > el.clientWidth ? el.scrollWidth : 0, was: el.style.cssText, mc: 0 }); total += w; } else fixed += el.offsetWidth;
+        }
+        return { r, fixed, total, weighted };
+      });
+      /* each weighted cell at its narrowest width that breaks no word, all of them; read; put back. All in layout
+         pixels (offsetWidth, scrollWidth), never the screen's: under a scale (a preview drawn smaller) the two differ,
+         and mixing them would resize the table on every measure */
+      for (const p of plans) for (const c of p.weighted) { c.el.style.flex = 'none'; c.el.style.width = 'min-content'; c.el.style.minWidth = '0'; }
+      for (const p of plans) for (const c of p.weighted) c.mc = Math.max(c.el.offsetWidth, c.over);
+      for (const p of plans) for (const c of p.weighted) c.el.style.cssText = c.was;
+      let changed = false;
+      for (const p of plans) {
+        /* the styles written and put back are not a change to measure again for */
+        p.r.settle();
+        if (!needs.has(p.r)) continue;   /* dropped while it waited */
+        let need = 0;
+        for (const c of p.weighted) need = Math.max(need, (c.mc * p.total) / c.w);
+        /* + 1: offsetWidth rounds, and a cell a hair too narrow would let its number run over */
+        const width = need + p.fixed + 1, had = needs.get(p.r)!;
+        if (width === had) continue;
+        needs.set(p.r, width);
+        if (width >= max) max = width; else if (had === max) lost = true;
+        changed = true;
+      }
+      if (lost) { lost = false; changed = true; max = 0; for (const w of needs.values()) if (w > max) max = w; }
+      if (changed) setNeed(Math.ceil(max));
+    };
+    return {
+      flush,
+      /* hidden, or no longer a table: nothing is measured, the rows ask again when they are back */
+      end: () => { pending.clear(); flush(); },
+      dirty: (r: TableRow) => {
+        if (!needs.has(r)) needs.set(r, 0);
+        pending.add(r);
+        /* measured with the rest: in the Column's layout effect when it renders too, else just after this task's
+           other work, still before the browser paints */
+        if (!queued) { queued = true; queueMicrotask(() => { if (queued) flush(); }); }
+      },
+      drop: (r: TableRow) => {
+        pending.delete(r);
+        const had = needs.get(r);
+        if (had === undefined) return;
+        needs.delete(r);
+        /* one look at those left, once every row that goes with it has gone: in the Column's layout effect of the render
+           this asks for, before the paint */
+        if (had === max && had > 0) { lost = true; again((n) => n + 1); }
+      },
+    };
+  }, [on]);   // eslint-disable-line react-hooks/exhaustive-deps
+  /* the Column's layout effects run after its rows': rows drawn with it are measured at once, before the paint */
+  useLayoutEffect(() => { host?.flush(); });
+  /* no longer a table: its rows have gone by now, and its last word (no width) comes before a later table's */
+  useLayoutEffect(() => () => { host?.end(); }, [host]);
+  return host;
 }
 /* the cells of a row, through the binder's display: contents wrappers; not what is out of its flow (hidden words) */
 function cells(row: HTMLElement): HTMLElement[] {
@@ -349,54 +424,30 @@ function useTableRow(table: TableHost | null, box: { current: HTMLDivElement | n
   useLayoutEffect(() => {
     const row = box.current;
     if (!table || !row || typeof getComputedStyle !== 'function') return;
-    const key = {};
-    const measure = () => {
-      const cs = getComputedStyle(row), gap = parseFloat(cs.columnGap) || 0, list = cells(row);
-      let fixed = gap * Math.max(0, list.length - 1), total = 0;
-      const weighted: { el: HTMLElement; w: number }[] = [];
-      for (const el of list) {
-        const w = parseFloat(getComputedStyle(el).flexGrow) || 0;
-        if (w > 0) { weighted.push({ el, w }); total += w; } else fixed += el.offsetWidth;
-      }
-      let need = 0;
-      for (const { el, w } of weighted) {
-        /* the cell's narrowest width that breaks no word: measured at min-content, then put back; and at least what
-           it shows now when its content runs over it (an unbreakable number wider than its share). All in layout
-           pixels (offsetWidth, scrollWidth), never the screen's: under a scale (a preview drawn smaller) the two
-           differ, and mixing them would resize the table on every measure */
-        const over = el.scrollWidth > el.clientWidth ? el.scrollWidth : 0;
-        const was = el.style.cssText;
-        el.style.flex = 'none'; el.style.width = 'min-content'; el.style.minWidth = '0';
-        const mc = Math.max(el.offsetWidth, over);
-        el.style.cssText = was;
-        need = Math.max(need, (mc * total) / w);
-      }
-      /* + 1: offsetWidth rounds, and a cell a hair too narrow would let its number run over */
-      table.report(key, need + fixed + parseFloat(cs.paddingLeft || '0') + parseFloat(cs.paddingRight || '0') + 1);
-      /* the styles it wrote and put back are not a change to measure again for */
-      mo?.takeRecords();
-    };
     /* again when a cell's text changes (data arrives), when a cell's style changes (the agent gives it another
        weight: its share changes, not its size), when a web font finishes loading, and when the row's size changes (a
        font's glyphs arriving late change it): the measure does not depend on the row's width, so it settles. A style
        deeper inside a cell does not change its share */
     const mo = typeof MutationObserver === 'undefined' ? null : new MutationObserver((records) => {
       const mine = new Set<Node>(cells(row));
-      if (records.some((r) => r.type !== 'attributes' || mine.has(r.target))) measure();
+      if (records.some((r) => r.type !== 'attributes' || mine.has(r.target))) ask();
     });
-    measure();
+    const me: TableRow = { row, settle: () => { mo?.takeRecords(); } };
+    const ask = () => table.dirty(me);
+    ask();
     mo?.observe(row, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['style'] });
-    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => measure());
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(ask);
     ro?.observe(row);
     const fonts = typeof document !== 'undefined' ? document.fonts : undefined;
-    fonts?.addEventListener?.('loadingdone', measure);
+    fonts?.addEventListener?.('loadingdone', ask);
     /* only while this row is still in this table: the node outlives its place in a table (its cells lose their
        weights, or it moves), and a late report would bring a dropped width back */
     let live = true;
-    void fonts?.ready?.then(() => { if (live && box.current === row) measure(); });
-    return () => { live = false; mo?.disconnect(); ro?.disconnect(); fonts?.removeEventListener?.('loadingdone', measure); table.drop(key); };
+    void fonts?.ready?.then(() => { if (live && box.current === row) ask(); });
+    return () => { live = false; mo?.disconnect(); ro?.disconnect(); fonts?.removeEventListener?.('loadingdone', ask); table.drop(me); };
   }, [table]);   // eslint-disable-line react-hooks/exhaustive-deps
 }
+
 
 /* ---- List: a list (its items are list items), vertical or horizontal; it scrolls along its direction when its
    container constrains it, and a horizontal one that overflows takes the keyboard (arrow keys scroll it) */
