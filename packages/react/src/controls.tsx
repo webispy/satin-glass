@@ -1530,12 +1530,25 @@ export const Avatar = /* @__PURE__ */ forwardRef<HTMLSpanElement, AvatarProps>(f
   const hue = AVATAR_HUES[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % AVATAR_HUES.length];
   const [broken, setBroken] = useState<string | null>(null);
   const showImg = !!src && broken !== src;
+  /* an image that failed before React could hear it (a server-rendered page whose image erred before hydration) sends
+     no error event: one the browser has finished with and drew nothing of is checked once mounted. Where decode() is
+     there it has the last word (it fails only for a broken image, not for one, such as an SVG, without a size of its
+     own) */
+  const img = useRef<HTMLImageElement>(null);
+  useIsoLayoutEffect(() => {
+    const i = img.current;
+    if (!src || !i || !i.complete || i.naturalWidth !== 0) return;
+    if (typeof i.decode !== 'function') { setBroken(src); return; }
+    let live = true;   /* an answer about an image since replaced says nothing of this one */
+    i.decode().then(() => {}, () => { if (live) setBroken(src); });
+    return () => { live = false; };
+  }, [src, showImg]);
   return (
     /* without a name the portrait says nothing, so it is left out rather than read as an unnamed image */
     <span ref={ref} {...rest} className={cx('sg-avatar', className)} role={name ? 'img' : undefined} aria-label={name || undefined} aria-hidden={name ? undefined : true}
       tabIndex={name ? rest.tabIndex : undefined} aria-labelledby={undefined}
       style={{ '--_s': `${size}px`, '--_bg': `var(--sg-${hue}-200)`, '--_fg': `var(--sg-${hue}-800)`, '--_fg-hc': `var(--sg-${hue}-950)`, ...style } as CSSProperties}>
-      {showImg ? <img src={src} alt="" onError={() => setBroken(src!)} /> : initials}
+      {showImg ? <img ref={img} src={src} alt="" onError={() => setBroken(src!)} /> : initials}
     </span>
   );
 });
