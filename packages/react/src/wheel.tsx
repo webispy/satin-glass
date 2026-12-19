@@ -426,7 +426,8 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
     const el = sc.current, travel = n - (el ? el.scrollTop / rowH() : from);
     { const lens = lensOf(); if (lens && Math.abs(travel) > 0.05) turning(lens, Math.sign(travel)); }
     go(n, true); setLive(n);
-    const o = opts.current[n]; if (o && !Object.is(o.value, cur.current)) set.current(o.value);
+    /* told at once, not as the row lands; where it landed already (reduced motion), that told it */
+    const o = opts.current[n]; if (s.target >= 0 && o && !Object.is(o.value, cur.current)) set.current(o.value);
   };
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (disabled) return;
