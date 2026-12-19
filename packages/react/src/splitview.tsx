@@ -427,7 +427,8 @@ export const SplitView = /* @__PURE__ */ forwardRef<HTMLDivElement, SplitViewPro
     setSize(steps.find((v) => v > now) ?? steps[0]);
   };
   const onHandleKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (!aside.current) return;
+    /* with Alt, Ctrl or Meta the keys are the browser's (Alt+Left is Back on Windows and Linux), as StatusBar leaves them */
+    if (!aside.current || e.altKey || e.ctrlKey || e.metaKey) return;
     /* the arrows across the split move the handle that way; Home and End give the side pane its smallest and largest */
     const now = sizeOf(aside.current), { lo, hi } = range(), sign = grows(), k = e.key;
     const [back, on] = stacked ? ['ArrowUp', 'ArrowDown'] : ['ArrowLeft', 'ArrowRight'];

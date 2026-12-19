@@ -137,6 +137,8 @@ export const Tabs = /* @__PURE__ */ forwardRef(function Tabs<T extends string = 
   });
   const enabled = items.map((it, i) => (it.disabled ? -1 : i)).filter((i) => i >= 0);
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    /* with Alt, Ctrl or Meta the keys are the browser's (Alt+Left is Back on Windows and Linux), as StatusBar leaves them */
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
     const tabs = Array.from(e.currentTarget.querySelectorAll<HTMLElement>(':scope > [data-sg-item]'));
     const at = tabs.indexOf(activeIn(e.currentTarget) as HTMLElement);   /* its own root: in a shadow root, document.activeElement is the host */
     const k = e.key;

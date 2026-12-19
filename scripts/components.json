@@ -8247,7 +8247,7 @@
    ]
   },
   "SplitView": {
-   "src": "splitview.tsx:167-476",
+   "src": "splitview.tsx:167-477",
    "category": "layout",
    "uses": [
     "CloseIcon",
@@ -8950,7 +8950,7 @@
    ]
   },
   "Tabs": {
-   "src": "tabs.tsx:61-185",
+   "src": "tabs.tsx:61-187",
    "category": "navigation",
    "uses": [
     "Badge",
@@ -18210,7 +18210,7 @@
    },
    {
     "name": "SplitView",
-    "lines": "167-476",
+    "lines": "167-477",
     "owners": [
      "SplitView"
     ]
@@ -18493,14 +18493,14 @@
   "tabs.tsx": [
    {
     "name": "Tabs",
-    "lines": "61-185",
+    "lines": "61-187",
     "owners": [
      "Tabs"
     ]
    },
    {
     "name": "Pane",
-    "lines": "187-200",
+    "lines": "189-202",
     "owners": [
      "Tabs"
     ]
