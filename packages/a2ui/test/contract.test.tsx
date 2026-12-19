@@ -438,8 +438,10 @@ it('a v1.0 placeholder and a fractional slider without steps', () => {
 });
 
 it('names a ThemeProvider-less app\'s region in English', () => {
-  function App() { const a2ui = useA2ui(); return <A2uiSurfaces a2ui={a2ui} />; }
+  let session: ReturnType<typeof useA2ui> | undefined;
+  function App() { const a2ui = useA2ui(); session = a2ui; return <A2uiSurfaces a2ui={a2ui} />; }
   render(<App />);
+  act(() => { session!.process([create('1.0')]); });   /* named once it holds a surface (R-180) */
   expect(screen.getByRole('region', { name: 'Agent content' })).toBeTruthy();
 });
 
