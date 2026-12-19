@@ -8918,7 +8918,7 @@
     "type": "ReactNode",
     "required": false,
     "default": null,
-    "description": "Change against the comparison period, e.g. \"+12.4%\"; the direction follows its sign unless `direction` is set."
+    "description": "Change against the comparison period, e.g. \"+12.4%\"; the direction follows its sign, and a zero (\"+0%\") is no change, unless `direction` is set."
    },
    {
     "name": "direction",
