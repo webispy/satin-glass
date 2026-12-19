@@ -1089,7 +1089,7 @@
    ]
   },
   "Calendar": {
-   "src": "date.tsx:147-682",
+   "src": "date.tsx:150-693",
    "category": "selection",
    "uses": [
     "ChevronDownIcon",
@@ -2835,7 +2835,7 @@
    ]
   },
   "DatePicker": {
-   "src": "date.tsx:862-933",
+   "src": "date.tsx:873-944",
    "category": "selection",
    "uses": [
     "Calendar",
@@ -3062,7 +3062,7 @@
    ]
   },
   "DateRangePicker": {
-   "src": "date.tsx:1117-1210",
+   "src": "date.tsx:1128-1221",
    "category": "selection",
    "uses": [
     "Portal",
@@ -6801,7 +6801,7 @@
    ]
   },
   "RangeCalendar": {
-   "src": "date.tsx:1003-1067",
+   "src": "date.tsx:1014-1078",
    "category": "selection",
    "uses": [
     "Calendar",
@@ -13659,7 +13659,7 @@
    },
    {
     "name": "RangeContext",
-    "lines": "115",
+    "lines": "118",
     "owners": [
      "Calendar",
      "RangeCalendar"
@@ -13667,49 +13667,49 @@
    },
    {
     "name": "Calendar",
-    "lines": "147-682",
+    "lines": "150-693",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "holdsFocus",
-    "lines": "689-690",
+    "lines": "700-701",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "useGridKeys",
-    "lines": "691-742",
+    "lines": "702-753",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "GridCells",
-    "lines": "743-749",
+    "lines": "754-760",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "MonthGrid",
-    "lines": "750-760",
+    "lines": "761-771",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "YearGrid",
-    "lines": "761-814",
+    "lines": "772-825",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "CalendarIcon",
-    "lines": "858-860",
+    "lines": "869-871",
     "owners": [
      "DatePicker",
      "DateRangePicker"
@@ -13717,21 +13717,21 @@
    },
    {
     "name": "DatePicker",
-    "lines": "862-933",
+    "lines": "873-944",
     "owners": [
      "DatePicker"
     ]
    },
    {
     "name": "bandGeometry",
-    "lines": "935-955",
+    "lines": "946-966",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "utcDay",
-    "lines": "964-965",
+    "lines": "975-976",
     "owners": [
      "DateRangePicker",
      "RangeCalendar"
@@ -13739,7 +13739,7 @@
    },
    {
     "name": "spanDays",
-    "lines": "966",
+    "lines": "977",
     "owners": [
      "DateRangePicker",
      "RangeCalendar"
@@ -13747,7 +13747,7 @@
    },
    {
     "name": "useRangeValue",
-    "lines": "969-976",
+    "lines": "980-987",
     "owners": [
      "DateRangePicker",
      "RangeCalendar"
@@ -13755,7 +13755,7 @@
    },
    {
     "name": "PanelMonths",
-    "lines": "1000-1001",
+    "lines": "1011-1012",
     "owners": [
      "DateRangePicker",
      "RangeCalendar"
@@ -13763,14 +13763,14 @@
    },
    {
     "name": "RangeCalendar",
-    "lines": "1003-1067",
+    "lines": "1014-1078",
     "owners": [
      "RangeCalendar"
     ]
    },
    {
     "name": "formatRange",
-    "lines": "1069-1073",
+    "lines": "1080-1084",
     "owners": [
      "Calendar",
      "DateRangePicker",
@@ -13779,7 +13779,7 @@
    },
    {
     "name": "DateRangePicker",
-    "lines": "1117-1210",
+    "lines": "1128-1221",
     "owners": [
      "DateRangePicker"
     ]
