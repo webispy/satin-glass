@@ -89,11 +89,30 @@ const textOf = <T extends string>(o: SelectOption<T>) => o.textValue ?? (typeof 
 const norm = (s: string) => s.normalize('NFC').toLocaleLowerCase();
 const contains = <T extends string>(o: SelectOption<T>, q: string) => norm(textOf(o)).includes(norm(q));
 
-/* the part of a string label that matches the text, emphasised */
+/* the part of a string label that matches the text, emphasised. The label is drawn composed (NFC: the same glyphs),
+   and its lower case is built one character at a time, each lower-case unit remembering where its character starts
+   and ends in the drawn label, so that the mark covers whole characters even where lower-casing changes a length
+   ('İ' becomes two units) or the label came decomposed (NFD) */
 function Marked({ text, q }: { text: string; q: string }) {
-  const i = q ? norm(text).indexOf(norm(q)) : -1;
-  if (i < 0) return <>{text}</>;
-  return <>{text.slice(0, i)}<mark className="sg-option__match">{text.slice(i, i + q.length)}</mark>{text.slice(i + q.length)}</>;
+  const t = text.normalize('NFC');
+  const needle = q ? norm(q) : '';
+  let each = '';
+  const starts: number[] = [], ends: number[] = [];
+  if (needle) {
+    let at = 0;
+    for (const ch of t) {
+      const l = ch.toLocaleLowerCase();
+      for (let k = 0; k < l.length; k++) { starts.push(at); ends.push(at + ch.length); }
+      each += l; at += ch.length;
+    }
+  }
+  /* the text the filter matched: the label lower-cased whole, where a letter's lower case can depend on its neighbours
+     (a Greek Σ ending a word is ς). It lines up with the one built character by character unless their lengths differ */
+  const whole = needle ? norm(text) : '', low = whole.length === each.length ? whole : each;
+  const i = needle ? low.indexOf(needle) : -1;
+  if (i < 0) return <>{t}</>;
+  const a = starts[i], b = ends[i + needle.length - 1];
+  return <>{t.slice(0, a)}<mark className="sg-option__match">{t.slice(a, b)}</mark>{t.slice(b)}</>;
 }
 
 const Values = ({ multi, children }: { multi: boolean; children: ReactNode }) => (multi ? <span className="sg-combobox__values">{children}</span> : <>{children}</>);

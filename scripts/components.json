@@ -2133,7 +2133,7 @@
    ]
   },
   "Combobox": {
-   "src": "combobox.tsx:101-384",
+   "src": "combobox.tsx:120-403",
    "category": "selection",
    "uses": [
     "CheckIcon",
@@ -12552,21 +12552,21 @@
    },
    {
     "name": "Marked",
-    "lines": "92-97",
+    "lines": "92-116",
     "owners": [
      "Combobox"
     ]
    },
    {
     "name": "Values",
-    "lines": "99",
+    "lines": "118",
     "owners": [
      "Combobox"
     ]
    },
    {
     "name": "Combobox",
-    "lines": "101-384",
+    "lines": "120-403",
     "owners": [
      "Combobox"
     ]
