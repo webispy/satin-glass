@@ -160,7 +160,8 @@ export function A2uiIcon(r: Rendered<{ name?: unknown }>) {
   const raw = props.name;
   const path = raw && typeof raw === 'object' && 'svgPath' in raw ? String((raw as { svgPath: unknown }).svgPath ?? '') : undefined;
   const name = typeof raw === 'string' ? raw : undefined;
-  const given: ReactNode | undefined = name ? env.icons[name] : undefined;
+  /* only an icon the app gave itself: a name the agent sends may be any text ("__proto__", "toString") */
+  const given: ReactNode | undefined = name && Object.prototype.hasOwnProperty.call(env.icons, name) ? env.icons[name] : undefined;
   const told = useRef('');
   useLayoutEffect(() => {
     if (!name || given !== undefined || told.current === name) return;
