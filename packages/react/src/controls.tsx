@@ -12,6 +12,7 @@ import { useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { useBridge } from './use-bridge';
 import { useSpringFollow } from './use-spring-follow';
+import { decimals } from './number-format';
 import { useMessages } from './messages';
 import { ClearIcon, MinusIcon, PlusIcon, SearchIcon, CloseIcon } from './icons';
 
@@ -679,8 +680,15 @@ export const Stepper = /* @__PURE__ */ forwardRef<HTMLDivElement, StepperProps>(
   }, [v]);
   /* the hold's timers: the delay before it repeats (t) and the repeat (i) */
   const timer = useRef<{ t?: number; i?: number }>({});
+  /* the sum's error is rounded away: at six places, or as many as the step or the value it steps from has when that is
+     more (the value's own error, past its 15th digit, not counted); past the 100 places toFixed takes, at the digits a
+     number holds */
+  const sum = (from: number, d: number) => {
+    const places = Math.max(6, decimals(step), decimals(Number(from.toPrecision(15))));
+    return Number(places > 100 ? (from + d).toPrecision(16) : (from + d).toFixed(places));
+  };
   const bump = (d: number, from: number, holding = false) => {
-    const nv = Math.min(max, Math.max(min, Number((from + d).toFixed(6))));
+    const nv = Math.min(max, Math.max(min, sum(from, d)));
     /* counted before the app hears of it: it may commit another value there and then */
     run.current = nv;
     if (holding) sent.current.push(nv);
