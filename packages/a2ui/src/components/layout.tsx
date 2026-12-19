@@ -367,12 +367,19 @@ function useTableRow(table: TableHost | null, box: { current: HTMLDivElement | n
       }
       /* + 1: offsetWidth rounds, and a cell a hair too narrow would let its number run over */
       table.report(key, need + fixed + parseFloat(cs.paddingLeft || '0') + parseFloat(cs.paddingRight || '0') + 1);
+      /* the styles it wrote and put back are not a change to measure again for */
+      mo?.takeRecords();
     };
+    /* again when a cell's text changes (data arrives), when a cell's style changes (the agent gives it another
+       weight: its share changes, not its size), when a web font finishes loading, and when the row's size changes (a
+       font's glyphs arriving late change it): the measure does not depend on the row's width, so it settles. A style
+       deeper inside a cell does not change its share */
+    const mo = typeof MutationObserver === 'undefined' ? null : new MutationObserver((records) => {
+      const mine = new Set<Node>(cells(row));
+      if (records.some((r) => r.type !== 'attributes' || mine.has(r.target))) measure();
+    });
     measure();
-    /* again when a cell's text changes (data arrives), when a web font finishes loading, and when the row's size
-       changes (a font's glyphs arriving late change it): the measure does not depend on the row's width, so it settles */
-    const mo = typeof MutationObserver === 'undefined' ? null : new MutationObserver(measure);
-    mo?.observe(row, { childList: true, subtree: true, characterData: true });
+    mo?.observe(row, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['style'] });
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => measure());
     ro?.observe(row);
     const fonts = typeof document !== 'undefined' ? document.fonts : undefined;
