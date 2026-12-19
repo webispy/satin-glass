@@ -23,7 +23,7 @@ import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { IconButton } from './controls';
 import { CloseIcon } from './icons';
-import { enterEdge, exitEdge, track, useOverlayLifecycle, usePanelScroll, useRelease, useSwipeRelease, type CloseReason } from './overlay-hooks';
+import { enterEdge, exitEdge, track, useOverlayLifecycle, usePanelScroll, useRelease, useSwipeAnswer, useSwipeRelease, type CloseReason } from './overlay-hooks';
 import { useMessages } from './messages';
 
 type DrawerBase = Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'role' | 'children' | 'aria-label'> & {
@@ -128,7 +128,7 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
   const scroller = usePanelScroll();
   const release = useRelease(panel);
   const swiped = useRef(false);
-  const fling = useSwipeRelease(open);
+  const fling = useSwipeRelease(open), ask = useSwipeAnswer(open);
   const close = useLatest(onClose);
   const canSwipe = useLatest(dismissible);
   /* +1 when the drawer sits on the right (or bottom) edge and leaves that way, -1 on the left (or top) */
@@ -265,6 +265,13 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
     let x = 0, raw = 0, began: Element | null = null;
     /* a side drawer is dragged anywhere sideways; a top or bottom one by its header (its body scrolls up and down) */
     const extent = () => (top ? p.offsetHeight : p.offsetWidth);
+    const back = (v: number) => {
+      p.style.transform = '';
+      if (scrim.current) scrim.current.style.opacity = '';
+      const seed = releaseSeed(prefersReducedMotion(p) ? 0 : v, x, 0);
+      if (seed !== null) track(p, animate(p, [{ transform: shift(x) }, { transform: 'none' }], 'smooth', springTiming('smooth', p, { initialVelocity: seed })));
+      x = 0; raw = 0;
+    };
     const off = drag(p, {
       axis: top ? 'y' : 'x', threshold: 6,
       start: (i) => {
@@ -287,12 +294,8 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
          spring back starts with it; a cancelled one starts from rest (reduced motion has no drag) */
       end: ({ vx, vy }, cancelled) => {
         const pv = top ? vy : vx, v = s * raw > 0 ? pv : resisted(pv, raw);
-        if (!cancelled && canSwipe.current && (s * x > extent() * 0.3 || s * pv > 900)) { swiped.current = true; fling.arm(top ? { x: 0, y: v } : { x: v, y: 0 }, began, p); close.current('swipe'); return; }
-        p.style.transform = '';
-        if (scrim.current) scrim.current.style.opacity = '';
-        const seed = releaseSeed(cancelled || prefersReducedMotion(p) ? 0 : v, x, 0);
-        if (seed !== null) track(p, animate(p, [{ transform: shift(x) }, { transform: 'none' }], 'smooth', springTiming('smooth', p, { initialVelocity: seed })));
-        x = 0; raw = 0;
+        if (!cancelled && canSwipe.current && (s * x > extent() * 0.3 || s * pv > 900)) { swiped.current = true; fling.arm(top ? { x: 0, y: v } : { x: v, y: 0 }, began, p); ask(() => close.current('swipe'), () => { swiped.current = false; back(v); }); return; }
+        back(cancelled ? 0 : v);
       },
     });
     /* the grip: the free edge follows the pointer 1:1, between the bounds; it stops there, nothing springs */
@@ -334,7 +337,7 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
     /* closed mid-resize: the resize is cancelled before the grip's listeners go (its end takes the height back to where
        it started and the mark of a resize away: a drawer reopened during its exit is the same panel, and the toasts
        hold still while one is marked, #469) */
-    release.set(() => { dropPress(); pop(); trap(); off(); offGrip.cancel(); offGrip(); }, { hide: () => { dropPress(); off.cancel(); offGrip.cancel(); fling.clear(); pop.pause(true); }, show: () => { x = 0; raw = 0; p.style.transform = ''; delete p.dataset.resizing; if (scrim.current) scrim.current.style.opacity = ''; pop.pause(false); scroller.reveal(trap.resume()); } });
+    release.set(() => { dropPress(); pop(); trap(); off(); offGrip.cancel(); offGrip(); }, { hide: () => { dropPress(); off.cancel(); offGrip.cancel(); fling.clear(); pop.pause(true); }, show: () => { x = 0; raw = 0; swiped.current = false; p.style.transform = ''; delete p.dataset.resizing; if (scrim.current) scrim.current.style.opacity = ''; pop.pause(false); scroller.reveal(trap.resume()); } });
     /* the smooth spring's pace with the gentle one's damping: quick, and it does not swing past its edge (a panel
        docked to an edge that overshoots opens a gap there); re-opened mid-exit, from where it is (#106) */
     const m = motionFor(p);
