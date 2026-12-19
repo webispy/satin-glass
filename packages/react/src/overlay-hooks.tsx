@@ -1,5 +1,5 @@
 /* Internal overlay plumbing shared by the overlay components (not part of the public API). */
-import { useCallback, useContext, useEffect, useInsertionEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react';
+import { useCallback, useContext, useEffect, useInsertionEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react';
 import { createContext } from './context';
 import {
   animate, bloomIn, bloomOut, canFocus, easing, prefersReducedMotion, timing, type SpringName, type SpringParams, dirOf,
@@ -202,6 +202,24 @@ export function useSwipeRelease(open: boolean) {
   }, [open]);
   useEffect(() => () => api.clear(), []);
   return api;
+}
+
+/** A swipe that asked an edge panel to close (Sheet, Drawer), and the app's answer: `ask` calls the app, then has the
+    panel render; if `open` is still true in that render, the app kept the panel open (a confirmation first, say) and
+    `back` takes it to rest from where it was let go. Closed after all later, it leaves from where it is by then. Hidden
+    meanwhile (Suspense, Activity), there is nothing to take back: it is shown again at rest. Internal. */
+export function useSwipeAnswer(open: boolean) {
+  const back = useRef<(() => void) | null>(null), shown = useRef(false), [, render] = useState(0);
+  useIsoLayoutEffect(() => { shown.current = true; return () => { shown.current = false; back.current = null; }; }, []);
+  useIsoLayoutEffect(() => {
+    const f = back.current;
+    back.current = null;
+    if (open) f?.();
+  });
+  return useRef((request: () => void, f: () => void) => {
+    /* after the request has returned (or thrown): not a render it commits on its way, before it has set `open` */
+    try { request(); } finally { back.current = shown.current ? f : null; render((k) => k + 1); }
+  }).current;
 }
 
 /** A modal panel's scroll area (Drawer, Sheet, Dialog; #242). Its stylesheet keeps the scrollbar's room

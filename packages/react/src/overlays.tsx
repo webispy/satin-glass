@@ -11,7 +11,7 @@ import { PortalOrder, SharedPortalOrder } from './portal-order';
 import { Button, IconButton } from './controls';
 import { CheckIcon, CloseIcon, ErrorIcon, InfoIcon, SuccessIcon } from './icons';
 
-import { AnchorSource, enterEdge, exitEdge, track, useAnchored, useOverlayLifecycle, usePanelScroll, useRelease, useSwipeRelease, type Anchor, type CloseReason } from './overlay-hooks';
+import { AnchorSource, enterEdge, exitEdge, track, useAnchored, useOverlayLifecycle, usePanelScroll, useRelease, useSwipeAnswer, useSwipeRelease, type Anchor, type CloseReason } from './overlay-hooks';
 import { useMessages } from './messages';
 export type { CloseReason } from './overlay-hooks';
 
@@ -110,7 +110,7 @@ export const Sheet = /* @__PURE__ */ forwardRef<HTMLDivElement, SheetProps>(func
   const scroller = usePanelScroll();
   const release = useRelease(panel);
   const swiped = useRef(false);
-  const fling = useSwipeRelease(open);
+  const fling = useSwipeRelease(open), ask = useSwipeAnswer(open);
   const close = useLatest(onClose);
   /* read during the drag, so a change while open applies at once (as in the drawer) */
   const canSwipe = useLatest(dismissible);
@@ -130,6 +130,13 @@ export const Sheet = /* @__PURE__ */ forwardRef<HTMLDivElement, SheetProps>(func
     /* drag the grabber or header down to dismiss */
     const handle = p.querySelector<HTMLElement>('[data-sg-drag]') ?? p;
     let y = 0, d = 0, began: Element | null = null;
+    const back = (v: number) => {
+      p.style.transform = '';
+      if (scrim.current) scrim.current.style.opacity = '';
+      const seed = releaseSeed(prefersReducedMotion(p) ? 0 : v, y, 0);
+      if (seed !== null) track(p, animate(p, [{ transform: `translateY(${y}px)` }, { transform: 'none' }], 'smooth', springTiming('smooth', p, { initialVelocity: seed })));
+      y = 0; d = 0;
+    };
     const off = drag(handle, {
       axis: 'y', threshold: 4,
       start: ({ event }) => { began = event.target as Element | null; },
@@ -138,7 +145,7 @@ export const Sheet = /* @__PURE__ */ forwardRef<HTMLDivElement, SheetProps>(func
         d = dy;
         y = dy > 0 && canSwipe.current ? dy : Math.sign(dy) * Math.sqrt(Math.abs(dy)) * 2;
         fling.clear();
-        p.getAnimations().forEach((a) => a.cancel());
+        p.getAnimations().forEach((a) => a.cancel()); bloomed.current = null;   /* a bloom too: the exit leaves what follows running */
         p.style.transform = `translateY(${y}px)`;
         if (scrim.current) scrim.current.style.opacity = String(Math.max(0, 1 - y / (p.offsetHeight * 1.2)));
       },
@@ -147,17 +154,13 @@ export const Sheet = /* @__PURE__ */ forwardRef<HTMLDivElement, SheetProps>(func
          spring back starts with it; a cancelled one, or reduced motion, starts from rest */
       end: ({ vy }, cancelled) => {
         const v = d > 0 && canSwipe.current ? vy : resisted(vy, d);
-        if (!cancelled && canSwipe.current && (y > p.offsetHeight * 0.3 || vy > 900)) { swiped.current = true; fling.arm({ x: 0, y: v }, began, handle); close.current('swipe'); return; }
-        p.style.transform = '';
-        if (scrim.current) scrim.current.style.opacity = '';
-        const seed = releaseSeed(cancelled || prefersReducedMotion(p) ? 0 : v, y, 0);
-        if (seed !== null) track(p, animate(p, [{ transform: `translateY(${y}px)` }, { transform: 'none' }], 'smooth', springTiming('smooth', p, { initialVelocity: seed })));
-        y = 0; d = 0;
+        if (!cancelled && canSwipe.current && (y > p.offsetHeight * 0.3 || vy > 900)) { swiped.current = true; fling.arm({ x: 0, y: v }, began, handle); ask(() => close.current('swipe'), () => { swiped.current = false; back(v); }); return; }
+        back(cancelled ? 0 : v);
       },
     });
     /* hidden mid-drag (#79): the drag is cancelled (its release would land elsewhere) and the sheet shown again at
        rest, not half dismissed */
-    release.set(() => { pop(); trap(); off(); }, { hide: () => { off.cancel(); fling.clear(); pop.pause(true); }, show: () => { y = 0; d = 0; p.style.transform = ''; if (scrim.current) scrim.current.style.opacity = ''; pop.pause(false); scroller.reveal(trap.resume()); } });
+    release.set(() => { pop(); trap(); off(); }, { hide: () => { off.cancel(); fling.clear(); pop.pause(true); }, show: () => { y = 0; d = 0; swiped.current = false; p.style.transform = ''; if (scrim.current) scrim.current.style.opacity = ''; pop.pause(false); scroller.reveal(trap.resume()); } });
     if (wide()) { p.style.transform = ''; bloomed.current = p; return bloomIn(p, { x: p.offsetWidth / 2, y: p.offsetHeight / 2 }, 0.94); }
     unbloom(p);
     return enterEdge(p, 'translateY(calc(100% + 24px))', 'gentle');   /* re-opened mid-exit, from where it is (#106); reduced: a fade in place */
@@ -166,7 +169,7 @@ export const Sheet = /* @__PURE__ */ forwardRef<HTMLDivElement, SheetProps>(func
     const p = panel.current!, swipe = fling.take();
     scrim.current?.classList.remove('is-open');
     if (scrim.current) scrim.current.style.opacity = '';
-    if (wide() && !swiped.current) { bloomed.current = p; return bloomOut(p, 0.96); }
+    if (wide() && !swiped.current && !swipe) { bloomed.current = p; return bloomOut(p, 0.96); }
     unbloom(p);
     /* from where it is: a release mid-drag (at the speed it was let go at), or closed mid-entrance */
     return exitEdge(p, 'translateY(calc(100% + 24px))', timing.sheetOut, swipe);
