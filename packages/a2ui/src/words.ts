@@ -73,14 +73,19 @@ const ko: A2uiWords = {
 };
 
 const subtag = (locale: string) => locale.split(/[-_]/)[0].toLowerCase();
-export const wordsFor = (locale: string, own?: Partial<A2uiWords>): A2uiWords =>
-  ({ ...(subtag(locale) === 'ko' ? ko : en), ...own });
-/** the language a word is in: the session's for a word the app gave, and for a built-in one in the session's language;
-    else the language it falls back to (English for a session in neither English nor Korean) (#451) */
-export const wordLangFor = (locale: string, own?: Partial<A2uiWords>) => {
-  const built = subtag(locale) === 'ko' ? 'ko' : 'en';
-  /* the app's word as wordsFor takes it: an own, enumerable property (what a spread copies) */
-  return (key: keyof A2uiWords): string => (own && Object.prototype.propertyIsEnumerable.call(own, key) || subtag(locale) === built ? locale : built);
+/** a session's words, the app's own over the built-in ones, and the language each is in: the session's for a word the
+    app gave, and for a built-in one in the session's language; else the language it falls back to (English for a
+    session in neither English nor Korean) (#451). A word of the app's is an own, enumerable property (what a spread
+    copies) that is not undefined (`{ close: cond ? 'Dismiss' : undefined }` keeps the built-in word); each is read
+    once, so the word and its language are of the same reading */
+export const sessionWords = (locale: string, own?: Partial<A2uiWords>): { words: A2uiWords; wordLang: (key: keyof A2uiWords) => string } => {
+  const built = subtag(locale) === 'ko' ? 'ko' : 'en', words: Record<string, unknown> = { ...(built === 'ko' ? ko : en) }, given = new Set<string>();
+  if (own) for (const key of Object.keys(en)) {
+    if (!Object.prototype.propertyIsEnumerable.call(own, key)) continue;
+    const word = (own as Record<string, unknown>)[key];
+    if (word !== undefined) { words[key] = word; given.add(key); }
+  }
+  return { words: words as A2uiWords, wordLang: (key) => (given.has(key) || subtag(locale) === built ? locale : built) };
 };
 
 /* web_core's own check messages (and this package's), used when the agent's check has none: shown in the session's

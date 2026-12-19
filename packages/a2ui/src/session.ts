@@ -7,7 +7,7 @@ import { MessageProcessor, type A2uiErrorPayload, type A2uiWarningPayload, type 
 import { useLocale } from '@satin-glass/react';
 import { buildCatalogs, enabledCatalogs, type AdditionalCatalog, type Registration } from './catalogs';
 import { defaultAllowUrl, type AllowUrl } from './urls';
-import { wordLangFor, wordsFor, type A2uiWords } from './words';
+import { sessionWords, type A2uiWords } from './words';
 import { offsetOf, type Diagnostic, type Env } from './components/shared';
 import type { Version } from './functions';
 
@@ -320,8 +320,7 @@ export function useA2ui(options: A2uiOptions = {}): A2uiSession {
 
   /* re-render the owner when the surfaces change */
   useSyncExternalStore(api.session.subscribe, api.session.getSnapshot, api.session.getSnapshot);
-  const words = useMemo(() => wordsFor(locale, options.words), [locale, options.words]);
-  const wordLang = useMemo(() => wordLangFor(locale, options.words), [locale, options.words]);
+  const { words, wordLang } = useMemo(() => sessionWords(locale, options.words), [locale, options.words]);
   const icons = options.icons;
   const allowUrl = options.allowUrl;
   const timeZone = options.timeZone;
