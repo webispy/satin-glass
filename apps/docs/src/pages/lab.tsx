@@ -7,7 +7,7 @@ import chatMessage from '../../../../packages/a2ui/test/fixtures/v1/chat-message
 import contactCard from '../../../../packages/a2ui/test/fixtures/v1/contact-card.json';
 import { A2UI_ICONS } from '../a2ui/icons';
 import {
-  Button, ButtonGroup, Checkbox, Chip, ChoiceList, Combobox, DataTable, DatePicker, DateRangePicker, Dialog, Radio, RadioGroup, TimePicker, Divider, Select, IconButton, List, ListItem, ListSection, Menu, MenuItem,
+  Breadcrumbs, Button, ButtonGroup, Checkbox, Chip, ChoiceList, Combobox, DataTable, DatePicker, DateRangePicker, Dialog, Radio, RadioGroup, TimePicker, Divider, Select, IconButton, List, ListItem, ListSection, Menu, MenuItem,
   PageControl, Progress, SearchField, SegmentedControl, Slider, Stack, Stepper, Switch, Tab, TabBar, TabBarAction, Tag, Text, TextField, Badge, BadgeAnchor, Avatar,
   BarChart, LineChart, Message, MessageCopyButton, NumberField, SpanChart, Tabs, ThemeProvider, Timeline, TimelineItem, useTheme, type SpanItem,
   AppBar, Sidebar, SidebarItem, SidebarSection, SplitView, NavigationPage, NavigationStack, useNavigation,
@@ -245,6 +245,26 @@ function TableCellsLab({ t }: { t: T }) {
         { key: 'open', header: t({ en: 'Page', ko: '페이지' }), render: (r) => <Button size="sm" data-case="open" onClick={() => setSaid(t({ en: `Open: ${r.name}`, ko: `열기: ${r.name}` }))}>{t({ en: 'Open', ko: '열기' })}</Button> },
       ]} />
       <Text tone="secondary" data-lab="table-cells-said" aria-live="polite">{said}</Text>
+    </div>
+  );
+}
+
+/* (#623) a trail whose options and path change while it is in use: where the focus goes, what becomes of its open menu,
+   and a folded level that is a link (display.spec.mjs). The second level links to another page of the gallery */
+function TrailLab({ t }: { t: T }) {
+  const [folds, setFolds] = useState(false);
+  const [short, setShort] = useState(false);
+  const levels = [
+    { label: t({ en: 'Home', ko: '홈' }), onClick: () => {} }, { label: t({ en: 'Garden', ko: '정원' }), href: '#/display' }, { label: t({ en: 'Beds', ko: '화단' }), onClick: () => {} },
+    { label: t({ en: 'North side', ko: '북쪽' }), onClick: () => {} }, { label: t({ en: 'Tomatoes', ko: '토마토' }) },
+  ];
+  return (
+    <div data-lab="trail" style={{ display: 'grid', gap: 12 }}>
+      <Breadcrumbs aria-label={t({ en: 'Garden path', ko: '정원 경로' })} maxItems={folds ? 3 : 5} items={short ? levels.slice(0, 4) : levels} />
+      <Stack direction="row" gap={8}>
+        <Button size="sm" data-case="folds" onClick={() => setFolds((v) => !v)}>{folds ? t({ en: 'Show every level', ko: '단계 모두 보기' }) : t({ en: 'Fold the middle', ko: '가운데 접기' })}</Button>
+        <Button size="sm" data-case="short" onClick={() => setShort((v) => !v)}>{short ? t({ en: 'Add a level', ko: '단계 하나 추가' }) : t({ en: 'Go up a level', ko: '한 단계 위로' })}</Button>
+      </Stack>
     </div>
   );
 }
@@ -505,6 +525,11 @@ export function Lab() {
         en="Sixty categories of two series in 340 px leave each bar under 2 px of space: every bar is still drawn, with a gap a quarter of that space. The area's fill closes on the zero line, which is on the scale whichever side of it the values are, and fades from the data line to zero."
         ko="340px에 두 계열을 60개 범주로 그리면 막대 하나의 자리가 2px도 안 됩니다. 그래도 모든 막대가 그려지고, 막대 사이 틈은 막대 자리의 4분의 1입니다. 영역은 0 기준선에서 닫힙니다. 값이 0의 어느 쪽에 있든 축에 0이 들어가고, 채움은 선에서 0 쪽으로 옅어집니다." />}>
         <Demo col data-lab="chart-limits"><ChartLimitsLab t={t} /></Demo>
+      </Section>
+      <Section title={t({ en: 'Breadcrumbs: options changed while in use (#623)', ko: '브레드크럼: 쓰는 동안 바뀌는 옵션 (#623)' })} intro={<L
+        en="When the level that has focus folds, focus goes to the … button; when that button goes, focus goes to the first level that comes back. An open menu closes when the path gets shorter. Choosing a folded link follows it."
+        ko="포커스가 있는 단계가 접히면 포커스는 … 버튼으로 가고, 그 버튼이 없어지면 다시 나온 첫 단계로 갑니다. 열린 메뉴는 경로가 짧아지면 닫힙니다. 접힌 링크를 고르면 그 링크로 이동합니다." />}>
+        <Demo col><TrailLab t={t} /></Demo>
       </Section>
       <Section title={t({ en: 'Rapid presses', ko: '빠르게 여러 번 누르기' })}>
         <Demo data-lab="spam">
