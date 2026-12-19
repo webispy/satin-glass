@@ -28,7 +28,7 @@ import { useLocaleOf, useMessages } from './messages';
 import { languageOf } from './words';
 import { CopyStatus, focusIn, type CopyState } from './copy';
 import { cellText, field, headerTextOf, isEmpty, meterAmount, meterNumber, meterShare, record, shownColumns, shownValue, sortRows, valueText } from './table-text';
-import { holdsFocus, isFocused } from '@satin-glass/core';
+import { dirOf, holdsFocus, isFocused } from '@satin-glass/core';
 export { tableToCSV, type TableCSVOptions } from './table-text';
 
 /** a sort's direction: ascending or descending */
@@ -702,6 +702,8 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   /* measured from a ResizeObserver — after the browser's own layout, never by forcing one while a dashboard
      mounts (the offsets only matter once the header is stuck, i.e. after scrolling) — and again whenever the
      header's size changes (web fonts arriving, wrapping titles, a resize) */
+  /* and for other columns: a header cell that came with one has no offset yet, whatever the sizes (#604 R-164) */
+  const headCells = JSON.stringify([selectable, cols.map((c) => [c.key, c.group ?? null])]);
   useEffect(() => {
     const h = head.current;
     if (!h) return;
@@ -710,7 +712,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
     h.querySelectorAll(':scope > tr').forEach((tr) => ro.observe(tr));
     ro.observe(h);
     return () => ro.disconnect();
-  }, [groups]);
+  }, [groups, headCells]);
   /* (#303) more columns past the inline end: that edge fades (data.css; its direction is CSS's). Sticky columns hold
      the start, so only the end. The scroll range and the scrollbars' gutters are read when the box or
      the table changes size (first when the observer reports them, so a mount forces no layout); a scroll reads only
@@ -878,8 +880,9 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
     /* typing in a field inside a cell keeps its keys */
     if ((e.target as HTMLElement).matches(KEEPS_KEYS)) return;
     let n: [number, number] | null = null;
-    if (k === 'ArrowRight') n = [r, c + 1];
-    else if (k === 'ArrowLeft') n = [r, c - 1];
+    /* to the cell on that side: right to left, the next column is on the left (#607 R-296) */
+    const on = k === 'ArrowRight' || k === 'ArrowLeft' ? ((k === 'ArrowRight') === (dirOf(e.currentTarget) === 'ltr') ? 1 : -1) : 0;
+    if (on) n = [r, c + on];
     else if (k === 'ArrowDown') n = [r + 1, c];
     else if (k === 'ArrowUp') n = [r - 1, c];
     else if (k === 'Home') n = ctrl ? [P > 0 ? 0 : P, 0] : [r, 0];

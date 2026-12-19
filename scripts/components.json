@@ -2074,7 +2074,7 @@
    ]
   },
   "ColumnChooser": {
-   "src": "table.tsx:1173-1231",
+   "src": "table.tsx:1176-1234",
    "category": "data",
    "uses": [
     "Button",
@@ -2683,7 +2683,7 @@
    "suites": []
   },
   "DataTable": {
-   "src": "table.tsx:368-1145",
+   "src": "table.tsx:368-1148",
    "category": "data",
    "uses": [
     "Checkbox",
@@ -2752,6 +2752,7 @@
     "words:wordsScope"
    ],
    "core": [
+    "dirOf",
     "holdsFocus",
     "isFocused"
    ],
@@ -18460,14 +18461,14 @@
    },
    {
     "name": "DataTable",
-    "lines": "368-1145",
+    "lines": "368-1148",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "ColumnChooser",
-    "lines": "1173-1231",
+    "lines": "1176-1234",
     "owners": [
      "ColumnChooser"
     ]
