@@ -4,7 +4,7 @@
    only. Reduced motion: opening, closing and paging by button or key fade; finger-driven motion still follows
    the finger and settles without overshoot. */
 import { forwardRef, useEffect, useMemo, useRef, useState, type HTMLAttributeReferrerPolicy, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
-import { Spring, animate, loop, prefersReducedMotion, pushLayer, trapFocus, timing, easing, isFocused, deepActive, containsDeep, closestDeep } from '@satin-glass/core';
+import { Spring, animate, loop, prefersReducedMotion, pushLayer, trapFocus, timing, easing, isFocused, deepActive, containsDeep, closestDeep, eventOrigin, eventWithin } from '@satin-glass/core';
 import { chain, cx, mergeRefs, useControllable, useIsoLayoutEffect, useLatest } from './utils';
 import { Portal, useTheme } from './foundation';
 import { IconButton } from './controls';
@@ -606,7 +606,11 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
   });
 
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest('input, textarea')) return;
+    /* a popover's or a menu's opened from the viewer (React sends it here) is no key of the viewer's */
+    if (!eventWithin(e.nativeEvent, e.currentTarget)) return;
+    const on = eventOrigin(e.nativeEvent) as HTMLElement;
+    /* the keys of a field, of editable text and of a player with its controls are theirs, in a shadow root too */
+    if (e.defaultPrevented || on.isContentEditable || closestDeep(on, 'input, textarea, select, audio[controls], video[controls]')) return;
     const zoom = z.current.s > 1.01;
     const k = e.key;
     if ((k === 'ArrowLeft' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'ArrowDown') && zoom) {
