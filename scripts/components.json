@@ -7768,7 +7768,7 @@
    ]
   },
   "Skeleton": {
-   "src": "skeleton.tsx:34-62",
+   "src": "skeleton.tsx:35-68",
    "category": "layout",
    "uses": [],
    "usedBy": [
@@ -17705,14 +17705,14 @@
    },
    {
     "name": "len",
-    "lines": "32",
+    "lines": "33",
     "owners": [
      "Skeleton"
     ]
    },
    {
     "name": "Skeleton",
-    "lines": "34-62",
+    "lines": "35-68",
     "owners": [
      "Skeleton"
     ]
