@@ -116,12 +116,28 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
   const v = multi ? null : (raw as T | null);
   const list: T[] = multi ? ((raw as T[] | null) ?? []) : [];
   const setV = (x: T | null) => setRaw(x);
-  /* the text of every value seen, so a chosen one keeps its name when a search no longer returns it */
+  /* the text of the values it may still have to name (the chosen ones, and the default a form's reset goes back to),
+     and those last picked, so a chosen one keeps its name when a search no longer returns it; the text of other options is dropped once
+     they leave the list, so a long-lived search does not keep every result it was ever given */
   const known = useRef(new Map<string, string>());
+  /* what the reader chose of late: a controlled parent may take it only after other results have replaced the option,
+     and after the next choice */
+  const picked = useRef<readonly string[]>([]);
+  const propose = (ks: readonly string[]) => { picked.current = [...new Set([...ks, ...picked.current])].slice(0, ks.length + 32); };
   const here = new Map<string, string>();
   for (const x of options) for (const o of isGroup(x) ? x.options : [x]) here.set(o.value, textOf(o));
   /* kept once committed: options of a render that never commits (a suspended transition) are not remembered */
-  useIsoLayoutEffect(() => { here.forEach((t, k) => known.current.set(k, t)); });
+  useIsoLayoutEffect(() => {
+    const next = new Map(here);
+    const keep = (k: string | null | undefined) => {
+      const t = k == null ? undefined : known.current.get(k);
+      if (k != null && t !== undefined && !next.has(k)) next.set(k, t);
+    };
+    for (const k of multi ? list : [v]) keep(k);
+    for (const k of Array.isArray(defaultValue) ? defaultValue : [defaultValue]) keep(k);
+    for (const k of picked.current) keep(k);
+    known.current = next;
+  });
   const textFor = (val: T | null) => (val == null ? '' : here.get(val) ?? known.current.get(val) ?? getOptionText?.(val) ?? String(val));
 
   const [ownText, setOwnText] = useState(() => defaultInputValue ?? (multi ? '' : textFor(v)));
@@ -193,12 +209,15 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
     const o = flat[i];
     if (!o || o.disabled || fixed) return;
     if (multi) {
-      setRaw(list.includes(o.value) ? list.filter((x) => x !== o.value) : [...list, o.value]);
+      const next = list.includes(o.value) ? list.filter((x) => x !== o.value) : [...list, o.value];
+      propose(next);
+      setRaw(next);
       if (text) { setText('', 'select'); keep.current = o.value; }
       setEditing(false); setActive(i);
       input.current?.focus({ preventScroll: true });
       return;
     }
+    propose([o.value]);
     lastV.current = o.value; lastT.current = textOf(o);
     setV(o.value); setText(textOf(o), 'select'); setEditing(false); setOpen(false);
     input.current?.focus({ preventScroll: true });
