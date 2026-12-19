@@ -44,8 +44,8 @@ test('a source of one package: Vitest picks, and the tests that read the sources
   for (const t of ['test/exports.test.ts', 'test/messages-source.test.ts', 'test/pure.test.ts']) assert.ok(react.extra.includes(t), `${t} in ${react.extra}`);
   assert.equal(of('core', 'packages/react/src/composer.tsx'), undefined);
   assert.equal(of('a2ui', 'packages/react/src/composer.tsx').mode, 'all');
-  /* a file beside the tests that one of them reads; a changed test is Vitest's pick already */
-  assert.deepEqual(of('react', 'packages/react/test/exports.json').extra, ['test/exports.test.ts']);
+  /* a file beside the tests that two of them read; a changed test is Vitest's pick already */
+  assert.deepEqual(of('react', 'packages/react/test/exports.json').extra, ['test/exports-categories.test.ts', 'test/exports.test.ts']);
   assert.deepEqual(of('react', 'packages/react/test/exports.test.ts').extra, []);
 });
 
