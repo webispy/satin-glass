@@ -11,10 +11,10 @@ import { pushLayer, holdScrollLock } from '../src';
    take room. */
 const root = document.documentElement, body = document.body;
 const GAP = '--sg-scroll-lock-gap';
-/* `released`: how much wider the page is once the body's overflow is hidden (what a browser would lay out); on an
+/* `released`: how much wider the page is once the body's overflow, or the root's, is hidden (what a browser would lay out); on an
    ordinary page the lock does not read the width again, so there it is not asked for */
 const page = (o: { bar: number; gutter?: string; rootOverflow?: [string, string]; contain?: [string, string]; body?: Record<string, string>; released?: number }) => {
-  const width = vi.spyOn(root, 'clientWidth', 'get').mockImplementation(() => window.innerWidth - o.bar + (body.style.overflow === 'hidden' ? o.released ?? 0 : 0));
+  const width = vi.spyOn(root, 'clientWidth', 'get').mockImplementation(() => window.innerWidth - o.bar + (body.style.overflow === 'hidden' || root.style.overflowY === 'hidden' ? o.released ?? 0 : 0));
   const real = window.getComputedStyle.bind(window);
   vi.spyOn(window, 'getComputedStyle').mockImplementation((el: Element, pseudo?: string | null) => {
     const cs = real(el, pseudo);
@@ -69,7 +69,7 @@ describe('scroll lock', () => {
       { body: { containerType: 'inline-size' } }, { body: { contentVisibility: 'auto' } }, { body: { display: 'contents' } }]) {
       const width = page({ bar: 15, ...o });
       const pop = pushLayer(() => {}, true, panel());
-      expect([JSON.stringify(o), ...state()]).toEqual([JSON.stringify(o), 'hidden', '', '']);
+      expect([JSON.stringify(o), ...state()]).toEqual([JSON.stringify(o), 'rootOverflow' in o ? '' : 'hidden', '', '']);
       expect(width).toHaveBeenCalledTimes(2);
       pop();
       expect(state()).toEqual(['', '', '']);
@@ -77,11 +77,52 @@ describe('scroll lock', () => {
     }
   });
   it('writes both where such a page does give the room back (a root that scrolls, the overflow the body’s own)', () => {
-    page({ bar: 15, rootOverflow: ['auto', 'auto'], released: 15 }); sheet('body { padding-right: 6px }');
+    page({ bar: 15, rootOverflow: ['auto', 'auto'], body: { overflowY: 'auto' }, released: 15 }); sheet('body { padding-right: 6px }');
     const pop = pushLayer(() => {}, true, panel());
     expect(state()).toEqual(['hidden', '21px', '15px']);
     pop();
     expect(state()).toEqual(['', '', '']);
+  });
+  /* #602 R-157: the window scrolls by the root there, and the body's overflow says nothing of it */
+  it('hides the overflow of a root that has its own, overlay scrollbars or not, and gives back what it said inline', () => {
+    const own = () => [root.style.overflowX, root.style.overflowY];
+    for (const bar of [0, 15]) for (const rootOverflow of [['hidden', 'auto'], ['auto', 'scroll']] as [string, string][]) {
+      page({ bar, rootOverflow, released: bar }); root.style.overflowX = rootOverflow[0];
+      const pop = pushLayer(() => {}, true, panel());
+      expect(own()).toEqual(['hidden', 'hidden']);
+      /* the body scrolls nothing here: hidden, one of the window's height would cut the page off */
+      expect(body.style.overflow).toBe('');
+      pop.pause(true);
+      expect(own()).toEqual([rootOverflow[0], '']);
+      pop.pause(false);
+      expect(own()).toEqual(['hidden', 'hidden']);
+      pop();
+      expect(own()).toEqual([rootOverflow[0], '']);
+      vi.restoreAllMocks(); root.removeAttribute('style');
+    }
+  });
+  it('leaves an ordinary root as it is', () => {
+    page({ bar: 15 });
+    const pop = pushLayer(() => {}, true, panel());
+    expect([root.style.overflowX, root.style.overflowY]).toEqual(['', '']);
+    pop();
+  });
+  it('gives back an inline overflow with its priority, and leaves a body it did not touch its one axis', () => {
+    page({ bar: 0, rootOverflow: ['visible', 'scroll'] });
+    root.style.setProperty('overflow-y', 'scroll', 'important'); document.body.style.overflowX = 'clip';
+    const pop = pushLayer(() => {}, true, panel());
+    expect(root.style.overflowY).toBe('hidden');
+    pop();
+    expect([root.style.overflowY, root.style.getPropertyPriority('overflow-y'), document.body.style.overflowX]).toEqual(['scroll', 'important', 'clip']);
+    root.style.overflowY = ''; document.body.style.overflowX = '';
+  });
+  it('gives the root back when an earlier copy lets the lock go last', () => {
+    page({ bar: 0, rootOverflow: ['hidden', 'auto'] });
+    const theirs = earlier(shared()), mine = pushLayer(() => {}, true, panel()), last = theirs.push();
+    mine();
+    expect(root.style.overflowY).toBe('hidden');
+    last();
+    expect(root.style.overflowY).toBe('');
   });
   it('takes a browser without scrollbar-gutter (an empty computed value) as keeping none', () => {
     page({ bar: 15, gutter: '' });
