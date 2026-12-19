@@ -16,7 +16,7 @@ const asPress = (run: () => void) => { trust.on = true; try { run(); } finally {
 import { safePattern } from '../src/patterns';
 import { against } from '../src/components/inputs';
 import { langAt } from '../src/components/shared';
-import { wordLangFor } from '../src/words';
+import { sessionWords } from '../src/words';
 
 it('keeps what it processed during StrictMode\'s first setup through the trial unmount', async () => {
   const reports: A2uiReport[] = [];
@@ -262,10 +262,10 @@ describe.each<V>(['1.0', '0.9'])('v%s', (v) => {
     expect(screen.getByText('Body').closest('[lang]')!.getAttribute('lang')).toBe('de');
   });
   it('gives a word the session\'s language when the app gave it as an own property or the session has built-in words, else English', () => {
-    expect(wordLangFor('fr', { close: 'Fermer' })('close')).toBe('fr');
-    expect(wordLangFor('fr', Object.create({ close: 'Fermer' }))('close')).toBe('en');
-    expect(wordLangFor('ko-KR')('close')).toBe('ko-KR');
-    expect(wordLangFor('fr')('dialog')).toBe('en');
+    expect(sessionWords('fr', { close: 'Fermer' }).wordLang('close')).toBe('fr');
+    expect(sessionWords('fr', Object.create({ close: 'Fermer' })).wordLang('close')).toBe('en');
+    expect(sessionWords('ko-KR').wordLang('close')).toBe('ko-KR');
+    expect(sessionWords('fr').wordLang('dialog')).toBe('en');
   });
   it('reads an element\'s language through a shadow root\'s host', () => {
     const host = document.createElement('div'); host.lang = 'ja'; document.body.append(host);

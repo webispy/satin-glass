@@ -7,7 +7,7 @@ import type { SurfaceModel } from '@a2ui/web_core';
 import { useLocale } from '@satin-glass/react';
 import { AgentLangContext, CardDepthContext, CONTENT, EnvContext, FieldScopeContext, GroundContext, newFieldScope, offsetOf, SurfaceIdContext, type Diagnostic, type Env, type Ground } from './components/shared';
 import { defaultAllowUrl, type AllowUrl } from './urls';
-import { wordLangFor, wordsFor, type A2uiWords } from './words';
+import { sessionWords, type A2uiWords } from './words';
 import type { A2uiSession } from './session';
 
 /** the agent Cards' starting depth for where the app draws them: this option, else the nearest A2uiProvider's, else
@@ -174,7 +174,7 @@ export function A2uiProvider({ locale, timeZone, clockOffset, words, icons, allo
   const env = useMemo<Env>(() => {
     const iconsTold = new Set<string>();
     return {
-      locale: locale ?? themeLocale, words: wordsFor(locale ?? themeLocale, words), wordLang: wordLangFor(locale ?? themeLocale, words), timeZone, clockOffset: offset, icons: icons ?? {}, allowUrl: allowUrl ?? defaultAllowUrl,
+      locale: locale ?? themeLocale, ...sessionWords(locale ?? themeLocale, words), timeZone, clockOffset: offset, icons: icons ?? {}, allowUrl: allowUrl ?? defaultAllowUrl,
       warn: (d) => {
         if (d.code === 'missing-icon') { if (iconsTold.has(d.message)) return; iconsTold.add(d.message); }
         if (report.current) report.current(d); else console.warn('[@satin-glass/a2ui]', d.message);
