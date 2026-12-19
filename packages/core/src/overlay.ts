@@ -375,6 +375,8 @@ type Shared = {
   /** the scrollbar's width published as --sg-scroll-lock-gap for the lock now held, 0 or unset for none (a later
       field, kept by an accessor on `locked`: see the scroll lock) */
   gap?: number;
+  /** the root's own inline overflow (x and its priority, y and its), kept while a lock hides it (a later field, kept by the same accessor) */
+  rootOverflow?: [string, string, string, string];
   /** the page's width before the lock, where the copy taking it is to read it again to find the gap (see there) */
   gapFrom?: number;
   closingHidden: boolean; closingQuietly: boolean;
@@ -1168,6 +1170,11 @@ const layerOf = (node: Node): Layer | undefined => stack[layerIndexOf(node)];
      this code is loaded: written as it turns true (every copy sets it before it hides the overflow, so the scrollbar
      is still there to measure), taken back as it turns false. A lock an earlier copy took before that has no gap;
      one it takes on a page that is not ordinary (above) has none either, since it reads nothing again. */
+/* Where the root's overflow is its own (not visible on both axes: html { overflow-x: hidden } is enough), the window
+   scrolls by the root and the body's overflow is no longer the window's: hiding the body's alone left the page
+   scrolling under the modal (#602 R-157). There the root's is hidden, and given back, with the shared state's `locked`,
+   so that either copy's unlock does; and the body's only where the body scrolls by itself, as hiding it on one of
+   the window's height would cut the page off there and lose its place. */
 const LOCK_GAP = '--sg-scroll-lock-gap';
 const publishGap = (px: number) => {
   const root = document.documentElement;
@@ -1183,13 +1190,24 @@ if (!Object.getOwnPropertyDescriptor(S, 'locked')?.set) {
       if (v === locked) return;
       locked = v;
       S.gapFrom = undefined;
-      if (!v) return publishGap(0);
-      const root = document.documentElement, b = document.body, w = root.clientWidth, sw = innerWidth - w;
-      if (!(sw > 0)) return publishGap(0);
+      const root = document.documentElement, b = document.body;
+      if (!v) {
+        if (S.rootOverflow) { const [x, xp, y, yp] = S.rootOverflow; root.style.setProperty('overflow-x', x, xp); root.style.setProperty('overflow-y', y, yp); S.rootOverflow = undefined; }
+        return publishGap(0);
+      }
+      const w = root.clientWidth, sw = innerWidth - w;
       const cs = getComputedStyle(root), bs = getComputedStyle(b);
+      const open = (cs.overflowX || 'visible') === 'visible' && (cs.overflowY || 'visible') === 'visible';
+      /* (`cs` is live: what is read of it below is not the overflow) */
+      if (!open) {
+        const st = root.style;
+        S.rootOverflow = [st.overflowX, st.getPropertyPriority('overflow-x'), st.overflowY, st.getPropertyPriority('overflow-y')];
+        for (const k of ['overflow-x', 'overflow-y']) st.setProperty(k, 'hidden', 'important');
+      }
+      if (!(sw > 0)) return publishGap(0);
       /* containment, stated or implied (a size container, content-visibility), keeps the body's overflow its own */
       const free = (x: CSSStyleDeclaration) => (!x.contain || x.contain === 'none') && (!x.containerType || x.containerType === 'normal' || x.containerType === 'scroll-state') && (!x.contentVisibility || x.contentVisibility === 'visible');
-      const plain = (cs.overflowX || 'visible') === 'visible' && (cs.overflowY || 'visible') === 'visible' && free(cs) && free(bs) && bs.display !== 'contents';
+      const plain = open && free(cs) && free(bs) && bs.display !== 'contents';
       /* a gutter kept: its room stays, though the root's width reads as if it had gone (Chromium) */
       if ((cs.getPropertyValue('scrollbar-gutter') || 'auto') !== 'auto') return publishGap(0);
       if (plain) return publishGap(sw);
@@ -1203,15 +1221,18 @@ function syncLock() {
   if (need === S.locked) return;
   const b = document.body;
   /* read before anything is written: the padding the body has, from a stylesheet or its own style */
-  const pad = need ? parseFloat(getComputedStyle(b).paddingRight) || 0 : 0;
+  const bs = getComputedStyle(b), pad = need ? parseFloat(bs.paddingRight) || 0 : 0;
+  const scrolls = need && [bs.overflowX, bs.overflowY].some((o) => o === 'auto' || o === 'scroll');
   S.locked = need;   /* (and the gap with it: above) */
   if (need) {
     S.savedPad = b.style.paddingRight; S.savedOverflow = b.style.overflow;
-    b.style.overflow = 'hidden';
+    if (!S.rootOverflow || scrolls) b.style.overflow = 'hidden';
     if (S.gapFrom !== undefined) { publishGap(document.documentElement.clientWidth - S.gapFrom); S.gapFrom = undefined; }
     if (S.gap) b.style.paddingRight = `${pad + S.gap}px`;
   } else {
-    b.style.overflow = S.savedOverflow; b.style.paddingRight = S.savedPad;
+    /* (not where it was left alone: one axis set inline reads as '' here, which would clear it) */
+    if (b.style.overflow !== S.savedOverflow) b.style.overflow = S.savedOverflow;
+    b.style.paddingRight = S.savedPad;
   }
 }
 
