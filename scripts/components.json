@@ -8247,7 +8247,7 @@
    ]
   },
   "SplitView": {
-   "src": "splitview.tsx:166-470",
+   "src": "splitview.tsx:167-476",
    "category": "layout",
    "uses": [
     "CloseIcon",
@@ -18168,49 +18168,49 @@
    },
    {
     "name": "measure",
-    "lines": "130-142",
+    "lines": "131-143",
     "owners": [
      "SplitView"
     ]
    },
    {
     "name": "boxed",
-    "lines": "143-149",
+    "lines": "144-150",
     "owners": [
      "SplitView"
     ]
    },
    {
     "name": "contentInline",
-    "lines": "150",
-    "owners": [
-     "SplitView"
-    ]
-   },
-   {
-    "name": "contentBlock",
     "lines": "151",
     "owners": [
      "SplitView"
     ]
    },
    {
+    "name": "contentBlock",
+    "lines": "152",
+    "owners": [
+     "SplitView"
+    ]
+   },
+   {
     "name": "GAP",
-    "lines": "152-153",
+    "lines": "153-154",
     "owners": [
      "SplitView"
     ]
    },
    {
     "name": "lengthPx",
-    "lines": "154-164",
+    "lines": "155-165",
     "owners": [
      "SplitView"
     ]
    },
    {
     "name": "SplitView",
-    "lines": "166-470",
+    "lines": "167-476",
     "owners": [
      "SplitView"
     ]

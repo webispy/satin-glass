@@ -2971,7 +2971,7 @@
     "type": "number | string",
     "required": false,
     "default": null,
-    "description": "The side pane's size while split, across the split (and its drawer's while narrow): its width beside the main pane, its height above or below it. px or any CSS length (default 360 px beside, 240 px above or below), never more than half the SplitView. With `resizable` it is also kept between `minSideSize` and what leaves the main pane `minMainSize`; once the user resizes the pane, their size holds while the SplitView stays mounted (a new `sideSize` does not replace it), and may pass half the SplitView."
+    "description": "The side pane's size while split, across the split (and its drawer's while narrow): its width beside the main pane, its height above or below it. px or any CSS length (default 360 px beside, 240 px above or below), never more than half the SplitView. With `resizable` it is also kept between `minSideSize` and what leaves the main pane `minMainSize`; once the user resizes the pane, their size holds while the SplitView stays mounted (a new `sideSize` does not replace it), and may pass half the SplitView; moved between beside and above or below (`sidePlacement`), the pane goes back to `sideSize`, since a width is no height."
    },
    {
     "name": "sidePlacement",
@@ -3006,7 +3006,7 @@
     "type": "boolean",
     "required": false,
     "default": "false",
-    "description": "While split, a handle between the panes lets the user set the side pane's size: by dragging it, or with the arrow keys across the split (16 px a press) and Home / End, or by pressing it without dragging, which steps through the smallest, `sideSize` and the largest; between `minSideSize` and what leaves the main pane `minMainSize`. The size is kept while the SplitView stays mounted."
+    "description": "While split, a handle between the panes lets the user set the side pane's size: by dragging it, or with the arrow keys across the split (16 px a press) and Home / End, or by pressing it without dragging, which steps through the smallest, `sideSize` and the largest; between `minSideSize` and what leaves the main pane `minMainSize`. The size is kept while the SplitView stays mounted and the pane stays on the same axis (see `sideSize`)."
    },
    {
     "name": "minSideSize",
