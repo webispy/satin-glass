@@ -735,11 +735,33 @@ export function trapFocus(root: HTMLElement, initial?: HTMLElement | null, from?
       break;
     }
   }
-  const onKey = (e: KeyboardEvent) => {
-    if (e.key !== 'Tab') return;
+  const tabOn = (e: KeyboardEvent) => {
+    if (e.defaultPrevented || released) return;
+    const a = deepActive(), out = !!a && a !== document.body && !containsDeep(root, a);
+    /* set aside: a trap around this one, or the browser, moves the focus on */
+    if (!out && layerOfTrap(root)?.paused) return;
+    /* in a trap inside this one, which takes the key itself if it passed there */
+    const inner = a && !out ? traps.find((t) => t !== root && containsDeep(root, t) && containsDeep(t, a) && !layerOfTrap(t)?.paused) : undefined;
+    if (inner && eventWithin(e, inner)) return;
     /* move focus ourselves: WebKit's default Tab skips buttons, which would let focus escape the trap */
     e.preventDefault();
+    /* put outside by a handler, or in a trap it set up inside (an overlay it opened): the focus stays there */
+    if (out || inner) return;
     step(root, focusedIn(root), e.shiftKey);
+  };
+  /* What the overlay holds has the key first (an editor that indents, a list that mounts its next rows, a hover card's
+     own step in), and one it prevents is left to it. React hears keys where it renders into, for a portal <body> (or
+     the shadow root `root` is in), above this listener: so the step is taken there, by a listener put on as the key
+     passes, the last one there (which hears the key also when React's handler stops it) */
+  let unwait = () => {};   /* takes that listener back: the key it waited for never came that far */
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key !== 'Tab') return;
+    unwait();
+    const r = root.getRootNode(), at: Node = isShadow(r) ? r : root.ownerDocument.body;
+    if (root.contains(at)) { tabOn(e); return; }
+    const fn = (x: Event) => { unwait(); if (x === e) tabOn(e); };
+    at.addEventListener('keydown', fn);
+    unwait = () => at.removeEventListener('keydown', fn);
   };
   root.addEventListener('keydown', onKey);
   /* the last element in the root that had the focus: shown again (resume), the focus goes back there (#104) */
@@ -894,6 +916,7 @@ export function trapFocus(root: HTMLElement, initial?: HTMLElement | null, from?
     if (released) return;
     released = true;
     root.removeEventListener('keydown', onKey);
+    unwait();
     unhear();
     document.removeEventListener('focus', onDocFocus, true);
     document.removeEventListener('focusin', onDocFocus, true);
