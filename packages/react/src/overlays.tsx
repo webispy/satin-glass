@@ -345,7 +345,7 @@ export type MenuProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'role'
   className?: string;
   'aria-label'?: string;
   /** keep the page from scrolling while the menu is open (used by ContextMenu, whose lifted item and scrim
-      are a moment of focus) */
+      are a moment of focus). Read as the menu opens: a change while it is open counts from the next opening */
   lockScroll?: boolean;
 };
 
