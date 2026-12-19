@@ -8,9 +8,10 @@ export { pageWindow } from './page-window';
 import { pageWindow } from './page-window';
 
 export type PaginationProps = Omit<HTMLAttributes<HTMLElement>, 'children' | 'onChange'> & {
-  /** the current page, from 1 (controlled; use with `onChange`) */
+  /** the current page, from 1 (controlled; use with `onChange`). Held to the pages there are; a fraction is read as the
+      page it is in, and NaN as the first */
   page: number;
-  /** how many pages there are (at least 1) */
+  /** how many pages there are (at least 1). A fraction drops to the whole pages; a count that is not finite is 1 */
   pageCount: number;
   onChange: (page: number) => void;
   /** pages shown on each side of the current one */
@@ -23,7 +24,9 @@ export type PaginationProps = Omit<HTMLAttributes<HTMLElement>, 'children' | 'on
 
 export const Pagination = /* @__PURE__ */ forwardRef<HTMLElement, PaginationProps>(function Pagination({ page, pageCount, onChange, siblings = 1, 'aria-label': labelProp, labels = {}, className, style, ...rest }, ref) {
   const words = useMessages(), m = words.pagination, label = labelProp ?? m.nav;
-  const count = Math.max(1, pageCount), cur = Math.min(Math.max(1, page), count);
+  /* whole pages only: a count that is not finite is one page, a NaN page the first; a fraction drops to its page */
+  const count = Number.isFinite(pageCount) ? Math.max(1, Math.floor(pageCount)) : 1;
+  const cur = Number.isNaN(page) ? 1 : Math.min(Math.max(1, Math.floor(page)), count);
   const pageLabel = labels.page ?? m.page;
   const go = (n: number) => { if (n >= 1 && n <= count && n !== cur) onChange(n); };
   /* longer numbers widen every slot, so the switch to the compact form moves out with them (the stylesheet has one
