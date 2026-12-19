@@ -81,9 +81,12 @@ export const HoverCard = /* @__PURE__ */ forwardRef<HTMLDivElement, HoverCardPro
   const client = useClient();
   const [own, setOwn] = useState(defaultOpen);
   const controlled = openProp !== undefined;
-  const open = client && !disabled && (controlled ? !!openProp : own);
+  /* a child that is not an element (text or nothing, which a loose type lets through) has no trigger: no card, as when
+     disabled */
+  const valid = isValidElement(children), shut = disabled || !valid;
+  const open = client && !shut && (controlled ? !!openProp : own);
   const openRef = useLatest(open);
-  const off = useLatest(disabled);
+  const off = useLatest(shut);
   const trigger = useRef<HTMLElement | null>(null), card = useRef<HTMLDivElement | null>(null);
   const mode = useRef<Mode | null>(null);
   /* how the opening asked for was made, taken as the mode once it has opened (a parent may keep it closed) */
@@ -252,14 +255,21 @@ export const HoverCard = /* @__PURE__ */ forwardRef<HTMLDivElement, HoverCardPro
   }, []);
   /* folded away: no longer the card leaving */
   useEffect(() => { if (!mounted && leaving && leaving === drawn.current) leaving = null; }, [mounted]);
-  /* `disabled` drops what was open or about to open (it closes as `open` goes false, above) */
+  /* `disabled`, or no trigger, drops what was open or about to open (it closes as `open` goes false, above) */
   useEffect(() => {
-    if (!disabled) return;
+    if (!shut) return;
     clearTimeout(timer.current);
     mode.current = null;
     if (!controlled) setOwn(false);
     if (waiting === me.current) waiting = null;
-  }, [disabled]);
+  }, [shut]);
+  /* the trigger gone for text: no leave or blur comes from it, so what was kept of the pointer, the focus, Escape and an
+     ask not taken ends here, and a trigger given later starts afresh */
+  useEffect(() => {
+    if (valid) return;
+    onTrigger.current = hovered.current = focused.current = quiet.current = false;
+    asked.current = null;
+  }, [valid]);
   /* while open: the pointer is followed across the gap, and out of the window */
   useEffect(() => {
     if (!open) return;
@@ -289,15 +299,14 @@ export const HoverCard = /* @__PURE__ */ forwardRef<HTMLDivElement, HoverCardPro
      it again */
   const childRef = isValidElement(children) ? refOf<HTMLElement>(children) : undefined;
   const triggerRef = useMemo(() => mergeRefs(trigger, aria.current.attach, childRef), [childRef]);
-  if (!isValidElement(children)) return children;
   const child = children as ReactElement<Record<string, unknown> & { ref?: Ref<HTMLElement> }>;
-  const p = child.props;
+  const p: Record<string, unknown> = valid ? child.props : {};
   const call = (name: string, e: unknown) => (p[name] as ((e: unknown) => void) | undefined)?.(e);
   const triggerId = (p.id as string | undefined) ?? ownTriggerId;
   const isButton = (el: HTMLElement | null) => !!el && el.tagName === 'BUTTON';
   /* a plain <button>: its ARIA from the first render (the server's too); a component that renders one: set on the
      element it rendered (below) */
-  const known = child.type === 'button';
+  const known = valid && child.type === 'button';
   const given = (name: string) => p[name] !== undefined;
   /* a component that renders a <button> (the library's Button): it says it opens a dialog, and whether that is open,
      on the element it rendered, as each one is attached (it may render a new one itself) and after each commit */
@@ -306,9 +315,10 @@ export const HoverCard = /* @__PURE__ */ forwardRef<HTMLDivElement, HoverCardPro
   const wantExpanded = !known && !given('aria-expanded'), wantPopup = !known && !given('aria-haspopup');
   useInsertionEffect(() => { aria.current.expanded = wantExpanded; aria.current.popup = wantPopup; });
 
+  /* a child that is not an element is drawn as it is, with a card that was open folding away beside it */
   return (
     <>
-      {cloneElement(child, {
+      {!valid ? children : cloneElement(child, {
         ref: triggerRef,
         id: triggerId,
         'aria-expanded': given('aria-expanded') ? p['aria-expanded'] : known ? open : undefined,
