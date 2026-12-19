@@ -2579,7 +2579,7 @@
    ]
   },
   "ContextMenu": {
-   "src": "overlays.tsx:602-722",
+   "src": "overlays.tsx:604-729",
    "category": "overlays",
    "uses": [
     "Menu",
@@ -2608,6 +2608,9 @@
     "overlays:lifts",
     "portal-order:PortalOrder",
     "portal-order:SharedPortalOrder",
+    "utils:mergeRefs",
+    "utils:refInProps",
+    "utils:refOf",
     "utils:useIsoLayoutEffect",
     "utils:useLatest"
    ],
@@ -10006,7 +10009,7 @@
    ]
   },
   "Toaster": {
-   "src": "overlays.tsx:865-1074",
+   "src": "overlays.tsx:872-1081",
    "category": "overlays",
    "uses": [
     "Button",
@@ -11307,7 +11310,7 @@
    "suites": []
   },
   "useToast": {
-   "src": "overlays.tsx:769-772",
+   "src": "overlays.tsx:776-779",
    "category": "overlays",
    "uses": [],
    "usedBy": [],
@@ -17136,35 +17139,35 @@
    },
    {
     "name": "ContextMenu",
-    "lines": "602-722",
+    "lines": "604-729",
     "owners": [
      "ContextMenu"
     ]
    },
    {
     "name": "SHOWN",
-    "lines": "750",
+    "lines": "757",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "stays",
-    "lines": "751-752",
+    "lines": "758-759",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "seat",
-    "lines": "753-767",
+    "lines": "760-774",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "ToastCtx",
-    "lines": "768",
+    "lines": "775",
     "owners": [
      "Toaster",
      "useToast"
@@ -17172,84 +17175,84 @@
    },
    {
     "name": "useToast",
-    "lines": "769-772",
+    "lines": "776-779",
     "owners": [
      "useToast"
     ]
    },
    {
     "name": "lastLeft,leftHeard",
-    "lines": "777-779",
+    "lines": "784-786",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "onLeft",
-    "lines": "780",
+    "lines": "787",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "hearLeft",
-    "lines": "781-784",
+    "lines": "788-791",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "KEEP_CLEAR",
-    "lines": "785-792",
+    "lines": "792-799",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "layoutBox",
-    "lines": "794-805",
+    "lines": "801-812",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "topModal",
-    "lines": "806-811",
+    "lines": "813-818",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "clearance",
-    "lines": "812-856",
+    "lines": "819-863",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "sameStyle",
-    "lines": "857-863",
+    "lines": "864-870",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "Toaster",
-    "lines": "865-1074",
+    "lines": "872-1081",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "spoken",
-    "lines": "1076-1089",
+    "lines": "1083-1096",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "ToastView",
-    "lines": "1091-1169",
+    "lines": "1098-1176",
     "owners": [
      "Toaster"
     ]
@@ -19547,6 +19550,7 @@
      "Combobox",
      "Composer",
      "ComposerDock",
+     "ContextMenu",
      "DataTable",
      "DatePicker",
      "DateRangePicker",
@@ -19595,6 +19599,7 @@
     "name": "refOf",
     "lines": "134-139",
     "owners": [
+     "ContextMenu",
      "HoverCard",
      "Tooltip"
     ]
@@ -19619,6 +19624,7 @@
      "Combobox",
      "Composer",
      "ComposerDock",
+     "ContextMenu",
      "DataTable",
      "DatePicker",
      "DateRangePicker",

@@ -156,9 +156,9 @@ exports[`markup without extra props > Container: client, React 18 1`] = `"<div><
 
 exports[`markup without extra props > Container: server, React 18 1`] = `"<div class="sg-container">A</div>"`;
 
-exports[`markup without extra props > ContextMenu: client, React 18 1`] = `"<div><span style="display: contents;"><div>Area</div></span></div>"`;
+exports[`markup without extra props > ContextMenu: client, React 18 1`] = `"<div><div>Area</div></div>"`;
 
-exports[`markup without extra props > ContextMenu: server, React 18 1`] = `"<span style="display:contents"><div>Area</div></span>"`;
+exports[`markup without extra props > ContextMenu: server, React 18 1`] = `"<div>Area</div>"`;
 
 exports[`markup without extra props > CopyIcon: client, React 18 1`] = `"<div><svg aria-hidden="true" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><rect height="11" rx="2.5" width="11" x="8.5" y="8.5"></rect><path d="M15.5 8.5V6.75a2.25 2.25 0 0 0-2.25-2.25h-6.5A2.25 2.25 0 0 0 4.5 6.75v6.5a2.25 2.25 0 0 0 2.25 2.25H8.5"></path></svg></div>"`;
 

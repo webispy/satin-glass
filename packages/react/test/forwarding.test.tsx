@@ -16,7 +16,7 @@ const entries = registry as Record<string, Entry>;
 const opened = async (e: Entry, container: HTMLElement) => {
   if (!e.opens) return;
   /* a hover on the trigger button; a context menu on the element ContextMenu wraps */
-  const t = (e.opens === 'hover' ? container.querySelector('button') : container.firstElementChild?.firstElementChild)!;
+  const t = (e.opens === 'hover' ? container.querySelector('button') : container.firstElementChild)!;
   await act(async () => {
     if (e.opens === 'hover') fireEvent.pointerEnter(t);
     else fireEvent.contextMenu(t, { clientX: 10, clientY: 10 });
