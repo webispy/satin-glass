@@ -343,7 +343,10 @@ const Gutter = /* @__PURE__ */ memo(function Gutter({ s, e, top, bottom }: { s: 
 });
 
 const capStyle = (v: number | string | undefined): CSSProperties => ({ maxHeight: v === undefined ? 320 : v });
-type Listeners = { frame: (fromCommit?: boolean) => 'up' | 'down' | null; resize: (e: ResizeObserverEntry[]) => void; jump: () => void; catchUp: () => void; fonts: () => void };
+/* a font family's name as CSS compares it: without its quotes, in any case */
+const bareFamily = (s: string) => s.trim().replace(/^(["'])(.*)\1$/, '$2').toLowerCase();
+
+type Listeners = { frame: (fromCommit?: boolean) => 'up' | 'down' | null; resize: (e: ResizeObserverEntry[]) => void; jump: () => void; catchUp: () => void; fonts: (e?: Event) => void };
 
 /** Long, streaming monospace output: it opens at the last line and follows it as lines arrive until the reader moves
     up; lines scroll sideways or wrap; Search finds every occurrence in every line, and Copy copies every retained line.
@@ -397,7 +400,7 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
 
   /* ---- the page's measurements */
   const scroller = useRef<HTMLDivElement | null>(null), body = useRef<HTMLDivElement | null>(null);
-  const geo = useRef({ row: ROW0, ch: CH0, avail: 80, w: 0, h: 0 });
+  const geo = useRef({ row: ROW0, ch: CH0, avail: 80, w: 0, h: 0, font: '' });
   /* wrapped: measured heights by absolute line, and the table of offsets (pre[a - preBase] is the top of line a in a
      log that began at preBase), valid up to preTo; invalid from preDirty. A cache, kept for the index it was built
      for: another index (a newer render's, or the committed one again) makes it good only above the lower last line */
@@ -677,8 +680,9 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
     const text = b.querySelector<HTMLElement>('.sg-logview__line > .sg-logview__text');
     const tw = text ? (wrap ? text.getBoundingClientRect().width : b.clientWidth - (text.getBoundingClientRect().left - b.getBoundingClientRect().left)) : b.clientWidth;
     const avail = Math.max(1, Math.floor((tw + 0.5) / ch));
-    const changed = Math.abs(row - g.row) > 0.1 || Math.abs(ch - g.ch) > 0.01 || (wrap && avail !== g.avail);
-    g.row = row; g.ch = ch; g.avail = avail; g.w = el.clientWidth; g.h = el.clientHeight;
+    const font = getComputedStyle(text ?? probe ?? el).fontFamily;   /* another font may write digits as wide and other text not */
+    const changed = Math.abs(row - g.row) > 0.1 || Math.abs(ch - g.ch) > 0.01 || (wrap && avail !== g.avail) || font !== g.font;
+    g.font = font; g.row = row; g.ch = ch; g.avail = avail; g.w = el.clientWidth; g.h = el.clientHeight;
     return changed;
   };
 
@@ -686,7 +690,18 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
      wider (a fallback glyph). It grows at once and shrinks only at the next idle frame after its widest line is
      dropped, so the view is not moved under a reader */
   const [grown, setGrown] = useState({ w: 0, at: 0 });
-  const textWidth = useRef(new WeakMap<Element, { text: string; w: number }>());
+  /* the drawn width of each line's text measured so far, by line number, with the text it was measured for */
+  const textWidth = useRef(new Map<number, { text: string; w: number }>());
+  /* the loaded web fonts among those the log is written in (its computed font-family, name by name), and those that
+     were there when it was hidden */
+  const facesNow = () => {
+    const names = (geo.current.font.match(/\s*(?:"[^"]*"|'[^']*'|[^,]+)/g) ?? []).map(bareFamily), found: FontFace[] = [];
+    (document as Document & { fonts?: FontFaceSet }).fonts?.forEach?.((f) => { if (f.status === 'loaded' && names.includes(bareFamily(f.family))) found.push(f); });
+    return found;
+  };
+  const hadFaces = useRef<FontFace[] | null>(null);
+  /* other glyphs (a font arrived, or its size changed): every width is measured again */
+  const remeasure = () => { textWidth.current.clear(); setGrown((g) => (g.w ? { w: 0, at: 0 } : g)); };
   const want = Math.max(ix.maxCols * geo.current.ch, grown.at >= first && grown.at <= last ? grown.w : 0);
   const [extent, setExtent] = useState(0);
   useEffect(() => {
@@ -766,7 +781,7 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
       /* the box first: a change that clears the estimates comes before the heights measured with it */
       if (entries.some((e) => e.target === el)) {
         const h0 = geo.current.h;
-        if (measure()) { tall.current.clear(); invalidate(first); rows = true; }
+        if (measure()) { tall.current.clear(); invalidate(first); remeasure(); rows = true; }
         if (Math.abs(geo.current.h - h0) > 0.5) rows = true;
       }
       for (const e of entries) {
@@ -801,7 +816,15 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
       const el = scroller.current;
       if (el && tail() && !held() && el.scrollHeight - el.clientHeight - el.scrollTop > 1) bump();
     };
-    const fonts = () => { if (measure()) { tall.current.clear(); invalidate(first); bump(); } };
+    /* a fallback glyph's font changes the widths of lines that hold it, not the probe's */
+    const fonts = (e?: Event) => {
+      /* a font the log is not written in changes nothing here */
+      const moved = measure(), faces = (e as Partial<FontFaceSetLoadEvent> | undefined)?.fontfaces;
+      if (!moved && faces?.length) { const mine = facesNow(); if (!faces.some((f) => mine.includes(f))) return; }
+      if (moved) { tall.current.clear(); invalidate(first); }
+      if (!wrap) remeasure();
+      if (moved || !wrap) bump();
+    };
     h.current = { frame, resize, jump, catchUp, fonts };
   };
 
@@ -835,12 +858,24 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
     if (prevIx && prevIx.run === ix.run && prevIx.last >= first && prevIx.last <= last && prevIx.lines[prevIx.lines.length - 1] !== lines[prevIx.last - first]) {
       if (tall.current.delete(prevIx.last)) { invalidate(prevIx.last); rewrote = true; }
     }
+    /* another run (a line rewritten in the middle, another stream): what was measured of a line holds while its text does,
+       drawn now or not */
+    if (prevIx && prevIx.run !== ix.run) {
+      const same = (a: number) => a >= first && a <= last && prevIx.lines[a - prevIx.first] === lines[a - first];
+      let from = Infinity;
+      for (const a of tall.current.keys()) if (!same(a)) { tall.current.delete(a); from = Math.min(from, a); }
+      if (from < Infinity) { invalidate(Math.max(first, from)); rewrote = true; }
+      for (const [a, t] of textWidth.current) if (t.text !== lines[a - first]) textWidth.current.delete(a);
+    }
+    /* widths of dropped lines are let go, all of them while nothing is measured (an empty log, lines that wrap) */
+    if (wrap || !n) textWidth.current.clear();
+    else if (prevIx && (first > prevIx.first || last < prevIx.last)) { for (const a of textWidth.current.keys()) if (a < first || a > last) textWidth.current.delete(a); }
     if (tall.current.size > n + 256) for (const a of tall.current.keys()) if (a < first) tall.current.delete(a);
     if (following) leftAt.current = null;
     else if (leftAt.current === null) leftAt.current = last;
     let changed = rewrote;
     const h0 = geo.current.h;
-    if (!opening.current && measure()) { tall.current.clear(); invalidate(first); changed = true; }
+    if (!opening.current && measure()) { tall.current.clear(); invalidate(first); remeasure(); changed = true; }
     /* the view's height changed (a new maxHeight): the window is made to cover it now, not at the next observation */
     if (!opening.current && Math.abs(geo.current.h - h0) > 0.5) { if (windowed) setWin(windowFor(false)); changed = true; }
     if (opening.current) { opening.current = false; toEnd(); }
@@ -858,15 +893,29 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
     lastH.current = el.scrollHeight;
     setBelow(el.scrollHeight - el.clientHeight - el.scrollTop - clearance() > 1);
     /* the widest mounted row may measure wider than its columns say (a fallback glyph): the extent grows to it */
-    if (!wrap && body.current) {
-      /* the text's own width (the span stretches to the row), measured once per row and text */
-      let w = 0, at = 0;
-      const r = document.createRange();
-      for (const t of body.current.querySelectorAll<HTMLElement>('.sg-logview__line > .sg-logview__text')) {
-        const text = t.textContent ?? '';
-        let tw = textWidth.current.get(t);
-        if (!tw || tw.text !== text) { r.selectNodeContents(t); tw = { text, w: typeof r.getBoundingClientRect === 'function' ? r.getBoundingClientRect().width : 0 }; textWidth.current.set(t, tw); }
-        if (tw.w > w) { w = tw.w; at = Number((t.parentElement as HTMLElement).dataset.line); }
+    if (!wrap && body.current && n) {
+      /* the text's own width (the span stretches to the row), measured once per line and text: a row drawn before with
+         the same text is not read again (its text is compared as the string it was drawn from, not read back from the
+         page), so a commit measures only the rows it added or changed */
+      const T = textWidth.current;
+      const box = body.current.querySelector<HTMLElement>(':scope > .sg-logview__rows');
+      const skip = box?.firstElementChild?.classList.contains('sg-logview__spacer') ? 1 : 0;
+      let w = 0, at = 0, r: Range | null = null;
+      for (let a = range.s; a <= range.e; a++) {
+        const text = lines[a - first];
+        let tw = T.get(a);
+        if (!tw || tw.text !== text) {
+          /* the row by its place among the rows (after a spacer), else by its number */
+          let row = box?.children[skip + a - range.s] as HTMLElement | undefined;
+          if (row?.dataset.line !== String(a)) row = body.current.querySelector<HTMLElement>(`.sg-logview__line[data-line="${a}"]`) ?? undefined;
+          const t = row?.querySelector<HTMLElement>(':scope > .sg-logview__text');
+          if (!t) continue;
+          r ??= document.createRange();
+          r.selectNodeContents(t);
+          tw = { text, w: typeof r.getBoundingClientRect === 'function' ? r.getBoundingClientRect().width : 0 };
+          T.set(a, tw);
+        }
+        if (tw.w > w) { w = tw.w; at = a; }
       }
       if (w > want + 0.5 && (w > grown.w + 0.5 || grown.at < first)) setGrown({ w, at });
     }
@@ -940,7 +989,10 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
     /* a control inside taking the focus is scrolled into view by the browser: that move is the reader's */
     const onFocusIn = () => gesture();
     const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
-    const onFonts = () => h.current.fonts();
+    const onFonts = (e?: Event) => h.current.fonts(e);
+    /* fonts that arrived while the log was hidden (Activity, Suspense), with nothing listening */
+    const had = hadFaces.current, has = had && facesNow();
+    if (had && has && (had.length !== has.length || has.some((f) => !had.includes(f)))) onFonts();
     el.addEventListener('scroll', onScroll, { passive: true });
     el.addEventListener('wheel', wheel, { passive: true });
     el.addEventListener('touchstart', touchStart, { passive: true });
@@ -957,6 +1009,7 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
       el.removeEventListener('keydown', onKey); el.removeEventListener('pointerdown', down); el.removeEventListener('focusin', onFocusIn);
       window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
       fonts?.removeEventListener?.('loadingdone', onFonts);
+      hadFaces.current = facesNow();
       clearTimeout(holdTimer);
       ro.current?.disconnect(); ro.current = null;
     };
