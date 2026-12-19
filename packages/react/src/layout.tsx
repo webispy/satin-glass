@@ -1,5 +1,5 @@
 import { Children, Fragment, cloneElement, forwardRef, isValidElement, useEffect, useRef, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type CSSProperties, type ElementType, type HTMLAttributes, type ReactNode } from 'react';
-import { cx, mergeRefs, useMergedRefs, plainTone, relFor, useIsoLayoutEffect, useStableId } from './utils';
+import { cx, useMergedRefs, plainTone, relFor, useIsoLayoutEffect, useStableId } from './utils';
 import { useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { CheckIcon, ChevronRightIcon } from './icons';
@@ -338,6 +338,9 @@ export const AppBar = /* @__PURE__ */ forwardRef<HTMLElement, AppBarProps>(funct
     return () => { target.removeEventListener('scroll', read); removeEventListener('resize', read); };
   }, [scrollTarget, showLarge]);
   const forwarded = useMergedRefs(ref, header);
+  /* one ref for the bar across renders (as the header's and Glass's): a new one each render let the light go and took
+     it again at every commit, and each time asked for one more render */
+  const barRef = useMergedRefs(bar, lightRef);
   /* the large copy of a NavigationPage's title is not where its focus goes: it holds no second focus target, only the
      mark the CSS draws the ring round while the large title shows (#600) */
   const copy = isValidElement<Record<string, unknown>>(title) && title.props['data-sg-nav-title'] !== undefined
@@ -346,7 +349,7 @@ export const AppBar = /* @__PURE__ */ forwardRef<HTMLElement, AppBarProps>(funct
   return (
     <>
       <header ref={forwarded} className={cx('sg-appbar', attached && 'sg-appbar--attached', className)} data-large={showLarge || undefined} data-transparent-top={(transparentAtTop && !attached) || undefined} data-at-top="" data-large-shown={showLarge ? '' : undefined} {...rest}>
-        <div ref={mergeRefs(bar, lightRef)} className={cx('sg-appbar__bar', attached ? 'sg-appbar__bar--solid' : glassClass('regular'))}>
+        <div ref={barRef} className={cx('sg-appbar__bar', attached ? 'sg-appbar__bar--solid' : glassClass('regular'))}>
           <div className="sg-appbar__leading">{leading}</div>
           {/* one heading, the small title's, through the whole hand-over; with no title an empty cell keeps the grid */}
           {hasTitle ? <H className="sg-appbar__title">{title}</H> : <div className="sg-appbar__title" />}
