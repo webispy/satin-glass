@@ -197,6 +197,12 @@ export function stepFrom(v: number, dir: 1 | -1, step: number, origin: number, t
   return unbig(O + (at + BigInt(dir * (times - 1))) * S, d);
 }
 
+/* a formatter for the locale, or for en-US when Intl does not take it (a private-use tag such as 'x-company', from an
+   option or the theme): a number must not take a conversation down (MessageList does the same) */
+export const numberFormat = (locale: string, o?: Intl.NumberFormatOptions): Intl.NumberFormat => {
+  try { return new Intl.NumberFormat(locale, o); } catch { return new Intl.NumberFormat('en-US', o); }
+};
+
 /* ---- sizes of files (AttachmentCard, the Composer's limit) ---- */
 const UNITS = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte'] as const;
 /* decimal units (1 kB = 1000 bytes), three significant digits (or `digits`, to tell two sizes apart), promoted when the rounding reaches 1000 (999,500 bytes
@@ -205,9 +211,9 @@ export const formatBytes = (bytes: number | undefined, locale: string, digits = 
   if (typeof bytes !== 'number' || !Number.isInteger(bytes) || bytes < 0) return undefined;
   bytes += 0;   /* -0 is 0 ("0 bytes", not "-0 bytes") */
   /* bytes in full ("999 bytes", "999바이트"): the short form is "byte" in English */
-  if (bytes < 1000) return new Intl.NumberFormat(locale, { style: 'unit', unit: 'byte', unitDisplay: 'long' }).format(bytes);
+  if (bytes < 1000) return numberFormat(locale, { style: 'unit', unit: 'byte', unitDisplay: 'long' }).format(bytes);
   let i = 0, v = bytes;
   while (v >= 1000 && i < UNITS.length - 1) { v /= 1000; i++; }
   if (i < UNITS.length - 1 && Number(v.toPrecision(digits)) >= 1000) { v /= 1000; i++; }
-  return new Intl.NumberFormat(locale, { style: 'unit', unit: UNITS[i], unitDisplay: 'short', maximumSignificantDigits: digits }).format(v);
+  return numberFormat(locale, { style: 'unit', unit: UNITS[i], unitDisplay: 'short', maximumSignificantDigits: digits }).format(v);
 };

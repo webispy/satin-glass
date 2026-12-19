@@ -384,6 +384,7 @@
     "messages:useMessages",
     "number-format:UNITS",
     "number-format:formatBytes",
+    "number-format:numberFormat",
     "use-spring-follow:useSpringFollow",
     "utils:MessagesCtx",
     "utils:cx",
@@ -2385,6 +2386,7 @@
     "messages:useMessages",
     "number-format:UNITS",
     "number-format:formatBytes",
+    "number-format:numberFormat",
     "overlay-hooks:anchorOf",
     "overlay-hooks:anchorsPanelIn",
     "overlay-hooks:openPanels",
@@ -16113,8 +16115,16 @@
     ]
    },
    {
+    "name": "numberFormat",
+    "lines": "200-204",
+    "owners": [
+     "AttachmentCard",
+     "Composer"
+    ]
+   },
+   {
     "name": "UNITS",
-    "lines": "200-201",
+    "lines": "206-207",
     "owners": [
      "AttachmentCard",
      "Composer"
@@ -16122,7 +16132,7 @@
    },
    {
     "name": "formatBytes",
-    "lines": "202-213",
+    "lines": "208-219",
     "owners": [
      "AttachmentCard",
      "Composer"
