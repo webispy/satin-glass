@@ -987,7 +987,7 @@ type RangeOptions = {
   maxLength?: number;
   /** how the length is written: 'days' ("3 days", default) or 'nights' ("2 nights"; "2박 3일" in Korean) */
   unit?: 'days' | 'nights';
-  /** what the two days are called (check-in / check-out); default "start date" / "end date" (시작일 / 종료일 in Korean) */
+  /** what the two days are called (check-in / check-out); default "start date" / "end date" (시작일 / 종료일 in Korean), also for a blank one */
   labels?: { start?: string; end?: string };
   /** the line under the days that says what to choose next and how long the range is (default true) */
   status?: boolean;
@@ -1025,7 +1025,8 @@ export const RangeCalendar = /* @__PURE__ */ forwardRef<HTMLDivElement, RangeCal
   }, [v ? ymd(v.start) : 0, v ? ymd(v.end) : 0]);   // eslint-disable-line react-hooks/exhaustive-deps
   const locale = useLocaleOf(localeProp), t = useMessages(locale).date;
   const zone = useToday()?.zone;   /* the status is written again in a new time zone, by a formatter built in it */
-  const S = labels?.start ?? t.rangeStart, E = labels?.end ?? t.rangeEnd;
+  /* a blank label says nothing, so the default stands in (the theme's word, else the built-in one) */
+  const S = labels?.start?.trim() ? labels.start : t.rangeStart, E = labels?.end?.trim() ? labels.end : t.rangeEnd;
   const blocked = (d: Date) => Boolean((min && ymd(d) < ymd(min)) || (max && ymd(d) > ymd(max)) || isDateDisabled?.(d));
   /* can d end the range that starts at the draft's start? Long enough, not too long, nothing disabled on the way */
   const reach = (d: Date) => {

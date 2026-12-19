@@ -4936,7 +4936,7 @@
     "type": "{ start?: string; end?: string; }",
     "required": false,
     "default": null,
-    "description": "What the two days are called (check-in / check-out); default \"start date\" / \"end date\" (시작일 / 종료일 in Korean)."
+    "description": "What the two days are called (check-in / check-out); default \"start date\" / \"end date\" (시작일 / 종료일 in Korean), also for a blank one."
    },
    {
     "name": "status",
@@ -5071,7 +5071,7 @@
     "type": "{ start?: string; end?: string; }",
     "required": false,
     "default": null,
-    "description": "What the two days are called (check-in / check-out); default \"start date\" / \"end date\" (시작일 / 종료일 in Korean)."
+    "description": "What the two days are called (check-in / check-out); default \"start date\" / \"end date\" (시작일 / 종료일 in Korean), also for a blank one."
    },
    {
     "name": "value",
