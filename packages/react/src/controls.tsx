@@ -647,8 +647,19 @@ export const Stepper = /* @__PURE__ */ forwardRef<HTMLDivElement, StepperProps>(
   /* kept within min..max when it is shown, announced and stepped from, whatever was given (as in Slider): a default
      of 0 with a min of 1 shows 1 */
   const v = Math.min(max, Math.max(min, given));
-  /* latest value, for hold-to-repeat: the committed one, and each step's as it is asked for */
+  /* the committed value, which a press steps from (a controlled parent that did not take a step leaves it where it was),
+     and a hold's own count, which goes on from each step it asked for, whether or not the parent has answered yet. A
+     value committed meanwhile that the hold did not ask for (the app's own) is counted from instead */
   const vr = useLatest(v);
+  const run = useRef(v), base = useRef(v), sent = useRef<number[]>([]);
+  /* at each commit, not at the next step: two values may come between steps */
+  useIsoLayoutEffect(() => {
+    if (v === base.current) return;
+    base.current = v;
+    /* an answer to a step it asked for, and to those before it; they are asked for once */
+    const i = sent.current.indexOf(v);
+    if (i < 0) { run.current = v; sent.current = []; } else sent.current.splice(0, i + 1);
+  }, [v]);
   /* direction of the last change, for the roll: up when increasing, down when decreasing */
   /* odometer: the new number rolls in from the side it came from, the old one rolls out the other way */
   const shown = useRef(v);
@@ -668,9 +679,12 @@ export const Stepper = /* @__PURE__ */ forwardRef<HTMLDivElement, StepperProps>(
   }, [v]);
   /* the hold's timers: the delay before it repeats (t) and the repeat (i) */
   const timer = useRef<{ t?: number; i?: number }>({});
-  const bump = (d: number) => {
-    const nv = Math.min(max, Math.max(min, Number((vr.current + d).toFixed(6))));
-    if (nv !== vr.current) { vr.current = nv; setV(nv); }
+  const bump = (d: number, from: number, holding = false) => {
+    const nv = Math.min(max, Math.max(min, Number((from + d).toFixed(6))));
+    /* counted before the app hears of it: it may commit another value there and then */
+    run.current = nv;
+    if (holding) sent.current.push(nv);
+    if (nv !== from) setV(nv);
   };
   /* hold to repeat: after 400 ms, every 80 ms */
   const repeated = useRef(false);
@@ -688,18 +702,22 @@ export const Stepper = /* @__PURE__ */ forwardRef<HTMLDivElement, StepperProps>(
   const cancelReplay = () => { gen.current++; clearTimeout(replayTimer.current); };
   const sayAgain = () => {
     cancelReplay();
-    const g = gen.current, el = now.current, at = vr.current;
+    const g = gen.current, el = now.current, asked = run.current, was = vr.current;
     const rolls = el?.getAnimations?.() ?? [];
     void Promise.all(rolls.map((a) => a.finished.catch(() => {}))).then(() => {
       /* in a later commit than the one that turns the region back on, so the region is live when the number arrives */
-      if (g === gen.current) replayTimer.current = window.setTimeout(() => { if (g === gen.current) setReplay({ v: at, n: ++seq.current }); }, 0);
+      if (g === gen.current) replayTimer.current = window.setTimeout(() => { 
+        /* the number the parent settled on: the one the hold asked for last, or the one it stayed at, having refused that */
+        const at = vr.current;
+        if (g === gen.current && (at === asked || at === was)) setReplay({ v: at, n: ++seq.current });
+      }, 0);
     });
   };
   /* ends a hold, as often as it is called: only the first call after a repeat puts the number in again */
   const stop = () => {
     clearHold();
     if (!heldRef.current) return;
-    heldRef.current = false; setHeld(false); sayAgain();
+    heldRef.current = false; setHeld(false); sayAgain(); sent.current = [];
   };
   /* a press the stepper cancelled (disabled while it was down): the click that ends it is not a step, even when the
      stepper is enabled again before the release */
@@ -715,6 +733,7 @@ export const Stepper = /* @__PURE__ */ forwardRef<HTMLDivElement, StepperProps>(
     /* a disabled button's press changes nothing, the end of a press cancelled before it included */
     if (b.matches(':disabled')) return;
     stop(); cancelReplay(); repeated.current = false; cancelled.current = false; by.current = { id: e.pointerId, type: e.pointerType, on: e.currentTarget };
+    run.current = base.current = vr.current; sent.current = [];
     /* a fieldset around the stepper disabled during the press is seen when the hold would start and at each repeat; one
        disabled and enabled again in between is not (nothing tells the stepper), and its release steps as a tap would */
     timer.current.t = window.setTimeout(() => {
@@ -724,16 +743,16 @@ export const Stepper = /* @__PURE__ */ forwardRef<HTMLDivElement, StepperProps>(
         if (b.matches(':disabled')) { cancelled.current = true; stop(); return; }
         repeated.current = true;
         if (!heldRef.current) { heldRef.current = true; setHeld(true); }
-        bump(d);
+        bump(d, run.current, true);
         /* at a limit the hold is over: its button is disabled there, and a disabled button gets no pointerup */
-        if (vr.current <= min || vr.current >= max) stop();
+        if (run.current <= min || run.current >= max) stop();
       }, 80);
     }, 400);
   };
   /* the click that ends a repeat or a cancelled press is not one more step; a keyboard click (detail 0) always is */
   const press = (d: number) => (e: MouseEvent<HTMLButtonElement>) => {
     if (e.detail > 0 && (repeated.current || cancelled.current)) { repeated.current = false; cancelled.current = false; return; }
-    cancelReplay(); bump(d);
+    cancelReplay(); bump(d, vr.current);
   };
   const letGo = (e: PointerEvent<HTMLButtonElement>) => { if (e.pointerId === by.current.id) stop(); };
   /* a hold whose release may never come ends where it is. A mouse with a second button down sends no pointerup until
