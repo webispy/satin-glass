@@ -26,6 +26,9 @@ export type A2uiWords = {
   wholeImage: string;
   /** the name of a table that scrolls sideways (Rows of weighted cells wider than their Column) */
   scrollTable: string;
+  /** the name of a horizontal List that scrolls sideways (its items wider than its box), when the agent gave it no
+      label */
+  scrollList: string;
   /** what a Satin catalog component says while the data it is bound to has not arrived */
   loading: string;
   /** under a Satin Table cut to its first rows: how many are shown, of how many (both written in the session's
@@ -51,7 +54,7 @@ export type A2uiWords = {
 const en: A2uiWords = {
   surface: 'Agent content', close: 'Close', dialog: 'Details', filter: 'Filter options', fix: 'Check the fields above.',
   fieldsToFix: (n) => (n === 1 ? '1 field needs attention.' : `${n} fields need attention.`),
-  noMatches: 'No matching options', date: 'Date', time: 'Time', format: 'Check the format.', range: 'Choose a value within the allowed range.', wholeImage: 'View the whole image', scrollTable: 'Table, scrolls sideways',
+  noMatches: 'No matching options', date: 'Date', time: 'Time', format: 'Check the format.', range: 'Choose a value within the allowed range.', wholeImage: 'View the whole image', scrollTable: 'Table, scrolls sideways', scrollList: 'List, scrolls sideways',
   loading: 'Loading', rowsShown: (shown, total) => `Showing ${shown} of ${total} rows`, up: 'Up', down: 'Down', noChange: 'No change',
   invalid: 'Check this value.', required: 'Fill this in.', number: 'Enter a number.', email: 'Enter an email address, such as user@example.com.',
   tooLong: 'This is too long to check.', unchecked: 'This value cannot be checked.',
@@ -61,7 +64,7 @@ const en: A2uiWords = {
 const ko: A2uiWords = {
   surface: '에이전트 콘텐츠', close: '닫기', dialog: '상세 정보', filter: '항목 필터', fix: '위 항목을 확인하세요.',
   fieldsToFix: (n) => `확인할 항목이 ${n}개 있습니다.`,
-  noMatches: '일치하는 항목 없음', date: '날짜', time: '시간', format: '형식을 확인하세요.', range: '허용 범위 안의 값을 선택하세요.', wholeImage: '사진 전체 보기', scrollTable: '가로로 스크롤되는 표',
+  noMatches: '일치하는 항목 없음', date: '날짜', time: '시간', format: '형식을 확인하세요.', range: '허용 범위 안의 값을 선택하세요.', wholeImage: '사진 전체 보기', scrollTable: '가로로 스크롤되는 표', scrollList: '가로로 스크롤되는 목록',
   loading: '불러오는 중', rowsShown: (shown, total) => `행 ${total}개 중 ${shown}개 표시`, up: '증가', down: '감소', noChange: '변화 없음',
   invalid: '값을 확인하세요.', required: '입력하세요.', number: '숫자를 입력하세요.', email: '이메일 주소를 입력하세요(예: user@example.com).',
   tooLong: '확인하기에는 너무 깁니다.', unchecked: '이 값은 확인할 수 없습니다.',
