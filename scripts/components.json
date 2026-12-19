@@ -3057,7 +3057,7 @@
    ]
   },
   "DateRangePicker": {
-   "src": "date.tsx:1115-1208",
+   "src": "date.tsx:1116-1209",
    "category": "selection",
    "uses": [
     "Portal",
@@ -6789,7 +6789,7 @@
    ]
   },
   "RangeCalendar": {
-   "src": "date.tsx:1003-1065",
+   "src": "date.tsx:1003-1066",
    "category": "selection",
    "uses": [
     "Calendar",
@@ -13732,14 +13732,14 @@
    },
    {
     "name": "RangeCalendar",
-    "lines": "1003-1065",
+    "lines": "1003-1066",
     "owners": [
      "RangeCalendar"
     ]
    },
    {
     "name": "formatRange",
-    "lines": "1067-1071",
+    "lines": "1068-1072",
     "owners": [
      "Calendar",
      "DateRangePicker",
@@ -13748,7 +13748,7 @@
    },
    {
     "name": "DateRangePicker",
-    "lines": "1115-1208",
+    "lines": "1116-1209",
     "owners": [
      "DateRangePicker"
     ]
