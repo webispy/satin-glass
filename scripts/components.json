@@ -7948,6 +7948,8 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "chart-format:formatters",
+    "chart-format:nf",
     "chart-kit:COLOR",
     "chart-kit:ChartChrome",
     "chart-kit:setAttrs",
@@ -9096,6 +9098,8 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "chart-format:formatters",
+    "chart-format:nf",
     "context:COPY",
     "context:countCopy",
     "context:counted",
@@ -9528,6 +9532,8 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "chart-format:formatters",
+    "chart-format:nf",
     "context:COPY",
     "context:countCopy",
     "context:counted",
@@ -10127,6 +10133,8 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "chart-format:formatters",
+    "chart-format:nf",
     "context:COPY",
     "context:countCopy",
     "context:counted",
@@ -11589,20 +11597,28 @@
     "lines": "1-4",
     "owners": [
      "Heatmap",
+     "SpanChart",
+     "TaskItem",
+     "Thinking",
+     "ToolCall",
      "TransitionGraph"
     ]
    },
    {
     "name": "nf",
-    "lines": "5-11",
+    "lines": "5-12",
     "owners": [
      "Heatmap",
+     "SpanChart",
+     "TaskItem",
+     "Thinking",
+     "ToolCall",
      "TransitionGraph"
     ]
    },
    {
     "name": "fmts",
-    "lines": "13",
+    "lines": "14",
     "owners": [
      "Heatmap",
      "TransitionGraph"
@@ -11610,7 +11626,7 @@
    },
    {
     "name": "defaultFmt",
-    "lines": "14-26",
+    "lines": "15-27",
     "owners": [
      "Heatmap",
      "TransitionGraph"
@@ -11618,14 +11634,14 @@
    },
    {
     "name": "digits",
-    "lines": "27-31",
+    "lines": "28-32",
     "owners": [
      "Heatmap"
     ]
    },
    {
     "name": "boundsFormat",
-    "lines": "32-51",
+    "lines": "33-52",
     "owners": [
      "Heatmap"
     ]
@@ -14005,7 +14021,7 @@
   "elapsed.tsx": [
    {
     "name": "wordsLocale",
-    "lines": "15-16",
+    "lines": "16-17",
     "owners": [
      "ApprovalRequest",
      "Calendar",
@@ -14031,7 +14047,7 @@
    },
    {
     "name": "activeIn",
-    "lines": "18-23",
+    "lines": "19-24",
     "owners": [
      "ApprovalRequest",
      "DiffView",
@@ -14045,7 +14061,7 @@
    },
    {
     "name": "MAX_DELAY",
-    "lines": "25-26",
+    "lines": "26-27",
     "owners": [
      "ApprovalRequest",
      "QuestionRequest",
@@ -14056,7 +14072,7 @@
    },
    {
     "name": "usable",
-    "lines": "28",
+    "lines": "29",
     "owners": [
      "ApprovalRequest",
      "QuestionRequest",
@@ -14067,7 +14083,7 @@
    },
    {
     "name": "spanOf",
-    "lines": "30-31",
+    "lines": "31-32",
     "owners": [
      "TaskItem",
      "Thinking",
@@ -14076,7 +14092,7 @@
    },
    {
     "name": "formatDuration",
-    "lines": "34-41",
+    "lines": "35-43",
     "owners": [
      "SpanChart",
      "TaskItem",
@@ -14086,7 +14102,7 @@
    },
    {
     "name": "formatSpan",
-    "lines": "43-52",
+    "lines": "45-54",
     "owners": [
      "SpanChart",
      "TaskItem",
@@ -14095,7 +14111,7 @@
    },
    {
     "name": "ElapsedClock",
-    "lines": "54-80",
+    "lines": "56-82",
     "owners": [
      "ApprovalRequest",
      "QuestionRequest",
@@ -14106,7 +14122,7 @@
    },
    {
     "name": "settle",
-    "lines": "84-89",
+    "lines": "86-91",
     "owners": [
      "Thinking",
      "ToolCall"
@@ -14114,7 +14130,7 @@
    },
    {
     "name": "useFold",
-    "lines": "91-155",
+    "lines": "93-157",
     "owners": [
      "Thinking",
      "ToolCall"

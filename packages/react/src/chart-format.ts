@@ -2,11 +2,12 @@
    format in charts.tsx, which is to move onto this module once #381's changes there have landed. Not exported from
    the package. */
 const formatters = new Map<string, Intl.NumberFormat>();
-/** one Intl formatter per locale and options, shared (they are costly to build) */
+/** one Intl formatter per locale and options, shared (they are costly to build). Kept small: locale tags can come from
+    requests, and a server lives long (as `cached` in words.ts) */
 export const nf = (locale: string, opts: Intl.NumberFormatOptions) => {
   const k = `${locale}|${JSON.stringify(opts)}`;
   let f = formatters.get(k);
-  if (!f) { f = new Intl.NumberFormat(locale, opts); formatters.set(k, f); }
+  if (!f) { f = new Intl.NumberFormat(locale, opts); if (formatters.size >= 256) formatters.clear(); formatters.set(k, f); }
   return f;
 };
 export type Fmt = (v: number) => string;
