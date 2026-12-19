@@ -99,7 +99,9 @@ export type ComposerProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'v
   onAttach?: () => void;
   /** takes files pasted into the field or dropped on the composer, in order, once per paste or drop; a drop outline
       shows while files are dragged over it. Text pasted or dropped is left to the field (with files and text on the
-      clipboard together, the files come here and the text goes in). A drop also passes its `dataTransfer`, during the
+      clipboard together, the files come here and the text goes in). A paste of plain text and HTML whose only files
+      are images is a text paste, and its images do not come here: Excel, PowerPoint and OneNote put a picture of the
+      copied text beside it (to take such a picture anyway, read the clipboard in `onPaste`). A drop also passes its `dataTransfer`, during the
       drop event: to walk a dropped folder and keep relative paths, take each item's entry
       (`item.webkitGetAsEntry()`) before the first `await` (the browser empties `items` once the event is over), then
       walk the entries as long as needed. When `files` is empty but an item has kind `'file'`, it is called with an empty
@@ -346,8 +348,14 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
     if (e.defaultPrevented || !takesFiles) return;
     const files = Array.from(e.clipboardData?.files ?? []);
     if (!files.length) return;
+    const types = Array.from(e.clipboardData.types);
+    /* text copied from Excel, PowerPoint or OneNote comes with a picture of itself: plain text, HTML and nothing but
+       images. That is a text paste, and the picture is not a file the user meant to attach. (With plain text that is
+       empty there is nothing to paste but the picture, so it is attached. An image copied from a
+       browser has HTML but no plain text; a file copied from a file manager has no HTML) */
+    if (types.includes('text/html') && types.includes('text/plain') && e.clipboardData.getData('text/plain').trim() && files.every((f) => f.type.startsWith('image/'))) return;
     /* with text beside the files, the text goes in as the browser pastes it */
-    if (!Array.from(e.clipboardData.types).includes('text/plain')) e.preventDefault();
+    if (!types.includes('text/plain')) e.preventDefault();
     onFiles!(files, 'paste');
   };
   /* a file drag over the card, counted through its children whether or not files are taken now, so the outline

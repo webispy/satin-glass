@@ -2354,7 +2354,7 @@
    ]
   },
   "Composer": {
-   "src": "composer.tsx:204-1314",
+   "src": "composer.tsx:206-1322",
    "category": "data",
    "uses": [
     "Button",
@@ -12602,91 +12602,91 @@
   "composer.tsx": [
    {
     "name": "SendGlyph",
-    "lines": "151-156",
+    "lines": "153-158",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "StopGlyph",
-    "lines": "157-159",
+    "lines": "159-161",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "AttachGlyph",
-    "lines": "160-164",
+    "lines": "162-166",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "ComposerField",
-    "lines": "166-172",
+    "lines": "168-174",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "MIN_FIELD",
-    "lines": "174-175",
+    "lines": "176-177",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "isPart",
-    "lines": "176-178",
+    "lines": "178-180",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "summaryList",
-    "lines": "179",
+    "lines": "181",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "summaryParts",
-    "lines": "180-182",
+    "lines": "182-184",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "isEnter",
-    "lines": "184-185",
+    "lines": "186-187",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "carriesFiles",
-    "lines": "187-188",
+    "lines": "189-190",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "keysOf",
-    "lines": "190-194",
+    "lines": "192-196",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "BeforeCommit",
-    "lines": "195-202",
+    "lines": "197-204",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "Composer",
-    "lines": "204-1314",
+    "lines": "206-1322",
     "owners": [
      "Composer"
     ]
