@@ -59,6 +59,12 @@ export const Accordion = /* @__PURE__ */ forwardRef<HTMLDivElement, AccordionPro
   useIsoLayoutEffect(() => {
     const el = root.current;
     if (!el) return;
+    /* a section no longer among the items is forgotten (its motion stopped): one that comes back starts from how it is
+       drawn then, not from how it was when it left, and an accordion whose items keep changing keeps no more runs
+       than it has sections */
+    const here = new Set<string>();
+    for (const item of Array.from(el.querySelectorAll<HTMLElement>(':scope > .sg-accordion__item'))) here.add(item.dataset.value!);
+    for (const [key, run] of runs.current) if (!here.has(key)) { run.stop?.(); run.atRest?.(); runs.current.delete(key); }
     for (const item of Array.from(el.querySelectorAll<HTMLElement>(':scope > .sg-accordion__item'))) {
       const key = item.dataset.value!, on = item.hasAttribute('data-open');
       const run = runs.current.get(key);
