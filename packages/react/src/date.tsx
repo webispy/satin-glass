@@ -111,7 +111,10 @@ const NO_MONTH = day(2000, 0, 1);
 /* a RangeCalendar around a Calendar: the days show the range and a pick goes to it */
 /* months: how many months the range asks for side by side (#5); room: how many the picker holding it has room for (from
    the window), or null on the page, where the calendar's container decides */
-type RangeCtx = { start: Date | null; end: Date | null; pick: (d: Date) => void; reach: (d: Date) => boolean; starts: string; ends: string; months: 1 | 2; room: 1 | 2 | null };
+type RangeCtx = { start: Date | null; end: Date | null; pick: (d: Date) => void; reach: (d: Date) => boolean; starts: string; ends: string; months: 1 | 2; room: 1 | 2 | null;
+  /* a range just completed (its days' keys), until the parent takes it, and whether the commit that ends the
+     choosing is still to come: in both the month on show and the focused day stay, taken (at once or later) or refused */
+  asked: { current: { start: number; end: number; fresh: boolean } | null } };
 const RangeContext = /* @__PURE__ */ createContext<RangeCtx | null>(null);
 
 type CalendarOptions = {
@@ -271,7 +274,15 @@ export const Calendar = /* @__PURE__ */ forwardRef<HTMLDivElement, CalendarProps
   const disabled = (d: Date) => (min && ymd(d) < ymd(min)) || (max && ymd(d) > ymd(max)) || Boolean(isDateDisabled?.(d));
   /* follow an outside change of value to its month (with two shown, only when it is in neither: a start picked in the
      second month leaves the pair where it is) */
-  useEffect(() => { if (v && (pending || !inView(v))) { setMonth(v); setFocused(v); } }, [v ? ymd(v) : 0]);
+  useEffect(() => {
+    const a = range?.asked.current;
+    if (a) {
+      const taken = v && range!.end && ymd(v) === a.start && ymd(range!.end) === a.end;
+      if (taken || !a.fresh) range!.asked.current = null;
+      if (taken || a.fresh) return;
+    }
+    if (v && (pending || !inView(v))) { setMonth(v); setFocused(v); }
+  }, [v ? ymd(v) : 0]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   /* the month changed: slide the grids (and their months' names) in from the side it came from, mirrored right to
      left */
@@ -1010,18 +1021,16 @@ export const RangeCalendar = /* @__PURE__ */ forwardRef<HTMLDivElement, RangeCal
 ) {
   const panel = useContext(PanelMonths), months = monthsProp === 2 ? 2 : 1;
   const [v, setV] = useRangeValue(value, defaultValue, onChange as (r: DateRange | null) => void);
-  /* the days being chosen, as civil keys (see useDayValue) */
-  const [draftK, setDraftK] = useState<{ s: number | null; e: number | null }>(() => ({ s: v ? ymd(v.start) : null, e: v ? ymd(v.end) : null }));
-  const draft = { start: dayOf(draftK.s), end: dayOf(draftK.e) };
-  const setDraft = (r: { start: Date | null; end: Date | null }) => setDraftK({ s: keyOf(r.start), e: keyOf(r.end) });
-  /* the draft follows the value when its days change; the same instants read in a new time zone leave a range
-     being chosen (a first day without its end) as it is */
+  /* only a range being chosen (a first day, or one cleared, its end awaited) is held here, as a civil key (see
+     useDayValue); else the days shown are the value's own, so a completed range is drawn and said only once the parent
+     has taken it. A new value ends the choosing; the same instants read in a new time zone leave it as it is */
+  const [choosing, setChoosing] = useState<{ s: number | null } | null>(null);
+  const draft = choosing ? { start: dayOf(choosing.s), end: null } : { start: v ? dayOf(ymd(v.start)) : null, end: v ? dayOf(ymd(v.end)) : null };
   const seen = useRef<string>('');
   useEffect(() => {
     const now = v ? `${v.start.getTime()}/${v.end.getTime()}` : '';
     const same = now === seen.current; seen.current = now;
-    if (same && draftK.s !== null && draftK.e === null) return;
-    setDraft({ start: v?.start ?? null, end: v?.end ?? null });
+    if (!same) setChoosing(null);
   }, [v ? ymd(v.start) : 0, v ? ymd(v.end) : 0]);   // eslint-disable-line react-hooks/exhaustive-deps
   const locale = useLocaleOf(localeProp), t = useMessages(locale).date;
   const zone = useToday()?.zone;   /* the status is written again in a new time zone, by a formatter built in it */
@@ -1037,12 +1046,14 @@ export const RangeCalendar = /* @__PURE__ */ forwardRef<HTMLDivElement, RangeCal
     for (let i = 1; i < n; i++) if (blocked(addDays(s0, i))) return false;
     return true;
   };
-  const begin = (d: Date | null) => { setDraft({ start: d, end: null }); onPartial?.(d); };
+  const asked: RangeCtx['asked'] = useRef(null);
+  useEffect(() => { if (asked.current) asked.current.fresh = false; });   /* after the calendar's own effects of the same commit */
+  const begin = (d: Date | null) => { setChoosing({ s: keyOf(d) }); onPartial?.(d); };
   const pick = (d: Date) => {
     if (blocked(d)) return;
     if (!draft.start || draft.end) { begin(d); return; }
     if (ymd(d) === ymd(draft.start) && minLength > 0) { begin(null); return; }
-    if (reach(d)) { const r = { start: draft.start, end: d }; setDraft(r); setV(r); return; }
+    if (reach(d)) { asked.current = { start: ymd(draft.start), end: ymd(d), fresh: true }; setChoosing(null); setV({ start: draft.start, end: d }); return; }
     begin(d);
   };
   const fmtDay = useMemo(() => new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', weekday: 'short' }), [locale, zone]);
@@ -1052,7 +1063,7 @@ export const RangeCalendar = /* @__PURE__ */ forwardRef<HTMLDivElement, RangeCal
     : `${formatRange(fmtDay, draft.start, draft.end)} · ${length(draft.start, draft.end)}`;
   /* the context's pick calls the latest one, with this render's setter and onPartial */
   const latestPick = useLatest(pick);
-  const ctx = useMemo<RangeCtx>(() => ({ start: draft.start, end: draft.end, pick: (d: Date) => latestPick.current(d), reach, starts: S, ends: E, months, room: panel }),
+  const ctx = useMemo<RangeCtx>(() => ({ start: draft.start, end: draft.end, pick: (d: Date) => latestPick.current(d), reach, starts: S, ends: E, months, room: panel, asked }),
     [draft.start ? ymd(draft.start) : 0, draft.end ? ymd(draft.end) : 0, minLength, maxLength, S, E, min ? ymd(min) : 0, max ? ymd(max) : 0, isDateDisabled, zone, months, panel]);   /* its days are Dates of this zone */
   return (
     /* two months on the page: the calendar fills its container up to the pair's width and is the container its
