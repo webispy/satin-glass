@@ -4,7 +4,8 @@
 import { sanitizeMediaUrl } from '@a2ui/web_core';
 
 export type UrlUse = 'image' | 'video' | 'audio' | 'poster' | 'open';
-/** Return false to refuse a URL an agent asked for. */
+/** Return false to refuse a URL an agent asked for; a policy that throws refuses it too. The URL is the policy's to
+    read: the address used is the one it was given, whatever the policy writes into the object. */
 export type AllowUrl = (url: URL, use: UrlUse) => boolean;
 
 /* the document's effective origin (window.origin: opaque, 'null', in a sandboxed frame even when its URL is https; a
@@ -25,11 +26,19 @@ export const defaultAllowUrl: AllowUrl = (url, use) =>
 const base = () => (typeof document !== 'undefined' ? document.baseURI : typeof location !== 'undefined' ? location.href : undefined);
 const resolve = (raw: string) => { try { return new URL(raw, base()); } catch { return undefined; } };
 
+/* the app's policy, asked about one resolved URL: the address it approved, or undefined. The address is read before
+   the policy sees the URL object, which it could change: the one used is the one shown to it. A policy that throws
+   refuses (and does not take the surface down) */
+function approved(url: URL, use: UrlUse, allow: AllowUrl): string | undefined {
+  const href = url.href;
+  try { return allow(url, use) ? href : undefined; } catch { return undefined; }
+}
+
 /** the absolute URL to use, or undefined when it is refused */
 export function mediaUrl(raw: unknown, use: Exclude<UrlUse, 'open'>, allow: AllowUrl): string | undefined {
   const clean = sanitizeMediaUrl(raw);
   const url = clean ? resolve(clean) : undefined;
-  return url && ['http:', 'https:', 'data:'].includes(url.protocol) && allow(url, use) ? url.href : undefined;
+  return url && ['http:', 'https:', 'data:'].includes(url.protocol) ? approved(url, use, allow) : undefined;
 }
 
 /** what a link's URL comes to: the exact absolute URL the policy approved; a refusal, with the absolute URL refused
@@ -49,11 +58,9 @@ export function linkUrl(raw: string, allow: AllowUrl, based: boolean): LinkUrl {
   const url = resolve(raw.trim());
   if (!url) return { refused: 'it is not a URL' };
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return { refused: `it is a ${url.protocol} URL, not an http or https one`, url: url.href };
-  /* the address shown to the policy is the one drawn: read before the policy sees the URL object, which it could change */
-  const href = url.href;
-  let allowed = false;
-  try { allowed = !!allow(url, 'open'); } catch { allowed = false; }
-  return allowed ? { href } : { refused: 'the app\'s URL policy refused it', url: href };
+  /* the address shown to the policy is the one drawn */
+  const href = url.href, ok = approved(url, 'open', allow);
+  return ok !== undefined ? { href: ok } : { refused: 'the app\'s URL policy refused it', url: href };
 }
 
 /* a trusted press of an A2UI button (a script's synthetic click is not one: event.isTrusted is false) lets its own
@@ -79,11 +86,12 @@ export function openUrl(raw: unknown, allow: AllowUrl): boolean {
   if (pressOpens < 1) return false;
   pressOpens = 0;   // one press opens one URL
   const url = typeof raw === 'string' ? resolve(raw.trim()) : undefined;
-  if (!url || !['https:', 'http:', 'mailto:', 'tel:'].includes(url.protocol) || !allow(url, 'open')) return false;
+  const href = url && ['https:', 'http:', 'mailto:', 'tel:'].includes(url.protocol) ? approved(url, 'open', allow) : undefined;
+  if (href === undefined) return false;
   /* web_core marks every action call as user-activated, a script's synthetic click included; the browser knows
      whether a real gesture is still live (where it can tell) */
   const activation = typeof navigator !== 'undefined' ? (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation : undefined;
   if (activation && !activation.isActive) return false;
-  if (typeof window !== 'undefined') window.open(url.href, '_blank', 'noopener,noreferrer');
+  if (typeof window !== 'undefined') window.open(href, '_blank', 'noopener,noreferrer');
   return true;
 }
