@@ -1370,27 +1370,35 @@ test.describe('charts', () => {
       const labels = () => hb.evaluate((el) => {
         const plot = el.querySelector('path[data-bar]').ownerSVGElement.getBoundingClientRect();
         const bars = [...el.querySelectorAll('path[data-bar]')].map((b) => ({ i: b.dataset.i, k: b.dataset.k, r: b.getBoundingClientRect() })).filter((b) => b.r.width > 0.5);
-        const ts = [...el.querySelectorAll('text[data-val]')].filter((t) => { let o = +(t.getAttribute('opacity') ?? 1); for (let e = t.parentElement; e && e.tagName !== 'svg'; e = e.parentElement) o *= +getComputedStyle(e).opacity; return o > 0.99; }).map((t) => ({ i: t.dataset.i, k: t.dataset.k, text: t.textContent, r: t.getBoundingClientRect() }));
+        /* from where the first figure starts to where the last ends: Firefox's box of an SVG text on macOS is some 3 px
+           wider on each side than its figures (#612 R-145) */
+        const box = (t) => {
+          const m = t.getScreenCTM(), x = (q) => q.matrixTransform(m).x, r = t.getBoundingClientRect();
+          return { left: x(t.getStartPositionOfChar(0)), right: x(t.getEndPositionOfChar(t.getNumberOfChars() - 1)), top: r.top, bottom: r.bottom };
+        };
+        const ts = [...el.querySelectorAll('text[data-val]')].filter((t) => { let o = +(t.getAttribute('opacity') ?? 1); for (let e = t.parentElement; e && e.tagName !== 'svg'; e = e.parentElement) o *= +getComputedStyle(e).opacity; return o > 0.99; }).map((t) => ({ i: t.dataset.i, k: t.dataset.k, text: t.textContent, r: box(t) }));
         /* a value of 0 has no bar to stand past: its label is measured from the zero line */
         const zero = el.querySelector('line[data-axis]').getBoundingClientRect().left;
-        let worst = 0, inside = true, clear = true, unplaced = 0;
+        let worst = 0, level = 0, inside = true, clear = true, unplaced = 0;
         for (const t of ts) {
           const b = bars.find((x) => x.i === t.i && x.k === t.k), neg = t.text.startsWith('-') || t.text.startsWith('\u2212');
           /* the figures' box: 6 px from the bar's end, give or take the glyphs' side bearings */
           const end = b ? (neg ? b.r.left : b.r.right) : t.text === '0' ? zero : null;
           if (end === null) unplaced++; else worst = Math.max(worst, Math.abs((neg ? end - t.r.right : t.r.left - end) - 6));
+          /* on its own bar's row */
+          if (b) level = Math.max(level, Math.abs((t.r.top + t.r.bottom) / 2 - (b.r.top + b.r.bottom) / 2));
           if (t.r.left < plot.left - 0.5 || t.r.right > plot.right + 0.5) inside = false;
           if (bars.some((x) => t.r.left < x.r.right - 0.5 && x.r.left < t.r.right - 0.5 && t.r.top < x.r.bottom - 0.5 && x.r.top < t.r.bottom - 0.5)) clear = false;
         }
-        return { n: ts.length, worst: +worst.toFixed(2), unplaced, inside, clear, first: ts.find((t) => t.i === '0' && t.k === 'app')?.text };
+        return { n: ts.length, worst: +worst.toFixed(2), level: +level.toFixed(2), unplaced, inside, clear, first: ts.find((t) => t.i === '0' && t.k === 'app')?.text };
       });
       const orders = await labels();
       check('bar chart, horizontal (value labels): all 20 written, 6 px past their bars, inside the plot and clear of every bar',
-        orders.n === 20 && orders.unplaced === 0 && orders.worst <= 1.5 && orders.inside && orders.clear && orders.first === '1,240', JSON.stringify(orders));
+        orders.n === 20 && orders.unplaced === 0 && orders.worst <= 1.5 && orders.level <= 2 && orders.inside && orders.clear && orders.first === '1,240', JSON.stringify(orders));
       await hb.getByRole('radio', { name: L('Change from last month', '전월 대비 증감') }).click(); await settle(p, 900);
       const change = await labels();
       check('bar chart, horizontal (value labels): signed values, a negative one past its end towards the start',
-        change.n === 20 && change.unplaced === 0 && change.worst <= 1.5 && change.inside && change.clear && change.first === '+310', JSON.stringify(change));
+        change.n === 20 && change.unplaced === 0 && change.worst <= 1.5 && change.level <= 2 && change.inside && change.clear && change.first === '+310', JSON.stringify(change));
       await hb.getByRole('radio', { name: L('Stacked', '누적') }).click(); await settle(p, 900);
       const stacked = await hb.evaluate((el) => el.querySelectorAll('text[data-val]').length);
       await hb.getByRole('radio', { name: L('Grouped', '묶음') }).click(); await settle(p, 900);
