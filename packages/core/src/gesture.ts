@@ -85,15 +85,26 @@ export function drag(el: HTMLElement, h: DragHandlers): DragRemoval {
   return Object.assign(remove, { cancel() { if (id !== null && last) finish(last, true); } });
 }
 
-/** Fires `fire` after the pointer rests `ms` without moving more than `slop` px. Suppresses the click that follows. */
+/** Fires `fire` after the pointer rests `ms` without moving more than `slop` px. Suppresses the click that follows.
+    A second finger, on the element or anywhere else in its window, ends the hold: a pinch or a two-finger tap is not a
+    long press. */
 export function longPress(el: HTMLElement, fire: (e: PointerEvent) => void, ms = 420, slop = 8): () => void {
-  let t = 0, sx = 0, sy = 0, fired = false;
-  const clear = () => { clearTimeout(t); el.classList.remove('is-holding'); };
+  let t = 0, sx = 0, sy = 0, fired = false, id = -1, win: Window | null = null;
+  const second = (e: PointerEvent) => { if (e.pointerType === 'touch' && e.pointerId !== id) clear(); };
+  const clear = () => {
+    clearTimeout(t); el.classList.remove('is-holding');
+    win?.removeEventListener('pointerdown', second, true); win = null;
+  };
   const down = (e: PointerEvent) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    fired = false; sx = e.clientX; sy = e.clientY;
+    /* one hold at a time: a timer left running here could not be cleared any more, and fired with nothing held */
+    clear();
+    if (e.pointerType === 'touch' && !e.isPrimary) return;
+    fired = false; sx = e.clientX; sy = e.clientY; id = e.pointerId;
+    win = el.ownerDocument.defaultView;
+    win?.addEventListener('pointerdown', second, true);
     el.classList.add('is-holding');
-    t = window.setTimeout(() => { fired = true; el.classList.remove('is-holding'); fire(e); }, ms);
+    t = window.setTimeout(() => { fired = true; clear(); fire(e); }, ms);
   };
   const move = (e: PointerEvent) => { if (Math.hypot(e.clientX - sx, e.clientY - sy) > slop) clear(); };
   const click = (e: MouseEvent) => { if (fired) { e.preventDefault(); e.stopPropagation(); fired = false; } };
