@@ -282,6 +282,18 @@ describe('KeyValueList: words', () => {
 });
 
 describe('KeyValueList: a value that is cut', () => {
+  it('without ResizeObserver, a cut value still becomes a button and nothing throws (R-167)', () => {
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return { width: this.classList.contains('sg-kv__probe') ? 500 : 100 } as DOMRect;
+    });
+    const RO = globalThis.ResizeObserver;
+    delete (globalThis as { ResizeObserver?: unknown }).ResizeObserver;
+    try {
+      const { unmount } = render(<KeyValueList overflow="truncate" items={[{ label: 'Trace', value: '00-9a1f3c7e5b2d4086' }]} />);
+      expect(document.querySelector('button.sg-kv__more')).not.toBeNull();
+      unmount();
+    } finally { rect.mockRestore(); globalThis.ResizeObserver = RO; }
+  });
   /* jsdom has no layout: a list as wide as `room`, and every one-line copy of a value 500 px wide */
   const layout = (room: { w: number }) => {
     const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {

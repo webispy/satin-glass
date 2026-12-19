@@ -153,12 +153,13 @@ function Clipped({ text, showAll }: { text: string; showAll: string }) {
     /* fractional widths: an ellipsis can take a fraction of a pixel that whole-pixel widths round away */
     const check = () => { const c = p.getBoundingClientRect().width > box.getBoundingClientRect().width + 0.01; setCut(c); if (!c) setOpen(false); };
     check();
-    const ro = new ResizeObserver(check);
-    ro.observe(box); ro.observe(p);
+    /* without ResizeObserver (an old webview, a test without one) the first check stands, and fonts still recheck */
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(check);
+    ro?.observe(box); ro?.observe(p);
     /* a web font arriving changes the text's width */
     const fonts = document.fonts as FontFaceSet | undefined;
     fonts?.addEventListener?.('loadingdone', check);
-    return () => { ro.disconnect(); fonts?.removeEventListener?.('loadingdone', check); };
+    return () => { ro?.disconnect(); fonts?.removeEventListener?.('loadingdone', check); };
   }, [box, text]);
   const inner = (
     <>
