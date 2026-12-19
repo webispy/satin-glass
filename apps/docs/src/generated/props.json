@@ -3811,14 +3811,14 @@
     "type": "number",
     "required": true,
     "default": null,
-    "description": "The current page, from 1 (controlled; use with `onChange`)."
+    "description": "The current page, from 1 (controlled; use with `onChange`). Held to the pages there are; a fraction is read as the page it is in, and NaN as the first."
    },
    {
     "name": "pageCount",
     "type": "number",
     "required": true,
     "default": null,
-    "description": "How many pages there are (at least 1)."
+    "description": "How many pages there are (at least 1). A fraction drops to the whole pages; a count that is not finite is 1."
    },
    {
     "name": "onChange",

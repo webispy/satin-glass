@@ -6192,7 +6192,7 @@
    ]
   },
   "Pagination": {
-   "src": "pagination.tsx:24-51",
+   "src": "pagination.tsx:25-54",
    "category": "navigation",
    "uses": [
     "ChevronLeftIcon",
@@ -17242,7 +17242,7 @@
   "pagination.tsx": [
    {
     "name": "Pagination",
-    "lines": "24-51",
+    "lines": "25-54",
     "owners": [
      "Pagination"
     ]
