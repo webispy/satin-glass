@@ -3,7 +3,7 @@ import {
   type ButtonHTMLAttributes, type CSSProperties, type FocusEvent, type HTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode,
 } from 'react';
 import { createContext } from './context';
-import { animate, bloomIn, bloomOut, canFocus, createLayerOrder, drag, fade, firstStop, longPress, place, prefersReducedMotion, pushLayer, springTiming, tabFrom, trapFocus, type Placement, timing, easing, activeIn, isFocused, eventOrigin, containsDeep, deepActive, closestDeep } from '@satin-glass/core';
+import { animate, bloomIn, bloomOut, canFocus, createLayerOrder, drag, fade, firstStop, longPress, place, prefersReducedMotion, pastClosed, pushLayer, springTiming, tabBeside, tabFrom, trapFocus, type Placement, timing, easing, activeIn, isFocused, eventOrigin, containsDeep, deepActive, closestDeep } from '@satin-glass/core';
 import { chain, cx, mergeRefs, plainTone, refOf, releaseSeed, resisted, startsWithTyped, useIsoLayoutEffect, usePresence, useStableId, useLatest } from './utils';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
@@ -36,7 +36,8 @@ export type DialogProps = Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'role' 
 };
 
 /** A modal dialog over the page. When it opens, focus moves to the element marked `data-autofocus`, otherwise to its
-    first control, or to the dialog itself when it has none. Tab stays inside it. When it closes, focus goes back to the
+    first control, or to the dialog itself when it has none. Tab stays inside it, and the
+    buttons of the toasts shown over it. When it closes, focus goes back to the
     control that had it before, if that can still take it. */
 export const Dialog = /* @__PURE__ */ forwardRef<HTMLDivElement, DialogProps>(function Dialog({ open, onClose, title, children, icon, tone = 'accent', actions, dismissible = false, role = 'dialog', className, 'aria-describedby': appDescribedBy, ...rest }, ref) {
   const panel = useRef<HTMLDivElement>(null), scrim = useRef<HTMLDivElement>(null);
@@ -100,7 +101,8 @@ export type SheetProps = Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'role' |
 };
 
 /** A modal sheet over the page. When it opens, focus moves to the element marked `data-autofocus`, otherwise to its
-    first control, or to the sheet itself when it has none. Tab stays inside it. When it closes, focus goes back to the
+    first control, or to the sheet itself when it has none. Tab stays inside it, and the
+    buttons of the toasts shown over it. When it closes, focus goes back to the
     control that had it before, if that can still take it. */
 export const Sheet = /* @__PURE__ */ forwardRef<HTMLDivElement, SheetProps>(function Sheet({ open, onClose, title, leading, trailing, children, height = 'auto', adaptive = true, dismissible = true, className, 'aria-label': ariaLabel, 'aria-labelledby': labelledBy, ...rest }, ref) {
   const panel = useRef<HTMLDivElement>(null), scrim = useRef<HTMLDivElement>(null);
@@ -870,7 +872,8 @@ function sameStyle(a: CSSProperties | undefined, b: CSSProperties | undefined): 
 }
 
 /** Wrap the app in it once: `useToast()` then shows toasts from anywhere inside it, in a stack at the top or the
-    bottom edge of the window, above every overlay. The stack starts 12 px from the top edge or 16 px from the
+    bottom edge of the window, above every overlay. While a modal is open, Tab goes from its last control to the
+    toasts' buttons and on to its first. The stack starts 12 px from the top edge or 16 px from the
     bottom one, or at the safe-area inset where that is larger. A floating bar sits at the same 12 px and an attached
     one at the edge itself, so a toast at a bar's edge covers the bar's buttons: on a screen with a bar at the
     toasts' edge, set the CSS variable `--sg-toaster-inset` to where the stack should start, which is the bar's
@@ -940,10 +943,14 @@ export const Toaster = /* @__PURE__ */ forwardRef<HTMLDivElement, Omit<HTMLAttri
   const [hover, setHover] = useState(false), [focusIn, setFocusIn] = useState(false);
   /* where the focus came from into the toasts: it goes back there when the toast that holds it leaves */
   const from = useRef<HTMLElement | null>(null);
+  /* and the modal that was in, which says where to go once it has closed and taken that control out with it */
+  const fromIn = useRef<HTMLElement | null>(null);
   useEffect(hearLeft, []);
   const giveBack = useCallback(() => {
-    const f = from.current;
-    from.current = null;
+    /* out of a modal closed meanwhile, to where that one gives the focus back */
+    let f = pastClosed(from.current);
+    if (!f?.isConnected && fromIn.current) f = pastClosed(fromIn.current);
+    from.current = fromIn.current = null;
     /* not one a newer modal has since covered (the layer stack hides what is under it): the top modal panel then */
     const covered = (e: Element) => !!closestDeep(e, '[inert], [aria-hidden="true"]');   /* through the hosts it is in */
     if (f?.isConnected && !covered(f) && (canFocus(f) || f.hasAttribute('tabindex'))) f.focus({ preventScroll: true });
@@ -973,6 +980,8 @@ export const Toaster = /* @__PURE__ */ forwardRef<HTMLDivElement, Omit<HTMLAttri
   /* clear of the top modal panel's handles (above): placed before paint as the toasts change, and again as the page
      changes under them, while there are toasts */
   const shown = items.some((t) => !t.queued);
+  /* with a modal open, Tab goes from its last control to the toasts', and from there to its first (#605 R-065) */
+  useIsoLayoutEffect(() => (shown && region.current ? tabBeside(region.current) : undefined), [shown]);
   const shiftNow = useRef(0);
   /* the top panel's handles come before the app's bar (#600): where the stack cannot be 8 px clear of them from the
      app's inset (a short screen: the room the inset takes is the room it needed), it is placed from its own distance
@@ -1069,7 +1078,7 @@ export const Toaster = /* @__PURE__ */ forwardRef<HTMLDivElement, Omit<HTMLAttri
         {/* the pause on hover and focus always runs, followed by the app's handlers */}
         <div ref={regionRef} {...rest} className={cx('sg-toaster', position === 'bottom' && 'sg-toaster--bottom', className)} role="region" aria-label={ariaLabel?.trim() ? ariaLabel : words.notifications}
           onPointerEnter={(e) => { if (e.pointerType !== 'touch') setHover(true); onPointerEnter?.(e); }} onPointerLeave={(e) => { setHover(false); onPointerLeave?.(e); }}
-          onFocus={(e) => { if (e.currentTarget.contains(e.target) && !e.currentTarget.contains(e.relatedTarget as Node | null)) { const rel = e.relatedTarget as HTMLElement | null, deep = lastLeft as HTMLElement | null; from.current = rel && deep && deep !== rel && containsDeep(rel, deep) ? deep : rel; setFocusIn(true); } onFocus?.(e); }}
+          onFocus={(e) => { if (e.currentTarget.contains(e.target) && !e.currentTarget.contains(e.relatedTarget as Node | null)) { const rel = e.relatedTarget as HTMLElement | null, deep = lastLeft as HTMLElement | null; from.current = rel && deep && deep !== rel && containsDeep(rel, deep) ? deep : rel; fromIn.current = from.current && closestDeep(from.current, '[aria-modal="true"]') as HTMLElement | null; setFocusIn(true); } onFocus?.(e); }}
           onBlur={(e) => { if (e.currentTarget.contains(e.target) && !e.currentTarget.contains(e.relatedTarget as Node | null)) setFocusIn(false); onBlur?.(e); }}>
           {items.map((t) => (t.queued ? null : <ToastView key={t.id} t={t} edge={position} toaster={ctx} onDone={() => remove(t.id)} />))}
         </div>
@@ -1168,7 +1177,7 @@ function ToastView({ t, edge, toaster, onDone }: { t: ToastItem; edge: 'top' | '
     <div ref={mergeRefs(el, lightRef)} className={cx('sg-toast', glassClass('strong'))} data-tone={t.tone} data-toast={t.id}>
       <span className="sg-toast__icon">{icon}</span>
       <div className="sg-toast__text"><span className="sg-toast__title" id={titleId}>{t.title}</span>{t.description != null && t.description !== false && t.description !== '' && <small className="sg-toast__desc">{t.description}</small>}</div>
-      {t.action && <Button size="sm" variant="tinted" onClick={() => { if (leaving.current) return; t.action!.onClick(); leave(); }}>{t.action.label}</Button>}
+      {t.action && <Button size="sm" variant="tinted" aria-describedby={titleId} onClick={() => { if (leaving.current) return; t.action!.onClick(); leave(); }}>{t.action.label}</Button>}
       {/* on every toast: also the single-pointer alternative to swiping it away (WCAG 2.5.7) */}
       <IconButton className="sg-toast__close" size="sm" icon={<CloseIcon />} label={words.dismiss} aria-describedby={titleId} onClick={() => leave()} />
     </div>

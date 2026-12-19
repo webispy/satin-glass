@@ -190,3 +190,19 @@ test('toasts at the bottom edge, a top drawer at its largest', async ({ newPage 
   const high = await clear(p);
   check('bottom toasts, top drawer at its largest: the toast moves up past its grip, 8 px clear, and the grip can be pressed', high.ok && high.toasts[0].b < at.b && await pressed(p, '.sg-drawer__grip') === 'itself', JSON.stringify(high));
 });
+
+/* ---- the keyboard (#605): Tab goes round the drawer's controls and the toast's, both ways */
+test('a drawer open under a toast: Tab reaches the toast\'s buttons and comes back', async ({ newPage }) => {
+  const p = await open(newPage);
+  await errorToast(p).click(); await settle(p);
+  await openLogs(p).click(); await settle(p);
+  const where = () => p.evaluate(() => { const a = document.activeElement; return a.closest('.sg-toast') ? (a.closest('.sg-toast__close') ? 'dismiss' : 'action') : a.closest('[role="dialog"]') ? 'drawer' : a.localName; });
+  const walk = async (key) => { const l = [await where()]; for (let i = 0; i < 40 && !(l.length > 2 && l.at(-1) === 'drawer' && l.at(-2) !== 'drawer'); i++) { await p.keyboard.press(key); l.push(await where()); } return l; };
+  const there = await walk('Tab'), back = await walk('Shift+Tab');
+  check('Tab: past the drawer\'s last control, the toast\'s action, then its dismiss button, then the drawer again', there.slice(-4).join() === 'drawer,action,dismiss,drawer' && there.slice(0, -3).every((x) => x === 'drawer'), JSON.stringify(there));
+  check('Shift+Tab: the same way back', back.slice(-4).join() === 'drawer,dismiss,action,drawer' && back.slice(0, -3).every((x) => x === 'drawer'), JSON.stringify(back));
+  await p.keyboard.press('Tab');
+  for (let i = 0; i < 40 && await where() !== 'action'; i++) await p.keyboard.press('Tab');
+  await p.keyboard.press('Enter'); await settle(p);
+  check('Enter on the action: the toast goes, and the focus is back in the drawer', await p.locator('.sg-toast').count() === 0 && await where() === 'drawer', await where());
+});

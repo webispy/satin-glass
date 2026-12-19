@@ -343,8 +343,10 @@ const notEmbedded = (el: HTMLElement) => !el.matches('iframe, audio, video');
 /** Whether Tab can stop on `el` now: connected, reachable by Tab, laid out and shown, not inert or disabled. */
 export const canFocus = (el: HTMLElement) => el.isConnected && el.matches(FOCUSABLE) && !el.closest('[inert]') && !el.matches(':disabled') && inOrder(el) && !inEditable(el) && laidOut(el) && shown(el);
 
-function step(root: HTMLElement, from: Element | null, back: boolean) {
-  const list = focusables(root), n = list.length;
+function step(root: HTMLElement, from: Element | null, back: boolean, beside: HTMLElement[] = []) {
+  const own = focusables(root), more = beside.flatMap(focusables);
+  /* with stops beside it only, the panel itself is one, so that Tab comes back to it */
+  const list = more.length ? [...(own.length ? own : [root]), ...more] : own, n = list.length;
   if (!n) return;
   const i = list.indexOf(from as HTMLElement), start = i < 0 ? (back ? n : -1) : i;
   for (let k = 1; k <= n; k++) {
@@ -370,6 +372,8 @@ type Shared = {
       version neither sets nor reads it) */
   pressPath?: boolean;
   gone: WeakMap<HTMLElement, Layer>; following: Set<Layer>; traps: HTMLElement[]; entries: TrapEntry[]; stack: Layer[];
+  /** what is shown beside every modal, and Tab goes to after the modal's own stops (a later field; see `tabBeside`) */
+  beside?: Set<HTMLElement>;
   nextRank: number; seq?: number; ranks: WeakMap<LayerOrder, number>; hostOrder: WeakMap<HTMLElement, LayerOrder>; orderedHosts: Set<HTMLElement>; closed: WeakSet<LayerOrder>;
   locked: boolean; savedPad: string; savedOverflow: string; holds: number; madeHidden: Set<HTMLElement>;
   /** the scrollbar's width published as --sg-scroll-lock-gap for the lock now held, 0 or unset for none (a later
@@ -586,6 +590,43 @@ function pageTrap(): TrapEntry | null {
   }
   return best;
 }
+/* Tab pressed in `root`, once what is in it has had the key. What it holds has it first (an editor that indents, a list
+   that mounts its next rows, a hover card's own step in), and one it prevents is left to it. React hears keys where it
+   renders into, for a portal <body> (or the shadow root `root` is in), above this listener: so `fn` is called there,
+   by a listener put on as the key passes, the last one there (which hears the key also when React's handler stops
+   it). Returns the function that ends it */
+function hearTab(root: HTMLElement, fn: (e: KeyboardEvent) => void): () => void {
+  let unwait = () => {};   /* takes that listener back: the key it waited for never came that far */
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key !== 'Tab') return;
+    unwait();
+    const r = root.getRootNode(), at: Node = isShadow(r) ? r : root.ownerDocument.body;
+    if (root.contains(at)) { fn(e); return; }
+    const late = (x: Event) => { unwait(); if (x === e) fn(e); };
+    at.addEventListener('keydown', late);
+    unwait = () => at.removeEventListener('keydown', late);
+  };
+  root.addEventListener('keydown', onKey);
+  return () => { root.removeEventListener('keydown', onKey); unwait(); };
+}
+/* what `tabBeside` has registered, in the document's order; for the trap on `root`, only while that one holds the page */
+const besideOf = (root: HTMLElement) => (S.beside?.size && pageTrap()?.root === root ? besides() : []);
+const besides = () => [...(S.beside ?? [])].filter((e) => e.isConnected).sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+/** Internal to the React package. `el`, shown above every modal and outside them all (the toasts), takes part in the
+    order of Tab: while a modal holds the page, its stops come after the modal's last one, and Tab goes on from them to
+    the modal's first, Shift+Tab the other way (#605). With no modal, Tab in it is the browser's. Returns the
+    function that ends it. */
+export function tabBeside(el: HTMLElement): () => void {
+  (S.beside ??= new Set()).add(el);
+  const off = hearTab(el, (e) => {
+    if (e.defaultPrevented) return;
+    const a = deepActive(), t = pageTrap();
+    if (!t || !a || !containsDeep(el, a)) return;
+    e.preventDefault();
+    step(t.root, a, e.shiftKey, besides());
+  });
+  return () => { off(); S.beside?.delete(el); };
+}
 /* puts the focus into layer `l`: through the top trap in it (that trap's first stop and fallbacks), else on the
    layer's first control, also one reached by the arrow keys (a menu's items), else on the layer's element. Nothing
    inside `skip` (a closing inline panel, about to go) */
@@ -677,8 +718,8 @@ export function heldAbove(el: HTMLElement): 'focus' | 'modal' | false {
   if (a && a !== document.body && layerIndexOf(a) > i) return 'focus';
   return stack.slice(i + 1).some((l) => !l.paused && l.modal) ? 'modal' : false;
 }
-/** Moves focus into `root` and keeps Tab inside it. While it is the newest trap in the top layer that hides the page
-    (pushLayer's modal), focus that leaves by other ways comes back: a script focusing a control in what that layer
+/** Moves focus into `root` and keeps Tab inside it (and, while it holds the page, in what `tabBeside` adds). While it
+    is the newest trap in the top layer that hides the page (pushLayer's modal), focus that leaves by other ways comes back: a script focusing a control in what that layer
     hid, or the focused control taken out of `root`. Returns a release function that gives the focus back to the
     element that had it when the trap began, even one inside `root`.
     `from` is the element that had the focus before the overlay opened, read before its contents mounted. When it is
@@ -762,23 +803,9 @@ export function trapFocus(root: HTMLElement, initial?: HTMLElement | null, from?
     e.preventDefault();
     /* put outside by a handler, or in a trap it set up inside (an overlay it opened): the focus stays there */
     if (out || inner) return;
-    step(root, focusedIn(root), e.shiftKey);
+    step(root, focusedIn(root), e.shiftKey, besideOf(root));
   };
-  /* What the overlay holds has the key first (an editor that indents, a list that mounts its next rows, a hover card's
-     own step in), and one it prevents is left to it. React hears keys where it renders into, for a portal <body> (or
-     the shadow root `root` is in), above this listener: so the step is taken there, by a listener put on as the key
-     passes, the last one there (which hears the key also when React's handler stops it) */
-  let unwait = () => {};   /* takes that listener back: the key it waited for never came that far */
-  const onKey = (e: KeyboardEvent) => {
-    if (e.key !== 'Tab') return;
-    unwait();
-    const r = root.getRootNode(), at: Node = isShadow(r) ? r : root.ownerDocument.body;
-    if (root.contains(at)) { tabOn(e); return; }
-    const fn = (x: Event) => { unwait(); if (x === e) tabOn(e); };
-    at.addEventListener('keydown', fn);
-    unwait = () => at.removeEventListener('keydown', fn);
-  };
-  root.addEventListener('keydown', onKey);
+  const unhearTab = hearTab(root, tabOn);
   /* the last element in the root that had the focus: shown again (resume), the focus goes back there (#104) */
   const had = focusedIn(root);
   /* a control that takes the focus: an HTML element, or an SVG one (a focusable chart mark) */
@@ -877,7 +904,7 @@ export function trapFocus(root: HTMLElement, initial?: HTMLElement | null, from?
   const onDocKey = (e: KeyboardEvent) => {
     if (e.key !== 'Tab' || e.defaultPrevented || !lostFocus() || released || pageTrap() !== entry) return;
     e.preventDefault();
-    step(root, lastIn && containsDeep(root, lastIn) ? lastIn : null, e.shiftKey);
+    step(root, lastIn && containsDeep(root, lastIn) ? lastIn : null, e.shiftKey, besideOf(root));
     /* no stop left to Tab to: the panel itself */
     if (lostFocus()) backIn(true);
   };
@@ -930,8 +957,7 @@ export function trapFocus(root: HTMLElement, initial?: HTMLElement | null, from?
     /* once: a second call must not take a newer trap on the same root out, nor move the focus again */
     if (released) return;
     released = true;
-    root.removeEventListener('keydown', onKey);
-    unwait();
+    unhearTab();
     unhear();
     document.removeEventListener('focus', onDocFocus, true);
     document.removeEventListener('focusin', onDocFocus, true);
@@ -1014,7 +1040,7 @@ export function trapFocus(root: HTMLElement, initial?: HTMLElement | null, from?
     past its edge on to its anchor, and so on down to a trap). Returns false when nothing took it: the browser's
     own Tab moves on from `from`. */
 export function tabFrom(from: HTMLElement, back = false): boolean {
-  for (let i = traps.length - 1; i >= 0; i--) if (containsDeep(traps[i], from) && !layerOfTrap(traps[i])?.paused) { step(traps[i], from, back); return true; }
+  for (let i = traps.length - 1; i >= 0; i--) if (containsDeep(traps[i], from) && !layerOfTrap(traps[i])?.paused) { step(traps[i], from, back, besideOf(traps[i])); return true; }
   return layerOf(from)?.tab?.(from, back) ?? false;
 }
 

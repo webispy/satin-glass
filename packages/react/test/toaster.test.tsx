@@ -1,7 +1,7 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
-import { StrictMode, useEffect } from 'react';
-import { Toaster, useToast, ThemeProvider, createTheme, type ToastOptions } from '../src';
+import { StrictMode, useEffect, useState } from 'react';
+import { Dialog, Toaster, useToast, ThemeProvider, createTheme, type ToastOptions } from '../src';
 
 /* the toasts the app shows, in order, once mounted; the dismissers back in `out` */
 function Show({ list, out }: { list: ToastOptions[]; out?: (() => void)[] }) {
@@ -204,5 +204,69 @@ describe('Toaster, the stack', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(150); });
     expect(document.querySelector('.sg-toast__desc')!.textContent).toBe('0');
     expect(document.querySelector('.sg-portal--toasts [role="status"]')!.textContent).toBe('Unread. 0.');
+  });
+});
+
+describe('Toaster, with a modal open', () => {
+  const laid = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetParent')!;
+  beforeEach(() => { Object.defineProperty(HTMLElement.prototype, 'offsetParent', { configurable: true, get(this: HTMLElement) { return this.isConnected ? this.parentElement : null; } }); });
+  afterEach(() => { Object.defineProperty(HTMLElement.prototype, 'offsetParent', laid); });
+  const tab = () => { fireEvent.keyDown(document.activeElement!, { key: 'Tab' }); return document.activeElement; };
+
+  it('Tab goes from its last control to the toast’s buttons and back to its first; the action gives the focus back', async () => {
+    const undo = vi.fn();
+    render(<Toaster><Show list={[{ title: 'Deleted', action: { label: 'Undo', onClick: undo } }]} /><Dialog open onClose={() => {}} title="Edit"><button>first</button><button>last</button></Dialog></Toaster>);
+    await flush();
+    const last = screen.getByRole('button', { name: 'last' }), action = screen.getByRole('button', { name: 'Undo' });
+    act(() => last.focus());
+    expect(tab()).toBe(action);
+    expect(tab()).toBe(screen.getByRole('button', { name: 'Dismiss' }));
+    const first = tab()!;
+    expect(screen.getByRole('dialog').contains(first)).toBe(true);
+    expect(first).not.toBe(last);
+    act(() => last.focus());
+    tab();
+    fireEvent.click(action); await flush();
+    expect(undo).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(last);
+    expect(screen.getByRole('dialog').contains(tab())).toBe(true);
+  });
+  it('the modal closed with the focus in a toast: the toast, dismissed, gives it back to the modal’s opener', async () => {
+    const App = () => {
+      const [open, set] = useState(false);
+      return <Toaster><Show list={[{ title: 'Deleted', action: { label: 'Undo', onClick: () => {} } }]} /><button onClick={() => set(true)}>Edit</button><Dialog open={open} onClose={() => set(false)} title="Edit it"><button>last</button></Dialog></Toaster>;
+    };
+    render(<App />);
+    await flush();
+    const edit = screen.getByRole('button', { name: 'Edit' });
+    act(() => edit.focus());
+    fireEvent.click(edit); await flush();
+    act(() => screen.getByRole('button', { name: 'last' }).focus());
+    expect(tab()).toBe(screen.getByRole('button', { name: 'Undo' }));
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' }); await flush();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Undo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' })); await flush();
+    expect(document.activeElement).toBe(edit);
+  });
+  it('…also when closing took out the control the focus had come from', async () => {
+    const App = () => {
+      const [open, set] = useState(false);
+      return <Toaster><Show list={[{ title: 'Deleted', action: { label: 'Undo', onClick: () => {} } }]} /><button onClick={() => set(true)}>Edit</button><Dialog open={open} onClose={() => set(false)} title="Edit it">{open ? <button>last</button> : 'gone'}</Dialog></Toaster>;
+    };
+    render(<App />);
+    await flush();
+    const edit = screen.getByRole('button', { name: 'Edit' });
+    act(() => edit.focus());
+    fireEvent.click(edit); await flush();
+    act(() => screen.getByRole('button', { name: 'last' }).focus());
+    tab();
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' }); await flush();
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' })); await flush();
+    expect(document.activeElement).toBe(edit);
+  });
+  it('the action is described by the toast’s title, as its dismiss button is', async () => {
+    render(<Toaster><Show list={[{ title: 'Deleted', action: { label: 'Undo', onClick: () => {} } }]} /></Toaster>);
+    await flush();
+    expect(screen.getByRole('button', { name: 'Undo' }).getAttribute('aria-describedby')).toBe(document.querySelector('.sg-toast__title')!.id);
   });
 });
