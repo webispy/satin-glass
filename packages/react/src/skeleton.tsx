@@ -11,9 +11,10 @@ const CYCLE_MS = 8000;
 type Box = {
   /** the width in px, or any CSS length (default: the container's) */
   width?: number | string;
-  /** the height in px, or any CSS length (default: a line of text's, or 120 px for a rectangle) */
+  /** the height in px, or any CSS length (default: a line of text's, or 120 px for a rectangle); with several
+      `lines`, each line's */
   height?: number | string;
-  /** the corner radius in px, or any CSS length (default: the theme's) */
+  /** the corner radius in px, or any CSS length (default: the theme's); with several `lines`, each line's */
   radius?: number | string;
 };
 /* aria-hidden is its own: a placeholder says nothing (mark the loading region aria-busy) */
@@ -49,9 +50,14 @@ export const Skeleton = /* @__PURE__ */ forwardRef<HTMLSpanElement, SkeletonProp
   /* the clock is set whatever the app's handler does */
   const onAnimationStart = (e: AnimationEvent<HTMLSpanElement>) => { sync(e.target as HTMLElement); appStart?.(e); };
   if (variant === 'text' && lines > 1) {
+    const h = len(height), r = len(radius);
+    const line = (last: boolean): CSSProperties | undefined => (last || h !== undefined || r !== undefined
+      ? { ...(last ? { width: '62%' } : {}), ...(h !== undefined ? { height: h } : {}), ...(r !== undefined ? { borderRadius: r } : {}) }
+      : undefined);
     return (
       <span ref={refs} {...rest} onAnimationStart={onAnimationStart} className={cx('sg-skeleton-lines', className)} style={{ width: len(width), ...style }} aria-hidden="true">
-        {Array.from({ length: lines }, (_, i) => <span key={i} className="sg-skeleton sg-skeleton--text" style={i === lines - 1 ? { width: '62%' } : undefined} />)}
+        {/* every line takes the height and the corners given, as one line does; the last is shorter */}
+        {Array.from({ length: lines }, (_, i) => <span key={i} className="sg-skeleton sg-skeleton--text" style={line(i === lines - 1)} />)}
       </span>
     );
   }
