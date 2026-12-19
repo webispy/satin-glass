@@ -450,7 +450,7 @@
    ]
   },
   "Avatar": {
-   "src": "controls.tsx:1472-1487",
+   "src": "controls.tsx:1472-1489",
    "category": "controls",
    "uses": [],
    "usedBy": [],
@@ -481,7 +481,7 @@
    ]
   },
   "AvatarGroup": {
-   "src": "controls.tsx:1509-1529",
+   "src": "controls.tsx:1511-1531",
    "category": "controls",
    "uses": [
     "useLocale"
@@ -1230,7 +1230,7 @@
    ]
   },
   "Card": {
-   "src": "controls.tsx:1627-1694",
+   "src": "controls.tsx:1629-1696",
    "category": "layout",
    "uses": [
     "useLocale"
@@ -1289,7 +1289,7 @@
    ]
   },
   "CardBody": {
-   "src": "controls.tsx:1700-1706",
+   "src": "controls.tsx:1702-1708",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -1323,7 +1323,7 @@
    ]
   },
   "CardHeader": {
-   "src": "controls.tsx:1717-1728",
+   "src": "controls.tsx:1719-1730",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -1353,7 +1353,7 @@
    ]
   },
   "CardMedia": {
-   "src": "controls.tsx:1695-1699",
+   "src": "controls.tsx:1697-1701",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -6122,7 +6122,7 @@
    ]
   },
   "PageControl": {
-   "src": "controls.tsx:1781-1831",
+   "src": "controls.tsx:1783-1833",
    "category": "controls",
    "uses": [
     "useControllable",
@@ -6516,7 +6516,7 @@
    ]
   },
   "Progress": {
-   "src": "controls.tsx:1745-1763",
+   "src": "controls.tsx:1747-1765",
    "category": "controls",
    "uses": [
     "useLocale"
@@ -13294,28 +13294,28 @@
    },
    {
     "name": "Avatar",
-    "lines": "1472-1487",
+    "lines": "1472-1489",
     "owners": [
      "Avatar"
     ]
    },
    {
     "name": "AvatarGroup",
-    "lines": "1509-1529",
+    "lines": "1511-1531",
     "owners": [
      "AvatarGroup"
     ]
    },
    {
     "name": "CARD_TAGS",
-    "lines": "1539",
+    "lines": "1541",
     "owners": [
      "Card"
     ]
    },
    {
     "name": "CardInButton",
-    "lines": "1618-1619",
+    "lines": "1620-1621",
     "owners": [
      "Card",
      "CardBody"
@@ -13323,42 +13323,42 @@
    },
    {
     "name": "Card",
-    "lines": "1627-1694",
+    "lines": "1629-1696",
     "owners": [
      "Card"
     ]
    },
    {
     "name": "CardMedia",
-    "lines": "1695-1699",
+    "lines": "1697-1701",
     "owners": [
      "CardMedia"
     ]
    },
    {
     "name": "CardBody",
-    "lines": "1700-1706",
+    "lines": "1702-1708",
     "owners": [
      "CardBody"
     ]
    },
    {
     "name": "CardHeader",
-    "lines": "1717-1728",
+    "lines": "1719-1730",
     "owners": [
      "CardHeader"
     ]
    },
    {
     "name": "Progress",
-    "lines": "1745-1763",
+    "lines": "1747-1765",
     "owners": [
      "Progress"
     ]
    },
    {
     "name": "PageControl",
-    "lines": "1781-1831",
+    "lines": "1783-1833",
     "owners": [
      "PageControl"
     ]

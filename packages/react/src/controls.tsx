@@ -1472,7 +1472,9 @@ export type AvatarProps = MarkAttributes & {
 /** A person's picture, or their initials on a colour picked from the name. A picture that fails to load falls back
     to the initials. */
 export const Avatar = /* @__PURE__ */ forwardRef<HTMLSpanElement, AvatarProps>(function Avatar({ name = '', src, size = 40, className, style, ...rest }, ref) {
-  const initials = name.trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+  /* by code point, so an emoji or a letter beyond the BMP is not cut in half; not by grapheme, which a server and a
+     browser can cut differently (#429) */
+  const initials = name.trim().split(/\s+/).map((w) => Array.from(w)[0] ?? '').slice(0, 2).join('').toUpperCase();
   const hue = AVATAR_HUES[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % AVATAR_HUES.length];
   const [broken, setBroken] = useState<string | null>(null);
   const showImg = !!src && broken !== src;
