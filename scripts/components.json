@@ -206,7 +206,7 @@
    "suites": []
   },
   "AppBar": {
-   "src": "layout.tsx:295-361",
+   "src": "layout.tsx:295-364",
    "category": "navigation",
    "uses": [
     "useGlassLight"
@@ -6980,7 +6980,7 @@
    ]
   },
   "ScrollFade": {
-   "src": "layout.tsx:363-380",
+   "src": "layout.tsx:366-383",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -7617,7 +7617,7 @@
    ]
   },
   "Sidebar": {
-   "src": "layout.tsx:394-467",
+   "src": "layout.tsx:397-470",
    "category": "navigation",
    "uses": [
     "useGlassLight"
@@ -7684,7 +7684,7 @@
    ]
   },
   "SidebarItem": {
-   "src": "layout.tsx:508-530",
+   "src": "layout.tsx:511-533",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -7735,7 +7735,7 @@
    ]
   },
   "SidebarSection": {
-   "src": "layout.tsx:476-486",
+   "src": "layout.tsx:479-489",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -15121,35 +15121,35 @@
    },
    {
     "name": "AppBar",
-    "lines": "295-361",
+    "lines": "295-364",
     "owners": [
      "AppBar"
     ]
    },
    {
     "name": "ScrollFade",
-    "lines": "363-380",
+    "lines": "366-383",
     "owners": [
      "ScrollFade"
     ]
    },
    {
     "name": "Sidebar",
-    "lines": "394-467",
+    "lines": "397-470",
     "owners": [
      "Sidebar"
     ]
    },
    {
     "name": "SidebarSection",
-    "lines": "476-486",
+    "lines": "479-489",
     "owners": [
      "SidebarSection"
     ]
    },
    {
     "name": "SidebarItem",
-    "lines": "508-530",
+    "lines": "511-533",
     "owners": [
      "SidebarItem"
     ]
