@@ -21,7 +21,7 @@ import { cx, mergeRefs, useIsoLayoutEffect, useLatest, useStableId } from './uti
 import { Button, IconButton, Spinner, TextField, type TextAreaFieldProps } from './controls';
 import { isSupplied, useLocaleOf, useMessages } from './messages';
 import { languageOf } from './words';
-import { formatBytes } from './number-format';
+import { formatBytes, numberFormat } from './number-format';
 import { useTheme } from './foundation';
 import { anchorsPanelIn } from './overlay-hooks';
 
@@ -1189,12 +1189,12 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
     const files = lim.unit === 'files', u = lim.used + 0, m = lim.max;   /* + 0: -0 is 0 */
     /* the two amounts in a locale: sizes with as many digits as tell them apart, else in whole bytes */
     const amounts = (loc: string): [string, string] => {
-      if (files) { const f = new Intl.NumberFormat(loc); return [f.format(u), f.format(m)]; }
+      if (files) { const f = numberFormat(loc); return [f.format(u), f.format(m)]; }
       for (let d = 3; d <= 12; d++) {
         const a = formatBytes(u, loc, d) ?? '', b = formatBytes(m, loc, d) ?? '';
         if (a !== b || u === m) return [a, b];
       }
-      const whole = new Intl.NumberFormat(loc, { style: 'unit', unit: 'byte', unitDisplay: 'long' });
+      const whole = numberFormat(loc, { style: 'unit', unit: 'byte', unitDisplay: 'long' });
       return [whole.format(u), whole.format(m)];
     };
     const [used, max] = amounts(locale);

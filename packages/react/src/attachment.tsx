@@ -14,7 +14,7 @@ import { useLocaleOf, useMessages } from './messages';
 import { focusIn } from './copy';
 import { useSpringFollow } from './use-spring-follow';
 import { easing, timing } from '@satin-glass/core';
-import { formatBytes } from './number-format';
+import { formatBytes, numberFormat } from './number-format';
 
 type Status = 'done' | 'queued' | 'uploading' | 'error';
 type Kind = 'file' | 'image' | 'video' | 'audio' | 'pdf' | 'text' | 'archive' | 'spreadsheet';
@@ -245,7 +245,7 @@ export const AttachmentCard = /* @__PURE__ */ forwardRef<HTMLDivElement, Attachm
   const amount = status === 'uploading' && typeof progress === 'number' && Number.isFinite(progress) ? Math.min(1, Math.max(0, progress)) : undefined;
   /* one rounding for the words and the bar's value: a whole percent, then written the locale's way */
   const whole = amount === undefined ? undefined : Math.round(amount * 100);
-  const percent = whole === undefined ? undefined : new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(whole / 100);
+  const percent = whole === undefined ? undefined : numberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(whole / 100);
   const size = formatBytes(bytes, locale);
   const meta = status === 'uploading'
     ? percent === undefined ? labels.uploading ?? w.uploading : (labels.uploadingPercent ?? w.uploadingPercent)(percent)
