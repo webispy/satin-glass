@@ -1,6 +1,7 @@
 /* Where an A2UI session's surfaces are drawn. Each sits in the app's tree, under the nearest ThemeProvider, so its
    controls and the dialogs they open follow the app's theme, language and settings. */
 import { useContext, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type FocusEvent, type HTMLAttributes, type ReactNode, type Ref, type RefObject } from 'react';
+import { flushSync } from 'react-dom';
 import { A2uiSurface as Surface } from '@a2ui/react';
 import type { SurfaceModel } from '@a2ui/web_core';
 import { useLocale } from '@satin-glass/react';
@@ -18,11 +19,11 @@ function useGround(ground: Ground | undefined) {
 
 /* Which surface holds the focus. React's focus events travel up the React tree, portals included, so a dialog a
    surface opened reports to that surface's wrapper wherever the dialog sits in the page. When the agent deletes the
-   surface that holds the focus, the focus would fall to the page, so `fallback` takes it. Surfaces are compared by
+   surface that holds the focus, the focus would fall to the page, so `rescue` puts it elsewhere. Surfaces are compared by
    their model, so one deleted and created again under the same ID is still a deletion. Focus that the user takes
    away (to another control, or to nothing with an explicit blur) ends the ownership; a focused element removed with
    its surface does not. */
-function useFocusOwner(surfaces: SurfaceModel[], fallback: () => HTMLElement | null | undefined) {
+function useFocusOwner(surfaces: SurfaceModel[], rescue: () => void) {
   const owner = useRef<SurfaceModel | null>(null);
   const prev = useRef<SurfaceModel[]>([]);
   const frame = useRef(0);
@@ -35,7 +36,7 @@ function useFocusOwner(surfaces: SurfaceModel[], fallback: () => HTMLElement | n
     cancelAnimationFrame(frame.current);
     frame.current = requestAnimationFrame(() => {
       const a = document.activeElement;
-      if (!a || a === document.body || !a.isConnected) fallback()?.focus({ preventScroll: true });
+      if (!a || a === document.body || !a.isConnected) rescue();
     });
   }, [surfaces]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
@@ -66,23 +67,32 @@ function Drawn({ s, focus }: { s: SurfaceModel; focus: ReturnType<typeof useFocu
   );
 }
 
-/* a region is named in the session's words, read in their language, and holds the agent's content in the agent's
-   language (#454). The name is a hidden span that carries the words' language. Given a language for the agent, the
-   region carries the name's language and the content's goes on an inner wrapper with no layout box of its own
-   (`display: contents`); given none, the region and its content keep the page's. */
-function Region({ lang, env, box, children, ...rest }: { lang?: string; env: Env; box?: Ref<HTMLDivElement>; children: ReactNode } & HTMLAttributes<HTMLDivElement>) {
-  const named = useId();
+/* a region is named by the app's `label`, else in the session's words, read in their language, and holds the agent's
+   content in the agent's language (#454). The name is a hidden span that carries the words' language (an app's label
+   is in the page's, and carries none). Given a language for the agent, the region carries the name's language and the
+   content's goes on an inner wrapper with no layout box of its own (`display: contents`); given none, the region and
+   its content keep the page's. `named` false: no role and no name (a region that holds nothing is no landmark) */
+function Region({ lang, label, named = true, env, box, children, ...rest }: { lang?: string; label?: string; named?: boolean; env: Env; box?: Ref<HTMLDivElement>; children: ReactNode } & HTMLAttributes<HTMLDivElement>) {
+  const id = useId();
+  const own = Boolean(label), nameLang = own ? undefined : env.wordLang('surface');
   return (
-    <div {...rest} ref={box} role="region" aria-labelledby={named} lang={lang ? env.wordLang('surface') : undefined}>
-      <span id={named} lang={env.wordLang('surface')} hidden>{env.words.surface}</span>
+    <div {...rest} ref={box} role={named ? 'region' : undefined} aria-labelledby={named ? id : undefined} lang={lang ? nameLang : undefined}>
+      {named && <span id={id} lang={nameLang} hidden>{own ? label : env.words.surface}</span>}
       <div lang={lang} {...{ [CONTENT]: '' }} style={{ display: 'contents' }}><AgentLangContext.Provider value={lang}>{children}</AgentLangContext.Provider></div>
     </div>
   );
 }
+/** the region's name, for both: see A2uiSurfaces' `label` */
+type Label = {
+  /** the region's name. Left out (or empty): the session's `surface` word ("Agent content", or the app's own through
+      `useA2ui({ words })`). Give each its own when a page draws several, one per message for example */
+  label?: string;
+};
 
 /** Every surface of a session, in the order they were created, in one region that takes the focus when the agent
-    deletes the surface that held it. `lang` is the language of the agent's content, when it differs from the page's. */
-export function A2uiSurfaces({ a2ui, lang, ground, className, style }: {
+    deletes the surface that held it. `lang` is the language of the agent's content, when it differs from the page's.
+    While it holds no surface it is no region (no role, no name), except while it holds that focus. */
+export function A2uiSurfaces({ a2ui, lang, label, ground, className, style }: Label & {
   a2ui: A2uiSession; lang?: string;
   /** where the app draws the surfaces: `'page'` (the default) draws the agent's outermost Card as a surface card;
       `'surface'`, for surfaces already inside a card, sheet or bubble of the app's own, draws every agent Card with a
@@ -93,14 +103,26 @@ export function A2uiSurfaces({ a2ui, lang, ground, className, style }: {
 }) {
   const box = useRef<HTMLDivElement>(null);
   const surfaces = useSurfaces(a2ui), env = useEnvOf(a2ui);
-  const focus = useFocusOwner(surfaces, () => box.current);
   const depth = useGround(ground);
+  /* whether the region itself has the focus (given to it when the last surface went): it is still named then, so
+     what the focus lands on says what it is. Named before it is given the focus, as a screen reader reads the name at
+     that moment */
+  const [held, setHeld] = useState(false);
+  const focus = useFocusOwner(surfaces, () => {
+    const region = box.current;
+    if (!region) return;
+    flushSync(() => setHeld(true));
+    region.focus({ preventScroll: true });
+    if (!region.matches(':focus')) setHeld(false);   /* it could not take it (hidden) */
+  });
+  const own = (on: boolean) => (e: FocusEvent) => { if (e.target === e.currentTarget) setHeld(on); };
   return (
     <EnvContext.Provider value={env}><CardDepthContext.Provider value={depth}>
       {/* the region takes the focus when the surface that held it goes: its ring is the stylesheet's (shown for a
           keyboard user, as on any focused element), drawn inside its box, where a parent that clips at the region's edge
           does not cut it */}
-      <Region box={box} lang={lang} env={env} tabIndex={-1} className={className}
+      <Region box={box} lang={lang} label={label} named={surfaces.length > 0 || held} env={env} tabIndex={-1} className={className}
+        onFocus={own(true)} onBlur={own(false)}
         style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0, outlineOffset: -2, ...style }}>
         {surfaces.map((s) => <Drawn key={s.id} s={s} focus={focus} />)}
       </Region>
@@ -108,9 +130,10 @@ export function A2uiSurfaces({ a2ui, lang, ground, className, style }: {
   );
 }
 
-/** One surface of a session, by its ID; nothing while the agent has not created it. `fallbackFocus` takes the focus
-    when the agent deletes this surface while it holds it. */
-export function A2uiSurface({ a2ui, surfaceId, fallbackFocus, lang, ground, className, style }: {
+/** One surface of a session, by its ID, in a region of its own; nothing while the agent has not created it, and
+    nothing again once it is deleted. `fallbackFocus` takes the focus when the agent deletes this surface while it
+    holds it. */
+export function A2uiSurface({ a2ui, surfaceId, fallbackFocus, lang, label, ground, className, style }: Label & {
   a2ui: A2uiSession; surfaceId: string; fallbackFocus?: RefObject<HTMLElement | null>; lang?: string;
   /** where the app draws the surface: see A2uiSurfaces' `ground` */
   ground?: Ground;
@@ -118,11 +141,12 @@ export function A2uiSurface({ a2ui, surfaceId, fallbackFocus, lang, ground, clas
 }) {
   const all = useSurfaces(a2ui), env = useEnvOf(a2ui);
   const mine = useMemo(() => all.filter((s) => s.id === surfaceId), [all, surfaceId]);
-  const focus = useFocusOwner(mine, () => fallbackFocus?.current);
+  const focus = useFocusOwner(mine, () => fallbackFocus?.current?.focus({ preventScroll: true }));
   const depth = useGround(ground);
+  if (!mine.length) return null;
   return (
     <EnvContext.Provider value={env}><CardDepthContext.Provider value={depth}>
-      <Region lang={lang} env={env} className={className} style={{ minWidth: 0, ...style }}>
+      <Region lang={lang} label={label} env={env} className={className} style={{ minWidth: 0, ...style }}>
         {mine.map((s) => <Drawn key={s.id} s={s} focus={focus} />)}
       </Region>
     </CardDepthContext.Provider></EnvContext.Provider>

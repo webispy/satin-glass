@@ -621,7 +621,7 @@ describe('the surfaces\' region as the focus\'s fallback', () => {
   it('still takes the app\'s own style over its own', () => {
     function App() { const a2ui = useA2ui(); return <A2uiSurfaces a2ui={a2ui} style={{ outlineOffset: 4, gap: 8 }} />; }
     render(<ThemeProvider theme={createTheme({ locale: 'en' })}><App /></ThemeProvider>);
-    const region = screen.getByRole('region', { name: 'Agent content' });
+    const region = document.querySelector<HTMLElement>('[tabindex="-1"]')!;   /* holding no surface, it is no region yet */
     expect(region.style.outlineOffset).toBe('4px');
     expect(region.style.gap).toBe('8px');
   });
