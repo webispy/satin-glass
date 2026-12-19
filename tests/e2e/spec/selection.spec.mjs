@@ -214,6 +214,26 @@ test('select', async ({ newPage }) => {
   await p.keyboard.press('Escape'); await gone(p, lists);
 });
 
+/* ---------------- combobox: a press on its panel that is not on an option (its edge, the line that says nothing was
+   found) leaves the focus in the field, the list open and the text as typed */
+test('combobox: a press on the panel beside its options', async ({ newPage }) => {
+  const p = await newPage();
+  await go(p, 'selection');
+  const city = hook(p, 'combobox', 'city');
+  await city.scrollIntoViewIfNeeded(); await city.click(); await settle(p, 400);
+  const panel = p.locator('.sg-combobox__panel');
+  const state = () => city.evaluate((el) => ({ focus: el === document.activeElement, open: el.getAttribute('aria-expanded'), text: el.value }));
+  const before = await state(), b = await panel.boundingBox();
+  await p.mouse.click(b.x + b.width - 3, b.y + b.height / 2); await settle(p, 300);   /* where a scrollbar would be */
+  const edge = await state();
+  check('combobox: a press at the panel\'s edge keeps the focus, the list and the text', edge.focus && edge.open === 'true' && edge.text === before.text, JSON.stringify(edge));
+  await city.fill('zzz'); await settle(p, 400);
+  const none = await panel.boundingBox();
+  await p.mouse.click(none.x + none.width / 2, none.y + none.height / 2); await settle(p, 300);
+  const empty = await state();
+  check('combobox: so does a press on the line that says nothing was found', empty.focus && empty.open === 'true' && empty.text === 'zzz', JSON.stringify(empty));
+});
+
 /* ---------------- select: a Korean keyboard on a button can send a bare consonant (there is nothing to compose a
    syllable in): ㅈ finds the options whose first syllable starts with it, a second ㅈ the next one (Select-1). Sent as
    the key event it is. The options are the Korean docs' words: on the English docs there is nothing for ㅈ to find */

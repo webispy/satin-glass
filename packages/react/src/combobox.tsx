@@ -343,7 +343,9 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
       {formNodes}
       {mounted && (
         <Portal className="sg-portal--passthrough sg-portal--anchored">
-          <div ref={mergeRefs(panel, lightRef)} className={cx('sg-listbox sg-combobox__panel', glassClass('strong'))}>
+          {/* a press anywhere on the panel (a group heading, the gap between rows, the status line) leaves the focus in the
+              input, so the list stays open and the typed text stays */}
+          <div ref={mergeRefs(panel, lightRef)} className={cx('sg-listbox sg-combobox__panel', glassClass('strong'))} onMouseDown={(e) => e.preventDefault()}>
             <div data-sg-content>
               <div id={listId} role="listbox" aria-multiselectable={multi || undefined} {...(own ? { 'aria-label': own } : popupLabel(label, labelId))}>
                 {shown.map((x, gi) => (isGroup(x) ? (
