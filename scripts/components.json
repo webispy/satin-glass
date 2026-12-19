@@ -4947,7 +4947,7 @@
    ]
   },
   "LogView": {
-   "src": "logview.tsx:348-1056",
+   "src": "logview.tsx:351-1109",
    "category": "data",
    "uses": [
     "Button",
@@ -4987,6 +4987,7 @@
     "logview:Row",
     "logview:WrapGlyph",
     "logview:applyView",
+    "logview:bareFamily",
     "logview:capStyle",
     "logview:colOf",
     "logview:columnsOf",
@@ -15384,15 +15385,22 @@
     ]
    },
    {
+    "name": "bareFamily",
+    "lines": "346-347",
+    "owners": [
+     "LogView"
+    ]
+   },
+   {
     "name": "LogView",
-    "lines": "348-1056",
+    "lines": "351-1109",
     "owners": [
      "LogView"
     ]
    },
    {
     "name": "WrapGlyph",
-    "lines": "1058-1063",
+    "lines": "1111-1116",
     "owners": [
      "LogView"
     ]
