@@ -121,7 +121,14 @@ function checkColumns(list: ColumnIn[] | undefined): Checked<Omit<Col, 'align'>[
   }
   return ok(out);
 }
-function checkRows(rows: unknown, columns: Omit<Col, 'align'>[], rowKey: string, place: Place): Checked<{ rows: Row[]; total: number; numeric: Set<string> }> {
+/* a row as it was written: the values it was written from (one per column, in their order), what came of them, and
+   which columns it gave a value and a value other than a number. Kept by the row's key, for as long as the columns and
+   the place stay and the row is drawn: it is written again when any of its values is not the one it was written from
+   (each is a string, a number or null, compared as it is), whether the agent set a field of it or sent the whole list
+   again */
+type Written = { values: unknown[]; row: Row; present: string[]; other: string[] };
+type RowCache = { columns: unknown; place: unknown; rows: Map<string, Written> };
+function checkRows(rows: unknown, columns: Omit<Col, 'align'>[], rowKey: string, place: Place, cache?: RowCache): Checked<{ rows: Row[]; total: number; numeric: Set<string> }> {
   if (rows === undefined || rows === null) return MISSING;
   if (!Array.isArray(rows)) return wrong('rows', `its rows must be a list, not ${describe(rows)}`);
   /* the whole list, the rows past the drawn ones too: each keeps to the wire's rule for a record, and has its own
@@ -142,17 +149,27 @@ function checkRows(rows: unknown, columns: Omit<Col, 'align'>[], rowKey: string,
   }
   const out: Row[] = [], numeric = new Set(columns.map((c) => c.key)), present = new Set<string>();
   const drawn = rows.length > MAX_ROWS ? rows.slice(0, MAX_ROWS) : rows;
+  const kept = cache && cache.columns === columns && cache.place === place ? cache.rows : undefined, next = new Map<string, Written>();
   for (let i = 0; i < drawn.length; i++) {
     const row = drawn[i] as Record<string, unknown>, key = keys[i];
-    const cells = new Map<string, Cell>();
-    for (const c of columns) {
-      const v = own(row, c.key), w = write(v, c.format, place);
-      if (!w.ok) return wrong(`cell:${c.key}:${w.shape}`, `row ${i + 1}, column "${c.key}": ${w.why}`);
-      cells.set(c.key, { text: w.text, sort: w.sort });
-      if (v !== null && v !== undefined) { present.add(c.key); if (typeof v !== 'number') numeric.delete(c.key); }
+    const values = columns.map((c) => own(row, c.key));
+    let had = kept?.get(key);
+    if (!had || had.values.some((v, j) => !Object.is(v, values[j]))) {
+      const cells = new Map<string, Cell>(), mine: string[] = [], other: string[] = [];
+      for (let j = 0; j < columns.length; j++) {
+        const c = columns[j], v = values[j], w = write(v, c.format, place);
+        if (!w.ok) return wrong(`cell:${c.key}:${w.shape}`, `row ${i + 1}, column "${c.key}": ${w.why}`);
+        cells.set(c.key, { text: w.text, sort: w.sort });
+        if (v !== null && v !== undefined) { mine.push(c.key); if (typeof v !== 'number') other.push(c.key); }
+      }
+      had = { values, row: { key, cells }, present: mine, other };
     }
-    out.push({ key, cells });
+    next.set(key, had);
+    for (const k of had.present) present.add(k);
+    for (const k of had.other) numeric.delete(k);
+    out.push(had.row);
   }
+  if (cache) Object.assign(cache, { columns, place, rows: next });
   /* a column with no format aligns by its values: at the end when every value it has is a number */
   for (const k of [...numeric]) if (!present.has(k)) numeric.delete(k);
   return ok({ rows: out, total: rows.length, numeric });
@@ -163,10 +180,14 @@ export function A2uiSatinTable(r: Rendered<TableProps>) {
   const env = useEnv(), surfaceId = useContext(SurfaceIdContext);
   const rowKey = props.rowKey ?? '';
   const caption = useMemo(() => text(props.caption, 'its caption'), [props.caption]);
-  const columns = useMemo(() => checkColumns(props.columns), [props.columns]);
+  /* by what they say: the binder hands over a new list, the same as before, when the whole data model is sent again */
+  const read = useMemo(() => checkColumns(props.columns), [props.columns]);
+  const columns = useMemo(() => read, [read.state === 'ok' ? JSON.stringify(read.value) : read]);   // eslint-disable-line react-hooks/exhaustive-deps
   const list = useBound(r, 'rows', props.rows);
-  const place = useMemo(() => placeOf(env), [env]);
-  const rows = useMemo(() => (columns.state === 'ok' ? checkRows(list, columns.value, rowKey, place) : MISSING), [list, columns, rowKey, place]);
+  const place = useMemo(() => placeOf(env), [env.locale, env.timeZone]);   // eslint-disable-line react-hooks/exhaustive-deps
+  /* a row already written is not written again while its values stay: a row that arrives or changes is (R-191) */
+  const written = useRef<RowCache>({ columns: null, place: null, rows: new Map() });
+  const rows = useMemo(() => (columns.state === 'ok' ? checkRows(list, columns.value, rowKey, place, written.current) : MISSING), [list, columns, rowKey, place]);
   const model: Checked<TableModel> = useMemo(() => {
     const whole = all([caption, columns, rows]);
     if (whole.state !== 'ok' || caption.state !== 'ok' || columns.state !== 'ok' || rows.state !== 'ok') return whole as Checked<never>;
