@@ -4276,7 +4276,7 @@
    ]
   },
   "HoverCard": {
-   "src": "hovercard.tsx:76-392",
+   "src": "hovercard.tsx:76-402",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -14813,7 +14813,7 @@
    },
    {
     "name": "HoverCard",
-    "lines": "76-392",
+    "lines": "76-402",
     "owners": [
      "HoverCard"
     ]
