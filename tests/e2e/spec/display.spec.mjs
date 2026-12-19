@@ -218,6 +218,42 @@ test('breadcrumbs in narrow room', async ({ newPage }) => {
   check('breadcrumbs (narrow room): a trail hidden while its room changed is folded for the room it is shown in', reshown === down[widths.indexOf(120)] && (await shown()) === all, `${reshown} / ${down[widths.indexOf(120)]}`);
 });
 
+/* The options or the path changed while the trail is in use (#623; the lab's trail). Its buttons are pressed by a call,
+   which leaves the focus, and an open menu, where they are. */
+test('breadcrumbs, changed while in use', async ({ newPage }) => {
+  const p = await newPage();
+  await p.goto(`${pw.GALLERY}/${Q}#/lab`);
+  const lab = p.locator('[data-lab="trail"]');
+  await lab.waitFor(); await lab.scrollIntoViewIfNeeded(); await settle(p, 900);
+  const change = async (name) => { await lab.locator(`[data-case="${name}"]`).evaluate((b) => b.click()); await settle(p, 300); };
+  const now = () => lab.evaluate((d) => { const more = d.querySelector('.sg-crumb__more'), a = document.activeElement;
+    return { levels: d.querySelectorAll('ol > li').length, here: d.querySelector('[aria-current=page]').textContent, inMenu: !!a.closest('[role=menu]'), focus: a === more ? '…' : d.contains(a) ? a.textContent : a.tagName, open: more?.getAttribute('aria-expanded') ?? null, menus: document.querySelectorAll('[role=menu]').length }; });
+  const second = L('Garden', '정원'), leaf = L('Tomatoes', '토마토'), parent = L('North side', '북쪽');
+  await lab.getByRole('link', { name: second, exact: true }).focus();
+  await change('folds'); const folded = await now();
+  await change('folds'); const back = await now();
+  check('breadcrumbs (in use): an option folds the level with the focus: it goes to "…", the menu closed; "…" gone, to the first level given back',
+    folded.levels === 4 && folded.focus === '…' && folded.open === 'false' && folded.menus === 0 && back.levels === 5 && back.focus === second && back.open === null, JSON.stringify({ folded, back }));
+
+  await change('folds');
+  const more = lab.locator('.sg-crumb__more'), menu = p.getByRole('menu');
+  /* from the keyboard, so that the focus is in the menu in every engine */
+  await more.focus(); await p.keyboard.press('Enter'); await menu.waitFor({ timeout: 3000 }).catch(() => {}); await settle(p, 400);
+  const opened = await now();
+  await change('short'); await menu.waitFor({ state: 'detached', timeout: 3000 }).catch(() => {}); await settle(p, 300);
+  const shorter = await now();
+  check('breadcrumbs (in use): an open menu closes when the path gets shorter, and the focus is back on "…"',
+    opened.open === 'true' && opened.menus === 1 && opened.inMenu && opened.here === leaf && shorter.here === parent && shorter.levels === 4 && shorter.open === 'false' && shorter.menus === 0 && shorter.focus === '…', JSON.stringify({ opened, shorter }));
+
+  const from = p.url();
+  await more.click(); await menu.waitFor({ timeout: 3000 }).catch(() => {}); await settle(p, 400);
+  const first = menu.getByRole('menuitem').first(), name = await first.textContent();
+  await first.click();
+  await pw.until(p, () => location.hash === '#/display', null, { max: 5000 });
+  await menu.waitFor({ state: 'detached', timeout: 3000 }).catch(() => {});
+  check('breadcrumbs (in use): choosing a folded link follows it', name === second && from.endsWith('#/lab') && p.url() === from.replace(/#.*/, '#/display') && (await menu.count()) === 0, `${from} → ${p.url()}`);
+});
+
 /* ================================================================ skeleton */
 test('skeleton', async ({ newPage }) => {
   const p = await newPage();

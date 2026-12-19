@@ -953,7 +953,8 @@
     "navigation.css"
    ],
    "pages": [
-    "display"
+    "display",
+    "lab"
    ],
    "suites": [
     "spec/display.spec.mjs",
