@@ -144,6 +144,9 @@ const letGo = (lens: HTMLElement) => {
   if (st && st.held && !st.released) { st.released = true; st.until = Math.max(performance.now() + 40, st.since + MIN_HOLD); wake(lens, st); }
 };
 
+/* the same rows: each value, and whether it can be chosen */
+const sameRows = <T,>(a: readonly WheelOption<T>[], b: readonly WheelOption<T>[]) => a === b || (a.length === b.length && a.every((o, i) => Object.is(o.value, b[i].value) && !o.disabled === !b[i].disabled));
+
 export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, value, defaultValue, onChange, 'aria-label': label, pageStep = 5, align = 'center', onCommit, disabled: ownDisabled, id, className, style, onKeyDown, ...rest }: WheelProps<T>, ref: Ref<HTMLDivElement>) {
   const [v, setV] = useControllable<T | undefined>(value, defaultValue ?? options.find((o) => !o.disabled)?.value, onChange as (x: T | undefined) => void);
   const found = options.findIndex((o) => Object.is(o.value, v));
@@ -369,8 +372,14 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
     return () => { off(); stop(); el.removeEventListener('scroll', onScroll); el.removeEventListener('scrollend', onEnd); el.removeEventListener('wheel', onWheel); el.removeEventListener('touchstart', touchStart); el.removeEventListener('touchend', touchEnd); el.removeEventListener('touchcancel', touchEnd); cancelAnimationFrame(s.raf); clearTimeout(s.timer); };
   }, []);
 
-  /* the value (or the list) changed from outside: bring the row to the band — at once on first show */
+  /* the list as it last differed: an app often gives the same rows in a new array */
+  const kept = useRef(options), rows = sameRows(kept.current, options) ? kept.current : options;
+  useIsoLayoutEffect(() => { kept.current = rows; }, [rows]);
+  const was = useRef({ n: options.length, idx });
+  /* the value (or the list, of the same length too: R-295) changed from outside: bring the row to the band — at once on first show */
   useIsoLayoutEffect(() => {
+    /* as many rows as before, the value on the same one */
+    const as = was.current.n === options.length && was.current.idx === idx; was.current = { n: options.length, idx };
     const el = sc.current; if (!el || s.dragging || s.user) return;
     const target = idx * rowH();
     /* a spring on its way, its target kept by value as well as by row: the list may have changed under it (an off-step
@@ -381,13 +390,21 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
          even a row the app has just made unchoosable); a later change of the value is a new one */
       s.aimFrom = v;
       if (idx !== s.target) go(idx, true, s.yields); else paint();
+    } else if (running && Object.is(v, s.aimFrom) && as && Object.is(opts.current[s.target]?.value, s.aim)) {
+      /* its row is where it was: it goes on, and one that can no longer be chosen is left on arrival (land). What the wheel reads meanwhile is the row it shows */
+      paint();
+      return;
     } else if (running && Object.is(v, s.aimFrom)) {
       /* the value as it was when the spring set out (a click not yet landed, the list changed by another column): it
          goes on to its own value, where that row is now; that row gone or disabled, to the value's. No row left to
-         choose: it stops, choosing nothing */
+         choose: it goes back to the value's row, choosing nothing */
       const own = opts.current.findIndex((x) => Object.is(x.value, s.aim) && !x.disabled), to = own >= 0 ? own : enabled(idx);
-      if (opts.current[to]?.disabled) { stop(); s.target = -1; paint(); }
-      else if (to !== s.target) go(to, true, s.yields); else paint();
+      if (opts.current[to]?.disabled) go(idx, true, s.yields);
+      else {
+        if (to !== s.target) go(to, true, s.yields); else paint();
+        /* still on its own way: the wheel reads the row it shows */
+        if (own >= 0) { setLive(clamp(Math.round(el.scrollTop / rowH()))); return; }
+      }
     }
     /* the value changed: its row, unless already on its way there (keys, a click). A spring heading elsewhere turns even
        from where it set out (a key's, the row it aimed at now another value's) */
@@ -395,7 +412,7 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
     else paint();
     setLive(idx);
     s.mounted = true;
-  }, [idx, options.length]);
+  }, [idx, rows]);
   /* fonts arriving or the column being shown (display: none → block) change the row height: place it again */
   const at = useLatest(idx);
   useEffect(() => {
