@@ -410,7 +410,8 @@ export function A2uiList({ props, buildChild }: Rendered<{ children?: Child[]; d
     const mo = typeof MutationObserver === 'undefined' ? null : new MutationObserver(check);
     mo?.observe(e, { childList: true, subtree: true, characterData: true });
     return () => { ro?.disconnect(); mo?.disconnect(); };
-  }, [across]);
+    /* a change of listStyle draws another element (ol for ul): follow the new one */
+  }, [across, ordered]);
   const Tag = ordered ? 'ol' : 'ul';
   const sent = props.children ?? [];
   return (
