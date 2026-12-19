@@ -8338,7 +8338,7 @@
    ]
   },
   "Stat": {
-   "src": "stat.tsx:47-95",
+   "src": "stat.tsx:47-98",
    "category": "data",
    "uses": [
     "Skeleton",
@@ -18180,7 +18180,7 @@
    },
    {
     "name": "Stat",
-    "lines": "47-95",
+    "lines": "47-98",
     "owners": [
      "Stat"
     ]

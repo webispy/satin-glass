@@ -14,7 +14,7 @@ export type StatProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
   label: ReactNode;
   /** the number itself, formatted as it should be shown */
   value: ReactNode;
-  /** change against the comparison period, e.g. "+12.4%"; the direction follows its sign unless `direction` is set */
+  /** change against the comparison period, e.g. "+12.4%"; the direction follows its sign, and a zero ("+0%") is no change, unless `direction` is set */
   delta?: ReactNode;
   /** which way the change went (arrow, colour and the words read out); set it when `delta` is not a signed string
       or number */
@@ -49,7 +49,10 @@ export const Stat = /* @__PURE__ */ forwardRef<HTMLDivElement, StatProps>(functi
   const first = useRef(true);
   const words = useMessages().stat;
   const text = typeof delta === 'string' || typeof delta === 'number' ? String(delta) : '';
-  const dir = direction ?? (/^\s*[-−–]/.test(text) ? 'down' : /^\s*\+/.test(text) || (parseFloat(text) > 0) ? 'up' : 'flat');
+  /* the sign says which way, unless every digit is a zero ("+0%", "-0.0%" from a formatter that always signs): no
+     change, whatever its sign. Every digit, not the first number: "+0:30" and "+0 001" are a rise */
+  const zero = /[0٠۰]/.test(text) && !/[^0٠۰\P{Nd}]/u.test(text);
+  const dir = direction ?? (zero ? 'flat' : /^\s*[-−–]/.test(text) ? 'down' : /^\s*\+/.test(text) || (parseFloat(text) > 0) ? 'up' : 'flat');
   /* the meaning, when given, over invert; no change, or a change that means neither, is neutral */
   const falls = deltaMeaning ? deltaMeaning === 'decrease-is-good' : !!invert;
   const good = dir === 'flat' || deltaMeaning === 'neutral' ? 'neutral' : (dir === 'up') !== falls ? 'good' : 'bad';
