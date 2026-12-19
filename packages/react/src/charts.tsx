@@ -1171,12 +1171,13 @@ function barModel(data: ChartDatum[], series: ChartSeries[], hidden: Set<string>
   const lo = Math.min(0, extent(reach.map((r) => r[0]))[0]), hi = Math.max(0, extent(reach.map((r) => r[1]))[1]);
   const vals: number[] = [], shares: number[] = [];
   data.forEach((d) => { series.forEach((s) => { const v = hidden.has(s.key) ? 0 : num(d, s.key); vals.push(v); shares.push(stacked ? v : 0); }); });
-  const slots: number[] = [];
-  series.forEach((s) => {
-    const before = shown.filter((o) => series.indexOf(o) < series.indexOf(s)).length;
-    if (stacked) slots.push(0, 1);
-    else slots.push(before / Math.max(1, shown.length), hidden.has(s.key) ? 0 : 1 / Math.max(1, shown.length));
-  });
+  const slots: number[] = [], of = Math.max(1, shown.length);
+  let before = 0;   /* the shown series ahead of this one */
+  for (const s of series) {
+    const off = hidden.has(s.key);
+    if (stacked) slots.push(0, 1); else slots.push(before / of, off ? 0 : 1 / of);
+    if (!off) before++;
+  }
   return { shown, lo, hi, vals, shares, slots };
 }
 /** a category's pieces at one sample of a move, in data units: where each starts (`base`) and ends. Stacked, each value
@@ -2172,7 +2173,8 @@ export const Sparkline = /* @__PURE__ */ forwardRef<HTMLDivElement, SparklinePro
   const vals: unknown[] = gaps ? Array.from(values) : values;
   const nums = gaps ? vals.filter(isNum) : values;
   const [lo, hi] = nums.length || !gaps ? extent(nums) : [0, 0], pad = 3;
-  const Y = (v: number) => pad + (height - pad * 2) * (1 - (v - lo) / (hi - lo || 1));
+  /* what moves is how far down its range a value is, in hundredths: another height is then drawn at once (#604 R-165) */
+  const down = (v: number) => 100 * (1 - (v - lo) / (hi - lo || 1)), Y = (d: number) => pad + (height - pad * 2) * d / 100;
   /* the pieces of the line, each from its first index to its last: the runs of numbers between the gaps (without a
      gap, the whole line) */
   const runs: [number, number][] = [];
@@ -2182,10 +2184,10 @@ export const Sparkline = /* @__PURE__ */ forwardRef<HTMLDivElement, SparklinePro
   /* a gap stands on the straight line between its neighbours (unseen while it is a gap, and where a value that fills
      it rises from), so every number that moves is finite */
   /* (the move's key tells a gap from a number that reads the same: '1', a gap, and 1) */
-  const tween = useTween((gaps ? bridged(vals, lo) : values).map(Y), box, gaps ? vals.map((v) => (isNum(v) ? v : '-')).join(',') : values.join(','), painter);
+  const tween = useTween((gaps ? bridged(vals, lo) : values).map(down), box, gaps ? vals.map((v) => (isNum(v) ? v : '-')).join(',') : values.join(','), painter);
   const X = (i: number) => pad + (i / Math.max(1, last)) * (width - pad * 2);
-  const geom = (ys: number[]) => {
-    const pts = ys.map((y, i) => [X(i), y] as [number, number]);
+  const geom = (ds: number[]) => {
+    const pts = ds.map((d, i) => [X(i), Y(d)] as [number, number]);
     const pieces = runs.map(([a, b]) => pathOf(gaps ? pts.slice(a, b + 1) : pts, true));
     /* a number alone between gaps is a dot: a zero-length piece drawn with the line's round caps (the last value has
        the dot the line ends in) */
