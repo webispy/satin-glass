@@ -638,7 +638,7 @@ const replaceOnReveal = (a: HTMLElement | null, run: () => void) => {
    - A window resize settles at once; a change of the visual viewport, in the next frame, together with the scroll
      writes waiting for it (`framed`), all outermost first. A closed panel's entries are dropped (a hidden tab draws
      no frame). */
-type Follower = { anchor: HTMLElement | null; placed: number; full: boolean; place: () => void; redo: () => void };
+type Follower = { anchor: HTMLElement | null; placed: number; full: boolean; due: boolean; place: () => void; redo: () => void };
 const followers = new Map<object, Follower>();
 let gen = 0, settled = 0, settling = false, frameId = 0;
 type Framed = { depth: number; run: () => void; owner: object };
@@ -695,7 +695,10 @@ const placeTree = (root: HTMLElement, self: object) => {
     for (const q of openPanels) if (!tree.has(q) && within(anchorOf.get(q) ?? null)) { tree.add(q); grew = true; }
   }
   /* each run only while its panel is still open */
-  for (const [o, f] of followers) if (o === self || within(f.anchor)) inFrame(o, f.anchor, () => { if (followers.get(o) === f) f.redo(); });
+  for (const [o, f] of followers) if (!f.due && (o === self || within(f.anchor))) {
+    f.due = true;   /* once a frame, however many ask */
+    inFrame(o, f.anchor, () => { f.due = false; if (followers.get(o) === f) f.redo(); });
+  }
 };
 /* A visual viewport event, classified once for every panel, before any of them can run an onClose: a change of its
    size on the screen past 1 px since the last one taken (small steps add up) is a change of the view; anything else
@@ -737,7 +740,7 @@ const onWindowResize = (e: Event) => { viewChanged(e, true); settle(); };
 const onFollow = (owner: object, anchor: HTMLElement | null, place: () => void, redo: () => void) => {
   sampleView();
   if (!followers.size) addEventListener('resize', onWindowResize);
-  const f: Follower = { anchor, placed: gen > settled ? -1 : gen, full: false, place, redo };
+  const f: Follower = { anchor, placed: gen > settled ? -1 : gen, full: false, due: false, place, redo };
   followers.set(owner, f);
   const off = () => { if (followers.delete(owner) && !followers.size) removeEventListener('resize', onWindowResize); };
   return { f, off };
@@ -771,10 +774,10 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
   const panel = useRef<HTMLDivElement>(null);
   const source = useContext(AnchorSource), sourceRef = useLatest(source);
   const release = useRelease(panel);
-  const close = useLatest(onClose);
+  const close = useLatest(onClose), asked = useLatest(placement);
   const before = useRef<Element | null>(null);
   /* while open: what the panel is placed against, and how to place it against another */
-  type Following = { at: Anchor; rect: DOMRect; to: (a: Anchor) => void; leave: (fresh?: boolean) => void };
+  type Following = { at: Anchor; rect: DOMRect; to: (a: Anchor) => void; leave: (fresh?: boolean) => void; placement: Placement; turn: (w: Placement) => void };
   const anchored = useRef<Following | null>(null);
   /* set aside while Suspense hides it (#79): a press on what shows instead, the anchor hidden with the panel, or an
      anchor ref the hidden render read as null is not a reason to close; shown again, it is placed afresh against the
@@ -927,6 +930,7 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
        A DOMRect anchor is a fixed point and has nothing to follow. */
     const follow = (to: Anchor) => {
       unfollow();
+      const placement = asked.current;   /* as it is now: it may have changed since the panel opened */
       el = to instanceof HTMLElement ? to : null;
       elIn = el && el.isConnected ? overlayAround(el) : null;
       const shadowRoots = shadowRootsOf(el);
@@ -946,7 +950,7 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
          it (in a fixed element, or a sticky one that sticks to the view rather than to an area around it). Decided
          again on resize (a breakpoint may make a bar sticky). Either way a page scroll that moves the anchor in the
          panel's frame is followed below, so a frame judged wrongly costs a frame of lag, not a panel left behind. */
-      let pinned = false, probe: HTMLElement | null = null, clippers: Element[] = [];
+      let pinned = false, held = false, still = false, probe: HTMLElement | null = null, clippers: Element[] = [], movers: Element[] = [];
       const frame = () => {
         let sticky = false, fixedAt: Element | null = null;
         for (let n: Element | null = el; n && n !== document.body && !fixedAt; n = composedParent(n)) {
@@ -955,17 +959,18 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
           else if (sticky && /auto|scroll|hidden/.test(cs.overflowX + cs.overflowY)) sticky = false;   /* it sticks in this area */
           else if (cs.position === 'sticky') sticky = true;
         }
-        pinned = !!fixedAt || sticky;
+        pinned = !!fixedAt || sticky; held = !!fixedAt; still = !!el && fixedAt === el;
         p.style.position = pinned ? 'fixed' : '';
         /* where the view's frame starts, measured: an ancestor with a transform holds fixed boxes instead of the
            view, and on iOS a zoomed-in visual viewport is offset from the layout one */
         if (pinned && !probe) { probe = document.createElement('span'); probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none'; p.parentElement?.appendChild(probe); }
         if (!pinned) { probe?.remove(); probe = null; }
         /* the scroll areas the anchor moves with: none above a fixed element, which they do not carry */
-        clippers = [];
+        clippers = []; movers = [];
         for (let n = el ? composedParent(el) : null; n && n !== document.body && n !== document.documentElement; n = composedParent(n)) {
           const cs = getComputedStyle(n);
           if (/auto|scroll/.test(cs.overflowX + cs.overflowY)) clippers.push(n);   /* areas that scroll (a card that clips its own corners is not one) */
+          if (/auto|scroll|hidden/.test(cs.overflowX + cs.overflowY)) movers.push(n);   /* or that a script can scroll */
           if (cs.position === 'fixed') break;
         }
       };
@@ -1052,7 +1057,8 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
       /* the panel's own box (not its transformed one: it may be blooming), in viewport coordinates */
       const boxAt = (left: number, top: number) => ({ left, top, right: left + size.w, bottom: top + size.h, width: size.w, height: size.h });
       const box = () => boxAt(parseFloat(p.style.left) - ox(), parseFloat(p.style.top) - oy());
-      const inside = (() => { if (!clippers.length) return null; const b = visibleBox(), q = box(); return { top: q.top >= b.top - 1, bottom: q.bottom <= b.bottom + 1, left: q.left >= b.left - 1, right: q.right <= b.right + 1 }; })();
+      const insideNow = () => { if (!clippers.length) return null; const b = visibleBox(), q = box(); return { top: q.top >= b.top - 1, bottom: q.bottom <= b.bottom + 1, left: q.left >= b.left - 1, right: q.right <= b.right + 1 }; };
+      let inside = insideNow();
       /* clipped to the areas' visible box `b`, for the panel at `q` (both read before any write of this frame) */
       const clip = (b?: { top: number; left: number; bottom: number; right: number } | null, q?: ReturnType<typeof boxAt>) => {
         if (!inside) return;
@@ -1066,7 +1072,8 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
       if (anchored.current) { p.style.clipPath = ''; p.style.visibility = ''; }   /* placed again: clipped afresh */
       const target = el;
       let side = at.side, base = doc(r), pos = { x: at.x + ox(), y: at.y + oy() };
-      const align = placement.includes('-') ? placement.slice(placement.indexOf('-')) : '';
+      const alignOf = (w: Placement) => (w.includes('-') ? w.slice(w.indexOf('-')) : '');
+      let align = alignOf(placement);
       /* the cap place() gives a panel that shrinks, on the side it is on, against `a` in the view `v` (its sideCap,
          with the offset 8 and the gutter 12); undefined beside the anchor or with no room */
       const capOn = (a: DOMRect, v: ReturnType<typeof viewRect>) => {
@@ -1124,8 +1131,19 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
         pending = measure();
         schedule();
       };
+      /* where the anchor was last read, and how far what carries it was scrolled then: found elsewhere since with the
+         same scrolling, the layout has moved it */
+      const scrolled = () => [...(held ? [] : [scrollX, scrollY]), ...movers.flatMap((n) => [n.scrollLeft, n.scrollTop])].join();
+      let known = { ...doc(r), scrolled: scrolled() };
+      const note = (a: DOMRect) => { known = { ...doc(a), scrolled: scrolled() }; };
+      const movedByLayout = (a: DOMRect) => {
+        const n = doc(a);
+        return (Math.abs(n.left - known.left) >= 0.5 || Math.abs(n.top - known.top) >= 0.5) && scrolled() === known.scrolled;
+      };
       const measure = () => {
         const r = boxOf(target!), x0 = ox(), y0 = oy(), b = inside ? visibleBox() : null;
+        /* a scroll elsewhere leaves a move of the layout to the report of it (an anchor in a panel goes with that) */
+        if (inPanel || scrolled() !== known.scrolled) note(r);
         /* the page's scrolling usually moves neither (it carries both, or neither); a sticky bar not stuck yet moves */
         const x = pos.x + r.left + x0 - base.left, y = pos.y + r.top + y0 - base.top;
         return { left: `${x}px`, top: `${y}px`, b, q: boxAt(x - x0, y - y0) };
@@ -1157,24 +1175,52 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
         }
         if (!me || me.placed >= gen) flush();   /* else the placement for the view writes it, or places it afresh */
       };
+      /* a placement asked for while the anchor was out of sight: out of the view, or past an edge of a scroll area */
+      let owed: Placement | null = null;
+      const unseen = () => {
+        /* what is left of the view inside every area, within its borders and scrollbars (scaled as its box is). An
+           anchor itself fixed is in those around what holds it: none for the view, else an ancestor with a transform */
+        const by = still ? (target as HTMLElement).offsetParent : null;
+        const b = (still ? clippers.filter((n) => by && containsDeep(n, by)) : clippers).reduce((v, n) => {
+          const q = n.getBoundingClientRect(), w = (n as HTMLElement).offsetWidth, h = (n as HTMLElement).offsetHeight;
+          const kx = w ? q.width / w || 1 : 1, ky = h ? q.height / h || 1 : 1, x = q.left + n.clientLeft * kx, y = q.top + n.clientTop * ky;
+          return { left: Math.max(v.left, x), top: Math.max(v.top, y), right: Math.min(v.right, x + n.clientWidth * kx), bottom: Math.min(v.bottom, y + n.clientHeight * ky) };
+        }, viewRect());
+        return b.bottom <= b.top || b.right <= b.left || !seenIn(boxOf(target!), b);
+      };
+      const settle = () => {
+        if (!owed || !target || lost() || unseen()) return false;
+        anchored.current?.turn(owed);
+        return true;
+      };
       const flush = () => {
+        if (settle()) { pending = null; return; }
         const n = pending === 'measure' ? (target && !lost() ? measure() : null) : pending; pending = null;
         if (!n) return;
         if (n.left !== p.style.left || n.top !== p.style.top) { p.style.left = n.left; p.style.top = n.top; }
         clip(n.b, n.q);
       };
+      /* against its anchor's box `a`, out of the view `v`, on the side it is on */
+      const putBeside = (a: DOMRect, v: ReturnType<typeof viewRect>) => {
+        size = { w: p.offsetWidth, h: p.offsetHeight };
+        const at = against(a, v);
+        base = doc(a); pos = { x: at.x + ox(), y: at.y + oy() };
+        p.style.left = `${pos.x}px`; p.style.top = `${pos.y}px`;
+        p.style.transformOrigin = `${Math.min(Math.max(a.left + a.width / 2 - at.x, 0), size.w)}px ${Math.min(Math.max(a.top + a.height / 2 - at.y, 0), size.h)}px`;
+        clip();
+      };
       const replace = () => {
         pending = null;   /* placed afresh: a scroll's pending place is stale */
         if (lost()) { leave(); return; }
         if (!stillOut()) gone = false;   /* back in the layout: a later loss is a new one */
-        if (!target) return;
+        if (!target || settle()) return;
         frame();
         /* the anchor's direction may have changed with the layout (a breakpoint) */
         dir = dirNow(); p.dir = dir;
         const restore = keep();
         placedIn = viewRect(); fitHeight(placedIn);
         const a = boxOf(target);
-        aw = a.width; ah = a.height;
+        aw = a.width; ah = a.height; note(a);
         if (opts.matchWidth) p.style.minWidth = `${a.width}px`;
         /* an anchor the change took out of the view (a narrower window reflowing the page under it): the panel goes
            with it, as a scroll takes it, on the side it is on and against it, at the height it has; nothing flips
@@ -1182,12 +1228,7 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
            Placed in full by the next change that finds the anchor in view */
         if (!seenIn(a, placedIn)) {
           restore();
-          size = { w: p.offsetWidth, h: p.offsetHeight };
-          const at = against(a, placedIn);
-          base = doc(a); pos = { x: at.x + ox(), y: at.y + oy() };
-          p.style.left = `${pos.x}px`; p.style.top = `${pos.y}px`;
-          p.style.transformOrigin = `${Math.min(Math.max(a.left + a.width / 2 - at.x, 0), size.w)}px ${Math.min(Math.max(a.top + a.height / 2 - at.y, 0), size.h)}px`;
-          clip();
+          putBeside(a, placedIn);
           return;
         }
         /* its size once capped: its own resize observer then finds nothing to move */
@@ -1199,10 +1240,11 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
         clip();
       };
       /* the anchor can also leave the layout with no scroll or resize (a state change hides it, a re-render removes
-         it): its size (or its parent's, which it took space in) changes, and the panel closes then. Cheap: no
-         observer of the page's mutations. An anchor still there whose own size changed (a field taking another line)
-         is a change of where the panel goes: it is placed again in the frame, in full, as on a resize, and the panels
-         opened from inside it after it (they may move with it). */
+         it): its size (or that of something around it, which it took space in) changes, and the panel closes then.
+         Cheap: no observer of the page's mutations. An anchor still there whose own size changed (a field taking
+         another line), or that the layout moved (something before it grew or went), is a change of where the panel
+         goes: it is placed again in the frame, in full, as on a resize, and the panels opened from inside it after it
+         (they may move with it). A scroll area of another size clips the panel afresh. */
       let aw = r.width, ah = r.height;
       const ro = target && typeof ResizeObserver !== 'undefined'
         ? new ResizeObserver(() => {
@@ -1213,7 +1255,7 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
           if (outOf === strip) outOf = null;
           gone = false;
           const b = boxOf(target);
-          if (Math.abs(b.width - aw) < 0.5 && Math.abs(b.height - ah) < 0.5) return;
+          if (Math.abs(b.width - aw) < 0.5 && Math.abs(b.height - ah) < 0.5 && !movedByLayout(b) && !(owed && !unseen())) { clip(); return; }
           aw = b.width; ah = b.height;
           placeTree(p, owner);
         }) : null;
@@ -1275,6 +1317,8 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
             const b = boxOf(target!);
             dx = x0 - against(b, v).x;
             base = { left: doc(b).left, top: base.top };
+            /* and the panel's as where it is drawn: a scroll may have moved both since they were last taken */
+            pos = { x: parseFloat(p.style.left), y: pos.y };
           } else dx = x0 - fitIn(x0 - dx, w, v.left, v.right, PAD, dir === 'rtl');
           /* a panel capped to its side's room is not pulled over its anchor: the cap keeps it on its side */
           if (!(roomH && (side === 'top' || side === 'bottom'))) dy = y0 - fitIn(y0 - dy, h, v.top, v.bottom, PAD);
@@ -1356,7 +1400,7 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
         const full = me!.full || provisional; me!.full = false;
         /* an anchor inside another panel may have moved with it: measured afresh */
         if (!full && !inPanel && sameView(viewRect(), placedIn)) { flush(); return; }
-        if (provisional) { provisional = false; side = placement.split('-')[0] as typeof side; }
+        if (provisional) { provisional = false; if (!owed) side = asked.current.split('-')[0] as typeof side; }
         if (target) replace(); else refit();
       };
       const onView = (e: Event) => {
@@ -1373,7 +1417,9 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
         schedule();
       };
       if (target) {
-        ro?.observe(target, { box: 'border-box' }); { let up = composedParent(target); while (up?.localName === 'slot') up = composedParent(up); if (up) ro?.observe(up); }
+        ro?.observe(target, { box: 'border-box' });
+        /* and what is around it, up to the page: what grows or goes before it there resizes one of these */
+        for (let up = composedParent(target); up && up !== document.documentElement; up = composedParent(up)) if (up.localName !== 'slot') ro?.observe(up);
         if (strip) ro?.observe(strip);
         window.addEventListener('scroll', onScroll, { capture: true, passive: true });
         /* a scroll inside a shadow root does not leave it: heard on each root the anchor is in */
@@ -1391,7 +1437,24 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
         vv?.removeEventListener('resize', onView); vv?.removeEventListener('scroll', onView);
       };
       /* a copy of the rect: the app may change its DOMRect */
-      anchored.current = { at: to, rect: new DOMRect(r.x, r.y, r.width, r.height), to: follow, leave };
+      anchored.current = { at: to, rect: new DOMRect(r.x, r.y, r.width, r.height), to: follow, leave, placement,
+        /* another placement: placed again in full from the side now asked for, and the panels inside it after it. With
+           its anchor out of sight it waits, following it as it is, until the anchor is back */
+        turn: (w) => {
+          owed = null;
+          if (target && lost()) { leave(); return; }
+          if (target && unseen()) { owed = w; return; }
+          side = w.split('-')[0] as typeof side; align = alignOf(w);
+          if (target) replace();
+          else {
+            const a = point(), v = viewRect();
+            if (seenIn(a, v)) refit(); else { unroom(); p.dataset.side = side; putBeside(a, v); }
+          }
+          /* which edges of the scroll areas around the anchor clip it, for where it is now */
+          p.style.clipPath = ''; p.style.visibility = '';
+          inside = insideNow(); clip();
+          placeTree(p, shifted);
+        } };
       anchorOf.set(p, el); openPanels.add(p);
       return at;
     };
@@ -1477,7 +1540,9 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
     if (!heldAbove(p)) focusFirst?.(p);
     /* unfold away from the anchor: the axis pointing away from it starts flatter */
     const vertical = at.side === 'top' || at.side === 'bottom';
-    return bloomIn(p, { x: at.originX, y: at.originY }, vertical ? [0.6, 0.3] : [0.3, 0.6], 'pop');
+    const grown = bloomIn(p, { x: at.originX, y: at.originY }, vertical ? [0.6, 0.3] : [0.3, 0.6], 'pop');
+    /* a panel opened from inside it meanwhile was placed against an anchor still growing with it: placed again */
+    return grown.then(() => { if (openPanels.has(p)) placeTree(p, {}); });
   }, () => {
     release.run();
     const vertical = (panel.current!.dataset.side ?? 'bottom').match(/top|bottom/);
@@ -1502,6 +1567,12 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
     if (!(anchor instanceof HTMLElement) && sameRect(cur.rect, rectOf(anchor))) return;
     cur.to(anchor);
   }, [anchor]);
+  /* the app asks for another placement while it is open (#607 R-204). Set aside, it takes it when shown again */
+  useEffect(() => {
+    const cur = anchored.current;
+    if (!open || !cur || hidden.current || cur.placement === placement) return;
+    cur.placement = placement; cur.turn(placement);
+  }, [placement]);   // eslint-disable-line react-hooks/exhaustive-deps
   return { panel, ...life };
 }
 

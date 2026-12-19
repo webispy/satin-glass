@@ -1,10 +1,10 @@
 import {
-  Children, forwardRef, useCallback, useContext, useEffect, useMemo, useRef, useState,
+  Children, cloneElement, forwardRef, isValidElement, useCallback, useContext, useEffect, useMemo, useRef, useState,
   type ButtonHTMLAttributes, type CSSProperties, type FocusEvent, type HTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode,
 } from 'react';
 import { createContext } from './context';
 import { animate, bloomIn, bloomOut, canFocus, createLayerOrder, drag, fade, firstStop, longPress, place, prefersReducedMotion, pushLayer, springTiming, tabFrom, trapFocus, type Placement, timing, easing, activeIn, isFocused, eventOrigin, containsDeep, deepActive, closestDeep } from '@satin-glass/core';
-import { chain, cx, mergeRefs, plainTone, releaseSeed, resisted, startsWithTyped, useIsoLayoutEffect, usePresence, useStableId, useLatest } from './utils';
+import { chain, cx, mergeRefs, plainTone, refOf, releaseSeed, resisted, startsWithTyped, useIsoLayoutEffect, usePresence, useStableId, useLatest } from './utils';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { PortalOrder, SharedPortalOrder } from './portal-order';
@@ -345,7 +345,7 @@ export type MenuProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'role'
   className?: string;
   'aria-label'?: string;
   /** keep the page from scrolling while the menu is open (used by ContextMenu, whose lifted item and scrim
-      are a moment of focus) */
+      are a moment of focus). Read as the menu opens: a change while it is open counts from the next opening */
   lockScroll?: boolean;
 };
 
@@ -592,7 +592,9 @@ export type ContextMenuProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' |
   /** a single element; a long press, a right-click, Shift+F10 or the Menu key opens the menu. One that can take focus
       (a button, a link, a row with tabIndex) gets aria-keyshortcuts="Shift+F10 ContextMenu" added to its own; one
       that cannot opens the menu by pointer only, so offer its actions on a focusable control as well (an actions
-      button, say) */
+      button, say). An HTML element (a `<tr>`, an `<li>`) is left where it is; a component's element is wrapped in a
+      `<span style="display: contents">`, which a table or a list does not take: there, put the HTML element here and
+      the component inside it */
   children: ReactElement;
   /** element inside the child to lift (defaults to the whole child) */
   previewSelector?: string;
@@ -607,7 +609,11 @@ export const ContextMenu = /* @__PURE__ */ forwardRef<HTMLDivElement, ContextMen
      together when another overlay is put above or below the menu (#104) */
   const parent = useContext(PortalOrder);
   const [order] = useState(() => createLayerOrder(parent));
-  const target = () => host.current?.firstElementChild as HTMLElement | null;
+  /* an HTML element is reached by its ref. A component's is found in a wrapper: it may not pass a ref on */
+  const direct = isValidElement(children) && typeof children.type === 'string';
+  const item = useRef<HTMLElement>(null), childRef = direct ? refOf<HTMLElement>(children) : undefined;
+  const itemRef = useMemo(() => mergeRefs(item, childRef), [childRef]);
+  const target = () => item.current ?? (host.current?.firstElementChild as HTMLElement | null | undefined) ?? null;
   const openings = useRef(0);
   const openMenu = useCallback(() => {
     openings.current++;
@@ -619,55 +625,56 @@ export const ContextMenu = /* @__PURE__ */ forwardRef<HTMLDivElement, ContextMen
   }, [previewSelector]);
   const opener = useLatest(openMenu);
   /* the listeners sit on the child's element, which the child can replace (a re-render with another root element):
-     a watch on the host's own children moves them to the new one */
-  useEffect(() => {
-    const h = host.current;
-    if (!h) return;
-    let bound: HTMLElement | null = null, off = () => {};
-    const bind = () => {
-      const t = target();
-      if (t === bound) return;
-      off(); off = () => {}; bound = t;
-      if (!t) return;
-      const offLong = longPress(t, () => opener.current());
-      const ctx = (e: MouseEvent) => { e.preventDefault(); opener.current(); };
-      const key = (e: globalThis.KeyboardEvent) => { if ((e.shiftKey && e.key === 'F10') || e.key === 'ContextMenu') { e.preventDefault(); opener.current(); } };
-      t.addEventListener('contextmenu', ctx); t.addEventListener('keydown', key);
-      /* a child that can take the focus (tabIndex -1 too: a row of a roving list) announces the keys that open the menu,
-         after its own (aria-keyshortcuts), and gets its own back when it leaves; kept up to date as the same element
-         is disabled, enabled or given other keys of its own. No aria-haspopup: its ordinary press does something else
-         (opens the photo) */
-      /* `own`: the child's own keys, as its props last set them; `mine`: the changes this effect made, whose records
-         are passed over in order (any other change to the attribute is the child's) */
-      let own = t.getAttribute('aria-keyshortcuts'), mine = 0;
-      const announce = () => {
-        const keys = (own ?? '').split(/\s+/).filter(Boolean);
-        const focusable = t.hasAttribute('tabindex') || t.tabIndex >= 0 || (t.isContentEditable ?? /^(|true|plaintext-only)$/i.test(t.getAttribute('contenteditable') ?? 'false'));   /* jsdom has no isContentEditable */
-        if (focusable && !t.matches(':disabled')) for (const k of ['Shift+F10', 'ContextMenu']) if (!keys.includes(k)) keys.push(k);
-        const next = keys.length ? keys.join(' ') : null;
-        if (next === t.getAttribute('aria-keyshortcuts')) return;
-        mine++;
-        if (next === null) t.removeAttribute('aria-keyshortcuts'); else t.setAttribute('aria-keyshortcuts', next);
-      };
-      const read = (records: MutationRecord[]) => {
-        for (const r of records) {
-          if (r.attributeName !== 'aria-keyshortcuts') continue;
-          if (mine > 0) mine--; else own = t.getAttribute('aria-keyshortcuts');
-        }
-      };
-      const watch = new MutationObserver((records) => { read(records); announce(); });
-      watch.observe(t, { attributes: true, attributeFilter: ['aria-keyshortcuts', 'disabled', 'tabindex', 'contenteditable'] });
-      announce();   /* after the watch starts, so that its own first change is among the records it passes over */
-      off = () => {
-        read(watch.takeRecords()); offLong(); watch.disconnect();   /* a change in the same turn as the unbinding counts */ t.removeEventListener('contextmenu', ctx); t.removeEventListener('keydown', key);
-        if (own === null) t.removeAttribute('aria-keyshortcuts'); else t.setAttribute('aria-keyshortcuts', own);
-      };
+     looked for after each render, and by a watch on the wrapper's own children, they move to the new one */
+  const bound = useRef<{ el: HTMLElement | null; off: () => void }>({ el: null, off: () => {} });
+  const bind = () => {
+    const t = target();
+    if (t === bound.current.el) return;
+    bound.current.off(); bound.current = { el: t, off: () => {} };
+    if (!t) return;
+    const offLong = longPress(t, () => opener.current());
+    const ctx = (e: MouseEvent) => { e.preventDefault(); opener.current(); };
+    const key = (e: globalThis.KeyboardEvent) => { if ((e.shiftKey && e.key === 'F10') || e.key === 'ContextMenu') { e.preventDefault(); opener.current(); } };
+    t.addEventListener('contextmenu', ctx); t.addEventListener('keydown', key);
+    /* a child that can take the focus (tabIndex -1 too: a row of a roving list) announces the keys that open the menu,
+       after its own (aria-keyshortcuts), and gets its own back when it leaves; kept up to date as the same element
+       is disabled, enabled or given other keys of its own. No aria-haspopup: its ordinary press does something else
+       (opens the photo) */
+    /* `own`: the child's own keys, as its props last set them; `mine`: the changes this effect made, whose records
+       are passed over in order (any other change to the attribute is the child's) */
+    let own = t.getAttribute('aria-keyshortcuts'), mine = 0;
+    const announce = () => {
+      const keys = (own ?? '').split(/\s+/).filter(Boolean);
+      const focusable = t.hasAttribute('tabindex') || t.tabIndex >= 0 || (t.isContentEditable ?? /^(|true|plaintext-only)$/i.test(t.getAttribute('contenteditable') ?? 'false'));   /* jsdom has no isContentEditable */
+      if (focusable && !t.matches(':disabled')) for (const k of ['Shift+F10', 'ContextMenu']) if (!keys.includes(k)) keys.push(k);
+      const next = keys.length ? keys.join(' ') : null;
+      if (next === t.getAttribute('aria-keyshortcuts')) return;
+      mine++;
+      if (next === null) t.removeAttribute('aria-keyshortcuts'); else t.setAttribute('aria-keyshortcuts', next);
     };
-    bind();
-    const mo = new MutationObserver(bind);
-    mo.observe(h, { childList: true });
-    return () => { mo.disconnect(); off(); };
-  }, []);
+    const read = (records: MutationRecord[]) => {
+      for (const r of records) {
+        if (r.attributeName !== 'aria-keyshortcuts') continue;
+        if (mine > 0) mine--; else own = t.getAttribute('aria-keyshortcuts');
+      }
+    };
+    const watch = new MutationObserver((records) => { read(records); announce(); });
+    watch.observe(t, { attributes: true, attributeFilter: ['aria-keyshortcuts', 'disabled', 'tabindex', 'contenteditable'] });
+    announce();   /* after the watch starts, so that its own first change is among the records it passes over */
+    bound.current.off = () => {
+      read(watch.takeRecords()); offLong(); watch.disconnect();   /* a change in the same turn as the unbinding counts */ t.removeEventListener('contextmenu', ctx); t.removeEventListener('keydown', key);
+      if (own === null) t.removeAttribute('aria-keyshortcuts'); else t.setAttribute('aria-keyshortcuts', own);
+    };
+  };
+  /* in the commit, before a press can reach an element that has just come */
+  useIsoLayoutEffect(bind);
+  useIsoLayoutEffect(() => {
+    if (direct || !host.current) return;
+    const mo = new MutationObserver(() => bind());
+    mo.observe(host.current, { childList: true });
+    return () => mo.disconnect();
+  }, [direct]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useIsoLayoutEffect(() => () => { bound.current.off(); bound.current = { el: null, off: () => {} }; }, []);
   /* the copy goes into the lift as it is drawn, its scrollers put back where the item's were */
   useIsoLayoutEffect(() => {
     const l = lift.current, c = state.clone;
@@ -703,7 +710,7 @@ export const ContextMenu = /* @__PURE__ */ forwardRef<HTMLDivElement, ContextMen
   const anchorRect = r ? new DOMRect(r.left, r.top - 6, r.width, r.height + 12) : null;
   return (
     <>
-      <span ref={host} style={{ display: 'contents' }}>{children}</span>
+      {direct ? cloneElement(children, { ref: itemRef } as object) : <span ref={host} style={{ display: 'contents' }}>{children}</span>}
       {/* not the child's: a tooltip on it is an opening of its own */}
       <SharedPortalOrder.Provider value={order}>
       {r && (

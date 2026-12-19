@@ -6448,7 +6448,7 @@
     "type": "boolean",
     "required": false,
     "default": null,
-    "description": "Keep the page from scrolling while the menu is open (used by ContextMenu, whose lifted item and scrim are a moment of focus)."
+    "description": "Keep the page from scrolling while the menu is open (used by ContextMenu, whose lifted item and scrim are a moment of focus). Read as the menu opens: a change while it is open counts from the next opening."
    }
   ],
   "inherits": [
@@ -6630,7 +6630,7 @@
     "type": "ReactElement<unknown, string | JSXElementConstructor<any>>",
     "required": true,
     "default": null,
-    "description": "A single element; a long press, a right-click, Shift+F10 or the Menu key opens the menu. One that can take focus (a button, a link, a row with tabIndex) gets aria-keyshortcuts=\"Shift+F10 ContextMenu\" added to its own; one that cannot opens the menu by pointer only, so offer its actions on a focusable control as well (an actions button, say)."
+    "description": "A single element; a long press, a right-click, Shift+F10 or the Menu key opens the menu. One that can take focus (a button, a link, a row with tabIndex) gets aria-keyshortcuts=\"Shift+F10 ContextMenu\" added to its own; one that cannot opens the menu by pointer only, so offer its actions on a focusable control as well (an actions button, say). An HTML element (a `<tr>`, an `<li>`) is left where it is; a component's element is wrapped in a `<span style=\"display: contents\">`, which a table or a list does not take: there, put the HTML element here and the component inside it."
    },
    {
     "name": "previewSelector",

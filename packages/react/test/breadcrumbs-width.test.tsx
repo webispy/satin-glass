@@ -15,7 +15,8 @@ import { Breadcrumbs, type Crumb } from '../src';
    `names` (a name not listed is 200 px).
    The observer here reports as a browser's does: after `frame()` (a layout), each box it watches whose size is not
    the one it last reported, 0 × 0 at first (so a box with no size is never reported); nothing once disconnected.
-   Only the trail's list and its ruler have sizes: an open menu's own observers are not what is resized here. */
+   Only the trail's list and its ruler have sizes. An open menu hears of the list's too, and closes when its anchor has
+   no box: the "…" button has one while it is in the page. */
 type World = { room: number; slot: number; names: Record<string, number>; keep: number; styled: boolean; laid: boolean };
 let undo: (() => void) | undefined;
 afterEach(() => { cleanup(); undo?.(); undo = undefined; });
@@ -52,7 +53,9 @@ function layout(room: number, names: Record<string, number>, styled = true) {
   }
   const RO = globalThis.ResizeObserver;
   globalThis.ResizeObserver = Observer as unknown as typeof ResizeObserver;
-  undo = () => { globalThis.ResizeObserver = RO; };
+  const rects = Element.prototype.getClientRects;
+  Element.prototype.getClientRects = function (this: Element) { return this.matches('.sg-crumb__more') && this.isConnected ? ([this.getBoundingClientRect()] as unknown as DOMRectList) : rects.call(this); };
+  undo = () => { globalThis.ResizeObserver = RO; Element.prototype.getClientRects = rects; };
   /* a frame: layout, then the observers, again while a report changed a box (a browser stops at some depth; a trail
      that never settles fails here) */
   const frame = () => act(() => { for (let i = 0, before = -1; before !== reports; i++) { if (i > 20) throw new Error('the trail does not settle'); before = reports; [...live].forEach((o) => o.flush()); } });

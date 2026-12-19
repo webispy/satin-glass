@@ -246,36 +246,17 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
     if (e.detail === 0 || (!press.current && performance.now() - settled.current >= 1000)) step();
   };
 
-  const { mounted } = useOverlayLifecycle(open, (from) => {
-    const p = panel.current!;
-    swiped.current = false;
-    fling.clear();
-    scrim.current?.classList.add('is-open');
-    const pop = pushLayer(() => { fling.decline(); close.current('escape'); }, true, p);
-    /* first focus: what the app marks (data-autofocus), else the body's first control, else the close button. Not the
-       header's own buttons (Reset, before the content it acts on) nor the resize grip */
-    const body = p.querySelector<HTMLElement>('.sg-drawer__body');
-    /* a mark on a disabled or inert element is passed over, for a later one (one with tabIndex -1, a heading say, is
-       taken); one that still does not take the focus (hidden) gives way to the next of these */
-    const ways = [
-      ...[...p.querySelectorAll<HTMLElement>('[data-autofocus]')].filter((m) => !m.matches(':disabled') && !m.closest('[inert]')),
-      body && firstStop(body), p.querySelector<HTMLElement>('[data-sg-close]'),
-    ].filter((e): e is HTMLElement => !!e);
-    const trap = trapFocus(p, ways[0] ?? null, from);
-    /* until one takes it; not when an overlay opened inside this one holds it (a Dialog open with it from the start,
-       its effects first, in its own portal, #104) */
-    const held = () => p.contains(document.activeElement) || inLayerAbove(p, document.activeElement);
-    for (const w of ways.slice(1)) { if (held()) break; w.focus({ preventScroll: true }); }
-    scroller.reveal(p.contains(document.activeElement) ? document.activeElement as HTMLElement : trap.first, true);
-    const s = sign(p);
-    let x = 0, raw = 0, began: Element | null = null;
+  /* the drags: the one that dismisses, and the grip's. Bound as the drawer opens, and again when its side or its grip
+     changes while it is open (#602 R-159): the axis, and the grip itself, are another's then */
+  const bind = (p: HTMLElement) => {
+    let quiet = false, s = sign(p), x = 0, raw = 0, began: Element | null = null;
     /* a side drawer is dragged anywhere sideways; a top or bottom one by its header (its body scrolls up and down) */
     const extent = () => (top ? p.offsetHeight : p.offsetWidth);
     const back = (v: number) => {
       p.style.transform = '';
       if (scrim.current) scrim.current.style.opacity = '';
       const seed = releaseSeed(prefersReducedMotion(p) ? 0 : v, x, 0);
-      if (seed !== null) track(p, animate(p, [{ transform: shift(x) }, { transform: 'none' }], 'smooth', springTiming('smooth', p, { initialVelocity: seed })));
+      if (seed !== null && !quiet) track(p, animate(p, [{ transform: shift(x) }, { transform: 'none' }], 'smooth', springTiming('smooth', p, { initialVelocity: seed })));
       x = 0; raw = 0;
     };
     const off = drag(p, {
@@ -283,7 +264,7 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
       start: (i) => {
         const go = canSwipe.current && !prefersReducedMotion(p) && !ownsDrag(i.event.target, p)
           && (!top || !!(i.event.target as HTMLElement).closest?.('.sg-drawer__header') && !(i.event.target as HTMLElement).closest('button, a, input'));
-        if (go) began = i.event.target as Element | null;
+        if (go) { began = i.event.target as Element | null; s = sign(p); }   /* the writing direction may have changed since */
         return go;
       },
       move: ({ dx, dy }) => {
@@ -337,13 +318,54 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
         const h = Math.round(p.offsetHeight); live.current.commit(h); settleH(p); setGripNow(live.current.gripOf(p));
       },
     }) : Object.assign(() => {}, { cancel() {} });
+    return {
+      cancel: () => { off.cancel(); offGrip.cancel(); },
+      off: () => { off(); offGrip.cancel(); offGrip(); },
+      rest: () => { x = 0; raw = 0; },
+      /* a drag under way let go with no spring back: the panel is on another side, where the old offset means nothing */
+      drop: () => { quiet = true; off.cancel(); offGrip.cancel(); },
+    };
+  };
+  const gestures = useRef<ReturnType<typeof bind> | null>(null);
+  const boundOn = useRef(side);
+  useIsoLayoutEffect(() => {
+    const p = panel.current, g = gestures.current, same = boundOn.current === side;
+    boundOn.current = side;
+    if (!p || !g) return;
+    if (same) g.cancel(); else g.drop();   /* a drag under way is cancelled, as by the system */
+    g.off();
+    gestures.current = bind(p);
+  }, [side, resizable]);   // eslint-disable-line react-hooks/exhaustive-deps
+
+  const { mounted } = useOverlayLifecycle(open, (from) => {
+    const p = panel.current!;
+    swiped.current = false;
+    fling.clear();
+    scrim.current?.classList.add('is-open');
+    const pop = pushLayer(() => { fling.decline(); close.current('escape'); }, true, p);
+    /* first focus: what the app marks (data-autofocus), else the body's first control, else the close button. Not the
+       header's own buttons (Reset, before the content it acts on) nor the resize grip */
+    const body = p.querySelector<HTMLElement>('.sg-drawer__body');
+    /* a mark on a disabled or inert element is passed over, for a later one (one with tabIndex -1, a heading say, is
+       taken); one that still does not take the focus (hidden) gives way to the next of these */
+    const ways = [
+      ...[...p.querySelectorAll<HTMLElement>('[data-autofocus]')].filter((m) => !m.matches(':disabled') && !m.closest('[inert]')),
+      body && firstStop(body), p.querySelector<HTMLElement>('[data-sg-close]'),
+    ].filter((e): e is HTMLElement => !!e);
+    const trap = trapFocus(p, ways[0] ?? null, from);
+    /* until one takes it; not when an overlay opened inside this one holds it (a Dialog open with it from the start,
+       its effects first, in its own portal, #104) */
+    const held = () => p.contains(document.activeElement) || inLayerAbove(p, document.activeElement);
+    for (const w of ways.slice(1)) { if (held()) break; w.focus({ preventScroll: true }); }
+    scroller.reveal(p.contains(document.activeElement) ? document.activeElement as HTMLElement : trap.first, true);
+    gestures.current = bind(p);
     if (resizable) setGripNow({ now: p.offsetHeight, ...bounds(p) });
     /* hidden mid-drag or mid-resize (#79): the gesture is cancelled (its release would land elsewhere) and the drawer
        shown again at rest */
     /* closed mid-resize: the resize is cancelled before the grip's listeners go (its end takes the height back to where
        it started and the mark of a resize away: a drawer reopened during its exit is the same panel, and the toasts
        hold still while one is marked, #469) */
-    release.set(() => { dropPress(); pop(); trap(); off(); offGrip.cancel(); offGrip(); }, { hide: () => { dropPress(); off.cancel(); offGrip.cancel(); fling.clear(); pop.pause(true); }, show: () => { x = 0; raw = 0; swiped.current = false; p.style.transform = ''; delete p.dataset.resizing; if (scrim.current) scrim.current.style.opacity = ''; pop.pause(false); scroller.reveal(trap.resume()); } });
+    release.set(() => { dropPress(); pop(); trap(); gestures.current?.off(); gestures.current = null; }, { hide: () => { dropPress(); gestures.current?.cancel(); fling.clear(); pop.pause(true); }, show: () => { gestures.current?.rest(); swiped.current = false; p.style.transform = ''; delete p.dataset.resizing; if (scrim.current) scrim.current.style.opacity = ''; pop.pause(false); scroller.reveal(trap.resume()); } });
     /* the smooth spring's pace with the gentle one's damping: quick, and it does not swing past its edge (a panel
        docked to an edge that overshoots opens a gap there); re-opened mid-exit, from where it is (#106) */
     const m = motionFor(p);
@@ -374,7 +396,7 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
     ro.observe(p); ro.observe(p.parentElement!);   /* the wrapper: a new screen size moves the bounds */
     const head = p.querySelector('.sg-drawer__header'); if (head) ro.observe(head);   /* and the floor, its height */
     return () => ro.disconnect();
-  }, [mounted, String(height), String(minHeight), String(maxHeight)]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [mounted, side, resizable, String(height), String(minHeight), String(maxHeight)]);   // eslint-disable-line react-hooks/exhaustive-deps
   if (!mounted) return null;
   const w = typeof width === 'number' ? `${width}px` : width, h = typeof height === 'number' ? `${height}px` : height;
   const gripEl = top && resizable ? (
