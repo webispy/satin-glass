@@ -112,9 +112,16 @@ function Head({ id, needed, neededLang, title, askedAt, clockOffset, locale, pen
   );
 }
 
-const Failure = ({ id, error }: { id: string; error?: string }) => error ? (
-  <p id={`${id}-e`} className="sg-request__error"><ErrorIcon className="sg-request__alert" aria-hidden="true" />{error}</p>
-) : null;
+/* the error under the buttons, said once when it appears: a description added to the button that keeps the focus is not
+   reliably read, so a press that fails would pass in silence. One element is both the alert and the description, so a
+   reader going through the card meets the words once. It is in the document from the start (an alert mounted with its
+   words is not said everywhere), empty and out of the layout until there is an error; a retry empties it, so a second
+   failure is said again */
+const Failure = ({ id, error }: { id: string; error?: string }) => (
+  <p id={`${id}-e`} role="alert" className={error ? 'sg-request__error' : 'sg-visually-hidden'}>
+    {error && <><ErrorIcon className="sg-request__alert" aria-hidden="true" />{error}</>}
+  </p>
+);
 
 /* the record's two parts: drawn apart by a mark, heard apart by a pause */
 const Apart = ({ mark }: { mark: string }) => <><span className="sg-visually-hidden">, </span><span className="sg-request__sep" aria-hidden="true">{mark}</span></>;
