@@ -144,6 +144,27 @@ describe('MediaViewer: a gesture outlives a render under it (#603, R-030)', () =
     await act(async () => {});
     expect(tx()).toBe(-1024 - 200 * 0.35);
   });
+  /* where the photo is drawn, and its scale */
+  const drawn = () => { const m = /translate\(([-\d.]+)px(?:, ([-\d.]+)px)?\) scale\(([\d.]+)\)/.exec(frameOf(0).style.transform); return m ? [Number(m[1]), Number(m[2] ?? 0), Number(m[3])] : [0, 0, 1]; };
+  const keys = (k: string, n: number) => { for (let i = 0; i < n; i++) act(() => { fireEvent.keyDown(dialog(), { key: k }); step(3); }); };
+  it('a pan under way as the stage changes ends inside the new bounds (#603 R-155)', async () => {
+    await show();
+    keys('+', 1); await settle();
+    keys('ArrowLeft', 8);
+    resize(500, 350);
+    await settle();
+    const [x, , s] = drawn();
+    expect(x).toBeCloseTo((466.667 * s - 500) / 2, 1);   /* its edge on the stage's */
+  });
+  it('a panned photo whose own size arrives is held to its new bounds', async () => {
+    await show({ items: unsized });
+    keys('+', 1); await settle();
+    keys('ArrowUp', 8); await settle();
+    expect(drawn()[1]).toBeGreaterThan(100);
+    load('photo 1', 1000, 300);   /* zoomed, still no taller than the stage: nowhere to pan up or down */
+    await settle();
+    expect(drawn()[1]).toBeCloseTo(0, 2);
+  });
   it('a zoomed photo dragged through a resize is held to the new stage', async () => {
     await show();
     act(() => { fireEvent.keyDown(dialog(), { key: '+' }); });

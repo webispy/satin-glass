@@ -53,6 +53,13 @@ describe('MediaViewer: the items beside the one shown (#605, R-072)', () => {
     fireEvent.keyDown(dialog(), { key: 'ArrowRight' });
     expect(screen.getByText('3 / 5')).toBeTruthy();
   });
+  it('the browser\'s shortcuts and the keys of a widget in the viewer\'s actions are left alone (R-182)', () => {
+    show({ actions: <div role="slider" tabIndex={0} aria-label="volume" aria-valuenow={1} /> });
+    for (const [key, mod] of [['+', 'ctrlKey'], ['-', 'metaKey'], ['0', 'ctrlKey'], ['ArrowLeft', 'altKey']] as const)
+      expect(fireEvent.keyDown(dialog(), { key, [mod]: true }), key).toBe(true);
+    expect(fireEvent.keyDown(screen.getByRole('slider'), { key: 'ArrowRight' })).toBe(true);
+    expect(screen.getByText('2 / 5')).toBeTruthy();
+  });
   it('a player in an open shadow root too', () => {
     const root = (el: HTMLElement | null) => { if (el && !el.shadowRoot) el.attachShadow({ mode: 'open' }).innerHTML = '<video controls></video>'; };
     show({ items: items.map((x) => ({ ...x, render: () => <div ref={root} data-testid={x.alt} /> })) });
