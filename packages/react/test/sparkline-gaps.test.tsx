@@ -162,3 +162,13 @@ describe('Sparkline: a value that is not a finite number is a gap', () => {
     expect(line(c)).toMatch(/^M[-\d.]+,[-\d.]+h0M/);
   });
 });
+
+it('another height is drawn at once, the values where they are in it (#604 R-165)', async () => {
+  const { container: c, rerender } = await mount(<Sparkline values={[1, 3, 2]} />);
+  const ys = () => [...line(c).matchAll(/-?[\d.]+,(-?[\d.]+)/g)].map((m) => +m[1]);
+  expect([Math.min(...ys()), Math.max(...ys())]).toEqual([3, 29]);
+  rerender(<Sparkline values={[1, 3, 2]} height={64} />);
+  expect([Math.min(...ys()), Math.max(...ys())]).toEqual([3, 61]);
+  expect(dot(c)![1]).toBe(32);
+  expect(frames.length).toBe(0);
+});
