@@ -108,6 +108,24 @@ export const NavigationStack = /* @__PURE__ */ forwardRef<HTMLDivElement, Naviga
     return [of(seeds.top), of(seeds.below), of(seeds.shade)] as const;
   };
 
+  /* a slide that ends while the stack is taken down tells nobody of the new depth: removed (a sheet holding it
+     dismissed mid-push), it never will; hidden (Suspense, Activity), it tells once shown again. Taken down, the layers'
+     animations are cancelled, which ends the move at once, so a stack shown again is not left busy */
+  const alive = useRef(true);
+  const untold = useRef<number | null>(null);
+  const tell = (n: number) => { if (alive.current) depthCb.current?.(n); else untold.current = n; };
+  useIsoLayoutEffect(() => {
+    alive.current = true;
+    const n = untold.current;
+    if (n !== null) { untold.current = null; depthCb.current?.(n); }
+    const root = box.current;   /* read now: its ref may be let go before this cleanup runs */
+    return () => {
+      alive.current = false;
+      /* this stack's own layers: a stack inside one of its pages takes down its own */
+      for (const el of root?.querySelectorAll<HTMLElement>(':scope > .sg-nav__page, :scope > .sg-nav__page > .sg-nav__shade') ?? []) for (const a of el.getAnimations?.() ?? []) a.cancel();
+    };
+  }, []);
+
   const push = useCallback((node: ReactNode) => {
     if (busy.current) return;
     busy.current = true;
@@ -141,7 +159,7 @@ export const NavigationStack = /* @__PURE__ */ forwardRef<HTMLDivElement, Naviga
       setEntries((x) => x.slice(0, to));
       setMove(null);
       busy.current = false;
-      depthCb.current?.(to);
+      tell(to);
     };
     if (!a || !b) { done(); return; }
     if (prefersReducedMotion(a)) { clear(b, sh); fade(a, 1, 0, timing.pageOut).then(done); return; }
@@ -194,7 +212,7 @@ export const NavigationStack = /* @__PURE__ */ forwardRef<HTMLDivElement, Naviga
       clear(a, b, sh);
       askMove(null);
       busy.current = false;
-      depthCb.current?.(top);
+      tell(top);
     };
     focusTitle(top);
     if (!a || !b) { done(); return; }
