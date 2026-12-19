@@ -169,7 +169,9 @@ function rebuild(lines: readonly string[], first: number): Index {
   }
   return { run: ++runs, lines, first, last: first + n - 1, base: first, cols, lastCols, maxCols, counts, keys: [...counts.keys()].sort((x, y) => x - y), delta: null };
 }
-/* the same lines as before, as far as a look at both ends of what they share can tell */
+/* the same lines as before: every line they share is the one it was (a line rewritten in the middle is a new run, so
+   the search, its counts and its marks are made again). Lines appended or trimmed keep their strings, so each line
+   kept compares as the same string at once */
 function sameRun(prev: Index, lines: readonly string[], first: number): boolean {
   if (first < prev.first) return false;
   /* lines taken away at the end (a filter): not a stream going on */
@@ -178,7 +180,11 @@ function sameRun(prev: Index, lines: readonly string[], first: number): boolean 
   if (shared < 0) return first <= prev.last + 1;
   if (lines.length < shared) return false;
   const at = first - prev.first;
-  return lines[0] === prev.lines[at] && lines[shared - 1] === prev.lines[at + shared - 1] && lines[shared >> 1] === prev.lines[at + (shared >> 1)];
+  /* both ends and the middle first: the usual change of stream is caught without a walk */
+  if (lines[0] !== prev.lines[at] || lines[shared - 1] !== prev.lines[at + shared - 1] || lines[shared >> 1] !== prev.lines[at + (shared >> 1)]) return false;
+  if (prev.lines === lines && at === 0) return true;
+  for (let i = 1; i < shared - 1; i++) if (lines[i] !== prev.lines[at + i]) return false;
+  return true;
 }
 function update(prev: Index | null, lines: readonly string[], first: number): Index {
   if (!prev || !sameRun(prev, lines, first)) return rebuild(lines, first);

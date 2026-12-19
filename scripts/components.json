@@ -4945,7 +4945,7 @@
    ]
   },
   "LogView": {
-   "src": "logview.tsx:342-1050",
+   "src": "logview.tsx:348-1056",
    "category": "data",
    "uses": [
     "Button",
@@ -15241,147 +15241,147 @@
    },
    {
     "name": "sameRun",
-    "lines": "172-182",
+    "lines": "172-188",
     "owners": [
      "LogView"
     ]
    },
    {
     "name": "update",
-    "lines": "183-209",
+    "lines": "189-215",
     "owners": [
      "LogView"
     ]
    },
    {
     "name": "keyAt",
-    "lines": "210-214",
+    "lines": "216-220",
     "owners": [
      "LogView"
     ]
    },
    {
     "name": "commitIndex",
-    "lines": "215-224",
+    "lines": "221-230",
     "owners": [
      "LogView"
     ]
    },
    {
     "name": "PLAIN",
-    "lines": "230",
+    "lines": "236",
     "owners": [
      "LogView"
     ]
    },
    {
     "name": "fold",
-    "lines": "231-237",
+    "lines": "237-243",
     "owners": [
      "LogView"
     ]
    },
    {
     "name": "findIn",
-    "lines": "238-242",
+    "lines": "244-248",
     "owners": [
      "LogView"
     ]
    },
    {
     "name": "noFound",
-    "lines": "247",
+    "lines": "253",
     "owners": [
      "LogView"
     ]
    },
    {
     "name": "lowerBound",
-    "lines": "248-253",
+    "lines": "254-259",
     "owners": [
      "LogView"
     ]
    },
    {
     "name": "cumAt",
-    "lines": "254",
+    "lines": "260",
     "owners": [
      "LogView"
     ]
    },
    {
     "name": "viewOf",
-    "lines": "258-272",
+    "lines": "264-278",
     "owners": [
      "LogView"
     ]
    },
    {
     "name": "applyView",
-    "lines": "273-282",
+    "lines": "279-288",
     "owners": [
      "LogView"
     ]
    },
    {
     "name": "countOf",
-    "lines": "283-284",
+    "lines": "289-290",
     "owners": [
      "LogView"
     ]
    },
    {
     "name": "placeOf",
-    "lines": "285-290",
+    "lines": "291-296",
     "owners": [
      "LogView"
     ]
    },
    {
     "name": "Row",
-    "lines": "294-313",
+    "lines": "300-319",
     "owners": [
      "LogView"
     ]
    },
    {
     "name": "NUMS",
-    "lines": "315-321",
+    "lines": "321-327",
     "owners": [
      "LogView"
     ]
    },
    {
     "name": "Nums",
-    "lines": "322-326",
+    "lines": "328-332",
     "owners": [
      "LogView"
     ]
    },
    {
     "name": "Gutter",
-    "lines": "327-337",
+    "lines": "333-343",
     "owners": [
      "LogView"
     ]
    },
    {
     "name": "capStyle",
-    "lines": "339",
+    "lines": "345",
     "owners": [
      "LogView"
     ]
    },
    {
     "name": "LogView",
-    "lines": "342-1050",
+    "lines": "348-1056",
     "owners": [
      "LogView"
     ]
    },
    {
     "name": "WrapGlyph",
-    "lines": "1052-1057",
+    "lines": "1058-1063",
     "owners": [
      "LogView"
     ]
