@@ -185,7 +185,8 @@
   box-shadow: var(--sg-shadow-md), 0 0 0 1px var(--sg-separator); font-size: 13px; line-height: 18px;
 }
 [data-sg-theme$="-hc"] :is(.sg-tooltip, .sg-chart__tip) { box-shadow: var(--sg-shadow-md), 0 0 0 1.5px var(--sg-label); }
-.sg-tooltip { position: absolute; z-index: 1; max-width: min(300px, calc(100vw - 16px)); padding: 6px 10px; font-weight: 500; pointer-events: auto; overflow-wrap: anywhere; }
+/* max-content: as wide as its words wherever it is, so a scroll that carries it towards the edge does not narrow it */
+.sg-tooltip { position: absolute; z-index: 1; width: max-content; max-width: min(300px, calc(100vw - 16px)); padding: 6px 10px; font-weight: 500; pointer-events: auto; overflow-wrap: anywhere; }
 
 /* Drawer (0.5): a modal panel from a side edge — level-4 glass over the scrim, the sheet's corners, its own scroller.
    It floats 8 px in from the screen's edges like the sheet; the wrap places it on its logical side. */

@@ -3,7 +3,7 @@ import {
   cloneElement, forwardRef, isValidElement, useEffect, useMemo, useRef, useState,
   type CSSProperties, type HTMLAttributes, type ReactElement, type ReactNode, type Ref,
 } from 'react';
-import { animate, dirOf, easing, fade, focusables, place, prefersReducedMotion, pushLayer, type Placement, timing, holdsFocus, closestDeep, containsDeep, deepActive } from '@satin-glass/core';
+import { animate, dirOf, easing, fade, focusables, place, prefersReducedMotion, pushLayer, type Placement, timing, holdsFocus, closestDeep, composedParent, containsDeep, deepActive, shadowRootsOf } from '@satin-glass/core';
 import { cx, InTooltip, mergeRefs, refOf, useIsoLayoutEffect, useLatest, usePresence, useStableId } from './utils';
 import { Portal } from './foundation';
 import { useMessages } from './messages';
@@ -74,12 +74,24 @@ export const Tooltip = /* @__PURE__ */ forwardRef<HTMLDivElement, TooltipProps>(
   /* and a close is queued behind an opening the timer has already asked for and React has not yet rendered (React 18
      can render `disabled` set and unset before it) */
   useIsoLayoutEffect(() => { if (disabled) { clearTimeout(timer.current); setOpen(false); } }, [disabled]);
+  /* where the trigger was in the document when the tip was last put by it, for which placement, and both sizes then */
+  const by = useRef({ x: 0, y: 0, side: placement, tip: '', trigger: '' });
+  /* whether the trigger has been in sight since the tip opened */
+  const inSight = useRef(false);
+  const sizeOf = (e: HTMLElement) => `${e.offsetWidth} ${e.offsetHeight}`;
+  const side = useLatest(placement);
+  const put = (t: HTMLElement, a: HTMLElement) => {
+    const r = a.getBoundingClientRect();
+    const at = place({ width: t.offsetWidth, height: t.offsetHeight }, r, side.current, 6, 8, dirOf(a));
+    t.style.left = `${at.x + scrollX}px`; t.style.top = `${at.y + scrollY}px`; t.dataset.side = at.side;
+    by.current = { x: r.left + scrollX, y: r.top + scrollY, side: side.current, tip: sizeOf(t), trigger: sizeOf(a) };
+    return at;
+  };
   useIsoLayoutEffect(() => {
     const t = tip.current, a = trigger.current;
     if (!open || !mounted || !t || !a) return;   /* the tip mounts one render after open (it stays for its exit) */
-    const r = a.getBoundingClientRect();
-    const at = place({ width: t.offsetWidth, height: t.offsetHeight }, r, placement, 6, 8, dirOf(a));
-    t.style.left = `${at.x + scrollX}px`; t.style.top = `${at.y + scrollY}px`; t.dataset.side = at.side;
+    const at = put(t, a);
+    inSight.current = false;
     const off = { top: [0, 4], bottom: [0, -4], left: [4, 0], right: [-4, 0] }[at.side];
     /* shown again still open (an Activity hid it): it stays, without appearing again (#104) */
     const again = kept.current; kept.current = false;
@@ -98,6 +110,73 @@ export const Tooltip = /* @__PURE__ */ forwardRef<HTMLDivElement, TooltipProps>(
        place; hidden (open false), it was closed, and shown again it is a new opening, above what came meanwhile */
     return () => { kept.current = wanted.current; if (wanted.current) pop.pause(true); pop(); if (shown === close) shown = null; warmUntil = performance.now() + 400; };
   }, [open && mounted]);
+  /* while it is open it stays by its trigger (#603 R-154): put again, with no entrance, for another placement, another
+     size of either (a label that changes as it is pressed) and another size of the window; carried with the trigger by
+     a scroll, on the side it is on; and closed once either has taken the trigger out of sight */
+  useIsoLayoutEffect(() => {
+    const t = tip.current, a = trigger.current;
+    if (!open || !mounted || !t || !a) return;
+    if (by.current.side !== placement) put(t, a);   /* as it opens, the effect above has put it */
+    /* the areas that clip the trigger: none above an element fixed to the view, which they do not */
+    const clipsIn = () => {
+      const l: { n: Element; x: boolean; y: boolean }[] = [];
+      for (let n: Element | null = a; n && n !== document.body && n !== document.documentElement; n = composedParent(n)) {
+        const cs = getComputedStyle(n), x = /auto|scroll|hidden|clip/.test(cs.overflowX), y = /auto|scroll|hidden|clip/.test(cs.overflowY);
+        if (n !== a && (x || y)) l.push({ n, x, y });
+        if (cs.position === 'fixed') break;
+      }
+      return l;
+    };
+    let areas = clipsIn();
+    const past = (r0: number, r1: number, start: number, length: number) => length <= 0 || r1 <= start || r0 >= start + length;
+    const unseen = (r: DOMRect) => past(r.left, r.right, 0, innerWidth) || past(r.top, r.bottom, 0, innerHeight)
+      || areas.some(({ n, x, y }) => {
+        const b = n.getBoundingClientRect();
+        return (x && past(r.left, r.right, b.left + n.clientLeft, n.clientWidth)) || (y && past(r.top, r.bottom, b.top + n.clientTop, n.clientHeight));
+      });
+    /* closed once the trigger has gone out of sight; not while a smooth scroll is still bringing it in, and then put by
+       it as it comes in (until then it was kept in the view, away from it). True when there is no more to do */
+    const turned = (r: DOMRect) => {
+      const out = unseen(r), was = inSight.current;
+      if (out === !was) return false;
+      if (!out) { inSight.current = true; put(t, a); } else { clearTimeout(timer.current); setOpen(false); }
+      return true;
+    };
+    const r0 = a.getBoundingClientRect();
+    if (inSight.current) turned(r0); else inSight.current = !unseen(r0);
+    const again = (always = true) => {
+      const r = a.getBoundingClientRect();
+      if (!a.isConnected || !(r.width || r.height) || turned(r)) return;
+      if (always || sizeOf(t) !== by.current.tip || sizeOf(a) !== by.current.trigger) put(t, a);
+    };
+    let frame = 0;
+    /* read and written once, in the frame the scroll belongs to */
+    const carry = () => {
+      frame = 0;
+      const r = a.getBoundingClientRect();
+      if (turned(r)) return;
+      /* the page carries both, unless the trigger is fixed to the view */
+      const x = r.left + scrollX, y = r.top + scrollY, dx = x - by.current.x, dy = y - by.current.y;
+      if (!dx && !dy) return;
+      t.style.left = `${parseFloat(t.style.left) + dx}px`; t.style.top = `${parseFloat(t.style.top) + dy}px`;
+      by.current = { ...by.current, x, y };
+    };
+    /* the page, and what is around the trigger as it is drawn (through the slots it is in) */
+    const around = new Set<EventTarget>([document]);
+    for (let n = composedParent(a); n; n = composedParent(n)) around.add(n);
+    const onScroll = (e: Event) => { if (!frame && e.target && around.has(e.target)) frame = requestAnimationFrame(carry); };
+    /* an area of another size may hide the trigger with neither of the two changing */
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => again(false));
+    const watch = () => { for (const { n } of areas) ro?.observe(n, { box: 'border-box' }); };
+    ro?.observe(t, { box: 'border-box' }); ro?.observe(a, { box: 'border-box' }); watch();
+    /* a breakpoint may change what clips */
+    const onResize = () => { areas = clipsIn(); watch(); again(); };
+    addEventListener('resize', onResize);
+    /* a scroll inside a shadow root does not leave it: heard on each root the trigger is in */
+    const roots: EventTarget[] = [window, ...shadowRootsOf(a)];
+    for (const r of roots) r.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    return () => { cancelAnimationFrame(frame); ro?.disconnect(); removeEventListener('resize', onResize); for (const r of roots) r.removeEventListener('scroll', onScroll, true); };
+  }, [open && mounted, placement]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!closing) return;
     const t = tip.current;

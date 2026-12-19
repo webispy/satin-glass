@@ -626,7 +626,7 @@
    ]
   },
   "Banner": {
-   "src": "feedback.tsx:192-253",
+   "src": "feedback.tsx:271-332",
    "category": "feedback",
    "uses": [
     "AlertIcon",
@@ -3963,7 +3963,7 @@
    ]
   },
   "EmptyState": {
-   "src": "feedback.tsx:275-286",
+   "src": "feedback.tsx:354-365",
    "category": "feedback",
    "uses": [],
    "usedBy": [],
@@ -10231,7 +10231,7 @@
    ]
   },
   "Tooltip": {
-   "src": "feedback.tsx:39-144",
+   "src": "feedback.tsx:39-223",
    "category": "overlays",
    "uses": [
     "Portal"
@@ -10266,11 +10266,13 @@
    ],
    "core": [
     "animate",
+    "composedParent",
     "dirOf",
     "fade",
     "place",
     "prefersReducedMotion",
     "pushLayer",
+    "shadowRootsOf",
     "timing"
    ],
    "classes": [
@@ -14172,42 +14174,42 @@
    },
    {
     "name": "Tooltip",
-    "lines": "39-144",
+    "lines": "39-223",
     "owners": [
      "Tooltip"
     ]
    },
    {
     "name": "TONE_ICON",
-    "lines": "168",
+    "lines": "247",
     "owners": [
      "Banner"
     ]
    },
    {
     "name": "giveFocus",
-    "lines": "170-189",
+    "lines": "249-268",
     "owners": [
      "Banner"
     ]
    },
    {
     "name": "CLOSE",
-    "lines": "190",
+    "lines": "269",
     "owners": [
      "Banner"
     ]
    },
    {
     "name": "Banner",
-    "lines": "192-253",
+    "lines": "271-332",
     "owners": [
      "Banner"
     ]
    },
    {
     "name": "EmptyState",
-    "lines": "275-286",
+    "lines": "354-365",
     "owners": [
      "EmptyState"
     ]
