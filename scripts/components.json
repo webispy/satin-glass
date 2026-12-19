@@ -5699,7 +5699,7 @@
    ]
   },
   "MessageList": {
-   "src": "messagelist.tsx:259-1288",
+   "src": "messagelist.tsx:258-1294",
    "category": "data",
    "uses": [
     "Button",
@@ -5728,7 +5728,6 @@
     "messagelist:Row",
     "messagelist:TABBABLE",
     "messagelist:TAB_STEP",
-    "messagelist:WIDGETS",
     "messagelist:civil",
     "messagelist:dayBefore",
     "messagelist:dayOf",
@@ -5754,6 +5753,7 @@
     "overlay-hooks:anchorsPanelIn",
     "overlay-hooks:openPanels",
     "utils:MessagesCtx",
+    "utils:WIDGETS",
     "utils:cx",
     "utils:useIsoLayoutEffect",
     "words:cached",
@@ -15601,85 +15601,78 @@
     ]
    },
    {
-    "name": "WIDGETS",
-    "lines": "183",
-    "owners": [
-     "MessageList"
-    ]
-   },
-   {
     "name": "PRESSED",
-    "lines": "184-185",
+    "lines": "183-184",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "reducesMotion",
-    "lines": "186-192",
+    "lines": "185-191",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "rowAt",
-    "lines": "194-199",
+    "lines": "193-198",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "watchFocus",
-    "lines": "201-209",
+    "lines": "200-208",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "TABBABLE",
-    "lines": "211",
+    "lines": "210",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "drawn",
-    "lines": "212-217",
+    "lines": "211-216",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "tabbables",
-    "lines": "218",
+    "lines": "217",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "derive",
-    "lines": "224-234",
+    "lines": "223-233",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "offsetsOf",
-    "lines": "235-241",
+    "lines": "234-240",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "Keeper",
-    "lines": "248-253",
+    "lines": "247-252",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "MessageList",
-    "lines": "259-1288",
+    "lines": "258-1294",
     "owners": [
      "MessageList"
     ]
@@ -19969,6 +19962,13 @@
      "DateRangePicker",
      "DateTimePicker",
      "TimePicker"
+    ]
+   },
+   {
+    "name": "WIDGETS",
+    "lines": "398-399",
+    "owners": [
+     "MessageList"
     ]
    }
   ],

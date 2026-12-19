@@ -860,6 +860,37 @@ describe('MessageList: round two', () => {
     fireEvent.pointerUp(window);
     expect([g.top, onFollowChange.mock.calls]).toEqual([300, [[false]]]);
   });
+  it('hidden with the scrollbar held (Suspense), and let go meanwhile: followed again once shown', async () => {
+    const never = new Promise<void>(() => {});
+    const Wait = ({ on }: { on: boolean }) => { if (on) throw never; return null; };
+    const ui = (n: number, on: boolean) => <Suspense fallback={null}><List items={make(n)} /><Wait on={on} /></Suspense>;
+    const { container, rerender } = render(ui(10, false));
+    const s = container.querySelector('section')!, g = geometry(s, { top: 0, height: 1000, client: 300 });
+    scrollTo(s, g, 700);
+    fireEvent.pointerDown(s, { pointerId: 1 });
+    await act(async () => { rerender(ui(10, true)); });
+    fireEvent.pointerUp(window, { pointerId: 1 });
+    await act(async () => { rerender(ui(10, false)); });
+    g.height = 1100;
+    rerender(ui(11, false));
+    expect(g.top).toBe(800);
+  });
+  it('the list let go where the page stops the release, or as the window loses the focus: followed again (#603 R-156)', () => {
+    for (const end of ['stopped', 'blur', 'another pointer'] as const) {
+      const { container, rerender, unmount } = render(<List items={make(10)} />);
+      const s = container.querySelector('section')!, g = geometry(s, { top: 0, height: 1000, client: 300 });
+      scrollTo(s, g, 700);
+      fireEvent.pointerDown(s, { pointerId: 1 });
+      const stop = (e: Event) => e.stopPropagation();
+      document.body.addEventListener('pointerup', stop);
+      if (end === 'blur') fireEvent.blur(window); else fireEvent.pointerUp(s, { pointerId: end === 'stopped' ? 1 : 2 });
+      document.body.removeEventListener('pointerup', stop);
+      g.height = 1100;
+      rerender(<List items={make(11)} />);
+      expect(g.top, end).toBe(end === 'another pointer' ? 700 : 800);
+      unmount();
+    }
+  });
   it('Tab: a message\'s own Shift+Tab handler keeps the focus; a hidden or disabled control is not a stop', () => {
     const items = make(200);
     const renderItem = (m: M) => {
@@ -1541,6 +1572,13 @@ describe('MessageList: paging by the part of the view that can be read', () => {
     const { s, tops } = mount({ end: '100px' });
     key(s, 'PageDown'); key(s, 'PageDown'); key(s, 'PageUp', {}); key(s, ' ', { shiftKey: true });
     expect(tops()).toEqual([775, 950, 775, 600]);
+  });
+  it('End between two page keys: the second goes a page from the end, not from where the first was going (#605 R-073)', () => {
+    const { s, g, tops } = mount({ end: '100px' });
+    key(s, 'PageUp'); key(s, 'End');
+    g.top = 1700;
+    key(s, 'PageUp');
+    expect(1700 - tops()[1]).toBeCloseTo(600 - tops()[0], 6);
   });
   it('while Jump to latest shows, the room kept clear of it is covered too', () => {
     const { s, tops } = mount({ end: '60px', clearance: '64px' });

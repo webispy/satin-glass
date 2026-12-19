@@ -394,3 +394,6 @@ export function useLabelText(el: RefObject<HTMLElement | null>, label: unknown):
   }, [el, jsx]);
   return text;
 }
+
+/** Internal. Widgets with arrow, page, Home and End keys of their own: a list or viewer around one leaves them to it. */
+export const WIDGETS = '[role="listbox"], [role="grid"], [role="treegrid"], [role="tree"], [role="slider"], [role="spinbutton"], [role="combobox"], [role="menu"], [role="menubar"], [role="tablist"], [role="radiogroup"]';
