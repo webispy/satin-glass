@@ -165,9 +165,15 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
     const lo = Math.min(room, Math.max(floor, px(minHeight, p, floor + 48)));
     return { lo, hi: Math.max(lo, Math.min(room, px(maxHeight, p, room))) };
   };
+  /* the grip's value as drawn and its range, which always holds it (a bound lowered under it while open: it says so until
+     it is moved) */
+  const gripOf = (p: HTMLElement) => { const now = Math.round(p.offsetHeight), b = bounds(p); return { now, lo: Math.min(b.lo, now), hi: Math.max(b.hi, now) }; };
   const commit = (h: number) => { if (props.height === undefined) setOwnH(h); onHeightChange?.(h); };
   /* the drag is set up as the drawer opens: it reads the bounds and the callbacks of the latest commit (#498) */
-  const live = useLatest({ bounds, commit });
+  const live = useLatest({ bounds, gripOf, commit, height: props.height });
+  /* a controlled height the user changed, told to the app: back to the app's own, which its next render changes when it
+     takes the new one (a refused one left no render to write the old one back) */
+  const settleH = (p: HTMLElement) => { const v = live.current.height; if (v !== undefined) p.style.setProperty('--_h', typeof v === 'number' ? `${v}px` : v); };
   const growSign = side === 'bottom' ? -1 : 1;   /* a bottom drawer grows as its top edge goes up */
   const onGripKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const p = panel.current; if (!p) return;
@@ -178,7 +184,7 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
     if (next === null) return;
     e.preventDefault();
     const h = Math.round(Math.min(hi, Math.max(lo, next)));
-    p.style.setProperty('--_h', `${h}px`); commit(h);
+    p.style.setProperty('--_h', `${h}px`); commit(h); settleH(p);
   };
   const [gripNow, setGripNow] = useState<{ now: number; lo: number; hi: number } | null>(null);
   /* a press on the grip that does not drag (a tap, a click, a head pointer) steps the height to the next of the
@@ -325,10 +331,10 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
         delete p.dataset.resizing;
         if (cancelled) {
           if (p.style.getPropertyValue('--_h') === wrote) p.style.setProperty('--_h', v0);
-          if (wrote) setGripNow({ now: Math.round(p.offsetHeight), ...live.current.bounds(p) });
+          if (wrote) setGripNow(live.current.gripOf(p));
           return;
         }
-        const h = Math.round(p.offsetHeight); live.current.commit(h); setGripNow({ now: h, ...live.current.bounds(p) });
+        const h = Math.round(p.offsetHeight); live.current.commit(h); settleH(p); setGripNow(live.current.gripOf(p));
       },
     }) : Object.assign(() => {}, { cancel() {} });
     if (resizable) setGripNow({ now: p.offsetHeight, ...bounds(p) });
@@ -356,9 +362,8 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
   useIsoLayoutEffect(() => {
     const p = panel.current;
     if (!(mounted && top && resizable && p)) return;
-    /* the range always holds the drawn height (bounds lowered under it while open: it says so until it is moved) */
     const read = () => setGripNow((was) => {
-      const now = Math.round(p.offsetHeight), b = bounds(p), n = { now, lo: Math.min(b.lo, now), hi: Math.max(b.hi, now) };
+      const n = gripOf(p);
       return was && was.now === n.now && was.lo === n.lo && was.hi === n.hi ? was : n;
     });
     read();
@@ -375,7 +380,7 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
   const gripEl = top && resizable ? (
     <div ref={grip} className="sg-drawer__grip" role="separator" aria-orientation="horizontal" tabIndex={0} aria-label={labels?.resize ?? m.resize}
       aria-controls={`${id}-b`} aria-valuenow={gripNow?.now} aria-valuemin={gripNow ? Math.round(gripNow.lo) : undefined} aria-valuemax={gripNow ? Math.round(gripNow.hi) : undefined}
-      onKeyDown={(e) => { onGripKey(e); const p = panel.current; if (p) setGripNow({ now: Math.round(p.offsetHeight), ...bounds(p) }); }}
+      onKeyDown={(e) => { onGripKey(e); const p = panel.current; if (p) setGripNow(gripOf(p)); }}
       onPointerDown={onGripDown} onClick={onGripClick} />
   ) : null;
   return (
