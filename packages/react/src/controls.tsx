@@ -182,10 +182,10 @@ export const Switch = /* @__PURE__ */ forwardRef<HTMLButtonElement, SwitchProps>
   /* ---- the thumb: two edges on JS springs (like the tab bar's drop), so a retarget mid-flight keeps its speed.
      A tap retargets three times (press reach → toggle → release); CSS transitions restarted from rest each time,
      which is what made the switch feel slower than everything else. ---- */
-  const eng = useRef<{ L: Spring; R: Spring; W: number; T: number; pad: number; reach: number; stop: (() => void) | null; squashed: boolean; wall: 'l' | 'r' | null; knock?: (() => void) | null } | null>(null);
+  const eng = useRef<{ L: Spring; R: Spring; W: number; T: number; pad: number; reach: number; c0: number; pull: number; stop: (() => void) | null; squashed: boolean; wall: 'l' | 'r' | null; knock?: (() => void) | null } | null>(null);
   const geom = () => {
     const b = el.current!, cs = getComputedStyle(b), th = b.querySelector<HTMLElement>('.sg-switch__thumb')!;
-    return { W: b.clientWidth, T: th.offsetHeight, pad: parseFloat(cs.getPropertyValue('--_pad')) || 2, reach: parseFloat(cs.getPropertyValue('--_reach')) || 6 };
+    return { W: b.clientWidth, T: th.offsetHeight, pad: parseFloat(cs.getPropertyValue('--_pad')) || 2, reach: prefersReducedMotion(b) ? 0 : parseFloat(cs.getPropertyValue('--_reach')) || 6 };
   };
   const render = () => {
     const e = eng.current, b = el.current;
@@ -234,6 +234,31 @@ export const Switch = /* @__PURE__ */ forwardRef<HTMLButtonElement, SwitchProps>
       if (e.L.settled && e.R.settled) { e.L.jump(e.L.target); e.R.jump(e.R.target); render(); e.stop = null; return false; }
     });
   };
+  /* where the two edges belong for the state, a press reaching towards the other end (by nothing under
+     reduced motion: geom) */
+  const places = () => {
+    const e = eng.current!, isOn = onRef.current, reach = pressedRef.current ? e.reach : 0;
+    return { tl: isOn ? e.W - e.pad - e.T - reach : e.pad, tr: isOn ? e.W - e.pad : e.pad + e.T + reach };
+  };
+  /* the switch's size changed: measure again. At rest the edges go where the state says. While the thumb
+     moves they keep their place along the rail and their speed, and are sent to the new end; under a finger the thumb
+     keeps its place too, and the finger goes on from there */
+  const remeasure = () => {
+    const e = eng.current;
+    if (!e) return;
+    const n = geom();
+    if (n.W === e.W && n.T === e.T && n.pad === e.pad) return;
+    const k = (n.W - 2 * n.pad) / Math.max(1, e.W - 2 * e.pad), at = (x: number) => n.pad + (x - e.pad) * k;
+    const to = at((e.L.value + e.R.value) / 2), moving = e.stop !== null;
+    if (moving) for (const s of [e.L, e.R]) { s.value = at(s.value); s.velocity *= k; }
+    Object.assign(e, n);
+    const { tl, tr } = places();
+    if (el.current!.dataset.drag !== undefined) {
+      const half = (n.T + n.reach) / 2, c = Math.min(n.W - n.pad - half, Math.max(n.pad + half, to));
+      e.c0 = c - e.pull; e.L.jump(c - half); e.R.jump(c + half);
+    } else if (moving) { e.L.target = tl; e.R.target = tr; } else { e.L.jump(tl); e.R.jump(tr); }
+    render();
+  };
   /** move the edges to where the state says; the edge on the side of travel leads, the other trails a little */
   const go = (toggle: boolean) => {
     const e = eng.current, b = el.current;
@@ -241,9 +266,7 @@ export const Switch = /* @__PURE__ */ forwardRef<HTMLButtonElement, SwitchProps>
     /* reduced motion: no reach on press and a rigid knob (both edges on the same short spring, no push) —
        it still slides, briefly and without overshoot, rather than snapping in three steps */
     const reduced = prefersReducedMotion(b);
-    const isOn = onRef.current, reach = pressedRef.current && !reduced ? e.reach : 0;
-    const tl = isOn ? e.W - e.pad - e.T - reach : e.pad;
-    const tr = isOn ? e.W - e.pad : e.pad + e.T + reach;
+    const isOn = onRef.current, { tl, tr } = places();
     if (reduced) {
       const m = motionFor(b).snappy;
       e.L.set(m); e.R.set(m); e.L.target = tl; e.R.target = tr; run();
@@ -273,21 +296,12 @@ export const Switch = /* @__PURE__ */ forwardRef<HTMLButtonElement, SwitchProps>
     if (!b) return;
     const g = geom();
     const isOn = onRef.current;
-    eng.current = { L: new Spring(isOn ? g.W - g.pad - g.T : g.pad, 'snappy', b), R: new Spring(isOn ? g.W - g.pad : g.pad + g.T, 'snappy', b), ...g, stop: null, squashed: true, wall: null };
+    eng.current = { L: new Spring(isOn ? g.W - g.pad - g.T : g.pad, 'snappy', b), R: new Spring(isOn ? g.W - g.pad : g.pad + g.T, 'snappy', b), ...g, c0: 0, pull: 0, stop: null, squashed: true, wall: null };
     render();
     /* the thumb's edges are pixels measured from the switch: a switch mounted hidden (display: none — a settings bar a
-       narrow layout swaps for a menu) measured 0 and kept a sliver of a thumb once shown. When its size changes and
-       the thumb is at rest, measure again and put the edges where the state says */
-    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
-      const e = eng.current;
-      if (!e || e.stop) return;
-      const n = geom();
-      if (n.W === e.W && n.T === e.T && n.pad === e.pad) return;
-      Object.assign(e, n);
-      const on = onRef.current;
-      e.L.jump(on ? n.W - n.pad - n.T : n.pad); e.R.jump(on ? n.W - n.pad : n.pad + n.T);
-      render();
-    });
+       narrow layout swaps for a menu) measured 0 and kept a sliver of a thumb once shown. When its size changes,
+       measure again */
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => remeasure());
     ro?.observe(b);
     return () => { ro?.disconnect(); eng.current?.stop?.(); eng.current?.knock?.(); eng.current = null; };
   }, []);
@@ -300,7 +314,7 @@ export const Switch = /* @__PURE__ */ forwardRef<HTMLButtonElement, SwitchProps>
   useIsoLayoutEffect(() => {
     const b = el.current;
     if (!b || disabled) return;
-    let c0 = 0, startOn = false, box: DOMRect | null = null, engaged = false, holding = false, sign = 1;
+    let startOn = false, box: DOMRect | null = null, engaged = false, holding = false, sign = 1;
     /* how far the pointer may stray before the switch lets go of it (the thumb then returns to where it was) */
     const SLOP_Y = 48, SLOP_X = 120;
     const off = drag(b, {
@@ -310,9 +324,9 @@ export const Switch = /* @__PURE__ */ forwardRef<HTMLButtonElement, SwitchProps>
         dragged.current = false; engaged = false; startOn = onRef.current;
         const e = eng.current!;
         Object.assign(e, geom());
-        if (prefersReducedMotion(b)) e.reach = 0;
         const wide = e.T + e.reach;
-        c0 = startOn ? e.W - e.pad - wide / 2 : e.pad + wide / 2;
+        e.pull = 0;
+        e.c0 = startOn ? e.W - e.pad - wide / 2 : e.pad + wide / 2;
         /* the edges run from the inline start: right to left, a move to the left is towards on */
         sign = drawnRtl(b) ? -1 : 1;
         box = b.getBoundingClientRect();
@@ -331,8 +345,9 @@ export const Switch = /* @__PURE__ */ forwardRef<HTMLButtonElement, SwitchProps>
         const wide = e.T + e.reach;
         /* the direction turned mid-drag: carry on from where the thumb is, the other way */
         const now = drawnRtl(b) ? -1 : 1;
-        if (now !== sign) { c0 += (sign - now) * dx; sign = now; }
-        const c = Math.min(e.W - e.pad - wide / 2, Math.max(e.pad + wide / 2, c0 + sign * dx));
+        if (now !== sign) { e.c0 += (sign - now) * dx; sign = now; }
+        e.pull = sign * dx;
+        const c = Math.min(e.W - e.pad - wide / 2, Math.max(e.pad + wide / 2, e.c0 + e.pull));
         /* the finger holds the thumb: both edges follow 1:1 */
         e.stop?.(); e.stop = null;
         e.L.jump(c - wide / 2); e.R.jump(c + wide / 2); render();
