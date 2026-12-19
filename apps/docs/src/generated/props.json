@@ -189,8 +189,8 @@
     "name": "theme",
     "type": "Theme",
     "required": false,
-    "default": "createTheme()",
-    "description": "The settings, made with createTheme; 'system' ones follow the user's OS preferences, and an unset `motion`, `grooves`, `locale` or `composerControlsOverflow` inherits from the provider outside."
+    "default": null,
+    "description": "The settings, made with createTheme; 'system' ones follow the user's OS preferences, and an unset `motion`, `grooves`, `locale` or `composerControlsOverflow` inherits from the provider outside. It may be written in place: a new object with the same settings as the last (`tokens` and `messages` compared as given, not their contents) is the same theme: what the provider hands down does not change, so a memoised component under it does not render again for it. Left out, createTheme()."
    }
   ],
   "inherits": [
