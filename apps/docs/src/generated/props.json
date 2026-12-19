@@ -11981,6 +11981,11 @@
   "category": "foundation",
   "of": "Prose"
  },
+ "SpinnerProps": {
+  "kind": "props",
+  "category": "controls",
+  "of": "Spinner"
+ },
  "ButtonVariant": {
   "kind": "alias",
   "category": "controls",
@@ -12116,6 +12121,16 @@
   "category": "controls",
   "of": "ChipGroup"
  },
+ "BadgeProps": {
+  "kind": "props",
+  "category": "controls",
+  "of": "Badge"
+ },
+ "BadgeAnchorProps": {
+  "kind": "props",
+  "category": "controls",
+  "of": "BadgeAnchor"
+ },
  "StatusDotStatus": {
   "kind": "alias",
   "category": "controls",
@@ -12136,6 +12151,11 @@
   "kind": "props",
   "category": "controls",
   "of": "AvatarGroup"
+ },
+ "ProgressProps": {
+  "kind": "props",
+  "category": "controls",
+  "of": "Progress"
  },
  "PageControlProps": {
   "kind": "props",
