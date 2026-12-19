@@ -56,6 +56,21 @@ describe('a press on the grip', () => {
     rerender(<Drawer open onClose={() => {}} side="bottom" resizable minHeight="200px" maxHeight="600px" title="Log" height="384px" onHeightChange={(h: number) => seen.push(h)}>body</Drawer>);
     expect([height(), grip().getAttribute('aria-valuenow')]).toEqual(['384px', '384']);
   });
+  it('a controlled height the app refuses is not kept, from a key or a drag; one it takes is (#607 R-203)', () => {
+    const seen: number[] = [];
+    const view = (height: string) => <Drawer open onClose={() => {}} side="bottom" resizable minHeight="200px" maxHeight="600px" title="Log" height={height} onHeightChange={(h: number) => seen.push(h)}>body</Drawer>;
+    const { rerender } = open({ height: '300px', onHeightChange: (h: number) => seen.push(h) });
+    fireEvent.keyDown(grip(), { key: 'ArrowUp' });
+    expect([height(), grip().getAttribute('aria-valuenow'), seen]).toEqual(['300px', '300', [316]]);
+    fireEvent.pointerDown(grip(), at(100, 400)); fireEvent.pointerMove(window, at(100, 350)); fireEvent.pointerUp(window, at(100, 350));
+    expect([height(), grip().getAttribute('aria-valuenow'), seen]).toEqual(['300px', '300', [316, 350]]);
+    rerender(view('350px'));
+    expect([height(), grip().getAttribute('aria-valuenow')]).toEqual(['350px', '350']);
+    /* a bound lowered under the height meanwhile: the range still holds it */
+    rerender(<Drawer open onClose={() => {}} side="bottom" resizable minHeight="200px" maxHeight="250px" title="Log" height="350px" onHeightChange={() => {}}>body</Drawer>);
+    fireEvent.keyDown(grip(), { key: 'End' });
+    expect(['aria-valuenow', 'aria-valuemax'].map((a) => grip().getAttribute(a))).toEqual(['350', '350']);
+  });
   it('one press, one report: the new height, at the release, and nothing for its click', () => {
     const seen: number[] = [];
     open({ defaultHeight: '300px', onHeightChange: (h: number) => seen.push(h) });
