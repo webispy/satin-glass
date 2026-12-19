@@ -38,7 +38,8 @@ export type A2uiOptions = {
   words?: Partial<A2uiWords>;
   /** what to draw for each A2UI icon name (`accountCircle`, `send` …); a name left out draws a neutral glyph */
   icons?: Record<string, React.ReactNode>;
-  /** return false to refuse a URL an agent asked for (see `defaultAllowUrl`) */
+  /** return false to refuse a URL an agent asked for, as throwing does (see `AllowUrl`, and `defaultAllowUrl` for what
+      is allowed without it) */
   allowUrl?: AllowUrl;
   /** the protocol versions to accept and advertise: `'1.0'`, and `'0.9'` for v0.9.1 (whose messages say `v0.9` or
       `v0.9.1`). Default `['1.0', '0.9']`, since many agents still send v0.9.1. Pass `['1.0']` when every agent the
