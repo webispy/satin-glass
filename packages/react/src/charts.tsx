@@ -2117,7 +2117,8 @@ export const DonutChart = /* @__PURE__ */ forwardRef<HTMLElement, DonutChartProp
           <g data-rings style={{ transformOrigin: 'center' }}>
             {data.map((d, i) => (
               /* the active slice lifts outward along its middle — a transform, so it moves on a spring instead of jumping */
-              <path key={d.label} className="sg-donut__slice" d={arc(i ? ang[i - 1] : 0, ang[i])} data-active={active === i || undefined}
+              /* keyed by place, as the painter moves them: two slices may share a label */
+              <path key={i} className="sg-donut__slice" d={arc(i ? ang[i - 1] : 0, ang[i])} data-active={active === i || undefined}
                 style={{ fill: d.color ?? COLOR(i), opacity: active !== null && active !== i ? 0.45 : 1, ...(active === i ? { '--_lift': lift(i ? ang[i - 1] : 0, ang[i]) } as CSSProperties : {}) }} />
             ))}
           </g>
@@ -2129,7 +2130,7 @@ export const DonutChart = /* @__PURE__ */ forwardRef<HTMLElement, DonutChartProp
       </div>
       <ul className="sg-donut__legend">
         {data.map((d, i) => (
-          <li key={d.label} data-active={active === i || undefined} onPointerEnter={hover(i)} onPointerLeave={hover(null)} onPointerDown={(e) => { touch.current = e.pointerType === 'touch'; }} onClick={tap(i)}>
+          <li key={i} data-active={active === i || undefined} onPointerEnter={hover(i)} onPointerLeave={hover(null)} onPointerDown={(e) => { touch.current = e.pointerType === 'touch'; }} onClick={tap(i)}>
             <span className="sg-chart__swatch" style={{ background: d.color ?? COLOR(i) }} aria-hidden="true" />
             <span className="sg-donut__name">{d.label}</span><span className="sg-donut__num">{value(d)}</span><span className="sg-donut__pct">{pct.format(part(d) / total)}</span>
           </li>
