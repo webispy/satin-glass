@@ -108,7 +108,7 @@ export function Placeholder({ lines = 3 }: { lines?: number }) {
 type Cell = { text: string | undefined; sort: string | number | undefined };
 type Row = { key: string; cells: Map<string, Cell> };
 type Col = { key: string; label: string; format?: Format; align: 'start' | 'end' };
-type TableModel = { caption: string; columns: Col[]; rows: Row[]; total: number };
+type TableModel = { caption: string; columns: Col[]; rows: Row[]; total: number; locale: string };   /* locale: what its cells are written in */
 type ColumnIn = { key: string; label?: unknown; format?: Format };
 type TableProps = { caption?: unknown; columns?: ColumnIn[]; rows?: unknown; rowKey?: string; sortable?: boolean };
 
@@ -171,15 +171,15 @@ export function A2uiSatinTable(r: Rendered<TableProps>) {
     const whole = all([caption, columns, rows]);
     if (whole.state !== 'ok' || caption.state !== 'ok' || columns.state !== 'ok' || rows.state !== 'ok') return whole as Checked<never>;
     const cols = columns.value.map((c): Col => ({ ...c, align: (c.format ? NUMERIC.has(c.format.kind) : rows.value.numeric.has(c.key)) ? 'end' : 'start' }));
-    return ok({ caption: caption.value, columns: cols, rows: rows.value.rows, total: rows.value.total });
-  }, [caption, columns, rows]);
+    return ok({ caption: caption.value, columns: cols, rows: rows.value.rows, total: rows.value.total, locale: place.locale });
+  }, [caption, columns, rows, place]);
   const { value, loading } = useChecked(r, model);
   /* while loading, the caption and the columns, when they are there, keep their places over skeleton rows */
   const shownCaption = value?.caption ?? (caption.state === 'ok' ? caption.value : undefined);
   const shownColumns = value?.columns ?? (columns.state === 'ok' ? columns.value.map((c): Col => ({ ...c, align: c.format && NUMERIC.has(c.format.kind) ? 'end' : 'start' })) : undefined);
   const { aria, described, describe: description } = useAgentName<HTMLDivElement>(r, shownCaption ?? '');
   const sortable = props.sortable === true;
-  const [measured, sizer] = useDatetimeWidths(shownColumns, value?.rows ?? [], sortable);
+  const [measured, sizer] = useDatetimeWidths(shownColumns, value?.rows ?? [], sortable, value?.locale);
   const tableColumns = useMemo(() => (shownColumns ?? []).map((c): TableColumn<Row> => ({
     key: c.key, header: c.label, headerText: c.label, align: c.align, sortable,
     width: c.format?.kind === 'datetime' ? measured.get(c.key) ?? DATETIME_WIDTH : undefined,
@@ -212,7 +212,9 @@ const keyOf = (row: Row) => row.key;
 /* the hidden sizer beside the table: out of the flow, in a box of no size that clips it, so it adds no scroll */
 const SIZER: CSSProperties = { position: 'absolute', width: 0, height: 0, overflow: 'hidden', visibility: 'hidden', pointerEvents: 'none' };
 const SIZER_TABLE: CSSProperties = { width: 'max-content', tableLayout: 'auto' };
-const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+/* the ten digits, 0 to 9, Intl writes in a locale: those of its numbering system (Arabic-Indic in ar-EG, Persian in fa,
+   Bengali in bn, 〇一二… with -u-nu-hanidec) */
+const digitsOf = (locale: string) => [...new Intl.NumberFormat(locale, { useGrouping: false }).format(9876543210)].reverse();
 
 /* The width each datetime column needs for its longest value and its header, each on one line, laid out by the
    browser: a hidden table beside the DataTable, under the same .sg-table rules, holds for each datetime column its
@@ -223,19 +225,24 @@ const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
    the real figures, and without the transforms of any ancestor. A ResizeObserver on its header cells' border boxes
    measures again when the typography changes: fonts loading, media queries, an app's settings. Never under
    DataTable's 120 px; DATETIME_WIDTH in the first render, and where nothing is laid out (jsdom). */
-function useDatetimeWidths(columns: Col[] | undefined, rows: Row[], sortable: boolean): [Map<string, number>, ReactNode] {
+function useDatetimeWidths(columns: Col[] | undefined, rows: Row[], sortable: boolean, locale: string | undefined): [Map<string, number>, ReactNode] {
   const [widths, setWidths] = useState<Map<string, number>>(() => new Map());
   const sizer = useRef<HTMLTableElement>(null);
   /* each datetime column's header, and each shape of its values written with each digit */
   const sized = useMemo(() => (columns ?? []).map((c, i) => {
     if (c.format?.kind !== 'datetime') return null;
-    const shapes = new Set<string>();
-    for (const r of rows) { const t = r.cells.get(c.key)?.text; if (t) shapes.add(t.replace(/[0-9]/g, '0')); }
-    /* each shape written ten times, all its digits 0, then all 1, … then all 9: the widest of them is at least as wide
-       as any value of that shape, whether the font's figures are tabular or not */
-    const values = [...shapes].flatMap((shape) => DIGITS.map((d) => shape.replace(/0/g, d)));
-    return { key: c.key, first: i === 0, header: c.label, align: c.align, values };
-  }).filter((x): x is NonNullable<typeof x> => x !== null), [columns, rows]);
+    const base = { key: c.key, first: i === 0, header: c.label, align: c.align };
+    const texts = new Set<string>();
+    for (const r of rows) { const s = r.cells.get(c.key)?.text; if (s) texts.add(s); }
+    if (!texts.size || locale === undefined) return { ...base, values: [] };   /* no date written: the locale may be one Intl refuses */
+    const digits = digitsOf(locale), digit = new RegExp(`[${digits.join('')}]`, 'gu'), zero = new RegExp(digits[0], 'gu');
+    const shapes = new Set([...texts].map((s) => s.replace(digit, digits[0])));
+    /* each shape written ten times, all its digits 0, then all 1, … then all 9, in the locale's digits: the
+       widest of them is at least as wide as any value of that shape, whether the font's figures are tabular or not. A
+       shape with no digit is written once */
+    const values = [...new Set([...shapes].flatMap((shape) => digits.map((d) => shape.replace(zero, d))))];
+    return { ...base, values };
+  }).filter((x): x is NonNullable<typeof x> => x !== null), [columns, rows, locale]);
   const measure = useCallback(() => {
     const heads = sizer.current?.tHead?.rows[0]?.cells;
     if (!heads) return;
