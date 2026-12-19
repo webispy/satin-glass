@@ -64,7 +64,8 @@ type SplitViewOwn = {
       pane, its height above or below it. px or any CSS length (default 360 px beside, 240 px above or below), never more than half the SplitView. With
       `resizable` it is also kept between `minSideSize` and what leaves the main pane `minMainSize`; once the user
       resizes the pane, their size holds while the SplitView stays mounted (a new `sideSize` does not replace it), and
-      may pass half the SplitView */
+      may pass half the SplitView; moved between beside and above or below (`sidePlacement`), the pane goes back to
+      `sideSize`, since a width is no height */
   sideSize?: Length;
   /** where the side pane sits while split: beside the main pane at its 'end' (default) or 'start', following the
       writing direction, or above ('top') or below ('bottom') it */
@@ -80,7 +81,7 @@ type SplitViewOwn = {
   /** while split, a handle between the panes lets the user set the side pane's size: by dragging it, or with the
       arrow keys across the split (16 px a press) and Home / End, or by pressing it without dragging, which steps through
       the smallest, `sideSize` and the largest; between `minSideSize` and what leaves the main pane `minMainSize`. The
-      size is kept while the SplitView stays mounted */
+      size is kept while the SplitView stays mounted and the pane stays on the same axis (see `sideSize`) */
   resizable?: boolean;
   /** the smallest the handle makes the side pane, in px (default 240 beside, 120 above or below) */
   minSideSize?: number;
@@ -348,6 +349,11 @@ export const SplitView = /* @__PURE__ */ forwardRef<HTMLDivElement, SplitViewPro
 
   /* ---- the side pane's size: the user's (kept while mounted), within one range for the layout, the keys and ARIA */
   const [userSize, setUserSize] = useState<number | null>(null);
+  /* a size dragged across the split is a width beside the main pane and a height above or below it: moved from one to
+     the other (`sidePlacement`), the pane goes back to its own size rather than read one as the other. Set as it
+     renders, so no frame shows the old size on the new axis */
+  const [axis, setAxis] = useState(stacked);
+  if (axis !== stacked) { setAxis(stacked); setUserSize(null); }
   const [aria, setAria] = useState<{ now: number; lo: number; hi: number } | null>(null);
   const sizeOf = (el: HTMLElement) => measure(el, stacked ? 'block' : 'inline', 'border');
   const range = () => {
