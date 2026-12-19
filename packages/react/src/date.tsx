@@ -739,7 +739,8 @@ function useGridKeys(cells: Cell[], at: number, onPick: (v: number) => void, onC
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const k = e.key, i = focus;
     let t: number | null = null;
-    if (k === 'ArrowLeft') t = i - 1; else if (k === 'ArrowRight') t = i + 1;
+    /* the cells mirror in a right-to-left page, and so do the left and right arrows (as in the day grid) */
+    if (k === 'ArrowLeft' || k === 'ArrowRight') t = i + (k === 'ArrowRight' ? 1 : -1) * (getComputedStyle(e.currentTarget).direction === 'rtl' ? -1 : 1);
     else if (k === 'ArrowUp') t = i - 3; else if (k === 'ArrowDown') t = i + 3;
     else if (k === 'Home') t = i - (i % 3); else if (k === 'End') t = i - (i % 3) + 2;
     /* no cell to pick when the list is empty (a `min` later than `max` leaves no years) */
