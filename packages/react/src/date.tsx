@@ -1028,11 +1028,12 @@ export const RangeCalendar = /* @__PURE__ */ forwardRef<HTMLDivElement, RangeCal
   /* a blank label says nothing, so the default stands in (the theme's word, else the built-in one) */
   const S = labels?.start?.trim() ? labels.start : t.rangeStart, E = labels?.end?.trim() ? labels.end : t.rangeEnd;
   const blocked = (d: Date) => Boolean((min && ymd(d) < ymd(min)) || (max && ymd(d) > ymd(max)) || isDateDisabled?.(d));
-  /* can d end the range that starts at the draft's start? Long enough, not too long, nothing disabled on the way */
+  /* can d end the range that starts at the draft's start? Long enough, not too long, nothing disabled on the way,
+     the start included (`min` or `isDateDisabled` may have changed since it was picked) */
   const reach = (d: Date) => {
     const s0 = draft.start; if (!s0 || draft.end) return false;
     const n = spanDays(s0, d);
-    if (n < Math.max(0, minLength) || n > maxLength || blocked(d)) return false;
+    if (n < Math.max(0, minLength) || n > maxLength || blocked(d) || blocked(s0)) return false;
     for (let i = 1; i < n; i++) if (blocked(addDays(s0, i))) return false;
     return true;
   };
