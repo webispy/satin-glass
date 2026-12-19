@@ -258,16 +258,7 @@ export const a2uiFlow = (direction: 'row' | 'column') => function A2uiFlow({ pro
       data-a2ui-table={scrolls ? '' : undefined} align={rowAlign ?? ALIGN[align]} wrap={wrap} style={style}
       /* a table that scrolls takes the keyboard and says what it is: ← and → move it 40 px, Home and End to its ends
          (WebKit does not scroll a focused box with the arrow keys itself); only when the table itself has the focus */
-      {...(scrolls && overflows ? { tabIndex: 0, role: 'region', 'aria-label': env.words.scrollTable, onKeyDown: (ev: ReactKeyboardEvent<HTMLDivElement>) => {
-        const el = ev.currentTarget;
-        if (ev.target !== el || ev.altKey || ev.ctrlKey || ev.metaKey) return;
-        const rtl = getComputedStyle(el).direction === 'rtl', max = el.scrollWidth - el.clientWidth;
-        const to = ev.key === 'ArrowRight' ? el.scrollLeft + 40 : ev.key === 'ArrowLeft' ? el.scrollLeft - 40
-          : ev.key === 'Home' ? 0 : ev.key === 'End' ? (rtl ? -max : max) : null;
-        if (to === null) return;
-        ev.preventDefault();
-        el.scrollLeft = to;
-      } } : {})}>
+      {...(scrolls && overflows ? { tabIndex: 0, role: 'region', 'aria-label': env.words.scrollTable, onKeyDown: scrollKeys } : {})}>
       {/* every child in the same keyed wrapper whether or not the Column is at a card's edge: a change of `align` or
           `weight` moves the edge, and must not remount the children (their focus and own state) */}
       {list.map((c, i) => {
@@ -286,6 +277,20 @@ export const a2uiFlow = (direction: 'row' | 'column') => function A2uiFlow({ pro
   const flow = host ? <TableContext.Provider value={host}>{kept}</TableContext.Provider> : kept;
   return direction === 'row' ? <RowContext.Provider value={members}>{flow}</RowContext.Provider> : flow;
 };
+
+/* the keys of a box that scrolls sideways (a table, a horizontal List) while it has the focus itself: ← and → move it
+   40 px, Home and End to its ends, in either writing direction (WebKit does not scroll a focused box with the arrow
+   keys itself). A key pressed in something inside it is that thing's */
+function scrollKeys(ev: ReactKeyboardEvent<HTMLElement>) {
+  const el = ev.currentTarget;
+  if (ev.target !== el || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+  const rtl = getComputedStyle(el).direction === 'rtl', max = el.scrollWidth - el.clientWidth;
+  const to = ev.key === 'ArrowRight' ? el.scrollLeft + 40 : ev.key === 'ArrowLeft' ? el.scrollLeft - 40
+    : ev.key === 'Home' ? 0 : ev.key === 'End' ? (rtl ? -max : max) : null;
+  if (to === null) return;
+  ev.preventDefault();
+  el.scrollLeft = to;
+}
 
 /* the component types and weights of a flow's children, read from the surface's model, and read again when a child
    arrives, changes or goes (they stream in after their parent) */
@@ -331,11 +336,12 @@ function useTableHost(on: boolean, setNeed: (n: number) => void): TableHost | nu
     drop: (key) => { needs.current.delete(key); setNeed(Math.ceil(Math.max(0, ...needs.current.values()))); },
   } : null), [on]);   // eslint-disable-line react-hooks/exhaustive-deps
 }
-/* the cells of a row, through the binder's display: contents wrappers */
+/* the cells of a row, through the binder's display: contents wrappers; not what is out of its flow (hidden words) */
 function cells(row: HTMLElement): HTMLElement[] {
   const out: HTMLElement[] = [];
   for (const c of Array.from(row.children) as HTMLElement[]) {
-    if (getComputedStyle(c).display === 'contents') out.push(...cells(c)); else out.push(c);
+    const { display, position } = getComputedStyle(c);
+    if (display === 'contents') out.push(...cells(c)); else if (display !== 'none' && position !== 'absolute' && position !== 'fixed') out.push(c);
   }
   return out;
 }
@@ -394,7 +400,8 @@ function useTableRow(table: TableHost | null, box: { current: HTMLDivElement | n
 
 /* ---- List: a list (its items are list items), vertical or horizontal; it scrolls along its direction when its
    container constrains it, and a horizontal one that overflows takes the keyboard (arrow keys scroll it) */
-export function A2uiList({ props, buildChild }: Rendered<{ children?: Child[]; direction?: string; align?: string; listStyle?: string }>) {
+export function A2uiList(r: Rendered<{ children?: Child[]; direction?: string; align?: string; listStyle?: string }>) {
+  const { props, buildChild } = r;
   const across = props.direction === 'horizontal';
   const ordered = props.listStyle === 'ordered', marked = ordered || props.listStyle === 'unordered';
   const el = useRef<HTMLUListElement>(null);
@@ -404,18 +411,36 @@ export function A2uiList({ props, buildChild }: Rendered<{ children?: Child[]; d
     if (!e || !across) return;
     const check = () => setOverflows(e.scrollWidth > e.clientWidth + 1);
     check();
-    /* the box's size, and its content: a late or wider child can make it overflow without the box changing size */
+    /* the box's size, its items' (an image that grows, with no text changed), and its content: a late or wider child
+       can make it overflow without the box changing size */
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(check);
-    ro?.observe(e);
-    const mo = typeof MutationObserver === 'undefined' ? null : new MutationObserver(check);
+    for (const box of [e, ...Array.from(e.children)]) ro?.observe(box);
+    const mo = typeof MutationObserver === 'undefined' ? null : new MutationObserver((records) => {
+      for (const m of records) {
+        if (m.type !== 'childList' || m.target !== e) continue;
+        m.removedNodes.forEach((n) => { if (n.nodeType === 1 && n.parentNode !== e) ro?.unobserve(n as Element); });
+        m.addedNodes.forEach((n) => { if (n.nodeType === 1 && n.parentNode === e) ro?.observe(n as Element); });
+      }
+      check();
+    });
     mo?.observe(e, { childList: true, subtree: true, characterData: true });
     return () => { ro?.disconnect(); mo?.disconnect(); };
     /* a change of listStyle draws another element (ol for ul): follow the new one */
   }, [across, ordered]);
   const Tag = ordered ? 'ol' : 'ul';
   const sent = props.children ?? [];
-  return (
-    <Tag ref={el as never} role="list" tabIndex={across && overflows ? 0 : undefined}
+  /* in the Tab order only while it overflows, and then named: by the agent's label (set here, the host's binding
+     pointed away, its description with it), else by a built-in word, read in its own language */
+  const focusable = across && overflows;
+  const env = useEnv();
+  const { label, description } = agentA11y(r), nameId = useId(), descId = useId();
+  const sink = useMemo(() => (typeof document !== 'undefined' ? document.createElement('span') : null), []);
+  const point = r.accessibilityRef;
+  useLayoutEffect(() => { point?.(focusable ? sink : null); }, [point, sink, focusable]);
+  return (<>
+    <Tag ref={el as never} role="list" tabIndex={focusable ? 0 : undefined} aria-label={focusable ? label : undefined}
+      aria-labelledby={focusable && !label ? nameId : undefined} aria-describedby={focusable && description ? descId : undefined}
+      onKeyDown={focusable ? scrollKeys : undefined}
       style={{
         /* room for a card's shadow inside the scrolling box, given back outside it, so nothing moves */
         margin: -4, padding: 4, ...(marked && !across ? { paddingInlineStart: 'calc(1.4em + 4px)' } : {}), listStyle: marked && !across ? (ordered ? 'decimal' : 'disc') : 'none',
@@ -427,7 +452,9 @@ export function A2uiList({ props, buildChild }: Rendered<{ children?: Child[]; d
         return <Item key={key} across={across}>{typeof c === 'string' ? buildChild(c) : buildChild(c.id, c.basePath)}</Item>;
       })}
     </Tag>
-  );
+    {focusable && !label && <span id={nameId} lang={env.wordLang('scrollList')} hidden>{env.words.scrollList}</span>}
+    {focusable && description && <span id={descId} hidden>{description}</span>}
+  </>);
 }
 
 /* a list item that stays hidden while its child has not been sent (an unsent child draws nothing): no gap, no marker,
