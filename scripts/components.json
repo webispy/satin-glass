@@ -3292,7 +3292,7 @@
    ]
   },
   "DateTimePicker": {
-   "src": "datetime.tsx:190-396",
+   "src": "datetime.tsx:191-398",
    "category": "selection",
    "uses": [
     "Button",
@@ -3315,6 +3315,7 @@
     "context:counted",
     "context:createContext",
     "datetime:CalendarClockIcon",
+    "datetime:FIRST_DAY",
     "datetime:RE",
     "datetime:SIDE_BY_SIDE",
     "datetime:allowed",
@@ -13824,99 +13825,106 @@
     ]
    },
    {
-    "name": "RE",
+    "name": "FIRST_DAY,LAST_DAY",
     "lines": "39-40",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
+    "name": "RE",
+    "lines": "41",
+    "owners": [
+     "DateTimePicker"
+    ]
+   },
+   {
     "name": "daysIn",
-    "lines": "41-42",
+    "lines": "42-43",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
     "name": "parseDateTime",
-    "lines": "43-50",
+    "lines": "44-51",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
     "name": "civilKey",
-    "lines": "51",
-    "owners": [
-     "DateTimePicker"
-    ]
-   },
-   {
-    "name": "civilMin",
     "lines": "52",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
-    "name": "toCivil",
+    "name": "civilMin",
     "lines": "53",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
+    "name": "toCivil",
+    "lines": "54",
+    "owners": [
+     "DateTimePicker"
+    ]
+   },
+   {
     "name": "write",
-    "lines": "54-56",
+    "lines": "55-57",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
     "name": "allowed",
-    "lines": "64-72",
+    "lines": "65-73",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
     "name": "inside",
-    "lines": "73",
+    "lines": "74",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
     "name": "minuteRows",
-    "lines": "74-82",
+    "lines": "75-83",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
     "name": "nearest",
-    "lines": "83-96",
+    "lines": "84-97",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
     "name": "CalendarClockIcon",
-    "lines": "108-110",
+    "lines": "109-111",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
     "name": "SIDE_BY_SIDE",
-    "lines": "112-114",
+    "lines": "113-115",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
     "name": "DateTimePicker",
-    "lines": "190-396",
+    "lines": "191-398",
     "owners": [
      "DateTimePicker"
     ]

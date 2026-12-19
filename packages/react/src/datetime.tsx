@@ -37,6 +37,7 @@ const dayKey = (y: number, mo: number, d: number) => y * 10000 + mo * 100 + d;
 const localDay = (k: number) => { const y = Math.floor(k / 10000), r = k - y * 10000, t = new Date(2000, 0, 1, 12); t.setFullYear(y, Math.floor(r / 100) - 1, r % 100); return t; };
 const keyOfDate = (d: Date) => dayKey(d.getFullYear(), d.getMonth() + 1, d.getDate());
 /* years 0000–9999 only, as the value format has four digits for them */
+const FIRST_DAY = dayKey(0, 1, 1), LAST_DAY = dayKey(9999, 12, 31);
 const RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/;
 /* the Gregorian month's length, by arithmetic: no Date, so no time zone can move it */
 const daysIn = (y: number, mo: number) => (mo === 2 ? ((y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 29 : 28) : [4, 6, 9, 11].includes(mo) ? 30 : 31);
@@ -223,8 +224,9 @@ export const DateTimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Date
   const flushes = useMemo<WheelFlushSet>(() => new Set(), []);
   const flush = () => { for (const f of [...flushes]) f(); };
 
-  /* a day can be picked: inside the bounds, allowed by the app, and some time on it allowed */
-  const dayOk = (k: number) => allowed(bounds, k) !== null && !isDateDisabled?.(localDay(k));
+  /* a day can be picked: one the value format can write (years 0000–9999: a day past them would be written as a value
+     the picker's own parser refuses), inside the bounds, allowed by the app, and some time on it allowed */
+  const dayOk = (k: number) => k >= FIRST_DAY && k <= LAST_DAY && allowed(bounds, k) !== null && !isDateDisabled?.(localDay(k));
   const committable = (d: Draft) => {
     if (d.day === null || !dayOk(d.day)) return false;
     return inside(allowed(bounds, d.day), d.t);
