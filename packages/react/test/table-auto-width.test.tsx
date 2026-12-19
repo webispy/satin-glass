@@ -64,8 +64,8 @@ describe("DataTable width 'auto'", () => {
     expect(colStyles(container)).toEqual(['width: 44px;', 'width: 160px;', 'width: 90px;', 'width: 120px;']);
     expect(container.querySelector('table')!.getAttribute('style')).toBe('min-width: 414px;');
     expect(v(box, '--_stick-w')).toBe('204px');
-    expect(container.querySelector('tbody th[data-c="1"]')!.getAttribute('style')).toBe('left: 44px;');
-    expect(container.querySelector('tbody td[data-c="0"]')!.getAttribute('style')).toBe('left: 0px;');
+    expect(container.querySelector('tbody th[data-c="1"]')!.getAttribute('style')).toBe('inset-inline-start: 44px;');
+    expect(container.querySelector('tbody td[data-c="0"]')!.getAttribute('style')).toBe('inset-inline-start: 0px;');
     expect(container.querySelector('tbody td[data-c="2"]')!.hasAttribute('style')).toBe(false);
     expect(container.querySelectorAll('[data-auto]')).toHaveLength(0);
     /* the auto layout's observer is not set up */
@@ -385,7 +385,7 @@ describe("DataTable width 'auto'", () => {
     expect(o.targets.size).toBe(0);
     expect(table.getAttribute('style')).toBe('min-width: 220px;');
     expect(v(box, '--_stick-w')).toBe('120px');
-    expect(container.querySelector('tbody th[data-c="0"]')!.getAttribute('style')).toBe('left: 0px;');
+    expect(container.querySelector('tbody th[data-c="0"]')!.getAttribute('style')).toBe('inset-inline-start: 0px;');
   });
 
   /* review (astra): showing or hiding the last 'auto' column changes styles only, so a px column's content stays */
@@ -448,5 +448,26 @@ describe("DataTable width 'auto'", () => {
     expect(html).toContain('style="inset-inline-start:var(--_tbl-l2);--_tbl-gx:var(--_tbl-g2)"');
     expect(html).not.toContain('min-width');
     expect(html).not.toContain('left:');
+  });
+});
+
+describe('DataTable sticky logical offsets (#580)', () => {
+  it('uses insetInlineStart instead of physical left for fixed-layout sticky and selectable columns', () => {
+    const cols: Column<R>[] = [
+      { key: 'name', header: 'Name', width: 140, sticky: true, render: (r) => r.name },
+      { key: 'code', header: 'Code', width: 100, sticky: true, render: (r) => r.code },
+      { key: 'n', header: 'N', width: 80, render: (r) => r.n },
+    ];
+    const { container } = render(
+      <div dir="rtl">
+        <DataTable rows={few} rowKey={(r) => r.id} columns={cols} selectable />
+      </div>,
+    );
+    const stickyCells = Array.from(container.querySelectorAll('.sg-table__sticky')) as HTMLElement[];
+    expect(stickyCells.length).toBeGreaterThan(0);
+    for (const cell of stickyCells) {
+      expect(cell.style.left).toBe('');
+      expect(cell.style.insetInlineStart).not.toBe('');
+    }
   });
 });

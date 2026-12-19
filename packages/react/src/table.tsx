@@ -470,8 +470,8 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   { let acc: number | undefined = 0; bases.forEach((w, i) => { knownLeft.push(acc); acc = acc === undefined || colAt(i)?.width === 'auto' ? undefined : acc + w; }); }
   /* (an 'auto' table's frozen columns hold the inline start: the right edge right to left) */
   const stickAt = (i: number): CSSProperties | undefined => (stickyLeft[i] === undefined ? undefined
-    : auto ? { insetInlineStart: `var(--_tbl-l${i}${knownLeft[i] === undefined ? '' : `, ${knownLeft[i]}px`})` } : { left: stickyLeft[i] });
-  const checkStyle: CSSProperties = auto ? { insetInlineStart: 0 } : { left: 0 };
+    : auto ? { insetInlineStart: `var(--_tbl-l${i}${knownLeft[i] === undefined ? '' : `, ${knownLeft[i]}px`})` } : { insetInlineStart: stickyLeft[i] });
+  const checkStyle: CSSProperties = { insetInlineStart: 0 };
   /* in an 'auto' table, an 'auto' column's cells take its share of the room as padding, and a px column's cells are
      no wider than the column (its own width and share): their content, the header's too, cannot widen it (data.css) */
   const cellStyle = (i: number, c: Column<T> | null): CSSProperties | undefined => {
