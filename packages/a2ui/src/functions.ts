@@ -10,9 +10,10 @@ import { A2uiExpressionError, createFunctionImplementation, type FunctionImpleme
 import * as v1 from '@a2ui/web_core/catalogs/basic/v1';
 import * as v09 from '@a2ui/web_core/v0_9/basic_catalog';
 import { openUrl, type AllowUrl } from './urls';
-import { matches, MAX_TEXT, safePattern } from './patterns';
+import { matches, MAX_PATTERN, MAX_TEXT, safePattern } from './patterns';
 
 export type Version = '1.0' | '0.9';
+const PATTERNS = 256;
 type Env = { locale: () => string; allowUrl: () => AllowUrl; refused?: (pattern: string) => void };
 
 const MADE: Record<Version, (locale: string) => FunctionImplementation[]> = {
@@ -33,9 +34,24 @@ export function catalogFunctions(version: Version, env: Env): FunctionImplementa
     if (!openUrl(args.url, env.allowUrl())) throw new A2uiExpressionError(`The app's URL policy refused ${String(args.url)}`, 'openUrl');
   });
   const regexApi = (version === '1.0' ? v1.RegexApi : v09.RegexApi) as typeof v1.RegexApi;
+  /* each pattern is judged once, and a refused one reported once, however often its check runs (every keystroke,
+     every change of the data it reads). The PATTERNS used last are kept, as an agent may send many: one more lets go of
+     the one unused longest, which is judged, and reported, again if it comes back. A pattern too long to run is kept by
+     its length and its start, not whole */
+  const judged = new Map<string, RegExp | null>();
+  const judge = (source: string) => {
+    const key = source.length > MAX_PATTERN ? `${source.length}:${source.slice(0, MAX_PATTERN)}` : source;
+    let re = judged.get(key);
+    if (re === undefined) {
+      re = safePattern(source);
+      if (judged.size >= PATTERNS) judged.delete(judged.keys().next().value!);
+      judged.set(key, re);
+      if (!re) env.refused?.(source);   /* once it is kept: the app's report may run the check again, or throw */
+    } else { judged.delete(key); judged.set(key, re); }   /* last: the one used last */
+    return re;
+  };
   const regex = createFunctionImplementation(regexApi, (args: { value?: unknown; pattern?: unknown }) => {
-    const re = safePattern(String(args.pattern ?? ''));
-    if (!re) env.refused?.(String(args.pattern));
+    const re = judge(String(args.pattern ?? ''));
     const text = String(args.value ?? '');
     const ok = !!re && matches(re, text);
     if (version === '0.9') return ok as never;
