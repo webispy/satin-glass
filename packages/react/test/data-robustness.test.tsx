@@ -183,7 +183,9 @@ describe('charts: a scatter chart keeps the scale history of what it showed (#83
     void raf;
   });
   const cxOf = (c: HTMLElement) => [...c.querySelectorAll('circle.sg-scatter__point')].map((e) => Number(e.getAttribute('cx')));
-  const holdFrames = () => { const frames: FrameRequestCallback[] = []; vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => { frames.push(cb); return frames.length; }); vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {}); return frames; };
+  /* the frames are run by `clock`, so a move's start (loop() reads performance.now) is read from it too: from the real
+     clock, the first frame lasted 1 or 50 ms by how long the tests before it had taken (#612 R-294) */
+  const holdFrames = () => { const frames: FrameRequestCallback[] = []; vi.spyOn(performance, 'now').mockImplementation(() => clock); vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => { frames.push(cb); return frames.length; }); vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {}); return frames; };
   /* one clock for every frame run, so it never goes back */
   let clock = 0;
   const settle = async (frames: FrameRequestCallback[]) => { for (let k = 0; k < 400 && frames.length; k++) { clock += 50; const t = clock, f = frames.splice(0); await act(async () => { f.forEach((cb) => cb(t)); }); } };
@@ -294,7 +296,7 @@ describe('charts: a scatter chart keeps the scale history of what it showed (#83
     await settle(frames);
     await act(async () => { rerender(view(A)); });
     await step(frames, 2);
-    const t0 = performance.now();
+    const t0 = Date.now();   /* the real time: performance.now is the test's here */
     for (let n = 1; n <= 30; n++) {
       const mid = cxOf(container), midTicks = xTicks(container);
       await act(async () => { rerender(view([A[0], { ...A[1], a: 10 + n }, { ...A[2], a: 100 + n * 7 }])); });
@@ -302,7 +304,7 @@ describe('charts: a scatter chart keeps the scale history of what it showed (#83
       sameTicks(midTicks, xTicks(container));
       await step(frames, 1);
     }
-    expect(performance.now() - t0).toBeLessThan(3000);
+    expect(Date.now() - t0).toBeLessThan(3000);
     await settle(frames);
     for (const [, v] of xTicks(container)) expect(v.o).toBe(1);
   });
