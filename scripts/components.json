@@ -16841,7 +16841,7 @@
    },
    {
     "name": "placeTree",
-    "lines": "688-699",
+    "lines": "688-702",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -16856,7 +16856,7 @@
    },
    {
     "name": "vvState",
-    "lines": "700-703",
+    "lines": "703-706",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -16871,7 +16871,7 @@
    },
    {
     "name": "gutterOf",
-    "lines": "704",
+    "lines": "707",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -16886,7 +16886,7 @@
    },
    {
     "name": "classify",
-    "lines": "705-719",
+    "lines": "708-722",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -16901,7 +16901,7 @@
    },
    {
     "name": "sampleView",
-    "lines": "720-727",
+    "lines": "723-730",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -16916,7 +16916,7 @@
    },
    {
     "name": "counted",
-    "lines": "728-729",
+    "lines": "731-732",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -16931,7 +16931,7 @@
    },
    {
     "name": "viewChanged",
-    "lines": "730-734",
+    "lines": "733-737",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -16946,7 +16946,7 @@
    },
    {
     "name": "onWindowResize",
-    "lines": "735",
+    "lines": "738",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -16961,7 +16961,7 @@
    },
    {
     "name": "onFollow",
-    "lines": "736-744",
+    "lines": "739-747",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -16976,7 +16976,7 @@
    },
    {
     "name": "onPanelTab",
-    "lines": "746-764",
+    "lines": "749-767",
     "owners": [
      "DatePicker",
      "DateRangePicker",
@@ -16987,7 +16987,7 @@
    },
    {
     "name": "AnchorSource",
-    "lines": "766-768",
+    "lines": "769-771",
     "owners": [
      "Combobox",
      "ContextMenu",
@@ -17003,7 +17003,7 @@
    },
    {
     "name": "useAnchored",
-    "lines": "770-1506",
+    "lines": "773-1528",
     "owners": [
      "Combobox",
      "DatePicker",
