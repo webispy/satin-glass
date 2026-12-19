@@ -107,7 +107,8 @@ const ownsDrag = (t: EventTarget | null, panel: HTMLElement) => {
 
 /** A modal panel that opens from an edge of the screen. When it opens, focus moves to the element marked
     `data-autofocus`, otherwise to the first control in its body, and failing that to its close button (never to the
-    header's other buttons, such as Reset). Tab stays inside it. When it closes,
+    header's other buttons, such as Reset). Tab stays inside it, and the buttons of the toasts
+    shown over it. When it closes,
     focus goes back to the control that had it before, if that can still take it. */
 export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(function Drawer(props, ref) {
   const { open, onClose, side = 'end', title, leading, trailing, children, width = 360, dismissible = true, labels, className, style, 'aria-label': ariaLabel, 'aria-labelledby': labelledBy } = props;
