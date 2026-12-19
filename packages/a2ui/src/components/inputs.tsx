@@ -246,7 +246,15 @@ export function A2uiChoicePicker(r: Rendered<{ label?: unknown; variant?: string
   const filter = props.filterable && (
     <SearchField label={env.words.filter} value={query} onChange={(e) => setQuery(e.target.value)} clearable onClear={() => setQuery('')} />
   );
-  const empty = shown.length === 0 && <Text variant="footnote" tone="secondary">{env.words.noMatches}</Text>;
+  /* a filter that empties the list says so where the focus stays (the search field): in a polite status, mounted with
+     the filter so that a change of its text is announced (WCAG 4.1.3). The note that shows the same words is then
+     hidden from screen readers, so they meet it once */
+  const none = q !== '' && shown.length === 0, noneLang = env.wordLang('noMatches');
+  /* the agent takes the filter away: what was typed in it goes too, so a filter given again starts empty, and its
+     status with it */
+  useEffect(() => { if (!props.filterable) setQuery(''); }, [props.filterable]);
+  const status = props.filterable && <VisuallyHidden role="status" lang={noneLang}>{none ? env.words.noMatches : ''}</VisuallyHidden>;
+  const empty = shown.length === 0 && <Text variant="footnote" tone="secondary" lang={noneLang} aria-hidden={none || undefined}>{env.words.noMatches}</Text>;
   const named = { 'aria-labelledby': label && !aria['aria-label'] ? labelId : undefined, ...aria, 'aria-invalid': fe.invalid, 'aria-describedby': ids(described, fe.describedBy) };
   let body;
   if (segment) {
@@ -274,7 +282,7 @@ export function A2uiChoicePicker(r: Rendered<{ label?: unknown; variant?: string
   return (
     <Stack ref={(el: HTMLDivElement | null) => { host.current = el; fe.host(el); }} gap={2} style={{ position: 'relative', ...fieldBox(r, slot) }} onFocus={fe.onFocus} onBlur={fe.onBlur}>
       {label && <span id={labelId} className="sg-field__label">{label}</span>}
-      {filter}{shown.length ? body : empty}
+      {filter}{status}{shown.length ? body : empty}
       {candidate && (
         /* the rail is drawn at its own width inside an empty box, so a rail wider than the picker adds nothing to the
            scrolling area around it */
