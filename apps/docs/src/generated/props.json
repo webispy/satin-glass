@@ -4299,6 +4299,13 @@
     "description": "Defines a string value that labels the current element. the field's accessible name. With `label`, it takes the place of the name the label gives (the label stays visible) and must contain the label's text as a word (WCAG 2.5.3): label \"B\", aria-label \"Call to compare (B)\"; the label's text is best at the start. It also names the open list."
    },
    {
+    "name": "readOnly",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "The value and the text can be read, focused, selected and submitted, not changed (default false): no list opens, and the clear, remove and list buttons are unavailable. As on a native input, `required` does not hold back the form then. Text being typed when it turns read-only goes back to the value's."
+   },
+   {
     "name": "options",
     "type": "(SelectOption<T> | SelectGroup<T>)[]",
     "required": true,
