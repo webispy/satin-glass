@@ -17,7 +17,7 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 import { easing, timing, holdsFocus, isFocused, activeIn } from '@satin-glass/core';
-import { cx, useIsoLayoutEffect } from './utils';
+import { cx, useIsoLayoutEffect, WIDGETS } from './utils';
 import { Button, Spinner } from './controls';
 import { ErrorIcon } from './icons';
 import { useLocaleOf, useMessages } from './messages';
@@ -180,7 +180,6 @@ const DownGlyph = () => (
 
 /* paging (MessageList's `page`): what types or edits, widgets with keys of their own, and controls Space presses */
 const EDITS = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
-const WIDGETS = '[role="listbox"], [role="grid"], [role="treegrid"], [role="tree"], [role="slider"], [role="spinbutton"], [role="combobox"], [role="menu"], [role="menubar"], [role="tablist"], [role="radiogroup"]';
 /* not links: Enter follows a link, and Space on one pages, as it does in the browser */
 const PRESSED = 'button, summary, [role="button"], [role="checkbox"], [role="switch"], [role="radio"], [role="tab"], [role="menuitem"], [role="option"]';
 /* reduced motion: the nearest theme boundary's setting, else the system's */
@@ -989,7 +988,7 @@ export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
          perhaps smooth, scroll, which would run on under the list's writes) */
       if (e.key === 'End' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
-        suspendUntil.current = 0;
+        suspendUntil.current = 0; paging.current = null;   /* a page key after it goes from the end */
         request(true, true);
         if (pending.current !== 'start') pending.current = 'end';   /* at first, the end of the first messages still waits */
         ownMove.current = true;
@@ -999,7 +998,9 @@ export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
       }
     };
     /* the scrollbar held: the list does not pull the view while it is dragged */
-    const down = (e: PointerEvent) => { if (e.target === el) holding.current = true; };
+    const win = el.ownerDocument.defaultView ?? window;
+    let held = -1;
+    const down = (e: PointerEvent) => { if (e.target === el && !holding.current) { holding.current = true; held = e.pointerId; } };
     /* let go: the drag's last move is the reader's (it may leave the end) before anything held is written */
     const up = () => {
       if (!holding.current) return;
@@ -1008,6 +1009,8 @@ export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
       if (missed.current && !suspended()) { missed.current = false; settle(places()); }
       schedule();
     };
+    /* heard before the page can stop it, for the pointer that pressed; or the window left with it down */
+    const letGo = (e: PointerEvent) => { if (e.pointerId === held) up(); };
     const scroll = () => schedule();
     el.addEventListener('scroll', scroll, { passive: true });
     el.addEventListener('wheel', wheel, { passive: true });
@@ -1015,13 +1018,15 @@ export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
     el.addEventListener('touchmove', touchMove, { passive: true });
     el.addEventListener('keydown', onKey);
     el.addEventListener('pointerdown', down);
-    window.addEventListener('pointerup', up);
-    window.addEventListener('pointercancel', up);
+    win.addEventListener('pointerup', letGo, true);
+    win.addEventListener('pointercancel', letGo, true);
+    win.addEventListener('blur', up);
     return () => {
       el.removeEventListener('scroll', scroll); el.removeEventListener('wheel', wheel);
       el.removeEventListener('touchstart', touchStart); el.removeEventListener('touchmove', touchMove);
       el.removeEventListener('keydown', onKey); el.removeEventListener('pointerdown', down);
-      window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+      win.removeEventListener('pointerup', letGo, true); win.removeEventListener('pointercancel', letGo, true); win.removeEventListener('blur', up);
+      holding.current = false;   /* hidden with it held (Suspense): its release is not heard here */
       clearTimeout(wait.current);
       cancelAnimationFrame(raf.current); raf.current = 0;
       ro.current?.disconnect(); ro.current = null;
@@ -1071,6 +1076,7 @@ export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
     if (holdsFocus(jumpEl.current)) el.focus({ preventScroll: true });
     counted.current.clear();
     suspendUntil.current = 0;
+    paging.current = null;
     request(true, true);
     if (pending.current !== 'start') pending.current = 'end';
     ownMove.current = true;
