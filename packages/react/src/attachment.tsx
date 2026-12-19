@@ -69,10 +69,22 @@ type AttachmentOwn = {
   locale?: string;
 };
 
+/* an address that can be the file's link: http, https, blob (a file the app has in hand) or data, or one with no
+   scheme (relative, or `//host/…`). Its start is read as the browser reads it: without tabs and line breaks, or the
+   spaces and control characters before it */
+const fileLink = (url: string) => {
+  const u = url.replace(/[\t\n\r]/g, '').replace(/^[\u0000-\u0020]+/, '');
+  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(u)?.[1].toLowerCase();
+  return scheme === undefined || scheme === 'http' || scheme === 'https' || scheme === 'blob' || scheme === 'data';
+};
+
 /* the primary action: a link or a button, never both (a link wins if both are passed anyway); neither, and the card
    is static */
 type AttachmentLink = {
-  /** the file's URL: the tile and the name are a link to it */
+  /** the file's URL: the tile and the name are a link to it. Only an http, https, blob or data address, or one with
+      no scheme (relative), is a link: any other (`javascript:`) is left out, as if not given, since a file's address
+      may come from a model or a tool, and React 18 renders a `javascript:` href, which runs in the app's page when
+      pressed */
   href?: string;
   /** with `href`: download the file instead of opening it (a string is the name to save it under) */
   download?: boolean | string;
@@ -213,9 +225,10 @@ function UploadBar({ amount, whole, label, end, onGone }: {
     or why it failed), with the card's own buttons at the end. The tile and the name open the file when given `href`
     or `onOpen`. */
 export const AttachmentCard = /* @__PURE__ */ forwardRef<HTMLDivElement, AttachmentCardProps>(function AttachmentCard(
-  { name, bytes, mimeType, thumbnailSrc, thumbnailRef, href, download, onOpen, expanded, controls, status: statusProp = 'done', progress, error, onCancel, onRetry, onRemove,
+  { name, bytes, mimeType, thumbnailSrc, thumbnailRef, href: hrefGiven, download, onOpen, expanded, controls, status: statusProp = 'done', progress, error, onCancel, onRetry, onRemove,
     labels = {}, locale: localeProp, className, style, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy, ...rest }, ref,
 ) {
+  const href = hrefGiven != null && fileLink(hrefGiven) ? hrefGiven : undefined;
   const locale = useLocaleOf(localeProp);
   const w = useMessages(locale).attachment;
   const status: Status = statusProp === 'uploading' || statusProp === 'error' || statusProp === 'queued'

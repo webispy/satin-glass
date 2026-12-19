@@ -349,7 +349,7 @@
    ]
   },
   "AttachmentCard": {
-   "src": "attachment.tsx:212-384",
+   "src": "attachment.tsx:224-397",
    "category": "data",
    "uses": [
     "ChevronDownIcon",
@@ -370,6 +370,7 @@
     "attachment:TEXTS",
     "attachment:UploadBar",
     "attachment:byMime",
+    "attachment:fileLink",
     "attachment:kindOf",
     "attachment:set",
     "attachment:splitName",
@@ -1812,7 +1813,7 @@
    ]
   },
   "Citation": {
-   "src": "citation.tsx:99-131",
+   "src": "citation.tsx:112-144",
    "category": "data",
    "uses": [
     "HoverCard",
@@ -1834,6 +1835,7 @@
     "citation:SourceTitle",
     "citation:absolute",
     "citation:hostOf",
+    "citation:linkable",
     "citation:noticeOf",
     "citation:siteLang",
     "citation:siteOf",
@@ -4761,7 +4763,7 @@
    ]
   },
   "Link": {
-   "src": "link.tsx:57-94",
+   "src": "link.tsx:59-96",
    "category": "foundation",
    "uses": [
     "useLocale"
@@ -7882,7 +7884,7 @@
    ]
   },
   "SourceList": {
-   "src": "citation.tsx:163-196",
+   "src": "citation.tsx:176-209",
    "category": "data",
    "uses": [
     "Link",
@@ -7901,6 +7903,7 @@
     "citation:SourceTitle",
     "citation:absolute",
     "citation:hostOf",
+    "citation:linkable",
     "citation:noticeOf",
     "citation:rowKeys",
     "citation:siteLang",
@@ -11361,92 +11364,99 @@
   ],
   "attachment.tsx": [
    {
+    "name": "fileLink",
+    "lines": "72-79",
+    "owners": [
+     "AttachmentCard"
+    ]
+   },
+   {
     "name": "splitName",
-    "lines": "95-101",
+    "lines": "107-113",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "set",
-    "lines": "102",
+    "lines": "114",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "BY_EXT",
-    "lines": "103-117",
+    "lines": "115-129",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "SHEETS",
-    "lines": "118",
+    "lines": "130",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "ARCHIVES",
-    "lines": "119",
+    "lines": "131",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "TEXTS",
-    "lines": "120",
+    "lines": "132",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "byMime",
-    "lines": "121-123",
+    "lines": "133-135",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "kindOf",
-    "lines": "124-128",
+    "lines": "136-140",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "DocGlyph",
-    "lines": "130-136",
+    "lines": "142-148",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "RetryGlyph",
-    "lines": "137-142",
+    "lines": "149-154",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "FULL",
-    "lines": "144-162",
+    "lines": "156-174",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "UploadBar",
-    "lines": "165-210",
+    "lines": "177-222",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "AttachmentCard",
-    "lines": "212-384",
+    "lines": "224-397",
     "owners": [
      "AttachmentCard"
     ]
@@ -12393,7 +12403,15 @@
   "citation.tsx": [
    {
     "name": "absolute",
-    "lines": "40",
+    "lines": "43",
+    "owners": [
+     "Citation",
+     "SourceList"
+    ]
+   },
+   {
+    "name": "linkable",
+    "lines": "44-52",
     "owners": [
      "Citation",
      "SourceList"
@@ -12401,7 +12419,7 @@
    },
    {
     "name": "hostOf",
-    "lines": "41-45",
+    "lines": "53-57",
     "owners": [
      "Citation",
      "SourceList"
@@ -12409,7 +12427,7 @@
    },
    {
     "name": "siteOf",
-    "lines": "46",
+    "lines": "58",
     "owners": [
      "Citation",
      "SourceList"
@@ -12417,7 +12435,7 @@
    },
    {
     "name": "siteLang",
-    "lines": "47-48",
+    "lines": "59-60",
     "owners": [
      "Citation",
      "SourceList"
@@ -12425,7 +12443,7 @@
    },
    {
     "name": "GlobeGlyph",
-    "lines": "50-54",
+    "lines": "62-66",
     "owners": [
      "Citation",
      "SourceList"
@@ -12433,7 +12451,7 @@
    },
    {
     "name": "PageGlyph",
-    "lines": "55-59",
+    "lines": "67-71",
     "owners": [
      "Citation",
      "SourceList"
@@ -12441,7 +12459,7 @@
    },
    {
     "name": "SourceIcon",
-    "lines": "60-62",
+    "lines": "72-74",
     "owners": [
      "Citation",
      "SourceList"
@@ -12449,7 +12467,7 @@
    },
    {
     "name": "noticeOf",
-    "lines": "64-67",
+    "lines": "76-79",
     "owners": [
      "Citation",
      "SourceList"
@@ -12457,7 +12475,7 @@
    },
    {
     "name": "SourceTitle",
-    "lines": "69-82",
+    "lines": "81-95",
     "owners": [
      "Citation",
      "SourceList"
@@ -12465,21 +12483,21 @@
    },
    {
     "name": "Citation",
-    "lines": "99-131",
+    "lines": "112-144",
     "owners": [
      "Citation"
     ]
    },
    {
     "name": "rowKeys",
-    "lines": "152-161",
+    "lines": "165-174",
     "owners": [
      "SourceList"
     ]
    },
    {
     "name": "SourceList",
-    "lines": "163-196",
+    "lines": "176-209",
     "owners": [
      "SourceList"
     ]
@@ -15158,14 +15176,14 @@
   "link.tsx": [
    {
     "name": "INERT",
-    "lines": "54-55",
+    "lines": "56-57",
     "owners": [
      "Link"
     ]
    },
    {
     "name": "Link",
-    "lines": "57-94",
+    "lines": "59-96",
     "owners": [
      "Link"
     ]
