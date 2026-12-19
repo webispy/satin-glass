@@ -5,7 +5,7 @@
    the finger and settles without overshoot. */
 import { forwardRef, useEffect, useMemo, useRef, useState, type HTMLAttributeReferrerPolicy, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 import { Spring, animate, loop, prefersReducedMotion, pushLayer, trapFocus, timing, easing, isFocused, deepActive, containsDeep, closestDeep, eventOrigin, eventWithin } from '@satin-glass/core';
-import { chain, cx, mergeRefs, useControllable, useIsoLayoutEffect, useLatest } from './utils';
+import { chain, cx, mergeRefs, useControllable, useIsoLayoutEffect, useLatest, WIDGETS } from './utils';
 import { Portal, useTheme } from './foundation';
 import { IconButton } from './controls';
 import { INERT } from './inert';
@@ -123,6 +123,7 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
   /* ---------------------------------------------------------------- springs (velocity carries across retargets) */
   const z = useRef<Z>({ s: 1, x: 0, y: 0 });
   const zs = useRef<{ s: Spring; x: Spring; y: Spring } | null>(null);
+  const zTo = useRef<Z | null>(null);   /* where a zoom under way is going */
   const tx = useRef<Spring | null>(null);
   const stopZ = useRef<() => void>(() => {}), stopT = useRef<() => void>(() => {});
   const paintZ = () => { const f = frame(); if (f) f.style.transform = z.current.s === 1 && !z.current.x && !z.current.y ? '' : `translate(${z.current.x}px, ${z.current.y}px) scale(${z.current.s})`; };
@@ -136,12 +137,14 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
     const sp = zs.current;
     (['s', 'x', 'y'] as const).forEach((k) => { sp[k].set(kind, el); sp[k].value = z.current[k]; sp[k].target = target[k]; });
     setZoomed(target.s > 1.01);
-    stopZ.current = loop((dt) => {
+    zTo.current = target;
+    const off = loop((dt) => {
       sp.s.step(dt); sp.x.step(dt); sp.y.step(dt);
       z.current = { s: sp.s.value, x: sp.x.value, y: sp.y.value };
-      if (sp.s.settled && sp.x.settled && sp.y.settled) { z.current = { ...target }; paintZ(); return false; }
+      if (sp.s.settled && sp.x.settled && sp.y.settled) { z.current = { ...target }; zTo.current = null; paintZ(); return false; }
       paintZ();
     });
+    stopZ.current = () => { zTo.current = null; off(); };
   };
   const resetZ = () => { stopZ.current(); zs.current = null; z.current = { s: 1, x: 0, y: 0 }; root.current?.querySelectorAll<HTMLElement>('.sg-media__frame').forEach((f) => { f.style.transform = ''; }); setZoomed(false); };
   const trackTo = (i: number, velocity = 0) => {
@@ -196,7 +199,15 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
   useEffect(() => { if (open) hideThumb(at); }, [at]);
 
   /* ---------------------------------------------------------------- size */
-  useIsoLayoutEffect(() => { stopT.current(); tx.current?.jump(-atRef.current * pitch); paintT(-atRef.current * pitch); if (z.current.s > 1) { z.current = clampZ(z.current); paintZ(); } }, [box.w, box.h]);
+  useIsoLayoutEffect(() => { stopT.current(); tx.current?.jump(-atRef.current * pitch); paintT(-atRef.current * pitch); }, [box.w, box.h]);
+  /* a new stage, or the photo's own size read as it loads, has other bounds: a zoomed photo goes inside them, and a zoom
+     under way to where they allow */
+  const [nw, nh] = n ? natural(at) : [0, 0];
+  useIsoLayoutEffect(() => {
+    if (!open) return;   /* closing: the exit starts from what is drawn */
+    if (zTo.current) springZ(clampZ(zTo.current));
+    else if (z.current.s > 1) { z.current = clampZ(z.current); paintZ(); }
+  }, [box.w, box.h, nw, nh]);
 
   /* ---------------------------------------------------------------- open / close */
   /* the photo as its thumbnail shows it: scaled to cover the thumbnail and cropped to it, corners and all (a crop of a
@@ -608,9 +619,11 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     /* a popover's or a menu's opened from the viewer (React sends it here) is no key of the viewer's */
     if (!eventWithin(e.nativeEvent, e.currentTarget)) return;
+    /* the browser's and the system's shortcuts: the page's zoom, back */
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     const on = eventOrigin(e.nativeEvent) as HTMLElement;
-    /* the keys of a field, of editable text and of a player with its controls are theirs, in a shadow root too */
-    if (e.defaultPrevented || on.isContentEditable || closestDeep(on, 'input, textarea, select, audio[controls], video[controls]')) return;
+    /* the keys of a field, of editable text and of a widget or a player with keys of its own are theirs, in a shadow root too */
+    if (e.defaultPrevented || on.isContentEditable || closestDeep(on, `input, textarea, select, audio[controls], video[controls], ${WIDGETS}`)) return;
     const zoom = z.current.s > 1.01;
     const k = e.key;
     if ((k === 'ArrowLeft' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'ArrowDown') && zoom) {

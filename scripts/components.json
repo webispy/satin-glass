@@ -5074,7 +5074,7 @@
    ]
   },
   "MediaViewer": {
-   "src": "media.tsx:70-684",
+   "src": "media.tsx:70-697",
    "category": "layout",
    "uses": [
     "ChevronLeftIcon",
@@ -5112,6 +5112,7 @@
     "overlay-hooks:useRelease",
     "overlay-hooks:wayBack",
     "utils:MessagesCtx",
+    "utils:WIDGETS",
     "utils:chain",
     "utils:cx",
     "utils:mergeRefs",
@@ -15409,7 +15410,7 @@
    },
    {
     "name": "MediaViewer",
-    "lines": "70-684",
+    "lines": "70-697",
     "owners": [
      "MediaViewer"
     ]
@@ -19968,6 +19969,7 @@
     "name": "WIDGETS",
     "lines": "398-399",
     "owners": [
+     "MediaViewer",
      "MessageList"
     ]
    }
