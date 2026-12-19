@@ -3715,7 +3715,7 @@
    ]
   },
   "Divider": {
-   "src": "foundation.tsx:385-387",
+   "src": "foundation.tsx:403-405",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -4072,7 +4072,7 @@
    ]
   },
   "Glass": {
-   "src": "foundation.tsx:311-331",
+   "src": "foundation.tsx:329-349",
    "category": "foundation",
    "uses": [
     "useGlassLight"
@@ -6437,7 +6437,7 @@
    ]
   },
   "Portal": {
-   "src": "foundation.tsx:234-262",
+   "src": "foundation.tsx:252-280",
    "category": "foundation",
    "uses": [
     "useMotion",
@@ -8323,7 +8323,7 @@
    ]
   },
   "Stack": {
-   "src": "foundation.tsx:375-378",
+   "src": "foundation.tsx:393-396",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -9239,7 +9239,7 @@
    ]
   },
   "Text": {
-   "src": "foundation.tsx:351-356",
+   "src": "foundation.tsx:369-374",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -9392,7 +9392,7 @@
    ]
   },
   "ThemeProvider": {
-   "src": "foundation.tsx:168-226",
+   "src": "foundation.tsx:179-244",
    "category": "foundation",
    "uses": [
     "createTheme"
@@ -9476,10 +9476,12 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "foundation:DEFAULT_THEME",
     "foundation:MotionCtx",
     "foundation:ProvidedCtx",
     "foundation:ThemeCtx",
     "foundation:noMedia",
+    "foundation:sameTheme",
     "foundation:tokenStyle",
     "foundation:useMedia",
     "foundation:useSwitchHold",
@@ -10614,7 +10616,7 @@
    ]
   },
   "VisuallyHidden": {
-   "src": "foundation.tsx:389-392",
+   "src": "foundation.tsx:407-410",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -11076,7 +11078,7 @@
    "suites": []
   },
   "useGlassLight": {
-   "src": "foundation.tsx:290-302",
+   "src": "foundation.tsx:308-320",
    "category": "foundation",
    "uses": [
     "useTheme"
@@ -14570,64 +14572,78 @@
     ]
    },
    {
+    "name": "DEFAULT_THEME",
+    "lines": "171-172",
+    "owners": [
+     "ThemeProvider"
+    ]
+   },
+   {
+    "name": "sameTheme",
+    "lines": "173-177",
+    "owners": [
+     "ThemeProvider"
+    ]
+   },
+   {
     "name": "ThemeProvider",
-    "lines": "168-226",
+    "lines": "179-244",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "Portal",
-    "lines": "234-262",
+    "lines": "252-280",
     "owners": [
      "Portal"
     ]
    },
    {
     "name": "useGlassLight",
-    "lines": "290-302",
+    "lines": "308-320",
     "owners": [
      "useGlassLight"
     ]
    },
    {
     "name": "Glass",
-    "lines": "311-331",
+    "lines": "329-349",
     "owners": [
      "Glass"
     ]
    },
    {
     "name": "defaultTag",
-    "lines": "349",
+    "lines": "367",
     "owners": [
      "Text"
     ]
    },
    {
     "name": "Text",
-    "lines": "351-356",
+    "lines": "369-374",
     "owners": [
      "Text"
     ]
    },
    {
     "name": "Stack",
-    "lines": "375-378",
+    "lines": "393-396",
     "owners": [
      "Stack"
     ]
    },
    {
     "name": "Divider",
-    "lines": "385-387",
+    "lines": "403-405",
     "owners": [
      "Divider"
     ]
    },
    {
     "name": "VisuallyHidden",
-    "lines": "389-392",
+    "lines": "407-410",
     "owners": [
      "VisuallyHidden"
     ]

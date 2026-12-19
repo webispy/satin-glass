@@ -160,13 +160,31 @@ const tokenStyle = (tokens?: Record<string, string>): CSSProperties | undefined 
 
 export type ThemeProviderProps = HTMLAttributes<HTMLDivElement> & {
   /** the settings, made with createTheme; 'system' ones follow the user's OS preferences, and an unset `motion`,
-      `grooves`, `locale` or `composerControlsOverflow` inherits from the provider outside */
+      `grooves`, `locale` or `composerControlsOverflow` inherits from the provider outside. It may be written in place:
+      a new object with the same settings as the last (`tokens` and `messages` compared as given, not their contents)
+      is the same theme: what the provider hands down does not change, so a memoised component under it does not render
+      again for it. Left out, createTheme() */
   theme?: Theme;
   children?: ReactNode;
 };
 
+/* the theme a provider given none uses: one object, so it does not change at each render */
+const DEFAULT_THEME = /* @__PURE__ */ createTheme();
+/* two themes with the same settings (`tokens` and `messages` compared as given, not their contents) */
+const sameTheme = (a: Theme, b: Theme) => {
+  const ka = Object.keys(a) as (keyof Theme)[], kb = Object.keys(b);
+  return ka.length === kb.length && ka.every((k) => Object.prototype.hasOwnProperty.call(b, k) && Object.is(a[k], b[k]));
+};
+
 /** Sets the theme on its own element (themes nest: a dark island inside a light page works). */
-export const ThemeProvider = /* @__PURE__ */ forwardRef<HTMLDivElement, ThemeProviderProps>(function ThemeProvider({ theme = createTheme(), className, style, children, ...rest }, ref) {
+export const ThemeProvider = /* @__PURE__ */ forwardRef<HTMLDivElement, ThemeProviderProps>(function ThemeProvider({ theme: asked, className, style, children, ...rest }, ref) {
+  /* a theme written in place (`theme={createTheme({ mode: 'system' })}`, as the README shows) is a new object at each
+     render of the provider's parent: one with the same settings as the last is taken as the same theme, so what the
+     provider hands down stays the same object and its readers, memoised ones included, do not render again for it */
+  const given = asked ?? DEFAULT_THEME;
+  const [kept, keep] = useState(given);
+  const theme = kept === given || sameTheme(kept, given) ? kept : given;
+  if (theme !== kept) keep(theme);
   const sysDark = useMedia('(prefers-color-scheme: dark)');
   const sysMore = useMedia('(prefers-contrast: more)');
   const sysRT = useMedia('(prefers-reduced-transparency: reduce)');
