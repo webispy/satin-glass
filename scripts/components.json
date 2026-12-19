@@ -1,7 +1,7 @@
 {
  "exports": {
   "Accordion": {
-   "src": "accordion.tsx:49-137",
+   "src": "accordion.tsx:49-143",
    "category": "layout",
    "uses": [
     "ChevronDownIcon",
@@ -11350,7 +11350,7 @@
   "accordion.tsx": [
    {
     "name": "Accordion",
-    "lines": "49-137",
+    "lines": "49-143",
     "owners": [
      "Accordion"
     ]
