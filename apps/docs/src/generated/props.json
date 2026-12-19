@@ -1148,7 +1148,7 @@
     "type": "((value: number) => void)",
     "required": false,
     "default": null,
-    "description": "Fires once when the user lets go."
+    "description": "Fires once when the user lets go, or after a key that asks for another value."
    },
    {
     "name": "min",
@@ -1162,14 +1162,14 @@
     "type": "number",
     "required": false,
     "default": "100",
-    "description": "The highest value, at the end of the track."
+    "description": "The upper bound, at the end of the track: the highest value when it is a whole number of steps from `min`."
    },
    {
     "name": "step",
     "type": "number",
     "required": false,
     "default": null,
-    "description": "The value moves in multiples of this from `min` (arrow keys move one step; Page Up / Down a tenth of the range). Only a positive finite number is used; any other is treated as 1 (default 1)."
+    "description": "The value moves in multiples of this from `min` (arrow keys move one step; Page Up / Down a tenth of the range). A `max` between two multiples is not reached: the top is the last multiple below it (0 to 10 by 3 ends at 9). Only a positive finite number is used; any other is treated as 1 (default 1)."
    },
    {
     "name": "disabled",

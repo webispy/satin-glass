@@ -394,13 +394,14 @@ export type SliderProps = Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'def
   value?: number;
   defaultValue?: number;
   onChange?: (value: number) => void;
-  /** fires once when the user lets go */
+  /** fires once when the user lets go, or after a key that asks for another value */
   onChangeEnd?: (value: number) => void;
   /** the lowest value, at the start of the track */
   min?: number;
-  /** the highest value, at the end of the track */
+  /** the upper bound, at the end of the track: the highest value when it is a whole number of steps from `min` */
   max?: number;
   /** the value moves in multiples of this from `min` (arrow keys move one step; Page Up / Down a tenth of the range).
+      A `max` between two multiples is not reached: the top is the last multiple below it (0 to 10 by 3 ends at 9).
       Only a positive finite number is used; any other is treated as 1 (default 1) */
   step?: number;
   disabled?: boolean;
@@ -446,9 +447,17 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
   /* the thumb is driven by a JS spring so it can carry character: on a press it travels with the personality's
      snappy spring; while dragged it trails the finger by `lag` and stretches with speed by `gel` (squash & stretch) */
   const motor = useRef<{ pos: Spring; W: number; tracking: boolean; finger: number; stop: (() => void) | null } | null>(null);
+  /* the nearest value on the grid from min, never past max: where max is off the grid (0 to 10 by 3) the top is the
+     last value on it (9), by key, drag and End alike, as a range input's */
   const snap = (x: number) => {
-    const s = Math.round((x - min) / step) * step + min;
-    return Math.min(max, Math.max(min, Number(s.toFixed(6))));
+    /* max is on the grid when the steps add up to it, give or take the error of the sum itself */
+    const steps = (max - min) / step, whole = Math.round(steps), sum = whole * step + min;
+    const onGrid = Math.abs(sum - max) <= 8 * Number.EPSILON * Math.max(Math.abs(min), Math.abs(max), Math.abs(whole * step));
+    const last = onGrid ? whole : Math.floor(steps), k = Math.min(last, Math.round((x - min) / step));
+    if (onGrid && k === last) return max;
+    /* the sum's error is rounded away: at six places, or past the step's own first digits when it is finer */
+    const places = Math.min(100, Math.max(6, 2 - Math.floor(Math.log10(step))));
+    return Math.min(max, Math.max(min, Number((k * step + min).toFixed(places))));
   };
   const ratio = (x: number) => (x - min) / (max - min || 1);
   const ratioRef = useLatest(ratio);
@@ -576,11 +585,12 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
     let nv: number | undefined;
     if (e.key in map) nv = snap(v + map[e.key]);
     else if (e.key === 'Home') nv = min;
-    else if (e.key === 'End') nv = max;
+    else if (e.key === 'End') nv = snap(max);
     if (nv === undefined) return;
     e.preventDefault();
     keyedTo.current = nv !== v ? nv : null;
-    setV(nv); onChangeEnd?.(nv);
+    /* a key that changes nothing (End at the top) ends no change */
+    if (nv !== v) { setV(nv); onChangeEnd?.(nv); }
     if (keyedTo.current !== null) setTimeout(() => { if (keyedTo.current === nv) keyedTo.current = null; }, 0);
   };
   const onBlur = (e: FocusEvent<HTMLDivElement>) => {
