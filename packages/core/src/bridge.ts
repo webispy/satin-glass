@@ -17,6 +17,8 @@ export type BridgeOptions = {
 };
 
 export type Bridge = {
+  /** Puts the indicator on the item at `index`. During a drag it stays with the finger: the item is the one it goes back
+      to, and what it is dragged across is measured again. With no items there is no indicator. */
   moveTo(index: number, animate?: boolean): void;
   refresh(): void;
   destroy(): void;
@@ -26,8 +28,8 @@ export function createBridge(container: HTMLElement, indicator: HTMLElement, opt
   const left = new Spring(0, 'snappy', container), right = new Spring(0, 'snappy', container);
   /* squash & stretch from the motion personality, re-read whenever a move starts (personalities can change live) */
   let squash = motionFor(container).squash;
-  let current = -1, stop: (() => void) | null = null, hover = -1;
-  let dragging = false, pressed = false, pid: number | null = null, startX = 0, grab = 0, lastX = 0, vx = 0, lastT = 0, swallow = false;
+  let current = -1, stop: (() => void) | null = null, hover = -1, over: HTMLElement | undefined;
+  let dragging = false, pressed = false, pid: number | null = null, startX = 0, grab = 0, lastX = 0, atX = 0, aim = 0, vx = 0, lastT = 0, swallow = false;
 
   const geom = (i: number) => {
     const el = opts.items()[i];
@@ -74,6 +76,17 @@ export function createBridge(container: HTMLElement, indicator: HTMLElement, opt
   };
 
   function moveTo(index: number, animate = true) {
+    if (!opts.items().length) {
+      current = index;   /* kept for when they are back (refresh) */
+      if (dragging) { finish(false); return; }   /* (which comes back here) */
+      stop?.(); stop = null;
+      indicator.style.width = indicator.style.transform = '';
+      return;
+    }
+    if (dragging) {
+      current = index; bounds(); follow();
+      return;
+    }
     const g = geom(index);
     if (!g) return;
     bounds();
@@ -96,11 +109,12 @@ export function createBridge(container: HTMLElement, indicator: HTMLElement, opt
     return best;
   };
   /* in the items' (content) coordinates: + scrollLeft, for a track that scrolls sideways (core/overflow.ts) */
-  const localX = (ev: PointerEvent) => ev.clientX - container.getBoundingClientRect().left - container.clientLeft + container.scrollLeft;
+  const localX = (clientX: number) => clientX - container.getBoundingClientRect().left - container.clientLeft + container.scrollLeft;
 
   /* more items than fit: a press anywhere but on the selection (or anywhere, where the drop is not draggable) browses
      the strip instead of moving the drop. Touch and pen pan natively (touch-action, controls.css); a mouse pans by
      hand, 1:1, stopping where it is let go, and the click it ends with selects nothing. */
+  let win: Window = window;   /* the track's own, which need not be this script's (a track in a frame); read at each press */
   let pan: { id: number; x0: number; s0: number; on: boolean; lx: number; lt: number; v: number } | null = null;
   const panMove = (ev: PointerEvent) => {
     if (!pan || ev.pointerId !== pan.id) return;
@@ -120,60 +134,85 @@ export function createBridge(container: HTMLElement, indicator: HTMLElement, opt
       if (ev.timeStamp - pan.lt < 80) glide(container).fling(-pan.v * rtl);
     }
     pan = null; container.removeAttribute('data-sg-panning');
-    removeEventListener('pointermove', panMove, true); removeEventListener('pointerup', panEnd, true); removeEventListener('pointercancel', panEnd, true);
+    listenPan(false);
+  };
+  const listenPan = (on: boolean) => {
+    const m = on ? 'addEventListener' : 'removeEventListener';
+    win[m]('pointermove', panMove as EventListener, true); win[m]('pointerup', panEnd as EventListener, true); win[m]('pointercancel', panEnd as EventListener, true);
+  };
+  /* the release of a press is heard on the window, wherever the pointer is by then (as drag() does): the track does not
+     capture the pointer until a drag starts, and a press let go outside it would be left held, so that the pointer
+     coming back with no button down dragged the drop */
+  const hold = (on: boolean) => {
+    const m = on ? 'addEventListener' : 'removeEventListener';
+    win[m]('pointerup', onUp as EventListener, true); win[m]('pointercancel', onCancel as EventListener, true);
   };
   const onDown = (ev: PointerEvent) => {
-    if (ev.button !== 0) return;
+    if (ev.button !== 0 || (pressed && ev.pointerId !== pid)) return;   /* a second finger leaves the first its press */
     const item = (ev.target as HTMLElement).closest('[data-sg-item]') as HTMLElement | null;
     if (!item || !container.contains(item)) return;
+    if (!pan) win = container.ownerDocument.defaultView ?? window;
     const overflowing = container.scrollWidth > container.clientWidth + 1;
     if (overflowing && (!opts.draggable || item !== opts.items()[current])) {
       if (ev.pointerType === 'mouse') {
         glide(container).stop();   /* a press catches a coasting strip */
         pan = { id: ev.pointerId, x0: ev.clientX, s0: container.scrollLeft, on: false, lx: ev.clientX, lt: ev.timeStamp, v: 0 };
-        addEventListener('pointermove', panMove, true); addEventListener('pointerup', panEnd, true); addEventListener('pointercancel', panEnd, true);
+        listenPan(true);
       }
       return;
     }
     if (!opts.draggable) return;
-    pressed = true; dragging = false; pid = ev.pointerId; bounds();
-    startX = lastX = localX(ev); lastT = performance.now(); vx = 0;
+    pressed = true; dragging = false; pid = ev.pointerId; hold(true); bounds();
+    startX = lastX = localX(ev.clientX); lastT = performance.now(); vx = 0;
     const g = geom(current);
     grab = g ? startX - (g.l + g.r) / 2 : 0;
     container.toggleAttribute('data-sg-pressing', true);
   };
+  /* the drop goes where the finger is (in the window: the strip may have scrolled under it), as wide as the item it was
+     taken up from is now (the first one's width, once that is gone), between the end items in either direction, and says
+     which item it is over: another index, or another item there (told once: a listener may place the drop again). That is
+     the one under its middle; stopped by an end, under the finger where that is nearer the end (a wide drop's middle stops
+     short of a narrow last item) */
+  let held: HTMLElement | undefined;
+  const follow = () => {
+    if (!opts.items().length) { finish(false); return; }   /* the items went under the pointer: nothing left to drag over */
+    const all = opts.items(), w = (held && all.includes(held) ? held : all[0]).offsetWidth;
+    const x = localX(atX), mid = x - grab, c = Math.min(hi - w / 2, Math.max(lo + w / 2, mid));
+    aim = mid > c ? Math.max(c, x) : mid < c ? Math.min(c, x) : c;
+    left.target = c - w / 2; right.target = c + w / 2;
+    run();
+    const i = indexAt(aim), el = all[i];
+    if (i !== hover || el !== over) { hover = i; over = el; opts.onHover?.(i); }
+  };
   const onMove = (ev: PointerEvent) => {
     if (!pressed || ev.pointerId !== pid) return;
-    const x = localX(ev), now = performance.now();
+    const x = localX(ev.clientX), now = performance.now();
     if (!dragging) {
       if (Math.abs(x - startX) < 6) return;
       const g = geom(current);
       /* drag starts from wherever the finger is: grabbing the selection keeps the offset, elsewhere centres on it */
       if (!g || startX < g.l || startX > g.r) grab = 0;
+      held = opts.items()[current];
       dragging = true; container.toggleAttribute('data-sg-dragging', true);
       try { container.setPointerCapture(pid!); } catch { /* not supported */ }
     }
     const dt = Math.max(1, now - lastT);
-    vx = 0.7 * vx + 0.3 * ((x - lastX) / dt) * 1000; lastX = x; lastT = now;
-    const w = geom(current)?.w ?? geom(0)!.w;
-    const c = Math.min(hi - w / 2, Math.max(lo + w / 2, x - grab));   /* between the end items, either direction */
+    vx = 0.7 * vx + 0.3 * ((x - lastX) / dt) * 1000; lastX = x; lastT = now; atX = ev.clientX;
     lead(Math.sign(vx));
-    left.target = c - w / 2; right.target = c + w / 2;
-    const i = indexAt(c);
-    if (i !== hover) { hover = i; opts.onHover?.(i); }
-    run();
+    follow();
   };
   const finish = (commit: boolean) => {
+    if (commit && dragging) { bounds(); follow(); }   /* what is under the finger as it lets go */
     if (!pressed) return;
-    pressed = false;
+    pressed = false; hold(false);
     container.removeAttribute('data-sg-pressing'); container.removeAttribute('data-sg-dragging');
     try { if (pid !== null && container.hasPointerCapture(pid)) container.releasePointerCapture(pid); } catch { /* released */ }
     pid = null;
     if (!dragging) return;
     dragging = false;
     swallow = true; setTimeout(() => { swallow = false; }, 0);
-    const i = indexAt((left.target + right.target) / 2);
-    hover = -1; opts.onHover?.(-1);
+    const i = indexAt(aim);
+    hover = -1; over = undefined; opts.onHover?.(-1);
     if (commit && i >= 0 && i !== current) opts.onDragCommit?.(i);
     else moveTo(current);
   };
@@ -193,21 +232,22 @@ export function createBridge(container: HTMLElement, indicator: HTMLElement, opt
     }
     if (tdecided && ev.cancelable) ev.preventDefault();
   };
-  const onUp = () => finish(true);
-  const onCancel = () => finish(false);
+  const onUp = (ev: PointerEvent) => { if (ev.pointerId !== pid) return; atX = ev.clientX; finish(container.isConnected); };
+  const onScroll = () => { if (dragging) follow(); };
+  const onCancel = (ev: PointerEvent) => { if (ev.pointerId === pid) finish(false); };
   const onClick = (ev: MouseEvent) => { if (swallow) { ev.stopPropagation(); ev.preventDefault(); } };
 
   container.addEventListener('pointerdown', onDown);
   container.addEventListener('touchstart', onTouchStart, { passive: true });
   container.addEventListener('touchmove', onTouchMove, { passive: false });
   container.addEventListener('pointermove', onMove);
-  container.addEventListener('pointerup', onUp);
-  container.addEventListener('pointercancel', onCancel);
-  /* only the container's own capture ending counts: on touch the item under the finger holds the pointer first, and
+  /* the capture taken from the container mid-drag (a release has ended the drag by then): the drop goes back. Only its own
+     counts: on touch the item under the finger holds the pointer first, and
      handing it to the container fires lostpointercapture on that item — it bubbles here and would end the drag at once */
-  const onLost = (ev: PointerEvent) => { if (ev.target === container) onUp(); };
+  const onLost = (ev: PointerEvent) => { if (ev.target === container) onCancel(ev); };
   container.addEventListener('lostpointercapture', onLost);
   container.addEventListener('click', onClick, true);
+  container.addEventListener('scroll', onScroll, { passive: true });
   const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => { if (current >= 0) moveTo(current, false); }) : null;
   ro?.observe(container);
 
@@ -218,17 +258,16 @@ export function createBridge(container: HTMLElement, indicator: HTMLElement, opt
       stop?.(); ro?.disconnect();
       /* a track that is set up again (or kept by the page) must not keep a press, drag, pan or hover from this one */
       try { if (pid !== null && container.hasPointerCapture(pid)) container.releasePointerCapture(pid); } catch { /* released */ }
-      pressed = false; dragging = false; pid = null; pan = null;
+      pressed = false; dragging = false; pid = null; pan = null; hold(false);
       container.removeAttribute('data-sg-pressing'); container.removeAttribute('data-sg-dragging'); container.removeAttribute('data-sg-panning');
       container.style.removeProperty('--sg-stretch');
       if (hover !== -1) { hover = -1; opts.onHover?.(-1); }
-      removeEventListener('pointermove', panMove, true); removeEventListener('pointerup', panEnd, true); removeEventListener('pointercancel', panEnd, true);
+      listenPan(false);
       container.removeEventListener('pointerdown', onDown);
+      container.removeEventListener('scroll', onScroll);
       container.removeEventListener('touchstart', onTouchStart);
       container.removeEventListener('touchmove', onTouchMove);
       container.removeEventListener('pointermove', onMove);
-      container.removeEventListener('pointerup', onUp);
-      container.removeEventListener('pointercancel', onCancel);
       container.removeEventListener('lostpointercapture', onLost);
       container.removeEventListener('click', onClick, true);
     },

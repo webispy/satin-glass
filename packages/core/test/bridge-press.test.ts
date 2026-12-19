@@ -1,0 +1,206 @@
+// @vitest-environment jsdom
+/* A press on a segment that is let go outside its track (#602 R-038), and the items changing or gone under a drag
+   (R-160, R-039). */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createBridge, type Bridge } from '../src';
+
+type Init = { id?: number; primary?: boolean; type?: string; x?: number; y?: number };
+const pointer = (to: EventTarget, name: string, { id = 1, primary = true, type = 'touch', x = 0, y = 0 }: Init = {}) => {
+  const e = new MouseEvent(name, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0 });
+  Object.defineProperties(e, { pointerId: { value: id }, isPrimary: { value: primary }, pointerType: { value: type } });
+  to.dispatchEvent(e);
+  return e;
+};
+
+beforeEach(() => { vi.useFakeTimers(); });
+afterEach(() => { vi.useRealTimers(); document.body.innerHTML = ''; });
+
+describe('createBridge: the end of a press', () => {
+  let bridge: Bridge, list: HTMLElement[], commit: ReturnType<typeof vi.fn>, hover: ReturnType<typeof vi.fn>, track: HTMLElement, ind: HTMLElement;
+  beforeEach(() => {
+    track = document.body.appendChild(document.createElement('div'));
+    ind = track.appendChild(document.createElement('span'));
+    list = [0, 1, 2].map((i) => {
+      const b = track.appendChild(document.createElement('button'));
+      b.setAttribute('data-sg-item', '');
+      Object.defineProperties(b, { offsetLeft: { value: i * 100, configurable: true }, offsetWidth: { value: 100, configurable: true } });
+      return b;
+    });
+    commit = vi.fn(); hover = vi.fn();
+    bridge = createBridge(track, ind, { items: () => list, draggable: true, onDragCommit: commit, onHover: hover });
+    bridge.moveTo(0, false);
+  });
+  afterEach(() => { bridge.destroy(); });
+  const held = () => [track.hasAttribute('data-sg-pressing'), track.hasAttribute('data-sg-dragging')];
+
+  it.each(['pointerup', 'pointercancel'])('%s outside the track: the pointer coming back drags nothing', (name) => {
+    pointer(list[1], 'pointerdown', { type: 'mouse', x: 150 });
+    expect(held()).toEqual([true, false]);
+    pointer(document.body, name, { type: 'mouse', x: 150, y: 300 });
+    expect(held()).toEqual([false, false]);
+    pointer(track, 'pointermove', { type: 'mouse', x: 250 });
+    expect(held()).toEqual([false, false]);
+    expect(hover).not.toHaveBeenCalled();
+  });
+  it('another pointer\'s release, or press, leaves the drag to the one that holds it', () => {
+    pointer(list[0], 'pointerdown', { x: 50 });
+    pointer(track, 'pointermove', { x: 150 });
+    pointer(track, 'pointerup', { id: 2, primary: false });
+    pointer(list[2], 'pointerdown', { id: 2, primary: false, x: 250 });
+    expect(held()).toEqual([true, true]);
+    pointer(document.body, 'pointerup', { x: 150, y: 300 });
+    expect(held()).toEqual([false, false]);
+    expect(commit.mock.calls).toEqual([[1]]);
+  });
+  it('the items gone under a drag: it ends, with no error and nothing chosen', () => {
+    const errors = vi.fn((e: ErrorEvent) => e.preventDefault());
+    window.addEventListener('error', errors);
+    pointer(list[0], 'pointerdown', { x: 50 });
+    pointer(track, 'pointermove', { x: 150 });
+    list = [];
+    pointer(track, 'pointermove', { x: 180 });
+    window.removeEventListener('error', errors);
+    expect(errors).not.toHaveBeenCalled();
+    expect(held()).toEqual([false, false]);
+    expect(hover).toHaveBeenLastCalledWith(-1);
+    expect(commit).not.toHaveBeenCalled();
+  });
+  it('told there are no items, it ends the drag and takes the indicator away', () => {
+    expect(ind.style.width).toBe('100px');
+    pointer(list[0], 'pointerdown', { x: 50 });
+    pointer(track, 'pointermove', { x: 150 });
+    list = [];
+    bridge.moveTo(0);
+    expect(held()).toEqual([false, false]);
+    expect([ind.style.width, ind.style.transform]).toEqual(['', '']);
+    expect(commit).not.toHaveBeenCalled();
+  });
+  it('placed again mid-drag, as the items take another order: it stays with the finger, and drops on what is there', () => {
+    pointer(list[0], 'pointerdown', { x: 50 });
+    pointer(track, 'pointermove', { x: 150 });
+    expect(hover).toHaveBeenLastCalledWith(1);
+    /* the selected first item goes last */
+    const [a, b, c] = list;
+    list = [b, c, a];
+    list.forEach((el, i) => Object.defineProperty(el, 'offsetLeft', { value: i * 100, configurable: true }));
+    bridge.moveTo(2);
+    expect(hover).toHaveBeenLastCalledWith(1);
+    pointer(track, 'pointerup', { x: 150 });
+    expect(commit.mock.calls).toEqual([[1]]);
+  });
+  it('an item added past the end mid-drag can be dropped on', () => {
+    const c = list.pop()!;
+    pointer(list[0], 'pointerdown', { x: 50 });
+    pointer(track, 'pointermove', { x: 150 });
+    list.push(c);
+    bridge.moveTo(0);
+    pointer(track, 'pointermove', { x: 250 });
+    pointer(track, 'pointerup', { x: 250 });
+    expect(commit.mock.calls).toEqual([[2]]);
+  });
+  it('or under a pointer that rests there already, held back at the old end', () => {
+    const c = list.pop()!;
+    pointer(list[0], 'pointerdown', { x: 50 });
+    pointer(track, 'pointermove', { x: 250 });
+    expect(hover).toHaveBeenLastCalledWith(1);
+    list.push(c);
+    bridge.moveTo(0);
+    expect(hover).toHaveBeenLastCalledWith(2);
+    pointer(track, 'pointerup', { x: 250 });
+    expect(commit.mock.calls).toEqual([[2]]);
+  });
+  it('the track scrolled under a finger at rest: it drops on what is there now', () => {
+    pointer(list[0], 'pointerdown', { x: 50 });
+    pointer(track, 'pointermove', { x: 150 });
+    Object.defineProperty(track, 'scrollLeft', { value: 100, configurable: true });
+    pointer(track, 'pointerup', { x: 150 });
+    expect(commit.mock.calls).toEqual([[2]]);
+  });
+  it('a release past the last move drops where it was let go; a strip scrolled mid-drag shows the item now there', () => {
+    pointer(list[0], 'pointerdown', { x: 50 });
+    pointer(track, 'pointermove', { x: 150 });
+    pointer(track, 'pointerup', { x: 250 });
+    expect(commit.mock.calls).toEqual([[2]]);
+    hover.mockClear();
+    pointer(list[0], 'pointerdown', { x: 50 });
+    pointer(track, 'pointermove', { x: 150 });
+    Object.defineProperty(track, 'scrollLeft', { value: 100, configurable: true });
+    track.dispatchEvent(new Event('scroll'));
+    expect(hover.mock.calls).toEqual([[1], [2]]);
+  });
+  it('items that shrink mid-drag: every one of them can still be dropped on', () => {
+    pointer(list[0], 'pointerdown', { x: 50 });
+    pointer(track, 'pointermove', { x: 150 });
+    list.forEach((el, i) => { Object.defineProperty(el, 'offsetWidth', { value: 20, configurable: true }); Object.defineProperty(el, 'offsetLeft', { value: i * 20, configurable: true }); });
+    pointer(track, 'pointerup', { x: 150 });
+    expect(commit.mock.calls).toEqual([[list.length - 1]]);
+  });
+  it('a wide drop can be let go on a narrow last item', () => {
+    [[0, 160], [160, 100], [260, 40]].forEach(([l, w], i) => { Object.defineProperty(list[i], 'offsetLeft', { value: l, configurable: true }); Object.defineProperty(list[i], 'offsetWidth', { value: w, configurable: true }); });
+    pointer(list[0], 'pointerdown', { x: 80 });
+    pointer(track, 'pointermove', { x: 280 });
+    pointer(track, 'pointerup', { x: 280 });
+    expect(commit.mock.calls).toEqual([[2]]);
+    /* taken up near its end, the middle stopped just short */
+    commit.mockClear();
+    pointer(list[0], 'pointerdown', { x: 120 });
+    pointer(track, 'pointermove', { x: 280 });
+    pointer(track, 'pointerup', { x: 280 });
+    expect(commit.mock.calls).toEqual([[2]]);
+    /* taken up near its start: the finger is on the second, and the drop's middle stops there */
+    commit.mockClear();
+    pointer(list[0], 'pointerdown', { x: 20 });
+    pointer(track, 'pointermove', { x: 220 });
+    pointer(track, 'pointerup', { x: 220 });
+    expect(commit.mock.calls).toEqual([[1]]);
+  });
+  it('emptied mid-drag with another index asked for: refresh goes to that one', () => {
+    const all = list;
+    pointer(list[0], 'pointerdown', { x: 50 });
+    pointer(track, 'pointermove', { x: 150 });
+    list = []; bridge.moveTo(1);
+    list = all; bridge.refresh();
+    expect(ind.style.transform).toBe('translate3d(100px, 0px, 0px)');
+  });
+  it('a listener that moves the selection between items of other widths does not move the drop', () => {
+    Object.defineProperty(list[1], 'offsetWidth', { value: 500 });
+    Object.defineProperty(list[2], 'offsetLeft', { value: 600, configurable: true });
+    hover.mockImplementation((i: number) => { if (i >= 0) bridge.moveTo(i === 2 ? 1 : 0); });
+    pointer(list[0], 'pointerdown', { x: 50 });
+    pointer(track, 'pointermove', { x: 640 });
+    expect(hover.mock.calls).toEqual([[2]]);
+  });
+  it('no items, then the same again: refresh brings the indicator back to its item', () => {
+    const all = list;
+    bridge.moveTo(1, false);
+    list = []; bridge.refresh();
+    expect(ind.style.width).toBe('');
+    list = all; bridge.refresh();
+    expect([ind.style.width, ind.style.transform]).toEqual(['100px', 'translate3d(100px, 0px, 0px)']);
+  });
+  it('a listener that places the drop again as it is told of an item is told once', () => {
+    hover.mockImplementation(() => { bridge.refresh(); });
+    pointer(list[0], 'pointerdown', { x: 50 });
+    pointer(track, 'pointermove', { x: 150 });
+    expect(hover.mock.calls).toEqual([[1]]);
+    /* another item in its place is told of, at the same index */
+    list[1] = Object.assign(list[1].cloneNode() as HTMLElement);
+    Object.defineProperties(list[1], { offsetLeft: { value: 100 }, offsetWidth: { value: 100, configurable: true } });
+    bridge.refresh();
+    expect(hover.mock.calls).toEqual([[1], [1]]);
+  });
+  it('the capture taken away mid-drag chooses nothing', () => {
+    pointer(list[0], 'pointerdown', { x: 50 });
+    pointer(track, 'pointermove', { x: 150 });
+    pointer(track, 'lostpointercapture', { x: 150 });
+    expect(held()).toEqual([false, false]);
+    expect(commit).not.toHaveBeenCalled();
+  });
+  it('a track in another document: let go there, it is let go', () => {
+    const frame = document.body.appendChild(document.createElement('iframe'));
+    frame.contentDocument!.body.append(track);
+    pointer(list[1], 'pointerdown', { type: 'mouse', x: 150 });
+    pointer(list[1], 'pointerup', { type: 'mouse', x: 150 });
+    expect(held()).toEqual([false, false]);
+  });
+});
