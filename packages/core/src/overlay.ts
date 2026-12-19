@@ -274,7 +274,15 @@ export const hearFocusIn = (root: Node, on: (el: Element) => void): (() => void)
 };
 /* the focused control in `root`'s tree or in a shadow tree hosted there; else `root`'s own view of the focus */
 const focusedIn = (root: Node): Element | null => { const d = deepActive(); return d && containsDeep(root, d) ? d : activeIn(root); };
-const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+/* stops that browsers give Tab but not all of them a tabIndex of 0 (editable text, a player with its controls) */
+const PLAIN_STOP = '[contenteditable]:not([contenteditable="false" i]), details > summary:first-of-type, iframe, audio[controls], video[controls]';
+const FOCUSABLE = `button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), ${PLAIN_STOP}`;
+/* in the order Tab follows: by its tabIndex, or, with no tabindex given, one of the stops above, but not editable text
+   inside editable text (the outermost is the one that takes the focus) */
+const inOrder = (el: HTMLElement) => el.tabIndex >= 0 || (!el.hasAttribute('tabindex') && el.matches(PLAIN_STOP) && (!el.hasAttribute('contenteditable') || el.isContentEditable));
+const inEditable = (el: HTMLElement) => el.hasAttribute('contenteditable') && el.isContentEditable && !el.hasAttribute('tabindex') && !!el.parentElement?.isContentEditable;
+/* laid out: a fixed element has no offsetParent either */
+const laidOut = (el: HTMLElement) => el.offsetParent !== null || getComputedStyle(el).position === 'fixed';
 /* what Tab can reach: laid out, not visibility: hidden (a clipped-away panel), not inside [inert] (a closed accordion
    region), not taken out of the order with a negative tabindex (a native button too: the inactive tabs of a Tabs),
    not disabled (a control in a disabled <fieldset> too, which the [disabled] test in FOCUSABLE misses), and, as
@@ -312,7 +320,7 @@ const candidates = (root: Element, focused: Element | null): HTMLElement[] => {
 };
 export const focusables = (root: HTMLElement) => {
   const a = focusedIn(root);
-  const all = candidates(root, a).filter((el) => !closestDeep(el, '[inert]') && !el.matches(':disabled') && (el === a || (el.tabIndex >= 0 && el.offsetParent !== null && shown(el))));
+  const all = candidates(root, a).filter((el) => !closestDeep(el, '[inert]') && !el.matches(':disabled') && (el === a || (inOrder(el) && !inEditable(el) && laidOut(el) && shown(el))));
   /* each group's stop (a group is a name within a form, or, outside a form, within a tree: two shadow roots' groups of
      one name are two groups), found in one pass */
   const stops = new Map<Node, Map<string, HTMLInputElement>>();
@@ -325,10 +333,15 @@ export const focusables = (root: HTMLElement) => {
   }
   return all.filter((el) => !isRadio(el) || stops.get(groupOf(el))?.get(el.name) === el);
 };
+/** Internal to the React package. The first stop in `root` to put the focus on as an overlay opens, not an embedded page
+    or a player: keys pressed in an iframe, Escape among them, never reach the overlay, and a player takes the arrow
+    keys and Space. Tab goes to them. */
+export const firstStop = (root: HTMLElement): HTMLElement | undefined => focusables(root).find(notEmbedded);
+const notEmbedded = (el: HTMLElement) => !el.matches('iframe, audio, video');
 /* Tab and Shift+Tab inside `root`, wrapping: from `from` to the next stop that takes focus (one that refuses it, a
    control disabled a moment ago, is passed over instead of holding focus where it was) */
 /** Whether Tab can stop on `el` now: connected, reachable by Tab, laid out and shown, not inert or disabled. */
-export const canFocus = (el: HTMLElement) => el.isConnected && el.matches(FOCUSABLE) && !el.closest('[inert]') && !el.matches(':disabled') && el.tabIndex >= 0 && (el.offsetParent !== null || getComputedStyle(el).position === 'fixed') && shown(el);
+export const canFocus = (el: HTMLElement) => el.isConnected && el.matches(FOCUSABLE) && !el.closest('[inert]') && !el.matches(':disabled') && inOrder(el) && !inEditable(el) && laidOut(el) && shown(el);
 
 function step(root: HTMLElement, from: Element | null, back: boolean) {
   const list = focusables(root), n = list.length;
@@ -694,7 +707,7 @@ export function trapFocus(root: HTMLElement, initial?: HTMLElement | null, from?
   traps.push(root);
   /* where it was opened, read now: a root removed with its portal (unmounted) has none to read when released */
   const order = orderOf(root);
-  const firstOf = () => (initial && containsDeep(root, initial) ? initial : null) ?? root.querySelector<HTMLElement>('[data-autofocus]') ?? focusables(root)[0] ?? root;
+  const firstOf = () => (initial && containsDeep(root, initial) ? initial : null) ?? root.querySelector<HTMLElement>('[data-autofocus]') ?? firstStop(root) ?? root;
   const first = firstOf();
   if (first === root && !root.hasAttribute('tabindex')) root.tabIndex = -1;
   /* focus `to`, or when it no longer takes it (disabled while hidden), the first control that does, else the panel;
@@ -702,7 +715,7 @@ export function trapFocus(root: HTMLElement, initial?: HTMLElement | null, from?
      panel reveals its first stop itself) */
   const land = (to: HTMLElement, blocked?: (h: HTMLElement) => boolean, self = true, scroll = false): HTMLElement | null => {
     /* `to` first: the fallbacks are listed only when it refuses */
-    for (const c of (function* () { yield to; yield* focusables(root); yield root; })()) {
+    for (const c of (function* () { yield to; yield* focusables(root).filter(notEmbedded); yield root; })()) {
       if (blocked?.(c) || (!self && c === root)) continue;
       if (c === root && !root.hasAttribute('tabindex')) root.tabIndex = -1;
       const was = deepActive();

@@ -3892,7 +3892,7 @@
     "deepActive",
     "drag",
     "easing",
-    "focusables",
+    "firstStop",
     "holdScrollLock",
     "inLayerAbove",
     "isFocused",
@@ -4372,6 +4372,7 @@
     "deepActive",
     "dirOf",
     "eventWithin",
+    "firstStop",
     "focusables",
     "hearFocusIn",
     "heldAbove",
@@ -5070,7 +5071,7 @@
    ]
   },
   "MediaViewer": {
-   "src": "media.tsx:70-680",
+   "src": "media.tsx:70-684",
    "category": "layout",
    "uses": [
     "ChevronLeftIcon",
@@ -5134,6 +5135,8 @@
     "containsDeep",
     "deepActive",
     "easing",
+    "eventOrigin",
+    "eventWithin",
     "holdScrollLock",
     "isFocused",
     "loop",
@@ -6357,6 +6360,7 @@
     "deepActive",
     "dirOf",
     "eventWithin",
+    "firstStop",
     "focusables",
     "hearFocusIn",
     "heldAbove",
@@ -15400,7 +15404,7 @@
    },
    {
     "name": "MediaViewer",
-    "lines": "70-680",
+    "lines": "70-684",
     "owners": [
      "MediaViewer"
     ]

@@ -7,7 +7,7 @@ import {
   cloneElement, forwardRef, isValidElement, useCallback, useEffect, useMemo, useRef, useState,
   type CSSProperties, type FocusEvent, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type PointerEvent as ReactPointerEvent,
   type ReactElement, type ReactNode, type Ref, useInsertionEffect } from 'react';
-import { focusables, openedInside, type Placement, isFocused } from '@satin-glass/core';
+import { firstStop, openedInside, type Placement, isFocused } from '@satin-glass/core';
 import { chain, cx, mergeRefs, refOf, useClient, useIsoLayoutEffect, useStableId, useLatest } from './utils';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
@@ -202,7 +202,7 @@ export const HoverCard = /* @__PURE__ */ forwardRef<HTMLDivElement, HoverCardPro
      programmatic focus there counts as a keyboard one, which would open the card again */
   useEffect(() => {
     const c = card.current;
-    if (open && mounted && c && mode.current === 'pin' && !c.contains(document.activeElement)) (focusables(c)[0] ?? c).focus({ preventScroll: true });
+    if (open && mounted && c && mode.current === 'pin' && !c.contains(document.activeElement)) (firstStop(c) ?? c).focus({ preventScroll: true });
   }, [open && mounted]);
 
   function show(how: Mode, now = false) {
@@ -213,7 +213,7 @@ export const HoverCard = /* @__PURE__ */ forwardRef<HTMLDivElement, HoverCardPro
       if (how === 'pin' && mode.current !== 'pin') {
         mode.current = 'pin';
         const c = card.current;
-        if (c) (focusables(c)[0] ?? c).focus({ preventScroll: true });
+        if (c) (firstStop(c) ?? c).focus({ preventScroll: true });
       }
       return;
     }
@@ -376,7 +376,7 @@ export const HoverCard = /* @__PURE__ */ forwardRef<HTMLDivElement, HoverCardPro
           const c = card.current;
           if (!c) return;
           e.preventDefault();
-          (focusables(c)[0] ?? c).focus({ preventScroll: true });
+          (firstStop(c) ?? c).focus({ preventScroll: true });
         },
       })}
       {mounted && (

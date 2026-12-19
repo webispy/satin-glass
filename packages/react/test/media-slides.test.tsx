@@ -46,6 +46,19 @@ describe('MediaViewer: the items beside the one shown (#605, R-072)', () => {
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' });
     expect(screen.getByText('4 / 5')).toBeTruthy();
   });
+  it('a player with its controls keeps its own keys: the arrows seek, and do not page (R-075)', () => {
+    show({ items: items.map((x) => ({ ...x, render: () => <video controls data-testid={x.alt} /> })) });
+    fireEvent.keyDown(screen.getByTestId('item 2'), { key: 'ArrowRight' });
+    expect(screen.getByText('2 / 5')).toBeTruthy();
+    fireEvent.keyDown(dialog(), { key: 'ArrowRight' });
+    expect(screen.getByText('3 / 5')).toBeTruthy();
+  });
+  it('a player in an open shadow root too', () => {
+    const root = (el: HTMLElement | null) => { if (el && !el.shadowRoot) el.attachShadow({ mode: 'open' }).innerHTML = '<video controls></video>'; };
+    show({ items: items.map((x) => ({ ...x, render: () => <div ref={root} data-testid={x.alt} /> })) });
+    fireEvent.keyDown(screen.getByTestId('item 2').shadowRoot!.querySelector('video')!, { key: 'ArrowRight', composed: true });
+    expect(screen.getByText('2 / 5')).toBeTruthy();
+  });
   it('so it does when the browser has already dropped the focus from the inert item', () => {
     /* as a browser may: the focus leaves a control the moment it turns inert, before layout effects run */
     const set = Element.prototype.setAttribute;

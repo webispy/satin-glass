@@ -17,7 +17,7 @@
    is a focusable separator (Up / Down by 16 px, Home / End). The header still drags the drawer away. The height is kept
    across openings (uncontrolled), or controlled with height + onHeightChange. */
 import { forwardRef, useEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
-import { animate, drag, fade, focusables, inLayerAbove, prefersReducedMotion, pushLayer, springTiming, trapFocus, timing, easing, motionFor } from '@satin-glass/core';
+import { animate, drag, fade, firstStop, inLayerAbove, prefersReducedMotion, pushLayer, springTiming, trapFocus, timing, easing, motionFor } from '@satin-glass/core';
 import { cx, mergeRefs, releaseSeed, resisted, useIsoLayoutEffect, useStableId, useLatest } from './utils';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
@@ -253,7 +253,7 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
        taken); one that still does not take the focus (hidden) gives way to the next of these */
     const ways = [
       ...[...p.querySelectorAll<HTMLElement>('[data-autofocus]')].filter((m) => !m.matches(':disabled') && !m.closest('[inert]')),
-      body && focusables(body)[0], p.querySelector<HTMLElement>('[data-sg-close]'),
+      body && firstStop(body), p.querySelector<HTMLElement>('[data-sg-close]'),
     ].filter((e): e is HTMLElement => !!e);
     const trap = trapFocus(p, ways[0] ?? null, from);
     /* until one takes it; not when an overlay opened inside this one holds it (a Dialog open with it from the start,

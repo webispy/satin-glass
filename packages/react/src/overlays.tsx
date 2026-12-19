@@ -3,7 +3,7 @@ import {
   type ButtonHTMLAttributes, type CSSProperties, type FocusEvent, type HTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode,
 } from 'react';
 import { createContext } from './context';
-import { animate, bloomIn, bloomOut, canFocus, createLayerOrder, drag, fade, focusables, longPress, place, prefersReducedMotion, pushLayer, springTiming, tabFrom, trapFocus, type Placement, timing, easing, activeIn, isFocused, eventOrigin, containsDeep, deepActive, closestDeep } from '@satin-glass/core';
+import { animate, bloomIn, bloomOut, canFocus, createLayerOrder, drag, fade, firstStop, longPress, place, prefersReducedMotion, pushLayer, springTiming, tabFrom, trapFocus, type Placement, timing, easing, activeIn, isFocused, eventOrigin, containsDeep, deepActive, closestDeep } from '@satin-glass/core';
 import { chain, cx, mergeRefs, plainTone, releaseSeed, resisted, startsWithTyped, useIsoLayoutEffect, usePresence, useStableId, useLatest } from './utils';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
@@ -387,7 +387,7 @@ export const Popover = /* @__PURE__ */ forwardRef<HTMLDivElement, PopoverProps>(
   const lightRef = useGlassLight();
   /* Tab past the last stop (or Shift+Tab before the first) leaves the popover: its portal sits outside the page's
      order and outside a dialog's focus trap, so the browser's Tab would carry focus off the page */
-  const { panel, mounted } = useAnchored(open, anchor, placement, onClose, (p) => { (focusables(p)[0] ?? p).focus({ preventScroll: true }); }, { tab: 'edge' });
+  const { panel, mounted } = useAnchored(open, anchor, placement, onClose, (p) => { (firstStop(p) ?? p).focus({ preventScroll: true }); }, { tab: 'edge' });
   const panelRef = useMemo(() => mergeRefs(ref, panel, lightRef), [ref, panel, lightRef]);
   if (!mounted) return null;
   return (
