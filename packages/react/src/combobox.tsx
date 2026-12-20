@@ -46,7 +46,7 @@ type ComboboxCommon<T extends string> = Omit<InputHTMLAttributes<HTMLInputElemen
   label?: ReactNode; placeholder?: string; helperText?: ReactNode; error?: ReactNode | boolean;
   disabled?: boolean;
   /** the value and the text can be read, focused, selected and submitted, not changed (default false): no list opens, and
-      the clear, remove and list buttons are unavailable. As on a native input, `required` does not hold back the form
+      the clear, remove and list buttons are not shown (a disabled field looks as it does without this). As on a native input, `required` does not hold back the form
       then. Text being typed when it turns read-only goes back to the value's */
   readOnly?: boolean;
   /** submits the value with forms (`multiple`: one entry per value) */
@@ -127,8 +127,8 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
   /* the input takes the app's other attributes; a name for it goes through the options (`label`, `aria-label`) */
   const { maxChips = Infinity, 'aria-labelledby': _labelledBy, 'aria-describedby': appDescribedBy, onClick, onKeyDown, onBlur, readOnly, ...rest } = props as typeof props & { maxChips?: number; 'aria-labelledby'?: string };
   /* read-only (as on a native input, and as TextField and NumberField take it): the value and the text stay as they are;
-     no list opens, and choosing, clearing, Backspace and a chip's remove button change nothing. It still takes the
-     focus, and its text can be selected */
+     no list opens, Backspace changes nothing, and the buttons that would change it (clear, a chip's remove, the list's)
+     are not there. It still takes the focus, and its text can be selected */
   const fixed = Boolean(readOnly);
   const [raw, setRaw, resetRaw] = useResettable<T | null | T[]>(value, defaultValue ?? (multi ? [] : null), onChange as (v: T | null | T[]) => void);
   /* one value (single) or none; the chosen list (multiple) */
@@ -241,8 +241,8 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
     setV(o.value); setText(textOf(o), 'select'); setEditing(false); setOpen(false);
     input.current?.focus({ preventScroll: true });
   };
-  const remove = (val: T) => { if (fixed) return; setRaw(list.filter((x) => x !== val)); input.current?.focus({ preventScroll: true }); };
-  const clear = () => { if (fixed) return; lastV.current = null; lastT.current = ''; setRaw(multi ? [] : null); setText('', 'clear'); setEditing(false); setOpen(false); input.current?.focus({ preventScroll: true }); };
+  const remove = (val: T) => { setRaw(list.filter((x) => x !== val)); input.current?.focus({ preventScroll: true }); };
+  const clear = () => { lastV.current = null; lastT.current = ''; setRaw(multi ? [] : null); setText('', 'clear'); setEditing(false); setOpen(false); input.current?.focus({ preventScroll: true }); };
   /* leaving the field: an emptied field clears the value, any other unfinished text goes back to the value's */
   const leave = () => {
     if (fixed) { setEditing(false); setOpen(false); return; }
@@ -254,6 +254,16 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
      to the value's */
   if (fixed && open) setOpen(false);
   useEffect(() => { if (fixed && editing) restore(); }, [fixed]);   // eslint-disable-line react-hooks/exhaustive-deps
+  /* the button that has the focus (a screen reader can put it there): gone as the field turned read-only, the input takes
+     the focus, or it would fall to the page. A button React removes tells it of no blur; one that left for another
+     reason is forgotten in that commit */
+  const held = useRef<Element | null>(null);
+  useIsoLayoutEffect(() => {
+    if (!held.current || held.current.isConnected) return;
+    held.current = null;
+    const c = control.current, a = c && (c.getRootNode() as Document | ShadowRoot).activeElement;
+    if (fixed && c && (!a || a === c.ownerDocument.body)) input.current?.focus({ preventScroll: true });
+  });
   const openAt = (i: number) => { if (fixed) return; setActive(i); setOpen(true); };
   const move = (from: number, dir: 1 | -1, steps = 1) => {
     if (!enabled.length) return -1;
@@ -336,9 +346,9 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
 
   return (
     <>
-      <div className={cx('sg-field sg-combobox', multi && 'sg-combobox--multi', className)} style={style} data-invalid={invalid || undefined} data-disabled={disabled || undefined}>
+      <div className={cx('sg-field sg-combobox', multi && 'sg-combobox--multi', className)} style={style} data-invalid={invalid || undefined} data-disabled={disabled || undefined} data-readonly={(fixed && !disabled) || undefined}>
         {label && <label id={labelId} className="sg-field__label" htmlFor={fid}>{label}</label>}
-        <div ref={control} className="sg-field__control">
+        <div ref={control} className="sg-field__control" onFocus={(e) => { held.current = e.target === input.current ? null : e.target; }} onBlur={() => { held.current = null; }}>
           {/* multiple: the chips and the text wrap together; clear and toggle stay on the first line's end */}
           <Values multi={multi}>
           {multi && list.length <= maxChips && list.map((val) => {
@@ -346,8 +356,8 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
             return (
               <span key={val} className="sg-combobox__chip">
                 <span className="sg-combobox__chip-text">{t}</span>
-                {!disabled && (
-                  <button type="button" tabIndex={-1} className="sg-combobox__chip-remove" aria-disabled={fixed || undefined} aria-label={labels?.remove?.(t) ?? m.remove(t)}
+                {!disabled && !fixed && (
+                  <button type="button" tabIndex={-1} className="sg-combobox__chip-remove" aria-label={labels?.remove?.(t) ?? m.remove(t)}
                     onMouseDown={(e) => e.preventDefault()} onClick={() => remove(val)}><CloseIcon /></button>
                 )}
               </span>
@@ -365,14 +375,14 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
             onKeyDown={chain(onKeyDown, onKey)}
             onBlur={(e) => { if (!pressingReset.current()) leave(); onBlur?.(e); }} />
           </Values>
-          {clearable && !disabled && (v != null || list.length > 0 || text) && (
-            <button type="button" className="sg-field__clear" tabIndex={-1} aria-disabled={fixed || undefined} aria-label={labels?.clear ?? m.clear} onMouseDown={(e) => e.preventDefault()} onClick={clear}><ClearIcon /></button>
+          {clearable && !disabled && !fixed && (v != null || list.length > 0 || text) && (
+            <button type="button" className="sg-field__clear" tabIndex={-1} aria-label={labels?.clear ?? m.clear} onMouseDown={(e) => e.preventDefault()} onClick={clear}><ClearIcon /></button>
           )}
-          <button type="button" className="sg-combobox__toggle" tabIndex={-1} disabled={disabled} aria-disabled={fixed || undefined} aria-label={labels?.toggle ?? m.combobox.toggle} aria-expanded={open} aria-controls={open ? listId : undefined}
+          {(disabled || !fixed) && <button type="button" className="sg-combobox__toggle" tabIndex={-1} disabled={disabled} aria-label={labels?.toggle ?? m.combobox.toggle} aria-expanded={open} aria-controls={open ? listId : undefined}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => { if (open) restore(); else { setKeys(false); openAt(selectedIndex >= 0 ? selectedIndex : enabled[0] ?? -1); input.current?.focus({ preventScroll: true }); } }}>
             <ChevronDownIcon />
-          </button>
+          </button>}
         </div>
         {help && <span id={`${fid}-help`} className="sg-field__help">{help}</span>}
         {multi && list.length > 0 && <span id={`${fid}-chosen`} hidden>{labels?.chosen?.(list.map(textFor)) ?? list.map(textFor).join(', ')}</span>}
