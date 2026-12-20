@@ -1150,9 +1150,26 @@ test('motion personalities', async ({ newPage }) => {
     const sl = cols.nth(i).locator('.sg-slider'), b = await sl.boundingBox();
     /* record the stretch every frame in the page while the drag happens (sampling from the test misses peaks) */
     await sl.locator('.sg-slider__thumb').evaluate((t) => { window.__peak = 1; window.__rec = true; const f = () => { window.__peak = Math.max(window.__peak, new DOMMatrix(getComputedStyle(t).transform).a); if (window.__rec) requestAnimationFrame(f); }; requestAnimationFrame(f); });
-    /* fixed: the pace of a fast hand, 8 ms a step */
+    /* the press brings the thumb to the hand, which stretches it too: let it come to rest there, then start the record
+       again. One move across the track, so that the peak is the personality's own (both reach the most the stretch
+       takes) and does not depend on how close together an engine delivers the moves (#570) */
     await p.mouse.move(b.x + 8, b.y + b.height / 2); await p.mouse.down();
-    for (let k = 1; k <= 8; k++) { await p.mouse.move(b.x + 8 + (b.width - 16) * k / 8, b.y + b.height / 2); await p.waitForTimeout(8); }
+    const pressed = await sl.locator('.sg-slider__thumb').evaluate((t) => new Promise((res) => {
+      let last = null, still = 0, n = 0;
+      const f = () => {
+        const m = getComputedStyle(t).transform, at = `${m} ${t.getBoundingClientRect().left}`;
+        still = at === last && Math.abs(new DOMMatrix(m).a - 1) < 0.001 ? still + 1 : 0; last = at;
+        if (still >= 5) { const peak = window.__peak; window.__peak = 1; res(peak); } else if (++n > 300) res(NaN); else requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    }));
+    await p.mouse.move(b.x + b.width - 8, b.y + b.height / 2);
+    /* read while it is still held: the release has a spring of its own */
+    const held = await p.evaluate(() => new Promise((res) => { let n = 0; const f = () => (++n > 5 ? res(window.__peak) : requestAnimationFrame(f)); requestAnimationFrame(f); }));
+    /* and back in eight, as a hand moves: a calm thumb does not stretch on the later moves either */
+    for (let k = 7; k >= 0; k--) { await p.mouse.move(b.x + 8 + (b.width - 16) * k / 8, b.y + b.height / 2); await p.waitForTimeout(8); }
+    /* it comes back with the hand, still held: how far from it (it trails by the personality's lag) */
+    const off = await sl.locator('.sg-slider__thumb').evaluate((t, x) => new Promise((res) => { let n = 0; const f = () => { const r = t.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - x); if (d <= 1.5 || ++n > 300) res(d); else requestAnimationFrame(f); }; requestAnimationFrame(f); }), b.x + 8);
     /* 700 ms after the release, timed on a clock that approximates loop()'s (each gap between frames counted as
        1-50 ms, from when the wait begins) rather than on wall-clock time, so that even on a runner drawing a frame
        every few hundred ms (#299) the thumb has relaxed by then */
@@ -1160,15 +1177,12 @@ test('motion personalities', async ({ newPage }) => {
     await p.evaluate(() => new Promise((res) => { let last = performance.now(), clock = 0; const f = (ts) => { clock += Math.min(50, Math.max(1, ts - last)); last = ts; if (clock >= 700) res(); else requestAnimationFrame(f); }; requestAnimationFrame(f); }));
     const peak = await p.evaluate(() => { window.__rec = false; return window.__peak; });
     const rest = await sl.locator('.sg-slider__thumb').evaluate((t) => new DOMMatrix(getComputedStyle(t).transform).a);
-    return [peak, rest];
+    return [held, rest, pressed, peak, off];
   };
   const g = [await gel(0), await gel(1), await gel(2)];
-  /* Firefox: on a fresh page on macOS the playful thumb stretches only as far as the lively one (#570); the comparison
-     is left out in Firefox everywhere (its Linux runners pass it, but by a smaller margin), and the check holds the
-     rest there: none when calm, a stretch when lively, relaxed after */
-  const skipPlayfulComparison = engine === 'firefox';
-  if (skipPlayfulComparison) console.log('SKIP personalities: more stretch when playful, in Firefox (#570)');
-  check(`personalities: a fast-dragged slider thumb stretches — not when calm${skipPlayfulComparison ? '' : ', more when playful'}, and relaxes after`, g[0][0] < 1.005 && g[1][0] > 1.03 && (skipPlayfulComparison || g[2][0] > g[1][0]) && g.every(([, r]) => Math.abs(r - 1) < 0.01), g.map(([a, r]) => `${a.toFixed(3)}→${r.toFixed(3)}`).join(' / '));
+  check('personalities: a fast-dragged slider thumb stretches — not when calm (nor as it is pressed), more when playful, and relaxes after',
+    g[0][2] < 1.005 && g[0][3] < 1.005 && g[1][0] > 1.03 && g[2][0] > g[1][0] + 0.06 && g.every(([, r, at, , off]) => at >= 1 && off <= 1.5 && Math.abs(r - 1) < 0.01),
+    g.map(([a, r, at, all, off]) => `pressed ${at.toFixed(3)}, dragged ${a.toFixed(3)}, at most ${all.toFixed(3)}→${r.toFixed(3)}, ${off.toFixed(1)} px off`).join(' / '));
 
   /* switch: the knob squashes against the end on arrival (calm: no squash) */
   const knob = async (i) => cols.nth(i).locator('.sg-switch').evaluate((sw) => new Promise((res) => {
