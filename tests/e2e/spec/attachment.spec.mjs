@@ -213,7 +213,13 @@ test('the cards: geometry, names, the fill, focus, hover, the viewer, Retry and 
   /* the bar every frame, from the press until it has gone: the fill's drawn amount, the track's opacity, the amount
      aimed at (aria-valuenow, while it is a progressbar), whether it is leaving, and where the card and the card below are */
   await card('error').evaluate((c) => {
-    const rec = window.__bar = { frames: [], stop: false };
+    const rec = window.__bar = { frames: [], stop: false, drawn: [], now: null };
+    /* every amount the bar is given, not only those a frame shows: the spring's last one and the '1' that fills the bar
+       as its fade starts are written in one callback */
+    new MutationObserver((rs) => { for (const { target, oldValue } of rs) if (target.matches('.sg-attachment__fill')) {
+      const was = /--_p:\s*([\d.]+)/.exec(oldValue ?? '')?.[1]; if (was) rec.drawn.push(was);
+      rec.now = target.style.getPropertyValue('--_p').trim();
+    } }).observe(c, { subtree: true, attributes: true, attributeFilter: ['style'], attributeOldValue: true });
     const below = c.nextElementSibling;
     const f = () => {
       const track = c.querySelector('.sg-attachment__track'), fill = track?.querySelector('.sg-attachment__fill'), r = c.getBoundingClientRect();
@@ -271,10 +277,13 @@ test('the cards: geometry, names, the fill, focus, hover, the viewer, Retry and 
   const goneAt = F.findIndex((x, i) => i > leaveAt && !x.on);
   const dimAt = F.findIndex((x, i) => i >= leaveAt && x.on && (x.fading || x.opacity < 0.99));
   const fadeAt = dimAt;
-  /* the drawn amount from the last undimmed frame on, while the bar is there (full: under a pixel short on 280 px) */
-  const fromFade = F.slice(Math.max(leaveAt, fadeAt - 1), goneAt).filter((x) => x.on).map((x) => x.scale);
-  check('done: the bar fills to the end, then fades out and goes', leaveAt > 0 && goneAt > leaveAt && fadeAt >= leaveAt && fadeAt < goneAt && fromFade.length >= 1 && fromFade.every((v) => v >= 0.995),
-    JSON.stringify({ atDone: F[leaveAt]?.scale, beforeFade: F[fadeAt - 1]?.scale, dimmedFrames: F.filter((x) => x.on && x.opacity < 0.99).length, msToFade: Math.round(F[fadeAt]?.t - F[leaveAt]?.t), msToGo: Math.round(F[goneAt]?.t - F[leaveAt]?.t) }));
+  /* the drawn amount from the first frame of the fade on, while the bar is there, and the spring's own amount as it was
+     filled (full: 0.998, what the bar itself takes as full). Not the frame before: it is read ahead of the callback that
+     fills the bar and starts the fade, and with few frames drawn it is a step short */
+  const fromFade = F.slice(Math.max(leaveAt, fadeAt), goneAt).filter((x) => x.on).map((x) => x.scale);
+  const drawn = await p.evaluate(() => [...window.__bar.drawn, window.__bar.now]), filledFrom = Number(drawn[drawn.indexOf('1') - 1] ?? 0);
+  check('done: the bar fills to the end, then fades out and goes', leaveAt > 0 && goneAt > leaveAt && fadeAt >= leaveAt && fadeAt < goneAt && fromFade.length >= 1 && fromFade.every((v) => v >= 0.998) && filledFrom >= 0.998,
+    JSON.stringify({ atDone: F[leaveAt]?.scale, beforeFade: F[fadeAt - 1]?.scale, filledFrom, dimmedFrames: F.filter((x) => x.on && x.opacity < 0.99).length, msToFade: Math.round(F[fadeAt]?.t - F[leaveAt]?.t), msToGo: Math.round(F[goneAt]?.t - F[leaveAt]?.t) }));
   /* nothing moves as it goes: the card's place and height and the card below, from the end of the upload until after it has gone */
   const spread = [0, 1, 2].map((k) => { const xs = F.slice(leaveAt).map((x) => x.at[k]); return Math.max(...xs) - Math.min(...xs); });
   check('done: nothing moves as the bar goes (the card and the card below, within 0.5 px)', leaveAt > 0 && spread.every((d) => d <= 0.5), JSON.stringify(spread));
