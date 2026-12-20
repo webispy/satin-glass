@@ -11,7 +11,7 @@
 import { forwardRef, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode, type Ref, type ButtonHTMLAttributes } from 'react';
 import { createContext } from './context';
 import { Spring, drag, loop, motionFor, motionOf, prefersReducedMotion, type Placement } from '@satin-glass/core';
-import { chain, cx, LangCtx, mergeRefs, pickerName, startsWithTyped, useLabelText, useControllable, useIsoLayoutEffect, useResettable, useStableId, useLatest } from './utils';
+import { boxed, chain, cx, LangCtx, mergeRefs, pickerName, startsWithTyped, useLabelText, useControllable, useIsoLayoutEffect, useResettable, useStableId, useLatest } from './utils';
 import { useFormField } from './form-field';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
@@ -19,7 +19,7 @@ import { Button } from './controls';
 import { onPanelTab, useAnchored } from './overlay-hooks';
 import { fallbackLang, isSupplied, useLocaleOf, useMessages } from './messages';
 import { toTimeString } from './time-string';
-import { pad, parseTime as parse, timeLocale, WheelFlush, type WheelFlushSet } from './wheel-shared';
+import { pad, parseTime as parse, timeLocale, WheelBesideCtx, WheelFlush, type WheelFlushSet } from './wheel-shared';
 export { toTimeString };
 
 /** one row of a Wheel (its `options`) */
@@ -147,6 +147,9 @@ const letGo = (lens: HTMLElement) => {
 /* the same rows: each value, and whether it can be chosen */
 const sameRows = <T,>(a: readonly WheelOption<T>[], b: readonly WheelOption<T>[]) => a === b || (a.length === b.length && a.every((o, i) => Object.is(o.value, b[i].value) && !o.disabled === !b[i].disabled));
 
+/* no value: one of an app's rows may be undefined or null */
+const NONE = /* @__PURE__ */ Symbol();
+
 export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, value, defaultValue, onChange, 'aria-label': label, pageStep = 5, align = 'center', onCommit, disabled: ownDisabled, id, className, style, onKeyDown, ...rest }: WheelProps<T>, ref: Ref<HTMLDivElement>) {
   const [v, setV] = useControllable<T | undefined>(value, defaultValue ?? options.find((o) => !o.disabled)?.value, onChange as (x: T | undefined) => void);
   const found = options.findIndex((o) => Object.is(o.value, v));
@@ -155,10 +158,16 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
   const scRef = useMemo(() => mergeRefs(ref, sc), [ref]);
   const group = useContext(GroupContext), grouped = group !== null;
   const disabled = Boolean(ownDisabled || group?.disabled);
-  const isOff = useLatest(disabled);
+  const isOff = useLatest(disabled), beside = useContext(WheelBesideCtx);
   const [live, setLive] = useState(idx);
   const s = useRef({ timer: 0, raf: 0, dragging: false, user: false, mounted: false, typed: '', typedAt: 0, target: -1, dragged: 0, waits: 0, anim: null as (() => void) | null, hand: false, touching: false, lastAt: -1, prevTop: 0, wrote: NaN, yields: false, looseAt: -1, looseDir: 0, wheelAt: -1, wheelDir: 0, wroteAt: -1, scrollH: 0,
-    h: 0, fade: 0.3, fadeAt: -1e9, lens: null as HTMLElement | null, aim: undefined as T | undefined, aimFrom: undefined as T | undefined }).current;
+    h: 0, fade: 0.3, fadeAt: -1e9, lens: null as HTMLElement | null, aim: undefined as T | undefined, aimFrom: undefined as T | undefined, near: false, away: false,
+    /* the value the spring under way has already told (a key's, told as it was pressed), or none: kept as the value, not
+       as a mark, as its row may come to hold another */
+    told: NONE as T | typeof NONE,
+    /* the spring under way goes to a row chosen (a click's, a release's, a settled scroll's) and not told yet; one that
+       follows the value is no choice */
+    pick: false }).current;
   const opts = useLatest(options);
   /* what the spinbutton reads as its value: the whole number each row shows (10 o'clock is 10, 1월 is 1, 2026년 is
      2026, −5 is −5), when every row starts with one and they only rise or only fall down the column; else (오전 /
@@ -224,9 +233,9 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
   };
   /* `yields`: a spring that settles what a hand left (a mouse wheel's or a finger's scroll), which gives way if the
      browser goes on scrolling (onScroll); any other (a key's, a click's, a drag's, a new value's) holds its row */
-  const go = (i: number, smooth: boolean, yields = false) => {
+  const go = (i: number, smooth: boolean, yields = false, told: T | typeof NONE = NONE, pick = false) => {
     const el = sc.current; if (!el) return;
-    s.target = i; s.aim = opts.current[i]?.value; s.aimFrom = cur.current; stop(); s.yields = yields;
+    s.target = i; s.aim = opts.current[i]?.value; s.aimFrom = cur.current; s.told = told; s.pick = pick; s.near = false; stop(); s.yields = yields;
     if (!yields) s.wheelAt = -1;   /* a key's, a click's or a new value's: a late scroll is no longer the last wheel's */
     const top = i * rowH();
     if (!smooth || prefersReducedMotion(el)) { el.scrollTop = top; s.wrote = top; s.wroteAt = performance.now(); paint(); if (smooth) land(i); return; }
@@ -243,6 +252,10 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
       return false;
     });
   };
+  /* the spring under way sent on to row i (its row has moved, the rows have another height): still the same choice */
+  const again = (i: number) => go(i, true, s.yields, s.told, s.pick);
+  /* to a row just chosen, told as it lands */
+  const choose = (i: number, yields = false) => go(i, true, yields, NONE, true);
   /* where a spring heading for row i may rest: row i, or, when it cannot be chosen (made so while the spring was on
      its way: the list the same length, the value the same), the nearest that can. The value's own row is its place,
      even one the app has made unchoosable, and with no row left to choose it is row i */
@@ -251,20 +264,25 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
      rests there, choosing nothing); a hand-turned wheel lets the lens go */
   const land = (i: number) => {
     const to = resting(i);
-    if (to !== i) { go(to, true, s.yields); return; }   /* as the spring it takes over from: one that settles a hand's scroll still gives way to it */
+    if (to !== i) { again(to); return; }   /* as the spring it takes over from: one that settles a hand's scroll still gives way to it */
     s.target = -1;
     const o = opts.current[i];
-    if (o && !o.disabled && !Object.is(o.value, cur.current)) set.current(o.value);
+    /* a key's was told as it was pressed: another column may have moved the value on since */
+    if (o && !o.disabled && !Object.is(o.value, s.told) && !Object.is(o.value, cur.current)) set.current(o.value);
+    s.told = NONE;
     if (s.hand) { const lens = lensOf(); if (lens) letGo(lens); }
     s.hand = false;
   };
+  /* with no box (an app's other tab is shown) its scroll position reads 0, which is no row it was turned to. What a hand
+     left waits until it is shown again (the resize observer below) */
+  const hidden = (el: HTMLElement) => !boxed(el);
   /* the wheel came to rest (no scrolling for a moment, or scrollend): pull the nearest choosable row into the lens */
   const settle = () => {
     clearTimeout(s.timer);
-    const el = sc.current; if (!el || s.dragging || s.touching || s.anim) return;
-    const raw = clamp(Math.round(el.scrollTop / rowH())), i = enabled(raw);
+    const el = sc.current; if (!el || s.dragging || s.touching || s.anim || hidden(el)) return;
+    const top = el.scrollTop, raw = clamp(Math.round(top / rowH())), i = enabled(raw);
     s.user = false;
-    if (i !== raw || Math.abs(el.scrollTop - i * rowH()) > 0.5) go(i, true, true); else land(i);
+    if (i !== raw || Math.abs(top - i * rowH()) > 0.5) { choose(i, true); s.near = !!s.anim; } else { s.told = NONE; land(i); }
   };
   /* a picker about to take what the wheels show (wheel-shared.ts): a row on its way to the lens (a click's, a key's,
      a settling spring's) lands now, and a column a hand turned and let go settles on its nearest row at once. Nothing
@@ -275,11 +293,18 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
     const flush = () => {
       const el = sc.current; if (!el || s.dragging || s.touching) return;
       clearTimeout(s.timer);
-      const at = s.anim && s.target >= 0 ? s.target : s.user || s.hand ? enabled(clamp(Math.round(el.scrollTop / rowH()))) : -1;
+      /* a spring settling a hand's scroll, and the column not where it last put it: the browser has scrolled on (a
+         trackpad's momentum), the scroll event still to come. The row it is at now, not the one the spring was going
+         to; not once the spring was sent on to another row, its place then no longer the hand's */
+      const away = hidden(el), on = s.anim && s.near && !away && Math.abs(el.scrollTop - s.wrote) > 0.01;
+      const held = !!s.anim && s.target >= 0 && !on;
+      const at = held ? s.target : !away && (on || s.user || s.hand) ? enabled(clamp(Math.round(el.scrollTop / rowH()))) : -1;
       if (at < 0) return;
       const i = resting(at);
       stop(); s.user = false;
-      el.scrollTop = i * rowH(); s.wrote = el.scrollTop; s.wroteAt = performance.now(); paint(); land(i);
+      el.scrollTop = i * rowH(); s.wrote = el.scrollTop; s.wroteAt = performance.now(); paint();
+      if (!held) s.told = NONE;   /* the hand's row, not the spring's */
+      land(i);
     };
     flushes.add(flush);
     return () => { flushes.delete(flush); };
@@ -289,6 +314,7 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
     const el = sc.current; if (!el) return;
     s.scrollH = el.scrollHeight;
     const onScroll = () => {
+      if (hidden(el)) return;
       setLive(clamp(Math.round(el.scrollTop / rowH())));
       /* a settling spring, and a scroll that is not its own: the browser is still playing what the hand did (on a slow
          device it can draw nothing for longer than the 140 ms below, so the wheel began settling in a pause), and the
@@ -366,7 +392,7 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
            DatePicker's months past its max), it turns back to the nearest one the opposite way, as a key does */
         let to = enabled(target, dir);
         if (opts.current[to]?.disabled) to = enabled(target, -dir);
-        go(to, true);
+        choose(to);
       },
     });
     return () => { off(); stop(); el.removeEventListener('scroll', onScroll); el.removeEventListener('scrollend', onEnd); el.removeEventListener('wheel', onWheel); el.removeEventListener('touchstart', touchStart); el.removeEventListener('touchend', touchEnd); el.removeEventListener('touchcancel', touchEnd); cancelAnimationFrame(s.raf); clearTimeout(s.timer); };
@@ -375,21 +401,30 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
   /* the list as it last differed: an app often gives the same rows in a new array */
   const kept = useRef(options), rows = sameRows(kept.current, options) ? kept.current : options;
   useIsoLayoutEffect(() => { kept.current = rows; }, [rows]);
-  const was = useRef({ n: options.length, idx });
+  const was = useRef({ n: options.length, idx }), seen = useRef(beside);
   /* the value (or the list, of the same length too: R-295) changed from outside: bring the row to the band — at once on first show */
   useIsoLayoutEffect(() => {
     /* as many rows as before, the value on the same one */
     const as = was.current.n === options.length && was.current.idx === idx; was.current = { n: options.length, idx };
+    const last = seen.current, fresh = !!beside && !!last && beside.from !== last.from;
     const el = sc.current; if (!el || s.dragging || s.user) return;
     const target = idx * rowH();
     /* a spring on its way, its target kept by value as well as by row: the list may have changed under it (an off-step
        minute's row dropped once a key moved past it, rows added by a day's bounds) */
     const running = !!s.anim && s.target >= 0;
-    if (running && Object.is(v, s.aim)) {
+    /* moved by the column beside it (a bound the new hour brings), not by the app: a row clicked meanwhile is still the
+       reader's choice, so the spring goes on as if it had set out from this value. Not a row already taken (a key's),
+       nor a value followed: the other column moved on from that; nor one that can no longer be chosen: the value
+       stands */
+    const turned = running && !fresh && !!beside && beside.turns !== last?.turns;
+    const stands = turned && s.pick && opts.current.some((x) => Object.is(x.value, s.aim) && !x.disabled);
+    if (stands) s.aimFrom = v;
+    if (running && !Object.is(v, s.aim) && (fresh || (turned && !stands))) go(idx, true);
+    else if (running && Object.is(v, s.aim)) {
       /* the value caught up with it (a key's, taken): it follows the value to its row, wherever the list puts it (and
          even a row the app has just made unchoosable); a later change of the value is a new one */
-      s.aimFrom = v;
-      if (idx !== s.target) go(idx, true, s.yields); else paint();
+      s.aimFrom = v; s.told = v as T; s.pick = false;
+      if (idx !== s.target) again(idx); else paint();
     } else if (running && Object.is(v, s.aimFrom) && as && Object.is(opts.current[s.target]?.value, s.aim)) {
       /* its row is where it was: it goes on, and one that can no longer be chosen is left on arrival (land). What the wheel reads meanwhile is the row it shows */
       paint();
@@ -399,9 +434,10 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
          goes on to its own value, where that row is now; that row gone or disabled, to the value's. No row left to
          choose: it goes back to the value's row, choosing nothing */
       const own = opts.current.findIndex((x) => Object.is(x.value, s.aim) && !x.disabled), to = own >= 0 ? own : enabled(idx);
+      if (own < 0) s.pick = false;   /* the row chosen is gone: the one it goes to instead is nobody's choice */
       if (opts.current[to]?.disabled) go(idx, true, s.yields);
       else {
-        if (to !== s.target) go(to, true, s.yields); else paint();
+        if (to !== s.target) again(to); else paint();
         /* still on its own way: the wheel reads the row it shows */
         if (own >= 0) { setLive(clamp(Math.round(el.scrollTop / rowH()))); return; }
       }
@@ -412,18 +448,23 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
     else paint();
     setLive(idx);
     s.mounted = true;
-  }, [idx, rows]);
+  }, [idx, rows, beside?.from]);
+  useIsoLayoutEffect(() => { seen.current = beside; });
   /* fonts arriving or the column being shown (display: none → block) change the row height: place it again */
   const at = useLatest(idx);
   useEffect(() => {
     const el = sc.current; if (!el || typeof ResizeObserver === 'undefined') return;
     /* only a real change of row height (an observer's first report, or a resize mid-scroll, must not jump it) */
-    s.h = measure();
+    s.h = measure(); s.away = hidden(el);   /* mounted with no box: placed once it has one */
     const ro = new ResizeObserver(() => {
-      const h = measure(); if (h === s.h) return; s.h = h;
+      if (hidden(el)) { s.away = true; return; }
+      const h = measure(), back = s.away; s.away = false;
+      if (h === s.h && !back) return; s.h = h;
       /* a spring on its way to a row heads for that row at the new height (its target was at the old one) */
-      if (s.anim && s.target >= 0) { go(s.target, true, s.yields); return; }
+      if (s.anim && s.target >= 0) { again(s.target); return; }
       if (!s.user && !s.dragging) { el.scrollTop = at.current * h; s.wrote = el.scrollTop; s.wroteAt = performance.now(); paint(); }
+      /* shown again with a hand's turn not yet settled */
+      else if (back) { clearTimeout(s.timer); s.timer = window.setTimeout(settle, 140); }
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -444,7 +485,7 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
     { const lens = lensOf(); if (lens && Math.abs(travel) > 0.05) turning(lens, Math.sign(travel)); }
     go(n, true); setLive(n);
     /* told at once, not as the row lands; where it landed already (reduced motion), that told it */
-    const o = opts.current[n]; if (s.target >= 0 && o && !Object.is(o.value, cur.current)) set.current(o.value);
+    const o = opts.current[n]; if (s.target >= 0 && o && !Object.is(o.value, cur.current)) { s.told = o.value; set.current(o.value); }
   };
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (disabled) return;
@@ -486,7 +527,7 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
               s.hand = true; s.user = false;   /* the click takes the column from a hand's scroll not yet settled */
               const lens = lensOf(), from = Math.round((sc.current?.scrollTop ?? 0) / rowH());
               if (lens && i !== from) turning(lens, Math.sign(i - from));
-              go(i, true);
+              choose(i);
             }}><span className="sg-wheel__label">{o.label}</span></div>
         ))}
       </div>

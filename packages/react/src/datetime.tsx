@@ -24,7 +24,7 @@ import { Calendar } from './date';
 import { Wheel, WheelGroup, type WheelOption } from './wheel';
 import { onPanelTab, useAnchored } from './overlay-hooks';
 import { fallbackLang, isSupplied, useLocaleOf, useMessages } from './messages';
-import { pad, timeLocale, WheelFlush, type WheelFlushSet } from './wheel-shared';
+import { pad, timeLocale, WheelBesideCtx, WheelFlush, type WheelFlushSet } from './wheel-shared';
 import { toDateTimeString } from './datetime-string';
 export { toDateTimeString };
 
@@ -104,6 +104,8 @@ type Draft = {
   t: number;
   /* the reader picked a day or turned a wheel since the panel opened (picking the day it opened on counts) */
   moved: boolean;
+  /* which opening of the panel it is, and how many rows its wheels have given it (wheel-shared.ts, WheelBeside) */
+  opening: number; turns: number;
 };
 
 const CalendarClockIcon = () => (
@@ -217,7 +219,7 @@ export const DateTimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Date
   const [open, setOpen] = useState(false);
   /* the draft, in a ref so that a commit right after a wheel lands (in the same event) reads what it landed on; the
      state renders it */
-  const draft = useRef<Draft>({ day: null, t: 9 * 60, moved: false });
+  const draft = useRef<Draft>({ day: null, t: 9 * 60, moved: false, opening: 0, turns: 0 });
   const [, render] = useState(0);
   const setDraft = (d: Draft) => { draft.current = d; render((n) => n + 1); };
   /* the wheels' flushes (wheel-shared.ts), one set for this picker's panel */
@@ -242,7 +244,8 @@ export const DateTimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Date
   const cancel = () => setOpen(false);
   const leave = () => { flush(); if (draft.current.moved) take(); else cancel(); };
   const start = () => {
-    if (v) { setDraft({ day: civilKey(v), t: civilMin(v), moved: false }); return; }
+    const opening = { moved: false, opening: draft.current.opening + 1, turns: 0 };
+    if (v) { setDraft({ day: civilKey(v), t: civilMin(v), ...opening }); return; }
     const own = /^(\d{2}):(\d{2})$/.exec(defaultTime ?? '');
     let tm: number;
     if (own && +own[1] < 24 && +own[2] < 60) tm = +own[1] * 60 + +own[2];
@@ -251,7 +254,7 @@ export const DateTimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Date
       const n = new Date(), m = Math.ceil(n.getMinutes() / step) * step;
       tm = (m >= 60 ? (n.getHours() + 1) * 60 : n.getHours() * 60 + m) % (24 * 60);
     }
-    setDraft({ day: null, t: tm, moved: false });
+    setDraft({ day: null, t: tm, ...opening });
   };
   /* set below, from the form side: a press on the form's reset button (the reset drops the draft) */
   const pressingReset = useRef<() => boolean>(() => false);
@@ -308,7 +311,7 @@ export const DateTimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Date
     flush();   /* a wheel still turning lands first, so the new day's bounds apply to the time it lands on */
     const k = keyOfDate(date), r = allowed(bounds, k);
     const tm = r ? nearest(draft.current.t, step, r) ?? draft.current.t : draft.current.t;
-    setDraft({ day: k, t: tm, moved: true });
+    setDraft({ ...draft.current, day: k, t: tm, moved: true });
   };
   /* a wheel moved: the time it asks for, moved to the nearest the day allows within the hour or half-day just chosen.
      Each column works from the draft as it is now, not as it was drawn: wheels landing together (a quick Done) each
@@ -318,7 +321,7 @@ export const DateTimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Date
     const r = cur.day === null ? null : allowed(bounds, cur.day);
     const tm = r ? nearest(want, step, r, from, to) ?? nearest(want, step, r) ?? want : want;
     if (tm === cur.t && cur.moved) return;
-    setDraft({ ...cur, t: tm, moved: cur.moved || tm !== cur.t });
+    setDraft({ ...cur, t: tm, moved: cur.moved || tm !== cur.t, turns: cur.turns + 1 });
   };
   const onHour = (x: number) => {
     const c = draft.current.t, H = L.h12 ? (x % 12) + (c >= 720 ? 12 : 0) : x;
@@ -344,12 +347,14 @@ export const DateTimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Date
       onChange={onPeriod} className="sg-wheel--period" />;
     if (L.periodFirst) cols.unshift(period); else cols.push(period);
   }
+  const beside = useMemo(() => ({ turns: d.turns, from: d.opening }), [d.turns, d.opening]);
   const wheels = (
-    <WheelFlush.Provider value={flushes}>
+    /* new wheels for each opening: one opened again while it leaves keeps no turn of the cancelled one */
+    <WheelFlush.Provider key={d.opening} value={flushes}><WheelBesideCtx.Provider value={beside}>
       <WheelGroup rows={5} aria-label={L.labels.choose} lang={fb(words.time, 'choose')} className="sg-timewheel">
         {cols.flatMap((c, i) => (i && (c.key === 'm') ? [<span key="sep" className="sg-wheels__sep" aria-hidden="true">:</span>, c] : [c]))}
       </WheelGroup>
-    </WheelFlush.Provider>
+    </WheelBesideCtx.Provider></WheelFlush.Provider>
   );
   const calMin = bounds.lo ? localDay(civilKey(bounds.lo)) : undefined, calMax = bounds.hi ? localDay(civilKey(bounds.hi)) : undefined;
   const calendar = (
@@ -381,8 +386,9 @@ export const DateTimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Date
         <Portal className="sg-portal--passthrough sg-portal--anchored">
           <div ref={mergeRefs(panel, lightRef)} role="dialog" aria-modal="false" {...names.attrs} tabIndex={-1} className={cx('sg-datetimepicker-panel', glassClass('strong'))} data-layout={layout} onKeyDown={onPanelTab}>
             <div data-sg-content {...names.content}>
+              {/* the wheels land before their tab is hidden: hidden, they have no place to read */}
               {layout === 'tabs'
-                ? <Tabs className="sg-datetimepicker-panel__tabs" variant="pill" keepMounted value={pane} onChange={setPane} aria-label={t.choose} lang={fb(t, 'date')}
+                ? <Tabs className="sg-datetimepicker-panel__tabs" variant="pill" keepMounted value={pane} onChange={(x) => { flush(); setPane(x); }} aria-label={t.choose} lang={fb(t, 'date')}
                     items={[{ value: 'date', label: t.date, content: calendar }, { value: 'time', label: t.time, content: wheels }]} />
                 : <div className="sg-datetimepicker-panel__parts">{calendar}{wheels}</div>}
               <div className="sg-timepicker-panel__actions">

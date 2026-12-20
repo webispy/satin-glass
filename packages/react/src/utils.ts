@@ -14,6 +14,13 @@ export const LangCtx = /* @__PURE__ */ createContext<string | undefined>(undefin
 export const MessagesCtx = /* @__PURE__ */ createContext<{ scope: string; over: MessagesOverride | undefined; table: Messages }>({ scope: wordsScope('en-US'), over: undefined, table: messagesFor('en-US') });
 
 export const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+/* whether an element has a box (it, or an ancestor, is not display: none). Where the browser has no checkVisibility, an
+   ancestor drawn as display: none tells the same */
+export const boxed = (el: HTMLElement) => {
+  if (typeof el.checkVisibility === 'function') return el.checkVisibility();
+  for (let e: HTMLElement | null = el; e; e = e.parentElement) if (getComputedStyle(e).display === 'none') return false;
+  return true;
+};
 
 /** Semantic colours shared by tags, banners, meters, sparklines: one vocabulary across components. */
 export type Tone = 'neutral' | 'accent' | 'info' | 'success' | 'warning' | 'danger';

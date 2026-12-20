@@ -5,7 +5,7 @@
    hold another SplitView, split again as deep as the app likes. */
 import { createContext, forwardRef, useContext, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { animate, drag, holdsFocus, isFocused, motionFor, prefersReducedMotion } from '@satin-glass/core';
-import { cx, mergeRefs, useIsoLayoutEffect, useStableId, useLatest } from './utils';
+import { boxed, cx, mergeRefs, useIsoLayoutEffect, useStableId, useLatest } from './utils';
 import { Sheet } from './overlays';
 import { Drawer } from './drawer';
 import { IconButton } from './controls';
@@ -141,13 +141,7 @@ const measure = (el: HTMLElement, axis: 'inline' | 'block', box: 'content' | 'bo
   const border = cs.boxSizing === 'border-box' ? used : used + edges;
   return box === 'border' ? border : border - edges;
 };
-/* no box (inside a collapsed side pane, or any hidden ancestor): its width is no crossing; it is measured once it
-   has one. Where the browser has no checkVisibility, an ancestor drawn as display: none tells the same */
-const boxed = (el: HTMLElement) => {
-  if (typeof el.checkVisibility === 'function') return el.checkVisibility();
-  for (let e: HTMLElement | null = el; e; e = e.parentElement) if (getComputedStyle(e).display === 'none') return false;
-  return true;
-};
+/* no box (inside a collapsed side pane, or any hidden ancestor): its width is no crossing; it is measured once it has one */
 const contentInline = (el: HTMLElement) => measure(el, 'inline', 'content');
 const contentBlock = (el: HTMLElement) => measure(el, 'block', 'content');
 /* the gap between the panels; attached panes have none (the handle lies on the hairline) */

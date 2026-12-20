@@ -106,5 +106,21 @@ test.describe('phone', () => {
     await still(p, () => field.textContent());
     await panel.getByRole('button', { name: W.time.done, exact: true }).click(); await gone(p, panel);
     check('date and time: Done in the time tab takes the time with the day kept', /19:30/.test(await field.textContent()) && (await panel.count()) === 0, await field.textContent());
+    /* the minutes turned four rows (30 to 34) and the tab changed before they settle */
+    await field.click(); await settle(p, 500);
+    await panel.getByRole('tab', { name: W.dateTime.time, exact: true }).click(); await settle(p, 300);
+    const minute = panel.getByRole('spinbutton', { name: W.time.minute, exact: true });
+    /* in one go: a frame in between could let the wheel settle first */
+    const date = await panel.getByRole('tab', { name: W.dateTime.date, exact: true }).elementHandle();
+    const at = await minute.evaluate((el, tab) => {
+      el.dispatchEvent(new WheelEvent('wheel', { deltaY: 144, bubbles: true }));
+      el.scrollTop += 144;
+      const row = Math.round(el.scrollTop / 36);
+      tab.click();
+      return row;
+    }, date);
+    await settle(p, 300);
+    await panel.getByRole('button', { name: W.time.done, exact: true }).click(); await gone(p, panel);
+    check('date and time: the minute turned to is taken when the tab changes before the wheel settles', at === 34 && /19:34/.test(await field.textContent()), `${at} / ${await field.textContent()}`);
   });
 });
