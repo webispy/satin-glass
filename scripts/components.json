@@ -2137,7 +2137,7 @@
    ]
   },
   "Combobox": {
-   "src": "combobox.tsx:120-403",
+   "src": "combobox.tsx:120-413",
    "category": "selection",
    "uses": [
     "CheckIcon",
@@ -12613,7 +12613,7 @@
    },
    {
     "name": "Combobox",
-    "lines": "120-403",
+    "lines": "120-413",
     "owners": [
      "Combobox"
     ]
