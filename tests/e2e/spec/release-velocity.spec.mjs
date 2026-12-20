@@ -110,11 +110,11 @@ const RECORD = `(sel, axis, ms, deadline) => new Promise((resolve) => {
      the recording, reported */
   const timer = setTimeout(() => { const { a: _a, ...info } = anim ?? {}; done({ timedOut: true, up, frames, anim: anim ? info : null }); }, deadline);
   const done = (r) => { if (ended) return; ended = true; clearTimeout(timer);
-    removeEventListener('pointerdown', down, true); removeEventListener('pointermove', move, true); removeEventListener('pointerup', release, true); removeEventListener('pointercancel', cancel, true);
+    removeEventListener('pointerdown', down, true); removeEventListener('pointermove', move, true); removeEventListener('pointerup', release, true); removeEventListener('pointercancel', cancel, true); delete el.animate;
     resolve(r); };
   const at = (e) => { const m = new DOMMatrixReadOnly(getComputedStyle(e).transform === 'none' ? undefined : getComputedStyle(e).transform); return axis === 'x' ? m.m41 : m.m42; };
   const inline = (e) => { const m = /(-?[\\d.]+)px/.exec(e.style.transform || ''); return m ? +m[1] : 0; };
-  let lx = 0, ly = 0, lt = 0, vx = 0, vy = 0, id = null, up = null, anim = null;
+  let lx = 0, ly = 0, lt = 0, vx = 0, vy = 0, id = null, up = null, anim = null, motions = 0;
   const frames = [];
   const down = (e) => { if (id !== null) return; id = e.pointerId; lx = e.clientX; ly = e.clientY; lt = e.timeStamp; vx = vy = 0; };
   const move = (e) => { if (e.pointerId !== id) return; const dt = Math.max(1, e.timeStamp - lt);
@@ -122,7 +122,11 @@ const RECORD = `(sel, axis, ms, deadline) => new Promise((resolve) => {
     lx = e.clientX; ly = e.clientY; lt = e.timeStamp; };
   /* capture on the window, added before the drag's own listeners: this runs before the release is handled */
   const release = (e) => { if (e.pointerId !== id) return; const paused = e.timeStamp - lt > 80;
-    up = { t: e.timeStamp, v: paused ? 0 : axis === 'x' ? vx : vy, inline: inline(el), drawn: at(el), size: axis === 'x' ? el.offsetWidth : el.offsetHeight, paused }; };
+    up = { t: e.timeStamp, v: paused ? 0 : axis === 'x' ? vx : vy, inline: inline(el), drawn: at(el), size: axis === 'x' ? el.offsetWidth : el.offsetHeight, paused }; up.seen = performance.now(); };
+  /* when each of the panel's motions was asked for: with the release seen (its readings above done), it parts the
+     component's work, between the two, from the browser's, after it */
+  const asked = new WeakMap();
+  el.animate = (...args) => { const t = performance.now(), a = Element.prototype.animate.apply(el, args); asked.set(a, t); return a; };
   /* the browser took the gesture: reported as such, not waited on */
   const cancel = (e) => { if (e.pointerId !== id) return; done({ cancelled: true, frames }); };
   addEventListener('pointerdown', down, true); addEventListener('pointermove', move, true); addEventListener('pointerup', release, true); addEventListener('pointercancel', cancel, true);
@@ -132,7 +136,7 @@ const RECORD = `(sel, axis, ms, deadline) => new Promise((resolve) => {
     if (up && a && a !== anim?.a) {
       const k = a.effect.getKeyframes(), tm = a.effect.getTiming();
       let fromAt = null; try { const m = new DOMMatrixReadOnly(k[0].transform === 'none' ? undefined : k[0].transform); fromAt = axis === 'x' ? m.m41 : m.m42; } catch { /* not a plain translation */ }
-      anim = { a, from: k[0].transform, fromAt, to: k.at(-1).transform, duration: tm.duration, easing: String(tm.easing).slice(0, 60) };
+      anim = { a, n: ++motions, asked: asked.get(a), found: t, from: k[0].transform, fromAt, to: k.at(-1).transform, duration: tm.duration, easing: String(tm.easing).slice(0, 60) };
     }
     if (anim && anim.a.startTime !== null) anim.start = anim.a.startTime;
     frames.push({ t, x: el.isConnected ? at(el) : null });
@@ -168,7 +172,7 @@ async function drag(cdp, x0, y0, legs) {
 function judge(name, rec, { curve, from, exit, exitMs, v, info }) {
   if (!rec || !rec.up) { check(`${name}: recorded`, false, 'no release seen'); return; }
   const { up, frames, anim } = rec;
-  if (!anim || anim.start == null) { check(`${name}: a motion follows the release`, false, JSON.stringify({ up, anim })); return; }
+  if (!anim || anim.start == null) { check(`${name}: a motion follows the release`, false, JSON.stringify({ up, anim, frames: frames.filter((f) => f.t > up.t).slice(0, 12) })); return; }
   /* the handoff: the motion starts where the finger let go */
   const start = anim.fromAt ?? NaN, handoff = Math.abs(start - from);
   const after = frames.filter((f) => f.t > up.t && f.x !== null);
@@ -192,7 +196,11 @@ function judge(name, rec, { curve, from, exit, exitMs, v, info }) {
   const near = frames.filter((f) => Math.abs(f.t - up.t) <= 250), gaps = near.slice(1).map((f, i) => f.t - near[i].t).sort((a, b) => a - b);
   /* the frame time around the release, between 16.7 and 33.4 ms: a slower machine earns a little room, a stall none */
   const frame = Math.min(33.4, Math.max(16.7, gaps[gaps.length >> 1] || 16.7));
-  check(`${name}: it moves soon after the release (no stall)`, firstAfter <= Math.max(70, 6 * frame) && anim.start - up.t <= Math.max(50, 5 * frame), `first moving frame ${firstAfter} ms, motion starts ${(anim.start - up.t).toFixed(1)} ms after the release (frame ${frame.toFixed(1)} ms)`);
+  /* where the time went, for a late one: the release seen by the page, the motion asked for (the component's work is
+     before it), the first frame that has it, and the frames up to the first that moves (12 at most) */
+  const ms = (t) => (t === undefined ? '–' : +(t - up.t).toFixed(1)), drawn = frames.filter((f) => f.t > up.t && ms(f.t) <= firstAfter).slice(0, 12).map((f) => ms(f.t));
+  const spent = `release seen at ${ms(up.seen)} ms, motion asked for at ${ms(anim.asked)} ms, in the frame at ${ms(anim.found)} ms${anim.n > 1 ? ` (motion ${anim.n} since the release)` : ''}, frames at ${drawn.join(', ')} ms`;
+  check(`${name}: it moves soon after the release (no stall)`, firstAfter <= Math.max(70, 6 * frame) && anim.start - up.t <= Math.max(50, 5 * frame), `first moving frame ${firstAfter} ms, motion starts ${(anim.start - up.t).toFixed(1)} ms after the release (frame ${frame.toFixed(1)} ms) · ${spent}`);
   if (exit) {
     /* frame to frame, from the release point at the motion's start, until it is all but out: never slower than the
        release. A sample that reaches the end counts only as the first (an exit over within one frame), timed by the
