@@ -68,7 +68,7 @@ const state = (sc) => sc.evaluate((el) => {
   const firstIn = rows.find((r) => r.getBoundingClientRect().bottom > top + 0.5);
   return {
     top: el.scrollTop, dist: el.scrollHeight - el.clientHeight - el.scrollTop, rows: rows.length, sw: el.scrollWidth, cw: el.clientWidth,
-    last: rows.at(-1)?.dataset.line, line: firstIn?.dataset.line, off: firstIn ? Math.round((firstIn.getBoundingClientRect().top - top) * 10) / 10 : null,
+    last: rows.at(-1)?.dataset.line, line: firstIn?.dataset.line, h: firstIn?.offsetHeight, off: firstIn ? Math.round((firstIn.getBoundingClientRect().top - top) * 10) / 10 : null,
     jump: el.parentElement.querySelector('.sg-logview__jump-button')?.textContent ?? null,
   };
 });
@@ -118,10 +118,22 @@ test('opening, following, pausing, jumping', async ({ newPage }) => {
   check('streaming, following: the view stays at the end', s.dist <= 1 && Number(s.last) > 2000 && s.rows < 120 && s.jump === null, JSON.stringify(s));
   await wheelOver(p, sc, -100, 4);
   /* until paused (Jump to end shown), then until more lines have arrived under the paused view */
-  const a = await until(() => state(sc), (v) => v.jump !== null);
-  need(a.jump !== null, 'the wheel did not pause the log');
+  const paused = await until(() => state(sc), (v) => v.jump !== null);
+  need(paused.jump !== null, 'the wheel did not pause the log');
+  /* Firefox scrolls a wheel step smoothly: the last step may still be landing when Jump to end shows. The place the
+     wheel left is the line in view once it has stood still for three reads two frames apart (2 s); it may differ
+     from the place shown with Jump to end only by whole wheel steps up (100 px) */
+  let a = paused, still = 0;
+  for (const t0 = Date.now(); still < 3 && Date.now() - t0 < 2000;) {
+    await frames(p, 2);
+    const v = await state(sc);
+    if (v.line === a.line && Math.abs(v.off - a.off) <= 1) still++; else { still = 0; a = v; }
+  }
+  const landed = (Number(paused.line) - Number(a.line)) * a.h + (a.off - paused.off);
+  need(still >= 3, `the view did not stand still within 2 s of the wheel: ${JSON.stringify(paused)} → ${JSON.stringify(a)}`);
+  need(landed >= -1 && Math.abs(landed - Math.round(landed / 100) * 100) <= 1, `after Jump to end showed, the view moved by ${landed} px, not whole wheel steps up: ${JSON.stringify(paused)} → ${JSON.stringify(a)}`);
   const c = await until(() => state(sc), (v) => fresh(v) >= fresh(a) + 500);
-  check('a wheel up pauses: the line in view stays put as lines arrive', fresh(c) >= fresh(a) + 500 && a.line === c.line && Math.abs(a.off - c.off) <= 1 && c.dist > 100, `${JSON.stringify(a)} → ${JSON.stringify(c)}`);
+  check('a wheel up pauses: the line in view stays put as lines arrive', fresh(c) >= fresh(a) + 500 && a.line === c.line && Math.abs(a.off - c.off) <= 1 && c.dist > 100, `${JSON.stringify(a)} → ${JSON.stringify(c)}${paused.line !== a.line || paused.off !== a.off ? `, shown at ${paused.line} ${paused.off}` : ''}`);
   check('Jump to end shows, with the count of new lines', /^로그 끝으로 이동 · 새 로그 [\d,]+줄$/.test(c.jump ?? ''), c.jump);
   const jb = demo.locator('.sg-logview__jump-button');
   await jb.focus();
