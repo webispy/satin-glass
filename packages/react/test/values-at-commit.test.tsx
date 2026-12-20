@@ -27,13 +27,17 @@ async function held<T>(a: T, b: T, view: (v: T) => ReactElement) {
 }
 
 describe('values in refs are the committed ones under a suspended transition', () => {
-  it('Slider: a drag ends with the shown value, not the suspended one', async () => {
-    const end = vi.fn();
-    await held(25, 90, (v) => <Slider aria-label="x" value={v} onChange={() => {}} onChangeEnd={end} />);
+  it('Slider: a press on the shown value asks for nothing and ends with it, not with the suspended one', async () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, right: 100, bottom: 32, width: 100, height: 32, x: 0, y: 0, toJSON: () => ({}) } as DOMRect);
+    const change = vi.fn(), end = vi.fn(), waiting = vi.fn();
+    await held(25, 90, (v) => <Slider aria-label="x" value={v} onChange={change} onChangeEnd={v === 25 ? end : waiting} />);
     const s = screen.getByRole('slider');
-    fireEvent.pointerDown(s, { pointerId: 1, button: 0, clientX: 0, pointerType: 'mouse' });
-    fireEvent.pointerUp(window, { pointerId: 1, clientX: 0, pointerType: 'mouse' });
-    expect(end).toHaveBeenCalledWith(25);
+    fireEvent(s, Object.assign(new MouseEvent('pointerdown', { bubbles: true, cancelable: true, clientX: 25 }), { pointerId: 1, pointerType: 'mouse' }));
+    fireEvent(window, Object.assign(new MouseEvent('pointerup', { clientX: 25 }), { pointerId: 1, pointerType: 'mouse' }));
+    expect([change.mock.calls, end.mock.calls]).toEqual([[], [[25]]]);
+    fireEvent(s, Object.assign(new MouseEvent('pointerdown', { bubbles: true, cancelable: true, clientX: 43 }), { pointerId: 1, pointerType: 'mouse' }));
+    fireEvent(window, Object.assign(new MouseEvent('pointerup', { clientX: 43 }), { pointerId: 1, pointerType: 'mouse' }));
+    expect([change.mock.calls, end.mock.calls, waiting.mock.calls]).toEqual([[[43]], [[25], [43]], []]);
   });
 
   it('Wheel: a key steps through the shown options, not the suspended ones', async () => {

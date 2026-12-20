@@ -1148,7 +1148,7 @@
     "type": "((value: number) => void)",
     "required": false,
     "default": null,
-    "description": "Fires once when the user lets go, or after a key that asks for another value. Not after a vertical swipe that starts on the slider: a finger scrolls the page there, and leaves the value as it is."
+    "description": "Fires once when the user lets go (or the system takes over a drag under way), or after a key that asks for another value, with the value asked for last (the current one when a press asked for no other). An app that adjusts or declines a value in `onChange` does the same here. Not after a vertical swipe that starts on the slider: a finger scrolls the page there, and leaves the value as it is."
    },
    {
     "name": "min",
