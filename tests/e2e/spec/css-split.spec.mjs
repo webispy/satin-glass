@@ -52,9 +52,24 @@ const [PART, PARTS] = (process.env.E2E_PART || '1/1').split('/').map(Number);
 const PAGES = WALK.filter((_, i) => i % PARTS === PART - 1);
 const QS = ['?mode=light&rm=1', '?mode=dark&hc=1&rm=1'];
 
+/* every page loads at noon of one day and its date runs on from there. The demos show times worked out from now
+   ("5 minutes ago"), and two snapshots are seconds apart: on the real clock one could read 9:59 and the next 10:00, a
+   digit wider. August 2026 has days in all six rows of a calendar. Only Date is replaced: Playwright's own clock
+   (page.clock) also puts timers in the place of requestAnimationFrame, which the waits below count real frames with */
+const noon = () => {
+  const Real = Date, start = new Real(2026, 7, 15, 12, 0).getTime() - performance.now();
+  const now = () => Math.floor(start + performance.now());
+  window.Date = new Proxy(Real, {
+    construct: (t, args, self) => Reflect.construct(t, args.length ? args : [now()], self),
+    apply: () => new Real(now()).toString(),
+    get: (t, key) => (key === 'now' ? now : Reflect.get(t, key)),
+  });
+};
+
 /* computed style of every element, keyed by its path; `only` limits it to elements a category draws */
 async function snapshot(newPage, css, page, qs, only, foreign) {
   const p = await newPage({ viewport: { width: 1280, height: 900 } });
+  await p.addInitScript(noon);
   await p.route(/\/assets\/.*\.css$/, (r) => r.fulfill({ contentType: 'text/css', body: css + '\n' + load().docsCss }));
   /* the web font arrives at a different moment on each load and moves every line; all variants use the fallback */
   await p.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
