@@ -234,6 +234,9 @@ export const NavigationStack = /* @__PURE__ */ forwardRef<HTMLDivElement, Naviga
         if (i.event.pointerType === 'mouse' || busy.current || stack().entries.length === 0) return false;
         const r = el.getBoundingClientRect();
         if ((side() > 0 ? i.x - r.left : r.right - i.x) > 28) return false;
+        /* a finger on a slider, or on a control that is dragged itself, moves that (as in Drawer) */
+        const path = i.event.composedPath();   /* into a shadow root too */
+        if (path.slice(0, path.indexOf(el)).some((e) => e instanceof Element && e.matches('[role="slider"]:not([aria-disabled="true"]), [data-sg-nodrag]'))) return false;
         W = r.width; x0 = 0;
         return undefined;
       },

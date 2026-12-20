@@ -1148,7 +1148,7 @@
     "type": "((value: number) => void)",
     "required": false,
     "default": null,
-    "description": "Fires once when the user lets go, or after a key that asks for another value."
+    "description": "Fires once when the user lets go, or after a key that asks for another value. Not after a vertical swipe that starts on the slider: a finger scrolls the page there, and leaves the value as it is."
    },
    {
     "name": "min",

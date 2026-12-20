@@ -104,6 +104,69 @@ test('slider: a drag to where the finger lifts', async ({ newPage }) => {
   check('slider: the value follows a drag to where the finger lifts', v1 > v0 && v1 >= 75, `${v0} → ${v1}`);
 });
 
+/* a finger that lands on a slider or on page dots and moves down scrolls the page, and leaves the value (#602 R-162):
+   from the thumb and from the track, quickly, slowly, and after it has rested there */
+for (const [what, id, sel] of [['slider', 'inputs', '.sg-slider'], ['page control', 'navigation', '.sg-pagecontrol']]) {
+  test(`${what}: a vertical swipe on it scrolls the page`, async ({ newPage }) => {
+    if (engine !== 'chromium') return skip(`touch · ${what}, vertical swipe`, SKIP);
+    const { p, cdp, page } = await phone(newPage);
+    await go(p, id);
+    const el = page.locator(sel).first();
+    const read = () => el.evaluate((e) => ({ value: e.getAttribute('aria-valuenow') ?? String([...e.children].findIndex((d) => d.getAttribute('aria-current') === 'true')), focused: e.contains(document.activeElement), top: e.getBoundingClientRect().top }));
+    const t = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    const out = [];
+    for (const [share, ms, rest] of [[0.1, 12, 0], [0.9, 12, 0], [0.5, 60, 0], [0.5, 16, 350]]) {
+      await el.evaluate((e) => e.scrollIntoView({ block: 'center' })); await still(p);
+      const b = await el.boundingBox(), x = b.x + b.width * share, y = b.y + b.height / 2, was = await read();
+      await t('touchStart', x, y);
+      /* the rest before it moves, and the pace of the moves: the gesture itself */
+      if (rest) await p.waitForTimeout(rest);
+      for (let i = 1; i <= 15; i++) { await t('touchMove', x, y - i * 8); await p.waitForTimeout(ms); }
+      await t('touchEnd', x, y - 120); await still(p);
+      const is = await read();
+      out.push({ share, ms, rest, scrolled: Math.round(was.top - is.top), value: [was.value, is.value], focused: is.focused });
+    }
+    check(`${what}: a vertical swipe on it scrolls the page and leaves the value`, out.every((o) => o.scrolled > 60 && o.value[0] === o.value[1] && !o.focused), JSON.stringify(out));
+  });
+}
+
+/* a finger that takes hold far from the thumb: the thumb comes over without a jump, and is under the finger while it
+   still moves, whatever the personality (in calm it follows 1:1, with no lag) */
+test('slider: the thumb comes to a finger that took hold away from it', async ({ newPage }) => {
+  if (engine !== 'chromium') return skip('touch · slider, far hold', SKIP);
+  const { p, cdp, page } = await phone(newPage), out = [];
+  for (const motion of ['calm', 'lively']) {
+    await go(p, 'inputs', `lang=ko&motion=${motion}`, MOTION); await p.reload(); await pw.quiet(p, { max: 3600 });
+    const sl = page.locator('.sg-slider').first(); await sl.evaluate((e) => e.scrollIntoView({ block: 'center' })); await still(p);
+    const b = await sl.boundingBox(), y = b.y + b.height / 2, x0 = b.x + b.width * 0.05, x1 = b.x + b.width * 0.5;
+    /* the thumb and the finger at each frame of the drag, which is the measurement */
+    await sl.evaluate((s) => { window.__at = []; let x = null; addEventListener('pointermove', (e) => { x = e.clientX; }, true); const t = s.querySelector('.sg-slider__thumb');
+      const f = () => { if (x !== null) { const r = t.getBoundingClientRect(); window.__at.push([r.left + r.width / 2, x]); } window.__raf = requestAnimationFrame(f); }; f(); });
+    const t = (type, x) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    await t('touchStart', x0);
+    for (let i = 1; i <= 40; i++) { await t('touchMove', x0 + ((x1 - x0) * i) / 40); await p.waitForTimeout(16); }
+    const at = await p.evaluate(() => { cancelAnimationFrame(window.__raf); return window.__at; });
+    await t('touchEnd', x1); await still(p);
+    const gap = at[0][0] - at[0][1], step = Math.max(...at.slice(1).map((a, i) => Math.abs(a[0] - at[i][0])));
+    out.push({ motion, frames: at.length, gap: Math.round(gap), step: Math.round(step), behind: Math.round(Math.abs(at.at(-1)[0] - at.at(-1)[1])) });
+  }
+  check('slider: the thumb comes to a finger that took hold away from it, with no jump, and stays with it', out.every((o) => o.gap > 60 && o.step < o.gap * 0.6) && out[0].behind <= 6 && out[1].behind <= 16, JSON.stringify(out));
+});
+
+test('slider: a tap sets the value where the finger was', async ({ newPage }) => {
+  if (engine !== 'chromium') return skip('touch · slider, tap', SKIP);
+  const { p, page } = await phone(newPage);
+  await go(p, 'inputs');
+  const sl = page.locator('.sg-slider').first(); await sl.evaluate((e) => e.scrollIntoView({ block: 'center' })); await still(p);
+  const out = [];
+  for (const share of [0.25, 0.75]) {
+    const b = await sl.boundingBox(); await p.touchscreen.tap(b.x + b.width * share, b.y + b.height / 2); await still(p);
+    out.push(await sl.evaluate((s) => { const r = s.getBoundingClientRect(), t = s.querySelector('.sg-slider__thumb').getBoundingClientRect(), lo = +s.getAttribute('aria-valuemin');
+      return { value: (+s.getAttribute('aria-valuenow') - lo) / (+s.getAttribute('aria-valuemax') - lo), thumb: (t.left + t.width / 2 - r.left) / r.width, held: s.classList.contains('is-active') }; }));
+  }
+  check('slider: a tap sets the value where the finger was, the thumb with it', out.every((o, i) => Math.abs(o.value - [0.25, 0.75][i]) < 0.04 && Math.abs(o.thumb - o.value) < 0.02 && !o.held), JSON.stringify(out));
+});
+
 test('segmented: the drop follows the finger', async ({ newPage }) => {
   if (engine !== 'chromium') return skip('touch · segmented', SKIP);
   const { p, cdp, page } = await phone(newPage);
