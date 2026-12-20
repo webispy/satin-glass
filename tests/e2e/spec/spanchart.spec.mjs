@@ -450,20 +450,40 @@ test('ko 1280: the layout, the keys and rings, a kind hidden, the domain moved, 
   }, DEMO);
   check('interrupted move: both running bars show their captions and buttons again', back.length === 2 && back.every((b) => b.caption && b.button), JSON.stringify(back));
 
-  /* replaying the run: now moves on, the running bar and its caption follow, nothing restarts or throws */
-  await hook(p.locator(DEMO), 'button', 'replay').click();
-  await p.waitForFunction((DEMO) => document.querySelectorAll(`${DEMO} text[data-cap]`).length > 0, DEMO);
-  const r1 = await geo(p);
-  await p.waitForFunction(([DEMO, x]) => { const l = document.querySelector(`${DEMO} .sg-spanchart__plot line.sg-spanchart__now`); return l && l.getBoundingClientRect().left > x + 10; }, [DEMO, r1.now ?? 0]);
-  /* the bars of the run before leave first (a short fade); then the running bars end on the line */
-  await p.waitForFunction((DEMO) => {
-    const plot = document.querySelector(`${DEMO} .sg-spanchart__plot`), l = plot.querySelector('line.sg-spanchart__now');
-    const x = l.getBoundingClientRect().left + 0.5;
-    return [...plot.querySelectorAll('text[data-cap]')].every((t) => Math.abs(plot.querySelector(`g[data-sid="${t.dataset.cap}"] [data-part="body"]`).getBoundingClientRect().right - x) <= 1);
-  }, DEMO, { timeout: 3000 }).catch(() => {});
-  const r2 = await geo(p);
-  check('replay: now moves on', r1.now !== null && r2.now > r1.now + 10, `${r1.now} → ${r2.now}`);
-  check('replay: running bars end on the now line as it moves', r2.caps.length > 0 && r2.caps.every((c) => near(c.bar.right, r2.now, 1)), r2.caps.map((c) => c.bar.right).join(' '));
+  /* replaying the run: now moves on, the running bars follow on every frame, and nothing restarts or throws. Read until
+     one of several running bars has ended, which starts the move again from what is shown, and for five frames more. The bars
+     of the run before are left out once they have no button: they fade out away from the line, for as long as it takes a
+     machine that draws few frames (a move goes on 50 ms a frame at most). A bar of the new run has one from its start */
+  const before = (await geo(p)).caps.map((c) => c.id);
+  const replay = await hook(p.locator(DEMO), 'button', 'replay').elementHandle();
+  const run = await p.evaluate(([DEMO, before, replay]) => new Promise((res) => {
+    const leaving = new Set(before);
+    const plot = document.querySelector(`${DEMO} .sg-spanchart__plot`), bad = [], t0 = performance.now();
+    let first = null, now = null, frames = 0, most = 0, ended = null, after = 0, last = [];
+    const f = () => {
+      const l = plot.querySelector('line.sg-spanchart__now').getBoundingClientRect();
+      now = l.left + l.width / 2; first ??= now; frames++;
+      const caps = [...plot.querySelectorAll('text[data-cap]')].map((t) => t.dataset.cap);
+      for (const id of leaving) if (!caps.includes(id) || plot.querySelector(`button[data-id="${id}"]`)) leaving.delete(id);
+      const live = caps.map((id) => ({ id, button: !!plot.querySelector(`button[data-id="${id}"]`) })).filter((c) => !leaving.has(c.id));
+      for (const { id, button } of live) {
+        const right = plot.querySelector(`g[data-sid="${id}"] [data-part="body"]`).getBoundingClientRect().right;
+        if (!button || Math.abs(right - now) > 1) bad.push(`${id} ends at ${right}, now ${now}${button ? '' : ', no button'}`);
+      }
+      if (!live.length) bad.push(`no running bar, now ${now}`);
+      most = Math.max(most, live.length);
+      ended ??= (last.length > 1 && last.find((id) => !caps.includes(id))) || null;
+      last = live.map((c) => c.id);
+      if (ended && caps.includes(ended)) bad.push(`${ended} back after its end`);
+      const done = !!ended && ++after > 5;
+      if (done || performance.now() - t0 > 40000) res({ first, now, frames, most, ended: done ? ended : null, bad }); else requestAnimationFrame(f);
+    };
+    replay.click();
+    requestAnimationFrame(f);
+  }), [DEMO, before, replay]);
+  check('replay: now moves on', run.now > run.first + 10, `${run.first} → ${run.now}`);
+  check('replay: running bars end on the now line on every frame as it moves, also as one of them ends', run.ended !== null && run.most > 1 && run.bad.length === 0,
+    `${run.frames} frames, up to ${run.most} bars, ended ${run.ended}; off: ${run.bad.length} ${run.bad.slice(0, 3).join(' | ')}`);
 });
 
 /* ---- a phone: the layout, and keyboard focus on every bar in turn */
