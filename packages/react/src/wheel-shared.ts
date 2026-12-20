@@ -8,6 +8,14 @@ import type { Messages } from './messages';
 export type WheelFlushSet = Set<() => void>;
 export const WheelFlush = /* @__PURE__ */ createContext<WheelFlushSet | null>(null);
 
+/* Columns whose values depend on one another (an hour on the day's bound moves the minute, a year at its bound the
+   month), so that a column with a click still on its way can tell a change made by the one beside it, which leaves the
+   click standing, from a new value of the app's, which does not. Both are drawn with the values they came with:
+   `turns` counts the rows the picker has taken from its columns; `from` changes when the values come from elsewhere
+   (the app's value, another opening). */
+export type WheelBeside = { turns: number; from: unknown };
+export const WheelBesideCtx = /* @__PURE__ */ createContext<WheelBeside | null>(null);
+
 export const pad = (n: number) => String(n).padStart(2, '0');
 export const parseTime = (t?: string | null) => {
   const m = /^(\d{1,2}):(\d{2})/.exec(t ?? '');

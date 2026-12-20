@@ -17,6 +17,7 @@ import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { IconButton } from './controls';
 import { Wheel, WheelGroup } from './wheel';
+import { WheelBesideCtx } from './wheel-shared';
 import { fallbackLang, isSupplied, useLocaleOf, useMessages } from './messages';
 import { onPanelTab, useAnchored } from './overlay-hooks';
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from './icons';
@@ -250,6 +251,10 @@ export const Calendar = /* @__PURE__ */ forwardRef<HTMLDivElement, CalendarProps
     setMonth(t);
     setFocused((f) => { const last = day(t.getFullYear(), t.getMonth() + 1, 0).getDate(); return day(t.getFullYear(), t.getMonth(), Math.min(f.getDate(), last)); });
   };
+  /* from a wheel: the month may move to stay within the bounds (a year at its end) */
+  const [turns, setTurns] = useState(0);
+  const beside = useMemo(() => ({ turns, from: v ? ymd(v) : 0 }), [turns, v ? ymd(v) : 0]);
+  const turnTo = (y: number, m: number) => { setTurns((n) => n + 1); toMonth(y, m); };
   /* swap days ↔ months / years: a grid blooms from the chip that opened it (the pop spring, from 0.6 × 0.3 like a
      menu); the days rise back in. Reduced motion: a fade */
   const viewBox = useRef<HTMLDivElement>(null), firstView = useRef(true), opener = useRef<HTMLElement | null>(null);
@@ -675,12 +680,12 @@ export const Calendar = /* @__PURE__ */ forwardRef<HTMLDivElement, CalendarProps
           onPick={(m) => { toMonth(chosen.getFullYear(), m); backToDays(); }} onCancel={backToDays} />
       ) : !pending && view === 'month' ? (
         <div className="sg-calendar__wheels">
-          <WheelGroup rows={7} aria-label={t.pick}>
+          <WheelBesideCtx.Provider value={beside}><WheelGroup rows={7} aria-label={t.pick}>
             {[
-              <Wheel key="y" aria-label={t.year} options={years} value={chosen.getFullYear()} pageStep={10} onChange={(y) => toMonth(y, chosen.getMonth())} onCommit={backToDays} />,
-              <Wheel key="m" aria-label={t.month} options={months} value={chosen.getMonth()} pageStep={3} onChange={(m) => toMonth(chosen.getFullYear(), m)} onCommit={backToDays} />,
+              <Wheel key="y" aria-label={t.year} options={years} value={chosen.getFullYear()} pageStep={10} onChange={(y) => turnTo(y, chosen.getMonth())} onCommit={backToDays} />,
+              <Wheel key="m" aria-label={t.month} options={months} value={chosen.getMonth()} pageStep={3} onChange={(m) => turnTo(chosen.getFullYear(), m)} onCommit={backToDays} />,
             ][yearFirst ? 'slice' : 'reverse']()}
-          </WheelGroup>
+          </WheelGroup></WheelBesideCtx.Provider>
         </div>
       ) : asked ? (
         <div className="sg-calendar__pair" role={pair && ariaLabel ? 'group' : undefined} aria-label={pair ? ariaLabel : undefined} onMouseLeave={() => setHover(null)}>

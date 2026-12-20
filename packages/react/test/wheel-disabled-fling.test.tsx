@@ -15,7 +15,7 @@ import { render, act, cleanup, createEvent, fireEvent } from '@testing-library/r
 import { Wheel } from '../src';
 import { WheelFlush, type WheelFlushSet } from '../src/wheel-shared';
 
-afterEach(() => { vi.useRealTimers(); });
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 const H = 36;
 /* twelve rows (months); `off` cannot be chosen */
 const rows = (off: number[]) => Array.from({ length: 12 }, (_, i) => ({ value: i, label: `m${i + 1}`, disabled: off.includes(i) }));
@@ -149,6 +149,92 @@ describe('Wheel: a hand\'s scroll settling towards a row that is disabled meanwh
   });
 });
 
+describe('Wheel: a picker taking what it shows (Done) while a hand\'s scroll settles', () => {
+  const settling = (flushes: WheelFlushSet) => {
+    const w = mount([], 5, flushes);
+    fireEvent.wheel(w.el, { deltaY: 80 });
+    w.el.scrollTop = 7.3 * H; fireEvent.scroll(w.el);
+    act(() => { vi.advanceTimersByTime(170); });   /* the scroll has paused: the column settles towards row 7 */
+    expect(w.row()).not.toBe(7);
+    expect(w.on).not.toHaveBeenCalled();
+    return w;
+  };
+  it('takes the row it settles on', () => {
+    const flushes: WheelFlushSet = new Set(), w = settling(flushes);
+    act(() => { flushes.forEach((flush) => flush()); });
+    expect(w.on.mock.calls).toEqual([[7]]);
+    expect(w.row()).toBe(7);
+  });
+  it('taken twice before the app has answered: told once', () => {
+    const flushes: WheelFlushSet = new Set(), w = settling(flushes);
+    act(() => { flushes.forEach((flush) => flush()); flushes.forEach((flush) => flush()); });
+    expect(w.on.mock.calls).toEqual([[7]]);
+  });
+  it('a scroll of less than a pixel since the spring last moved it counts too, over the middle of two rows', () => {
+    const flushes: WheelFlushSet = new Set(), w = mount([], 5, flushes);
+    fireEvent.wheel(w.el, { deltaY: 80 });
+    w.el.scrollTop = 7.49 * H; fireEvent.scroll(w.el);
+    /* to the moment it settles and no frame later: the spring has not moved it yet */
+    act(() => { vi.advanceTimersByTime(140); });
+    expect(w.row()).toBeCloseTo(7.49, 5);
+    w.el.scrollTop = 7.51 * H;
+    act(() => { flushes.forEach((flush) => flush()); });
+    expect(w.on.mock.calls).toEqual([[8]]);
+  });
+  it('the spring swinging past its row is no scroll of the hand: takes the row it was going to', () => {
+    const flushes: WheelFlushSet = new Set(), w = mount([3, 4, 5, 6, 7, 8, 9, 10, 11], 2, flushes);
+    w.el.parentElement!.setAttribute('data-sg-motion', 'playful');
+    fireEvent.wheel(w.el, { deltaY: 400 });
+    w.el.scrollTop = 11 * H; fireEvent.scroll(w.el);
+    for (let i = 0; i < 100 && w.row() > 1.49; i++) act(() => { vi.advanceTimersByTime(16); });
+    const past = w.row();
+    act(() => { flushes.forEach((flush) => flush()); });
+    expect(w.row()).toBe(2);
+    expect([past < 1.5, w.on.mock.calls]).toEqual([true, []]);
+  });
+  /* with checkVisibility and without it (Safari before 17.4), where an ancestor drawn as display: none tells the same */
+  it.each([true, false])('hidden meanwhile (an app\'s other tab is shown), its scroll position 0: tells nothing until it is shown again (checkVisibility: %s)', (has) => {
+    let report = () => {};
+    vi.stubGlobal('ResizeObserver', class { constructor(f: () => void) { report = f; } observe() {} disconnect() {} });
+    const flushes: WheelFlushSet = new Set(), w = mount([], 5, flushes), box = w.el.parentElement!;
+    const show = (on: boolean) => { if (has) w.el.checkVisibility = () => on; else box.style.display = on ? '' : 'none'; act(() => report()); };
+    if (!has) expect(w.el.checkVisibility).toBeUndefined();
+    fireEvent.wheel(w.el, { deltaY: 80 });
+    w.el.scrollTop = 7.3 * H; fireEvent.scroll(w.el);
+    show(false);
+    w.el.scrollTop = 0; fireEvent.scroll(w.el);
+    settled();   /* its pause runs out while hidden */
+    act(() => { flushes.forEach((flush) => flush()); });
+    expect(w.on).not.toHaveBeenCalled();
+    w.el.scrollTop = 7.3 * H;   /* shown again, a browser puts it back */
+    show(true); settled();
+    expect(w.on.mock.calls).toEqual([[7]]);
+    expect(w.row()).toBe(7);
+  });
+  it('mounted hidden: the value\'s row is put under the lens once it is shown', () => {
+    let report = () => {};
+    vi.stubGlobal('ResizeObserver', class { constructor(f: () => void) { report = f; } observe() {} disconnect() {} });
+    const proto = HTMLElement.prototype as { checkVisibility?: () => boolean };
+    proto.checkVisibility = () => false;
+    try {
+      const w = mount([], 5);
+      w.el.scrollTop = 0;   /* the write made with no box is lost */
+      proto.checkVisibility = () => true;
+      act(() => report());
+      expect(w.row()).toBe(5);
+    } finally { delete proto.checkVisibility; }
+  });
+  it('the scroll has gone on and its event is still to come: takes the row the column is at', () => {
+    const flushes: WheelFlushSet = new Set(), w = settling(flushes);
+    w.el.scrollTop = 9.2 * H;   /* the browser moved it; no scroll event yet */
+    act(() => { flushes.forEach((flush) => flush()); });
+    expect(w.on.mock.calls).toEqual([[9]]);
+    settled();
+    expect(w.row()).toBe(9);
+    expect(w.on.mock.calls).toEqual([[9]]);
+  });
+});
+
 describe('Wheel: no row left to choose', () => {
   const all = Array.from({ length: 12 }, (_, i) => i);
   it('a fling goes where it was flung and reports nothing', () => {
@@ -165,4 +251,25 @@ describe('Wheel: no row left to choose', () => {
     expect(w.row()).toBe(9);
     expect(w.on).not.toHaveBeenCalled();
   });
+});
+
+describe('Wheel: a key\'s row taken from the list before the column is there', () => {
+  /* the value and the rows as drawn one after another, then a wait: the row it lands on is told, whatever number it has */
+  const run = (from: number, keys: string[], rest: number[]) => {
+    vi.useFakeTimers();
+    const on = vi.fn();
+    const ui = (value: number, list: number[]) => <Wheel aria-label="n" options={list.map((n) => ({ value: n, label: String(n) }))} value={value} onChange={on} />;
+    const view = render(ui(from, [0, 1, 2]));
+    const el = document.querySelector<HTMLElement>('.sg-wheel__scroller')!;
+    let top = from * H;
+    Object.defineProperty(el, 'scrollTop', { configurable: true, get: () => top, set: (v: number) => { top = Math.max(0, v); } });
+    let value = from;
+    for (const key of keys) { fireEvent.keyDown(el, { key }); value = on.mock.lastCall![0]; view.rerender(ui(value, [0, 1, 2])); }
+    view.rerender(ui(value, rest));   /* before a frame: two keys back to the first row would land on the next */
+    settled();
+    return [on.mock.calls.flat(), rest[Math.round(top / H)]];
+  };
+  it('tells the row it goes on to instead', () => { expect(run(0, ['ArrowUp'], [0, 2])).toEqual([[1, 0], 0]); });
+  it('also when that row comes to the same place', () => { expect(run(1, ['ArrowDown'], [1, 2])).toEqual([[0, 1], 1]); });
+  it('also when two keys end on the row they set out from', () => { expect(run(0, ['ArrowUp', 'Home'], [1, 2])).toEqual([[1, 0, 1], 1]); });
 });

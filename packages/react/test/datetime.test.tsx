@@ -135,6 +135,19 @@ describe('DateTimePicker layout, words and form', () => {
     fireEvent.click(screen.getByRole('tab', { name: '시간' }));
     expect(screen.getByRole('spinbutton', { name: '시' }).getAttribute('aria-valuenow')).toBe('9');
   });
+  it('the time tab left while a wheel still turns: the row it is at is taken first', async () => {
+    (window as { innerWidth: number }).innerWidth = 390;
+    const on = vi.fn();
+    render(<DateTimePicker aria-label="When" locale="en-US" hour12={false} minuteStep={15} defaultValue="2026-12-16T10:15" onChange={on} />);
+    await open(/When/);
+    fireEvent.click(screen.getByRole('tab', { name: 'Time' }));
+    const minute = screen.getByRole('spinbutton', { name: 'Minute' });
+    fireEvent.wheel(minute, { deltaY: 36 }); minute.scrollTop = 72; fireEvent.scroll(minute);
+    fireEvent.click(screen.getByRole('tab', { name: 'Date' }));
+    minute.scrollTop = 0; fireEvent.scroll(minute);   /* with no box a browser reads 0 */
+    fireEvent.click(done());
+    expect(on.mock.calls).toEqual([['2026-12-16T10:30']]);
+  });
   it('names the field from its built-in words in English and Korean', () => {
     render(<><DateTimePicker locale="en-US" /><DateTimePicker locale="ko-KR" /></>);
     expect(screen.getByRole('button', { name: 'Select a date and time' })).toBeTruthy();
@@ -192,6 +205,122 @@ describe('DateTimePicker after review', () => {
     expect(minutes().map((r) => r.textContent).indexOf('30')).toBe(3);
     fireEvent.click(done());
     expect(on.mock.calls).toEqual([['2026-12-16T10:30']]);
+  });
+  it('a minute clicked, then the hour moved to one whose bound moves the minute too, and Done at once take the clicked minute', async () => {
+    const on = vi.fn();
+    render(<DateTimePicker aria-label="When" locale="en-US" hour12={false} minuteStep={15} defaultValue="2026-12-16T10:00" min="2026-12-16T09:30" onChange={on} />);
+    await open(/When/);
+    const minute = () => screen.getByRole('spinbutton', { name: 'Minute' });
+    fireEvent.click(minute().querySelectorAll('.sg-wheel__item')[3]);   /* 45, still on its way */
+    fireEvent.keyDown(screen.getByRole('spinbutton', { name: 'Hour' }), { key: 'ArrowDown' });   /* 09:00 is before min: 09:30 */
+    expect(field(/When/).textContent).toContain('9:30');
+    fireEvent.click(done());
+    expect(on.mock.calls).toEqual([['2026-12-16T09:45']]);
+  });
+  it('a minute clicked that the new hour does not allow gives way to the minute the bound chose', async () => {
+    const on = vi.fn();
+    render(<DateTimePicker aria-label="When" locale="en-US" hour12={false} minuteStep={15} defaultValue="2026-12-16T10:00" min="2026-12-16T09:30" onChange={on} />);
+    await open(/When/);
+    fireEvent.click(screen.getByRole('spinbutton', { name: 'Minute' }).querySelectorAll('.sg-wheel__item')[1]);   /* 15 */
+    fireEvent.keyDown(screen.getByRole('spinbutton', { name: 'Hour' }), { key: 'ArrowDown' });
+    fireEvent.click(done());
+    expect(on.mock.calls).toEqual([['2026-12-16T09:30']]);
+  });
+  /* 10:07: the key's row moves up one as the off-step 07 goes, so its spring is sent on to another row number */
+  it.each(['10:00', '10:07'])('a minute a key has set already (from %s) is not set again over the one a bound chose', async (from) => {
+    const on = vi.fn();
+    render(<DateTimePicker aria-label="When" locale="en-US" hour12 minuteStep={15} defaultValue={`2026-12-16T${from}`} max="2026-12-16T15:45" onChange={on} />);
+    await open(/When/);
+    fireEvent.keyDown(screen.getByRole('spinbutton', { name: 'Minute' }), { key: 'ArrowUp' });   /* 10:15, told at once */
+    fireEvent.keyDown(document.querySelector('.sg-wheel--period [role="spinbutton"]')!, { key: 'End' });   /* PM: 22:15 is past max, 15:45 */
+    expect(field(/When/).textContent).toContain('3:45');
+    fireEvent.click(done());
+    expect(on.mock.calls).toEqual([['2026-12-16T15:45']]);
+  });
+  it('nor when both keys and Done come in one update', async () => {
+    const on = vi.fn();
+    render(<DateTimePicker aria-label="When" locale="en-US" hour12 minuteStep={15} defaultValue="2026-12-16T10:00" max="2026-12-16T15:45" onChange={on} />);
+    await open(/When/);
+    act(() => {
+      fireEvent.keyDown(screen.getByRole('spinbutton', { name: 'Minute' }), { key: 'ArrowUp' });
+      fireEvent.keyDown(document.querySelector('.sg-wheel--period [role="spinbutton"]')!, { key: 'End' });
+      fireEvent.click(done());
+    });
+    expect(on.mock.calls).toEqual([['2026-12-16T15:45']]);
+  });
+  it('a minute that follows one bound is no choice: it follows the next one too', async () => {
+    const on = vi.fn();
+    render(<DateTimePicker aria-label="When" locale="en-US" hour12 minuteStep={15} defaultValue="2026-12-16T10:00" min="2026-12-16T09:30" max="2026-12-16T15:45" onChange={on} />);
+    await open(/When/);
+    const period = document.querySelector('.sg-wheel--period [role="spinbutton"]')!;
+    fireEvent.keyDown(period, { key: 'End' });    /* 15:45: the minute sets out for 45 */
+    fireEvent.keyDown(period, { key: 'Home' });   /* 03:45 is before min: 9:30 */
+    fireEvent.click(done());
+    expect(on.mock.calls).toEqual([['2026-12-16T09:30']]);
+  });
+  it('a minute clicked that a bound has brought about meanwhile is no choice left to keep', async () => {
+    render(<DateTimePicker aria-label="When" locale="en-US" hour12 minuteStep={15} defaultValue="2026-12-16T10:15" min="2026-12-16T09:30" max="2026-12-16T15:45" />);
+    await open(/When/);
+    const period = document.querySelector('.sg-wheel--period [role="spinbutton"]')!, minute = screen.getByRole('spinbutton', { name: 'Minute' });
+    fireEvent.click(minute.querySelectorAll('.sg-wheel__item')[3]);   /* 45 */
+    fireEvent.keyDown(period, { key: 'End' });    /* 15:45: 45 already */
+    fireEvent.keyDown(period, { key: 'Home' });   /* 9:30 */
+    await act(async () => { await new Promise((r) => setTimeout(r, 900)); });
+    expect(minute.scrollTop).toBe(2 * 36);        /* on 30, the minute the draft has */
+    fireEvent.click(done());
+    expect(field(/When/).textContent).toContain('9:30');
+  });
+  it('nor is the row it goes to when the one clicked leaves the list', async () => {
+    const on = vi.fn();
+    const ui = (step: number) => <DateTimePicker aria-label="When" locale="en-US" hour12 minuteStep={step} defaultValue="2026-12-16T10:20" max="2026-12-16T15:50" onChange={on} />;
+    const view = render(ui(5));
+    await open(/When/);
+    fireEvent.click(screen.getByRole('spinbutton', { name: 'Minute' }).querySelectorAll('.sg-wheel__item')[7]);   /* 35 */
+    view.rerender(ui(10));
+    fireEvent.keyDown(document.querySelector('.sg-wheel--period [role="spinbutton"]')!, { key: 'End' });
+    fireEvent.click(done());
+    expect(on.mock.calls).toEqual([['2026-12-16T15:50']]);
+  });
+  it('a minute clicked, then a day picked whose bound moves the time: the minute clicked stays', async () => {
+    const on = vi.fn();
+    render(<DateTimePicker aria-label="When" locale="en-US" hour12={false} minuteStep={15} defaultValue="2026-12-16T10:45" max="2026-12-17T10:30" onChange={on} />);
+    await open(/When/);
+    fireEvent.click(screen.getByRole('spinbutton', { name: 'Minute' }).querySelectorAll('.sg-wheel__item')[1]);   /* 15 */
+    fireEvent.click(document.querySelector('.sg-day[data-date="2026-12-17"]')!);
+    fireEvent.click(done());
+    expect(on.mock.calls).toEqual([['2026-12-17T10:15']]);
+  });
+  it('a minute clicked that the new hour does not allow, on the same row as before, leaves the minute as it was', async () => {
+    const on = vi.fn();
+    render(<DateTimePicker aria-label="When" locale="en-US" hour12={false} minuteStep={15} defaultValue="2026-12-16T10:45" min="2026-12-16T09:15" onChange={on} />);
+    await open(/When/);
+    fireEvent.click(screen.getByRole('spinbutton', { name: 'Minute' }).querySelectorAll('.sg-wheel__item')[0]);   /* 00 */
+    fireEvent.keyDown(screen.getByRole('spinbutton', { name: 'Hour' }), { key: 'ArrowDown' });
+    fireEvent.click(done());
+    expect(on.mock.calls).toEqual([['2026-12-16T09:45']]);
+  });
+  it('a row clicked and the panel cancelled, then opened again while it leaves: Done takes nothing', async () => {
+    const on = vi.fn();
+    render(<DateTimePicker aria-label="When" locale="en-US" hour12={false} minuteStep={15} defaultValue="2026-12-16T10:00" onChange={on} />);
+    const panel = await open(/When/);
+    fireEvent.click(screen.getByRole('spinbutton', { name: 'Minute' }).querySelectorAll('.sg-wheel__item')[1]);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(panel.isConnected).toBe(true);   /* still leaving */
+    fireEvent.click(field(/When/));
+    fireEvent.click(done());
+    expect(on).not.toHaveBeenCalled();
+  });
+  it('a minute scrolled and the panel cancelled before it settles, then opened again while it leaves: Done takes nothing', async () => {
+    const on = vi.fn();
+    render(<DateTimePicker aria-label="When" locale="en-US" hour12={false} minuteStep={15} defaultValue="2026-12-16T10:00" onChange={on} />);
+    const panel = await open(/When/);
+    const minute = screen.getByRole('spinbutton', { name: 'Minute' });
+    fireEvent.wheel(minute, { deltaY: 36 }); minute.scrollTop = 36; fireEvent.scroll(minute);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(panel.isConnected).toBe(true);
+    fireEvent.click(field(/When/));
+    fireEvent.click(done());
+    expect(on).not.toHaveBeenCalled();
   });
   it('two wheels clicked and Done pressed at once take both rows', async () => {
     const on = vi.fn();
