@@ -120,8 +120,9 @@ describe('a finger that takes hold far from the thumb, in calm', () => {
     const { s } = held();
     expect(pos(s)).toBeGreaterThan(60);
     await vi.waitFor(() => expect(pos(s)).toBe(27), 3000);
+    /* drawn at 27.00 the gap may still have a last frame to run, which draws this move */
     send('pointermove', 40, 10, 'touch');
-    expect(pos(s)).toBe(40);
+    await vi.waitFor(() => expect(pos(s)).toBe(40), 3000);
   });
   it('resized meanwhile, the rest of the gap is dropped: the next move has the thumb under the finger', () => {
     const { s, resize } = held();
