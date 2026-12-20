@@ -355,11 +355,23 @@ test.describe('feedback', () => {
       /* Tab from one button to the next: the next tooltip takes over, and the one before goes at once (§5), as it does
          for the pointer. It used to fade out for 110 ms over the new one */
       await bold.focus(); await p.keyboard.press(TAB); await p.keyboard.press('Shift+' + TAB); await settle(p, 300);
-      await p.evaluate(() => { window.__tips = []; const t0 = performance.now(); const f = () => { window.__tips.push([...document.querySelectorAll('.sg-tooltip')].filter((x) => +getComputedStyle(x).opacity > 0.02).length); if (performance.now() - t0 < 250) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+      const before = await described(bold);
+      /* the tooltips shown in each frame, until 400 ms and six frames after the focus has moved: a busy machine draws
+         few in a fixed time */
+      await p.evaluate(() => {
+        const tips = []; let at = null, after = 0; window.__tips = null;
+        document.addEventListener('focusin', () => { at = performance.now(); }, { once: true });
+        const f = () => {
+          tips.push([...document.querySelectorAll('.sg-tooltip')].filter((x) => +getComputedStyle(x).opacity > 0.02).length);
+          if (at !== null) after++;
+          if (at !== null && after >= 6 && performance.now() - at >= 400) window.__tips = tips; else requestAnimationFrame(f);
+        };
+        requestAnimationFrame(f);
+      });
       await p.keyboard.press(TAB);
-      await p.waitForTimeout(400);   // fixed: the page counts the tooltips shown in each frame for 250 ms; reading sooner cuts that record short
-      const tips = await p.evaluate(() => window.__tips);
-      check('tooltip: Tab to the next button — the tooltip before goes at once, the two never show together', tips.length > 5 && Math.max(...tips) === 1 && (await p.getByRole('tooltip').count()) === 1 && await described(italic), JSON.stringify(tips));
+      await pw.until(p, () => window.__tips !== null, null, { max: 5000 });
+      const tips = await p.evaluate(() => window.__tips) ?? [];
+      check('tooltip: Tab to the next button — the tooltip before goes at once, the two never show together', before && tips.length > 5 && Math.max(...tips) === 1 && (await p.getByRole('tooltip').count()) === 1 && await described(italic), JSON.stringify(tips));
       await p.keyboard.press('Escape');
     });
   });
