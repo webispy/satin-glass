@@ -164,7 +164,7 @@
    ============================================================================================ */
 /* a slider spans its container (it has no width of its own; the width left after its margins, as .sg-divider) and keeps
    120 px of travel beside fixed siblings in a row; an app sets a narrower one with width and min-width */
-.sg-slider { --_p: 0; position: relative; width: 100%; width: -webkit-fill-available; width: -moz-available; width: stretch; min-width: 120px; height: 32px; touch-action: none; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+.sg-slider { --_p: 0; position: relative; width: 100%; width: -webkit-fill-available; width: -moz-available; width: stretch; min-width: 120px; height: 32px; touch-action: pan-y; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
 .sg-slider:focus-visible { outline: none; }
 /* a press focuses the slider by script, which the browser takes for keyboard focus: no ring until a key is pressed
    (data-sg-pointer, set by the press and cleared by a key or a blur) */
@@ -485,7 +485,7 @@ button.sg-avatar-group__more:focus-visible { outline: var(--sg-focus-outline); o
 .sg-spinner .sg-spinner__track { opacity: 0.2; }
 @keyframes sg-spin { to { transform: rotate(360deg); } }
 
-.sg-pagecontrol { display: inline-flex; align-items: center; min-inline-size: max-content; gap: 17px; height: 28px; padding: 0 10px; border-radius: var(--sg-radius-full); touch-action: none; user-select: none; contain: layout; }
+.sg-pagecontrol { display: inline-flex; align-items: center; min-inline-size: max-content; gap: 17px; height: 28px; padding: 0 10px; border-radius: var(--sg-radius-full); touch-action: pan-y; user-select: none; contain: layout; }
 .sg-pagecontrol--glass { --_radius: var(--sg-radius-full); --_shadow: var(--sg-shadow-sm); }
 .sg-pagecontrol__dot { appearance: none; flex: none; border: 0; padding: 0; margin: 0; width: 7px; height: 7px; border-radius: var(--sg-radius-full); background: currentColor; color: var(--sg-label); opacity: 0.28; cursor: pointer; transition: width var(--sg-spring-snappy-duration) var(--sg-spring-snappy), opacity var(--sg-duration-fast) ease; }
 .sg-pagecontrol__dot[aria-current="true"] { width: 20px; opacity: 1; color: var(--sg-accent-text); }

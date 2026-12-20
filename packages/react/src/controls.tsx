@@ -410,7 +410,8 @@ export type SliderProps = Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'def
   value?: number;
   defaultValue?: number;
   onChange?: (value: number) => void;
-  /** fires once when the user lets go, or after a key that asks for another value */
+  /** fires once when the user lets go, or after a key that asks for another value. Not after a vertical swipe that
+      starts on the slider: a finger scrolls the page there, and leaves the value as it is */
   onChangeEnd?: (value: number) => void;
   /** the lowest value, at the start of the track */
   min?: number;
@@ -433,6 +434,8 @@ const validStep = (step: number | undefined) => (step !== undefined && Number.is
 
 /* how long the value bubble stays after a key changes the value (long enough to read "31 km"; a held key keeps it) */
 const KEYED_BUBBLE_MS = 1000;
+/* how far a finger moves before the slider knows a drag from a tap or a scroll (as PageControl's) */
+const TOUCH_SLOP = 6;
 export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(function Slider(
   { value, min = 0, max = 100, defaultValue = min, onChange, onChangeEnd, step: stepProp, disabled, format = (v) => String(v), showValue = true, className, style, ...rest }, ref,
 ) {
@@ -462,7 +465,7 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
   const endRef = useLatest(onChangeEnd);
   /* the thumb is driven by a JS spring so it can carry character: on a press it travels with the personality's
      snappy spring; while dragged it trails the finger by `lag` and stretches with speed by `gel` (squash & stretch) */
-  const motor = useRef<{ pos: Spring; W: number; tracking: boolean; finger: number; stop: (() => void) | null } | null>(null);
+  const motor = useRef<{ pos: Spring; W: number; tracking: boolean; gap: Spring | null; finger: number; stop: (() => void) | null } | null>(null);
   /* the nearest value on the grid from min, never past max: where max is off the grid (0 to 10 by 3) the top is the
      last value on it (9), by key, drag and End alike, as a range input's */
   const snap = (x: number) => {
@@ -497,6 +500,14 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
     if (!m || m.stop) return;
     m.stop = loop((dt) => {
       if (m.tracking) m.pos.target = m.finger;
+      /* 1:1 with the finger but for the gap it took hold across, which closes however fast the finger goes */
+      if (m.tracking && m.gap) {
+        m.gap.step(dt);
+        if (m.gap.settled) m.gap = null;
+        m.pos.jump(m.finger + (m.gap?.value ?? 0)); render();
+        if (m.gap) return;
+        m.stop = null; return false;
+      }
       m.pos.step(dt); render();
       if (!m.tracking && m.pos.settled) { m.pos.jump(m.pos.target); render(); m.stop = null; return false; }
     });
@@ -511,10 +522,10 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
   useIsoLayoutEffect(() => {
     const s = el.current;
     if (!s) return;
-    motor.current = { pos: new Spring(0, 'snappy', s), W: s.clientWidth, tracking: false, finger: 0, stop: null };
+    motor.current = { pos: new Spring(0, 'snappy', s), W: s.clientWidth, tracking: false, gap: null, finger: 0, stop: null };
     s.style.setProperty('--_at', '0');   /* the motor places the thumb in px from here (--_pos) */
     travelTo(ratio(vRef.current) * s.clientWidth, 'jump');
-    const ro = new ResizeObserver(() => { const m = motor.current!; m.W = s.clientWidth; travelTo(ratioRef.current(vRef.current) * m.W, 'jump'); });
+    const ro = new ResizeObserver(() => { const m = motor.current!; m.W = s.clientWidth; m.gap = null; travelTo(ratioRef.current(vRef.current) * m.W, 'jump'); });
     ro.observe(s);
     return () => { ro.disconnect(); motor.current?.stop?.(); motor.current = null; };
   }, []);
@@ -534,43 +545,80 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
       const r = s.getBoundingClientRect();
       return Math.min(1, Math.max(0, (rtl ? r.right - clientX : clientX - r.left) / r.width));
     };
-    let x0 = 0, holding = false;
+    /* a finger or a pen on the slider may be scrolling the page (touch-action: pan-y, controls.css), so its press
+       waits: sideways for TOUCH_SLOP it takes hold, lifted before that it is a tap, and anything else is not the
+       slider's, for as long as the finger is down. The mouse takes hold as it presses */
+    let x0 = 0, y0 = 0, holding = false, gone = false, press: 'waits' | 'holds' | 'ignored' = 'holds';
+    /* the press is prevented (no text selection, no compatibility mouse events), so the slider takes the focus
+       itself; a focus given by script reads as keyboard focus (:focus-visible), so the ring is held back until a
+       key is pressed (data-sg-pointer, until the next key or the focus leaves) */
+    const takeFocus = () => {
+      clearTimeout(keyedTimer.current); setKeyed(false); keyedTo.current = null;
+      s.setAttribute('data-sg-pointer', '');
+      s.focus({ preventScroll: true });
+    };
+    let touched = false;
+    const takeHold = () => { press = 'holds'; holding = true; setActive(true); takeFocus(); };
+    const valueAt = (x: number) => snap(min + at(x) * (max - min));
     const off = drag(s, {
-      start: ({ x, event }) => {
-        holding = true;
-        x0 = x;
+      start: ({ x, y, event }) => {
+        x0 = x; y0 = y;
         rtl = drawnRtl(s);
-        setActive(true);
-        clearTimeout(keyedTimer.current); setKeyed(false); keyedTo.current = null;
-        /* the press is prevented (no text selection, no compatibility mouse events), so the slider takes the focus
-           itself; a focus given by script reads as keyboard focus (:focus-visible), so the ring is held back until a
-           key is pressed (data-sg-pointer, until the next key or the focus leaves) */
-        s.setAttribute('data-sg-pointer', '');
-        s.focus({ preventScroll: true });
         event.preventDefault();
-        const nv = snap(min + at(x) * (max - min)); if (nv !== vRef.current) setV(nv);
+        touched = event.pointerType === 'touch' || event.pointerType === 'pen';
+        if (touched) { press = 'waits'; return; }
+        takeHold();
+        if (gone) return false;   /* disabled by the app as it took the focus: no drag begins */
+        const nv = valueAt(x); if (nv !== vRef.current) setV(nv);
       },
-      move: ({ x }) => {
+      move: ({ x, y }) => {
         const m = motor.current!;
+        if (press === 'waits') {
+          const dx = Math.abs(x - x0), dy = Math.abs(y - y0);
+          if (Math.max(dx, dy) < TOUCH_SLOP) return;
+          if (dx <= dy) { press = 'ignored'; return; }
+          takeHold();
+          /* the app may disable the slider as it takes the focus: this drag is over then */
+          if (gone) return;
+        }
+        if (press === 'ignored') return;
+        rtl = drawnRtl(s);
+        const p = at(x);
         if (!m.tracking && Math.abs(x - x0) > 3) {
           /* from here the thumb follows the finger itself (not the stepped value), trailing by the personality's lag */
           m.tracking = true;
           const lag = motionFor(s).lag;
           if (lag > 0) m.pos.set({ response: lag, damping: 0.78 }); else { m.stop?.(); m.stop = null; }
+          /* with no lag, a finger that took hold away from the thumb has it come over, as to a press, not jump */
+          if (!(lag > 0) && touched) { m.gap = new Spring(m.pos.value - p * m.W, 'snappy', s); m.gap.target = 0; }
         }
-        rtl = drawnRtl(s);
-        const p = at(x);
         if (m.tracking) {
           m.finger = p * m.W;
-          if (motionFor(s).lag > 0 && !prefersReducedMotion(s)) run(); else { m.pos.jump(m.finger); render(); }
+          if (m.gap || (motionFor(s).lag > 0 && !prefersReducedMotion(s))) run(); else { m.pos.jump(m.finger); render(); }
         }
         const nv = snap(min + p * (max - min)); if (nv !== vRef.current) setV(nv);
       },
-      end: () => {
+      end: ({ x, y }, cancelled) => {
+        if (press === 'ignored') return;
+        if (press === 'waits') {
+          /* a tap: the value goes to where the finger was lifted. Taken by the browser, or lifted above or below: nothing */
+          press = 'ignored';
+          const dx = Math.abs(x - x0), dy = Math.abs(y - y0);
+          if (cancelled || (dy >= TOUCH_SLOP && dx <= dy)) return;
+          rtl = drawnRtl(s);
+          takeFocus();
+          if (gone) return;
+          const nv = valueAt(x); if (nv !== vRef.current) setV(nv);
+          endRef.current?.(nv);
+          return;
+        }
         holding = false;
         const m = motor.current!;
         const was = m.tracking;
-        m.tracking = false;
+        /* let go while the thumb was still coming over: it goes on at that speed (from rest with reduced motion, so that
+           it does not pass the value) */
+        if (m.gap && !prefersReducedMotion(s)) m.pos.velocity = m.gap.velocity;
+        m.tracking = false; m.gap = null;
         setActive(false);
         /* settle on the stepped value with the snappy spring (and let the gel relax) */
         if (was) travelTo(ratio(vRef.current) * m.W, 'spring');
@@ -583,12 +631,12 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
        the thumb stayed where the finger was and missed every later change). onChangeEnd is not called: the hand did not
        let go here */
     return () => {
-      off();
+      off(); gone = true;
       if (!holding) return;
       holding = false;
       setActive(false);
       const m = motor.current;
-      if (m?.tracking) { m.tracking = false; travelTo(ratioRef.current(vRef.current) * m.W, 'spring'); }
+      if (m?.tracking) { m.tracking = false; m.gap = null; travelTo(ratioRef.current(vRef.current) * m.W, 'spring'); }
     };
   }, [disabled, min, max, step]);
 
