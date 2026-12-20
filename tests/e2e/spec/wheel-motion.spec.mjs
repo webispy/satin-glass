@@ -26,7 +26,8 @@
 // demo is there and the page is still, pw.quiet); 300 ms more after the AM/PM setup's notch (until the column is at its
 // other end, the lens home); 300 ms after each press on the alarm's switch (until the wheel is marked disabled, or no
 // longer). Left fixed, each with its reason: the 700 ms between two gestures (longer than the wheel's 140 ms choice and
-// the lens's pop, so the next turn is a gesture of its own and not the last one's momentum); the wheel's rhythm (30 or
+// the lens's pop, so the next turn is a gesture of its own and not the last one's momentum; then until both are
+// still); the wheel's rhythm (30 or
 // 16 ms between events), part of the gesture; 400 ms after a wheel and after a drag on the alarm that is off, the time
 // in which it must not turn; and each recording's length, the frames measured. The page errors of the test are checked
 // at the end of the run (line-reporter.mjs), in place of the suite's own FAIL line for each.
@@ -65,8 +66,21 @@ test('the alarm\'s wheels: the lens squeezes, knocks and pops with the rows', as
   const stopAt = (fr) => { let t = 0; fr.forEach((x, i) => { if (i && Math.abs(x[1] - fr[i - 1][1]) > 0.1) t = x[0]; }); return t; };
   const lastMove = (fr) => { let t = 0; fr.forEach((x) => { if (Math.abs(x[2]) > 0.5 || Math.abs(x[3]) > 0.5) t = x[0]; }); return t; };
   /* the pause between two gestures (fixed: longer than the wheel's 140 ms choice and the lens's pop, so the next turn
-     starts a gesture of its own, not the last one's momentum) */
-  const settle = () => p.waitForTimeout(700);
+     starts a gesture of its own, not the last one's momentum), then until the lens is home and the columns have stood
+     still for three frames: on a machine that draws a frame every 60 to 130 ms the pop takes longer than that */
+  const settle = async () => {
+    await p.waitForTimeout(700);
+    const home = await tw.evaluate((grp) => new Promise((res) => {
+      const lens = grp.querySelector('.sg-wheels__lens'), stop = setTimeout(() => res(false), 5000); let last = '', still = 0;
+      const f = () => {
+        const at = [...grp.querySelectorAll('.sg-wheel__scroller')].map((x) => x.scrollTop).join();
+        still = at === last && !lens.style.transform ? still + 1 : 0; last = at;
+        if (still >= 3) { clearTimeout(stop); res(true); } else requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    }));
+    if (!home) throw new Error('the lens or a column was still moving 5 s after a gesture');
+  };
 
   await set({ 'data-sg-motion': 'lively' });
   check('a group has one lens for its columns', (await tw.locator('.sg-wheels__lens').count()) === 1);
