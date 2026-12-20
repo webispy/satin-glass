@@ -19,7 +19,7 @@
 // each poll, as often and as long. Kept: 900 ms after a page mounts, and 700 ms after it is opened again, for the
 // demos' late controls (a replay adds its own after a timer), which give no sign to wait for; and 500 ms after the
 // last control, the window in which a late error (an exit animation's end) is still the page's.
-import { test, check, withQ, pw } from '../fixtures.mjs';
+import { test, check, withQ, pw, launch, watch } from '../fixtures.mjs';
 import { PAGES, NARROWED } from '../pages.mjs';   /* every page (or those E2E_PAGES names); a page missing from WEIGHT counts as 40 */
 
 const width = Number(process.env.WIDTH) || 1280;
@@ -40,6 +40,11 @@ const mine = shares[k - 1]?.pages ?? [];
 const SEL = [...['button:not([disabled])', '[role=tab]', '[role=radio]', '[role=checkbox]', '[role=switch]', '[role=combobox]', '[role=slider]', 'summary'].map((s) => `main ${s}`), '.site-head__menu', '.site-head .docs__contents-btn'].join(', ');
 const TOGGLES = new Set(['tab', 'radio', 'checkbox', 'switch']);
 class Hang extends Error {}
+/* Firefox under Playwright can stop answering the mouse for good, in every tab, while its pages and the keyboard go on:
+   each mouse event waits for the browser's word that it came, with no limit, and the next ones wait behind it. Neither
+   a load nor a new tab brings it back, so the sweep goes on in a browser of its own, kept for the share's other pages */
+let spare = null;
+test.afterAll(async () => { await spare?.close(); });
 
 /* fewer pages asked for (E2E_PAGES) than there are shares: this share has none, and passes saying so; every page
    and still none is a share count gone wrong, which fails */
@@ -47,15 +52,23 @@ if (!mine.length) test(`share ${k}/${n}`, () => {
   console.log(`share ${k}/${n}: no pages of the ${PAGES.length} asked for`);
   if (!NARROWED) check(`share ${k}/${n} of every page: holds no page`, false);
 });
-for (const id of mine) test(`${id} (${width} px)`, async ({ newPage }) => {
+for (const id of mine) test(`${id} (${width} px)`, async ({ newPage, pageErrors }) => {
   test.setTimeout(Math.max(5 * 60_000, (WEIGHT[id] ?? 40) * 5_000));
-  const p = await newPage({ viewport: { width, height: 900 } });
+  const options = { viewport: { width, height: 900 } };
+  /* a page in the spare browser; its context is closed with the test, as the fixture closes its own, so that a late
+     error of this page does not fall into the next one's time */
+  let held = null;
+  const inSpare = async () => { held = await spare.newContext(options); return watch(await held.newPage(), pageErrors); };
+  let p = spare ? await inSpare() : await newPage(options);
   const errors = [];
   let where = 'loading';
-  p.on('pageerror', (e) => errors.push(`${where}: ${e.message.slice(0, 160)}`));
-  /* console errors from the app; a resource the network failed to bring (a CDN font piece) is not the app's */
-  p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(`${where}: console ${m.text().slice(0, 160)}`); });
-  p.on('dialog', (d) => d.dismiss());
+  const listen = () => {
+    p.on('pageerror', (e) => errors.push(`${where}: ${e.message.slice(0, 160)}`));
+    /* console errors from the app; a resource the network failed to bring (a CDN font piece) is not the app's */
+    p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(`${where}: console ${m.text().slice(0, 160)}`); });
+    p.on('dialog', (d) => d.dismiss());
+  };
+  listen();
   const url = `${pw.GALLERY}/${query()}#/${id}`;
   /* a page that never loads, or stops answering before its controls are read, fails alone: the pages after it are
      still swept */
@@ -139,15 +152,53 @@ for (const id of mine) test(`${id} (${width} px)`, async ({ newPage }) => {
       [RELINK.toString(), [SEL, FP.toString(), prints], i], { polling: 150, timeout: 2500 }).catch(async (e) => { if (e.name !== 'TimeoutError') throw e; await relink(); });
   };
   const reach = async (el) => (await el.isVisible()) && (await el.isEnabled());
+  let swaps = 0;
+  /* whether only the mouse has stopped: a page that does not answer either is a hang, told as one */
+  const mouseStopped = async () => (await answers()) && !(await Promise.race([p.mouse.move(1, 1).then(() => true, () => true), new Promise((r) => setTimeout(() => r(false), 2000))]));
+  const swap = async () => {
+    const before = spare;
+    spare = await launch(); swaps++;
+    await before?.close().catch(() => {});
+    p = await inSpare(); listen();
+  };
+  /* a control in a panel that an earlier step opened (the copy button of a page's "Usage" card) is inert on the page
+     loaded afresh, where the panel is closed: open it there by its own button, and wait until it stands still */
+  const unfold = async (el) => {
+    const opened = await bounded(el.evaluate((e) => {
+      let n = 0;
+      for (let x = e; x; x = x.parentElement) {
+        const by = x.inert && x.id && document.querySelector(`[aria-controls="${CSS.escape(x.id)}"][aria-expanded="false"]`);
+        if (by) { by.click(); n++; }
+      }
+      return n > 0;
+    }));
+    if (opened) await bounded(el.evaluate((e) => new Promise((res) => {
+      let last = '', still = 0, over = false;
+      const stop = setTimeout(() => { over = true; res(); }, 3000);
+      const f = () => {
+        const b = e.getBoundingClientRect(), at = `${b.top} ${b.left}`;
+        still = at === last && !e.closest('[inert]') ? still + 1 : 0; last = at;
+        if (still >= 5) { clearTimeout(stop); res(); } else if (!over) requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    })));
+  };
   /* in reach a moment ago but not clickable now: an earlier step is still taking it away (a page being pushed on a
      navigation stack slides over it, and Escape does not pop it) or left something over it. A trial click
      (actionability only, nothing pressed, with the real click's scrolling and retries) says so, and why */
-  const blocked = (el) => el.click({ trial: true, timeout: 1500 }).then(() => '', (e) =>
-    String(e.message).split('\n').map((l) => l.trim().replace(/^- /, '')).filter((l) => /intercepts|^element is/.test(l)).pop()?.slice(0, 100) ?? 'not clickable');
+  const blocked = (el) => el.click({ trial: true, timeout: 1500 }).then(() => '', async (e) => {
+    const said = String(e.message).replace(/\x1b\[\d*m/g, '').split('\n').map((l) => l.trim().replace(/^- /, '')).filter(Boolean);
+    const why = said.filter((l) => /intercepts|^element is (?!visible, enabled)/.test(l)).pop();
+    if (why) return why.slice(0, 100);
+    /* no reason given: the last step it was at, and how long the page takes to answer and to draw two frames */
+    const took = async (f) => { const t = Date.now(); const ok = await Promise.race([p.evaluate(f).then(() => true, () => false), new Promise((r) => setTimeout(() => r(false), 4000))]); return ok ? `${Date.now() - t} ms` : 'nothing in 4 s'; };
+    const answer = await took(() => true), frames = await took(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    return `${said.at(-1)?.slice(0, 100) ?? 'no message'}; the page answers in ${answer}, two frames in ${frames}`;
+  });
   for (let i = 0; i < count && !hung && !lost; i++) {
     /* out of reach from the start (in a collapsed section, disabled): not this page's to operate */
     if (!sight[i]) continue;
-    const el = p.locator(`[data-sweep="${i}"]`);
+    let el = p.locator(`[data-sweep="${i}"]`);
     fresh = false;
     try {
       if (!(await el.count())) await relink();
@@ -165,12 +216,19 @@ for (const id of mine) test(`${id} (${width} px)`, async ({ newPage }) => {
       where = `${role ?? 'button'} “${label}”`;
       let returned = true;
       /* the trial scrolls to the control itself, as a click does */
-      if (role !== 'slider' && await blocked(el)) {
+      const refused = role === 'slider' ? '' : await blocked(el);
+      if (refused) {
+        if (await mouseStopped()) {
+          /* once or twice is the browser's; again and again on one page would be the page's doing */
+          if (swaps === 3) { errors.push(`${where}: the mouse stopped a fourth time, in a new browser each`); break; }
+          await swap(); el = p.locator(`[data-sweep="${i}"]`);
+        }
         await afresh(el, i);
         if (lost) break;
-        if (!(await el.count()) || !(await reach(el))) { threw.push(`${prints[i]}: not clickable, and out of reach on the page loaded afresh`); continue; }
+        if (await el.count()) await unfold(el);
+        if (!(await el.count()) || !(await reach(el))) { threw.push(`${prints[i]}: not clickable (${refused}), and out of reach on the page loaded afresh`); continue; }
         const why = await blocked(el);
-        if (why) { threw.push(`${prints[i]}: not clickable even on the page loaded afresh (${why})`); continue; }
+        if (why) { threw.push(`${prints[i]}: not clickable (${refused}), nor on the page loaded afresh (${why})`); continue; }
       }
       await el.scrollIntoViewIfNeeded({ timeout: 1500 });
       if (role === 'slider') { await el.focus(); for (const key of ['ArrowRight', 'End', 'Home']) await p.keyboard.press(key); }
@@ -210,7 +268,7 @@ for (const id of mine) test(`${id} (${width} px)`, async ({ newPage }) => {
       /* fixed: as after a load, the demos' late controls give no sign to wait for */
       if (!p.url().endsWith(`#/${id}`)) { await p.goto(url); await p.waitForTimeout(700); await relink(); }
       /* listed when it took a fresh page to reach it, for whatever reason */
-      if (returned) { operated++; if (fresh) again.push(prints[i]); } else threw.push(`${where}: no way back after the first click`);
+      if (returned) { operated++; if (fresh) again.push(refused ? `${prints[i]} (${refused})` : prints[i]); } else threw.push(`${where}: no way back after the first click`);
     } catch (e) {
       if (e instanceof Hang) { hung = true; errors.push(`${where}: the page stopped drawing frames`); break; }
       threw.push(`${where}: ${String(e.message).split('\n')[0].slice(0, 120)}`);
@@ -229,6 +287,8 @@ for (const id of mine) test(`${id} (${width} px)`, async ({ newPage }) => {
      sections, but a page could have neither) has nothing to operate and is judged on its errors and answering */
   check(`${id} (${width} px): ${operated} of ${shown} controls in sight operated, no page errors and no hang`, errors.length === 0 && (shown === 0 || (operated > 0 && operated * 2 >= shown)), [...new Set(errors)].slice(0, 3).join(' | '));
   if (threw.length) console.log(`  not operated: ${threw.slice(0, 5).join(' | ')}${threw.length > 5 ? ` (+${threw.length - 5})` : ''}`);
+  if (swaps) console.log(`  the browser's mouse stopped ${swaps}×: went on in a new browser each time`);
   if (again.length) console.log(`  operated only on the page loaded afresh: ${again.slice(0, 5).join(' | ')}${again.length > 5 ? ` (+${again.length - 5})` : ''}`);
   if (gone.length) console.log(`  gone before their turn: ${gone.slice(0, 5).join(' | ')}${gone.length > 5 ? ` (+${gone.length - 5})` : ''}`);
+  await held?.close();
 });
