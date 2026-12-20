@@ -27,7 +27,7 @@
 // (a hand's pace); the wheel's gesture (400 ms) let run out before a drop that must come after it; two frames to draw the rows of a new place before a drop timed to land inside the wheel's gesture
 // (the 400 ms is what is checked); and three frames after Jump to end, which must be at the end "at once". The page
 // errors of every test are checked together at the end of the run (line-reporter.mjs).
-import { test, check, OWN, skip, pw, hook } from '../fixtures.mjs';
+import { test, check, OWN, skip, pw, hook, engine } from '../fixtures.mjs';
 import { words } from '../words.mjs';
 
 /* Q: display settings for the whole run, e.g. Q='?mode=dark&hc=1&rt=1'. Every test reduces motion and names its
@@ -147,9 +147,26 @@ test('opening, following, pausing, jumping', async ({ newPage }) => {
   s = await until(() => state(sc), (v) => lastOf(v) >= was + 500);
   check('and it follows again', s.dist <= 1 && lastOf(s) >= was + 500, JSON.stringify(s));
   await sc.focus();
-  await p.keyboard.press('PageUp');
+  /* WebKit starts a key's smooth scroll at its next frame, and drops it while the content under it changes: with the
+     page held up past the log's 400 ms gesture (a loaded runner), or now and then without, the log has gone back to
+     the end by then and the scroll never starts, as for a reader on that page. In WebKit, until the log has moved up
+     from where it stood at the key at any moment (1.5 s; once paused, a change of the window of rows may move it down
+     again), PageUp then, up to twice more, each try logged; a move up that did not pause fails at once */
+  const tries = [];
+  for (let n = 0; n < (engine === 'webkit' ? 3 : 1); n++) {
+    await sc.evaluate((el) => {
+      el.__low = Infinity; el.__at = -Infinity;   /* a key that never reached the scroller is no move */
+      el.onkeydown = () => { el.__low = el.__at = el.scrollTop; };
+      el.onscroll = () => { el.__low = Math.min(el.__low, el.scrollTop); };
+    });
+    await p.keyboard.press('PageUp');
+    const [at, low] = await until(() => sc.evaluate((el) => [el.__at, el.__low]), ([at, low]) => low < at - 1, 1500);
+    tries.push({ at, low });
+    if (low < at - 1) break;
+  }
+  await sc.evaluate((el) => { el.onkeydown = el.onscroll = null; });
   s = await until(() => state(sc), (v) => v.dist > 1 && v.jump !== null);
-  check('PageUp pauses', s.dist > 1 && s.jump !== null, JSON.stringify(s));
+  check('PageUp pauses', s.dist > 1 && s.jump !== null, JSON.stringify({ ...s, tries }));
   await p.keyboard.press('End');
   s = await until(() => state(sc), AT_END);
   /* and stays there as more lines arrive (a jump to the end that did not follow again would be left behind) */
