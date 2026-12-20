@@ -249,14 +249,27 @@ if (!PERF) test('the live conversation', async ({ newPage }) => {
 
   /* older history: coming near the top loads once; the first try fails, said in a status; the button retries */
   const before = await s.locator('.sg-messagelist__row').count();
+  /* the button as it was when it said so, kept in the page: the load fails soon after, and a read of its own can come
+     when the button is back (Firefox on a busy machine). Then what the status says as the words go: they go with the
+     failure, not before it */
+  await s.evaluate((el) => {
+    window.__loading = window.__loadingEnd = null;
+    const read = () => {
+      const b = el.querySelector('.sg-messagelist__load');
+      if (b?.textContent === '이전 메시지를 불러오는 중…') window.__loading ??= [b.textContent, b.getAttribute('aria-disabled'), b.querySelector('[aria-hidden="true"] [role="progressbar"]') !== null];
+      else if (window.__loading) { window.__loadingEnd = el.querySelector('.sg-messagelist__status')?.textContent ?? ''; seen.disconnect(); }
+    };
+    const seen = new MutationObserver(read);
+    seen.observe(el, { subtree: true, childList: true, characterData: true, attributes: true });
+  });
   await wheelOver(p, LIVE, -400, 6);
   /* the approach answered: the load started */
-  await pw.until(p, (sel) => document.querySelector(`${sel} .sg-messagelist__load`)?.textContent === '이전 메시지를 불러오는 중…', LIVE);
-  const loadingText = await s.locator('.sg-messagelist__load').evaluate((b) => [b.textContent, b.getAttribute('aria-disabled'), b.querySelector('[aria-hidden="true"] [role="progressbar"]') !== null]);
+  await pw.until(p, () => window.__loading !== null);
+  const loadingText = await p.evaluate(() => window.__loading) ?? ['never said so', null, false];
   check('approaching the top loads: the same button says so, aria-disabled, its spinner hidden', loadingText[0] === '이전 메시지를 불러오는 중…' && loadingText[1] === 'true' && loadingText[2], JSON.stringify(loadingText));
   await p.waitForFunction((sel) => document.querySelector(sel + ' .sg-messagelist__status')?.textContent === '이전 메시지를 불러오지 못했습니다', LIVE, { timeout: 4000 });
-  const failedState = await s.evaluate((el) => [el.querySelector('.sg-messagelist__load').textContent, el.querySelectorAll('.sg-messagelist__row').length]);
-  check('a failed load: said in the status, the button back to retry, no rows added', failedState[0] === '이전 메시지 불러오기' && failedState[1] === before, JSON.stringify(failedState));
+  const failedState = await s.evaluate((el) => [el.querySelector('.sg-messagelist__load').textContent, el.querySelectorAll('.sg-messagelist__row').length, window.__loadingEnd]);
+  check('a failed load: said in the status, the button back to retry, no rows added', failedState[0] === '이전 메시지 불러오기' && failedState[1] === before && failedState[2] === '이전 메시지를 불러오지 못했습니다', JSON.stringify(failedState));
   /* no loop: staying near the top does not try again */
   await p.waitForTimeout(1300);   // fixed: the span a retry must not come in
   check('no automatic retry after a failure', await s.locator('.sg-messagelist__load').textContent() === '이전 메시지 불러오기');
