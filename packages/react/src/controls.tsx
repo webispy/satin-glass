@@ -410,8 +410,10 @@ export type SliderProps = Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'def
   value?: number;
   defaultValue?: number;
   onChange?: (value: number) => void;
-  /** fires once when the user lets go, or after a key that asks for another value. Not after a vertical swipe that
-      starts on the slider: a finger scrolls the page there, and leaves the value as it is */
+  /** fires once when the user lets go (or the system takes over a drag under way), or after a key that asks for another
+      value, with the value asked for last (the current one when a press asked for no other). An app that adjusts or
+      declines a value in `onChange` does the same here. Not after a vertical swipe that starts on the slider: a finger scrolls the page there, and leaves the value
+      as it is */
   onChangeEnd?: (value: number) => void;
   /** the lowest value, at the start of the track */
   min?: number;
@@ -463,6 +465,9 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
   const vRef = useLatest(v);
   /* the latest callback and range for the long-lived observer and drag handlers */
   const endRef = useLatest(onChangeEnd);
+  /* the press under way, and the value asked for last in it, by the pointer or by a key. The next move, and the release,
+     may come before React has committed it, so they go by this and not by the committed value */
+  const pressed = useRef<{ asked?: number } | null>(null);
   /* the thumb is driven by a JS spring so it can carry character: on a press it travels with the personality's
      snappy spring; while dragged it trails the finger by `lag` and stretches with speed by `gel` (squash & stretch) */
   const motor = useRef<{ pos: Spring; W: number; tracking: boolean; gap: Spring | null; finger: number; stop: (() => void) | null } | null>(null);
@@ -560,16 +565,18 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
     let touched = false;
     const takeHold = () => { press = 'holds'; holding = true; setActive(true); takeFocus(); };
     const valueAt = (x: number) => snap(min + at(x) * (max - min));
+    const ask = (nv: number) => { const p = pressed.current!; if (nv !== (p.asked ?? vRef.current)) { p.asked = nv; setV(nv); } };
     const off = drag(s, {
       start: ({ x, y, event }) => {
-        x0 = x; y0 = y;
+        x0 = x; y0 = y; pressed.current = {};
         rtl = drawnRtl(s);
         event.preventDefault();
         touched = event.pointerType === 'touch' || event.pointerType === 'pen';
         if (touched) { press = 'waits'; return; }
         takeHold();
         if (gone) return false;   /* disabled by the app as it took the focus: no drag begins */
-        const nv = valueAt(x); if (nv !== vRef.current) setV(nv);
+        ask(valueAt(x));
+        return gone ? false : undefined;   /* or taken down by the app as it heard of the value */
       },
       move: ({ x, y }) => {
         const m = motor.current!;
@@ -596,9 +603,11 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
           m.finger = p * m.W;
           if (m.gap || (motionFor(s).lag > 0 && !prefersReducedMotion(s))) run(); else { m.pos.jump(m.finger); render(); }
         }
-        const nv = snap(min + p * (max - min)); if (nv !== vRef.current) setV(nv);
+        ask(snap(min + p * (max - min)));
       },
       end: ({ x, y }, cancelled) => {
+        const asked = pressed.current?.asked;
+        pressed.current = null;
         if (press === 'ignored') return;
         if (press === 'waits') {
           /* a tap: the value goes to where the finger was lifted. Taken by the browser, or lifted above or below: nothing */
@@ -608,7 +617,7 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
           rtl = drawnRtl(s);
           takeFocus();
           if (gone) return;
-          const nv = valueAt(x); if (nv !== vRef.current) setV(nv);
+          const nv = valueAt(x); if (nv !== (asked ?? vRef.current)) setV(nv);
           endRef.current?.(nv);
           return;
         }
@@ -622,7 +631,7 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
         setActive(false);
         /* settle on the stepped value with the snappy spring (and let the gel relax) */
         if (was) travelTo(ratio(vRef.current) * m.W, 'spring');
-        endRef.current?.(vRef.current);
+        endRef.current?.(asked ?? vRef.current);
       },
     });
     /* taken down mid-drag (as Switch): no release will come, so the value bubble goes and the thumb stops following the
@@ -631,7 +640,7 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
        the thumb stayed where the finger was and missed every later change). onChangeEnd is not called: the hand did not
        let go here */
     return () => {
-      off(); gone = true;
+      off(); gone = true; pressed.current = null;
       if (!holding) return;
       holding = false;
       setActive(false);
@@ -650,15 +659,16 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
        lowers the value with it (no event tells that arrow from a key) */
     const ahead = drawnRtl(e.currentTarget) ? -step : step;
     const map: Record<string, number> = { ArrowRight: ahead, ArrowUp: step, ArrowLeft: -ahead, ArrowDown: -step, PageUp: big, PageDown: -big };
+    /* during a press a key goes on from what the press asked for last, which React may not have committed yet */
+    const p = pressed.current, from = p?.asked ?? v;
     let nv: number | undefined;
-    if (e.key in map) nv = snap(v + map[e.key]);
+    if (e.key in map) nv = snap(from + map[e.key]);
     else if (e.key === 'Home') nv = min;
     else if (e.key === 'End') nv = snap(max);
     if (nv === undefined) return;
     e.preventDefault();
-    keyedTo.current = nv !== v ? nv : null;
-    /* a key that changes nothing (End at the top) ends no change */
-    if (nv !== v) { setV(nv); onChangeEnd?.(nv); }
+    /* a key that changes nothing (End at the top) ends no change, and leaves the bubble to the key before it */
+    if (nv !== from) { keyedTo.current = nv; if (p) p.asked = nv; setV(nv); onChangeEnd?.(nv); }
     if (keyedTo.current !== null) setTimeout(() => { if (keyedTo.current === nv) keyedTo.current = null; }, 0);
   };
   const onBlur = (e: FocusEvent<HTMLDivElement>) => {
