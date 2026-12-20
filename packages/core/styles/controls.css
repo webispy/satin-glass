@@ -177,8 +177,9 @@
   position: absolute; top: 4px; width: 24px; height: 24px; margin-left: -12px;
   border-radius: 50%; background: var(--sg-depth-handle-bg);
   box-shadow: var(--sg-depth-raised), var(--sg-depth-raised-edge);
-  /* --_pos is measured from the inline start: right to left (foundation.css), back from the right edge */
-  left: calc((1 - var(--_sg-flip, 1)) * 50%);
+  /* --_pos is measured from the inline start: right to left (foundation.css), back from the right edge. Until scripts
+     run, --_at (the share of the track, from the server's render) places the thumb and the bubble; then it is 0 */
+  left: calc((1 - var(--_sg-flip, 1)) * 50% + var(--_at, 0) * 100% * var(--_sg-flip, 1));
   translate: calc(var(--_pos, 0px) * var(--_sg-flip, 1)) 0;
   transform: scale(var(--_gx, 1), var(--_gy, 1));
   scale: var(--_s, 1);
@@ -187,7 +188,7 @@
 }
 .sg-slider.is-active .sg-slider__thumb { --_s: var(--_rm-one, 1.18); }
 .sg-slider__bubble {
-  position: absolute; bottom: 30px; left: calc((1 - var(--_sg-flip, 1)) * 50%); min-width: 36px; height: 28px; padding: 0 9px;
+  position: absolute; bottom: 30px; left: calc((1 - var(--_sg-flip, 1)) * 50% + var(--_at, 0) * 100% * var(--_sg-flip, 1)); min-width: 36px; height: 28px; padding: 0 9px;
   display: grid; place-items: center; --_radius: var(--sg-radius-sm); --_shadow: var(--sg-shadow-md);
   font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap;
   translate: calc(var(--_pos, 0px) * var(--_sg-flip, 1) - 50%) 0;

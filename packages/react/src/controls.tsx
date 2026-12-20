@@ -477,6 +477,9 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
   };
   const ratio = (x: number) => (x - min) / (max - min || 1);
   const ratioRef = useLatest(ratio);
+  /* where the first render puts the fill, the thumb and the bubble, for the page a server sends: kept as it was then,
+     so React writes it once and the motor's own values, from its first frame, are never overwritten */
+  const [seed] = useState(() => { const r = Math.min(1, Math.max(0, ratio(v))).toFixed(4); return { '--_fp': r, '--_at': r } as CSSProperties; });
 
   const render = () => {
     const m = motor.current, s = el.current;
@@ -509,6 +512,7 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
     const s = el.current;
     if (!s) return;
     motor.current = { pos: new Spring(0, 'snappy', s), W: s.clientWidth, tracking: false, finger: 0, stop: null };
+    s.style.setProperty('--_at', '0');   /* the motor places the thumb in px from here (--_pos) */
     travelTo(ratio(vRef.current) * s.clientWidth, 'jump');
     const ro = new ResizeObserver(() => { const m = motor.current!; m.W = s.clientWidth; travelTo(ratioRef.current(vRef.current) * m.W, 'jump'); });
     ro.observe(s);
@@ -624,7 +628,7 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
       aria-valuemin={min} aria-valuemax={max} aria-valuenow={v} aria-valuetext={format(v)}
       aria-disabled={disabled || undefined}
       className={cx('sg-slider', active && 'is-active', keyed && !active && 'is-keyed', className)}
-      style={style}
+      style={{ ...seed, ...style }}
       {...rest}
       onKeyDown={chain(rest.onKeyDown, onKey)}
       onBlur={onBlur}
@@ -1830,12 +1834,15 @@ export const Progress = /* @__PURE__ */ forwardRef<HTMLDivElement, ProgressProps
   const el = useRef<HTMLDivElement>(null), bar = useRef<HTMLSpanElement>(null);
   /* a JS spring (smooth, of the personality) so frequent updates — a download ticking every 100 ms — keep their
      momentum instead of restarting a CSS transition from rest each time (which reads as stair-steps) */
+  /* the bar's place for the page a server sends, kept as the first render had it: React writes it once, and the spring
+     has it from then on */
+  const [seed] = useState(() => (indeterminate ? undefined : { '--_p': p.toFixed(4) } as CSSProperties));
   useSpringFollow(el, p, !indeterminate, (v) => bar.current?.style.setProperty('--_p', Math.min(1, Math.max(0, v)).toFixed(4)));
   const refs = useMemo(() => mergeRefs(ref, el), [ref]);
   return (
     <div ref={refs} {...rest} role="progressbar" aria-label={label ?? ariaLabel ?? words.progress} aria-valuemin={0} aria-valuemax={total ? max : undefined} aria-valuenow={indeterminate ? undefined : Math.min(max, Math.max(0, value))}
       className={cx('sg-progress', size === 'sm' && 'sg-progress--sm', indeterminate && 'sg-progress--indeterminate', className)}>
-      <span ref={bar} className="sg-progress__bar" />
+      <span ref={bar} className="sg-progress__bar" style={seed} />
     </div>
   );
 });

@@ -270,6 +270,34 @@ test('switch, slider', async ({ newPage }) => {
   check('switch (rtl): a drag to the left turns it on, and the thumb rests on the left', await offSw.getAttribute('aria-checked') === 'true'
     && (await p.evaluate((s) => { const r = s.getBoundingClientRect(), t = s.querySelector('.sg-switch__thumb').getBoundingClientRect(); return t.left - r.left < r.right - t.right; }, await offSw.elementHandle())));
 });
+
+/* the place a server's HTML gives a slider's parts and a progress bar, before any script, against the place the motor
+   gives them (#606 R-081): a copy of each with the inline values a server writes, in a box of the same width */
+test('slider, progress: the first paint', async ({ newPage }) => {
+  const p = await newPage();
+  await p.goto(`${pw.GALLERY}/${withQ('lang=en')}#/inputs`);
+  await p.waitForSelector('#demo-switch-slider-stepper .sg-slider'); await pw.quiet(p, { max: 3000 });
+  const out = await p.evaluate(async () => {
+    const live = document.querySelector('#demo-switch-slider-stepper .sg-slider'), out = [];
+    const place = (e) => { const r = e.getBoundingClientRect(), of = (q) => { const c = e.querySelector(q).getBoundingClientRect(); return [(c.left - r.left), (c.right - r.left)]; };
+      return { thumb: of('.sg-slider__thumb'), bubble: of('.sg-slider__bubble'), fill: of('.sg-slider__fill') }; };
+    const was = live.parentElement.getAttribute('dir');
+    for (const dir of ['ltr', 'rtl']) {
+      live.parentElement.setAttribute('dir', dir);
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const first = live.cloneNode(true), share = live.style.getPropertyValue('--_fp');
+      for (const n of ['--_pos', '--_gx', '--_gy']) first.style.removeProperty(n);
+      first.style.setProperty('--_at', share); first.style.position = 'absolute'; first.style.width = `${live.getBoundingClientRect().width}px`;
+      live.after(first);
+      const a = place(first), b = place(live);
+      out.push({ dir, share, off: Math.max(...Object.keys(a).flatMap((k) => a[k].map((x, i) => Math.abs(x - b[k][i])))), thumb: a.thumb.map(Math.round) });
+      first.remove();
+    }
+    if (was === null) live.parentElement.removeAttribute('dir'); else live.parentElement.setAttribute('dir', was);
+    return out;
+  });
+  check('slider: the first paint has the thumb, the bubble and the fill where the motor has them, in both directions', out.every((o) => +o.share > 0.05 && o.off < 1) && out[0].thumb[0] !== out[1].thumb[0], JSON.stringify(out));
+});
 test('progress', async ({ newPage }) => {
   const p = await page(newPage, 'lists');
   const pr = await p.evaluate(async () => {
