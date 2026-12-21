@@ -11,7 +11,7 @@ import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, re
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { built, changed, noteOf, plan, readsOf, stale, testsOf } from './test-changed.mjs';
+import { built, changed, noteOf, ownBuild, plan, readsOf, stale, testsOf } from './test-changed.mjs';
 
 const tests = testsOf();
 const of = (p, ...files) => plan(files, tests).packages.find((j) => j.pkg === p);
@@ -49,6 +49,35 @@ test('a source of one package: Vitest picks, and the tests that read the sources
   assert.deepEqual(of('react', 'packages/react/test/exports.test.ts').extra, []);
 });
 
+test('a package\'s tests changed: not the packages after it, which import its build', () => {
+  assert.deepEqual(plan(['packages/react/test/second-copy.test.ts'], tests).packages.map((j) => [j.pkg, j.mode]), [['react', 'changed']]);
+  assert.deepEqual(plan(['packages/react/vitest.react18.config.ts'], tests).packages.map((j) => [j.pkg, j.mode]), [['react', 'all']]);
+  /* the tests React 18 leaves out are listed in a file its configuration reads: the whole suite there */
+  assert.equal(of('react', 'packages/react/test/react19-only.json').react18, true);
+  assert.equal(of('react', 'packages/react/src/composer.tsx').react18, false);
+  /* one outside the package: React 18's run alone */
+  assert.deepEqual(plan(['docs/list.json'], tests, { react: ['docs/list.json'] }).packages.map((j) => [j.pkg, j.mode, j.extra, j.react18, j.build]), [['react', 'files', [], true, true]]);
+  /* …with a file another test reads: the whole React 18 suite still needs the build */
+  assert.equal(plan(['docs/list.json', 'scripts/forwarding.json'], tests, { react: ['docs/list.json'] }).packages.find((j) => j.pkg === 'react').build, true);
+  assert.deepEqual(plan(['packages/react/vitest-browser.config.ts'], tests).packages.map((j) => j.pkg), ['react']);
+  /* both tables of built-in words are read by the glossary check, a script's test */
+  for (const f of ['packages/react/src/words.ts', 'packages/a2ui/src/words.ts']) assert.equal(plan([f], tests).scripts, true, f);
+  assert.deepEqual(plan(['packages/core/test/__snapshots__/x.snap'], tests).packages.map((j) => [j.pkg, j.mode]), [['core', 'changed']]);
+});
+
+test('a test that reads its own package\'s build: run on a change to the sources, after a build', () => {
+  assert.equal(ownBuild('packages/react/test/b.test.ts', "const dist = join(HERE, '../dist/index.js');"), true);
+  assert.equal(ownBuild('packages/react/test/b.test.ts', "const core = join(HERE, '../../core/dist/index.js');"), false);
+  assert.deepEqual(readsOf('packages/react/test/b.test.ts', "const dist = join(HERE, '../dist/index.js');"), ['packages/react/src']);
+  const react = of('react', 'packages/react/src/context.ts');
+  assert.ok(react.extra.includes('test/second-copy-bundle.test.ts'), String(react.extra)); assert.equal(react.build, true);
+  assert.equal(of('react', 'packages/react/test/second-copy-bundle.test.ts').build, true);
+  assert.equal(of('react', 'packages/react/test/exports.json').build, true, 'Vitest may pick a test that reads the build');
+  assert.equal(of('react', 'packages/react/test/setup.ts').build, true);
+  assert.equal(of('core', 'packages/core/src/overlay.ts').build, false);
+  assert.equal(of('react', 'packages/core/src/overlay.ts').build, true);
+});
+
 test('a package changed: every package after it runs whole, and itself too for its stylesheets or configuration', () => {
   for (const f of ['packages/tokens/src/index.ts', 'packages/core/styles/data.css', 'packages/core/package.json']) {
     assert.deepEqual(plan([f], tests).packages.map((j) => [j.pkg, j.mode]), [['core', 'all'], ['react', 'all'], ['a2ui', 'all']], f);
@@ -77,7 +106,7 @@ test('outside packages/: the root configuration, the scripts, the workflows, a f
   assert.equal(plan(['tests/e2e/run.mjs'], tests).workflows, false);
   /* core's stylesheet rules read the docs app's stylesheet; react's forwarding test the registry in scripts/ */
   assert.deepEqual(plan(['apps/docs/src/docs.css'], tests),
-    { packages: [{ pkg: 'core', mode: 'files', why: 'tests that read a changed file from disk', extra: ['test/css-rules.test.ts'] }], scripts: false, workflows: false });
+    { packages: [{ pkg: 'core', mode: 'files', why: 'tests that read a changed file from disk', extra: ['test/css-rules.test.ts'], build: false, react18: false }], scripts: false, workflows: false });
   assert.deepEqual(of('react', 'scripts/forwarding.json').extra, ['test/forwarding.test.tsx']);
   assert.deepEqual(plan(['CONTRIBUTING.md', 'apps/docs/src/pages/charts.tsx', 'docs/design-language.md'], tests), { packages: [], scripts: false, workflows: false });
 });
@@ -117,6 +146,10 @@ test('a build is good only when this command saw it finish, and nothing it is ma
   /* its tests and documents are not what it is built from */
   put('packages/core/test/a.test.ts', '//\n'); put('packages/core/README.md');
   assert.equal(stale('core', root), '');
+  /* nor the configurations its tests run with */
+  put('packages/core/vitest.config.ts', 'export default {};\n'); put('packages/core/vitest.react18.config.ts', 'export default {};\n');
+  time('packages/core/vitest.config.ts', 300); time('packages/core/vitest.react18.config.ts', 300); time('packages/core', 100);
+  assert.equal(stale('core', root), '');
   time('packages/core/src/index.ts', 300);
   assert.equal(stale('core', root), 'its build is older than its sources');
   time('packages/core/src/index.ts', 100);
@@ -150,12 +183,12 @@ function repository() {
   const git = (...a) => execFileSync('git', a, { cwd: root, encoding: 'utf8', env: ENV, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
   mkdirSync(join(root, 'scripts')); cpSync(join(HERE, 'test-changed.mjs'), join(root, 'scripts/test-changed.mjs'));
   put('bin/pnpm', `#!/bin/sh
-# stands in for pnpm: notes the call; a build writes dist/index.js (and stops there, failed, for $FAIL_BUILD); a test
-# run fails for $FAIL_TEST
+# stands in for pnpm: notes the call; a build writes dist/index.js (and stops there, failed, for $FAIL_BUILD; fails
+# before it for $FAIL_EARLY); a test run fails for $FAIL_TEST
 pkg="$(basename "$PWD")"
 echo "$pkg: $*" >> "$CALLS"
 case "$1 $2" in
-  "run build") mkdir -p dist; echo built > dist/index.js; [ "$FAIL_BUILD" != "$pkg" ] ;;
+  "run build") [ "$FAIL_EARLY" != "$pkg" ] || exit 1; mkdir -p dist; echo built > dist/index.js; [ "$FAIL_BUILD" != "$pkg" ] ;;
   "exec vitest") [ "$FAIL_TEST" != "$pkg" ] ;;
   *) exit 2 ;;
 esac
@@ -227,7 +260,7 @@ test('the command: a package built again takes those built from it along; --no-b
 });
 
 test('the command: a build that fails stops what imports it, is not taken for good the next time, and fails the run', () => {
-  const { put, cli } = repository();
+  const { root, put, time, settle, cli } = repository();
   put('packages/core/src/index.ts', 'export const core = 2;\n');
   const failed = cli([], { FAIL_BUILD: 'core' });
   assert.equal(failed.status, 1);
@@ -236,9 +269,28 @@ test('the command: a build that fails stops what imports it, is not taken for go
   assert.match(failed.out, /> packages\/a2ui: not run \(packages\/core did not build\)/);
   /* it left a dist/index.js behind, as the tokens build does when its last step fails */
   assert.deepEqual(cli().calls.filter((c) => c.endsWith('run build')), [BUILD('core'), BUILD('react')]);
+  /* a build that fails before it writes anything: the note of the last good one goes too, so the next run builds
+     it again although dist/ is as that one left it */
+  settle(300); put('packages/react/src/index.ts', 'export const react = 2;\n'); time('packages/react/src/index.ts', 400); time('packages/react/src', 400);
+  const early = cli(['--base', 'HEAD'], { FAIL_EARLY: 'react' });
+  assert.equal(early.status, 1); assert.ok(early.calls.includes(BUILD('react'))); assert.ok(!existsSync(noteOf('react', root)), 'its note is gone');
+  time('packages/react/src/index.ts', 200); time('packages/react/src', 200);
+  assert.ok(cli().calls.includes(BUILD('react')), 'built again');
   /* a test that fails: the run fails, the rest still runs */
   const test = cli([], { FAIL_TEST: 'react' });
   assert.equal(test.status, 1); assert.ok(test.calls.includes(ALL('a2ui')));
+});
+
+test('the command: a package\'s own build before the tests that read it, and React 18\'s configuration beside its own', () => {
+  const { put, git, cli } = repository();
+  put('packages/react/vitest.react18.config.ts', 'export default {};\n'); put('packages/react/test/b.test.ts', "const dist = join(HERE, '../dist/index.js');\n");
+  git('add', '-A'); git('commit', '-q', '-m', 'more');
+  put('packages/react/src/index.ts', 'export const react = 2;\n');
+  const r = cli();
+  assert.equal(r.status, 0, r.out + r.err);
+  const R18 = 'react: exec vitest run -c vitest.react18.config.ts';
+  assert.deepEqual(r.calls, [BUILD('tokens'), BUILD('core'), BUILD('react'), PICK('react'), 'react: exec vitest run test/b.test.ts',
+    `${R18} --changed BASE --passWithNoTests`, `${R18} test/b.test.ts`, ALL('a2ui')]);
 });
 
 test('the command: a deleted file a test reads, names git would quote, the base, and a pnpm that is not there', () => {
@@ -248,7 +300,8 @@ test('the command: a deleted file a test reads, names git would quote, the base,
   assert.deepEqual(changed(['--base', 'HEAD'], '', root).files, ['packages/a2ui/test/한글.test.ts', 'packages/react/test/exports.json']);
   const dry = cli(['--dry']);
   assert.match(dry.out, /> packages\/react: tests that read a changed file from disk\n  \(in packages\/react\) pnpm exec vitest run test\/exports\.test\.ts\n/);
-  assert.match(dry.out, /> packages\/a2ui: all tests \(a package it depends on changed\)/);
+  /* react's tests are not part of its build: a2ui runs only what its own changed test picks */
+  assert.match(dry.out, /> packages\/a2ui: tests affected by the change\n/); assert.doesNotMatch(dry.out, /a2ui: all tests/);
   /* the comparison is with where this branch left the base, as Vitest's is: what the base alone changed since is
      not this branch's change */
   git('checkout', '-q', '--', '.'); rmSync(join(root, 'packages/a2ui/test/한글.test.ts'));
