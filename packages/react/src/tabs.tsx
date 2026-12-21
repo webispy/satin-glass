@@ -9,13 +9,15 @@
    wears the raised face itself (the chosen value is raised, 8.1) and the change is a short paint, with the press. */
 import { forwardRef, useDeferredValue, useRef, type HTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode, type Ref, type RefObject } from 'react';
 import { animate, fade, prefersReducedMotion, timing, activeIn } from '@satin-glass/core';
-import { cx, tabStop, useControllable, useIsoLayoutEffect, useStableId } from './utils';
+import { cx, dataAttrs, type DataAttributes, tabStop, useControllable, useIsoLayoutEffect, useStableId } from './utils';
 import { Badge } from './controls';
 import { BadgeSlot } from './badge-slot';
 import { useBridge } from './use-bridge';
 
 /** one tab of Tabs (its `items`) */
 export type TabItem<T extends string = string> = {
+  /** `data-*` attributes for the item's tab (its button), such as a test's hook; not for its panel */
+  dataAttributes?: DataAttributes;
   /** the value this tab stands for: what `value` and `onChange` carry when it is selected; unique, and kept for as long
       as the tab exists */
   value: T;
@@ -158,7 +160,7 @@ export const Tabs = /* @__PURE__ */ forwardRef(function Tabs<T extends string = 
       <div ref={list} role="tablist" aria-label={label} aria-labelledby={labelledBy} className="sg-tabs__list" onKeyDown={onKey}>
         {variant !== 'pill' && <span ref={ind} className="sg-tabs__indicator" aria-hidden="true" />}
         {items.map((it, i) => (
-          <button key={it.value} type="button" role="tab" id={`${id}-t${i}`} data-sg-item aria-selected={i === index}
+          <button {...dataAttrs(it.dataAttributes)} key={it.value} type="button" role="tab" id={`${id}-t${i}`} data-sg-item aria-selected={i === index}
             aria-controls={keepMounted ? (it.content !== undefined ? `${id}-p${i}` : undefined) : hasPanels ? `${id}-p` : undefined} tabIndex={i === stop ? 0 : -1} disabled={it.disabled}
             className="sg-tabs__tab" onClick={() => setV(it.value)}>
             {it.icon}<span className="sg-tabs__label" data-label={typeof it.label === 'string' ? it.label : undefined}>{it.label}</span>

@@ -11,7 +11,7 @@
    removes the last chip; the listbox is multi-selectable and the chips are named in the field's description. */
 import { forwardRef, useEffect, useMemo, useRef, useState, type CSSProperties, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 import type { Placement } from '@satin-glass/core';
-import { chain, cx, mergeRefs, popupLabel, useIsoLayoutEffect, useResettable, useStableId } from './utils';
+import { chain, cx, dataAttrs, mergeRefs, popupLabel, useIsoLayoutEffect, useResettable, useStableId } from './utils';
 import { useFormField } from './form-field';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
@@ -187,7 +187,7 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
   /* multiple: the text is only a search, so it always narrows */
   const q = editing || multi ? text.trim() : '';
   const matches = (o: SelectOption<T>) => !q || filter === 'none' || (filter ? filter(o, q) : contains(o, q));
-  const shown = useMemo(() => options.map((x) => (isGroup(x) ? { ...x, options: x.options.filter(matches) } : x))
+  const shown = useMemo(() => options.map((x) => (isGroup(x) ? { label: x.label, dataAttributes: x.dataAttributes, options: x.options.filter(matches) } : x))
     .filter((x) => (isGroup(x) ? x.options.length > 0 : matches(x))), [options, q, filter]);
   const flat = useMemo(() => shown.flatMap((x) => (isGroup(x) ? x.options : [x])), [shown]);
   const enabled = useMemo(() => flat.map((o, i) => (o.disabled ? -1 : i)).filter((i) => i >= 0), [flat]);
@@ -329,7 +329,7 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
   const renderOption = (o: SelectOption<T>) => {
     const i = ++n;
     return (
-      <div key={o.value} id={optId(i)} role="option" aria-selected={isOn(o.value)} aria-disabled={o.disabled || undefined}
+      <div {...dataAttrs(o.dataAttributes)} key={o.value} id={optId(i)} role="option" aria-selected={isOn(o.value)} aria-disabled={o.disabled || undefined}
         data-active={i === active ? (keys ? 'keys' : '') : undefined} className="sg-option"
         onPointerMove={() => { if (!o.disabled && (active !== i || keys)) { setActive(i); setKeys(false); } }}
         onMouseDown={(e) => e.preventDefault() /* focus stays in the input */}
@@ -397,7 +397,7 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
             <div data-sg-content>
               <div id={listId} role="listbox" aria-multiselectable={multi || undefined} {...(own ? { 'aria-label': own } : popupLabel(label, labelId))}>
                 {shown.map((x, gi) => (isGroup(x) ? (
-                  <div key={`g${gi}`} role="group" aria-labelledby={`${fid}-g${gi}`}>
+                  <div {...dataAttrs(x.dataAttributes)} key={`g${gi}`} role="group" aria-labelledby={`${fid}-g${gi}`}>
                     <div id={`${fid}-g${gi}`} className="sg-listbox__group" role="presentation">{x.label}</div>
                     {x.options.map(renderOption)}
                   </div>
