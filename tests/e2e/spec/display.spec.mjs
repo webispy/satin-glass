@@ -240,6 +240,10 @@ test('breadcrumbs, changed while in use', async ({ newPage }) => {
   /* from the keyboard, so that the focus is in the menu in every engine */
   await more.focus(); await p.keyboard.press('Enter'); await menu.waitFor({ timeout: 3000 }).catch(() => {}); await settle(p, 400);
   const opened = await now();
+  /* while the menu holds the folded link and the levels that are buttons: the link is a real one (#623), drawn as the button rows beside it: the same height, label start and colour, no underline */
+  const rows = await menu.getByRole('menuitem').evaluateAll((its) => its.map((e) => { const l = e.querySelector('.sg-menu__item-label'), cs = getComputedStyle(e); return { tag: e.tagName, href: e.getAttribute('href'), h: Math.round(e.getBoundingClientRect().height * 10) / 10, x: Math.round((l.getBoundingClientRect().left - e.getBoundingClientRect().left) * 10) / 10, color: cs.color, line: cs.textDecorationLine }; }));
+  const [ln, ...btns] = rows, same = (r) => r.h === ln.h && r.x === ln.x && r.color === ln.color;
+  check('breadcrumbs (in use): a folded link is a link, drawn as the button rows beside it', ln.tag === 'A' && ln.href === '#/display' && ln.line === 'none' && btns.length > 0 && btns.every((r) => r.tag === 'BUTTON' && same(r)), JSON.stringify(rows));
   await change('short'); await menu.waitFor({ state: 'detached', timeout: 3000 }).catch(() => {}); await settle(p, 300);
   const shorter = await now();
   check('breadcrumbs (in use): an open menu closes when the path gets shorter, and the focus is back on "…"',

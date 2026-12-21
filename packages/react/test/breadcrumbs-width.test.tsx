@@ -392,69 +392,61 @@ describe('Breadcrumbs: a level chosen from the "…" menu', () => {
     expect(seen).toEqual([['click', item, true, true]]);
     expect(screen.getByRole('button', { name: 'Show hidden levels' }).getAttribute('aria-expanded')).toBe('false');
   });
-  it('with href alone: goes there', async () => {
-    await choose({ href: '#y' });
-    expect(location.hash).toBe('#y');
+  /* a link the browser follows: the item is an <a> with the level's address, and the press is left to it (not
+     prevented). That the browser follows it, and that it is drawn as the button rows, is checked in a browser
+     (tests/e2e/spec/display.spec.mjs, the lab's trail); a modifier's new tab and <base target> are the browser's own */
+  const menuOpen = () => screen.getByRole('button', { name: 'Show hidden levels' }).getAttribute('aria-expanded');
+  const pressed = async (c: Partial<Crumb>, init?: MouseEventInit) => {
+    const l = layout(300, NAMES);
+    mount(l, <Breadcrumbs items={trail().map((x) => (x.label === '2026' ? { label: x.label, ...c } : x))} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Show hidden levels' }));
+    const item = await screen.findByRole('menuitem', { name: '2026' });
+    const e = new MouseEvent('click', { bubbles: true, cancelable: true, ...init });
+    act(() => { item.dispatchEvent(e); });
+    return { item, followed: !e.defaultPrevented };
+  };
+  it.each(['docs/2026', '/top', '?year=2026', '#y', 'https://example.com/a?b=1#c', 'mailto:someone@example.com'])('with href %s: a link to it, followed by the browser, the menu closed', async (href) => {
+    const { item, followed } = await pressed({ href });
+    expect([item.tagName, item.getAttribute('href'), followed, menuOpen()]).toEqual(['A', href, true, 'false']);
   });
-  it('with href and onClick: the handler first, then the link, as the level in the trail', async () => {
-    const before: string[] = [];
-    const on = vi.fn(() => { before.push(location.hash); });
-    await choose({ href: '#y', onClick: on });
-    expect(on).toHaveBeenCalledTimes(1);
-    expect(before).toEqual(['']);
-    expect(location.hash).toBe('#y');
+  it('with href and onClick: the handler first (the menu already asked to close), then the browser follows the link', async () => {
+    const seen: unknown[] = [];
+    const { item, followed } = await pressed({ href: '#y', onClick: (e) => { seen.push([e.type, e.currentTarget, menuOpen()]); } });
+    expect(seen).toEqual([['click', item, 'true']]);
+    expect([followed, menuOpen()]).toEqual([true, 'false']);
   });
-  it('with href and a handler that prevents the click: the handler alone, and the menu still closes', async () => {
+  it('with href and a handler that prevents the click: not followed, and the menu still closes', async () => {
     const on = vi.fn((e: ReactMouseEvent) => e.preventDefault());
-    await choose({ href: '#y', onClick: on });
+    const { followed } = await pressed({ href: '#y', onClick: on });
     expect(on).toHaveBeenCalledTimes(1);
-    expect(location.hash).toBe('');
-    expect(screen.getByRole('button', { name: 'Show hidden levels' }).getAttribute('aria-expanded')).toBe('false');
+    expect([followed, menuOpen()]).toEqual([false, 'false']);
   });
-  it.each(['ctrlKey', 'metaKey', 'shiftKey'] as const)('with %s held: the link in a new tab, this page left where it is', async (key) => {
+  it.each(['ctrlKey', 'metaKey', 'shiftKey'] as const)('with %s held: left to the browser (its new tab or window), the menu closed', async (key) => {
     const opened = vi.spyOn(window, 'open').mockImplementation(() => null);
     try {
-      await choose({ href: '#y' }, { [key]: true });
-      expect(opened.mock.calls).toEqual([[new URL('#y', document.baseURI).href, '_blank', 'noopener']]);
-      expect(location.hash).toBe('');
+      const { followed } = await pressed({ href: '#y' }, { [key]: true });
+      expect([followed, opened.mock.calls.length, menuOpen()]).toEqual([true, 0, 'false']);
     } finally { opened.mockRestore(); }
   });
-  /* a test DOM's own `location.assign` cannot be watched (nor does it leave the page): these have one that can */
-  const watched = () => {
-    const assign = vi.fn(), opened = vi.spyOn(window, 'open').mockImplementation(() => null);
-    vi.stubGlobal('location', { assign, href: document.baseURI, hash: '' });
-    return { assign, opened };
-  };
-  afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
   /* the scheme as the browser reads it: any case, leading spaces and control characters, tabs and line ends inside */
   const scripts = ['javascript:void 0', ' JaVaScRiPt:void 0', 'java\tscr\nipt:void 0', '\u0001javascript:void 0'];
-  const ways = scripts.flatMap((href) => [false, true].flatMap((handler) => ([undefined, 'ctrlKey'] as const).map((key) => ({ href: JSON.stringify(href), handler, key }))));
-  it.each(ways)('a javascript: URL leads nowhere, in this tab or a new one: $href, a handler: $handler, held: $key', async ({ href, handler, key }) => {
-    const { assign, opened } = watched(), on = vi.fn();
-    await choose({ href: JSON.parse(href) as string, onClick: handler ? on : undefined }, key ? { [key]: true } : undefined);
-    expect(assign).not.toHaveBeenCalled();
-    expect(opened).not.toHaveBeenCalled();
-    /* the handler is still the app's to run, and the menu closes */
-    expect(on).toHaveBeenCalledTimes(handler ? 1 : 0);
-    expect(screen.getByRole('button', { name: 'Show hidden levels' }).getAttribute('aria-expanded')).toBe('false');
+  it.each(scripts.map((href) => JSON.stringify(href)))('a javascript: URL is no link, in the menu or the trail, under React 18 as well: %s', async (json) => {
+    const href = JSON.parse(json) as string, on = vi.fn();
+    const l = layout(300, NAMES);
+    mount(l, <Breadcrumbs items={trail().map((x) => (x.label === '2026' || x.label === 'Home' ? { label: x.label, href, onClick: on } : x))} />);
+    /* in the trail: a button, with the handler */
+    const shownLevel = screen.getByRole('button', { name: 'Home' });
+    expect(shownLevel.tagName).toBe('BUTTON');
+    fireEvent.click(screen.getByRole('button', { name: 'Show hidden levels' }));
+    const item = await screen.findByRole('menuitem', { name: '2026' });
+    expect([item.tagName, item.hasAttribute('href')]).toEqual(['BUTTON', false]);
+    fireEvent.click(item);
+    expect(on).toHaveBeenCalledTimes(1);
+    expect(menuOpen()).toBe('false');
   });
-  it.each(['docs/2026', '/top', '?year=2026', '#y', 'https://example.com/a?b=1#c', 'mailto:someone@example.com'])('%s is followed, as the URL the link would have', async (href) => {
-    const to = new URL(href, document.baseURI).href;
-    const plain = watched();
-    await choose({ href });
-    expect(plain.assign.mock.calls).toEqual([[to]]);
-    expect(plain.opened).not.toHaveBeenCalled();
-    cleanup(); undo?.(); vi.unstubAllGlobals(); vi.restoreAllMocks();
-    const held = watched();
-    await choose({ href }, { ctrlKey: true });
-    expect(held.opened.mock.calls).toEqual([[to, '_blank', 'noopener']]);
-    expect(held.assign).not.toHaveBeenCalled();
-  });
-  it('a URL that does not parse leads nowhere', async () => {
-    const { assign, opened } = watched();
-    await choose({ href: 'http://[' });
-    expect(assign).not.toHaveBeenCalled();
-    expect(opened).not.toHaveBeenCalled();
+  it('the check reads the same on the server: the markup has no such link', () => {
+    const html = renderToString(<Breadcrumbs items={[{ label: 'A', href: ' JaVa\tScript:alert(1)' }, { label: 'B' }]} />);
+    expect(html).not.toMatch(/href=/);
   });
 });
 
@@ -539,6 +531,39 @@ describe('Breadcrumbs: the focus and the menu when the trail changes', () => {
     second.rerender(six(4)); m.frame();
     expect(shown(second.nav).join('')).toBe('A…EF');
     expect(document.activeElement).toBe(more());
+  });
+  it('a level that becomes a link, or stops being one, keeps the focus: in the trail, and in an open menu', async () => {
+    const l = layout(2000, {});
+    /* C is folded into the menu, E is shown; each a link or a button by \`as\` */
+    const six = (as: { C: boolean; E: boolean }) => <Breadcrumbs maxItems={4} items={'ABCDEF'.split('').map((label, i) => ({ label, href: i === 5 ? undefined : (label === 'C' || label === 'E') && !as[label] ? undefined : '#' }))} />;
+    const { nav, rerender } = mount(l, six({ C: true, E: true }));
+    expect(shown(nav).join('')).toBe('A…EF');
+    act(() => link('E').focus());
+    rerender(six({ C: true, E: false })); l.frame();
+    expect([document.activeElement?.tagName, document.activeElement?.textContent]).toEqual(['BUTTON', 'E']);
+    fireEvent.click(more());
+    const menu = await screen.findByRole('menu');
+    await act(async () => {});
+    const c = () => screen.getByRole('menuitem', { name: 'C' });
+    act(() => c().focus());
+    for (const C of [false, true]) {
+      rerender(six({ C, E: false })); l.frame();
+      expect([c().tagName, document.activeElement === c(), menu.isConnected, more().getAttribute('aria-expanded')]).toEqual([C ? 'A' : 'BUTTON', true, true, 'true']);
+    }
+  });
+  it('…the same level when the menu starts at another one by then', async () => {
+    const l = layout(2000, {});
+    const six = (head: number, cLinks: boolean) => <Breadcrumbs maxItems={4} itemsBeforeCollapse={head} items={'ABCDEF'.split('').map((label, i) => ({ label, href: i === 5 || (label === 'C' && !cLinks) ? undefined : '#' }))} />;
+    const { nav, rerender } = mount(l, six(2, true));
+    fireEvent.click(more());
+    await screen.findByRole('menu');
+    await act(async () => {});
+    const before = screen.getAllByRole('menuitem').map((r) => r.textContent).join('');
+    act(() => screen.getByRole('menuitem', { name: 'C' }).focus());
+    rerender(six(1, false)); l.frame();
+    const after = screen.getAllByRole('menuitem').map((r) => r.textContent).join('');
+    expect([before, after, shown(nav).join('')]).toEqual(['CD', 'BCD', 'A…EF']);
+    expect([document.activeElement?.tagName, document.activeElement?.textContent]).toEqual(['BUTTON', 'C']);
   });
   it('"…" focused, then maxItems 0: to the first level it gave back', () => {
     const l = layout(300, NAMES);

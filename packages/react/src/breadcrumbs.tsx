@@ -44,15 +44,15 @@ export type Crumb = {
       the label: what an app's styles add to the trail's parts is not counted */
   label: ReactNode;
   /** where the level links to; without it the level is a button (give it `onClick`). The last level is the current
-      page, never a link. In the "…" menu when folded, the level is a menu item, not a link: choosing it goes to
-      `href` (in a new tab with Ctrl, ⌘ or Shift held; nowhere for a `javascript:` URL), in this window whatever a
-      `<base target>` says, and the browser's own link actions (a middle click, the link's context menu) are not
-      there */
+      page, never a link. In the "…" menu when folded, the level is a link item, with a link's own actions (a modifier
+      key's new tab, a middle click, the link's context menu), and a `<base target>` applies to it. A `javascript:`
+      URL is not a link here, in the trail or the menu, even under React 18, which would render it: the level is then
+      a button */
   href?: string;
   /** called when a level that is not the last is pressed, or chosen from the "…" menu when folded, with the event
       of that press; the current page takes none. With `href` too, the link is followed afterwards unless this calls
-      `preventDefault()`, in the trail and in the menu alike; in the menu the event's `currentTarget` is the menu's
-      item, not a link, and the menu has already been asked to close */
+      `preventDefault()`, in the trail and in the menu alike; in the menu the event's `currentTarget` is the menu
+      item, and the menu has already been asked to close (calling `preventDefault()` does not keep the menu open) */
   onClick?: (e: MouseEvent) => void;
   /** an icon before the label, 16 px: an `<svg>` is sized to that. Anything else keeps its own size, and what it
       takes beyond 16 px comes out of the label's room in a narrow trail */
@@ -123,19 +123,16 @@ type Fit = { cut: number; ok: boolean; whole: string };
 const UNREAD: Fit = { cut: 0, ok: false, whole: '' };
 /* the trail as it is drawn: of `n` levels, `before` from the top and `after` to the end, "…" between where some are
    left out */
-type Drawn = { n: number; before: number; after: number };
-/* Where a folded level's link leads, or null where choosing it goes nowhere. The trail's own link is the browser's to
-   follow (and React's to refuse: React 19 does not render a `javascript:` URL in an `href`); a level in the menu is
-   followed by a call, which would run such a URL as script, so it is not made for one. The address is read as the
-   link's would be, through an anchor of the same document: with its base and its encoding (a query on a page that
-   is not UTF-8), and with the scheme the browser finds in it, not the text's (" JaVa\tScript:" is one too). A URL
-   the anchor cannot resolve has no scheme (":") and leads nowhere, as a link with it does. */
-function destination(href: string, doc: Document): string | null {
-  const a = doc.createElement('a');
-  a.href = href;
-  const scheme = a.protocol.toLowerCase();
-  return scheme === ':' || scheme === 'javascript:' || !a.href ? null : a.href;
-}
+/* `kinds`: each level a link (a) or a button (b), which are different elements: a level that changes one for the
+   other is a new element, which the focus does not follow */
+type Drawn = { n: number; before: number; after: number; kinds: string };
+/* An address that runs as script when followed, which no level links to. React 19 refuses one in an `href`; React 18,
+   which this package supports, renders it. Its scheme is read as the browser reads it (" JaVa\tScript:" is one too):
+   without tabs and line breaks, or the spaces and control characters before it. The same on the server and the
+   client, so the markup hydrates as it was written */
+const scripted = (href: string) => /^javascript:/i.test(href.replace(/[\t\n\r]/g, '').replace(/^[\u0000-\u0020]+/, ''));
+/* the level's link, or none (a button) */
+const linkOf = (c: Crumb) => (c.href && !scripted(c.href) ? c.href : undefined);
 /* What a commit is about to replace is read just before it (getSnapshotBeforeUpdate, the one moment React gives
    before it changes the page: as MessageList's Keeper and the Composer's BeforeCommit), not while rendering: a
    render may be committed later than it ran, and the page may have changed between the two. Draws nothing. */
@@ -156,7 +153,7 @@ export const Breadcrumbs = /* @__PURE__ */ forwardRef<HTMLElement, BreadcrumbsPr
   const more = useRef<HTMLButtonElement>(null), list = useRef<HTMLOListElement>(null), ruler = useRef<HTMLDivElement>(null), menu = useRef<HTMLDivElement>(null);
   /* an icon is anything React draws (not false, null, undefined or ''): `icon={cond && <Icon />}` may give false */
   const drawn = (n: ReactNode) => n !== undefined && n !== null && typeof n !== 'boolean' && n !== '';
-  const n = items.length, last = n - 1;
+  const n = items.length, last = n - 1, kinds = items.map((c) => (linkOf(c) ? 'a' : 'b')).join('');
   /* by count alone (what the ruler holds), and with the levels folded for want of width, of which there can be
      `most`: none where the app asked for no folding at all (maxItems 0) */
   const byCount = counted(n, maxItems, itemsBeforeCollapse, itemsAfterCollapse);
@@ -226,9 +223,9 @@ export const Breadcrumbs = /* @__PURE__ */ forwardRef<HTMLElement, BreadcrumbsPr
   /* Before a commit whose trail is not the one on the page (`drew`: the last one committed), whatever changed it
      (the room, the options or the path), where the focus is, is read: a focused level that goes is removed with no
      blur to hear, and afterwards the focus is nowhere. Read then, and used by the layout effect of that commit. */
-  const drew = useRef<Drawn>({ n, before, after });
+  const drew = useRef<Drawn>({ n, before, after, kinds });
   const held = useRef<ReturnType<typeof focused>>(null);
-  const take = () => { const d = drew.current; held.current = d.n !== n || d.before !== before || d.after !== after ? focused(d) : null; };
+  const take = () => { const d = drew.current; held.current = d.n !== n || d.before !== before || d.after !== after || d.kinds !== kinds ? focused(d) : null; };
   /* `now`: rendered here and now, for a report from the observer (it comes after layout, before the frame is
      painted: left to React's own time, the fold would show a frame late); in a layout effect React does that itself */
   const apply = (f: Fit | null, now: boolean) => {
@@ -274,7 +271,7 @@ export const Breadcrumbs = /* @__PURE__ */ forwardRef<HTMLElement, BreadcrumbsPr
      something by now (the app's doing) is left. */
   useIsoLayoutEffect(() => {
     const was = drew.current, ol = list.current, h = held.current;
-    drew.current = { n, before, after };
+    drew.current = { n, before, after, kinds };
     held.current = null;
     if (open && (!folded || n !== was.n || before > was.before || n - after < was.n - was.after)) setOpen(false);
     if (!h || !ol) return;
@@ -285,7 +282,7 @@ export const Breadcrumbs = /* @__PURE__ */ forwardRef<HTMLElement, BreadcrumbsPr
     const control = (i: number) => (i >= 0 && i < n - 1 && (i < before || i >= n - after) ? item(i) : null);
     const to = h.at < 0 ? (folded ? more.current : control(Math.min(h.first, n - 2))) : control(h.at) ?? (folded ? more.current : control(n - 2));
     to?.focus({ preventScroll: true });
-  }, [n, before, after]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [n, before, after, kinds]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* other rules, or the menu closed (it kept its levels): decided again from what was last reported; nothing is read */
   useIsoLayoutEffect(() => { apply(decide(), false); }, [n, maxItems, itemsBeforeCollapse, itemsAfterCollapse, open]);   // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -296,7 +293,7 @@ export const Breadcrumbs = /* @__PURE__ */ forwardRef<HTMLElement, BreadcrumbsPr
       <li key={i} className="sg-crumb" data-sg-icon={drawn(c.icon) ? '' : undefined} data-sg-whole={fit.whole[i] === '1' ? '' : undefined}>
         {i > 0 && <ChevronRightIcon className="sg-crumb__sep" />}
         {current ? <span className="sg-crumb__item" aria-current="page" title={c.title}>{body}</span>
-          : c.href ? <a className="sg-crumb__item" href={c.href} onClick={c.onClick} title={c.title}>{body}</a>
+          : linkOf(c) ? <a className="sg-crumb__item" href={linkOf(c)} onClick={c.onClick} title={c.title}>{body}</a>
           : <button type="button" className="sg-crumb__item" onClick={c.onClick} title={c.title}>{body}</button>}
       </li>
     );
@@ -316,26 +313,9 @@ export const Breadcrumbs = /* @__PURE__ */ forwardRef<HTMLElement, BreadcrumbsPr
   /* and the "…" level: in the row where the count rule has one, and aside, alone and after a separator, to be
      measured for the trails that have one for want of width */
   const moreProbe = (aside?: 0 | 1) => <span className={cx('sg-crumb__probe sg-crumb__probe--more', aside !== undefined && 'sg-crumb__probe--aside', aside === 0 && 'sg-crumb__probe--alone')} data-sg-more={aside} />;
-  /* Chosen from the menu: the app's handler with the press itself, then the link unless the handler prevented it, as
-     a click on the level in the trail (the menu has been asked to close by now, so preventing it does not keep it
-     open). With Ctrl, ⌘ or Shift held, in a new tab, where the browser would open a link. In the window of the
-     item's own document, to the address that was checked (`destination`), not the text it was read from; one the
-     browser refuses all the same (a scheme it does not let a page open) goes nowhere, and does not throw out of the
-     app's handler */
-  const press = useRef<MouseEvent | null>(null);
-  const go = (c: Crumb) => () => {
-    const e = press.current;
-    press.current = null;
-    if (e) c.onClick?.(e);
-    if (!c.href || e?.defaultPrevented) return;
-    const doc = (e?.currentTarget as Element | null | undefined)?.ownerDocument ?? list.current?.ownerDocument ?? document, view = doc.defaultView ?? window;
-    const to = destination(c.href, doc);
-    if (!to) return;
-    try {
-      if (e && (e.ctrlKey || e.metaKey || e.shiftKey)) view.open(to, '_blank', 'noopener');
-      else view.location.assign(to);
-    } catch { /* refused: nowhere */ }
-  };
+  /* Chosen from the menu: the menu is asked to close, then the app's handler has the press; a link is then the
+     browser's to follow (or not, if the handler prevented it), as the trail's own */
+  const chosen = (c: Crumb) => (e: MouseEvent) => { setOpen(false); c.onClick?.(e); };
   /* one list of levels, each under its own key: a level that passes from the tail to the head, or stays while "…"
      comes or goes beside it, is the same element (and keeps the focus) */
   const rows = [
@@ -349,7 +329,7 @@ export const Breadcrumbs = /* @__PURE__ */ forwardRef<HTMLElement, BreadcrumbsPr
         </button>
         <Menu ref={menu} open={open} onClose={() => setOpen(false)} anchor={more.current} placement="bottom-start" aria-label={moreLabel}>
           {/* when some hidden levels have an icon, the others keep its room, so every name starts at one line */}
-          {hidden.map((c, i) => <MenuItem key={before + i} icon={drawn(c.icon) ? c.icon : (hiddenIcons ? <span className="sg-crumb__icon-room" aria-hidden="true" /> : undefined)} onClick={(e) => { press.current = e; }} onSelect={go(c)} title={c.title}>{c.label}</MenuItem>)}
+          {hidden.map((c, i) => <MenuItem key={before + i} icon={drawn(c.icon) ? c.icon : (hiddenIcons ? <span className="sg-crumb__icon-room" aria-hidden="true" /> : undefined)} href={linkOf(c)} onClick={chosen(c)} title={c.title}>{c.label}</MenuItem>)}
         </Menu>
       </li>
     ),

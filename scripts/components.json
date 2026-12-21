@@ -66,7 +66,7 @@
    ]
   },
   "ActionSheet": {
-   "src": "overlays.tsx:442-507",
+   "src": "overlays.tsx:560-625",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -890,7 +890,7 @@
    ]
   },
   "Breadcrumbs": {
-   "src": "breadcrumbs.tsx:148-374",
+   "src": "breadcrumbs.tsx:145-354",
    "category": "navigation",
    "uses": [
     "ChevronRightIcon",
@@ -904,10 +904,11 @@
     "breadcrumbs:BeforeCommit",
     "breadcrumbs:UNREAD",
     "breadcrumbs:counted",
-    "breadcrumbs:destination",
     "breadcrumbs:fold",
+    "breadcrumbs:linkOf",
     "breadcrumbs:next",
     "breadcrumbs:plan",
+    "breadcrumbs:scripted",
     "context:COPY",
     "context:countCopy",
     "context:counted",
@@ -1829,6 +1830,7 @@
    "usedBy": [],
    "consumers": [
     "Link",
+    "MenuItem",
     "SourceList",
     "Tag"
    ],
@@ -2588,7 +2590,7 @@
    ]
   },
   "ContextMenu": {
-   "src": "overlays.tsx:606-731",
+   "src": "overlays.tsx:724-849",
    "category": "overlays",
    "uses": [
     "Menu",
@@ -3542,7 +3544,7 @@
    ]
   },
   "Dialog": {
-   "src": "overlays.tsx:38-80",
+   "src": "overlays.tsx:39-81",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -5211,7 +5213,7 @@
    ]
   },
   "Menu": {
-   "src": "overlays.tsx:361-385",
+   "src": "overlays.tsx:479-503",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -5402,10 +5404,11 @@
    ]
   },
   "MenuItem": {
-   "src": "overlays.tsx:229-253",
+   "src": "overlays.tsx:275-371",
    "category": "overlays",
    "uses": [
-    "CheckIcon"
+    "CheckIcon",
+    "useLocale"
    ],
    "usedBy": [
     "Breadcrumbs"
@@ -5416,13 +5419,41 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "elapsed:wordsLocale",
+    "messages:NoticeCtx",
+    "messages:fallbackLang",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "new-tab:useNewTab",
+    "overlays:BeforeCommit",
     "overlays:MenuContext",
     "overlays:MenuRadioContext",
+    "utils:MessagesCtx",
     "utils:cx",
-    "utils:plainTone"
+    "utils:idSafe",
+    "utils:mergeRefs",
+    "utils:plainTone",
+    "utils:refInProps",
+    "utils:relFor",
+    "utils:useIsoLayoutEffect",
+    "utils:useStableId",
+    "words:cached",
+    "words:en",
+    "words:isSupplied",
+    "words:ko",
+    "words:languageOf",
+    "words:messagesFor",
+    "words:objectParticle",
+    "words:plural",
+    "words:supplied",
+    "words:wordsScope"
    ],
-   "core": [],
+   "core": [
+    "deepActive",
+    "isFocused"
+   ],
    "classes": [
+    "sg-menu-item",
     "sg-menu__check",
     "sg-menu__item",
     "sg-menu__item-hint",
@@ -5473,7 +5504,7 @@
    ]
   },
   "MenuLabel": {
-   "src": "overlays.tsx:263-265",
+   "src": "overlays.tsx:381-383",
    "category": "overlays",
    "uses": [],
    "usedBy": [
@@ -5502,7 +5533,7 @@
    ]
   },
   "MenuRadioGroup": {
-   "src": "overlays.tsx:282-298",
+   "src": "overlays.tsx:400-416",
    "category": "overlays",
    "uses": [
     "MenuLabel"
@@ -5542,7 +5573,7 @@
    ]
   },
   "MenuSeparator": {
-   "src": "overlays.tsx:254-257",
+   "src": "overlays.tsx:372-375",
    "category": "overlays",
    "uses": [],
    "usedBy": [],
@@ -6305,7 +6336,7 @@
    "suites": []
   },
   "Popover": {
-   "src": "overlays.tsx:396-411",
+   "src": "overlays.tsx:514-529",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -7515,7 +7546,7 @@
    ]
   },
   "Sheet": {
-   "src": "overlays.tsx:103-200",
+   "src": "overlays.tsx:104-201",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -7916,6 +7947,7 @@
    "consumers": [
     "Citation",
     "Link",
+    "MenuItem",
     "Tag"
    ],
    "internals": [
@@ -9465,6 +9497,7 @@
     "Link",
     "LogView",
     "MediaViewer",
+    "MenuItem",
     "Message",
     "MessageCopyButton",
     "MessageList",
@@ -10052,7 +10085,7 @@
    ]
   },
   "Toaster": {
-   "src": "overlays.tsx:874-1090",
+   "src": "overlays.tsx:992-1208",
    "category": "overlays",
    "uses": [
     "Button",
@@ -11218,6 +11251,7 @@
     "Link",
     "LogView",
     "MediaViewer",
+    "MenuItem",
     "Message",
     "MessageCopyButton",
     "MessageList",
@@ -11366,7 +11400,7 @@
    "suites": []
   },
   "useToast": {
-   "src": "overlays.tsx:778-781",
+   "src": "overlays.tsx:896-899",
    "category": "overlays",
    "uses": [],
    "usedBy": [],
@@ -11643,22 +11677,29 @@
     ]
    },
    {
-    "name": "destination",
-    "lines": "127-138",
+    "name": "scripted",
+    "lines": "129-133",
+    "owners": [
+     "Breadcrumbs"
+    ]
+   },
+   {
+    "name": "linkOf",
+    "lines": "134-135",
     "owners": [
      "Breadcrumbs"
     ]
    },
    {
     "name": "BeforeCommit",
-    "lines": "139-146",
+    "lines": "136-143",
     "owners": [
      "Breadcrumbs"
     ]
    },
    {
     "name": "Breadcrumbs",
-    "lines": "148-374",
+    "lines": "145-354",
     "owners": [
      "Breadcrumbs"
     ]
@@ -14129,6 +14170,7 @@
      "DateTimePicker",
      "DiffView",
      "Link",
+     "MenuItem",
      "Meter",
      "Pagination",
      "QuestionRequest",
@@ -15830,6 +15872,7 @@
      "Link",
      "LogView",
      "MediaViewer",
+     "MenuItem",
      "Message",
      "MessageCopyButton",
      "MessageList",
@@ -15903,6 +15946,7 @@
      "Link",
      "LogView",
      "MediaViewer",
+     "MenuItem",
      "Message",
      "MessageCopyButton",
      "MessageList",
@@ -15950,6 +15994,7 @@
      "DateRangePicker",
      "DateTimePicker",
      "Link",
+     "MenuItem",
      "SequenceChart",
      "Tag",
      "TimePicker",
@@ -15973,6 +16018,7 @@
     "owners": [
      "Citation",
      "Link",
+     "MenuItem",
      "SourceList",
      "Tag"
     ]
@@ -16070,6 +16116,7 @@
     "lines": "16-41",
     "owners": [
      "Link",
+     "MenuItem",
      "Tag"
     ]
    },
@@ -17157,21 +17204,21 @@
   "overlays.tsx": [
    {
     "name": "Dialog",
-    "lines": "38-80",
+    "lines": "39-81",
     "owners": [
      "Dialog"
     ]
    },
    {
     "name": "Sheet",
-    "lines": "103-200",
+    "lines": "104-201",
     "owners": [
      "Sheet"
     ]
    },
    {
     "name": "MenuContext",
-    "lines": "204",
+    "lines": "205",
     "owners": [
      "Menu",
      "MenuItem"
@@ -17179,7 +17226,7 @@
    },
    {
     "name": "MenuRadioContext",
-    "lines": "208",
+    "lines": "209",
     "owners": [
      "Menu",
      "MenuItem",
@@ -17187,50 +17234,57 @@
     ]
    },
    {
+    "name": "BeforeCommit",
+    "lines": "264-270",
+    "owners": [
+     "MenuItem"
+    ]
+   },
+   {
     "name": "MenuItem",
-    "lines": "229-253",
+    "lines": "275-371",
     "owners": [
      "MenuItem"
     ]
    },
    {
     "name": "MenuSeparator",
-    "lines": "254-257",
+    "lines": "372-375",
     "owners": [
      "MenuSeparator"
     ]
    },
    {
     "name": "MenuLabel",
-    "lines": "263-265",
+    "lines": "381-383",
     "owners": [
      "MenuLabel"
     ]
    },
    {
     "name": "MenuRadioGroup",
-    "lines": "282-298",
+    "lines": "400-416",
     "owners": [
      "MenuRadioGroup"
     ]
    },
    {
     "name": "menuTyped",
-    "lines": "300-302",
+    "lines": "418-420",
     "owners": [
      "Menu"
     ]
    },
    {
     "name": "menuKeys",
-    "lines": "303-333",
+    "lines": "421-451",
     "owners": [
      "Menu"
     ]
    },
    {
     "name": "onTab",
-    "lines": "354-359",
+    "lines": "472-477",
     "owners": [
      "Menu",
      "Popover"
@@ -17238,70 +17292,70 @@
    },
    {
     "name": "Menu",
-    "lines": "361-385",
+    "lines": "479-503",
     "owners": [
      "Menu"
     ]
    },
    {
     "name": "Popover",
-    "lines": "396-411",
+    "lines": "514-529",
     "owners": [
      "Popover"
     ]
    },
    {
     "name": "ActionSheet",
-    "lines": "442-507",
+    "lines": "560-625",
     "owners": [
      "ActionSheet"
     ]
    },
    {
     "name": "lifts",
-    "lines": "525",
+    "lines": "643",
     "owners": [
      "ContextMenu"
     ]
    },
    {
     "name": "liftCopy",
-    "lines": "526-589",
+    "lines": "644-707",
     "owners": [
      "ContextMenu"
     ]
    },
    {
     "name": "ContextMenu",
-    "lines": "606-731",
+    "lines": "724-849",
     "owners": [
      "ContextMenu"
     ]
    },
    {
     "name": "SHOWN",
-    "lines": "759",
+    "lines": "877",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "stays",
-    "lines": "760-761",
+    "lines": "878-879",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "seat",
-    "lines": "762-776",
+    "lines": "880-894",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "ToastCtx",
-    "lines": "777",
+    "lines": "895",
     "owners": [
      "Toaster",
      "useToast"
@@ -17309,84 +17363,84 @@
    },
    {
     "name": "useToast",
-    "lines": "778-781",
+    "lines": "896-899",
     "owners": [
      "useToast"
     ]
    },
    {
     "name": "lastLeft,leftHeard",
-    "lines": "786-788",
+    "lines": "904-906",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "onLeft",
-    "lines": "789",
+    "lines": "907",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "hearLeft",
-    "lines": "790-793",
+    "lines": "908-911",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "KEEP_CLEAR",
-    "lines": "794-801",
+    "lines": "912-919",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "layoutBox",
-    "lines": "803-814",
+    "lines": "921-932",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "topModal",
-    "lines": "815-820",
+    "lines": "933-938",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "clearance",
-    "lines": "821-865",
+    "lines": "939-983",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "sameStyle",
-    "lines": "866-872",
+    "lines": "984-990",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "Toaster",
-    "lines": "874-1090",
+    "lines": "992-1208",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "spoken",
-    "lines": "1092-1105",
+    "lines": "1210-1223",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "ToastView",
-    "lines": "1107-1185",
+    "lines": "1225-1303",
     "owners": [
      "Toaster"
     ]
@@ -19253,6 +19307,7 @@
      "Link",
      "LogView",
      "MediaViewer",
+     "MenuItem",
      "Message",
      "MessageCopyButton",
      "MessageList",
@@ -19330,6 +19385,7 @@
      "LogView",
      "MediaViewer",
      "Menu",
+     "MenuItem",
      "Message",
      "MessageList",
      "NavigationPage",
@@ -19699,6 +19755,7 @@
      "HoverCard",
      "MediaViewer",
      "Menu",
+     "MenuItem",
      "Message",
      "NavigationStack",
      "NumberField",
@@ -19773,6 +19830,7 @@
      "HoverCard",
      "MediaViewer",
      "Menu",
+     "MenuItem",
      "Message",
      "NavigationStack",
      "NumberField",
@@ -19836,6 +19894,7 @@
      "Card",
      "Link",
      "ListItem",
+     "MenuItem",
      "Tag"
     ]
    },
@@ -19869,6 +19928,7 @@
      "LineChart",
      "Link",
      "LogView",
+     "MenuItem",
      "MenuRadioGroup",
      "Message",
      "Meter",
@@ -19928,6 +19988,7 @@
      "LineChart",
      "Link",
      "LogView",
+     "MenuItem",
      "MenuRadioGroup",
      "Message",
      "Meter",
@@ -20428,6 +20489,7 @@
      "Link",
      "LogView",
      "MediaViewer",
+     "MenuItem",
      "Message",
      "MessageCopyButton",
      "MessageList",
@@ -20502,6 +20564,7 @@
      "Link",
      "LogView",
      "MediaViewer",
+     "MenuItem",
      "Message",
      "MessageCopyButton",
      "MessageList",
@@ -20576,6 +20639,7 @@
      "Link",
      "LogView",
      "MediaViewer",
+     "MenuItem",
      "Message",
      "MessageCopyButton",
      "MessageList",
@@ -20650,6 +20714,7 @@
      "Link",
      "LogView",
      "MediaViewer",
+     "MenuItem",
      "Message",
      "MessageCopyButton",
      "MessageList",
@@ -20724,6 +20789,7 @@
      "Link",
      "LogView",
      "MediaViewer",
+     "MenuItem",
      "Message",
      "MessageCopyButton",
      "MessageList",
@@ -20798,6 +20864,7 @@
      "Link",
      "LogView",
      "MediaViewer",
+     "MenuItem",
      "Message",
      "MessageCopyButton",
      "MessageList",
@@ -20877,6 +20944,7 @@
      "Link",
      "LogView",
      "MediaViewer",
+     "MenuItem",
      "Message",
      "MessageCopyButton",
      "MessageList",
@@ -20951,6 +21019,7 @@
      "Link",
      "LogView",
      "MediaViewer",
+     "MenuItem",
      "Message",
      "MessageCopyButton",
      "MessageList",
@@ -21025,6 +21094,7 @@
      "DateTimePicker",
      "DiffView",
      "Link",
+     "MenuItem",
      "Meter",
      "Pagination",
      "QuestionRequest",
@@ -21058,6 +21128,7 @@
      "DateTimePicker",
      "DiffView",
      "Link",
+     "MenuItem",
      "Meter",
      "Pagination",
      "QuestionRequest",

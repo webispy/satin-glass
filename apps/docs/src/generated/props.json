@@ -6280,22 +6280,7 @@
     "type": "boolean",
     "required": false,
     "default": null,
-    "description": "Cannot be used, and says so to assistive technology.",
-    "common": true
-   },
-   {
-    "name": "checked",
-    "type": "boolean",
-    "required": false,
-    "default": null,
-    "description": "Set (true or false) to make a checkable item (menuitemcheckbox) with a check mark when true. Inside a `MenuRadioGroup` it is ignored: the item is a radio (menuitemradio), checked when its `value` is the group's."
-   },
-   {
-    "name": "value",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Inside a `MenuRadioGroup`: what the group's `value` is when this item is the chosen one, and what its `onChange` receives when the item is chosen; unique within the group. Outside a group it is ignored."
+    "description": "Unavailable: it cannot be chosen, and a link item loses its `href` (it cannot be followed)."
    },
    {
     "name": "onSelect",
@@ -6303,15 +6288,55 @@
     "required": false,
     "default": null,
     "description": "Called when the item is chosen, after the menu has asked to close (and after a radio group's `onChange`)."
+   },
+   {
+    "name": "rel",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "With `href`: how the linked page relates to this one, e.g. 'nofollow'."
+   },
+   {
+    "name": "checked",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Set (true or false) to make a checkable item (menuitemcheckbox) with a check mark when true. Inside a `MenuRadioGroup` it is ignored: the item is a radio (menuitemradio), checked when its `value` is the group's. Not with `href`: a link is not a choice."
+   },
+   {
+    "name": "value",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Inside a `MenuRadioGroup`: what the group's `value` is when this item is the chosen one, and what its `onChange` receives when the item is chosen; unique within the group. Outside a group it is ignored. Not with `href`: a link is not a choice."
+   },
+   {
+    "name": "href",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Left out, the item is a button. With `href`, the item is a link: an `<a>` with the menu item's role. Choosing it (a click, Enter or Space) asks the menu to close and lets the browser follow the link, a modifier key's new tab included (with Space, as the browser allows a scripted click: Safari follows it in the same tab); a middle click or the link's context menu leaves the menu open. It is used as given: an address from a model, a tool or a user should be checked first (React 18 renders a `javascript:` href). Inside a `MenuRadioGroup` the link options are ignored: a choice there is a radio."
+   },
+   {
+    "name": "target",
+    "type": "HTMLAttributeAnchorTarget",
+    "required": false,
+    "default": null,
+    "description": "With `href`: where the link opens. '_blank' (a new tab or window) adds `noopener` to `rel`, and says in the item's description that it opens a new tab (not for a download), as Link does. Only in some forms of the props."
+   },
+   {
+    "name": "download",
+    "type": "string | boolean",
+    "required": false,
+    "default": null,
+    "description": "With `href`: download the linked file instead of opening it, optionally under this name. Only in some forms of the props."
    }
   ],
   "inherits": [
    "AriaAttributes",
-   "Attributes",
    "ButtonHTMLAttributes",
    "DOMAttributes",
-   "HTMLAttributes",
-   "RefAttributes"
+   "HTMLAttributes"
   ]
  },
  "MenuSeparator": {
@@ -12527,14 +12552,14 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "Where the level links to; without it the level is a button (give it `onClick`). The last level is the current page, never a link. In the \"…\" menu when folded, the level is a menu item, not a link: choosing it goes to `href` (in a new tab with Ctrl, ⌘ or Shift held; nowhere for a `javascript:` URL), in this window whatever a `<base target>` says, and the browser's own link actions (a middle click, the link's context menu) are not there."
+    "description": "Where the level links to; without it the level is a button (give it `onClick`). The last level is the current page, never a link. In the \"…\" menu when folded, the level is a link item, with a link's own actions (a modifier key's new tab, a middle click, the link's context menu), and a `<base target>` applies to it. A `javascript:` URL is not a link here, in the trail or the menu, even under React 18, which would render it: the level is then a button."
    },
    {
     "name": "onClick",
     "type": "((e: MouseEvent) => void)",
     "required": false,
     "default": null,
-    "description": "Called when a level that is not the last is pressed, or chosen from the \"…\" menu when folded, with the event of that press; the current page takes none. With `href` too, the link is followed afterwards unless this calls `preventDefault()`, in the trail and in the menu alike; in the menu the event's `currentTarget` is the menu's item, not a link, and the menu has already been asked to close."
+    "description": "Called when a level that is not the last is pressed, or chosen from the \"…\" menu when folded, with the event of that press; the current page takes none. With `href` too, the link is followed afterwards unless this calls `preventDefault()`, in the trail and in the menu alike; in the menu the event's `currentTarget` is the menu item, and the menu has already been asked to close (calling `preventDefault()` does not keep the menu open)."
    },
    {
     "name": "icon",
@@ -12963,6 +12988,165 @@
   "kind": "props",
   "category": "overlays",
   "of": "Sheet"
+ },
+ "MenuItemButtonProps": {
+  "kind": "type",
+  "category": "overlays",
+  "description": "A menu item that does something: a `<button>`.",
+  "props": [
+   {
+    "name": "icon",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "An icon before the text."
+   },
+   {
+    "name": "hint",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "Quiet text at the end, e.g. a keyboard shortcut."
+   },
+   {
+    "name": "tone",
+    "type": "\"neutral\" | \"danger\"",
+    "required": false,
+    "default": null,
+    "description": "'danger' colours a destructive item; 'neutral' (the default) is a plain one."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Unavailable: it cannot be chosen, and a link item loses its `href` (it cannot be followed)."
+   },
+   {
+    "name": "onSelect",
+    "type": "(() => void)",
+    "required": false,
+    "default": null,
+    "description": "Called when the item is chosen, after the menu has asked to close (and after a radio group's `onChange`)."
+   },
+   {
+    "name": "checked",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Set (true or false) to make a checkable item (menuitemcheckbox) with a check mark when true. Inside a `MenuRadioGroup` it is ignored: the item is a radio (menuitemradio), checked when its `value` is the group's."
+   },
+   {
+    "name": "value",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Inside a `MenuRadioGroup`: what the group's `value` is when this item is the chosen one, and what its `onChange` receives when the item is chosen; unique within the group. Outside a group it is ignored."
+   },
+   {
+    "name": "href",
+    "type": "undefined",
+    "required": false,
+    "default": null,
+    "description": "Left out, the item is a button."
+   }
+  ],
+  "inherits": [
+   "AriaAttributes",
+   "ButtonHTMLAttributes",
+   "DOMAttributes",
+   "HTMLAttributes"
+  ]
+ },
+ "MenuItemLinkProps": {
+  "kind": "type",
+  "category": "overlays",
+  "description": "A menu item that goes somewhere: an `<a>`, with a link's own actions (the browser's context menu for a link, a middle click, dragging the address, the address shown on hover). It takes a button item's attributes and events, as Button does with `href` (one set of types, so a handler written inline is typed either way); they go on the anchor.",
+  "props": [
+   {
+    "name": "icon",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "An icon before the text."
+   },
+   {
+    "name": "hint",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "Quiet text at the end, e.g. a keyboard shortcut."
+   },
+   {
+    "name": "tone",
+    "type": "\"neutral\" | \"danger\"",
+    "required": false,
+    "default": null,
+    "description": "'danger' colours a destructive item; 'neutral' (the default) is a plain one."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Unavailable: it cannot be chosen, and a link item loses its `href` (it cannot be followed)."
+   },
+   {
+    "name": "onSelect",
+    "type": "(() => void)",
+    "required": false,
+    "default": null,
+    "description": "Called when the item is chosen, after the menu has asked to close (and after a radio group's `onChange`)."
+   },
+   {
+    "name": "rel",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "With `href`: how the linked page relates to this one, e.g. 'nofollow'."
+   },
+   {
+    "name": "href",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "With `href`, the item is a link: an `<a>` with the menu item's role. Choosing it (a click, Enter or Space) asks the menu to close and lets the browser follow the link, a modifier key's new tab included (with Space, as the browser allows a scripted click: Safari follows it in the same tab); a middle click or the link's context menu leaves the menu open. It is used as given: an address from a model, a tool or a user should be checked first (React 18 renders a `javascript:` href). Inside a `MenuRadioGroup` the link options are ignored: a choice there is a radio."
+   },
+   {
+    "name": "target",
+    "type": "HTMLAttributeAnchorTarget",
+    "required": false,
+    "default": null,
+    "description": "With `href`: where the link opens. '_blank' (a new tab or window) adds `noopener` to `rel`, and says in the item's description that it opens a new tab (not for a download), as Link does."
+   },
+   {
+    "name": "download",
+    "type": "string | boolean",
+    "required": false,
+    "default": null,
+    "description": "With `href`: download the linked file instead of opening it, optionally under this name."
+   },
+   {
+    "name": "checked",
+    "type": "undefined",
+    "required": false,
+    "default": null,
+    "description": "Not with `href`: a link is not a choice."
+   },
+   {
+    "name": "value",
+    "type": "undefined",
+    "required": false,
+    "default": null,
+    "description": "Not with `href`: a link is not a choice."
+   }
+  ],
+  "inherits": [
+   "AriaAttributes",
+   "ButtonHTMLAttributes",
+   "DOMAttributes",
+   "HTMLAttributes"
+  ]
  },
  "MenuItemProps": {
   "kind": "props",
