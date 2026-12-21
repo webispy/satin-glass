@@ -86,6 +86,11 @@ import { PAGES, ALL_PAGES, NARROWED, SITE_PAGES, SPECIMENS, walkShare } from './
 
 /* each engine once: a label names one suite in one engine (shards and the second run go by it) */
 const ENGINES = [...new Set((process.env.E2E_ENGINES || 'chromium,webkit,firefox').split(',').map((s) => s.trim()).filter(Boolean))];
+/* a name that is no engine (E2E_ENGINES=safari) would run nothing in it, or every suite with BROWSER set to it */
+{
+  const bad = ENGINES.filter((b) => !['chromium', 'webkit', 'firefox'].includes(b));
+  if (bad.length || !ENGINES.length) { console.error(`E2E_ENGINES names no engine: ${bad.join(', ') || '(empty)'} (chromium, webkit, firefox)`); process.exit(1); }
+}
 /* E2E_FULL=1: one engine's part of the full run, as CI runs each engine in jobs of its own on main: Chromium's part
    then also holds what the full run does in Chromium only (the setting variants, English) */
 const QUICK = !process.env.E2E_FULL && (!ENGINES.includes('webkit') || !ENGINES.includes('firefox'));
@@ -389,7 +394,9 @@ const phase = async (name, list, n) => {
 /* a suite asked for by name (E2E_FILES, E2E_BROAD) must be one this runner knows: one it does not (deleted, renamed,
    never registered) would run nothing and pass */
 {
-  const known = new Set([...checks, ...motion, ...timing].map(([, file]) => file)), asked = [...(FILES ?? []), ...(BROAD ?? [])];
+  /* the performance suite, asked for in E2E_FILES (the only way it runs), is known whether or not this run's settings
+     keep it (E2E_TIMING=0 drops the timing phase, and with it the suite; the check below then says nothing is left) */
+  const known = new Set([...checks, ...motion, ...timing].map(([, file]) => file).concat(FILES?.includes(PERF) ? [PERF] : [])), asked = [...(FILES ?? []), ...(BROAD ?? [])];
   const unknown = asked.filter((f) => !known.has(f));
   if (unknown.length) { console.error(`E2E_FILES/E2E_BROAD name suites this runner does not run: ${unknown.join(', ')} (register them in tests/e2e/run.mjs)`); process.exit(1); }
 }
@@ -398,7 +405,7 @@ const phase = async (name, list, n) => {
    E2E_BROAD=spec/axe.spec.mjs), every suite asked for skipped. Counted before the suites are dealt into shares
    (`picked`, not `plan`): one share of a short run may well hold none, and passes */
 if (![...picked.checks, ...picked.motion, ...picked.timing].length) {
-  const set = ['E2E_ENGINES', 'E2E_ONLY', 'E2E_FILES', 'E2E_BROAD', 'E2E_SKIP'].filter((k) => process.env[k]).map((k) => `${k}=${process.env[k]}`);
+  const set = ['E2E_ENGINES', 'E2E_ONLY', 'E2E_FILES', 'E2E_BROAD', 'E2E_SKIP', 'E2E_TIMING'].filter((k) => process.env[k]).map((k) => `${k}=${process.env[k]}`);
   console.error(`no suite to run with ${set.join(' ') || 'these settings'}`);
   process.exit(1);
 }
