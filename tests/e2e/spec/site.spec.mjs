@@ -56,6 +56,9 @@ const TAB = engine === 'webkit' ? 'Alt+Tab' : 'Tab';
    reads it to fail on */
 const entry = (p, name) => p.waitForFunction((n) => document.querySelector('.docs__content header')?.firstElementChild?.textContent === n && document.querySelector('.docs__page .api, .docs__page .api__code'), name, { timeout: 10000 }).then(() => true, () => false);
 /* a page opened: its header drawn, then nothing moving (pw.quiet also waits for the docs page's own code) */
+/* the page an address shows has mounted: the introduction's bar, or a gallery or reference page that is not the
+   error page (10 s at most) */
+const mounted = (p) => p.waitForFunction(() => (location.pathname === '/' ? !!document.querySelector('.site-head__bar') : !!document.querySelector('main .docs__page:not([role="alert"]):not(:empty)')), null, { timeout: 10000 }).then(() => true, () => false);
 const loaded = async (p) => { await p.locator('.site-head__bar').waitFor(); await pw.quiet(p); };
 const open = async (newPage, url, viewport = { width: 1280, height: 900 }) => {
   const p = await newPage({ viewport });
@@ -85,12 +88,16 @@ test('old links: on to where the same thing is now, from outside and on the intr
   for (const [from, to] of cases) {
     await p.goto(`${pw.ORIGIN}${withQs(from)}`);
     const there = await p.waitForURL((u) => `${u.pathname}${u.search}${u.hash}` === withQs(to), { timeout: 5000 }).then(() => true, () => false);
-    check(`old link ${from} → ${to}`, there, at(p));
+    /* and its page mounted (10 s at most) before the next goto, which may otherwise cut its module import off half
+       way (a page error, "Importing a module script failed", was seen once: FLAKES.md) */
+    const drawn = there && await mounted(p);
+    check(`old link ${from} → ${to}`, there && drawn, `${at(p)}${there && !drawn ? ' (not mounted in 10 s)' : ''}`);
   }
   /* an old link followed from the introduction itself (only the hash changes); its listener is set before it draws */
   await p.goto(`${pw.ORIGIN}/${withQ('lang=ko')}`); await p.locator('.site-head__bar').waitFor();
   await p.evaluate(() => { location.hash = '#/charts'; });
-  check('old link followed on the introduction: #/charts → the gallery', await p.waitForURL((u) => u.pathname === '/gallery/' && u.hash === '#/charts', { timeout: 5000 }).then(() => true, () => false), at(p));
+  const charts = await p.waitForURL((u) => u.pathname === '/gallery/' && u.hash === '#/charts', { timeout: 5000 }).then(() => true, () => false);
+  check('old link followed on the introduction: #/charts → the gallery', charts && await mounted(p), at(p));
 });
 
 /* a section of a gallery page: whenever the hash names one (opening, another section, Back), not only on opening */

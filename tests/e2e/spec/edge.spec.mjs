@@ -549,25 +549,32 @@ test('selection components', async ({ newPage }) => {
     await area.scrollIntoViewIfNeeded();
     const cb = area.getByRole('combobox');
     await area.evaluate((e) => { e.scrollTop = 40; }); await settle(p, 200);
-    await cb.click(); await settle(p, 600);
-    const gap = () => p.evaluate(() => { const l = document.querySelector('.sg-listbox').getBoundingClientRect(), a = document.querySelector('[data-lab="inner-scroll"] [role=combobox]').getBoundingClientRect(); return +(l.top - a.top).toFixed(1); });
+    /* until the list is open and done blooming in (a gap read mid-bloom was 92 px off, #113), then still */
+    await cb.click(); const opened = await p.locator('.sg-listbox').waitFor({ timeout: 3000 }).then(() => true, () => false);
+    const bloomed = opened && await pw.until(p, () => { const l = document.querySelector('.sg-listbox'); return !!l && [l, ...l.querySelectorAll('*')].every((e) => e.getAnimations().every((a) => a.playState !== 'running')); }, null, { max: 3000 });
+    await settle(p, 600);
+    const gap = () => p.evaluate(() => { const l = document.querySelector('.sg-listbox')?.getBoundingClientRect(), a = document.querySelector('[data-lab="inner-scroll"] [role=combobox]').getBoundingClientRect(); return l ? +(l.top - a.top).toFixed(1) : null; });
     const g0 = await gap();
     /* the wheel goes to whatever is under the pointer: put it on a corner of the area the open list does not cover
        (its middle may be under the list, depending on fonts and layout) */
     const ab = await area.boundingBox(), lb = await p.locator('.sg-listbox').boundingBox();
     const inList = (x, y) => lb && x >= lb.x && x <= lb.x + lb.width && y >= lb.y && y <= lb.y + lb.height;
     const spot = [[ab.x + 6, ab.y + 6], [ab.x + ab.width - 6, ab.y + 6], [ab.x + 6, ab.y + ab.height - 6], [ab.x + ab.width - 6, ab.y + ab.height - 6]].find(([x, y]) => !inList(x, y)) ?? [ab.x + 6, ab.y + 6];
-    await p.mouse.move(spot[0], spot[1]); await p.mouse.wheel(0, 60); await settle(p, 300);
+    /* until the wheel has scrolled the area (2 s at most: a loaded Firefox applied it late, and the read saw the 40 the
+       case starts from), then still */
+    await p.mouse.move(spot[0], spot[1]); await p.mouse.wheel(0, 60);
+    const scrolled = await pw.until(p, () => document.querySelector('[data-lab="inner-scroll"]').scrollTop > 40, null, { max: 2000 }); await settle(p, 300);
     const moved = await area.evaluate((e) => e.scrollTop), g1 = await gap(), still = (await p.getByRole('listbox').count()) === 1;
     /* within a pixel: the two are placed on whole pixels each, and a scroll by a fraction can round them apart by one
        (WebKit on a CI runner, -139 → -140 rounded, #113) */
-    check('inner scroll area: scrolling it keeps the select open and its list glued to the field', still && moved > 40 && Math.abs(g0 - g1) <= 1, `scrollTop ${moved}, gap ${g0} → ${g1}`);
+    check('inner scroll area: scrolling it keeps the select open and its list glued to the field', bloomed && scrolled && still && moved > 40 && g0 !== null && g1 !== null && Math.abs(g0 - g1) <= 1, `scrollTop ${moved}, gap ${g0} → ${g1}${bloomed ? '' : ' (the list not done opening in 3 s)'}${scrolled ? '' : ' (not scrolled 2 s after the wheel)'}`);
     await p.keyboard.press('Escape'); await settle(p, 400);
   });
   await test.step('date picker: rapid clicks', async () => {
     for (let i = 0; i < 6; i++) { await dp.click({ delay: 0 }); }
-    await settle(p, 700);
-    check('date picker: 6 rapid clicks → closed again, nothing left', (await p.locator('.sg-datepicker-panel').count()) === 0);
+    /* until no panel is left (5 s at most: the last one's exit can outlast a quiet page on a loaded machine), then still */
+    const left = await pw.until(p, () => !document.querySelector('.sg-datepicker-panel'), null, { max: 5000 }); await settle(p, 700);
+    check('date picker: 6 rapid clicks → closed again, nothing left', left && (await p.locator('.sg-datepicker-panel').count()) === 0);
   });
 });
 
