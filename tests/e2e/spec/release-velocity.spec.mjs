@@ -233,16 +233,23 @@ const startRecording = async (p, sel, axis, ms) => {
 /* the drag as input, before its motion is judged: not cancelled, let go in time, on the side of the threshold the
    case meant, at about the speed it asked for (a quarter to twice: the drag helper's average lags a short flick).
    False: the case is reported as an input failure and its motion not judged */
-function delivered(name, rec, { closes, wantClose, speed, v }) {
-  if (!rec) { check(`${name}: input: the panel was there to drag`, false); return false; }
-  if (rec.cancelled) { check(`${name}: input: the browser did not cancel the gesture`, false, 'pointercancel'); return false; }
-  if (!rec.up) { check(`${name}: input: the release was seen`, false, rec.timedOut ? 'the recording reached its deadline' : ''); return false; }
+function delivered(name, rec, { closes, wantClose, speed, v }, tries = []) {
+  const before = tries.length ? `; tried before at ${tries.join(', ')} px/s` : '';
+  if (!rec) { check(`${name}: input: the panel was there to drag`, false, before); return false; }
+  if (rec.cancelled) { check(`${name}: input: the browser did not cancel the gesture`, false, 'pointercancel' + before); return false; }
+  if (!rec.up) { check(`${name}: input: the release was seen`, false, (rec.timedOut ? 'the recording reached its deadline' : '') + before); return false; }
   /* a drag of a few px gives the estimator too few moves to recover its speed: its side of the threshold counts, and
      that it still carried some speed (100 px/s), or a dropped seed would pass as a spring from rest */
   const ratio = speed ? Math.abs(v) / speed : 1, fine = closes === wantClose && ratio >= 0.25 && ratio <= 2 && (speed || Math.abs(v) >= 100);
-  check(`${name}: input: let go ${wantClose ? 'past' : 'short of'} the threshold${speed ? `, at about ${speed} px/s` : ''}`, fine, `delivered ${Math.round(v)} px/s (${ratio.toFixed(2)}×), ${closes ? 'past' : 'short of'} the threshold${rec.up.paused ? ', after a pause' : ''}`);
+  check(`${name}: input: let go ${wantClose ? 'past' : 'short of'} the threshold${speed ? `, at about ${speed} px/s` : ''}`, fine, `delivered ${Math.round(v)} px/s (${ratio.toFixed(2)}×), ${closes ? 'past' : 'short of'} the threshold${rec.up.paused ? ', after a pause' : ''}${before}`);
   return fine;
 }
+/* a flick held back: a case that dismisses by its speed alone (asked at twice the speed limit or more) whose release
+   the page saw, not cancelled, under that limit (a loaded runner sends the touch moves late: a flick asked at
+   2000 px/s came at 876). Read from the pointer events alone (`up.v`, the page's reading, not the panel's place),
+   it is tried again, up to twice more, the earlier speeds logged; a panel that could not be put back ends the tries */
+const heldBack = (rec, { wantClose, speed, limit }) => !!rec?.up && !rec.cancelled && !rec.timedOut && wantClose && !!speed
+  && speed >= 2 * limit && Math.abs(rec.up.v) <= limit;
 /* the drag and the recording together; the recording is set up first */
 async function measure(p, cdp, sel, axis, start, legs) {
   const { rec } = await startRecording(p, sel, axis);
@@ -278,12 +285,20 @@ test('sheet: let go at three paces, on both sides of the threshold', async ({ ne
     ['fast flick: closes', () => [[0, -30, 400], [0, 140, 2400]], true],
   ];
   for (const [label, legs, dismissed] of cases) {
-    if (!(await p.locator('.sg-sheet').count())) s = await openSheet(p);
-    const rec = await measure(p, cdp, '.sg-sheet', 'y', s, legs(s.h));
-    const up = rec?.up ?? { inline: 0, v: 0, size: 1 };
-    const r = up.inline, v = up.v;   /* down the screen 1:1 while the sheet is below its rest */
-    const leg = legs(s.h).at(-1);
-    if (!delivered(`sheet ${label}`, rec, { closes: r > 0.3 * up.size || v > 900, wantClose: dismissed, speed: Math.abs(leg[2]), v })) { await rest(p, '.sg-sheet'); if (await p.locator('.sg-sheet').count()) await escape(p, '.sg-sheet'); continue; }
+    const tries = [];
+    let rec, up, r, v, leg;
+    for (;;) {
+      if (!(await p.locator('.sg-sheet').count())) s = await openSheet(p);
+      rec = await measure(p, cdp, '.sg-sheet', 'y', s, legs(s.h));
+      up = rec?.up ?? { inline: 0, v: 0, size: 1 };
+      r = up.inline; v = up.v;   /* down the screen 1:1 while the sheet is below its rest */
+      leg = legs(s.h).at(-1);
+      if (tries.length >= 2 || !heldBack(rec, { wantClose: dismissed, speed: Math.abs(leg[2]), limit: 900 })) break;
+      await rest(p, '.sg-sheet'); if (await p.locator('.sg-sheet').count()) await escape(p, '.sg-sheet');
+      if (await p.locator('.sg-sheet').count()) break;
+      tries.push(Math.round(v));
+    }
+    if (!delivered(`sheet ${label}`, rec, { closes: r > 0.3 * up.size || v > 900, wantClose: dismissed, speed: Math.abs(leg[2]), v }, tries)) { await rest(p, '.sg-sheet'); if (await p.locator('.sg-sheet').count()) await escape(p, '.sg-sheet'); continue; }
     if (dismissed) {
       const D = up.size + 24 - r, T = Math.min(SHEET_OUT / 1000, D / v), m = (v * T) / D;
       judge(`sheet ${label}`, rec, { from: r, curve: (t) => r + D * bezierAt(0.4, 0.4 * m, t / T), exit: r + D, exitMs: T * 1000, v, info: `v ${Math.round(v)} px/s, D ${D.toFixed(1)} px, T ${(T * 1000).toFixed(0)} ms, m ${m.toFixed(3)}` });
@@ -355,13 +370,23 @@ test('drawer: let go at three paces, on both sides of the threshold', async ({ n
     ['fast flick: closes', () => [[[-50, 0, 500], [140, 0, 2000]], true]],
   ];
   for (const [label, make] of cases) {
-    if (d && !(await p.locator('.sg-drawer').count())) d = await openDrawer(p, errs);
-    if (!d) { check(`drawer ${label}: not run (the drawer did not open)`, false); continue; }
-    const [legs0, dismissed] = make(d.w), legs = Array.isArray(legs0[0]) ? legs0 : [legs0], leg = legs[legs.length - 1];
-    const rec = await measure(p, cdp, '.sg-drawer', 'x', d, legs);
-    const up = rec?.up ?? { inline: 0, v: 0, size: 1 };
-    const r = up.inline, v = up.v;
-    if (!delivered(`drawer ${label}`, rec, { closes: r > 0.3 * up.size || v > 900, wantClose: dismissed, speed: leg[2], v })) { await rest(p, '.sg-drawer'); if (await p.locator('.sg-drawer').count()) await escape(p, '.sg-drawer'); continue; }
+    const tries = [];
+    let rec, up, r, v, leg, dismissed;
+    for (;;) {
+      if (d && !(await p.locator('.sg-drawer').count())) d = await openDrawer(p, errs);
+      if (!d) break;
+      const [legs0, dis] = make(d.w), legs = Array.isArray(legs0[0]) ? legs0 : [legs0];
+      dismissed = dis; leg = legs[legs.length - 1];
+      rec = await measure(p, cdp, '.sg-drawer', 'x', d, legs);
+      up = rec?.up ?? { inline: 0, v: 0, size: 1 };
+      r = up.inline; v = up.v;
+      if (tries.length >= 2 || !heldBack(rec, { wantClose: dismissed, speed: leg[2], limit: 900 })) break;
+      await rest(p, '.sg-drawer'); if (await p.locator('.sg-drawer').count()) await escape(p, '.sg-drawer');
+      if (await p.locator('.sg-drawer').count()) break;
+      tries.push(Math.round(v));
+    }
+    if (!d) { check(`drawer ${label}: not run (the drawer did not open)`, false, tries.length ? `tried before at ${tries.join(', ')} px/s` : ''); continue; }
+    if (!delivered(`drawer ${label}`, rec, { closes: r > 0.3 * up.size || v > 900, wantClose: dismissed, speed: leg[2], v }, tries)) { await rest(p, '.sg-drawer'); if (await p.locator('.sg-drawer').count()) await escape(p, '.sg-drawer'); continue; }
     if (dismissed) {
       const D = up.size + 16 - r, T = Math.min(SHEET_OUT / 1000, D / v), m = (v * T) / D;
       judge(`drawer ${label}`, rec, { from: r, curve: (t) => r + D * bezierAt(0.4, 0.4 * m, t / T), exit: r + D, exitMs: T * 1000, v, info: `v ${Math.round(v)} px/s, D ${D.toFixed(1)} px, T ${(T * 1000).toFixed(0)} ms, m ${m.toFixed(3)}` });
@@ -404,14 +429,23 @@ test('navigation stack: swiped back at three paces, held at its start, right to 
   const sel = '[data-demo=nav-stack] .sg-nav__page[data-depth="1"]';
   /* one case: positions on screen (right to left, the page moves the other way: everything times side) */
   const swipeCase = async (label, legs, popped, dir = 1) => {
-    if ((await pages()) < 2) await push();
     const start = dir > 0 ? at : { x: box.x + box.width - 8, y: at.y };
-    const rec = await measure(p, cdp, sel, 'x', start, legs.map(([dx, dy, sp]) => [dx * dir, dy, sp]));
-    const up = rec?.up ?? { inline: 0, v: 0 };
-    const r = up.inline, x0 = r * dir;   /* how far it was drawn, in the stack's own direction */
-    const v = x0 > 0 && x0 < W ? up.v : 0, to = popped ? W * dir : 0;
-    const leg = legs.at(-1);
-    if (!delivered(`navigation stack ${label}`, rec, { closes: x0 > 0.4 * W || (v * dir > 500 && x0 > 16), wantClose: popped, speed: Math.hypot(leg[0], leg[1]) < 20 ? null : leg[2], v })) { await rest(p, sel); return; }
+    const leg = legs.at(-1), speed = Math.hypot(leg[0], leg[1]) < 20 ? null : leg[2], to = popped ? W * dir : 0;
+    const tries = [];
+    let rec, up, r, x0, v;
+    for (;;) {
+      if ((await pages()) < 2) await push();
+      rec = await measure(p, cdp, sel, 'x', start, legs.map(([dx, dy, sp]) => [dx * dir, dy, sp]));
+      up = rec?.up ?? { inline: 0, v: 0 };
+      r = up.inline; x0 = r * dir;   /* how far it was drawn, in the stack's own direction */
+      v = x0 > 0 && x0 < W ? up.v : 0;
+      if (tries.length >= 2 || !heldBack(rec, { wantClose: popped, speed, limit: 500 })) break;
+      await rest(p, sel);
+      /* put back: popped, or the page at rest where it began */
+      if ((await pages()) >= 2 && await p.locator(sel).evaluate((e) => { const t = getComputedStyle(e).transform; return Math.abs(new DOMMatrixReadOnly(t === 'none' ? undefined : t).m41) > 0.5; }).catch(() => true)) break;
+      tries.push(Math.round(up.v));
+    }
+    if (!delivered(`navigation stack ${label}`, rec, { closes: x0 > 0.4 * W || (v * dir > 500 && x0 > 16), wantClose: popped, speed, v }, tries)) { await rest(p, sel); return; }
     const v0 = v / (to - r);
     judge(`navigation stack ${label}`, rec, { from: r, curve: (t) => r + (to - r) * springAt(smooth(), t, v0), info: `v ${Math.round(v)} px/s, from ${r.toFixed(1)} px to ${to}, v0 ${v0.toFixed(2)}/s` });
     await rest(p, sel);
