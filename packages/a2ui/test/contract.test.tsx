@@ -484,6 +484,38 @@ describe('agent patterns run only with bounded work', () => {
   it.each(['^[^]$', 'a[]?b', '^[^]{1,3}$', '^[\\]a]+$', '^[a\\]]+$'])('accepts %s', (p) => {
     expect(safePattern(p)).toBeInstanceOf(RegExp);
   });
+  /* #600: quantifiers, alternations and required repeats are costed together. Checked without running the match,
+     which would take seconds */
+  it.each(['a*a*a{0,255}b', 'a*a*a?b', '^\\w*\\w+\\d{2,3}$', 'a*a?a?a?a?a?a?a?a?b', 'a*a{0,15}a{0,15}b', 'a*a*a{16}b', 'a{2,}a{2,}b',
+    `${'(?:a|a)'.repeat(14)}b`, `a*${'(?:a|a)'.repeat(8)}b`, `${'(a|aa)'.repeat(12)}b`,
+    '^a*b{0,127}c{4}', 'a{0,255}b?', '^(?:){513,}$', 'a{1001,}', 'a*a*|b', '(?:(?:a|b)c)*'])('refuses %s, whose choices together are unbounded work', (p) => {
+    expect(safePattern(p)).toBeNull();
+  });
+  it.each(['^\\d+-?$', '^[A-Z]{2}\\d{4,6}[a-z]?$', '^\\s*\\S+$', '^(?:jpg|jpeg|png|gif)$', '^[a-z]+(?:-|_)[a-z]{2,8}$',
+    '^a*b{0,127}c{3}', 'a{0,255}', '^(?:){1000}$', '^\\d+$|^none$', '^(?:(?:a|b)c|d)$'])('accepts %s', (p) => {
+    expect(safePattern(p)).toBeInstanceOf(RegExp);
+  });
+  /* R-293: a pattern not anchored at the start is tried again from each of the text's starting positions, which
+     multiplies its cost by the text's length. The second and third took 62 and 114 ms on 256 characters before (an
+     M1); the first, an email pattern, is not slow (its classes leave out the @), but its estimate is past the ceiling:
+     the safe side. `^a|b*c{17}`: one alternative left unanchored is enough */
+  it.each(['[^@\\s]+@[^@\\s]+', '\\w+a[^b]+c', '[^b]a{0,16}a*(?:aa){3}[ab]{3}c', 'a*b{0,127}c{3}', '^a|b*c{17}', '(?:^a+)b+c'])('refuses %s, unanchored', (p) => {
+    expect(safePattern(p)).toBeNull();
+  });
+  it.each(['^[^@\\s]+@[^@\\s]+$', '^\\w+a[^b]+c', 'https?://\\S+', '\\w+', 'colou?r', '^a|^b*c{17}'])('accepts %s', (p) => {
+    expect(safePattern(p)).toBeInstanceOf(RegExp);
+  });
+  /* lazy quantifiers cost as greedy ones; an escaped metacharacter is one character */
+  it.each(['^a*?a*?a?b$', '\\*+\\*+\\*+'])('refuses %s', (p) => {
+    expect(safePattern(p)).toBeNull();
+  });
+  it.each([['^a+?$', 'aaa', true], ['^\\(\\d{3}\\) \\d{4}$', '(010) 1234', true], ['^\\(\\d{3}\\) \\d{4}$', '010 1234', false], ['^[\\]a]+$', ']a]', true], ['^[a\\]]+$', 'a]b', false]] as const)('accepts %s and matches it as written', (p, text, matches) => {
+    expect(safePattern(p)!.test(text)).toBe(matches);
+  });
+  /* ordinary patterns the estimate refuses, the safe side: reported, then skipped for validationRegexp */
+  it.each(['^[^@\\s]+@[^@\\s]+\\.[a-z]{2,24}$', '^(?:\\d+\\.)+\\d+$', '^([a-z]+\\s?)+$'])('refuses %s, an ordinary pattern past the estimate', (p) => {
+    expect(safePattern(p)).toBeNull();
+  });
 });
 
 describe('the session at its edges', () => {
