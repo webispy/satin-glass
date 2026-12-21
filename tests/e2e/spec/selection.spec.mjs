@@ -303,8 +303,19 @@ test('date picker', async ({ newPage }) => {
   await dp.click(); await settle(p, 500);
   const stops = await p.evaluate(() => [...document.querySelectorAll('.sg-datepicker-panel button')].filter((b) => b.tabIndex >= 0 && !b.disabled && b.offsetParent && getComputedStyle(b).visibility !== 'hidden').length);
   for (let i = 0; i < stops; i++) await p.keyboard.press('Shift+Tab');
-  await gone(p, dlg);
-  check('date picker: Shift+Tab before its first stop closes the panel onto the field', (await dlg.count()) === 0 && await dp.evaluate((e) => e === document.activeElement), `${stops} stops, focus ${await p.evaluate(() => document.activeElement?.textContent?.slice(0, 20))}`);
+  /* the panel unmounts once its exit animation has finished: inert while it leaves, it may still be there after
+     1.5 s on a loaded machine (Firefox, the field focused and the panel mounted). With the focus already on the field
+     and the panel leaving, it is given 5 s more and the time is logged; an exit that never ends still fails. Read by
+     the picker's own class in one snapshot (a hidden panel no longer matches the dialog role) */
+  const panel = p.locator('.sg-datepicker-panel'), t0 = Date.now();
+  const now = () => panel.evaluateAll((ps) => (ps.length === 0 ? 'gone' : ps.every((e) => e.inert) ? 'leaving' : 'there, not leaving'));
+  const onField = () => dp.evaluate((e) => e === document.activeElement);
+  await gone(p, panel);
+  let state = await now();
+  const grace = state === 'leaving' && await onField();
+  if (grace) { await panel.first().waitFor({ state: 'detached', timeout: 5000 }).catch(() => {}); state = await now(); }
+  check('date picker: Shift+Tab before its first stop closes the panel onto the field', state === 'gone' && (await dlg.count()) === 0 && await onField(),
+    `${stops} stops, focus ${await p.evaluate(() => document.activeElement?.textContent?.slice(0, 20))}, the panel ${state}${grace ? ` after ${Date.now() - t0} ms` : ''}`);
   await weekends.click(); await settle(p, 400);
   /* and there are weekdays to read: a panel that did not open has none */
   const weekdays = await p.locator('.sg-datepicker-panel .sg-day').evaluateAll((bs) => { const wd = bs.filter((x) => { const d = new Date(x.dataset.date + 'T12:00'); return d.getDay() !== 0 && d.getDay() !== 6; }); return wd.length > 0 && wd.every((x) => x.getAttribute('aria-disabled') === 'true'); });
