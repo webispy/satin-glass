@@ -7,12 +7,12 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { render, cleanup, act, fireEvent } from '@testing-library/react';
 import { Suspense, useState, type ReactElement } from 'react';
-import { LineChart, BarChart, ScatterChart, Heatmap, Dialog, Button, Select } from '../src';
+import { LineChart, BarChart, ScatterChart, Heatmap, SpanChart, Dialog, Button, Select } from '../src';
 
 /* the plot measures 480 px (a ResizeObserver that reports it at once, to a chart alone: a Select's list is left to
    stand as it opened) */
 let RO: unknown;
-class FixedRO { constructor(private cb: ResizeObserverCallback) {} observe(el: Element) { if (el.closest('.sg-chart, .sg-heatmap')) queueMicrotask(() => this.cb([{ target: el, contentRect: { width: 480 } } as unknown as ResizeObserverEntry], this as unknown as ResizeObserver)); } unobserve() {} disconnect() {} }
+class FixedRO { constructor(private cb: ResizeObserverCallback) {} observe(el: Element) { if (el.closest('.sg-chart, .sg-heatmap, .sg-spanchart')) queueMicrotask(() => this.cb([{ target: el, contentRect: { width: 480 } } as unknown as ResizeObserverEntry], this as unknown as ResizeObserver)); } unobserve() {} disconnect() {} }
 beforeEach(() => { RO = (globalThis as any).ResizeObserver; (globalThis as any).ResizeObserver = FixedRO; });
 afterEach(() => { (globalThis as any).ResizeObserver = RO; cleanup(); vi.restoreAllMocks(); });
 
@@ -278,4 +278,135 @@ describe('Escape with a layer open beside the chart: the layer first, whichever 
       expect(shown(c)).toBe(false);
     });
   }
+});
+
+/* SpanChart, the rest of R-066: its pointer's details too, in both of its forms. With nothing to choose, the plot is one
+   picture and the pointer's place finds the mark (480 px over 7 s: the first item's bar under x 60, the second's under
+   x 330, both at y 10); with items to choose, each bar is a button the pointer goes over */
+describe('SpanChart: Escape puts hover details away wherever the focus is', () => {
+  const T0 = 1765440000000, s = (sec: number) => T0 + sec * 1000;
+  const props = {
+    'aria-label': 'Run', lanes: [{ id: 'main', label: 'Main' }], now: s(7), domain: [s(0), s(7)] as [number, number],
+    items: [{ id: 'a', laneId: 'main', startedAt: s(0), endedAt: s(2), label: 'Model call' }, { id: 'b', laneId: 'main', startedAt: s(4), endedAt: s(6), label: 'Tool' }],
+  };
+  const spanTip = (c: HTMLElement) => c.querySelector('.sg-spanchart__tip .sg-chart__tip-title')?.textContent ?? null;
+  const spanPlot = (c: HTMLElement) => c.querySelector<HTMLElement>('.sg-spanchart__plot')!;
+  const at = (c: HTMLElement, x: number, pointerType = 'mouse') => act(() => { fireEvent.pointerMove(spanPlot(c), { pointerType, clientX: x, clientY: 10 }); });
+  const bar = (c: HTMLElement, name: string) => [...c.querySelectorAll<HTMLButtonElement>('button.sg-spanchart__hit')].find((b) => b.getAttribute('aria-label')?.startsWith(name))!;
+
+  it('the picture: with the focus elsewhere the details go, stay away from that mark, and come back on another', async () => {
+    const { container: c } = await mount(<><button>elsewhere</button><div data-sg-reduce-motion="true"><SpanChart {...props} /></div></>);
+    c.querySelector('button')!.focus();
+    at(c, 60);
+    expect(spanTip(c)).toBe('Model call');
+    expect(escape(c.querySelector('button')!)).toBe(true);   /* not taken */
+    expect(spanTip(c)).toBeNull();
+    at(c, 62);
+    expect(spanTip(c)).toBeNull();
+    at(c, 330);
+    expect(spanTip(c)).toBe('Tool');
+    at(c, 60);
+    expect(spanTip(c)).toBe('Model call');
+    /* and once the pointer has left the plot */
+    escape();
+    act(() => { fireEvent.pointerLeave(spanPlot(c), { pointerType: 'mouse' }); });
+    at(c, 60);
+    expect(spanTip(c)).toBe('Model call');
+  });
+
+  it('the picture: on the plot, Escape keeps the details away too; a key that steps lets go', async () => {
+    const { container: c } = await mount(<div data-sg-reduce-motion="true"><SpanChart {...props} /></div>);
+    act(() => spanPlot(c).focus());
+    at(c, 60);
+    expect(spanTip(c)).toBe('Model call');
+    expect(escape(spanPlot(c))).toBe(false);   /* the plot's own handler takes it */
+    expect(spanTip(c)).toBeNull();
+    at(c, 60);
+    expect(spanTip(c)).toBeNull();
+    act(() => { fireEvent.keyDown(spanPlot(c), { key: 'Home' }); });
+    expect(spanTip(c)).toBe('Model call');
+  });
+
+  it('the picture: a mark a touch tapped stays; an Escape something else took is left alone', async () => {
+    const { container: c } = await mount(<><input onKeyDown={(e) => { if (e.key === 'Escape') e.preventDefault(); }} /><div data-sg-reduce-motion="true"><SpanChart {...props} /></div></>);
+    at(c, 60);
+    expect(escape(c.querySelector('input')!)).toBe(false);
+    expect(spanTip(c)).toBe('Model call');
+    act(() => { fireEvent.pointerDown(spanPlot(c), { pointerType: 'touch', clientX: 330, clientY: 10 }); });
+    expect(spanTip(c)).toBe('Tool');
+    escape();
+    expect(spanTip(c)).toBe('Tool');
+  });
+
+  it('bars to choose: the details of the bar under the pointer go with the focus elsewhere, and come back on another bar', async () => {
+    const count = listening();
+    const { container: c, unmount } = await mount(<><button>elsewhere</button><div data-sg-reduce-motion="true"><SpanChart {...props} selectable /></div></>);
+    c.querySelector('button')!.focus();
+    expect(count()).toBe(0);
+    act(() => { fireEvent.pointerOver(bar(c, 'Model call'), { pointerType: 'mouse' }); });
+    expect(spanTip(c)).toBe('Model call');
+    expect(count()).toBe(1);
+    escape();
+    expect(spanTip(c)).toBeNull();
+    expect(count()).toBe(0);
+    /* over the same bar again without leaving it (a child's over): still away */
+    act(() => { fireEvent.pointerOver(bar(c, 'Model call'), { pointerType: 'mouse' }); });
+    expect(spanTip(c)).toBeNull();
+    act(() => { fireEvent.pointerOut(bar(c, 'Model call'), { pointerType: 'mouse' }); fireEvent.pointerOver(bar(c, 'Tool'), { pointerType: 'mouse' }); });
+    expect(spanTip(c)).toBe('Tool');
+    unmount();
+    expect(count()).toBe(0);
+  });
+
+  it('bars to choose: with a bar focused, Escape on it puts away the pointer\'s details of another bar or its own; the focus and its ring stay', async () => {
+    const { container: c } = await mount(<div data-sg-reduce-motion="true"><SpanChart {...props} selectable /></div>);
+    act(() => bar(c, 'Model call').focus());
+    expect(c.querySelector('.sg-spanchart__focus')).not.toBeNull();
+    for (const over of ['Tool', 'Model call']) {
+      act(() => { fireEvent.pointerOver(bar(c, over), { pointerType: 'mouse' }); });
+      expect(spanTip(c)).toBe(over);
+      expect(escape(bar(c, 'Model call'))).toBe(false);   /* taken: not also a dialog's around it */
+      expect(spanTip(c)).toBeNull();
+      expect(document.activeElement).toBe(bar(c, 'Model call'));
+      expect(c.querySelector('.sg-spanchart__focus')).not.toBeNull();
+      /* still away from that bar while the pointer stays on it */
+      act(() => { fireEvent.pointerOver(bar(c, over), { pointerType: 'mouse' }); });
+      expect(spanTip(c)).toBeNull();
+      act(() => { fireEvent.pointerOut(bar(c, over), { pointerType: 'mouse' }); });
+    }
+    /* with no pointer's details showing, Escape on the bar is left to what is around */
+    expect(escape(bar(c, 'Model call'))).toBe(true);
+  });
+
+  it('bars to choose: a bar a touch tapped stays, also after a key at an end that moved nothing; an IME\'s Escape is left alone', async () => {
+    const { container: c } = await mount(<div data-sg-reduce-motion="true"><SpanChart {...props} selectable /></div>);
+    /* focused first (jsdom's focus is visible: the keys'), then the tap makes it the touch's */
+    act(() => { bar(c, 'Tool').focus(); fireEvent.pointerDown(bar(c, 'Tool'), { pointerType: 'touch' }); });
+    expect(spanTip(c)).toBe('Tool');
+    act(() => { fireEvent.keyDown(bar(c, 'Tool'), { key: 'End' }); });   /* the last bar already: the focus stays */
+    expect(document.activeElement).toBe(bar(c, 'Tool'));
+    escape();
+    escape(bar(c, 'Tool'));
+    expect(spanTip(c)).toBe('Tool');
+    /* the pointer's details: an Escape that ends a composition neither puts them away nor keeps them away later */
+    act(() => { fireEvent.pointerOver(bar(c, 'Model call'), { pointerType: 'mouse' }); });
+    expect(spanTip(c)).toBe('Model call');
+    expect(escape(bar(c, 'Tool'), { isComposing: true })).toBe(true);
+    expect(escape(bar(c, 'Tool'), { keyCode: 229 })).toBe(true);
+    expect(spanTip(c)).toBe('Model call');
+  });
+
+  it('the picture: a touch tap, then keys: the keys own the item, and Escape keeps it away from the pointer', async () => {
+    const { container: c } = await mount(<div data-sg-reduce-motion="true"><SpanChart {...props} /></div>);
+    act(() => { fireEvent.pointerDown(spanPlot(c), { pointerType: 'touch', clientX: 60, clientY: 10 }); });
+    expect(spanTip(c)).toBe('Model call');
+    act(() => { spanPlot(c).focus(); fireEvent.keyDown(spanPlot(c), { key: 'End' }); });
+    expect(spanTip(c)).toBe('Tool');
+    expect(escape(spanPlot(c))).toBe(false);
+    expect(spanTip(c)).toBeNull();
+    at(c, 330);
+    expect(spanTip(c)).toBeNull();
+    at(c, 60);
+    expect(spanTip(c)).toBe('Model call');
+  });
 });

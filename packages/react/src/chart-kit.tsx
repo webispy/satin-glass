@@ -153,31 +153,33 @@ export function onHoverEscape(plot: Element | null | undefined, away: () => void
 
 const STEPS = /* @__PURE__ */ new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End']);
 /** Escape and the details a chart shows for the point under the pointer (WCAG 1.4.13, as Heatmap's): while they show
-    (`active`, a point's index, opened by a pointer that hovers: `hover`), Escape puts them away (`clear`) wherever the
+    (`active`, a point's index or another key such as an item's id, opened by a pointer that hovers: `hover`), Escape
+    puts them away (`clear`) wherever the
     focus is in the plot's document (onHoverEscape; a key pressed in another document, a frame's or its parent's, is
     not heard), and they stay away from that point until the pointer moves to another, presses or leaves, so the next
     pixel of movement does not bring them back. On the plot itself (`el`: an element in it) the plot's own key handler
-    takes the key, and tells this with `keyed`. The listener is there only while such details
+    takes the key, and tells this with `keyed`. The plot is the element `el` is in that has the class `sg-chart__plot`, or
+    else `el` itself (a chart whose plot is its own, as SpanChart's). The listener is there only while such details
     show, and not while the chart is hidden (Suspense, Activity). `has(i)`: whether the chart still has point `i`; a
     point put away that the chart no longer has is forgotten, so the one that takes its index shows.
     Returns what the chart's pointer and key handlers ask: `shows(i)`, whether the pointer may show point `i` (not the
     one Escape put away, until it has been off it); `left()`, the pointer has left or pressed; `keyed(e, active)`, a
     key on the plot, with the point whose details show (null for none, and for a row a touch tapped). */
-export function useHoverEscape(el: RefObject<Element | null>, active: number | null, hover: boolean, clear: () => void, has: (i: number) => boolean) {
-  const away = useRef<number | null>(null);
+export function useHoverEscape<K = number>(el: RefObject<Element | null>, active: K | null, hover: boolean, clear: () => void, has: (i: K) => boolean) {
+  const away = useRef<K | null>(null);
   const open = hover && active !== null;
   useIsoLayoutEffect(() => {
     if (!open) return;
-    return onHoverEscape(el.current?.closest('.sg-chart__plot'), () => { away.current = active; clear(); });
+    return onHoverEscape(el.current?.closest('.sg-chart__plot') ?? el.current, () => { away.current = active; clear(); });
   }, [open, active]);   // eslint-disable-line react-hooks/exhaustive-deps
   useIsoLayoutEffect(() => { if (away.current !== null && !has(away.current)) away.current = null; });
   /* (one object for the chart's life: its handlers may keep it) */
   return useRef({
-    shows: (i: number | null) => { if (away.current === null) return true; if (i === away.current) return false; away.current = null; return true; },
+    shows: (i: K | null) => { if (away.current === null) return true; if (i === away.current) return false; away.current = null; return true; },
     left: () => { away.current = null; },
     /* Escape on the details keeps them away from the point under the pointer, as with the focus elsewhere (whichever
        opened them: a key pressed since, Shift even, makes them the keys'), and a key that steps to a point lets that
        go; any other key (Escape again as it repeats, with nothing showing) changes nothing */
-    keyed: (e: { key: string }, at: number | null) => { if (e.key === 'Escape') { if (at !== null) away.current = at; } else if (STEPS.has(e.key)) away.current = null; },
+    keyed: (e: { key: string }, at: K | null) => { if (e.key === 'Escape') { if (at !== null) away.current = at; } else if (STEPS.has(e.key)) away.current = null; },
   }).current;
 }

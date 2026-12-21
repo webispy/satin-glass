@@ -7977,7 +7977,7 @@
    ]
   },
   "SpanChart": {
-   "src": "spanchart.tsx:706-1674",
+   "src": "spanchart.tsx:706-1691",
    "category": "data",
    "uses": [
     "useControllable",
@@ -7990,9 +7990,12 @@
     "chart-format:nf",
     "chart-kit:COLOR",
     "chart-kit:ChartChrome",
+    "chart-kit:STEPS",
+    "chart-kit:onHoverEscape",
     "chart-kit:setAttrs",
     "chart-kit:tickCtxs",
     "chart-kit:tickTextW",
+    "chart-kit:useHoverEscape",
     "context:COPY",
     "context:countCopy",
     "context:counted",
@@ -8103,6 +8106,7 @@
     "sg-chart__grid",
     "sg-chart__key",
     "sg-chart__legend",
+    "sg-chart__plot",
     "sg-chart__swatch",
     "sg-chart__tick",
     "sg-chart__tip",
@@ -8157,6 +8161,7 @@
     "spec/data.spec.mjs",
     "spec/forced-colours.spec.mjs",
     "spec/matrix.spec.mjs",
+    "spec/parts.spec.mjs",
     "spec/shadow-root.spec.mjs",
     "spec/spanchart.spec.mjs",
     "spec/target-size.spec.mjs",
@@ -11824,7 +11829,8 @@
      "BarChart",
      "Heatmap",
      "LineChart",
-     "ScatterChart"
+     "ScatterChart",
+     "SpanChart"
     ]
    },
    {
@@ -11833,16 +11839,18 @@
     "owners": [
      "BarChart",
      "LineChart",
-     "ScatterChart"
+     "ScatterChart",
+     "SpanChart"
     ]
    },
    {
     "name": "useHoverEscape",
-    "lines": "155-183",
+    "lines": "155-185",
     "owners": [
      "BarChart",
      "LineChart",
-     "ScatterChart"
+     "ScatterChart",
+     "SpanChart"
     ]
    }
   ],
@@ -18238,21 +18246,21 @@
    },
    {
     "name": "SpanChart",
-    "lines": "706-1674",
+    "lines": "706-1691",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "NO_KINDS",
-    "lines": "1676",
+    "lines": "1693",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "useRoughLanes",
-    "lines": "1678-1691",
+    "lines": "1695-1708",
     "owners": [
      "SpanChart"
     ]
