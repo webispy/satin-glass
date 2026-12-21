@@ -55,7 +55,7 @@ export function Dashboard() {
         <Tabs aria-label={t({ en: 'Store management', ko: '스토어 관리' })} value={section} onChange={setSection} panelClassName="dash__panel" items={[
           { value: 'overview', label: t({ en: 'Overview', ko: '개요' }), content: <Overview period={period} onShowLow={showLow} onShowOrders={() => setSection('orders')} /> },
           { value: 'orders', label: t({ en: 'Orders', ko: '주문' }), badge: d.ORDERS.filter((o) => o.status === 'paid').length, content: <Orders /> },
-          { value: 'products', label: t({ en: 'Products', ko: '상품' }), content: <Products lowOnly={lowOnly} setLowOnly={setLowOnly} /> },
+          { value: 'products', label: t({ en: 'Products', ko: '상품' }), dataAttributes: { 'data-case': 'products-tab' }, content: <Products lowOnly={lowOnly} setLowOnly={setLowOnly} /> },
         ]} />
       </div>
     </Page>
@@ -188,7 +188,7 @@ function Orders() {
         <div className="dash__filters">
           <FilterBar data-case="order-filters" aria-label={t({ en: 'Order filters', ko: '주문 필터' })} className="dash__filterbar" count={applied} onClear={reset} labels={labels.filter}>
             <SearchField data-case="order-search" aria-label={t({ en: 'Find an order', ko: '주문 찾기' })} placeholder={t({ en: 'Customer, product, order no.', ko: '주문자, 상품, 주문 번호' })} value={q} onChange={(e) => setQ(e.currentTarget.value)} style={{ width: 240 }} />
-            <Select variant="filter" data-case="status" label={t({ en: 'Status', ko: '상태' })} value={status} onChange={setStatus} options={[{ value: 'all', label: all }, ...(Object.keys(d.STATUS) as OrderStatus[]).map((k) => ({ value: k, label: d.STATUS[k].label }))]} />
+            <Select variant="filter" data-case="status" label={t({ en: 'Status', ko: '상태' })} value={status} onChange={setStatus} options={[{ value: 'all', label: all }, ...(Object.keys(d.STATUS) as OrderStatus[]).map((k) => ({ value: k, label: d.STATUS[k].label, dataAttributes: { 'data-case': k } }))]} />
             <Select variant="filter" label={t({ en: 'Channel', ko: '경로' })} value={channel} onChange={setChannel} options={[{ value: 'all', label: all }, ...d.CHANNELS.map((c) => ({ value: c, label: c }))]} />
           </FilterBar>
           {sel.length > 0 ? (

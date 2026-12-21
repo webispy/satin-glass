@@ -39,10 +39,9 @@ const THEME = ['mode', 'hc'], PAINT = ['mode', 'hc', 'rt'];
 const DEMO = '[data-demo="span-chart"]';
 /* the chart's own words, in the language each test names */
 const KO = words('ko-KR'), EN = words('en-US');
-/* the demo's time range (data-case="range"), its options by their names (a SegmentedControl's options take no hook):
-   the whole run, the first 8 seconds; the tests that use them are in Korean */
-const ALL = '실행 전체', START = '처음 8초';
-const range = (p, name) => hook(p.locator(DEMO), 'radiogroup', 'range').getByRole('radio', { name, exact: true });
+/* the demo's time range (data-case="range"), its options by their hooks: the whole run, the first 8 seconds */
+const ALL = 'all', START = 'start';
+const range = (p, id) => hook(hook(p.locator(DEMO), 'radiogroup', 'range'), 'radio', id);
 
 /* the chart settled: drawn, its entrance over (no animation running on a mark), and still for two frames; read every
    100 ms until it is, 15 s at most (the suite's 100 tries, 100 ms apart, each read waiting two frames) */
@@ -223,7 +222,7 @@ const hitsMatch = async (p, label) => {
 };
 /* records every frame for `ms` into window.__frames: the now line, the running bars' ends, buttons that do not match
    their marks as painted (four sides, as hitsMatch), captions or buttons shown for marks not drawn, and drawn marks
-   whose caption or button is hidden. With `track` (a mark's id) and `reverse` (a radio's name in the time range): on
+   whose caption or button is hidden. With `track` (a mark's id) and `reverse` (a radio's hook in the time range): on
    the first frame where that mark is not drawn while a button still shows the move's scale, the radio is clicked from
    that frame; from then on, each frame where the mark is drawn records whether its button and caption are there as
    they must be */
@@ -272,7 +271,7 @@ const startSampler = (p, ms, opt = {}) => p.evaluate(([DEMO, ms, opt, WANTS]) =>
     if (opt.track) {
       const id = opt.track;
       if (opt.reverse !== undefined && window.__reversedAt === undefined && !drawn(id) && scaled) {
-        const radio = [...document.querySelectorAll(`${DEMO} [role="radiogroup"][data-case="range"] [role="radio"]`)].find((r) => r.textContent.trim() === opt.reverse);
+        const radio = [...document.querySelectorAll(`${DEMO} [role="radiogroup"][data-case="range"] [role="radio"]`)].find((r) => r.dataset.case === opt.reverse);
         window.__reversedAt = performance.now() - t0;
         radio.click();
       } else if (window.__reversedAt !== undefined && drawn(id)) {

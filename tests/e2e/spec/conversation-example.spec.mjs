@@ -43,9 +43,6 @@ import { words } from '../words.mjs';
 const LAYOUT = ['layout'];
 /* the Composer's and the Message's own words, in Korean: the tests that find by them pin lang=ko */
 const W = words('ko-KR');
-/* the simulation's options, by value: a SegmentedControl's options take no hook of their own, so each is found by its
-   name within the group (the tests that use them pin lang=ko) */
-const SIM = { normal: '정상', limited: '한도 도달', offline: '오프라인', error: '전송 실패' };
 /* the answer's last words, to tell a whole answer from a cut one */
 const END = { shade: '2주 안에 알 수 있습니다.' };
 
@@ -64,7 +61,7 @@ const open = async (newPage, q = '', width = 1280) => {
     }
   });
   const field = ex.locator('.sg-composer textarea:not([aria-hidden])'), send = ex.locator('.sg-composer__send');
-  const sim = (value) => p.locator('[data-sim]').getByRole('radio', { name: SIM[value], exact: true }).click();
+  const sim = (value) => hook(p.locator('[data-sim]'), 'radio', value).click();
   const kindIs = (k) => p.waitForFunction((k) => document.querySelector('[data-demo="conversation-example"] .sg-composer__send')?.dataset.kind === k, k, { timeout: 8000 }).then(() => true, () => false);
   /* a phase that must be reached before the next step: a missed one fails here, not later */
   const reach = (sel, state = 'attached') => ex.locator(sel).first().waitFor({ state, timeout: 8000 }).then(() => true, () => false);

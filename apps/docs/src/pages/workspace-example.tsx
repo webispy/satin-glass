@@ -77,8 +77,8 @@ export function WorkspaceExample() {
       <div className="ws-layout">
         <Text variant="subhead" tone="secondary" as="span" aria-hidden="true">{t({ en: 'Composer', ko: '입력란' })}</Text>
         <SegmentedControl data-case="composer-layout" aria-label={t({ en: 'Composer', ko: '입력란' })} value={layout} onChange={setLayout} size="sm" options={[
-          { value: 'flow', label: t({ en: 'Under the list', ko: '목록 아래' }) },
-          { value: 'float', label: t({ en: 'Floating', ko: '떠 있음' }) },
+          { value: 'flow', label: t({ en: 'Under the list', ko: '목록 아래' }), dataAttributes: { 'data-case': 'flow' } },
+          { value: 'float', label: t({ en: 'Floating', ko: '떠 있음' }), dataAttributes: { 'data-case': 'float' } },
         ]} />
       </div>
       <Workspace floating={layout === 'float'} />
@@ -306,7 +306,7 @@ function Inspector({ lang, running, statusOf, times, lines, tab, setTab }: {
   return (
     <div className="ws__inspector">
       <Tabs data-case="inspector" aria-label={t({ en: 'Inspector', ko: '인스펙터' })} value={tab} onChange={setTab} panelClassName="ws__panel" items={[
-        { value: 'plan', label: t({ en: 'Plan', ko: '계획' }), content: running ? (
+        { value: 'plan', label: t({ en: 'Plan', ko: '계획' }), dataAttributes: { 'data-case': 'plan' }, content: running ? (
           <TaskList aria-label={t({ en: 'Plan', ko: '계획' })}>
             {STEPS.map((s, i) => {
               const status = statusOf(i);
@@ -315,7 +315,7 @@ function Inspector({ lang, running, statusOf, times, lines, tab, setTab }: {
             })}
           </TaskList>
         ) : none },
-        { value: 'log', label: t({ en: 'Log', ko: '로그' }), content: running ? <LogView className="ws__log" lines={lines} label={t({ en: 'Run log', ko: '실행 로그' })} /> : none },
+        { value: 'log', label: t({ en: 'Log', ko: '로그' }), dataAttributes: { 'data-case': 'log' }, content: running ? <LogView className="ws__log" lines={lines} label={t({ en: 'Run log', ko: '실행 로그' })} /> : none },
       ]} />
     </div>
   );

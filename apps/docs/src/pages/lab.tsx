@@ -409,7 +409,7 @@ export function Lab() {
           <Switch data-case="disabled-switch" aria-label={t({ en: 'Disabled switch', ko: '비활성 스위치' })} disabled />
           <Switch aria-label={t({ en: 'Disabled switch, on', ko: '켜진 채 비활성인 스위치' })} disabled defaultChecked />
           <div style={{ width: 200 }}><Slider aria-label={t({ en: 'Disabled slider', ko: '비활성 슬라이더' })} disabled defaultValue={40} /></div>
-          <SegmentedControl aria-label={t({ en: 'Some disabled', ko: '일부 비활성' })} defaultValue="a" options={[{ value: 'a', label: 'A' }, { value: 'b', label: 'B', disabled: true }, { value: 'c', label: 'C' }]} />
+          <SegmentedControl aria-label={t({ en: 'Some disabled', ko: '일부 비활성' })} defaultValue="a" options={[{ value: 'a', label: 'A' }, { value: 'b', label: 'B', disabled: true, dataAttributes: { 'data-case': 'b' } }, { value: 'c', label: 'C' }]} />
           <TextField label={t({ en: 'Disabled field', ko: '비활성 필드' })} disabled defaultValue={t({ en: 'Can’t be edited', ko: '수정할 수 없음' })} />
         </Demo>
       </Section>
@@ -418,7 +418,7 @@ export function Lab() {
         <Demo data-lab="refused">
           <Switch aria-label={t({ en: 'Refused switch', ko: '변경 거부 스위치' })} checked={refused} onChange={() => setTries((x) => x + 1)} />
           <div style={{ width: 200 }}><Slider aria-label={t({ en: 'Refused slider', ko: '변경 거부 슬라이더' })} value={30} onChange={() => setTries((x) => x + 1)} /></div>
-          <SegmentedControl aria-label={t({ en: 'Refused segments', ko: '변경 거부 세그먼트' })} value="a" onChange={() => setTries((x) => x + 1)} options={[{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }]} />
+          <SegmentedControl aria-label={t({ en: 'Refused segments', ko: '변경 거부 세그먼트' })} value="a" onChange={() => setTries((x) => x + 1)} options={[{ value: 'a', label: 'A', dataAttributes: { 'data-case': 'a' } }, { value: 'b', label: 'B', dataAttributes: { 'data-case': 'b' } }]} />
           <Text variant="footnote" tone="secondary" data-lab="tries">{t({ en: `Tries ${tries}`, ko: `시도 ${tries}` })}</Text>
         </Demo>
       </Section>
@@ -437,8 +437,8 @@ export function Lab() {
 
       <Section title={t({ en: 'Pickers', ko: '선택 컴포넌트' })}>
         <Demo col data-lab="select">
-          <div style={{ maxWidth: 320 }}><Select data-case="long" label={t({ en: '40 long items', ko: '긴 항목 40개' })} placeholder={t({ en: 'Choose one', ko: '선택하세요' })} options={Array.from({ length: 40 }, (_, i) => ({ value: `o${i}`, label: i % 7 === 3 ? `${i + 1}. ${LONG}` : t({ en: `Item ${i + 1}`, ko: `${i + 1}번 항목` }), disabled: i % 9 === 5 }))} /></div>
-          <div style={{ maxWidth: 320 }}><Select data-case="refused" label={t({ en: 'Refused select', ko: '변경 거부 셀렉트' })} value="a" onChange={() => setTries((x) => x + 1)} options={[{ value: 'a', label: t({ en: 'A', ko: '가' }) }, { value: 'b', label: t({ en: 'B', ko: '나' }) }]} /></div>
+          <div style={{ maxWidth: 320 }}><Select data-case="long" label={t({ en: '40 long items', ko: '긴 항목 40개' })} placeholder={t({ en: 'Choose one', ko: '선택하세요' })} options={Array.from({ length: 40 }, (_, i) => ({ value: `o${i}`, label: i % 7 === 3 ? `${i + 1}. ${LONG}` : t({ en: `Item ${i + 1}`, ko: `${i + 1}번 항목` }), disabled: i % 9 === 5, dataAttributes: { 'data-case': `item-${i + 1}` } }))} /></div>
+          <div style={{ maxWidth: 320 }}><Select data-case="refused" label={t({ en: 'Refused select', ko: '변경 거부 셀렉트' })} value="a" onChange={() => setTries((x) => x + 1)} options={[{ value: 'a', label: t({ en: 'A', ko: '가' }) }, { value: 'b', label: t({ en: 'B', ko: '나' }), dataAttributes: { 'data-case': 'b' } }]} /></div>
           <div style={{ maxWidth: 320 }}><Select data-case="disabled" label={t({ en: 'Disabled select', ko: '비활성 셀렉트' })} disabled options={[{ value: 'a', label: t({ en: 'A', ko: '가' }) }]} /></div>
           <div style={{ maxWidth: 320 }}><DatePicker data-case="this-month" label={t({ en: 'This month only', ko: '이번 달만' })} locale={locale} min={new Date(new Date().getFullYear(), new Date().getMonth(), 1)} max={new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0)} /></div>
           <Checkbox label={LONG} description={LONG} />

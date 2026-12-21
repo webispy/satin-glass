@@ -29,7 +29,7 @@
 // leaves, a timer) and for the page to be still (pw.quiet). Kept: the two 700 ms waits in the keyboard test, past the
 // type-ahead's 600 ms, since the pause is what ends a search and nothing on the page shows it. The page errors of
 // every test are checked together at the end of the run (line-reporter.mjs), in place of the suite's own line.
-import { test, check, withQ, pw } from '../fixtures.mjs';
+import { test, check, withQ, pw, hook } from '../fixtures.mjs';
 
 const PAINT = ['mode', 'hc', 'rt'];
 
@@ -46,10 +46,10 @@ const open = async (newPage, q = 'rm=1&lang=ko', width = 1280, { scale = 1 } = {
   await pw.quiet(p);
   return { p, files, attach };
 };
-/* the treeitem whose own row's label reads `text` */
-const item = (scope, text) => scope.locator('li[role="treeitem"]', { has: scope.page().locator(`:scope > .sg-tree__row > .sg-tree__label:text-is("${text}")`) });
-/* the focused treeitem's own label */
-const focused = (p) => p.evaluate(() => document.activeElement?.closest('li[role="treeitem"]')?.querySelector(':scope > .sg-tree__row > .sg-tree__label')?.textContent ?? `(${document.activeElement?.tagName})`);
+/* a treeitem by the hook the demo gives it (data-case) */
+const item = (scope, id) => hook(scope, 'treeitem', id);
+/* the focused treeitem's hook */
+const focused = (p) => p.evaluate(() => document.activeElement?.closest('li[role="treeitem"]')?.dataset.case ?? `(${document.activeElement?.tagName})`);
 const frames = (p, n = 3) => p.evaluate((n) => new Promise((r) => { let k = 0; const f = () => (++k >= n ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
 
 /* ---- markup, rows and levels, the keyboard ---- */
@@ -67,15 +67,15 @@ test('markup, rows and levels, the keyboard', async ({ newPage }) => {
   check('the set: rows 36 px too', await attach.evaluate((d) => [...d.querySelectorAll('.sg-tree__row')].every((r) => Math.round(r.getBoundingClientRect().height) === 36)));
 
   /* one Tab stop, on the chosen row */
-  const stops = await files.evaluate((d) => [...d.querySelectorAll('[tabindex="0"]')].map((e) => e.querySelector('.sg-tree__label')?.textContent));
-  check('one Tab stop, the chosen row', stops.length === 1 && stops[0] === 'DataGrid.tsx', JSON.stringify(stops));
-  await item(files, 'DataGrid.tsx').evaluate((el) => el.focus());
+  const stops = await files.evaluate((d) => [...d.querySelectorAll('[tabindex="0"]')].map((e) => e.dataset.case));
+  check('one Tab stop, the chosen row', stops.length === 1 && stops[0] === 'data-grid', JSON.stringify(stops));
+  await item(files, 'data-grid').evaluate((el) => el.focus());
   await p.keyboard.press('ArrowDown');
-  check('↓ moves to the next row', await focused(p) === 'DataGridHeader.tsx');
+  check('↓ moves to the next row', await focused(p) === 'data-grid-header');
   await p.keyboard.press('End');
-  check('End goes to the last shown row', await focused(p) === 'README.md');
+  check('End goes to the last shown row', await focused(p) === 'readme');
   await p.keyboard.press('ArrowDown');
-  check('↓ stops at the end', await focused(p) === 'README.md');
+  check('↓ stops at the end', await focused(p) === 'readme');
   await p.keyboard.press('Home');
   check('Home goes to the first row', await focused(p) === 'apps');
   await p.keyboard.press('ArrowUp');
@@ -93,52 +93,52 @@ test('markup, rows and levels, the keyboard', async ({ newPage }) => {
   await p.keyboard.press('Home');
   /* Playwright has no key for a Hangul letter: the keydown a Korean layout gives, with the letter as its key */
   await p.evaluate(() => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ㅎ', bubbles: true, cancelable: true })));
-  check('type-ahead: a Hangul initial consonant finds the next row it starts', await focused(p) === '회의록');
+  check('type-ahead: a Hangul initial consonant finds the next row it starts', await focused(p) === 'notes');
   await p.waitForTimeout(700);   // fixed: the pause that ends a type-ahead search (600 ms) is the gesture
   await p.keyboard.press('r');
-  check('type-ahead: a letter, after the pause, finds the row', await focused(p) === 'README.md');
+  check('type-ahead: a letter, after the pause, finds the row', await focused(p) === 'readme');
   const shown = () => files.locator('[data-demo-out="opened"] strong').textContent();
   await p.waitForTimeout(700);   // fixed: past the type-ahead's pause, Space is a key again, not a letter of the search
   await p.keyboard.press('Space');
-  check('Space on a file chooses it and does not show it (the shown file comes from activation)', await item(files, 'README.md').getAttribute('aria-selected') === 'true' && (await shown()) === 'DataGrid.tsx', await shown());
+  check('Space on a file chooses it and does not show it (the shown file comes from activation)', await item(files, 'readme').getAttribute('aria-selected') === 'true' && (await shown()) === 'DataGrid.tsx', await shown());
   await p.keyboard.press('ArrowUp');
   await p.keyboard.press('Enter');
-  check('Enter on a file chooses it and shows it', await item(files, '회고.md').getAttribute('aria-selected') === 'true' && await item(files, 'README.md').getAttribute('aria-selected') === 'false' && (await shown()) === '회고.md', await shown());
-  const notes = item(files, '회의록');
+  check('Enter on a file chooses it and shows it', await item(files, 'retro').getAttribute('aria-selected') === 'true' && await item(files, 'readme').getAttribute('aria-selected') === 'false' && (await shown()) === '회고.md', await shown());
+  const notes = item(files, 'notes');
   await notes.evaluate((el) => el.focus());
   await p.keyboard.press('Enter');
-  check('Enter on a folder (selectable: false) only closes it: nothing chosen, nothing shown', await notes.getAttribute('aria-expanded') === 'false' && await notes.getAttribute('aria-selected') === null && await item(files, '회고.md').count() === 0 && (await shown()) === '회고.md');
+  check('Enter on a folder (selectable: false) only closes it: nothing chosen, nothing shown', await notes.getAttribute('aria-expanded') === 'false' && await notes.getAttribute('aria-selected') === null && await item(files, 'retro').count() === 0 && (await shown()) === '회고.md');
   await p.keyboard.press('Enter');
   check('and Enter again opens it', await notes.getAttribute('aria-expanded') === 'true' && (await shown()) === '회고.md');
 
   /* the set: Space chooses; a folder and a disabled row are not chosen */
   const count = () => attach.locator('[data-case="count"]').textContent();
-  await item(attach, '4분기 지역별 예측과 가정 정리.xlsx').evaluate((el) => el.focus());
+  await item(attach, 'q4-forecast').evaluate((el) => el.focus());
   await p.keyboard.press('Space');
-  check('the set: Space chooses a row', await item(attach, '4분기 지역별 예측과 가정 정리.xlsx').getAttribute('aria-selected') === 'true' && (await count()) === '2개 선택됨', await count());
-  const folder = item(attach, '스크린샷');
+  check('the set: Space chooses a row', await item(attach, 'q4-forecast').getAttribute('aria-selected') === 'true' && (await count()) === '2개 선택됨', await count());
+  const folder = item(attach, 'screenshots');
   check('the set: a folder has no chosen state', await folder.getAttribute('aria-selected') === null);
-  await item(attach, 'error-state.png').evaluate((el) => el.focus());
+  await item(attach, 'error-state').evaluate((el) => el.focus());
   await p.keyboard.press('Space');
-  check('the set: a disabled row takes the focus and is not chosen', await focused(p) === 'error-state.png' && await item(attach, 'error-state.png').getAttribute('aria-selected') !== 'true' && (await count()) === '2개 선택됨');
+  check('the set: a disabled row takes the focus and is not chosen', await focused(p) === 'error-state' && await item(attach, 'error-state').getAttribute('aria-selected') !== 'true' && (await count()) === '2개 선택됨');
 });
 
 /* ---- the set: the first Shift + press ranges from the row the keyboard had focused ---- */
 test('the set: the first Shift + press ranges from the row the keyboard had focused', async ({ newPage }) => {
   const { p, attach } = await open(newPage);
   const count = () => attach.locator('[data-case="count"]').textContent();
-  await item(attach, '4분기 지역별 예측과 가정 정리.xlsx').evaluate((el) => el.focus());
+  await item(attach, 'q4-forecast').evaluate((el) => el.focus());
   await p.keyboard.press('ArrowUp');
-  await item(attach, 'onboarding-01.png').locator(':scope > .sg-tree__row > .sg-tree__label').click({ modifiers: ['Shift'] });
-  const chosen = await attach.evaluate((d) => [...d.querySelectorAll('li[aria-selected="true"] > .sg-tree__row > .sg-tree__label')].map((l) => l.textContent));
-  check('Shift + press after keyboard focus: the range from the focused row, folders left out', JSON.stringify(chosen) === JSON.stringify(['3분기 사용량 검토.pdf', '4분기 지역별 예측과 가정 정리.xlsx', 'onboarding-01.png']) && (await count()) === '3개 선택됨', `${JSON.stringify(chosen)} ${await count()}`);
+  await item(attach, 'onboarding-1').locator(':scope > .sg-tree__row > .sg-tree__label').click({ modifiers: ['Shift'] });
+  const chosen = await attach.evaluate((d) => [...d.querySelectorAll('li[aria-selected="true"]')].map((l) => l.dataset.case));
+  check('Shift + press after keyboard focus: the range from the focused row, folders left out', JSON.stringify(chosen) === JSON.stringify(['q3-review', 'q4-forecast', 'onboarding-1']) && (await count()) === '3개 선택됨', `${JSON.stringify(chosen)} ${await count()}`);
 });
 
 /* ---- the connectors' geometry, the ring over the strokes ---- */
 test('the connectors\' geometry, the ring over the strokes', async ({ newPage }) => {
   const { p, files } = await open(newPage, 'rm=1&lang=ko', 1280, { scale: 2 }, PAINT);
   const g = await files.evaluate((d) => {
-    const li = (t) => [...d.querySelectorAll('li[role="treeitem"]')].find((l) => l.querySelector(':scope > .sg-tree__row > .sg-tree__label')?.textContent === t);
+    const li = (id) => d.querySelector(`li[role="treeitem"][data-case="${id}"]`);
     const px = (v) => parseFloat(v);
     const of = (t) => {
       const l = li(t), row = l.querySelector(':scope > .sg-tree__row'), r = row.getBoundingClientRect();
@@ -154,7 +154,7 @@ test('the connectors\' geometry, the ring over the strokes', async ({ newPage })
     const srcRow = src.querySelector(':scope > .sg-tree__row').getBoundingClientRect(), grp = src.querySelector(':scope > .sg-tree__group').getBoundingClientRect();
     const webOwn = getComputedStyle(li('web').querySelector(':scope > .sg-tree__group'), '::after');
     return {
-      mid: of('DataGridHeader.tsx'), last: of('main.tsx'), branch: of('generated'),
+      mid: of('data-grid-header'), last: of('main'), branch: of('generated'),
       carried: { x: px(cont.left) + px(cont.borderLeftWidth) / 2, srcRail: (() => { const be = getComputedStyle(src.querySelector(':scope > .sg-tree__row'), '::before'); return px(be.left) + px(be.borderLeftWidth) / 2 + srcRow.left - grp.left; })(), h: px(cont.height), groupH: grp.height },
       lastGroup: webOwn.content,
       /* the hang under each open branch's chevron, against its row, and its first child's rail */
@@ -177,10 +177,10 @@ test('the connectors\' geometry, the ring over the strokes', async ({ newPage })
   check('an open group that is not the last carries its parent\'s rail on, its full height; the last one does not', near(g.carried.x, g.carried.srcRail) && near(g.carried.h, g.carried.groupH, 0.1) && (g.lastGroup === 'none' || g.lastGroup === 'normal'), JSON.stringify(g));
 
   /* the ring over the strokes: DataGridHeader.tsx (level 4) is crossed by its own rail and by src's carried one */
-  await item(files, 'DataGrid.tsx').evaluate((el) => el.focus());
+  await item(files, 'data-grid').evaluate((el) => el.focus());
   await p.keyboard.press('ArrowDown');
   await frames(p, 3);
-  const row = item(files, 'DataGridHeader.tsx').locator(':scope > .sg-tree__row');
+  const row = item(files, 'data-grid-header').locator(':scope > .sg-tree__row');
   const r = await row.boundingBox();
   const xs = await row.evaluate((el) => {
     const l = el.closest('li'), r = el.getBoundingClientRect(), px = parseFloat;
@@ -214,18 +214,18 @@ test('a folder that loads its children; a truncated label\'s tooltip on keyboard
   await pw.until(p, () => /불러오는 중/.test(document.querySelector('[data-demo="treeview"] [role="status"]').textContent), undefined, { max: 700 });
   const status = await files.locator('[role="status"]').textContent();
   check('opening a folder that loads: open at once, its loading line, the announcement', await gen.getAttribute('aria-expanded') === 'true' && await loading.count() === 1 && (await loading.getAttribute('aria-hidden')) === 'true' && /불러오는 중/.test(status), JSON.stringify({ status, n: await loading.count() }));
-  await item(files, 'schema.ts').waitFor({ timeout: 3000 }).catch(() => {});
-  check('then its rows, the loading line gone, the focus kept', await item(files, 'schema.ts').count() === 1 && await item(files, 'client.ts').count() === 1 && await loading.count() === 0 && await focused(p) === 'generated');
+  await item(files, 'schema').waitFor({ timeout: 3000 }).catch(() => {});
+  check('then its rows, the loading line gone, the focus kept', await item(files, 'schema').count() === 1 && await item(files, 'client').count() === 1 && await loading.count() === 0 && await focused(p) === 'generated');
 
   const long = 'useKeyboardSelectionWithTypeAheadAndShiftRanges.test.ts';
-  await item(files, 'DataGridHeader.tsx').evaluate((el) => el.focus());
+  await item(files, 'data-grid-header').evaluate((el) => el.focus());
   await p.keyboard.press('ArrowDown');
   const tip = p.locator('.sg-tree__tip');
   await tip.waitFor({ timeout: 1500 }).catch(() => {});
   await pw.until(p, () => getComputedStyle(document.querySelector('.sg-tree__tip')).opacity === '1', undefined, { max: 1000 });
   const t = await tip.evaluate((el) => ({ text: el.textContent, hidden: el.getAttribute('aria-hidden'), shown: getComputedStyle(el).opacity !== '0' })).catch(() => null);
-  const cut = await item(files, long).locator(':scope > .sg-tree__row > .sg-tree__label').evaluate((el) => el.scrollWidth > el.clientWidth);
-  check('a truncated label: its full text in a tooltip on keyboard focus, hidden from the accessibility tree', cut && !!t && t.text === long && t.hidden === 'true' && t.shown, JSON.stringify({ cut, t }));
+  const { cut, label } = await item(files, 'long-test').locator(':scope > .sg-tree__row > .sg-tree__label').evaluate((el) => ({ cut: el.scrollWidth > el.clientWidth, label: el.textContent }));
+  check('a truncated label: its full text in a tooltip on keyboard focus, hidden from the accessibility tree', cut && label === long && !!t && t.text === long && t.hidden === 'true' && t.shown, JSON.stringify({ cut, label, t }));
   await p.keyboard.press('ArrowDown');
   check('the focus moving to a label that fits: the tooltip goes', await pw.until(p, () => !document.querySelector('.sg-tree__tip'), undefined, { max: 1500 }));
 });
@@ -240,7 +240,7 @@ for (const w of [390, 320]) test(`${w} px`, async ({ newPage }) => {
 /* ---- the themes: the ring on a chosen row's tint, the guides' colour ---- */
 for (const q of ['mode=light', 'mode=dark', 'mode=light&hc=1', 'mode=dark&hc=1']) test(`the theme ${q}`, async ({ newPage }) => {
   const { p, attach } = await open(newPage, `lang=ko&rm=1&${q}`, 1280, {}, PAINT);
-  await item(attach, '3분기 사용량 검토.pdf').evaluate((el) => el.focus());
+  await item(attach, 'q3-review').evaluate((el) => el.focus());
   await p.keyboard.press('ArrowDown');
   await p.keyboard.press('ArrowUp');
   await frames(p, 3);
@@ -277,7 +277,7 @@ for (const q of ['mode=light', 'mode=dark']) test(`on glass, ${q}`, async ({ new
   for (const back of ['#000', '#fff']) {
     for (const d of [files, attach]) await d.evaluate((el, back) => { el.style.background = back; }, back);
     const out = [];
-    for (const [d, from, to, key] of [[files, 'DataGrid.tsx', 'DataGridHeader.tsx', 'ArrowDown'], [attach, '4분기 지역별 예측과 가정 정리.xlsx', '3분기 사용량 검토.pdf', 'ArrowUp']]) {
+    for (const [d, from, to, key] of [[files, 'data-grid', 'data-grid-header', 'ArrowDown'], [attach, 'q4-forecast', 'q3-review', 'ArrowUp']]) {
       await item(d, from).evaluate((el) => el.focus());
       await p.keyboard.press(key);
       await frames(p, 3);

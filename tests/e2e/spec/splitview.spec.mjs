@@ -51,11 +51,10 @@ const open = async (newPage, q = 'lang=ko', opts = {}, drop = []) => {
   await pw.quiet(p);
   return p;
 };
-/* the demo's choices (data-case="look", "placement"), each option by its name (a SegmentedControl's options take no
-   hook); every test is in Korean */
-const pick = async (p, group, name) => { await hook(p.locator(DEMO), 'radiogroup', group).getByRole('radio', { name, exact: true }).click(); await pw.quiet(p); };
-const LOOKS = ['붙은 패널', '둥근 패널'];
-const PLACES = { start: '시작', end: '끝', top: '위', bottom: '아래' };
+/* the demo's choices (data-case="look", "placement"), each option by its hook (the look's: attached, panels; the
+   placement's: start, end, top, bottom) */
+const pick = async (p, group, id) => { await hook(hook(p.locator(DEMO), 'radiogroup', group), 'radio', id).click(); await pw.quiet(p); };
+const LOOKS = ['attached', 'panels'];
 /* every test is in Korean: the split view's own words, and the panes' labels, which name the handles, the sheets and
    the side pane (what the checks of names are about) */
 const KO = words('ko-KR'), PROCESS = '진행 과정', LOG = '로그', PLAN = '계획';
@@ -85,7 +84,7 @@ test('every look at every placement', async ({ newPage }) => {
   for (const look of LOOKS) {
     await pick(p, 'look', look);
     for (const side of ['start', 'end', 'top', 'bottom']) {
-      await pick(p, 'placement', PLACES[side]);
+      await pick(p, 'placement', side);
       const g = await geo(p), panels = g.variant === 'panels', stacked = side === 'top' || side === 'bottom';
       const where = `${g.variant} ${side}`;
       const gap = panels ? 12 : 0;
@@ -126,7 +125,7 @@ test('every look at every placement', async ({ newPage }) => {
 for (const side of ['end', 'start', 'bottom', 'top']) {
   test(`drag and keys, ${side}`, async ({ newPage }) => {
     const p = await open(newPage);
-    await pick(p, 'placement', PLACES[side]);
+    await pick(p, 'placement', side);
     const stacked = side === 'top' || side === 'bottom';
     const before = await geo(p), size = (g) => stacked ? g.sideBox.height : g.sideBox.width;
     const h = p.locator(`${DEMO} [role="separator"]`), hb = await h.boundingBox();

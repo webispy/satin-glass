@@ -24,6 +24,8 @@ const U = (id, q = '') => `${pw.GALLERY}/${q}#/${id}`;
 /* until the page has answered (pw.quiet); the time given is now only how long a stalled runner may take, three times it, 3 s at least */
 const settle = (p, ms = 900) => pw.quiet(p, { max: Math.max(3000, ms * 3) });
 const lab = (p, sel) => p.locator(`[data-lab="${sel}"]`);
+/* the listbox a select trigger opens (portalled: found through its aria-controls) */
+const listOf = async (p, trigger) => p.locator(`[id="${await trigger.getAttribute('aria-controls')}"]`);
 /* the overlays page's openers, by the hooks it gives them (data-case): edit-place (a sheet), delete-place (a dialog),
    directions (a menu), share-options (an action sheet), open-filters (a drawer), photo (a context menu) */
 const opener = (p, id) => hook(p, 'button', id);
@@ -291,7 +293,7 @@ test.describe('bounds, disabled, refused, long text', () => {
     /* scroll the disabled segment into view and click its centre with the mouse: click({ force: true }) still checks
        that the target is in the viewport, and on a loaded machine the page could still be scrolling from pressing End
        on the disabled slider above ("outside of the viewport", tests/e2e/FLAKES.md) */
-    const segB = dis.getByRole('radio', { name: 'B' });
+    const segB = hook(dis, 'radio', 'b');
     /* the press must land on B, or a missed press would pass for one ignored. On a CI runner's Firefox the point once
        held something else after the scroll (main 90489db): centre B in view (its own scroller too), wait until its box
        holds still for two frames, and look again before pressing, up to four times; otherwise say what is there */
@@ -343,12 +345,12 @@ test.describe('bounds, disabled, refused, long text', () => {
     await p.mouse.move(rb.x + rb.width * 0.3, rb.y + rb.height / 2); await p.mouse.down(); await p.mouse.move(rb.x + rb.width * 0.9, rb.y + rb.height / 2, { steps: 6 }); await p.mouse.up(); await settle(p, 700);
     const thumbAt = await rsl.evaluate((s) => { const t = s.querySelector('.sg-slider__thumb').getBoundingClientRect(), r = s.getBoundingClientRect(); return (t.left + t.width / 2 - r.left) / r.width; });
     const tries0 = await ref.locator('[data-lab="tries"]').textContent();
-    await ref.getByRole('radio', { name: 'B' }).click(); await settle(p, 800);
+    await hook(ref, 'radio', 'b').click(); await settle(p, 800);
     const segR = await indicatorLands(p, '[data-lab="refused"] .sg-segmented');
     const tries = `${tries0} → ${await ref.locator('[data-lab="tries"]').textContent()}`;
     check('refused (controlled) switch: stays off and the thumb goes home', (await rsw.getAttribute('aria-checked')) === 'false' && (await thumbSide(rsw)) === 'off');
     check('refused (controlled) slider: value stays, thumb returns to it', (await rsl.getAttribute('aria-valuenow')) === '30' && Math.abs(thumbAt - 0.3) < 0.03, `thumb at ${(thumbAt * 100).toFixed(1)} %`);
-    check('refused (controlled) segmented: selection and indicator stay on A; the parent was asked each time', segR.selected === 1 && segR.at === 0 && Math.abs(segR.dx) < 1 && Math.abs(segR.dw) < 1 && (await ref.getByRole('radio', { name: 'A' }).getAttribute('aria-checked')) === 'true' && tries.split(' → ')[0] !== tries.split(' → ')[1], `${JSON.stringify(segR)} ${tries}`);
+    check('refused (controlled) segmented: selection and indicator stay on A; the parent was asked each time', segR.selected === 1 && segR.at === 0 && Math.abs(segR.dx) < 1 && Math.abs(segR.dw) < 1 && (await hook(ref, 'radio', 'a').getAttribute('aria-checked')) === 'true' && tries.split(' → ')[0] !== tries.split(' → ')[1], `${JSON.stringify(segR)} ${tries}`);
   });
 
   test('stepper held to its max', async ({ newPage }) => {
@@ -518,16 +520,18 @@ test('selection components', async ({ newPage }) => {
     await settle(p, 700);
     check('select: 7 rapid clicks → exactly one list', (await p.getByRole('listbox').count()) === 1);
     const fit = await p.evaluate(() => { const r = document.querySelector('.sg-listbox').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; });
-    const ell = await p.evaluate(() => { const e = [...document.querySelectorAll('.sg-option__label')].find((x) => x.textContent.includes('Very long')); const cs = getComputedStyle(e); return cs.textOverflow === 'ellipsis' && e.scrollWidth > e.clientWidth; });
+    /* within the list this select opens: the first long option's label, then the active option */
+    const list = await long.getAttribute('aria-controls');
+    const ell = await p.evaluate((list) => { const e = document.getElementById(list).querySelector('.sg-option[data-case="item-4"] .sg-option__label'); const cs = getComputedStyle(e); return cs.textOverflow === 'ellipsis' && e.scrollWidth > e.clientWidth; }, list);
     check('select: a 40-option list stays inside the window; long labels truncate', fit && ell);
     await p.keyboard.press('Home'); for (let i = 0; i < 6; i++) await p.keyboard.press('ArrowDown');
-    const active = await p.evaluate(() => document.querySelector('.sg-option[data-active]')?.textContent);
-    check('select: arrows skip the disabled option (6번 is disabled)', !!active && !active.startsWith(L('Item 6', '6번')), active);
+    const active = await p.evaluate((list) => document.getElementById(list).querySelector('.sg-option[data-active]')?.dataset.case, list);
+    check('select: arrows skip the disabled option (item 6 is disabled)', !!active && active !== 'item-6', active);
     await p.keyboard.press('Escape'); await settle(p, 400);
   });
   await test.step('select refused, then the disabled one', async () => {
     const ref = hook(box, 'combobox', 'refused');
-    await ref.click(); await p.getByRole('option', { name: L('B', '나') }).click(); await settle(p, 400);
+    await ref.click(); await hook(await listOf(p, ref), 'option', 'b').click(); await settle(p, 400);
     check('select (refused, controlled): stays on its value', (await ref.textContent()).includes(L('A', '가')));
     const dis = hook(box, 'combobox', 'disabled');
     await dis.click({ force: true }); await settle(p, 300);
@@ -590,7 +594,7 @@ test('selection by touch', async ({ newPage }) => {
        busy CI runner, #113) */
     await p.getByRole('listbox').waitFor();
     await p.waitForFunction(() => { const l = document.querySelector('[role="listbox"]'); return !!l && [l, ...l.querySelectorAll('*')].every((e) => e.getAnimations().every((a) => a.playState !== 'running')); }, null, { timeout: 5000 }).catch(() => {});
-    await p.getByRole('option', { name: L('Bike', '자전거') }).tap();
+    await hook(await listOf(p, cb), 'option', 'bike').tap();
     await p.waitForFunction(() => !document.querySelector('[role="listbox"]'), null, { timeout: 5000 }).catch(() => {});
     check('touch: tap a select, tap an option', (await cb.textContent()).includes(L('Bike', '자전거')) && (await p.getByRole('listbox').count()) === 0);
     const fit = await (async () => { await cb.tap(); await settle(p, 600); return p.evaluate(() => { const r = document.querySelector('.sg-listbox').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }); })();

@@ -360,38 +360,38 @@ function DiffSection() {
    first opens */
 const folder = <Folder />, codeIcon = <FileCode2 />, textIcon = <FileText />, fileIcon = <File />, imageIcon = <ImageIcon />;
 const WORKSPACE = (ko: boolean): TreeItem[] => [
-  { id: 'apps', label: 'apps', icon: folder, selectable: false, children: [
-    { id: 'apps/web', label: 'web', icon: folder, selectable: false, children: [
-      { id: 'apps/web/src', label: 'src', icon: folder, selectable: false, children: [
-        { id: 'w/grid', label: 'DataGrid.tsx', icon: codeIcon },
-        { id: 'w/head', label: 'DataGridHeader.tsx', icon: codeIcon },
-        { id: 'w/hook', label: 'useKeyboardSelectionWithTypeAheadAndShiftRanges.test.ts', icon: codeIcon },
-        { id: 'w/main', label: 'main.tsx', icon: codeIcon },
+  { id: 'apps', dataAttributes: { 'data-case': 'apps' }, label: 'apps', icon: folder, selectable: false, children: [
+    { id: 'apps/web', dataAttributes: { 'data-case': 'web' }, label: 'web', icon: folder, selectable: false, children: [
+      { id: 'apps/web/src', dataAttributes: { 'data-case': 'src' }, label: 'src', icon: folder, selectable: false, children: [
+        { id: 'w/grid', dataAttributes: { 'data-case': 'data-grid' }, label: 'DataGrid.tsx', icon: codeIcon },
+        { id: 'w/head', dataAttributes: { 'data-case': 'data-grid-header' }, label: 'DataGridHeader.tsx', icon: codeIcon },
+        { id: 'w/hook', dataAttributes: { 'data-case': 'long-test' }, label: 'useKeyboardSelectionWithTypeAheadAndShiftRanges.test.ts', icon: codeIcon },
+        { id: 'w/main', dataAttributes: { 'data-case': 'main' }, label: 'main.tsx', icon: codeIcon },
       ] },
-      { id: 'apps/web/generated', label: 'generated', icon: folder, selectable: false, hasChildren: true },
-      { id: 'apps/web/pkg', label: 'package.json', icon: fileIcon },
+      { id: 'apps/web/generated', dataAttributes: { 'data-case': 'generated' }, label: 'generated', icon: folder, selectable: false, hasChildren: true },
+      { id: 'apps/web/pkg', dataAttributes: { 'data-case': 'package-json' }, label: 'package.json', icon: fileIcon },
     ] },
   ] },
-  { id: 'notes', label: ko ? '회의록' : 'notes', icon: folder, selectable: false, children: [
-    { id: 'n/plan', label: ko ? '4분기 계획.md' : 'Quarterly plan.md', icon: textIcon },
-    { id: 'n/retro', label: ko ? '회고.md' : 'Retrospective.md', icon: textIcon },
+  { id: 'notes', dataAttributes: { 'data-case': 'notes' }, label: ko ? '회의록' : 'notes', icon: folder, selectable: false, children: [
+    { id: 'n/plan', dataAttributes: { 'data-case': 'plan' }, label: ko ? '4분기 계획.md' : 'Quarterly plan.md', icon: textIcon },
+    { id: 'n/retro', dataAttributes: { 'data-case': 'retro' }, label: ko ? '회고.md' : 'Retrospective.md', icon: textIcon },
   ] },
-  { id: 'readme', label: 'README.md', icon: textIcon },
+  { id: 'readme', dataAttributes: { 'data-case': 'readme' }, label: 'README.md', icon: textIcon },
 ];
-const GENERATED: TreeItem[] = [{ id: 'g/schema', label: 'schema.ts', icon: codeIcon }, { id: 'g/client', label: 'client.ts', icon: codeIcon }];
+const GENERATED: TreeItem[] = [{ id: 'g/schema', dataAttributes: { 'data-case': 'schema' }, label: 'schema.ts', icon: codeIcon }, { id: 'g/client', dataAttributes: { 'data-case': 'client' }, label: 'client.ts', icon: codeIcon }];
 const putChildren = (list: readonly TreeItem[], id: string, children: TreeItem[]): TreeItem[] =>
   list.map((it) => (it.id === id ? { ...it, children } : it.children ? { ...it, children: putChildren(it.children, id, children) } : it));
 const ATTACH = (ko: boolean): TreeItem[] => [
-  { id: 'a/reports', label: ko ? '보고서' : 'Reports', icon: folder, selectable: false, children: [
-    { id: 'a/q3', label: ko ? '3분기 사용량 검토.pdf' : 'Q3 usage review.pdf', icon: textIcon, trailing: '2.4 MB' },
-    { id: 'a/q4', label: ko ? '4분기 지역별 예측과 가정 정리.xlsx' : 'Q4 forecast with regional breakdown.xlsx', icon: textIcon, trailing: '860 KB' },
+  { id: 'a/reports', dataAttributes: { 'data-case': 'reports' }, label: ko ? '보고서' : 'Reports', icon: folder, selectable: false, children: [
+    { id: 'a/q3', dataAttributes: { 'data-case': 'q3-review' }, label: ko ? '3분기 사용량 검토.pdf' : 'Q3 usage review.pdf', icon: textIcon, trailing: '2.4 MB' },
+    { id: 'a/q4', dataAttributes: { 'data-case': 'q4-forecast' }, label: ko ? '4분기 지역별 예측과 가정 정리.xlsx' : 'Q4 forecast with regional breakdown.xlsx', icon: textIcon, trailing: '860 KB' },
   ] },
-  { id: 'a/shots', label: ko ? '스크린샷' : 'Screenshots', icon: folder, selectable: false, children: [
-    { id: 'a/s1', label: 'onboarding-01.png', icon: imageIcon, trailing: '1.1 MB' },
-    { id: 'a/s2', label: 'onboarding-02.png', icon: imageIcon, trailing: '1.3 MB' },
-    { id: 'a/s3', label: 'error-state.png', icon: imageIcon, trailing: '640 KB', disabled: true },
+  { id: 'a/shots', dataAttributes: { 'data-case': 'screenshots' }, label: ko ? '스크린샷' : 'Screenshots', icon: folder, selectable: false, children: [
+    { id: 'a/s1', dataAttributes: { 'data-case': 'onboarding-1' }, label: 'onboarding-01.png', icon: imageIcon, trailing: '1.1 MB' },
+    { id: 'a/s2', dataAttributes: { 'data-case': 'onboarding-2' }, label: 'onboarding-02.png', icon: imageIcon, trailing: '1.3 MB' },
+    { id: 'a/s3', dataAttributes: { 'data-case': 'error-state' }, label: 'error-state.png', icon: imageIcon, trailing: '640 KB', disabled: true },
   ] },
-  { id: 'a/notes', label: ko ? '회의 기록.md' : 'Meeting notes.md', icon: textIcon, trailing: '12 KB' },
+  { id: 'a/notes', dataAttributes: { 'data-case': 'meeting-notes' }, label: ko ? '회의 기록.md' : 'Meeting notes.md', icon: textIcon, trailing: '12 KB' },
 ];
 
 function TreeSection() {

@@ -43,9 +43,8 @@ const row = (scope, id) => scope.getByRole('button').and(scope.locator(`[data-co
 /* the sidebar's drawer (portalled), by its panel's class; the inspector's sheet (portalled), by what it holds */
 const drawerOf = (p) => p.getByRole('dialog').and(p.locator('.ws__drawer-panel'));
 const sheetOf = (p) => p.getByRole('dialog').filter({ has: p.locator('.ws__inspector') });
-/* the inspector's tabs: a Tabs' items take no hook of their own, so each is found by its name within the hooked Tabs
-   (the tests that use it pin lang=ko) */
-const tabOf = (p, which) => p.locator(`${WS} [data-case="inspector"]`).getByRole('tab', { name: which === 'log' ? '로그' : '계획', exact: true });
+/* the inspector's tabs (data-case="plan", "log"), each by its hook within the hooked Tabs */
+const tabOf = (p, which) => hook(p.locator(`${WS} [data-case="inspector"]`), 'tab', which);
 /* until the page is still (pw.quiet, 3 s at most) */
 const settle = (p) => pw.quiet(p);
 const open = async (newPage, q = 'lang=ko', viewport = { width: 1600, height: 1000 }) => {
@@ -79,8 +78,8 @@ test('the breakpoints, both ways, the focus carried across', async ({ newPage })
   await width(p, 889);
   await tabOf(p, 'log').focus();
   await width(p, 887);
-  const kept = await p.evaluate(() => ({ role: document.activeElement?.getAttribute('role'), name: document.activeElement?.textContent }));
-  check('crossing the sidebar’s breakpoint leaves the focus on the inspector’s tab', kept.role === 'tab' && kept.name === '로그', JSON.stringify(kept));
+  const kept = await p.evaluate(() => ({ role: document.activeElement?.getAttribute('role'), case: document.activeElement?.dataset.case }));
+  check('crossing the sidebar’s breakpoint leaves the focus on the inspector’s tab', kept.role === 'tab' && kept.case === 'log', JSON.stringify(kept));
   await tabOf(p, 'plan').click();
 
   /* the focus carried across: from a row in the sidebar to the drawer's button, and from the drawer to the same row */
@@ -144,7 +143,7 @@ test('the inspector: its tab into the sheet, the wide toggle', async ({ newPage 
   await hook(p.locator(WS), 'button', 'show-inspector').click();
   const sheet = sheetOf(p);
   await sheet.waitFor(); await settle(p);
-  check('the log tab chosen beside the conversation is still chosen in the sheet', (await sheet.getByRole('tab', { selected: true }).textContent()) === '로그');
+  check('the log tab chosen beside the conversation is still chosen in the sheet', (await sheet.getByRole('tab', { selected: true }).getAttribute('data-case')) === 'log');
   /* the agent's notes in the log read in Korean (the commands as they are) */
   await sheet.getByText('레시피 14개, 단위 4가지 확인').waitFor({ timeout: 15000 });
   check('the log’s notes are in Korean', true);
@@ -203,9 +202,9 @@ test('the composer floating, and under the list', async ({ newPage }) => {
     const c = el.querySelector('.sg-composer').getBoundingClientRect(), l = el.querySelector('.ws__list').getBoundingClientRect();
     return { dock: !!el.querySelector('.ws__dock'), under: Math.round(l.bottom - c.top), inside: c.top > l.top && c.bottom <= l.bottom + 1 };
   });
-  await hook(p.locator('.ws-layout'), 'radiogroup', 'composer-layout').getByRole('radio', { name: '떠 있음', exact: true }).click(); await settle(p);
+  await hook(hook(p.locator('.ws-layout'), 'radiogroup', 'composer-layout'), 'radio', 'float').click(); await settle(p);
   const float = await place();
-  await hook(p.locator('.ws-layout'), 'radiogroup', 'composer-layout').getByRole('radio', { name: '목록 아래', exact: true }).click(); await settle(p);
+  await hook(hook(p.locator('.ws-layout'), 'radiogroup', 'composer-layout'), 'radio', 'flow').click(); await settle(p);
   const flow = await place();
   check('floating: the composer over the list\'s bottom (the list runs on under it); under the list: below it', float.dock && float.under > 0 && float.inside && !flow.dock && flow.under <= 0, JSON.stringify({ float, flow }));
 });

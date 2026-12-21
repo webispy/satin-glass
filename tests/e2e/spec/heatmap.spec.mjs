@@ -22,12 +22,12 @@ const open = async (newPage, width, own = '') => {
   await pw.quiet(p, { max: 3000 });
   return p;
 };
-const view = async (p, name) => {
-  await hook(p.locator(DEMO), 'radiogroup', 'heatmap-view').getByRole('radio', { name, exact: true }).click();
+const view = async (p, id) => {
+  await hook(hook(p.locator(DEMO), 'radiogroup', 'heatmap-view'), 'radio', id).click();
   await p.locator(`${DEMO} .sg-heatmap__cell`).first().waitFor();
   await pw.quiet(p, { max: 2000 });
 };
-const VIEWS = { days: L('By weekday', '요일별'), hours: L('By hour', '시간대별'), change: L('Weekly change', '주간 변화'), products: L('By product', '상품별') };
+const VIEWS = { days: 'days', hours: 'hours', change: 'change', products: 'products' };
 
 /* WCAG contrast of each cell's text on its fill, from the computed colours */
 const inks = (p) => p.locator(`${DEMO} .sg-heatmap`).evaluate((root) => {

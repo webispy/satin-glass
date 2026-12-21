@@ -194,7 +194,7 @@ export function Inputs() {
           <ChipGroup label={t({ en: 'Task', ko: '작업' })} defaultValue="summarise" options={t({
             en: [['summarise', 'Summarise'], ['translate', 'Translate'], ['review', 'Review code'], ['plan', 'Plan a trip'], ['draft', 'Draft an email'], ['explain', 'Explain a chart'], ['sql', 'Write SQL', true]] as const,
             ko: [['summarise', '요약'], ['translate', '번역'], ['review', '코드 리뷰'], ['plan', '여행 계획'], ['draft', '메일 초안'], ['explain', '차트 설명'], ['sql', 'SQL 작성', true]] as const,
-          }).map(([value, label, disabled]) => ({ value, label, disabled }))} />
+          }).map(([value, label, disabled]) => ({ value, label, disabled, dataAttributes: { 'data-case': value } }))} />
         </Demo>
       </Section>
     </Page>
@@ -711,20 +711,20 @@ function KeyValues() {
         <Demo col data-demo="key-value">
           <KeyValueList aria-label={t({ en: 'Place', ko: '장소' })} copyable items={[
             /* the hours and the note are for reading, not copying */
-            { label: t({ en: 'Address', ko: '주소' }), value: t({ en: '12 Harbour Road, Busan', ko: '부산 해운대구 해변로 12' }) },
+            { label: t({ en: 'Address', ko: '주소' }), value: t({ en: '12 Harbour Road, Busan', ko: '부산 해운대구 해변로 12' }), dataAttributes: { 'data-case': 'address' } },
             { label: t({ en: 'Opening hours', ko: '영업 시간' }), value: t({ en: '10:00–21:00, closed on Mondays', ko: '10:00–21:00, 월요일 휴무' }), copyText: false },
-            { label: t({ en: 'Phone', ko: '전화' }), value: null },
+            { label: t({ en: 'Phone', ko: '전화' }), value: null, dataAttributes: { 'data-case': 'phone' } },
             { label: t({ en: 'Note', ko: '메모' }), value: t({ en: 'The terrace seats open from April. Book a table by the window a day ahead.', ko: '테라스 좌석은 4월부터 엽니다. 창가 자리는 하루 전에 예약하세요.' }), copyText: false },
           ]} />
         </Demo>
         <Demo col data-demo="key-value-inspector">
           <KeyValueList aria-label={t({ en: 'Request', ko: '요청' })} density="compact" mono copyable labelWidth={120} items={[
-            { id: 'id', label: t({ en: 'Request ID', ko: '요청 ID' }), value: 'req_4f9c2a7e1b83d605' },
+            { id: 'id', label: t({ en: 'Request ID', ko: '요청 ID' }), value: 'req_4f9c2a7e1b83d605', dataAttributes: { 'data-case': 'request-id' } },
             { id: 'trace', label: t({ en: 'Trace', ko: '트레이스' }), value: '00-9a1f3c7e5b2d4086a1c3e5f7b9d1f3a5-7c2e4a6b8d0f1e3a-01', overflow: 'truncate' },
-            { id: 'region', label: t({ en: 'Region', ko: '리전' }), value: 'ap-northeast-2' },
+            { id: 'region', label: t({ en: 'Region', ko: '리전' }), value: 'ap-northeast-2', dataAttributes: { 'data-case': 'region' } },
             { id: 'ms', label: t({ en: 'Duration', ko: '소요 시간' }), value: '182 ms', copyText: '182', mono: false },
             { id: 'status', label: t({ en: 'Status', ko: '상태' }), value: <Tag tone="success">200 OK</Tag>, copyText: '200', mono: false },
-            { id: 'error', label: t({ en: 'Error', ko: '오류' }), value: null },
+            { id: 'error', label: t({ en: 'Error', ko: '오류' }), value: null, dataAttributes: { 'data-case': 'error' } },
           ]} />
         </Demo>
         <Demo col data-demo="key-value-plain">
@@ -899,7 +899,7 @@ function GridSection() {
         en: `Content ${seen.box} px: ${seen.auto} ${seen.auto === 1 ? 'column' : 'columns'} fitted automatically, ${seen.set} set for this width.`,
         ko: `내용 폭 ${seen.box}px: 자동으로 ${seen.auto}열, 이 폭에 지정한 ${seen.set}열.` })}>
         <SegmentedControl size="sm" data-case="grid-width" aria-label={t({ en: 'Frame width', ko: '프레임 폭' })} value={width} onChange={setWidth}
-          options={GRID_WIDTHS.map((w) => ({ value: w, label: w === 'full' ? t({ en: 'Full width', ko: '전체 폭' }) : `${w}px` }))} />
+          options={GRID_WIDTHS.map((w) => ({ value: w, label: w === 'full' ? t({ en: 'Full width', ko: '전체 폭' }) : `${w}px`, dataAttributes: { 'data-case': `width-${w}` } }))} />
         <div ref={frame} className="grid-frame" style={{ width: width === 'full' ? '100%' : Number(width) }}>
           <Container maxWidth="full" padding={4}>
             <Grid gap={3}>
@@ -1087,7 +1087,7 @@ function StatusBarDemo() {
         <AppBar attached level={3} title={t({ en: 'Workspace', ko: '작업 공간' })} />
         <div style={{ flex: 1, padding: 16 }}>
           <SegmentedControl size="sm" aria-label={t({ en: 'Dividers between items', ko: '항목 사이 구분선' })} value={dividers} onChange={setDividers} options={[
-            { value: 'none', label: t({ en: 'No dividers', ko: '구분선 없음' }) }, { value: 'short', label: t({ en: 'Short', ko: '짧게' }) }, { value: 'full', label: t({ en: 'Full height', ko: '높이 전체' }) }]} />
+            { value: 'none', label: t({ en: 'No dividers', ko: '구분선 없음' }), dataAttributes: { 'data-case': 'none' } }, { value: 'short', label: t({ en: 'Short', ko: '짧게' }), dataAttributes: { 'data-case': 'short' } }, { value: 'full', label: t({ en: 'Full height', ko: '높이 전체' }), dataAttributes: { 'data-case': 'full' } }]} />
         </div>
         <StatusBar dividers={dividers === 'full' ? 'full' : dividers === 'short'} trailing={<>
           <StatusButton ref={btn} data-case="model" icon={<Cpu />} aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((v) => !v)}>{models[model]}</StatusButton>

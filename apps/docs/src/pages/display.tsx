@@ -312,10 +312,10 @@ function SplitViewDemo() {
     <Demo col style={{ padding: 16, gap: 12, alignItems: 'stretch' }} data-demo="split-view">
       <Stack direction="row" gap={12} align="center" style={{ flexWrap: 'wrap' }}>
         <SegmentedControl size="sm" data-case="look" aria-label={t({ en: 'Look', ko: '모양' })} value={variant} onChange={setVariant} options={[
-          { value: 'attached', label: t({ en: 'Attached', ko: '붙은 패널' }) }, { value: 'panels', label: t({ en: 'Panels', ko: '둥근 패널' }) }]} />
+          { value: 'attached', label: t({ en: 'Attached', ko: '붙은 패널' }), dataAttributes: { 'data-case': 'attached' } }, { value: 'panels', label: t({ en: 'Panels', ko: '둥근 패널' }), dataAttributes: { 'data-case': 'panels' } }]} />
         <SegmentedControl size="sm" data-case="placement" aria-label={t({ en: 'Side pane', ko: '사이드 패널' })} value={placement} onChange={setPlacement} options={[
-          { value: 'start', label: t({ en: 'Start', ko: '시작' }) }, { value: 'end', label: t({ en: 'End', ko: '끝' }) },
-          { value: 'top', label: t({ en: 'Top', ko: '위' }) }, { value: 'bottom', label: t({ en: 'Bottom', ko: '아래' }) }]} />
+          { value: 'start', label: t({ en: 'Start', ko: '시작' }), dataAttributes: { 'data-case': 'start' } }, { value: 'end', label: t({ en: 'End', ko: '끝' }), dataAttributes: { 'data-case': 'end' } },
+          { value: 'top', label: t({ en: 'Top', ko: '위' }), dataAttributes: { 'data-case': 'top' } }, { value: 'bottom', label: t({ en: 'Bottom', ko: '아래' }), dataAttributes: { 'data-case': 'bottom' } }]} />
         <label className="label-row" style={{ gap: 8 }}><Text variant="subhead">{t({ en: 'Resizable', ko: '크기 조절' })}</Text><Switch checked={resizable} onChange={setResizable} /></label>
       </Stack>
       <Stack direction="row" gap={12} align="center">

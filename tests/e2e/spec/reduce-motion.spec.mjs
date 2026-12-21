@@ -27,7 +27,7 @@
 // demos' words are the docs pages' own (L, from their t({ en, ko })) and the components' built-in words (words.mjs), so
 // the suite reads the docs in either language (#39). The page errors of every test are checked together at the end
 // of the run (line-reporter.mjs).
-import { test, check, pw, L } from '../fixtures.mjs';
+import { test, check, pw, hook, L } from '../fixtures.mjs';
 import { words } from '../words.mjs';
 
 test.use({ pageOptions: { viewport: { width: 1280, height: 900 } } });
@@ -577,8 +577,8 @@ for (const mode of MODES) test.describe(mode.label, () => {
   test('tabs', async ({ newPage }) => {
     const { p, go } = await mode.open(newPage);
     await go('dashboard');
-    const PRODUCTS = L('Products', '상품'), tab = p.locator('[data-demo=dashboard]').getByRole('tab', { name: PRODUCTS, exact: true });
-    const tp = await watch(p, `() => [...document.querySelectorAll('[data-demo=dashboard] [role=tab]')].find((t) => t.textContent.includes(${JSON.stringify(PRODUCTS)})).click()`, '.sg-tabs__panel', 300);
+    const tab = hook(p.locator('[data-demo=dashboard]'), 'tab', 'products-tab');
+    const tp = await watch(p, `() => document.querySelector('[data-demo=dashboard] [role=tab][data-case="products-tab"]').click()`, '.sg-tabs__panel', 300);
     /* the Products tab chosen, and the panel shown its own */
     const chosen = await tab.getAttribute('aria-selected'), id = await tab.getAttribute('id');
     const panel = await p.evaluate(() => [...document.querySelectorAll('[data-demo=dashboard] .sg-tabs__panel')].filter((e) => !e.hidden).map((e) => e.getAttribute('aria-labelledby')));

@@ -134,10 +134,10 @@ export function ConversationExample() {
       <div className="cx-sim">
         <Text variant="subhead" tone="secondary" as="span" aria-hidden="true">{t({ en: 'Simulate', ko: '시뮬레이션' })}</Text>
         <SegmentedControl aria-label={t({ en: 'Simulate', ko: '시뮬레이션' })} value={sim} onChange={setSim} size="sm" data-sim="" options={[
-          { value: 'normal', label: t({ en: 'Normal', ko: '정상' }) },
-          { value: 'limited', label: t({ en: 'Limit', ko: '한도 도달' }) },
-          { value: 'offline', label: t({ en: 'Offline', ko: '오프라인' }) },
-          { value: 'error', label: t({ en: 'Send fails', ko: '전송 실패' }) },
+          { value: 'normal', label: t({ en: 'Normal', ko: '정상' }), dataAttributes: { 'data-case': 'normal' } },
+          { value: 'limited', label: t({ en: 'Limit', ko: '한도 도달' }), dataAttributes: { 'data-case': 'limited' } },
+          { value: 'offline', label: t({ en: 'Offline', ko: '오프라인' }), dataAttributes: { 'data-case': 'offline' } },
+          { value: 'error', label: t({ en: 'Send fails', ko: '전송 실패' }), dataAttributes: { 'data-case': 'error' } },
         ]} />
       </div>
       <Text variant="footnote" tone="secondary" className="cx-sim__note">

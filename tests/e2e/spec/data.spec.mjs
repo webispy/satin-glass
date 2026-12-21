@@ -41,8 +41,9 @@ const bodyRows = (grid) => grid.locator('tbody:last-of-type tr:not([aria-hidden]
 const firstCells = (grid) => bodyRows(grid).evaluateAll((trs) => trs.map((tr) => tr.querySelector('th')?.textContent?.trim()));
 /* the pagers' names, as the demos give them (their labels), looked up exactly */
 const PAGER = { name: (n) => L(`Page ${n}`, `${n} 페이지`), previous: L('Previous page', '이전 페이지'), next: L('Next page', '다음 페이지') };
-/* the listbox a select trigger opens (portalled: found through its aria-controls) */
-const options = async (p, trigger) => p.locator(`[id="${await trigger.getAttribute('aria-controls')}"]`).getByRole('option');
+/* the listbox a select trigger opens (portalled: found through its aria-controls), and one of its options by its hook */
+const listOf = async (p, trigger) => p.locator(`[id="${await trigger.getAttribute('aria-controls')}"]`);
+const option = async (p, trigger, id) => hook(await listOf(p, trigger), 'option', id);
 /* a header's sort button, by the column's place in the grid (data-c: the cells' own coordinates) */
 const sortButton = (grid, c) => grid.locator(`thead th[data-c="${c}"]`).getByRole('button');
 /* where an element's left edge is once it has held still for three frames (or after 3 s): a fixed wait reads a move
@@ -388,7 +389,7 @@ test('selection › filter select', async ({ newPage }) => {
     const f = hook(demo(p, 'filter-select'), 'combobox', 'category');
     await f.scrollIntoViewIfNeeded(); await f.click(); await settle(p, 400);
     /* Kitchen: the pill then reads its own label, then that option's */
-    const label = await f.locator('.sg-select__prefix').textContent(), kitchen = (await options(p, f)).and(p.getByRole('option', { name: L('Kitchen', '주방'), exact: true })), value = await kitchen.textContent();
+    const label = await f.locator('.sg-select__prefix').textContent(), kitchen = await option(p, f, 'kitchen'), value = await kitchen.textContent();
     await kitchen.click(); await settle(p, 350);
     check('filter select: reads "label value" and changes', (await f.textContent()).replace(/\s+/g, '') === `${label}${value}`.replace(/\s+/g, ''), `${await f.textContent()} (${label} + ${value})`);
   });
@@ -398,7 +399,7 @@ test('selection › filter select', async ({ newPage }) => {
     const d = demo(p, 'filter-select'), f = hook(d, 'combobox', 'sort');
     await f.click(); await settle(p, 400);
     /* the longest value */
-    const highToLow = async () => (await options(p, f)).and(p.getByRole('option', { name: L('Price: high to low', '높은 가격순'), exact: true }));
+    const highToLow = () => option(p, f, 'high-to-low');
     await (await highToLow()).click(); await settle(p, 350);
     const parts = (e) => {
       const R = (x) => x.getBoundingClientRect(), s = e.querySelector('.sg-select__value > span'), pre = e.querySelector('.sg-select__prefix');
@@ -654,13 +655,13 @@ test.describe('table', () => {
     const auto = await geo();
     check('table (meter): bars, numbers and secondary texts line up across rows; in the \'auto\' column every text is whole',
       lined(auto) && Object.values(auto).every((o) => o.cut.length === 0 && o.clip === 0) && Object.values(auto).some((o) => o.secW !== null), JSON.stringify(auto));
-    const sizing = (en, ko) => d.getByRole('radio', { name: L(en, ko) });
-    await sizing('Width 150 px', '폭 150px').click(); await settle(p, 300);
+    const sizing = (id) => hook(d, 'radio', id);
+    await sizing('width-px').click(); await settle(p, 300);
     const px = await geo(), time = Object.values(px).find((o) => o.secW !== null);
     const named = await grid.getByRole('gridcell', { name: /−13/ }).count();
     check('table (meter): at 150 px the secondary text gives way first (clipped in every row yet still in the cell\'s name), the bars stay, only the longest number is cut; all still lined up',
       lined(px) && time.secW < 28 && time.clip === 7 && time.cut.length === 1 && time.cut[0] === L('1,234.5 s', '1,234.5초') && named === 1, JSON.stringify({ px, named }));
-    await sizing("Width 'auto'", "폭 'auto'").click(); await settle(p, 300);
+    await sizing('width-auto').click(); await settle(p, 300);
     /* right to left: each value keeps its own order (its first glyph at its left edge for Latin text and numbers) */
     const order = await grid.evaluate((t) => {
       t.closest('[data-demo]').dir = 'rtl';
@@ -832,9 +833,10 @@ test.describe('table', () => {
     });
     await test.step('a column hidden', async () => {
       /* hide the stock group's last column (days until it runs out): the line moves to the column that now ends the
-         group, stock. The columns by their headers as the demo names them (a column carries no key in the page) */
+         group, stock: its box in the chooser by its hook, the column by its header as the demo names it (a column
+         carries no key in the page) */
       const chooser = demo(p, 'table-groups').locator('.sg-colchooser__button');
-      const runsOut = () => p.locator('.sg-colchooser').getByRole('checkbox', { name: L('Runs out in', '소진 예상'), exact: true });
+      const runsOut = () => hook(p.locator('.sg-colchooser'), 'checkbox', 'runs-out');
       await chooser.click(); await settle(p, 400);
       await runsOut().click(); await settle(p, 150);
       await p.keyboard.press('Escape'); await settle(p, 300);
@@ -1410,13 +1412,13 @@ test.describe('charts', () => {
       const orders = await labels();
       check('bar chart, horizontal (value labels): all 20 written, 6 px past their bars, inside the plot and clear of every bar',
         orders.n === 20 && orders.unplaced === 0 && orders.worst <= 1.5 && orders.level <= 2 && orders.inside && orders.clear && orders.first === '1,240', JSON.stringify(orders));
-      await hb.getByRole('radio', { name: L('Change from last month', '전월 대비 증감') }).click(); await settle(p, 900);
+      await hook(hb, 'radio', 'change').click(); await settle(p, 900);
       const change = await labels();
       check('bar chart, horizontal (value labels): signed values, a negative one past its end towards the start',
         change.n === 20 && change.unplaced === 0 && change.worst <= 1.5 && change.level <= 2 && change.inside && change.clear && change.first === '+310', JSON.stringify(change));
-      await hb.getByRole('radio', { name: L('Stacked', '누적') }).click(); await settle(p, 900);
+      await hook(hb, 'radio', 'stacked').click(); await settle(p, 900);
       const stacked = await hb.evaluate((el) => el.querySelectorAll('text[data-val]').length);
-      await hb.getByRole('radio', { name: L('Grouped', '묶음') }).click(); await settle(p, 900);
+      await hook(hb, 'radio', 'grouped').click(); await settle(p, 900);
       const back = (await labels()).n;
       await hook(hb, 'checkbox', 'values').click(); await settle(p, 900);
       const off = await hb.evaluate((el) => el.querySelectorAll('text[data-val]').length);
@@ -1424,7 +1426,7 @@ test.describe('charts', () => {
       const on = (await labels()).n;
       check('bar chart, horizontal (value labels): none when stacked or turned off (none left mounted), all back after',
         stacked === 0 && back === 20 && off === 0 && on === 20, JSON.stringify({ stacked, back, off, on }));
-      await hb.getByRole('radio', { name: L('Orders', '주문') }).click(); await settle(p, 600);
+      await hook(hb, 'radio', 'orders').click(); await settle(p, 600);
     });
   });
 
@@ -1504,7 +1506,7 @@ test('dashboard', async ({ newPage }) => {
     await hook(d, 'button', 'view-low-stock').click(); await settle(p, 700);
     const lowChip = hook(d, 'button', 'low-stock-only');
     /* every row low on stock: its status tag the danger one */
-    check('dashboard: the banner\'s action opens the products tab filtered to low stock', (await tab(2).getAttribute('aria-selected')) === 'true' && (await lowChip.getAttribute('aria-pressed')) === 'true'
+    check('dashboard: the banner\'s action opens the products tab filtered to low stock', (await hook(d, 'tab', 'products-tab').getAttribute('aria-selected')) === 'true' && (await lowChip.getAttribute('aria-pressed')) === 'true'
       && (await pg.locator('tbody:last-of-type tr').evaluateAll((trs) => trs.every((tr) => tr.querySelector('.sg-tag[data-tone="danger"]')))));
     await lowChip.click(); await settle(p, 200);
     const paper = hook(d, 'button', 'paper'), paperName = (await paper.textContent()).trim();
@@ -1536,10 +1538,10 @@ test('dashboard', async ({ newPage }) => {
     check('dashboard: selecting rows brings up the bulk action', /(^|\D)2(\D|$)/.test(await counted.textContent().catch(() => '')) && (await hook(bulk, 'button', 'ready-to-ship').count()) === 1, await counted.textContent().catch(() => 'no bulk bar'));
     await hook(d, 'button', 'clear-selection').click(); await settle(p, 100);
     const status = hook(d, 'combobox', 'status'), statusAll = await status.textContent();
-    /* refunded, by the name the demo gives it (an option carries no value in the page) */
+    /* refunded, by its hook; the rows' tags then read the name the demo gives it */
     await status.click(); await settle(p, 400);
     const refundedName = L('Refunded', '환불');
-    await (await options(p, status)).and(p.getByRole('option', { name: refundedName, exact: true })).click(); await settle(p, 300);
+    await (await option(p, status, 'refunded')).click(); await settle(p, 300);
     const st = await og.locator('tbody tr').evaluateAll((trs) => trs.map((tr) => tr.querySelector('.sg-tag')?.textContent));
     check('dashboard: the status filter narrows the orders', st.length > 0 && st.every((s) => s === refundedName), `${st.length} rows (${refundedName})`);
     /* a query no order matches, in either language */

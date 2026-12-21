@@ -172,7 +172,7 @@ test('select', async ({ newPage }) => {
   await go(p, 'selection');
   const cb = hook(p, 'combobox', 'travel-mode-select');
   const lists = p.getByRole('listbox');
-  /* its options by their names, the page's words (the trigger shows the chosen one's) */
+  /* the options' names, the page's words, as the trigger shows the chosen one's (the options found by their hooks) */
   const walk = L('Walk', '도보'), car = L('Car', '자동차');
   await startOnCar(p, 'select');
   await cb.scrollIntoViewIfNeeded();
@@ -184,7 +184,7 @@ test('select', async ({ newPage }) => {
   const lr = await lb.boundingBox(), cr = await cb.boundingBox();
   const beside = lr.y >= cr.y + cr.height - 1 || lr.y + lr.height <= cr.y + 1;   /* below, or flipped above near the bottom */
   check('select: click opens a listbox beside the field, at least as wide, blooming in', (await lb.count()) === 1 && beside && lr.width >= cr.width - 1 && (reduced || sc.some((x) => x > 0.05 && x < 0.95)), `width ${lr.width.toFixed(0)} vs ${cr.width.toFixed(0)}, bloom frames ${sc.filter((x) => x > 0.05 && x < 0.95).length}`);
-  await (await listOf(p, cb)).getByRole('option', { name: walk, exact: true }).click(); await gone(p, lists);
+  await hook(await listOf(p, cb), 'option', 'walk').click(); await gone(p, lists);
   check('select: clicking an option chooses it, closes, focus stays on the field', (await cb.textContent()).includes(walk) && (await p.getByRole('listbox').count()) === 0 && await cb.evaluate((e) => e === document.activeElement), await cb.textContent());
   /* keyboard from a known state (Walk): ↓ opens on it, End → last enabled (Car; Train is disabled), Enter chooses */
   await cb.focus(); await p.keyboard.press('ArrowDown'); await settle(p, 250);
@@ -260,7 +260,7 @@ test('select: the last option chosen', async ({ newPage }) => {
   await go(p, 'selection');
   const unit = hook(p, 'combobox', 'distance-unit');
   await unit.scrollIntoViewIfNeeded(); await unit.click(); await settle(p, 500);
-  await (await listOf(p, unit)).getByRole('option', { name: L('Miles', '마일'), exact: true }).click(); await gone(p, p.getByRole('listbox'));
+  await hook(await listOf(p, unit), 'option', 'miles').click(); await gone(p, p.getByRole('listbox'));
   /* read every frame while it opens: the motion is what is checked */
   const st = await p.evaluate(() => new Promise((res) => {
     const out = []; const t0 = performance.now();
