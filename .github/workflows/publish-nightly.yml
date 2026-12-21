@@ -132,8 +132,13 @@ jobs:
               fi
             fi
           fi
-          # CI: the latest attempt of this commit's push to main has passed
-          ci_state() { api "$runs/ci.yml/runs?branch=main&event=push&head_sha=$SHA&per_page=5" '.workflow_runs[0] | "\(.status) \(.conclusion)"'; }
+          # CI: the latest attempt of this commit's push to main has passed. The newest run alone, not paginated: api()
+          # pages through every run, and its filter would then give the first run of each page
+          ci_state() {
+            local out; out="$(gh api "$runs/ci.yml/runs?branch=main&event=push&head_sha=$SHA&per_page=1" --jq '.workflow_runs[0] | "\(.status) \(.conclusion)"')" \
+              || { echo "::error::GitHub API failed: CI runs" >&2; exit 1; }
+            printf '%s\n' "$out"
+          }
           # WebKit on macOS (Nightly): the newest run of this commit whose four WebKit shards ran decides. A run in
           # progress is waited for (by hand it is passed over, so an older failure on the commit still blocks); a run
           # whose shards were skipped (a night on an unchanged main) says nothing, so the next older one is read; all
