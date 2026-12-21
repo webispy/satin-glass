@@ -268,7 +268,10 @@ function giveFocus(d: HTMLElement) {
 }
 const CLOSE = { response: 0.26, damping: 1 };
 
-/** An inline message in the flow of the page. Dismissing folds it away (the content below closes the gap). */
+/** An inline message in the flow of the page. Dismissing folds it away (the content below closes the gap). Not for
+    use inside clear glass (`<Glass variant="clear">`): the banner has a translucent fill and uses the theme's label
+    colours instead of inheriting clear glass's white text, so in a light theme its text stays dark over the dark glass
+    (and over a solid dark surface with reduced transparency). */
 export const Banner = /* @__PURE__ */ forwardRef<HTMLDivElement, BannerProps>(function Banner({ tone = 'info', title, children, icon, actions, onDismiss, dismissLabel: dismissProp, live, className, style, role: appRole, ...rest }, ref) {
   const words = useMessages(), dismissLabel = dismissProp ?? words.dismiss;
   const el = useRef<HTMLDivElement>(null);
