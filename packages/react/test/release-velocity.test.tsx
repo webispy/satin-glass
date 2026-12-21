@@ -279,7 +279,9 @@ describe('the swipe release reaches the close it asked for, and no other', () =>
 
   it('a drawer swipe declined, then its own button clicked programmatically: the ordinary exit', async () => {
     render(<DrawerHost decline />);
-    swipe(document.querySelector('.sg-drawer .sg-drawer__body')!, 'x');
+    /* by its header (here and below): these presses name no pointer type, and only a touch swipes a side drawer
+       from its body */
+    swipe(document.querySelector('.sg-drawer .sg-drawer__title')!, 'x');
     act(() => { screen.getByText('Apply').click(); });
     await waitFor(() => expect(exitEdge).toHaveBeenCalled());
     expect(lastSwipe()).toBeUndefined();
@@ -287,7 +289,7 @@ describe('the swipe release reaches the close it asked for, and no other', () =>
 
   it('a drawer swiped toward its edge and accepted: the exit starts at the release speed, along x', async () => {
     render(<DrawerHost />);
-    swipe(document.querySelector('.sg-drawer .sg-drawer__body')!, 'x');
+    swipe(document.querySelector('.sg-drawer .sg-drawer__title')!, 'x');
     await waitFor(() => expect(exitEdge).toHaveBeenCalled());
     const s = lastSwipe();
     expect(s?.velocity.y).toBe(0);
