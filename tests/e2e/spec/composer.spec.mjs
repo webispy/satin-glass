@@ -304,16 +304,29 @@ test('mod+enter, Send → Stop, the fake answer, blocked, files and the tray', a
   /* where the button and the page are around the press: a press that missed it (twice under load in Firefox, the
      focus off the button after a second press at the same point) says what moved */
   const where = () => send.evaluate((x) => { const r = x.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(scrollY)]; });
+  /* until the button has held its place on the screen for three frames (2 s at most, on a timer of its own): in WebKit
+     the field took the line Enter added a frame or more late, and the button was still 24 px on its way down when
+     pressed. The check says when it never settled */
+  const settled = await send.evaluate((x) => new Promise((res) => {
+    let last = null, calm = 0; setTimeout(() => res(false), 2000);
+    const f = () => { const y = x.getBoundingClientRect().y; calm = last !== null && Math.abs(y - last) < 0.5 ? calm + 1 : 0; last = y; if (calm >= 3) res(true); else requestAnimationFrame(f); };
+    requestAnimationFrame(f);
+  }));
+  /* the presses that reach the button: the second one must, or "does nothing" proves nothing */
+  await send.evaluate((x) => { window.__stopPresses = 0; x.addEventListener('pointerdown', () => { window.__stopPresses++; }, { capture: true }); });
   const at0 = await where();
   await send.click();
   const at1 = await where(), st = await state();
-  await p.mouse.down(); await p.mouse.up();
-  const st2 = await state();
+  /* the second press on the button where it is now: it moved 24 px between the two presses on a loaded runner
+     (y 530 → 554, FLAKES.md), and a press at the first one's point then landed beside it */
+  const now = await send.boundingBox();
+  await p.mouse.move(now.x + now.width / 2, now.y + now.height / 2); await p.mouse.down(); await p.mouse.up();
+  const at2 = await where(), st2 = await state(), presses = await p.evaluate(() => window.__stopPresses);
   await field.focus(); await p.keyboard.type('!');
   const typed = await field.inputValue(), kind = await send.getAttribute('data-kind');
   const pstops = await p.evaluate(() => window.__settle());
   await kindIs(p, 'send');
-  check('Stop by pointer → "중지 중": the focus stays; a press on it does nothing (one onStop); the draft stays editable', st.name === '중지 중' && st.focused && st2.name === '중지 중' && st2.focused && typed === '질문\n!' && kind === 'stopping' && pstops === 1 && (await turns()) === nStop, JSON.stringify({ st, st2, typed, kind, pstops, at0, at1 }));
+  check('Stop by pointer → "중지 중": the focus stays; a press on it does nothing (one onStop); the draft stays editable', st.name === '중지 중' && st.focused && st2.name === '중지 중' && st2.focused && typed === '질문\n!' && kind === 'stopping' && pstops === 1 && (await turns()) === nStop && settled && presses === 2, JSON.stringify({ st, st2, typed, kind, pstops, settled, presses, at0, at1, at2 }));
   await field.fill('질문\n');
 
   /* blocked: Plan first on the Fast model. The reason is visible and read as the button's description; the keyboard
