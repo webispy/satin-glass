@@ -368,16 +368,21 @@ for (const lang of ['ko', 'en']) test(`${lang} 390: the keyboard only`, async ({
   const LOOK = (e) => { const s = getComputedStyle(e); return [s.outlineStyle, s.outlineWidth, s.outlineColor, s.boxShadow, s.backgroundColor, s.borderColor].join('|'); };
   const stops = [];
   let left = false;
+  const missed = [];   /* Tabs after which no stop was read within 3 s (the focus on the body, or a read that timed out) */
   for (let i = 0; i < 40; i++) {
     await p.keyboard.press(TAB);
-    const s = await p.waitForFunction(([header, i, LOOK]) => {
+    const s = await p.waitForFunction(([header, i, LOOK, WEBKIT]) => {
       const a = document.activeElement;
       if (!a || a === document.body) return null;
       if (!a.closest('[data-demo^="a2ui-satin"]')) return { out: true };
-      /* WebKit scrolls a newly focused element into view at its next rendering update, not in focus() (Chromium and
-         Firefox do it at once): read only from the second animation frame after the focus arrived, once it has */
+      /* WebKit scrolls a newly focused element into view at a later rendering update, not in focus() (Chromium and
+         Firefox do it at once): read from the second animation frame after the focus arrived; in WebKit, while the
+         stop is less than half in view, up to the twelfth (on a loaded machine a stop was read 0 % in view at the
+         second, as a scroll held back in the page reproduces; one that never comes still fails) */
       if (window.__e2eFocus !== a) { window.__e2eFocus = a; window.__e2eFrames = 0; return null; }
       if (++window.__e2eFrames < 2) return null;
+      const r0 = a.getBoundingClientRect();
+      if (WEBKIT && window.__e2eFrames < 12 && Math.max(0, Math.min(r0.bottom, innerHeight) - Math.max(r0.top, header)) / r0.height < 0.5) return null;
       const look = new Function('e', `return (${LOOK})(e)`);
       a.dataset.e2eStop = String(i);
       const r = a.getBoundingClientRect();
@@ -388,9 +393,9 @@ for (const lang of ['ko', 'en']) test(`${lang} 390: the keyboard only`, async ({
       }
       const name = a.getAttribute('aria-label') || a.closest('[role="radiogroup"]')?.getAttribute('aria-label') || (a.getAttribute('aria-labelledby') && a.getAttribute('aria-labelledby').split(' ').map((id) => document.getElementById(id)?.textContent.trim()).join(' ')) || a.textContent.trim();
       const chain = [a, a.parentElement, a.parentElement?.parentElement].filter(Boolean);
-      return { i, role: a.getAttribute('role') || a.tagName.toLowerCase(), name, fv: a.matches(':focus-visible'), focused: chain.map(look), below: r.top >= header - 0.5, across: r.left >= -0.5 && r.right <= innerWidth + 0.5, shown: Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, header)) / r.height, inside };
-    }, [header, i, LOOK.toString()], { timeout: 2000 }).then((h) => h.jsonValue()).catch(() => null);
-    if (!s) continue;
+      return { i, role: a.getAttribute('role') || a.tagName.toLowerCase(), name, fv: a.matches(':focus-visible'), focused: chain.map(look), below: r.top >= header - 0.5, across: r.left >= -0.5 && r.right <= innerWidth + 0.5, shown: Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, header)) / r.height, inside, frames: window.__e2eFrames };
+    }, [header, i, LOOK.toString(), engine === 'webkit'], { timeout: 3000 }).then((h) => h.jsonValue()).catch(() => null);
+    if (!s) { missed.push(i); continue; }
     if (s.out) { if (stops.length) { left = true; break; } continue; }
     stops.push(s);
   }
@@ -407,13 +412,13 @@ for (const lang of ['ko', 'en']) test(`${lang} 390: the keyboard only`, async ({
      the chosen radio */
   const strip = engine === 'firefox' && order[0] === `radiogroup:${w.zone}` ? 1 : 0;
   check(`${lang} 390: Tab goes through the time zones (one stop${strip ? ', and the strip in Firefox' : ''}), the two buttons, the grid (one stop, its first header), the six copy buttons, then the four logs`,
-    left && same(order.slice(strip), want), `${stops.length} stops${left ? ', then out of the demos' : ', the focus never seen to leave the demos'}: ${order.join(' → ')}`);
+    left && same(order.slice(strip), want), `${stops.length} stops${left ? ', then out of the demos' : ', the focus never seen to leave the demos'}${missed.length ? `, nothing read after Tab ${missed.join(', ')}` : ''}: ${order.join(' → ')}`);
   check(`${lang} 390: every stop, the strip included, matches :focus-visible and looks different from the same element at rest`, stops.every((s) => s.changes), JSON.stringify(stops.filter((s) => !s.changes).map((s) => ({ name: s.name, focused: s.focused, rest: rest[s.i] }))));
   /* not covered by the docs header (WCAG 2.4.11), across the width, and at least half in view (Firefox scrolls a
      focused element only when it is wholly out of view, so the lower edge of a tall one can stay below the window) */
   const least = Math.min(...stops.map((x) => x.shown));
   check(`${lang} 390: every stop is below the docs header, across the width, at least half in view, inside the boxes that clip it`, stops.every((x) => x.below && x.across && x.shown >= 0.5 && x.inside),
-    `header ${header.toFixed(0)} px · least in view ${(least * 100).toFixed(0)}% · fully in view ${stops.filter((x) => x.shown >= 0.999).length}/${stops.length} · ${JSON.stringify(stops.filter((x) => !x.below || !x.across || x.shown < 0.5 || !x.inside))}`);
+    `header ${header.toFixed(0)} px · least in view ${(least * 100).toFixed(0)}% · fully in view ${stops.filter((x) => x.shown >= 0.999).length}/${stops.length} · read at frame ${Math.max(...stops.map((x) => x.frames))} at most · ${JSON.stringify(stops.filter((x) => !x.below || !x.across || x.shown < 0.5 || !x.inside))}`);
 
   /* in the grid: End reaches the last column, scrolled into the table's view */
   await grid.locator('[tabindex="0"]').focus();
