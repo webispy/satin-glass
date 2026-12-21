@@ -60,8 +60,9 @@ const settle = (p, ms = 650) => pw.quiet(p, { max: Math.max(3000, ms * 3) });
 /* waits until the drop has come to rest on the selected item (within 1 px of it, and under 0.2 px of movement for
    3 frames in a row — a spring's overshoot also pauses for a frame or two at its turning points) instead of a fixed
    pause: it adapts to a loaded machine (suites run side by side), where a fixed pause would sometimes check mid-move.
-   A drop that never lands is caught by `max`: the check that follows then fails as before. */
-const still = (box, k, max = 2000) => box.evaluate((el, { k, max }) => new Promise((res) => {
+   A drop that never lands is caught by `max` (5 s: a loaded runner can take 2 s to draw the spring out); it resolves
+   false then, and the checks below say so, rather than reading a drop still on its way as one that landed wrong. */
+const still = (box, k, max = 5000) => box.evaluate((el, { k, max }) => new Promise((res) => {
   const t = el.querySelector(k.track), ind = t.querySelector(k.ind), t0 = performance.now();
   let last = null, calm = 0;
   const tick = () => {
@@ -69,8 +70,10 @@ const still = (box, k, max = 2000) => box.evaluate((el, { k, max }) => new Promi
     const sel = t.querySelector(`${k.item}[${k.on}="true"]`)?.getBoundingClientRect();
     const on = !sel || (Math.abs(r.left - sel.left) <= 1 && Math.abs(r.right - sel.right) <= 1);
     calm = on && last && now.every((v, i) => Math.abs(v - last[i]) < 0.2) ? calm + 1 : 0; last = now;
-    if (calm >= 3 || performance.now() - t0 > max) res(); else requestAnimationFrame(tick);
+    if (calm >= 3) res(true); else if (performance.now() - t0 <= max) requestAnimationFrame(tick);
   };
+  /* its own deadline: a runner that draws no frame must not hold it until the test's time runs out */
+  setTimeout(() => res(false), max);
   requestAnimationFrame(tick);
 }), { k, max });
 const lab = (p, sel) => p.locator(`[data-lab="${sel}"]`);
@@ -139,11 +142,11 @@ async function checkCase(p, id, k, opt = {}, vw, quick = false) {
   const bad = [];
   const order = quick ? [enabled[enabled.length - 1], enabled[0], enabled[Math.floor(enabled.length / 2)]] : enabled;
   for (const i of order) {
-    await items.nth(i).click(); await still(box, k);
+    await items.nth(i).click(); const rest = await still(box, k);
     const s = await state(box, k), want = opt.refused ? -2 : i;
-    if (want !== -2 && (s.selected !== i || !lands(s))) bad.push(`#${i}: ${fmt(s)}`);
+    if (want !== -2 && (s.selected !== i || !lands(s) || !rest)) bad.push(`#${i}: ${fmt(s)}${rest ? '' : ' (still moving after 5 s)'}`);
     /* refused: the tapped item is in view, the kept selection may be scrolled away — but the drop sits on it */
-    if (want === -2 && !(s.count === 1 && Math.abs(s.dl) <= 1.5 && Math.abs(s.dr) <= 1.5 && (await items.nth(s.selected).textContent()) === '문서')) bad.push(`#${i}: ${fmt(s)}`);
+    if (want === -2 && !(rest && s.count === 1 && Math.abs(s.dl) <= 1.5 && Math.abs(s.dr) <= 1.5 && (await items.nth(s.selected).textContent()) === '문서')) bad.push(`#${i}: ${fmt(s)}${rest ? '' : ' (still moving after 5 s)'}`);
   }
   check(`${tag}: ${opt.refused ? 'taps on a refused value keep the selection (and the indicator) on it' : 'tap selects each item, indicator lands, item scrolled into view'}`, bad.length === 0, bad.slice(0, 3).join(' | '));
   if (!quick && enabled.length < n) {
@@ -155,23 +158,23 @@ async function checkCase(p, id, k, opt = {}, vw, quick = false) {
   /* keyboard: Home, then → through every item (disabled ones skipped), End, ← */
   if (!opt.refused) {
     await box.locator(`${k.item}[${k.on}="true"]`).focus();
-    await p.keyboard.press('Home'); await still(box, k);
+    await p.keyboard.press('Home'); const homeRest = await still(box, k);
     const sh = await state(box, k);
     const seen = [], landsEach = [];
     for (let j = 1; j < enabled.length; j++) {
       await p.keyboard.press('ArrowRight'); await p.waitForTimeout(quick ? 40 : 90);   // fixed: the keys' rhythm, pressed while the drop moves
       const s = await state(box, k); seen.push(s.selected);
-      if (j % 4 === 0 || j === enabled.length - 1) { await still(box, k); const t = await state(box, k); if (!lands(t)) landsEach.push(`#${t.selected}: ${fmt(t)}`); }
+      if (j % 4 === 0 || j === enabled.length - 1) { const rest = await still(box, k); const t = await state(box, k); if (!lands(t) || !rest) landsEach.push(`#${t.selected}: ${fmt(t)}${rest ? '' : ' (still moving after 5 s)'}`); }
     }
     check(`${tag}: keys — Home selects the first enabled item, → visits every enabled item in order, indicator lands`,
-      sh.selected === enabled[0] && lands(sh) && seen.join() === enabled.slice(1).join() && landsEach.length === 0, `home ${fmt(sh)}; seen ${seen.join(',')}; ${landsEach.join(' | ')}`);
-    await p.keyboard.press('Home'); await still(box, k); await p.keyboard.press('End'); await still(box, k);
+      sh.selected === enabled[0] && lands(sh) && homeRest && seen.join() === enabled.slice(1).join() && landsEach.length === 0, `home ${fmt(sh)}${homeRest ? '' : ' (still moving after 5 s)'}; seen ${seen.join(',')}; ${landsEach.join(' | ')}`);
+    await p.keyboard.press('Home'); await still(box, k); await p.keyboard.press('End'); const endRest = await still(box, k);
     const se = await state(box, k);
-    await p.keyboard.press('ArrowLeft'); await still(box, k);
+    await p.keyboard.press('ArrowLeft'); const leftRest = await still(box, k);
     const sl = await state(box, k);
     const focusedOk = await p.evaluate((on) => document.activeElement?.getAttribute(on) === 'true', k.on);
     check(`${tag}: keys — End selects the last enabled item (scrolled into view), ← the one before, focus follows`,
-      se.selected === enabled[enabled.length - 1] && lands(se) && sl.selected === enabled[enabled.length - 2] && lands(sl) && focusedOk, `end ${fmt(se)}; left ${fmt(sl)}`);
+      se.selected === enabled[enabled.length - 1] && lands(se) && endRest && sl.selected === enabled[enabled.length - 2] && lands(sl) && leftRest && focusedOk, `end ${fmt(se)}${endRest ? '' : ' (still moving after 5 s)'}; left ${fmt(sl)}${leftRest ? '' : ' (still moving after 5 s)'}`);
   }
 
   /* drag: from the selected item toward the far visible edge; then (scrolled to the end) back toward the start */
@@ -202,17 +205,17 @@ async function checkCase(p, id, k, opt = {}, vw, quick = false) {
     for (let s = 1; s <= 14; s++) { await p.mouse.move(x0 + ((x1 - x0) * s) / 14, y); await p.waitForTimeout(12); }   // fixed: the drag's pace
     /* which item is under the finger at release */
     const under = await box.evaluate((el, { k, x, y }) => { const h = document.elementFromPoint(x, y)?.closest(k.item); return [...el.querySelectorAll(k.item)].indexOf(h); }, { k, x: x1, y });
-    await p.mouse.up(); await still(box, k);
-    return { under, s: await state(box, k), ev: (await p.evaluate(() => window.__ev)).join(' ') };
+    await p.mouse.up(); const rest = await still(box, k);
+    return { under, rest, s: await state(box, k), ev: (await p.evaluate(() => window.__ev)).join(' ') + (rest ? '' : ' (still moving after 5 s)') };
   };
   if (!opt.refused) {
     await box.locator(`${k.item}[${k.on}="true"]`).focus(); await p.keyboard.press('Home'); await still(box, k);
     const a = await drag(true, 0.82);
-    const aOk = lands(a.s) && (a.s.selected === a.under || (a.under >= 0 && (await items.nth(a.under).isDisabled())));
+    const aOk = a.rest && lands(a.s) && (a.s.selected === a.under || (a.under >= 0 && (await items.nth(a.under).isDisabled())));
     await box.locator(`${k.item}[${k.on}="true"]`).focus(); await p.keyboard.press('End'); await still(box, k);
     const startScroll = (await state(box, k)).scroll;
     const c = await drag(true, 0.18);
-    const cOk = lands(c.s) && (c.s.selected === c.under || (c.under >= 0 && (await items.nth(c.under).isDisabled())));
+    const cOk = c.rest && lands(c.s) && (c.s.selected === c.under || (c.under >= 0 && (await items.nth(c.under).isDisabled())));
     check(`${tag}: drag across the items — the drop lands on the item under the finger (also from a track scrolled by ${startScroll} px)`, aOk && cOk,
       `→ under #${a.under}: ${fmt(a.s)} [${a.ev}]; ← under #${c.under}: ${fmt(c.s)} [${c.ev}]`);
   } else {
@@ -220,7 +223,7 @@ async function checkCase(p, id, k, opt = {}, vw, quick = false) {
     await box.locator(`${k.item}[${k.on}="true"]`).evaluate((e) => { const t = e.parentElement; t.scrollLeft = e.offsetLeft - 8; });
     await still(box, k);
     const a = await drag(true, 0.85);
-    check(`${tag}: dragging a refused value — the drop returns to the kept selection`, a.s.count === 1 && Math.abs(a.s.dl) <= 1.5 && Math.abs(a.s.dr) <= 1.5 && (await box.locator(`${k.item}[${k.on}="true"]`).textContent()) === '문서', fmt(a.s));
+    check(`${tag}: dragging a refused value — the drop returns to the kept selection`, a.rest && a.s.count === 1 && Math.abs(a.s.dl) <= 1.5 && Math.abs(a.s.dr) <= 1.5 && (await box.locator(`${k.item}[${k.on}="true"]`).textContent()) === '문서', `${fmt(a.s)}${a.rest ? '' : ' (still moving after 5 s)'}`);
   }
 }
 

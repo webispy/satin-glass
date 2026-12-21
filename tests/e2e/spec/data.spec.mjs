@@ -332,8 +332,11 @@ test.describe('feedback', () => {
       check('tooltip: stays open while the pointer moves onto it (hoverable)', !!(hover?.open && hover.crossed), JSON.stringify(hover));
     });
     await test.step('Escape', async () => {
-      await p.keyboard.press('Escape'); await settle(p, 200);
-      check('tooltip: Escape closes it', (await tip.count()) === 0);
+      /* until the tooltip open before Escape has left the page, hidden or not (3 s at most) */
+      const id = await tip.evaluateAll((ts) => ts[0]?.id || null);   /* read as it is, without waiting for one */
+      await p.keyboard.press('Escape');
+      const left = !!id && await pw.until(p, (id) => !document.getElementById(id), id, { max: 3000 }); await settle(p, 200);
+      check('tooltip: Escape closes it', left && (await tip.count()) === 0, id ? (left ? '' : `${id} still in the page after 3 s`) : 'no tooltip open before Escape');
     });
     await test.step('warm', async () => {
       await bold.hover(); await shown(bold);

@@ -62,13 +62,27 @@ test('tab bar', async ({ newPage }) => {
   const bar = p.locator('.sg-tabbar__bar').first(), tabs = bar.locator('.sg-tabbar__item');
   const ind = bar.locator('.sg-tabbar__indicator');
   const w0 = (await ind.boundingBox()).width;
+  /* its width in every frame the page draws, from the tap's press until 30 frames or 600 ms after the drop starts to
+     move, whichever comes first: reading it over the wire every 16 ms missed the peak on a loaded machine, each read
+     taking longer than a frame. Movement before the press does not count. The check fails, saying so, when the drop
+     never moved within 10 s of the tap */
+  await ind.evaluate((e) => {
+    const d = window.__drop = { w: [], pressed: false, moved: false, done: false }; let x0 = 0, n0 = 0, t0 = 0; const born = performance.now();
+    addEventListener('pointerdown', () => { d.pressed = true; x0 = e.getBoundingClientRect().left; }, { capture: true, once: true });
+    const f = () => {
+      const r = e.getBoundingClientRect(); d.w.push(r.width);
+      if (d.pressed && !d.moved && Math.abs(r.left - x0) > 0.5) { d.moved = true; n0 = d.w.length; t0 = performance.now(); }
+      if (d.moved && (d.w.length - n0 >= 30 || performance.now() - t0 >= 600)) d.done = true;
+      else if (performance.now() - born < 15000) requestAnimationFrame(f);   /* a drop that never moves stops being read */
+    };
+    requestAnimationFrame(f);
+  });
   await tabs.nth(2).click();
-  /* read while the drop travels, on purpose: its width every 16 ms */
-  const widths = [];
-  for (let i = 0; i < 12; i++) { widths.push((await ind.boundingBox()).width); await p.waitForTimeout(16); }
+  await pw.until(p, () => window.__drop.done, null, { max: 10000 });
+  const drop = await p.evaluate(() => window.__drop), widths = drop.w.length ? drop.w : [w0];
   await settle(p, 500);
   const end = await ind.boundingBox(), t2 = await tabs.nth(2).boundingBox();
-  check('tab tap: the drop stretches while travelling', Math.max(...widths) > w0 * 1.25, `rest ${w0.toFixed(0)}px, peak ${Math.max(...widths).toFixed(0)}px`);
+  check('tab tap: the drop stretches while travelling', drop.moved && Math.max(...widths) > w0 * 1.25, `rest ${w0.toFixed(0)}px, peak ${Math.max(...widths).toFixed(0)}px over ${drop.w.length} frames${drop.moved ? '' : ' (it never moved in 10 s after the tap)'}`);
   check('tab tap: settles on the tapped tab', Math.abs(end.x - t2.x) < 1.5 && Math.abs(end.width - t2.width) < 1.5 && (await tabs.nth(2).getAttribute('aria-selected')) === 'true');
   const [x0, y0] = await center(tabs.nth(2)), [x1] = await center(tabs.nth(0));
   /* fixed: the pace of the hand, 16 ms a step; the drop is read half way, on purpose */
