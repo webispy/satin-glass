@@ -5,8 +5,8 @@
    node scripts/glossary.mjs --check   fails on a malformed glossary, or on a `not` variant in the Korean docs
 
    The Korean text checked: the `ko` of every `{ en, ko }` pair and `<L en ko />` in apps/docs/src, the built-in
-   Korean words (the `ko` table of packages/react/src/words.ts, each value as it can read; the check fails when the
-   table is not there or holds something it cannot read: scanWords), and docs/design-language.md. Code is left out:
+   Korean words (the `ko` tables of packages/react/src/words.ts and packages/a2ui/src/words.ts, each value as it can
+   read; the check fails when a table is not there or holds something it cannot read: scanWords), and docs/design-language.md. Code is left out:
    JSX comments, `<Code>`, `<code>` and `<pre>` elements, types, the docs' template substitutions, and, in Markdown,
    code spans, code blocks and HTML comments.
    The text of one `ko` is checked as it reads, its JSX pieces joined (체크 <em>상자</em> is 체크 상자). A variant is
@@ -217,11 +217,15 @@ for (const p of walk(join(root, 'apps/docs/src'))) scanTsx(p);
 /* a table that is not there must not pass for one with nothing wrong in it, nor one the scan reads a part of: the
    words moved here from messages.ts once, and the check went on passing with no built-in word read.
    `--words <file>` reads the table from another file (scripts/glossary.test.mjs) */
-const WORDS = process.argv.includes('--words') ? process.argv[process.argv.indexOf('--words') + 1] : join(root, 'packages/react/src/words.ts');
-const words = scanWords(WORDS);
-if (!words.count && !words.problems.length) words.problems.push(`${relative(root, WORDS)}: no Korean words (a table written out as \`const ko = { … }\` at the top of the file)`);
-if (words.problems.length) {
-  console.error(`The built-in Korean words cannot all be checked:\n  ${words.problems.join('\n  ')}\nWrite the words out in the table, or teach scripts/glossary.mjs (scanWords) to read them where they are.`);
+const WORDS = process.argv.includes('--words') ? [process.argv[process.argv.indexOf('--words') + 1]] : ['packages/react/src/words.ts', 'packages/a2ui/src/words.ts'].map((p) => join(root, p));
+const problems = [];
+for (const path of WORDS) {
+  const words = scanWords(path);
+  if (!words.count && !words.problems.length) words.problems.push(`${relative(root, path)}: no Korean words (a table written out as \`const ko = { … }\` at the top of the file)`);
+  problems.push(...words.problems);
+}
+if (problems.length) {
+  console.error(`The built-in Korean words cannot all be checked:\n  ${problems.join('\n  ')}\nWrite the words out in the table, or teach scripts/glossary.mjs (scanWords) to read them where they are.`);
   process.exit(1);
 }
 scanMarkdown(join(root, 'docs/design-language.md'));
