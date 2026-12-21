@@ -50,7 +50,11 @@ const IGNORE = [/\.md$/, /^docs\//, /^LICENSE$/, /^packages\/[^/]+\/LICENSE$/, /
   /* the workflows that run no suite (the docs site, publishing); ci.yml and nightly.yml are in SELECTOR, and
      nightly-axe.yml picks the one suite it runs. A workflow that ci.yml or nightly.yml come to call (a reusable one)
      must join them there */
-  /^\.github\/workflows\/(?!(?:ci|nightly|nightly-axe)\.yml$)[\w.-]+$/];
+  /^\.github\/workflows\/(?!(?:ci|nightly|nightly-axe)\.yml$)[\w.-]+$/,
+  /* the scripts no page and no suite reads (the commit, glossary, release-notes and workflow checks, test:changed, and
+     each script's own tests), and docs-props.mjs, whose output (generated/props.json) is traced below when it
+     changes; any other script falls back to everything */
+  /^scripts\/(?:check-commits|docs-props|glossary|release-notes|test-changed|workflow-scripts)\.mjs$/, /^scripts\/[\w-]+\.test\.mjs$/];
 const fi = argv.indexOf('--files');
 const { base, files } = fi >= 0 ? { base: argv.includes('--base') ? argv[argv.indexOf('--base') + 1] : null, files: argv[fi + 1].split(',') } : changedFiles(argv, process.env.E2E_BASE);
 
@@ -141,6 +145,12 @@ for (const f of files) {
      made them is traced on its own */
   if (f === 'apps/docs/src/generated/props.json') {
     for (const s of REF_SUITES) if (!suites.has(s)) suites.set(s, 'opens the reference (its option tables changed)');
+    reached.add('reference');
+    log(`  ${f}: the reference (${REF_SUITES.join(', ')})`); continue;
+  }
+  /* the reference's specs (scripts/docs-specs.mjs writes them whenever the docs app is built): the same suites */
+  if (f === 'scripts/docs-specs.mjs') {
+    for (const s of REF_SUITES) if (!suites.has(s)) suites.set(s, 'opens the reference (its specs changed)');
     reached.add('reference');
     log(`  ${f}: the reference (${REF_SUITES.join(', ')})`); continue;
   }

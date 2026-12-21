@@ -183,6 +183,18 @@ test('the nightly axe scan (nightly-axe.yml): the suite it runs, on every page',
   assert.equal(p.all, false); assert.deepEqual([...p.files, ...p.broad], ['spec/axe.spec.mjs']); assert.equal(p.pages, null);
   assert.match(p.everyPage, /nightly axe scan/);
 });
+/* a script no page or suite reads once picked every suite; one the docs build runs still reaches its pages */
+test('a script: nothing when no page or suite reads it, the reference for its specs, everything otherwise', () => {
+  for (const f of ['scripts/check-commits.mjs', 'scripts/glossary.mjs', 'scripts/release-notes.mjs', 'scripts/test-changed.mjs', 'scripts/workflow-scripts.mjs', 'scripts/docs-props.mjs', 'scripts/selection.test.mjs']) {
+    const p = pick(f);
+    assert.equal(p.all, false, f); assert.deepEqual([...p.files, ...p.broad], [], f);
+  }
+  /* the reference's specs: the same suites and pages as its option tables */
+  const s = pick('scripts/docs-specs.mjs'), t = pick('apps/docs/src/generated/props.json');
+  assert.equal(s.all, false); assert.ok(s.files.length + s.broad.length > 0);
+  assert.deepEqual([s.files, s.broad, s.pages], [t.files, t.broad, t.pages]); assert.deepEqual(s.pages, ['reference']);
+  assert.equal(pick('scripts/manifests.mjs').all, true);
+});
 test('run.mjs: a change that only registers new suites picks them; any other change is not recognised', async () => {
   const { addedSuites } = await import('./suite-registration.mjs');
   const { readFileSync } = await import('node:fs');
