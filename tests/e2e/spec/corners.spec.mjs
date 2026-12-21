@@ -122,7 +122,7 @@ for (const [mode, w, h] of WALKS) test(`every page, ${mode} @${w}`, async ({ new
   for (const page of PAGES) {
     await p.goto('about:blank'); await p.goto(`${pw.GALLERY}/${withQ(`mode=${mode}&rm=1`, PAINT)}#/${page}`);
     /* the page in main (it loads lazily into an empty placeholder): a scan of the frame alone compares little */
-    const mounted = await p.waitForFunction(() => document.querySelector('main .docs__page')?.childElementCount > 0, null, { timeout: 10000 }).then(() => true, () => false);
+    const mounted = await p.waitForFunction(() => document.querySelector('main .docs__page:not([role="alert"])')?.childElementCount > 0, null, { timeout: 10000 }).then(() => true, () => false);
     if (!mounted) { check(`concentric corners · ${page} · ${mode} · ${w}: the page mounted in main within 10 s`, false); continue; }
     await replayed(p); await settle(p);
     const { bad, pairs } = await p.evaluate(scan, { TOL, MIN });
