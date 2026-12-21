@@ -17,7 +17,7 @@ import {
   type ButtonHTMLAttributes, type ClipboardEvent, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode, type Ref, type RefObject,
 } from 'react';
 import { flushSync } from 'react-dom';
-import { chain, cx, mergeRefs, useClient, useControllable, useIsoLayoutEffect, useLatest, useStableId, type Tone } from './utils';
+import { chain, cx, dataAttrs, type DataAttributes, mergeRefs, useClient, useControllable, useIsoLayoutEffect, useLatest, useStableId, type Tone } from './utils';
 import { Tooltip } from './feedback';
 import { Skeleton } from './skeleton';
 import { Checkbox } from './selection';
@@ -94,6 +94,8 @@ export type Column<T> = {
   sticky?: boolean;
   /** can be hidden from a ColumnChooser (default: yes, except sticky columns — they say which row is which) */
   hideable?: boolean;
+  /** `data-*` attributes for the column's checkbox in a ColumnChooser, such as a test's hook; not for its cells */
+  chooserDataAttributes?: DataAttributes;
   /** shows each row's amount as a short, decorative bar before its number, with optional short text after it (a
       difference from a baseline, say), on one line in slots that line up across the rows. The column sits at
       the end unless `align` is set; `wrap` has no effect on it, and a meter never turns off virtualisation.
@@ -1217,7 +1219,7 @@ export const ColumnChooser = /* @__PURE__ */ forwardRef(function ColumnChooser<T
                   disabled={!keys.length} onChange={(v) => set(keys, v)} />
               )}
               {sec.cols.map((c) => (
-                <Checkbox key={c.key} className={cx('sg-colchooser__item', !!sec.group && 'sg-colchooser__item--nested')} label={text(c.header, c.key)}
+                <Checkbox {...dataAttrs(c.chooserDataAttributes)} key={c.key} className={cx('sg-colchooser__item', !!sec.group && 'sg-colchooser__item--nested')} label={text(c.header, c.key)}
                   checked={!off.has(c.key)} disabled={!can(c) || (!off.has(c.key) && shown === 1)} onChange={(v) => set([c.key], v)} />
               ))}
             </div>

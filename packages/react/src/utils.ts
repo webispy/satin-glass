@@ -2,6 +2,52 @@ import { messagesFor, wordsScope, type Messages, type MessagesOverride } from '.
 import { useCallback, useEffect, useId, useInsertionEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, version, type ReactElement, type Ref, type RefCallback, type RefObject } from 'react';
 import { createContext } from './context';
 
+/** `data-*` attributes an item rendered from data passes to the element that stands for it: a test's hook (`data-case`,
+    `data-testid`) or an app's own data. The names the library's stylesheets and code read (`data-sg-*`, and others
+    such as `data-active`, `data-state` or `data-align`) are its own and left out, on any item; `data-autofocus`, which
+    an app sets to choose a modal's first focus, is not one of them. An attribute the component sets on that element
+    wins. A name is written in lower case, as the page keeps it (`data-Big` is `data-big`); one with a capital that is
+    not an ASCII letter (`data-É`) is left out. `undefined` leaves one out, and `false` is written as "false" */
+export type DataAttributes = { [key: `data-${string}`]: string | number | boolean | undefined };
+/* The data attributes the library's stylesheets or its code read anywhere (by any selector: on an item, an ancestor
+   or a part of one), without their data- prefix: none is an item's, on any item, so that no item takes on a look or a
+   part the library gives by them (a table's alignment for a row inside it, a list's active option). An app's own
+   names (data-case, data-testid) are not among them, nor data-autofocus, which an app sets to choose a modal's first
+   focus (an item's too). item-data-attributes.test checks this list against the
+   stylesheets and the code (a selector, a dataset property, an attribute read or set by name) */
+const LIBRARY_DATA = new Set((
+  'active align arriving at-top auto axis band bar bare c cancel cap change chosen chrome clock col ' +
+  'collapsed constant cramped current date depth digits dir disabled done drag draw dropping fade fit ' +
+  'footnotes form gap good grad grid has-leading hidden highlighted hold hover i icon id indeterminate ' +
+  'invalid jump k key keys kind label landing lane large large-shown layout leave leaving line lines ' +
+  'loading look mono more-bottom more-top moving muted n name now on open orientation out outside pair part ' +
+  'pass phase picked picking pop probe r readonly render resizing rings roll scale scroll secondary seg ' +
+  'selectable sep sheen short-bar si sid side skip split state status step t tint title titled toast today ' +
+  'tone transparent-top truncate unit val value variant vi wide wrap xl zoomed').split(' '));
+/* An item's DataAttributes as they go on its element (#568), spread before the component's own attributes there, so
+   that its own win, even one it leaves out (undefined). Only own enumerable keys named as an HTML data attribute (a
+   name after the dash; its ASCII letters in lower case, as the page keeps them, so that "data-Big" is data-big and
+   no spelling gets past a reserved name), none of the library's (data-sg-, LIBRARY_DATA), with a string, number or
+   boolean, written as text (NaN too, which React would warn of): whatever a caller without types, or an object with
+   more in it, passes otherwise is left out. A name is one React renders (data-_id, data-한글): after the dash, the
+   characters of an XML name, as React's own check takes them (it drops and warns of any other, an emoji or "@") */
+const DATA_NAME = /^data-[:a-z_\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u02FF\u0370-\u037D\u037F-\u1FFF\u200C-\u200D\u2070-\u218F\u2C00-\u2FEF\u3001-\uD7FF\uF900-\uFDCF\uFDF0-\uFFFD\-.0-9\u00B7\u0300-\u036F\u203F-\u2040]+$/;
+export function dataAttrs(d: DataAttributes | undefined): Record<string, string> | undefined {
+  if (!d || typeof d !== 'object') return undefined;
+  let out: Record<string, string> | undefined;
+  for (const k of Object.keys(d)) {
+    const name = k.replace(/[A-Z]+/g, (c) => c.toLowerCase());
+    /* the name first: a key left out is not read (a getter there does not run). One with a capital past ASCII (É) is
+       left out: the page would keep it, but React warns of it and calls it a mismatch on hydration */
+    if (name !== name.toLowerCase() || !DATA_NAME.test(name) || name.startsWith('data-sg-') || LIBRARY_DATA.has(name.slice(5))) continue;
+    const v = (d as Record<string, unknown>)[k];
+    if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') (out ??= {})[name] = String(v);
+  }
+  return out;
+}
+/* for item-data-attributes.test only */
+export const LIBRARY_DATA_NAMES: readonly string[] = [...LIBRARY_DATA];
+
 /* the locale some provider above set, if any: only a set one becomes `lang` (else the page's own lang stands).
    ThemeProvider provides it and portals write it as `lang`; a part that sets another `lang` reads it to give its own
    words their language back */

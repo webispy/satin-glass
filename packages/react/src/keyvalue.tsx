@@ -4,13 +4,15 @@
    --sg-kv-inset (default 16 px) inside the list's sides; below 288 px between them (320 px of a list at the default)
    a label sits above its value. */
 import { forwardRef, useCallback, useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
-import { cx, useStableId } from './utils';
+import { cx, dataAttrs, type DataAttributes, useStableId } from './utils';
 import { IconButton } from './controls';
 import { useMessages } from './messages';
 import { CopyGlyph, CopyStatus, ManualCopy, focusIn, useCopy, type CopyState } from './copy';
 
 /** one row of a KeyValueList (its `items`): a term and its value */
 export type KeyValueItem = {
+  /** `data-*` attributes for the item's row (the term and its value), such as a test's hook */
+  dataAttributes?: DataAttributes;
   /** a unique, stable key for the row; give one when rows are added, removed or reordered
       (default: the row's index) */
   id?: string;
@@ -115,7 +117,7 @@ function Row({ target, item, text, state, mono, truncate, copyName, fieldName, e
   const mine = state?.key === target ? state : null;
   const { value } = item;
   return (
-    <div className="sg-kv__row">
+    <div {...dataAttrs(item.dataAttributes)} className="sg-kv__row">
       <dt className="sg-kv__label">{item.label}</dt>
       <dd className="sg-kv__desc" data-mono={mono || undefined}>
         <div className="sg-kv__main">

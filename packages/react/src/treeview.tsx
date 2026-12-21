@@ -22,11 +22,13 @@ import { CheckIcon, ChevronRightIcon, ErrorIcon } from './icons';
 import { isSupplied, useLocaleOf, useMessages } from './messages';
 import { activeIn, wordsLocale } from './elapsed';
 import { Portal, useLocale } from './foundation';
-import { cx, useControllable, useIsoLayoutEffect, useMergedRefs, useStableId } from './utils';
+import { cx, dataAttrs, type DataAttributes, useControllable, useIsoLayoutEffect, useMergedRefs, useStableId } from './utils';
 import { createTypeAhead } from './typeahead';
 
 /** One item of a TreeView, a branch when it has children (loaded or still to load) */
 export type TreeItem = {
+  /** `data-*` attributes for the item (role treeitem), such as a test's hook; its children do not get them */
+  dataAttributes?: DataAttributes;
   /** unique in the whole tree; selection, expansion and focus follow it */
   id: string;
   /** what the row shows */
@@ -231,7 +233,7 @@ const TreeNode = /* @__PURE__ */ memo(function TreeRow({ item, level, pos, size,
   /* the name: a string label by reference; a JSX label by its textValue */
   const name = typeof item.label !== 'string' && item.textValue ? { 'aria-label': item.textValue } : { 'aria-labelledby': labelId(c.base, id) };
   return (
-    <li role="treeitem" id={el} className="sg-tree__item" style={{ '--_lvl': level - 1 } as CSSProperties} tabIndex={c.stop === id ? 0 : -1}
+    <li {...dataAttrs(item.dataAttributes)} role="treeitem" id={el} className="sg-tree__item" style={{ '--_lvl': level - 1 } as CSSProperties} tabIndex={c.stop === id ? 0 : -1}
       aria-level={level} aria-setsize={size} aria-posinset={pos} aria-expanded={branch ? open : undefined}
       aria-selected={eligible ? sel : undefined} aria-disabled={disabled || undefined} aria-busy={loading || undefined}
       {...name} aria-describedby={hasTrail ? trailId(c.base, id) : undefined}>

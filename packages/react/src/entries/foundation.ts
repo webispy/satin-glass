@@ -5,4 +5,4 @@ export * from '../icons';
 export * from '../link';
 export * from '../code';
 export * from '../prose';
-export { useControllable, useImageTint, type Tone } from '../utils';
+export { useControllable, useImageTint, type DataAttributes, type Tone } from '../utils';

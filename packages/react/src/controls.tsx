@@ -7,7 +7,7 @@ import { createContext } from './context';
 import { animate, drag, fade, loop, motionFor, prefersReducedMotion, Spring, springTiming, timing, shadowRootsOf } from '@satin-glass/core';
 import { BadgeSlot, BadgeSlotProvider, useBadgeSlot, useSlotHistory } from './badge-slot';
 import { useFormField } from './form-field';
-import { chain, cx, InTooltip, mergeRefs, useMergedRefs, relFor, tabStop, useClient, useControllable, useIsoLayoutEffect, useStableId, useLatest } from './utils';
+import { chain, cx, dataAttrs, type DataAttributes, InTooltip, mergeRefs, useMergedRefs, relFor, tabStop, useClient, useControllable, useIsoLayoutEffect, useStableId, useLatest } from './utils';
 import { useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { useBridge } from './use-bridge';
@@ -883,6 +883,8 @@ export const Stepper = /* @__PURE__ */ forwardRef<HTMLDivElement, StepperProps>(
 /* ================================================================================================ Segmented control */
 /** one segment of a SegmentedControl (its `options`) */
 export type SegmentOption<T extends string> = {
+  /** `data-*` attributes for the option's radio button, such as a test's hook */
+  dataAttributes?: DataAttributes;
   /** the value this option stands for: what `value` and `onChange` carry when it is chosen */
   value: T;
   /** the segment's text; with `iconOnly` it names the segment for assistive technology, and a string label is also
@@ -942,7 +944,7 @@ export const SegmentedControl = /* @__PURE__ */ forwardRef(function SegmentedCon
       onKeyDown={chain(rest.onKeyDown, (e) => rovingKeys(e, options.length, index, (i) => setV(options[i].value), (i) => !!options[i].disabled))}>
       <span ref={ind} className="sg-segmented__indicator" aria-hidden="true" />
       {options.map((o, i) => (
-        <button key={o.value} type="button" role="radio" data-sg-item aria-checked={i === index} tabIndex={i === stop ? 0 : -1} disabled={o.disabled} className="sg-segmented__item" onClick={() => setV(o.value)}
+        <button {...dataAttrs(o.dataAttributes)} key={o.value} type="button" role="radio" data-sg-item aria-checked={i === index} tabIndex={i === stop ? 0 : -1} disabled={o.disabled} className="sg-segmented__item" onClick={() => setV(o.value)}
           title={iconOnly && typeof o.label === 'string' ? o.label : undefined}>
           {o.icon}{iconOnly ? <span className="sg-visually-hidden">{o.label}</span> : <span className="sg-segmented__label" data-label={typeof o.label === 'string' ? o.label : undefined}>{o.label}</span>}
         </button>
@@ -1363,6 +1365,8 @@ export const StatusDot = /* @__PURE__ */ forwardRef<HTMLSpanElement, StatusDotPr
 /* ================================================================================================ ChipGroup (#126) */
 /** one of a ChipGroup's choices */
 export type ChipOption<T extends string = string> = {
+  /** `data-*` attributes for the option's chip (its radio button), such as a test's hook */
+  dataAttributes?: DataAttributes;
   /** what the group's value becomes when this chip is chosen; submitted with forms */
   value: T;
   /** the chip's text; it names the chip */
@@ -1467,7 +1471,7 @@ export const ChipGroup = /* @__PURE__ */ forwardRef(function ChipGroup<T extends
       {label != null && label !== false && <span id={captionId} className="sg-chip-group__label">{label}</span>}
       <div className="sg-chip-group__chips">
         {options.map((o, i) => (
-          <Chip key={o.value} role="radio" aria-checked={o.value === current} tabIndex={i === stop ? 0 : -1} disabled={off(i)} onClick={() => choose(i)}
+          <Chip {...dataAttrs(o.dataAttributes)} key={o.value} role="radio" aria-checked={o.value === current} tabIndex={i === stop ? 0 : -1} disabled={off(i)} onClick={() => choose(i)}
             icon={o.icon == null || o.icon === false ? undefined : isValidElement<{ 'aria-hidden'?: boolean }>(o.icon) ? cloneElement(o.icon, { 'aria-hidden': true }) : <span aria-hidden="true">{o.icon}</span>}>{o.label}</Chip>
         ))}
       </div>

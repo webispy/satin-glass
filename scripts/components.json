@@ -452,7 +452,7 @@
    ]
   },
   "Avatar": {
-   "src": "controls.tsx:1597-1627",
+   "src": "controls.tsx:1601-1631",
    "category": "controls",
    "uses": [],
    "usedBy": [],
@@ -484,7 +484,7 @@
    ]
   },
   "AvatarGroup": {
-   "src": "controls.tsx:1649-1669",
+   "src": "controls.tsx:1653-1673",
    "category": "controls",
    "uses": [
     "useLocale"
@@ -529,7 +529,7 @@
    ]
   },
   "Badge": {
-   "src": "controls.tsx:1521-1571",
+   "src": "controls.tsx:1525-1575",
    "category": "controls",
    "uses": [],
    "usedBy": [
@@ -588,7 +588,7 @@
    ]
   },
   "BadgeAnchor": {
-   "src": "controls.tsx:1580-1583",
+   "src": "controls.tsx:1584-1587",
    "category": "controls",
    "uses": [],
    "usedBy": [],
@@ -1239,7 +1239,7 @@
    ]
   },
   "Card": {
-   "src": "controls.tsx:1767-1834",
+   "src": "controls.tsx:1771-1838",
    "category": "layout",
    "uses": [
     "useLocale"
@@ -1298,7 +1298,7 @@
    ]
   },
   "CardBody": {
-   "src": "controls.tsx:1840-1846",
+   "src": "controls.tsx:1844-1850",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -1332,7 +1332,7 @@
    ]
   },
   "CardHeader": {
-   "src": "controls.tsx:1857-1868",
+   "src": "controls.tsx:1861-1872",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -1362,7 +1362,7 @@
    ]
   },
   "CardMedia": {
-   "src": "controls.tsx:1835-1839",
+   "src": "controls.tsx:1839-1843",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -1596,7 +1596,7 @@
    "suites": []
   },
   "Chip": {
-   "src": "controls.tsx:1294-1315",
+   "src": "controls.tsx:1296-1317",
    "category": "controls",
    "uses": [
     "CloseIcon",
@@ -1663,7 +1663,7 @@
    ]
   },
   "ChipGroup": {
-   "src": "controls.tsx:1400-1480",
+   "src": "controls.tsx:1404-1484",
    "category": "controls",
    "uses": [
     "Chip",
@@ -1695,8 +1695,11 @@
     "form-field:watched",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "utils:DATA_NAME",
+    "utils:LIBRARY_DATA",
     "utils:MessagesCtx",
     "utils:cx",
+    "utils:dataAttrs",
     "utils:idSafe",
     "utils:mergeRefs",
     "utils:refInProps",
@@ -2085,7 +2088,7 @@
    ]
   },
   "ColumnChooser": {
-   "src": "table.tsx:1176-1234",
+   "src": "table.tsx:1178-1236",
    "category": "data",
    "uses": [
     "Button",
@@ -2102,9 +2105,12 @@
     "context:createContext",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "utils:DATA_NAME",
+    "utils:LIBRARY_DATA",
     "utils:MessagesCtx",
     "utils:chain",
     "utils:cx",
+    "utils:dataAttrs",
     "utils:idSafe",
     "utils:mergeRefs",
     "utils:refInProps",
@@ -2235,9 +2241,12 @@
     "overlay-hooks:visibleFocus",
     "overlay-hooks:vvState",
     "overlay-hooks:wayBack",
+    "utils:DATA_NAME",
+    "utils:LIBRARY_DATA",
     "utils:MessagesCtx",
     "utils:chain",
     "utils:cx",
+    "utils:dataAttrs",
     "utils:idSafe",
     "utils:mergeRefs",
     "utils:noSubscribe",
@@ -2698,7 +2707,7 @@
    "suites": []
   },
   "DataTable": {
-   "src": "table.tsx:368-1148",
+   "src": "table.tsx:370-1150",
    "category": "data",
    "uses": [
     "Checkbox",
@@ -4558,7 +4567,7 @@
    ]
   },
   "KeyValueList": {
-   "src": "keyvalue.tsx:70-106",
+   "src": "keyvalue.tsx:72-108",
    "category": "data",
    "uses": [
     "CheckIcon",
@@ -4585,8 +4594,11 @@
     "keyvalue:isEmpty",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "utils:DATA_NAME",
+    "utils:LIBRARY_DATA",
     "utils:MessagesCtx",
     "utils:cx",
+    "utils:dataAttrs",
     "utils:idSafe",
     "utils:useStableId",
     "words:cached",
@@ -6184,7 +6196,7 @@
    ]
   },
   "PageControl": {
-   "src": "controls.tsx:1924-1974",
+   "src": "controls.tsx:1928-1978",
    "category": "controls",
    "uses": [
     "useControllable",
@@ -6584,7 +6596,7 @@
    ]
   },
   "Progress": {
-   "src": "controls.tsx:1885-1906",
+   "src": "controls.tsx:1889-1910",
    "category": "controls",
    "uses": [
     "useLocale"
@@ -7059,7 +7071,7 @@
    ]
   },
   "SearchField": {
-   "src": "controls.tsx:1250-1279",
+   "src": "controls.tsx:1252-1281",
    "category": "controls",
    "uses": [
     "Button",
@@ -7166,7 +7178,7 @@
    "suites": []
   },
   "SegmentedControl": {
-   "src": "controls.tsx:932-952",
+   "src": "controls.tsx:934-954",
    "category": "controls",
    "uses": [
     "useControllable"
@@ -7177,8 +7189,11 @@
     "controls:rovingKeys",
     "use-bridge:itemsOf",
     "use-bridge:useBridge",
+    "utils:DATA_NAME",
+    "utils:LIBRARY_DATA",
     "utils:chain",
     "utils:cx",
+    "utils:dataAttrs",
     "utils:mergeRefs",
     "utils:refInProps",
     "utils:tabStop",
@@ -7231,7 +7246,7 @@
    ]
   },
   "Select": {
-   "src": "select.tsx:83-319",
+   "src": "select.tsx:89-325",
    "category": "selection",
    "uses": [
     "CheckIcon",
@@ -7318,10 +7333,13 @@
     "select:ChevronsIcon",
     "select:isGroup",
     "select:textOf",
+    "utils:DATA_NAME",
     "utils:INITIALS",
+    "utils:LIBRARY_DATA",
     "utils:MessagesCtx",
     "utils:chain",
     "utils:cx",
+    "utils:dataAttrs",
     "utils:idSafe",
     "utils:mergeRefs",
     "utils:noSubscribe",
@@ -8571,7 +8589,7 @@
    ]
   },
   "StatusDot": {
-   "src": "controls.tsx:1337-1361",
+   "src": "controls.tsx:1339-1363",
    "category": "controls",
    "uses": [],
    "usedBy": [
@@ -8853,7 +8871,7 @@
    ]
   },
   "Tab": {
-   "src": "controls.tsx:967-969",
+   "src": "controls.tsx:969-971",
    "category": "navigation",
    "uses": [],
    "usedBy": [
@@ -8886,7 +8904,7 @@
    ]
   },
   "TabBar": {
-   "src": "controls.tsx:988-1018",
+   "src": "controls.tsx:990-1020",
    "category": "navigation",
    "uses": [
     "Tab",
@@ -8982,7 +9000,7 @@
    ]
   },
   "TabBarAction": {
-   "src": "controls.tsx:1020-1034",
+   "src": "controls.tsx:1022-1036",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -9015,7 +9033,7 @@
    ]
   },
   "Tabs": {
-   "src": "tabs.tsx:61-187",
+   "src": "tabs.tsx:63-189",
    "category": "navigation",
    "uses": [
     "Badge",
@@ -9045,7 +9063,10 @@
     "tabs:Pane",
     "use-bridge:itemsOf",
     "use-bridge:useBridge",
+    "utils:DATA_NAME",
+    "utils:LIBRARY_DATA",
     "utils:cx",
+    "utils:dataAttrs",
     "utils:idSafe",
     "utils:tabStop",
     "utils:useIsoLayoutEffect",
@@ -9363,7 +9384,7 @@
    ]
   },
   "TextField": {
-   "src": "controls.tsx:1144-1233",
+   "src": "controls.tsx:1146-1235",
    "category": "controls",
    "uses": [
     "ClearIcon",
@@ -10516,7 +10537,7 @@
    ]
   },
   "TreeView": {
-   "src": "treeview.tsx:274-831",
+   "src": "treeview.tsx:276-833",
    "category": "data",
    "uses": [
     "CheckIcon",
@@ -10556,9 +10577,12 @@
     "treeview:trailId",
     "typeahead:TYPEAHEAD_MS",
     "typeahead:createTypeAhead",
+    "utils:DATA_NAME",
     "utils:INITIALS",
+    "utils:LIBRARY_DATA",
     "utils:MessagesCtx",
     "utils:cx",
+    "utils:dataAttrs",
     "utils:idSafe",
     "utils:mergeRefs",
     "utils:refInProps",
@@ -11118,7 +11142,7 @@
    "suites": []
   },
   "useControllable": {
-   "src": "utils.ts:79-93",
+   "src": "utils.ts:125-139",
    "category": "foundation",
    "uses": [],
    "usedBy": [
@@ -11200,7 +11224,7 @@
    "suites": []
   },
   "useImageTint": {
-   "src": "utils.ts:232-295",
+   "src": "utils.ts:278-341",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -13301,7 +13325,7 @@
    },
    {
     "name": "rovingKeys",
-    "lines": "910-930",
+    "lines": "912-932",
     "owners": [
      "SegmentedControl",
      "TabBar"
@@ -13309,63 +13333,63 @@
    },
    {
     "name": "SegmentedControl",
-    "lines": "932-952",
+    "lines": "934-954",
     "owners": [
      "SegmentedControl"
     ]
    },
    {
     "name": "Tab",
-    "lines": "967-969",
+    "lines": "969-971",
     "owners": [
      "Tab"
     ]
    },
    {
     "name": "TabBar",
-    "lines": "988-1018",
+    "lines": "990-1020",
     "owners": [
      "TabBar"
     ]
    },
    {
     "name": "TabBarAction",
-    "lines": "1020-1034",
+    "lines": "1022-1036",
     "owners": [
      "TabBarAction"
     ]
    },
    {
     "name": "rowCount",
-    "lines": "1084-1085",
-    "owners": [
-     "TextField"
-    ]
-   },
-   {
-    "name": "shows",
     "lines": "1086-1087",
     "owners": [
      "TextField"
     ]
    },
    {
+    "name": "shows",
+    "lines": "1088-1089",
+    "owners": [
+     "TextField"
+    ]
+   },
+   {
     "name": "sizesItself",
-    "lines": "1088",
+    "lines": "1090",
     "owners": [
      "TextField"
     ]
    },
    {
     "name": "TWIN",
-    "lines": "1090-1096",
+    "lines": "1092-1098",
     "owners": [
      "TextField"
     ]
    },
    {
     "name": "px",
-    "lines": "1097",
+    "lines": "1099",
     "owners": [
      "Slider",
      "TextField"
@@ -13373,98 +13397,98 @@
    },
    {
     "name": "useGrowFallback",
-    "lines": "1098-1142",
+    "lines": "1100-1144",
     "owners": [
      "TextField"
     ]
    },
    {
     "name": "TextField",
-    "lines": "1144-1233",
+    "lines": "1146-1235",
     "owners": [
      "TextField"
     ]
    },
    {
     "name": "SearchField",
-    "lines": "1250-1279",
+    "lines": "1252-1281",
     "owners": [
      "SearchField"
     ]
    },
    {
     "name": "Chip",
-    "lines": "1294-1315",
+    "lines": "1296-1317",
     "owners": [
      "Chip"
     ]
    },
    {
     "name": "StatusDot",
-    "lines": "1337-1361",
+    "lines": "1339-1363",
     "owners": [
      "StatusDot"
     ]
    },
    {
     "name": "ChipGroup",
-    "lines": "1400-1480",
+    "lines": "1404-1484",
     "owners": [
      "ChipGroup"
     ]
    },
    {
     "name": "renderedText",
-    "lines": "1483-1500",
+    "lines": "1487-1504",
     "owners": [
      "Badge"
     ]
    },
    {
     "name": "Badge",
-    "lines": "1521-1571",
+    "lines": "1525-1575",
     "owners": [
      "Badge"
     ]
    },
    {
     "name": "BadgeAnchor",
-    "lines": "1580-1583",
+    "lines": "1584-1587",
     "owners": [
      "BadgeAnchor"
     ]
    },
    {
     "name": "AVATAR_HUES",
-    "lines": "1585",
+    "lines": "1589",
     "owners": [
      "Avatar"
     ]
    },
    {
     "name": "Avatar",
-    "lines": "1597-1627",
+    "lines": "1601-1631",
     "owners": [
      "Avatar"
     ]
    },
    {
     "name": "AvatarGroup",
-    "lines": "1649-1669",
+    "lines": "1653-1673",
     "owners": [
      "AvatarGroup"
     ]
    },
    {
     "name": "CARD_TAGS",
-    "lines": "1679",
+    "lines": "1683",
     "owners": [
      "Card"
     ]
    },
    {
     "name": "CardInButton",
-    "lines": "1758-1759",
+    "lines": "1762-1763",
     "owners": [
      "Card",
      "CardBody"
@@ -13472,42 +13496,42 @@
    },
    {
     "name": "Card",
-    "lines": "1767-1834",
+    "lines": "1771-1838",
     "owners": [
      "Card"
     ]
    },
    {
     "name": "CardMedia",
-    "lines": "1835-1839",
+    "lines": "1839-1843",
     "owners": [
      "CardMedia"
     ]
    },
    {
     "name": "CardBody",
-    "lines": "1840-1846",
+    "lines": "1844-1850",
     "owners": [
      "CardBody"
     ]
    },
    {
     "name": "CardHeader",
-    "lines": "1857-1868",
+    "lines": "1861-1872",
     "owners": [
      "CardHeader"
     ]
    },
    {
     "name": "Progress",
-    "lines": "1885-1906",
+    "lines": "1889-1910",
     "owners": [
      "Progress"
     ]
    },
    {
     "name": "PageControl",
-    "lines": "1924-1974",
+    "lines": "1928-1978",
     "owners": [
      "PageControl"
     ]
@@ -15161,35 +15185,35 @@
   "keyvalue.tsx": [
    {
     "name": "isEmpty",
-    "lines": "63",
+    "lines": "65",
     "owners": [
      "KeyValueList"
     ]
    },
    {
     "name": "copyTextOf",
-    "lines": "64-68",
+    "lines": "66-70",
     "owners": [
      "KeyValueList"
     ]
    },
    {
     "name": "KeyValueList",
-    "lines": "70-106",
+    "lines": "72-108",
     "owners": [
      "KeyValueList"
     ]
    },
    {
     "name": "Row",
-    "lines": "108-137",
+    "lines": "110-139",
     "owners": [
      "KeyValueList"
     ]
    },
    {
     "name": "Clipped",
-    "lines": "139-181",
+    "lines": "141-183",
     "owners": [
      "KeyValueList"
     ]
@@ -17617,28 +17641,28 @@
   "select.tsx": [
    {
     "name": "ChevronsIcon",
-    "lines": "77-79",
+    "lines": "83-85",
     "owners": [
      "Select"
     ]
    },
    {
     "name": "isGroup",
-    "lines": "80",
+    "lines": "86",
     "owners": [
      "Select"
     ]
    },
    {
     "name": "textOf",
-    "lines": "81",
+    "lines": "87",
     "owners": [
      "Select"
     ]
    },
    {
     "name": "Select",
-    "lines": "83-319",
+    "lines": "89-325",
     "owners": [
      "Select"
     ]
@@ -18563,91 +18587,91 @@
   "table.tsx": [
    {
     "name": "ROW_H",
-    "lines": "222",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "SEL_W,DEFAULT_W,OVERSCAN,VIRTUAL_FROM,FLING_SETTLE",
-    "lines": "223",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "FOCUSABLE",
     "lines": "224",
     "owners": [
      "DataTable"
     ]
    },
    {
+    "name": "SEL_W,DEFAULT_W,OVERSCAN,VIRTUAL_FROM,FLING_SETTLE",
+    "lines": "225",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "FOCUSABLE",
+    "lines": "226",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
     "name": "COMPOSITE",
-    "lines": "225-228",
+    "lines": "227-230",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "KEEPS_KEYS",
-    "lines": "229-230",
+    "lines": "231-232",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "UNSTOPPED",
-    "lines": "231-233",
+    "lines": "233-235",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "CELL",
-    "lines": "234-235",
+    "lines": "236-237",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "GROUP_BOXES",
-    "lines": "236",
+    "lines": "238",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "INNER_TABBABLE",
-    "lines": "237",
+    "lines": "239",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "NO_SPEC",
-    "lines": "246",
+    "lines": "248",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "useAutoWidths",
-    "lines": "247-366",
+    "lines": "249-368",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "DataTable",
-    "lines": "368-1148",
+    "lines": "370-1150",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "ColumnChooser",
-    "lines": "1176-1234",
+    "lines": "1178-1236",
     "owners": [
      "ColumnChooser"
     ]
@@ -18656,14 +18680,14 @@
   "tabs.tsx": [
    {
     "name": "Tabs",
-    "lines": "61-187",
+    "lines": "63-189",
     "owners": [
      "Tabs"
     ]
    },
    {
     "name": "Pane",
-    "lines": "189-202",
+    "lines": "191-204",
     "owners": [
      "Tabs"
     ]
@@ -19089,126 +19113,126 @@
   "treeview.tsx": [
    {
     "name": "isBranch",
-    "lines": "121-122",
+    "lines": "123-124",
     "owners": [
      "TreeView"
     ]
    },
    {
     "name": "toLoad",
-    "lines": "123",
+    "lines": "125",
     "owners": [
      "TreeView"
     ]
    },
    {
     "name": "textOf",
-    "lines": "124",
+    "lines": "126",
     "owners": [
      "TreeView"
     ]
    },
    {
     "name": "enc",
-    "lines": "125-126",
+    "lines": "127-128",
     "owners": [
      "TreeView"
     ]
    },
    {
     "name": "RETRY",
-    "lines": "127",
+    "lines": "129",
     "owners": [
      "TreeView"
     ]
    },
    {
     "name": "indexItems",
-    "lines": "133-140",
+    "lines": "135-142",
     "owners": [
      "TreeView"
     ]
    },
    {
     "name": "flatten",
-    "lines": "146-168",
+    "lines": "148-170",
     "owners": [
      "TreeView"
     ]
    },
    {
     "name": "tokensOf",
-    "lines": "174-187",
+    "lines": "176-189",
     "owners": [
      "TreeView"
     ]
    },
    {
     "name": "selectedIn",
-    "lines": "188-190",
+    "lines": "190-192",
     "owners": [
      "TreeView"
     ]
    },
    {
     "name": "itemId",
-    "lines": "206-208",
+    "lines": "208-210",
     "owners": [
      "TreeView"
     ]
    },
    {
     "name": "labelId",
-    "lines": "209",
-    "owners": [
-     "TreeView"
-    ]
-   },
-   {
-    "name": "trailId",
-    "lines": "210",
-    "owners": [
-     "TreeView"
-    ]
-   },
-   {
-    "name": "retryId",
     "lines": "211",
     "owners": [
      "TreeView"
     ]
    },
    {
+    "name": "trailId",
+    "lines": "212",
+    "owners": [
+     "TreeView"
+    ]
+   },
+   {
+    "name": "retryId",
+    "lines": "213",
+    "owners": [
+     "TreeView"
+    ]
+   },
+   {
     "name": "sameNode",
-    "lines": "217",
+    "lines": "219",
     "owners": [
      "TreeView"
     ]
    },
    {
     "name": "TreeNode",
-    "lines": "218-271",
+    "lines": "220-273",
     "owners": [
      "TreeView"
     ]
    },
    {
     "name": "TreeView",
-    "lines": "274-831",
+    "lines": "276-833",
     "owners": [
      "TreeView"
     ]
    },
    {
     "name": "firstSelOf",
-    "lines": "833-837",
+    "lines": "835-839",
     "owners": [
      "TreeView"
     ]
    },
    {
     "name": "replacement",
-    "lines": "839-854",
+    "lines": "841-856",
     "owners": [
      "TreeView"
     ]
@@ -19262,8 +19286,55 @@
   ],
   "utils.ts": [
    {
+    "name": "LIBRARY_DATA",
+    "lines": "12-26",
+    "owners": [
+     "ChipGroup",
+     "ColumnChooser",
+     "Combobox",
+     "KeyValueList",
+     "SegmentedControl",
+     "Select",
+     "Tabs",
+     "TreeView"
+    ]
+   },
+   {
+    "name": "DATA_NAME",
+    "lines": "27-34",
+    "owners": [
+     "ChipGroup",
+     "ColumnChooser",
+     "Combobox",
+     "KeyValueList",
+     "SegmentedControl",
+     "Select",
+     "Tabs",
+     "TreeView"
+    ]
+   },
+   {
+    "name": "dataAttrs",
+    "lines": "35-47",
+    "owners": [
+     "ChipGroup",
+     "ColumnChooser",
+     "Combobox",
+     "KeyValueList",
+     "SegmentedControl",
+     "Select",
+     "Tabs",
+     "TreeView"
+    ]
+   },
+   {
+    "name": "LIBRARY_DATA_NAMES",
+    "lines": "48-49",
+    "owners": []
+   },
+   {
     "name": "LangCtx",
-    "lines": "5-8",
+    "lines": "51-54",
     "owners": [
      "DatePicker",
      "DateRangePicker",
@@ -19275,7 +19346,7 @@
    },
    {
     "name": "MessagesCtx",
-    "lines": "10-14",
+    "lines": "56-60",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -19349,7 +19420,7 @@
    },
    {
     "name": "useIsoLayoutEffect",
-    "lines": "16",
+    "lines": "62",
     "owners": [
      "Accordion",
      "ActionSheet",
@@ -19428,7 +19499,7 @@
    },
    {
     "name": "boxed",
-    "lines": "17-23",
+    "lines": "63-69",
     "owners": [
      "SplitView",
      "Wheel"
@@ -19436,7 +19507,7 @@
    },
    {
     "name": "plainTone",
-    "lines": "28-31",
+    "lines": "74-77",
     "owners": [
      "ListItem",
      "MenuItem",
@@ -19445,7 +19516,7 @@
    },
    {
     "name": "SPACE_STEPS",
-    "lines": "33-35",
+    "lines": "79-81",
     "owners": [
      "Container",
      "Grid",
@@ -19454,7 +19525,7 @@
    },
    {
     "name": "space",
-    "lines": "36-37",
+    "lines": "82-83",
     "owners": [
      "Container",
      "Grid",
@@ -19463,7 +19534,7 @@
    },
    {
     "name": "cx",
-    "lines": "39-41",
+    "lines": "85-87",
     "owners": [
      "Accordion",
      "ActionSheet",
@@ -19599,7 +19670,7 @@
    },
    {
     "name": "releaseSeed",
-    "lines": "43-52",
+    "lines": "89-98",
     "owners": [
      "Drawer",
      "NavigationStack",
@@ -19608,14 +19679,14 @@
    },
    {
     "name": "stackSeeds",
-    "lines": "53-73",
+    "lines": "99-119",
     "owners": [
      "NavigationStack"
     ]
    },
    {
     "name": "resisted",
-    "lines": "74-77",
+    "lines": "120-123",
     "owners": [
      "Drawer",
      "Sheet"
@@ -19623,14 +19694,14 @@
    },
    {
     "name": "useControllable",
-    "lines": "79-93",
+    "lines": "125-139",
     "owners": [
      "useControllable"
     ]
    },
    {
     "name": "useLatest",
-    "lines": "94-103",
+    "lines": "140-149",
     "owners": [
      "ActionSheet",
      "AttachmentCard",
@@ -19675,7 +19746,7 @@
    },
    {
     "name": "useResettable",
-    "lines": "104-124",
+    "lines": "150-170",
     "owners": [
      "Calendar",
      "Checkbox",
@@ -19692,7 +19763,7 @@
    },
    {
     "name": "InTooltip",
-    "lines": "126-128",
+    "lines": "172-174",
     "owners": [
      "IconButton",
      "TabBarAction",
@@ -19701,7 +19772,7 @@
    },
    {
     "name": "chain",
-    "lines": "130-136",
+    "lines": "176-182",
     "owners": [
      "ActionSheet",
      "ChoiceList",
@@ -19724,7 +19795,7 @@
    },
    {
     "name": "refInProps",
-    "lines": "138-140",
+    "lines": "184-186",
     "owners": [
      "Accordion",
      "ActionSheet",
@@ -19790,7 +19861,7 @@
    },
    {
     "name": "refOf",
-    "lines": "141-146",
+    "lines": "187-192",
     "owners": [
      "ContextMenu",
      "HoverCard",
@@ -19799,7 +19870,7 @@
    },
    {
     "name": "mergeRefs",
-    "lines": "148-176",
+    "lines": "194-222",
     "owners": [
      "Accordion",
      "ActionSheet",
@@ -19865,7 +19936,7 @@
    },
    {
     "name": "useMergedRefs",
-    "lines": "178-183",
+    "lines": "224-229",
     "owners": [
      "AppBar",
      "ApprovalRequest",
@@ -19889,7 +19960,7 @@
    },
    {
     "name": "relFor",
-    "lines": "185-196",
+    "lines": "231-242",
     "owners": [
      "Card",
      "Link",
@@ -19900,7 +19971,7 @@
    },
    {
     "name": "idSafe",
-    "lines": "198-204",
+    "lines": "244-250",
     "owners": [
      "Accordion",
      "ActionSheet",
@@ -19960,7 +20031,7 @@
    },
    {
     "name": "useStableId",
-    "lines": "205-207",
+    "lines": "251-253",
     "owners": [
      "Accordion",
      "ActionSheet",
@@ -20020,7 +20091,7 @@
    },
    {
     "name": "noSubscribe",
-    "lines": "209",
+    "lines": "255",
     "owners": [
      "ActionSheet",
      "Badge",
@@ -20047,7 +20118,7 @@
    },
    {
     "name": "useClient",
-    "lines": "210-216",
+    "lines": "256-262",
     "owners": [
      "ActionSheet",
      "Badge",
@@ -20074,7 +20145,7 @@
    },
    {
     "name": "usePresence",
-    "lines": "218-230",
+    "lines": "264-276",
     "owners": [
      "ActionSheet",
      "Combobox",
@@ -20095,14 +20166,14 @@
    },
    {
     "name": "useImageTint",
-    "lines": "232-295",
+    "lines": "278-341",
     "owners": [
      "useImageTint"
     ]
    },
    {
     "name": "tabStop",
-    "lines": "297-303",
+    "lines": "343-349",
     "owners": [
      "ChipGroup",
      "SegmentedControl",
@@ -20112,7 +20183,7 @@
    },
    {
     "name": "INITIALS",
-    "lines": "305-309",
+    "lines": "351-355",
     "owners": [
      "Menu",
      "Select",
@@ -20122,7 +20193,7 @@
    },
    {
     "name": "startsWithTyped",
-    "lines": "310-323",
+    "lines": "356-369",
     "owners": [
      "Menu",
      "Select",
@@ -20132,7 +20203,7 @@
    },
    {
     "name": "popupLabel",
-    "lines": "325-330",
+    "lines": "371-376",
     "owners": [
      "Combobox",
      "Select"
@@ -20140,7 +20211,7 @@
    },
    {
     "name": "pickerName",
-    "lines": "332-373",
+    "lines": "378-419",
     "owners": [
      "DatePicker",
      "DateRangePicker",
@@ -20150,7 +20221,7 @@
    },
    {
     "name": "spoken",
-    "lines": "375-385",
+    "lines": "421-431",
     "owners": [
      "DatePicker",
      "DateRangePicker",
@@ -20160,7 +20231,7 @@
    },
    {
     "name": "useLabelText",
-    "lines": "387-403",
+    "lines": "433-449",
     "owners": [
      "DatePicker",
      "DateRangePicker",
@@ -20170,7 +20241,7 @@
    },
    {
     "name": "WIDGETS",
-    "lines": "405-406",
+    "lines": "451-452",
     "owners": [
      "MediaViewer",
      "MessageList"

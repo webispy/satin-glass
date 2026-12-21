@@ -3,7 +3,7 @@
    Tab or Alt+↑ choose; Esc or a click outside closes without change. The panel blooms from the button. */
 import { forwardRef, useEffect, useMemo, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import type { Placement } from '@satin-glass/core';
-import { chain, cx, mergeRefs, popupLabel, startsWithTyped, useIsoLayoutEffect, useResettable, useStableId } from './utils';
+import { chain, cx, dataAttrs, type DataAttributes, mergeRefs, popupLabel, startsWithTyped, useIsoLayoutEffect, useResettable, useStableId } from './utils';
 import { useFormField } from './form-field';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
@@ -13,6 +13,9 @@ import { useMessages } from './messages';
 
 /** one choice of a Select or Combobox (in its `options`) */
 export type SelectOption<T extends string = string> = {
+  /** `data-*` attributes for the option's row in the open list (role option), such as a test's hook; not for the
+      field when it is the chosen one */
+  dataAttributes?: DataAttributes;
   /** the value this option stands for: what `value` and `onChange` carry when it is chosen */
   value: T;
   /** the option's text, also shown in the field once chosen */
@@ -28,6 +31,9 @@ export type SelectOption<T extends string = string> = {
 };
 /** a named group of choices in a Select or Combobox (in its `options`) */
 export type SelectGroup<T extends string = string> = {
+  /** `data-*` attributes for the group in the open list (role group), such as a test's hook; its options do not get
+      them */
+  dataAttributes?: DataAttributes;
   /** the group's heading in the list, which names the group */
   label: ReactNode;
   /** the choices in the group, in order */
@@ -242,7 +248,7 @@ export const Select = /* @__PURE__ */ forwardRef(function Select<T extends strin
   const renderOption = (o: SelectOption<T>) => {
     const i = ++n;
     return (
-      <div key={o.value} id={optId(i)} role="option" aria-selected={o.value === v} aria-disabled={o.disabled || undefined}
+      <div {...dataAttrs(o.dataAttributes)} key={o.value} id={optId(i)} role="option" aria-selected={o.value === v} aria-disabled={o.disabled || undefined}
         data-active={i === active ? (keys ? 'keys' : '') : undefined} className="sg-option"
         onPointerMove={() => { if (!o.disabled && (active !== i || keys)) { setActive(i); setKeys(false); } }}
         onMouseDown={(e) => e.preventDefault() /* focus stays on the button */}
@@ -305,7 +311,7 @@ export const Select = /* @__PURE__ */ forwardRef(function Select<T extends strin
             className={cx('sg-listbox', glassClass('strong'))}>
             <div data-sg-content>
               {options.map((x, gi) => (isGroup(x) ? (
-                <div key={`g${gi}`} role="group" aria-labelledby={`${fid}-g${gi}`}>
+                <div {...dataAttrs(x.dataAttributes)} key={`g${gi}`} role="group" aria-labelledby={`${fid}-g${gi}`}>
                   <div id={`${fid}-g${gi}`} className="sg-listbox__group" role="presentation">{x.label}</div>
                   {x.options.map(renderOption)}
                 </div>

@@ -1,4 +1,5 @@
 export * from './foundation';
+export type { DataAttributes } from './utils';
 export * from './grid';
 export * from './controls';
 export * from './layout';

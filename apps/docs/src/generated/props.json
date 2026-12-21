@@ -11165,6 +11165,12 @@
    "RefAttributes"
   ]
  },
+ "DataAttributes": {
+  "kind": "alias",
+  "category": "foundation",
+  "description": "`data-*` attributes an item rendered from data passes to the element that stands for it: a test's hook (`data-case`, `data-testid`) or an app's own data. The names the library's stylesheets and code read (`data-sg-*`, and others such as `data-active`, `data-state` or `data-align`) are its own and left out, on any item; `data-autofocus`, which an app sets to choose a modal's first focus, is not one of them. An attribute the component sets on that element wins. A name is written in lower case, as the page keeps it (`data-Big` is `data-big`); one with a capital that is not an ASCII letter (`data-É`) is left out. `undefined` leaves one out, and `false` is written as \"false\".",
+  "definition": "type DataAttributes = { [key: `data-${string}`]: string | number | boolean | undefined;\n}"
+ },
  "Tone": {
   "kind": "alias",
   "category": "foundation",
@@ -12056,6 +12062,13 @@
   "generics": "<T extends string>",
   "props": [
    {
+    "name": "dataAttributes",
+    "type": "DataAttributes",
+    "required": false,
+    "default": null,
+    "description": "`data-*` attributes for the option's radio button, such as a test's hook."
+   },
+   {
     "name": "value",
     "type": "T",
     "required": true,
@@ -12117,6 +12130,13 @@
   "description": "One of a ChipGroup's choices.",
   "generics": "<T extends string = string>",
   "props": [
+   {
+    "name": "dataAttributes",
+    "type": "DataAttributes",
+    "required": false,
+    "default": null,
+    "description": "`data-*` attributes for the option's chip (its radio button), such as a test's hook."
+   },
    {
     "name": "value",
     "type": "T",
@@ -12636,6 +12656,13 @@
   "generics": "<T extends string = string>",
   "props": [
    {
+    "name": "dataAttributes",
+    "type": "DataAttributes",
+    "required": false,
+    "default": null,
+    "description": "`data-*` attributes for the item's tab (its button), such as a test's hook; not for its panel."
+   },
+   {
     "name": "value",
     "type": "T",
     "required": true,
@@ -12782,6 +12809,13 @@
   "generics": "<T extends string = string>",
   "props": [
    {
+    "name": "dataAttributes",
+    "type": "DataAttributes",
+    "required": false,
+    "default": null,
+    "description": "`data-*` attributes for the option's row in the open list (role option), such as a test's hook; not for the field when it is the chosen one."
+   },
+   {
     "name": "value",
     "type": "T",
     "required": true,
@@ -12832,6 +12866,13 @@
   "description": "A named group of choices in a Select or Combobox (in its `options`).",
   "generics": "<T extends string = string>",
   "props": [
+   {
+    "name": "dataAttributes",
+    "type": "DataAttributes",
+    "required": false,
+    "default": null,
+    "description": "`data-*` attributes for the group in the open list (role group), such as a test's hook; its options do not get them."
+   },
    {
     "name": "label",
     "type": "ReactNode",
@@ -13658,6 +13699,13 @@
     "description": "Can be hidden from a ColumnChooser (default: yes, except sticky columns — they say which row is which)."
    },
    {
+    "name": "chooserDataAttributes",
+    "type": "DataAttributes",
+    "required": false,
+    "default": null,
+    "description": "`data-*` attributes for the column's checkbox in a ColumnChooser, such as a test's hook; not for its cells."
+   },
+   {
     "name": "meter",
     "type": "ColumnMeter<T>",
     "required": false,
@@ -14196,6 +14244,13 @@
   "description": "One row of a KeyValueList (its `items`): a term and its value.",
   "props": [
    {
+    "name": "dataAttributes",
+    "type": "DataAttributes",
+    "required": false,
+    "default": null,
+    "description": "`data-*` attributes for the item's row (the term and its value), such as a test's hook."
+   },
+   {
     "name": "id",
     "type": "string",
     "required": false,
@@ -14277,6 +14332,13 @@
   "category": "data",
   "description": "One item of a TreeView, a branch when it has children (loaded or still to load).",
   "props": [
+   {
+    "name": "dataAttributes",
+    "type": "DataAttributes",
+    "required": false,
+    "default": null,
+    "description": "`data-*` attributes for the item (role treeitem), such as a test's hook; its children do not get them."
+   },
    {
     "name": "id",
     "type": "string",
