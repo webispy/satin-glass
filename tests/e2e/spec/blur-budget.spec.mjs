@@ -32,7 +32,7 @@ const U = (id) => `${pw.GALLERY}/${withQ('mode=light&lang=ko', PAINT)}#/${id}`;
    still: 10 s each at most, for a heavy page on a stalled runner */
 const go = async (p, id) => {
   await p.goto(U(id));
-  await pw.until(p, (id) => !!document.querySelector(`.docs__nav a[aria-current="page"][href="#/${id}"]`) && !!document.querySelector('main .docs__page > *'), id, { max: 10000 });
+  await pw.until(p, (id) => !!document.querySelector(`.docs__nav a[aria-current="page"][href="#/${id}"]`) && !!document.querySelector('main .docs__page:not([role="alert"]) > *'), id, { max: 10000 });
   await pw.quiet(p, { max: 10000 });
 };
 const still = (p) => pw.quiet(p);

@@ -86,7 +86,8 @@ async function snapshot(newPage, css, page, qs, only, foreign) {
   const timedOut = await p.evaluate(async () => {
     /* why the page is not settled yet ('' once it is); kept on the page for the check made with the style read */
     window.__sgUnsettled = () => {
-      if (!document.querySelector('main .docs__page')?.childElementCount) return 'page not mounted';
+      /* the gallery's error page (a failed import or a render that threw: .docs__page[role="alert"]) is no page */
+      if (!document.querySelector('main .docs__page:not([role="alert"])')?.childElementCount) return 'page not mounted';
       /* the document and every open shadow root in it (the lab's renders a tree with its own copy of the stylesheets,
          which loads after the page's and changes what the tree measures) */
       const roots = [document, ...[...document.querySelectorAll('*')].flatMap((e) => (e.shadowRoot ? [e.shadowRoot] : []))];

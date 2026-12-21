@@ -19,7 +19,7 @@
 // each poll, as often and as long. Kept: 900 ms after a page mounts, and 700 ms after it is opened again, for the
 // demos' late controls (a replay adds its own after a timer), which give no sign to wait for; and 500 ms after the
 // last control, the window in which a late error (an exit animation's end) is still the page's.
-import { test, check, withQ, pw, launch, watch } from '../fixtures.mjs';
+import { test, check, withQ, pw, launch, watch, docsError } from '../fixtures.mjs';
 import { PAGES, NARROWED } from '../pages.mjs';   /* every page (or those E2E_PAGES names); a page missing from WEIGHT counts as 40 */
 
 const width = Number(process.env.WIDTH) || 1280;
@@ -64,8 +64,9 @@ for (const id of mine) test(`${id} (${width} px)`, async ({ newPage, pageErrors 
   let where = 'loading';
   const listen = () => {
     p.on('pageerror', (e) => errors.push(`${where}: ${e.message.slice(0, 160)}`));
-    /* console errors from the app; a resource the network failed to bring (a CDN font piece) is not the app's */
-    p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(`${where}: console ${m.text().slice(0, 160)}`); });
+    /* console errors from the app, as every suite tells them (docsError): a request refused off this machine (a CDN
+       font piece) is not the app's, a resource of its own that failed to load is */
+    p.on('console', (m) => { if (docsError(m)) errors.push(`${where}: console ${m.text().slice(0, 160)}`); });
     p.on('dialog', (d) => d.dismiss());
   };
   listen();
