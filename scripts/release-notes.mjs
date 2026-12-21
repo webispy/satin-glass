@@ -4,7 +4,7 @@
 //   node scripts/release-notes.mjs <X.Y.Z> [CHANGELOG.md]   prints the notes; exits 1, saying why, when the section
 //                                                          is missing, repeated, empty or not `## X.Y.Z — YYYY-MM-DD`
 // A section runs from its `## ` heading to the next `## ` heading outside a code fence (or the end of the file).
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
@@ -42,7 +42,10 @@ export function releaseNotes(text, version) {
   return ['```sh', `npm i @satin-glass/react@${version}`, '```', '', section, ''].join('\n');
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+/* run as the command, not imported: by the file's real path, as a link to it gives another path; no file at all
+   (`node -` reading an import from stdin) is an import */
+const asCommand = () => { try { return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)); } catch { return false; } };
+if (asCommand()) {
   const [version, file = 'CHANGELOG.md'] = process.argv.slice(2);
   try {
     process.stdout.write(releaseNotes(readFileSync(file, 'utf8'), version ?? ''));
