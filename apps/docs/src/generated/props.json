@@ -6786,7 +6786,7 @@
     "type": "boolean",
     "required": false,
     "default": null,
-    "description": "A click on the scrim or a swipe towards the edge closes it (default true); Escape and the close button always do."
+    "description": "A click on the scrim or a swipe towards the edge closes it (default true); Escape and the close button always do. A touch swipes a side drawer from anywhere on it; a mouse or a pen drags it by its header, so that pressing in the body selects text; a top or bottom drawer is dragged by its header either way."
    },
    {
     "name": "labels",

@@ -34,7 +34,9 @@ type DrawerBase = Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'role' | 'child
   /** header buttons after the title, before the close button */
   trailing?: ReactNode;
   children?: ReactNode;
-  /** a click on the scrim or a swipe towards the edge closes it (default true); Escape and the close button always do */
+  /** a click on the scrim or a swipe towards the edge closes it (default true); Escape and the close button always do.
+      A touch swipes a side drawer from anywhere on it; a mouse or a pen drags it by its header, so that pressing in
+      the body selects text; a top or bottom drawer is dragged by its header either way */
   dismissible?: boolean;
   labels?: { close?: string; resize?: string };
 };
@@ -251,7 +253,8 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
      changes while it is open (#602 R-159): the axis, and the grip itself, are another's then */
   const bind = (p: HTMLElement) => {
     let quiet = false, s = sign(p), x = 0, raw = 0, began: Element | null = null;
-    /* a side drawer is dragged anywhere sideways; a top or bottom one by its header (its body scrolls up and down) */
+    /* a side drawer is swiped anywhere sideways by touch; by a mouse or a pen only by its header, as a top or bottom
+       one is by anything (its body scrolls up and down): there a press and a move select text (#602 R-035) */
     const extent = () => (top ? p.offsetHeight : p.offsetWidth);
     const back = (v: number) => {
       p.style.transform = '';
@@ -263,8 +266,9 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
     const off = drag(p, {
       axis: top ? 'y' : 'x', threshold: 6,
       start: (i) => {
+        const byHeader = top || i.event.pointerType !== 'touch';
         const go = canSwipe.current && !prefersReducedMotion(p) && !ownsDrag(i.event.target, p)
-          && (!top || !!(i.event.target as HTMLElement).closest?.('.sg-drawer__header') && !(i.event.target as HTMLElement).closest('button, a, input'));
+          && (!byHeader || !!(i.event.target as HTMLElement).closest?.('.sg-drawer__header') && !(i.event.target as HTMLElement).closest('button, a, input'));
         if (go) { began = i.event.target as Element | null; s = sign(p); }   /* the writing direction may have changed since */
         return go;
       },
