@@ -64,8 +64,8 @@ describe("DataTable width 'auto'", () => {
     expect(colStyles(container)).toEqual(['width: 44px;', 'width: 160px;', 'width: 90px;', 'width: 120px;']);
     expect(container.querySelector('table')!.getAttribute('style')).toBe('min-width: 414px;');
     expect(v(box, '--_stick-w')).toBe('204px');
-    expect(container.querySelector('tbody th[data-c="1"]')!.getAttribute('style')).toBe('left: 44px;');
-    expect(container.querySelector('tbody td[data-c="0"]')!.getAttribute('style')).toBe('left: 0px;');
+    expect(container.querySelector('tbody th[data-c="1"]')!.getAttribute('style')).toBe('inset-inline-start: 44px;');
+    expect(container.querySelector('tbody td[data-c="0"]')!.getAttribute('style')).toBe('inset-inline-start: 0px;');
     expect(container.querySelector('tbody td[data-c="2"]')!.hasAttribute('style')).toBe(false);
     expect(container.querySelectorAll('[data-auto]')).toHaveLength(0);
     /* the auto layout's observer is not set up */
@@ -385,7 +385,7 @@ describe("DataTable width 'auto'", () => {
     expect(o.targets.size).toBe(0);
     expect(table.getAttribute('style')).toBe('min-width: 220px;');
     expect(v(box, '--_stick-w')).toBe('120px');
-    expect(container.querySelector('tbody th[data-c="0"]')!.getAttribute('style')).toBe('left: 0px;');
+    expect(container.querySelector('tbody th[data-c="0"]')!.getAttribute('style')).toBe('inset-inline-start: 0px;');
   });
 
   /* review (astra): showing or hiding the last 'auto' column changes styles only, so a px column's content stays */
