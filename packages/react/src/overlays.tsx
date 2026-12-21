@@ -1,11 +1,12 @@
 import {
-  Children, cloneElement, forwardRef, isValidElement, useCallback, useContext, useEffect, useMemo, useRef, useState,
-  type ButtonHTMLAttributes, type CSSProperties, type FocusEvent, type HTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode,
+  Children, Component, cloneElement, forwardRef, isValidElement, useCallback, useContext, useEffect, useMemo, useRef, useState,
+  type AnchorHTMLAttributes, type ButtonHTMLAttributes, type CSSProperties, type ForwardRefExoticComponent, type MouseEvent as ReactMouseEvent, type Ref, type RefObject, type FocusEvent, type HTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode,
 } from 'react';
 import { createContext } from './context';
 import { animate, bloomIn, bloomOut, canFocus, createLayerOrder, drag, fade, firstStop, longPress, place, prefersReducedMotion, pastClosed, pushLayer, springTiming, tabBeside, tabFrom, trapFocus, type Placement, timing, easing, activeIn, isFocused, eventOrigin, containsDeep, deepActive, closestDeep } from '@satin-glass/core';
 import { chain, cx, mergeRefs, plainTone, refOf, releaseSeed, resisted, startsWithTyped, useIsoLayoutEffect, usePresence, useStableId, useLatest } from './utils';
 import { Portal, useGlassLight } from './foundation';
+import { useNewTab } from './new-tab';
 import { glassClass } from './glass-class';
 import { PortalOrder, SharedPortalOrder } from './portal-order';
 import { Button, IconButton } from './controls';
@@ -209,48 +210,165 @@ const MenuRadioContext = /* @__PURE__ */ createContext<MenuRadioCtx | null>(null
 
 /* a button's attributes (name, form) apart from its type and popover target: a menu item never submits or resets a
    form, and a disabled one (still focusable) must not open a popover */
-export type MenuItemProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onSelect' | 'type' | 'value' | 'disabled' | 'popoverTarget' | 'popoverTargetAction'> & {
+/* what both kinds of item take */
+type MenuItemOwn = {
   /** an icon before the text */
   icon?: ReactNode;
   /** quiet text at the end, e.g. a keyboard shortcut */
   hint?: ReactNode;
   /** 'danger' colours a destructive item; 'neutral' (the default) is a plain one */
   tone?: 'neutral' | 'danger';
+  /** unavailable: it cannot be chosen, and a link item loses its `href` (it cannot be followed) */
   disabled?: boolean;
-  /** set (true or false) to make a checkable item (menuitemcheckbox) with a check mark when true. Inside a
-      `MenuRadioGroup` it is ignored: the item is a radio (menuitemradio), checked when its `value` is the group's */
-  checked?: boolean;
-  /** inside a `MenuRadioGroup`: what the group's `value` is when this item is the chosen one, and what its
-      `onChange` receives when the item is chosen; unique within the group. Outside a group it is ignored */
-  value?: string;
   /** called when the item is chosen, after the menu has asked to close (and after a radio group's `onChange`) */
   onSelect?: () => void;
 };
-export const MenuItem = /* @__PURE__ */ forwardRef<HTMLButtonElement, MenuItemProps>(function MenuItem({ icon, hint, tone = 'neutral', disabled, checked: checkedProp, value, onSelect, onClick, children, className, ...rest }, ref) {
+/* checked, value and href end in a full stop here, and the link item's start with a capital: the reference runs a
+   union's texts for one option together, the link item's after these */
+/** A menu item that does something: a `<button>`. */
+export type MenuItemButtonProps = MenuItemOwn & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onSelect' | 'type' | 'value' | 'disabled' | 'popoverTarget' | 'popoverTargetAction'> & {
+  /** set (true or false) to make a checkable item (menuitemcheckbox) with a check mark when true. Inside a
+      `MenuRadioGroup` it is ignored: the item is a radio (menuitemradio), checked when its `value` is the group's. */
+  checked?: boolean;
+  /** inside a `MenuRadioGroup`: what the group's `value` is when this item is the chosen one, and what its
+      `onChange` receives when the item is chosen; unique within the group. Outside a group it is ignored. */
+  value?: string;
+  /** left out, the item is a button. */
+  href?: undefined;
+};
+/** A menu item that goes somewhere: an `<a>`, with a link's own actions (the browser's context menu for a link, a
+    middle click, dragging the address, the address shown on hover). It takes a button item's attributes and events,
+    as Button does with `href` (one set of types, so a handler written inline is typed either way); they go on the
+    anchor. */
+export type MenuItemLinkProps = MenuItemOwn & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onSelect' | 'type' | 'value' | 'disabled' | 'popoverTarget' | 'popoverTargetAction'> & {
+  /** With `href`, the item is a link: an `<a>` with the menu item's role. Choosing it (a click, Enter or Space) asks the menu to close and lets the browser follow the link, a modifier key's new
+      tab included (with Space, as the browser allows a scripted click: Safari follows it in the same tab); a middle click or the link's context menu leaves the menu open. It is used as given: an address
+      from a model, a tool or a user should be checked first (React 18 renders a `javascript:` href). Inside a
+      `MenuRadioGroup` the link options are ignored: a choice there is a radio */
+  href: string;
+  /** with `href`: where the link opens. '_blank' (a new tab or window) adds `noopener` to `rel`, and says in the item's
+      description that it opens a new tab (not for a download), as Link does */
+  target?: AnchorHTMLAttributes<HTMLAnchorElement>['target'];
+  /** with `href`: how the linked page relates to this one, e.g. 'nofollow' */
+  rel?: string;
+  /** with `href`: download the linked file instead of opening it, optionally under this name */
+  download?: boolean | string;
+  /** Not with `href`: a link is not a choice. */
+  checked?: never;
+  /** Not with `href`: a link is not a choice. */
+  value?: never;
+};
+/** A menu item: a button (`MenuItemButtonProps`), or a link with `href` (`MenuItemLinkProps`). Its ref is the element
+    rendered: the button, or the anchor. */
+export type MenuItemProps = MenuItemButtonProps | MenuItemLinkProps;
+/* What a commit is about to replace is read just before it (getSnapshotBeforeUpdate, the one moment React gives before
+   it changes the page, as Breadcrumbs' BeforeCommit). Draws only its children. */
+class BeforeCommit extends Component<{ take: () => void; children: ReactNode }> {
+  getSnapshotBeforeUpdate() { this.props.take(); return null; }
+  componentDidUpdate() {}
+  render() { return this.props.children; }
+}
+/* A ref per form, so that a ref written inline is given the element of its form (a button item's, as it has always
+   been, or a link item's); one for either element fits both, as a wrapper that passes an href or none needs */
+type EitherRef = RefObject<HTMLButtonElement | HTMLAnchorElement | null>;
+type MenuItemComponent = ForwardRefExoticComponent<(MenuItemButtonProps & { ref?: Ref<HTMLButtonElement> | EitherRef }) | (MenuItemLinkProps & { ref?: Ref<HTMLAnchorElement> | EitherRef })>;
+export const MenuItem = /* @__PURE__ */ forwardRef<HTMLButtonElement | HTMLAnchorElement, MenuItemProps>(function MenuItem({ tone = 'neutral', ...props }, ref) {
+  const { icon, hint, disabled, checked: checkedProp, value, onSelect, onClick, onKeyDown, onKeyUp, onAuxClick, onBlur, children, className, href, target, rel, download, ...rest } = props as MenuItemButtonProps & Omit<MenuItemLinkProps, 'href' | 'checked' | 'value' | keyof MenuItemOwn> & { href?: string };
   const { select } = useContext(MenuContext);
   const radio = useContext(MenuRadioContext);
+  /* a link, unless a radio group makes it a choice */
+  const link = href !== undefined && !radio;
+  useEffect(() => {
+    if (href !== undefined && radio) console.warn('@satin-glass/react MenuItem: `href` is ignored inside a MenuRadioGroup, where an item is a radio');
+    else if (href !== undefined && checkedProp !== undefined) console.warn('@satin-glass/react MenuItem: `checked` is ignored with `href`: a link is not a choice');
+  }, [href !== undefined && radio !== null, href !== undefined && checkedProp !== undefined]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* in a group, the group's value alone says which item is checked and whether choosing one changes anything */
-  const on = radio ? value !== undefined && radio.value === value : checkedProp;
+  const on = radio ? value !== undefined && radio.value === value : link ? undefined : checkedProp;
   const role = radio ? 'menuitemradio' : on === undefined ? 'menuitem' : 'menuitemcheckbox';
   /* choosing a radio item tells its group first (only when it changes the choice), then the item's own onSelect */
   const choose = radio && value !== undefined && !on ? () => { radio.onChange?.(value); onSelect?.(); } : onSelect;
   /* in a group, its role and checked state are the group's: a role or aria-checked passed in would announce a
-     choice the check marks do not show */
-  const { role: roleProp, 'aria-checked': ariaChecked, ...attrs } = rest;
-  const own = radio ? attrs : rest;
-  return (
-    <button ref={ref} role={role} aria-checked={on} aria-disabled={disabled || undefined} tabIndex={-1}
-      data-tone={plainTone(tone) ? undefined : tone} className={cx('sg-menu__item', className)} {...own} type="button"
-      /* the app's onClick runs first and can keep the menu open with preventDefault; it no longer replaces choosing. A
-         disabled item, still focusable, is inert: no onClick, and no click for what is around it (as Button) */
-      onClick={(e) => { if (disabled) { e.preventDefault(); e.stopPropagation(); return; } onClick?.(e); if (!e.defaultPrevented) select(choose); }}>
+     choice the check marks do not show; a link's are its own as well */
+  const { role: roleProp, 'aria-checked': ariaChecked, ...attrs } = rest as typeof rest & { role?: string; 'aria-checked'?: unknown };
+  const own = radio || link ? attrs : rest;
+  /* a link to a new tab says so in its description, as Link and Card do (not for a download) */
+  const { notice, attrs: linkAttrs } = useNewTab('sg-menu-item', { target: link && !disabled ? target : undefined, rel, download, describedBy: (rest as { 'aria-describedby'?: string })['aria-describedby'] });
+  const space = useRef(false);
+  /* the app's onClick runs first and can keep the menu open with preventDefault (which also keeps a link from being
+     followed); it no longer replaces choosing. A disabled item, still focusable, is inert: no onClick, and no click for
+     what is around it (as Button) */
+  const click = (e: ReactMouseEvent<HTMLElement>) => { if (disabled) { e.preventDefault(); e.stopPropagation(); return; } (onClick as ((e: ReactMouseEvent<HTMLElement>) => void) | undefined)?.(e); if (!e.defaultPrevented) select(choose); };
+  const body = (
+    <>
       {icon}
       <span className="sg-menu__item-label">{children}</span>
       {hint && <span className="sg-menu__item-hint">{hint}</span>}
       {on && <CheckIcon className="sg-menu__check" />}
+      {link && notice}
+    </>
+  );
+  /* An item that becomes a link, or stops being one, is a new element (an <a> for a <button>, or back): one that had
+     the focus gives it to the new one, when it has gone nowhere else (the app's doing) */
+  const self = useRef<HTMLElement | null>(null);
+  const mine = useMemo(() => mergeRefs<HTMLElement>(ref as Ref<HTMLElement>, self), [ref]);
+  const was = useRef(link), focusedThen = useRef(false);
+  const take = () => { focusedThen.current = was.current !== link && !!self.current && isFocused(self.current); };
+  useIsoLayoutEffect(() => {
+    if (was.current === link) return;
+    was.current = link;
+    /* a Space held on the old element is not a press on the new one */
+    space.current = false;
+    const el = self.current, kept = focusedThen.current;
+    focusedThen.current = false;
+    if (!kept || !el) return;
+    const now = deepActive(el.ownerDocument);
+    if (!now || now === el.ownerDocument.body || now === el.ownerDocument.documentElement) el.focus({ preventScroll: true });
+  }, [link]);
+  const keep = (el: ReactElement) => <BeforeCommit take={take}>{el}</BeforeCommit>;
+  if (link) {
+    /* Space chooses a link item as it does a button item: held, the page does not scroll; let go on the item, it is
+       followed once (a held key's repeats do nothing). Enter is the link's own */
+    const keyDown = (e: KeyboardEvent<HTMLAnchorElement>) => {
+      (onKeyDown as ((e: KeyboardEvent<HTMLAnchorElement>) => void) | undefined)?.(e);
+      if (e.key !== ' ') return;
+      /* a press the app took is not one: nor is a held key's repeat */
+      if (e.defaultPrevented) { space.current = false; return; }
+      e.preventDefault();
+      if (!e.repeat && !disabled) space.current = true;
+    };
+    const keyUp = (e: KeyboardEvent<HTMLAnchorElement>) => {
+      (onKeyUp as ((e: KeyboardEvent<HTMLAnchorElement>) => void) | undefined)?.(e);
+      if (e.key !== ' ' || !space.current) return;
+      space.current = false;
+      /* a click with the keys held as it is let go, so that a modifier opens a new tab or window as it does with a
+         click (and the app's onClick reads them) */
+      const { ctrlKey, metaKey, shiftKey, altKey } = e;
+      const el = e.currentTarget, view = el.ownerDocument.defaultView;
+      if (!e.defaultPrevented && !disabled && view && isFocused(el)) el.dispatchEvent(new view.MouseEvent('click', { bubbles: true, cancelable: true, composed: true, ctrlKey, metaKey, shiftKey, altKey }));
+    };
+    return keep(
+      <a ref={mine as Ref<HTMLAnchorElement>} {...(own as AnchorHTMLAttributes<HTMLAnchorElement>)} role="menuitem" aria-disabled={disabled || undefined} tabIndex={-1}
+        data-tone={plainTone(tone) ? undefined : tone} className={cx('sg-menu__item', className)}
+        /* disabled: no address to follow, by any of a link's ways */
+        href={disabled ? undefined : href} target={disabled ? undefined : target} rel={disabled ? undefined : linkAttrs.rel} download={disabled ? undefined : download}
+        aria-describedby={linkAttrs['aria-describedby']}
+        onClick={click} onKeyDown={keyDown} onKeyUp={keyUp}
+        /* a Space let go after the focus has left is not a press on it */
+        onBlur={(e) => { space.current = false; (onBlur as ((e: FocusEvent<HTMLAnchorElement>) => void) | undefined)?.(e); }}
+        /* disabled: inert to a middle click too (no onAuxClick, none for what is around it) */
+        onAuxClick={(e) => { if (disabled) { e.preventDefault(); e.stopPropagation(); return; } (onAuxClick as ((e: ReactMouseEvent<HTMLAnchorElement>) => void) | undefined)?.(e); }}>
+        {body}
+      </a>
+    );
+  }
+  return keep(
+    <button ref={mine as Ref<HTMLButtonElement>} role={role} aria-checked={on} aria-disabled={disabled || undefined} tabIndex={-1}
+      data-tone={plainTone(tone) ? undefined : tone} className={cx('sg-menu__item', className)} {...(own as ButtonHTMLAttributes<HTMLButtonElement>)} type="button"
+      onClick={click} onKeyDown={onKeyDown as ButtonHTMLAttributes<HTMLButtonElement>['onKeyDown']} onKeyUp={onKeyUp as ButtonHTMLAttributes<HTMLButtonElement>['onKeyUp']} onAuxClick={onAuxClick as ButtonHTMLAttributes<HTMLButtonElement>['onAuxClick']} onBlur={onBlur as ButtonHTMLAttributes<HTMLButtonElement>['onBlur']}>
+      {body}
     </button>
   );
-});
+}) as MenuItemComponent;
 /** A line between groups of items in a Menu or ContextMenu (role separator). */
 export const MenuSeparator = /* @__PURE__ */ forwardRef<HTMLDivElement, Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'role'>>(function MenuSeparator({ className, ...rest }, ref) {
   return <div ref={ref} {...rest} className={cx('sg-menu__sep', className)} role="separator" />;
