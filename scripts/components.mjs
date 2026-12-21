@@ -28,7 +28,7 @@
 // --check fails when scripts/components.json differs from what the sources give (CI), or scripts/forwarding.json misses
 // an export or a fixture (forwardingProblems below); --show prints the named exports.
 import ts from 'typescript';
-import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync, existsSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
@@ -386,7 +386,10 @@ export function forwardingProblems(exports) {
 }
 
 /* ---- the command ---- */
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+/* run as the command, not imported: by the file's real path, as a link to it gives another path; no file at all
+   (`node -` reading an import from stdin) is an import */
+const asCommand = () => { try { return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)); } catch { return false; } };
+if (asCommand()) {
   const { exports, files } = manifest();
   const json = `${JSON.stringify({ exports, files }, null, 1)}\n`;
   const show = process.argv.indexOf('--show');

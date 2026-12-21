@@ -7,9 +7,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { parse } from 'yaml';
 import { runSteps, parseError } from './workflow-scripts.mjs';
 
@@ -255,3 +256,18 @@ for (const [name, job, subject] of [['nightly.yml', 'webkit-macos', 'WebKit on m
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 }
+
+/* a script run as a command (through a link too) and imported (from stdin, where there is no file) */
+test('the scripts\' main guards: a link runs the command, an import from stdin does not', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'guard-'));
+  let linked;
+  try {
+    symlinkSync(join(process.cwd(), 'scripts/workflow-scripts.mjs'), join(dir, 'ws.mjs'));
+    linked = spawnSync(process.execPath, [join(dir, 'ws.mjs')], { encoding: 'utf8' });
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+  assert.equal(linked.status, 0, linked.stderr); assert.match(linked.stdout, /all parse as bash/);
+  for (const f of ['components', 'release-notes', 'workflow-scripts', 'test-changed']) {
+    const r = spawnSync(process.execPath, ['--input-type=module', '-'], { input: `await import(${JSON.stringify(pathToFileURL(join(process.cwd(), `scripts/${f}.mjs`)).href)}); console.log('imported');`, encoding: 'utf8' });
+    assert.equal(r.status, 0, `${f}: ${r.stderr}`); assert.equal(r.stdout.trim(), 'imported', f);
+  }
+});

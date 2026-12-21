@@ -9,7 +9,7 @@
 // An expression that would change the script's shape (a heredoc's delimiter) cannot be stood in for by a word, so a
 // step with one fails, to be written otherwise. bash's warnings fail the check too (a heredoc never closed is only a
 // warning to `bash -n`).
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
@@ -55,7 +55,10 @@ export function parseError(script) {
   return (r.stderr || `bash -n exited ${r.status}`).trim();
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+/* run as the command, not imported: by the file's real path, as a link to it gives another path; no file at all
+   (`node -` reading an import from stdin) is an import */
+const asCommand = () => { try { return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)); } catch { return false; } };
+if (asCommand()) {
   const dir = join(fileURLToPath(new URL('..', import.meta.url)), '.github', 'workflows');
   let count = 0, bad = 0;
   for (const f of readdirSync(dir).filter((n) => /\.ya?ml$/.test(n)).sort()) {
