@@ -92,6 +92,56 @@ test('table', async ({ newPage }) => {
     startOf(t.ltr.fling[1]).startsWith(IN) && startOf(t.rtl.fling[1]).startsWith(FAR) && startOf(t.ltr.fling[2]).startsWith(FAR) && startOf(t.rtl.fling[2]).startsWith(IN)
     && t.ltr.fling.every((f) => lineOf(f).startsWith('100%')) && t.rtl.fling.every((f) => lineOf(f).startsWith('0%')), JSON.stringify({ ltr: t.ltr.fling, rtl: t.rtl.fling }));
 });
+/* the fixed layout's frozen columns (the checkbox column, then the first one) hold the inline start, so right to left
+   they stay at the right edge when the table scrolls sideways, and focus scrolling keeps their width clear on that
+   side (#580; the 'auto' layout did since #378) */
+test('table: frozen columns, fixed layout', async ({ newPage }) => {
+  /* phone width, where the virtual table's columns overflow it */
+  const p = await load(await newPage({ viewport: { width: 390, height: 900 } }), 'table');
+  const BOX = '[data-demo="table-virtual"] .sg-table';
+  const read = async (d) => {
+    /* scrolled to the far end, the frozen cells (the checkbox column, then the first) against the inline start */
+    const at = await p.evaluate(async ([sel, d]) => {
+      const box = document.querySelector(sel), frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      document.documentElement.dir = d; box.scrollLeft = 0; await frame();
+      box.scrollLeft = d === 'rtl' ? -(box.scrollWidth - box.clientWidth) : box.scrollWidth; await frame();
+      const tr = box.querySelector('tbody tr:not(.sg-table__fling)'), b = box.getBoundingClientRect(), cs = getComputedStyle(box);
+      const [check, first] = [tr.querySelector('.sg-table__check'), tr.querySelector('.sg-table__sticky:not(.sg-table__check)')].map((c) => c.getBoundingClientRect());
+      const inner = { left: b.left + box.clientLeft, right: b.left + box.clientLeft + box.clientWidth };
+      return { scrolled: Math.round(Math.abs(box.scrollLeft)), stickW: parseFloat(cs.getPropertyValue('--_stick-w')), frozenW: Math.round(check.width + first.width),
+        pad: { left: parseFloat(cs.scrollPaddingLeft) || 0, right: parseFloat(cs.scrollPaddingRight) || 0 },
+        check: d === 'rtl' ? inner.right - check.right : check.left - inner.left, first: d === 'rtl' ? check.left - first.right : first.left - check.right };
+    }, [BOX, d]);
+    /* from the first row's frozen cell, a step towards the inline end: the next column, scrolled out under the frozen
+       ones, comes out beside them */
+    const row = p.locator(`${BOX} tbody tr:not(.sg-table__fling)`).first();
+    await row.locator('[data-c="1"]').click();
+    /* before the key: the next column lies under the frozen ones (past them towards the inline start) */
+    const before = await row.locator('[data-c="2"]').evaluate((cell, d) => {
+      const f = cell.closest('tr').querySelector('.sg-table__sticky:not(.sg-table__check)').getBoundingClientRect(), n = cell.getBoundingClientRect();
+      return Math.round(d === 'rtl' ? f.left - n.right : n.left - f.right);
+    }, d);
+    await p.keyboard.press(d === 'rtl' ? 'ArrowLeft' : 'ArrowRight');
+    const step = await p.evaluate(async ([sel, d]) => {
+      const box = document.querySelector(sel), a = document.activeElement, frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      await frame();
+      const cell = a.closest('td, th'), f = cell.closest('tr').querySelector('.sg-table__sticky:not(.sg-table__check)').getBoundingClientRect(), n = cell.getBoundingClientRect();
+      const b = box.getBoundingClientRect(), right = b.left + box.clientLeft + box.clientWidth;
+      const out = { c: cell.dataset.c, clear: Math.round(d === 'rtl' ? f.left - n.right : n.left - f.right), inside: n.left >= b.left + box.clientLeft - 1 && n.right <= right + 1 };
+      document.documentElement.dir = ''; box.scrollLeft = 0; await frame();
+      return out;
+    }, [BOX, d]);
+    return { ...at, step: { ...step, before } };
+  };
+  const f = { ltr: await read('ltr'), rtl: await read('rtl') };
+  f.auto = await p.locator(BOX).evaluate((b) => b.classList.contains('sg-table--auto'));
+  const pinned = (x) => x.scrolled > 50 && Math.abs(x.check) < 1.5 && Math.abs(x.first) < 1.5;
+  check('table, fixed layout: the frozen columns stay at the inline start when it scrolls sideways (left, then right right to left)', !f.auto && pinned(f.ltr) && pinned(f.rtl), JSON.stringify(f));
+  check('table, fixed layout: a key step keeps the frozen width clear at the inline start', f.ltr.stickW > 40 && Math.abs(f.ltr.frozenW - f.ltr.stickW) <= 1
+    && f.ltr.pad.left === f.ltr.stickW && f.ltr.pad.right === 0 && f.rtl.pad.right === f.rtl.stickW && f.rtl.pad.left === 0
+    && Math.abs(f.rtl.frozenW - f.rtl.stickW) <= 1
+    && [f.ltr, f.rtl].every((x) => x.step.before < -10 && x.step.c === '2' && x.step.clear >= -1 && x.step.inside), JSON.stringify({ ltr: [f.ltr.pad, f.ltr.step], rtl: [f.rtl.pad, f.rtl.step], w: f.ltr.stickW, frozen: f.ltr.frozenW }));
+});
 test('meter and bar meter', async ({ newPage }) => {
   const p = await page(newPage, 'charts');
   /* a part-full fill: its start edge on the track's inline start, its end short of the other */
