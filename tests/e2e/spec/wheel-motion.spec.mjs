@@ -150,7 +150,7 @@ test('the alarm\'s wheels: the lens squeezes, knocks and pops with the rows', as
   check('ArrowUp (up a value, the next row up into the lens): the same gesture (bottom squeeze, pop, home) and one row on', span(fr, 3)[0] < -5 && span(fr, 3)[1] > 0.8 && rest(fr) && Math.round(fr.at(-1)[1] / 36) === 31, `bottom ${span(fr, 3).map((x) => x.toFixed(1))}, rest ${rest(fr)}, row ${(fr.at(-1)[1] / 36).toFixed(2)}`);
   await settle();
   r = record(MIN, 900); await p.keyboard.press('ArrowDown'); fr = await r;
-  check('ArrowDown: the top edge squeezes', span(fr, 2)[1] > 5 && rest(fr));
+  check('ArrowDown: the same gesture the other way (top squeeze, pop, home) and one row back', span(fr, 2)[1] > 5 && span(fr, 2)[0] < -0.8 && rest(fr) && Math.round(fr.at(-1)[1] / 36) === 30, `top ${span(fr, 2).map((x) => x.toFixed(1))}, rest ${rest(fr)}, row ${(fr.at(-1)[1] / 36).toFixed(2)}`);
   await settle();
   const rowBox = await cols.nth(MIN).locator('.sg-wheel__item').nth(28).boundingBox();
   r = record(MIN, 1000); await p.mouse.click(rowBox.x + rowBox.width / 2, rowBox.y + rowBox.height / 2); fr = await r;

@@ -17,6 +17,7 @@ import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { Button } from './controls';
 import { onPanelTab, useAnchored } from './overlay-hooks';
+import { advanceLens, newLensState, SQUEEZE_W, type LensState } from './wheel-lens';
 import { fallbackLang, isSupplied, useLocaleOf, useMessages } from './messages';
 import { toTimeString } from './time-string';
 import { pad, parseTime as parse, timeLocale, WheelBesideCtx, WheelFlush, type WheelFlushSet } from './wheel-shared';
@@ -71,18 +72,12 @@ const Lens = () => <span className="sg-wheels__lens" aria-hidden="true" />;
    the spring that pulls the last row into place only keeps a squeeze going, never starts one. A short turn (one
    notch, one key) still gets the whole gesture. None with calm (no squash) or reduced motion.
    One state per lens: the columns under a group's lens share it. Settings are read once, when a squeeze starts. */
-type Edge = { v: number; x: number };
-type LensState = {
-  top: Edge; bot: Edge; dir: number; until: number; since: number; held: boolean; lastKnock: number; raf: number; t: number;
-  h: number; depth: number; pw: number; pz: number; css: string; released: boolean;
-};
 const lensStates = new WeakMap<HTMLElement, LensState>();
 const lensState = (lens: HTMLElement) => {
   let st = lensStates.get(lens);
-  if (!st) lensStates.set(lens, (st = { top: { v: 0, x: 0 }, bot: { v: 0, x: 0 }, dir: 0, until: 0, since: 0, held: false, lastKnock: -1e9, raf: 0, t: 0, h: 36, depth: 0, pw: 20, pz: 0.6, css: '', released: false }));
+  if (!st) lensStates.set(lens, (st = newLensState()));
   return st;
 };
-const SQUEEZE_W = (2 * Math.PI) / 0.13, SQUEEZE_Z = 0.78;   /* pulling in: quick and firm */
 const HOLD = 400, MIN_HOLD = 110, KNOCK_GAP = 55;           /* ms: let go at the latest this long after the rows stop (it lets go when the wheel
                                                               lands, see letGo); a short turn holds at least this long; knocks at most this often */
 /* read the settings when a squeeze starts; false when there is to be none */
@@ -93,19 +88,10 @@ const arm = (lens: HTMLElement, st: LensState) => {
   st.pw = (2 * Math.PI) / m.pop.response; st.pz = m.pop.damping;
   return true;
 };
-const spring = (e: Edge, target: number, w: number, z: number, dt: number) => { e.v += (-w * w * (e.x - target) - 2 * z * w * e.v) * dt; e.x += e.v * dt; };
 const tickLens = (lens: HTMLElement, st: LensState, now: number) => {
   if (!lens.isConnected) { st.raf = 0; return; }
-  const dt = Math.min(1 / 30, Math.max(0, (now - st.t) / 1000)) / 3; st.t = now;
-  const held = now < st.until;
-  if (st.held && !held) (st.dir > 0 ? st.bot : st.top).v -= st.depth * st.pw * 1.35;   /* let go: the squeezed edge springs out */
-  st.held = held;
-  /* rows travelling up (dir > 0) pull the bottom edge in; down, the top */
-  const inB = held && st.dir > 0, inT = held && st.dir < 0;
-  for (let i = 0; i < 3; i++) {
-    spring(st.bot, inB ? st.depth : 0, inB ? SQUEEZE_W : st.pw, inB ? SQUEEZE_Z : st.pz, dt);
-    spring(st.top, inT ? st.depth : 0, inT ? SQUEEZE_W : st.pw, inT ? SQUEEZE_Z : st.pz, dt);
-  }
+  advanceLens(st, now);
+  const held = st.held;
   if (!held && Math.abs(st.top.x) + Math.abs(st.bot.x) < 0.04 && Math.abs(st.top.v) + Math.abs(st.bot.v) < 1) {
     st.top.x = st.top.v = st.bot.x = st.bot.v = 0; st.dir = 0; st.raf = 0; st.css = ''; lens.style.transform = ''; return;
   }
@@ -118,12 +104,14 @@ const tickLens = (lens: HTMLElement, st: LensState, now: number) => {
 const wake = (lens: HTMLElement, st: LensState) => { if (!st.raf) { st.t = performance.now(); st.raf = requestAnimationFrame((t) => tickLens(lens, st, t)); } };
 /* the rows moved under a hand, travelling `dir` (+1 up the screen, -1 down; 0: the settling spring) */
 const turning = (lens: HTMLElement, dir: number) => {
-  const st = lensState(lens), now = performance.now(), live = st.held && now < st.until;
+  const st = lensState(lens), now = performance.now();
+  if (st.raf) advanceLens(st, now);   /* the edges up to now, before this turn pushes them */
+  const live = st.held && now < st.until;
   if (!dir && (!live || st.released)) return;   /* the settling pull only keeps a squeeze going, never starts or revives one */
   if (!live) { if (!arm(lens, st)) return; st.since = now; }
   if (dir) st.released = false;
   if (dir && dir !== st.dir) {   /* turned the other way: the old edge lets go, the other one squeezes */
-    if (st.dir) (st.dir > 0 ? st.bot : st.top).v -= st.depth * 6;
+    if (st.dir && st.held) (st.dir > 0 ? st.bot : st.top).v -= st.depth * 6;   /* (one let go already has had its kick) */
     st.dir = dir;
   }
   if (!st.dir) return;
@@ -133,6 +121,7 @@ const turning = (lens: HTMLElement, dir: number) => {
 /* a row crossed the lens: knock the squeezed edge a little further in */
 const knock = (lens: HTMLElement) => {
   const st = lensStates.get(lens), now = performance.now();
+  if (st?.raf) advanceLens(st, now);   /* up to now: a let-go due before this knock comes first */
   if (!st || !st.held || !st.dir || now - st.lastKnock < KNOCK_GAP) return;
   st.lastKnock = now;
   (st.dir > 0 ? st.bot : st.top).v += st.depth * SQUEEZE_W * 1.1;
@@ -141,6 +130,7 @@ const knock = (lens: HTMLElement) => {
 /* the row reached the lens: let go now rather than after the hold */
 const letGo = (lens: HTMLElement) => {
   const st = lensStates.get(lens);
+  if (st?.raf) advanceLens(st, performance.now());   /* a squeeze already let go is not taken up again */
   if (st && st.held && !st.released) { st.released = true; st.until = Math.max(performance.now() + 40, st.since + MIN_HOLD); wake(lens, st); }
 };
 
