@@ -195,8 +195,8 @@ function HorizontalBars() {
         ko: 'valueLabels를 켜면 각 막대 끝에 툴팁과 같은 형식(yFormat)으로 값이 표시되어, 축을 읽지 않고도 막대끼리 비교할 수 있습니다. 누적 막대에는 표시되지 않습니다. 누적 막대의 합계는 데이터에 있는 값이 아니기 때문입니다.',
       })}</Text>
       <Stack direction="row" gap={2} wrap>
-        <SegmentedControl size="sm" aria-label={t({ en: 'Campaign figure', ko: '캠페인 수치' })} value={measure} onChange={setMeasure} options={[{ value: 'orders', label: t({ en: 'Orders', ko: '주문' }) }, { value: 'change', label: t({ en: 'Change from last month', ko: '전월 대비 증감' }) }]} />
-        <SegmentedControl size="sm" aria-label={t({ en: 'Layout of the campaign bars', ko: '캠페인 막대 배치' })} value={layout} onChange={setLayout} options={[{ value: 'group', label: t({ en: 'Grouped', ko: '묶음' }) }, { value: 'stack', label: t({ en: 'Stacked', ko: '누적' }) }]} />
+        <SegmentedControl size="sm" aria-label={t({ en: 'Campaign figure', ko: '캠페인 수치' })} value={measure} onChange={setMeasure} options={[{ value: 'orders', label: t({ en: 'Orders', ko: '주문' }), dataAttributes: { 'data-case': 'orders' } }, { value: 'change', label: t({ en: 'Change from last month', ko: '전월 대비 증감' }), dataAttributes: { 'data-case': 'change' } }]} />
+        <SegmentedControl size="sm" aria-label={t({ en: 'Layout of the campaign bars', ko: '캠페인 막대 배치' })} value={layout} onChange={setLayout} options={[{ value: 'group', label: t({ en: 'Grouped', ko: '묶음' }), dataAttributes: { 'data-case': 'grouped' } }, { value: 'stack', label: t({ en: 'Stacked', ko: '누적' }), dataAttributes: { 'data-case': 'stacked' } }]} />
         <Checkbox data-case="values" checked={values} onChange={setValues} label={t({ en: 'Values at bar ends', ko: '막대 끝에 값 표시' })} />
       </Stack>
       <BarChart orientation="horizontal" aria-label={measure === 'orders' ? t({ en: 'Orders by campaign, app and web', ko: '캠페인별 앱·웹 주문' }) : t({ en: 'Change in orders from last month by campaign, app and web', ko: '캠페인별 앱·웹 주문의 전월 대비 증감' })}
@@ -219,7 +219,7 @@ function Scatter() {
       <Demo col data-demo="scatter">
         <Stack direction="row" gap={2} wrap>
           <SegmentedControl size="sm" aria-label={t({ en: 'Vertical axis', ko: '세로축' })} value={y} onChange={setY} options={[{ value: 'sold', label: t({ en: 'Units sold', ko: '판매량' }) }, { value: 'rating', label: t({ en: 'Rating', ko: '평점' }) }]} />
-          <SegmentedControl size="sm" data-case="scale" aria-label={t({ en: 'Price scale', ko: '가격 스케일' })} value={scale} onChange={setScale} options={[{ value: 'log', label: t({ en: 'Log scale', ko: '로그 스케일' }) }, { value: 'linear', label: t({ en: 'Linear scale', ko: '선형 스케일' }) }]} />
+          <SegmentedControl size="sm" data-case="scale" aria-label={t({ en: 'Price scale', ko: '가격 스케일' })} value={scale} onChange={setScale} options={[{ value: 'log', label: t({ en: 'Log scale', ko: '로그 스케일' }), dataAttributes: { 'data-case': 'log' } }, { value: 'linear', label: t({ en: 'Linear scale', ko: '선형 스케일' }), dataAttributes: { 'data-case': 'linear' } }]} />
         </Stack>
         <ScatterChart aria-label={t({ en: `${y === 'sold' ? 'Units sold' : 'Rating'} by price`, ko: `가격 대비 ${y === 'sold' ? '판매량' : '평점'}` })} data={d.PRODUCTS.filter((p) => !p.paused) as unknown as Record<string, string | number>[]} x="price" y={y} pointLabel="name"
           group="category" groups={d.CATEGORIES.map((c) => ({ key: c.key, label: c.label }))} highlight={top} xScale={scale} height={280} locale={locale}
@@ -300,7 +300,7 @@ function Spans() {
       <Demo col data-demo="span-chart">
         <Stack direction="row" gap={2} wrap align="center">
           <Button size="sm" variant="neutral" data-case="replay" startIcon={<RotateCcw />} onClick={() => { setAt(0); setPlaying(true); }} disabled={playing}>{t({ en: 'Replay the run', ko: '실행 다시 보기' })}</Button>
-          <SegmentedControl size="sm" data-case="range" aria-label={t({ en: 'Time range', ko: '시간 범위' })} value={zoom} onChange={setZoom} options={[{ value: 'all', label: t({ en: 'Whole run', ko: '실행 전체' }) }, { value: 'start', label: t({ en: 'First 8 seconds', ko: '처음 8초' }) }]} />
+          <SegmentedControl size="sm" data-case="range" aria-label={t({ en: 'Time range', ko: '시간 범위' })} value={zoom} onChange={setZoom} options={[{ value: 'all', label: t({ en: 'Whole run', ko: '실행 전체' }), dataAttributes: { 'data-case': 'all' } }, { value: 'start', label: t({ en: 'First 8 seconds', ko: '처음 8초' }), dataAttributes: { 'data-case': 'start' } }]} />
           <Text variant="footnote" tone="secondary" data-case="readout">{picked ? t({ en: `Chosen: ${picked.label}, ${lanes.find((l) => l.id === picked.laneId)?.label}`, ko: `고른 막대: ${picked.label}, ${lanes.find((l) => l.id === picked.laneId)?.label}` }) : t({ en: 'Nothing chosen', ko: '고른 막대 없음' })}</Text>
         </Stack>
         <SpanChart aria-label={t({ en: 'Agent run timeline', ko: '에이전트 실행 타임라인' })} lanes={lanes} items={items} kinds={kinds} now={RUN_T0 + at * 1000}
@@ -333,10 +333,10 @@ function Heatmaps() {
       ko="두 범주에 걸친 값(분류 × 요일 등)을 칸마다 색 스케일의 단계로 칠하고, 자리가 되면 값을 적습니다. 순차 스케일은 한 색으로 낮은 값에서 높은 값까지, 발산 스케일은 기준값(기본 0)의 아래와 위를 두 색으로 나타내고 가운데는 무채색입니다. 열의 단위가 서로 다른 지표라면 scaleBy=&quot;column&quot; 옵션으로 열마다 스케일을 따로 둡니다. Tab 키로는 히트맵 전체에 한 번 들어가고, 방향키로 칸을 하나씩 읽습니다. 한 열이 24px보다 좁아지면 행 이름은 그대로 두고 가로로 스크롤합니다." />}>
       <Demo col data-demo="heatmap">
         <SegmentedControl size="sm" data-case="heatmap-view" aria-label={t({ en: 'Data', ko: '데이터' })} value={view} onChange={setView} options={[
-          { value: 'days', label: t({ en: 'By weekday', ko: '요일별' }) },
-          { value: 'hours', label: t({ en: 'By hour', ko: '시간대별' }) },
-          { value: 'change', label: t({ en: 'Weekly change', ko: '주간 변화' }) },
-          { value: 'products', label: t({ en: 'By product', ko: '상품별' }) },
+          { value: 'days', label: t({ en: 'By weekday', ko: '요일별' }), dataAttributes: { 'data-case': 'days' } },
+          { value: 'hours', label: t({ en: 'By hour', ko: '시간대별' }), dataAttributes: { 'data-case': 'hours' } },
+          { value: 'change', label: t({ en: 'Weekly change', ko: '주간 변화' }), dataAttributes: { 'data-case': 'change' } },
+          { value: 'products', label: t({ en: 'By product', ko: '상품별' }), dataAttributes: { 'data-case': 'products' } },
         ]} />
         {view === 'days' && <Heatmap aria-label={t({ en: 'Orders by category and weekday', ko: '분류·요일별 주문' })} locale={locale} y="category"
           data={cats.map((c, i) => ({ category: c.label, ...Object.fromEntries(BY_DAY[i].map((v, j) => [`d${j}`, v])) }))}
@@ -420,9 +420,9 @@ function Transitions() {
       <Demo col data-demo="transition-graph">
         <Stack direction="row" gap={4} style={{ flexWrap: 'wrap', alignItems: 'center' }}>
           <SegmentedControl size="sm" data-case="tg-shape" aria-label={t({ en: 'Graph', ko: '그래프' })} value={shape} onChange={setShape} options={[
-            { value: 'chain', label: t({ en: 'Chain', ko: '체인' }) },
-            { value: 'hub', label: t({ en: 'Hub', ko: '허브' }) },
-            { value: 'all', label: t({ en: 'All to all', ko: '모두 연결' }) },
+            { value: 'chain', label: t({ en: 'Chain', ko: '체인' }), dataAttributes: { 'data-case': 'chain' } },
+            { value: 'hub', label: t({ en: 'Hub', ko: '허브' }), dataAttributes: { 'data-case': 'hub' } },
+            { value: 'all', label: t({ en: 'All to all', ko: '모두 연결' }), dataAttributes: { 'data-case': 'all' } },
           ]} />
           <Checkbox data-case="tg-selectable" checked={selectable} onChange={setSelectable} label={t({ en: 'Selectable nodes', ko: '노드 선택 가능' })} />
         </Stack>

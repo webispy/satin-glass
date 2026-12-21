@@ -120,7 +120,7 @@ function Filters() {
         <FilterBar aria-label={t({ en: 'Product filters', ko: '상품 필터' })} count={count} onClear={clear}
           labels={{ clear: t({ en: 'Clear', ko: '초기화' }), applied: (n) => t({ en: n === 1 ? '1 filter' : `${n} filters`, ko: `필터 ${n}개` }) }}>
           <SearchField aria-label={t({ en: 'Find a product', ko: '상품 찾기' })} placeholder={t({ en: 'Product name', ko: '상품 이름' })} value={q} onChange={(e) => setQ(e.currentTarget.value)} style={{ width: 200 }} />
-          <Select variant="filter" data-case="category" label={t({ en: 'Category', ko: '분류' })} value={cat} onChange={setCat} options={[{ value: 'all', label: t({ en: 'All', ko: '전체' }) }, ...d.CATEGORIES.map((x) => ({ value: x.key, label: x.label }))]} />
+          <Select variant="filter" data-case="category" label={t({ en: 'Category', ko: '분류' })} value={cat} onChange={setCat} options={[{ value: 'all', label: t({ en: 'All', ko: '전체' }) }, ...d.CATEGORIES.map((x) => ({ value: x.key, label: x.label, dataAttributes: { 'data-case': x.key } }))]} />
           <Chip data-case="in-stock" selected={inStock} onSelectedChange={setInStock}>{t({ en: 'In stock', ko: '재고 있음' })}</Chip>
           <Chip data-case="cheap" selected={cheap} onSelectedChange={setCheap}>{t({ en: 'Under ₩30,000', ko: '3만 원 미만' })}</Chip>
         </FilterBar>
@@ -151,15 +151,15 @@ function Groups() {
   const cols: Column<Product>[] = [
     /* on a phone the frozen column takes 128 px, not 200, and its names wrap rather than being cut: the columns that
        scroll keep more of the screen (#303) */
-    { ...c.name, sticky: true, ...(phone && { width: 128, wrap: true }), render: (p, { pinned }) => (pinned ? <b>{p.name}</b> : p.name) },
+    { ...c.name, sticky: true, chooserDataAttributes: { 'data-case': 'product' }, ...(phone && { width: 128, wrap: true }), render: (p, { pinned }) => (pinned ? <b>{p.name}</b> : p.name) },
     { ...c.category, render: (p, { pinned }) => (pinned ? '' : d.categoryLabel(p.category)) },
     { ...c.price, render: (p) => n(p.price, d.won) },
     { key: 'sold', header: t({ en: 'Units', ko: '판매량' }), subheader: last30, group: g.sales, align: 'end', width: 100, sortable: true, firstSort: 'desc', render: (p) => d.num(p.sold) },
     { key: 'revenue', header: t({ en: 'Revenue', ko: '매출' }), subheader: last30, group: g.sales, align: 'end', width: 108, sortable: true, firstSort: 'desc', render: (p) => d.wonShort(p.revenue) },
     { key: 'returnRate', header: t({ en: 'Returns', ko: '반품률' }), subheader: '%', group: g.sales, align: 'end', width: 92, sortable: true, description: t({ en: 'The share of orders that came back as returns.', ko: '받은 주문 중 반품으로 돌아온 비율이에요.' }), render: (p) => n(p.returnRate, (v) => v.toFixed(1)) },
     { key: 'stock', header: t({ en: 'In stock', ko: '재고' }), subheader: t({ en: 'units', ko: '개' }), group: g.stock, align: 'end', width: 84, sortable: true, render: (p) => d.num(p.stock) },
-    { key: 'daysLeft', header: t({ en: 'Runs out in', ko: '소진 예상' }), subheader: t({ en: 'days', ko: '일' }), group: g.stock, align: 'end', width: 100, sortable: true, description: t({ en: 'Days until the stock runs out, selling at the last 30 days\' pace.', ko: '최근 30일 속도로 팔릴 때 재고가 바닥나기까지 남은 날이에요.' }), render: (p) => (p.daysLeft === null ? '' : d.num(p.daysLeft)) },
-    { key: 'rating', header: t({ en: 'Rating', ko: '평점' }), subheader: t({ en: 'out of 5', ko: '5점 만점' }), group: g.reviews, align: 'end', width: 92, sortable: true, firstSort: 'desc', render: (p) => n(p.rating, (v) => v.toFixed(1)) },
+    { key: 'daysLeft', header: t({ en: 'Runs out in', ko: '소진 예상' }), subheader: t({ en: 'days', ko: '일' }), group: g.stock, chooserDataAttributes: { 'data-case': 'runs-out' }, align: 'end', width: 100, sortable: true, description: t({ en: 'Days until the stock runs out, selling at the last 30 days\' pace.', ko: '최근 30일 속도로 팔릴 때 재고가 바닥나기까지 남은 날이에요.' }), render: (p) => (p.daysLeft === null ? '' : d.num(p.daysLeft)) },
+    { key: 'rating', header: t({ en: 'Rating', ko: '평점' }), subheader: t({ en: 'out of 5', ko: '5점 만점' }), group: g.reviews, chooserDataAttributes: { 'data-case': 'rating' }, align: 'end', width: 92, sortable: true, firstSort: 'desc', render: (p) => n(p.rating, (v) => v.toFixed(1)) },
     { key: 'reviews', header: t({ en: 'Reviews', ko: '후기 수' }), group: g.reviews, align: 'end', width: 84, sortable: true, firstSort: 'desc', render: (p, { pinned }) => (pinned ? '' : d.num(p.reviews)) },
   ];
   return (
@@ -320,7 +320,7 @@ function Meters() {
       ko="열에 meter 옵션을 지정하면 행마다 값을 짧은 막대로 나타내고, 그 뒤에 숫자와 짧은 보조 텍스트(예: 기준과의 차이)를 덧붙입니다. 각 요소는 행마다 세로로 정렬되며 줄바꿈 없이 한 줄로 표시됩니다. 폭이 'auto'인 열은 숫자와 보조 텍스트를 잘리지 않게 모두 표시하고, px로 폭을 지정한 열은 보조 텍스트부터 줄이며 긴 숫자도 잘릴 수 있습니다. 정렬은 값을 기준으로 하며, 행에서 Ctrl/Cmd+C를 누르면 숫자와 보조 텍스트가 함께 복사됩니다." />}>
       <Demo col data-demo="table-meter">
         <SegmentedControl size="sm" style={{ alignSelf: 'flex-start' }} aria-label={t({ en: 'Width of the time column', ko: '걸린 시간 열의 폭' })} value={sizing} onChange={setSizing}
-          options={[{ value: 'auto', label: t({ en: "Width 'auto'", ko: "폭 'auto'" }) }, { value: 'px', label: t({ en: 'Width 150 px', ko: '폭 150px' }) }]} />
+          options={[{ value: 'auto', label: t({ en: "Width 'auto'", ko: "폭 'auto'" }), dataAttributes: { 'data-case': 'width-auto' } }, { value: 'px', label: t({ en: 'Width 150 px', ko: '폭 150px' }), dataAttributes: { 'data-case': 'width-px' } }]} />
         <DataTable<Run> aria-label={t({ en: 'Time and tokens per configuration', ko: '설정별 걸린 시간과 토큰' })} rows={RUNS} rowKey={(r) => r.id} columns={cols} pinnedRows={[RUN_MEDIAN]} copyable labels={labels} />
       </Demo>
     </Section>

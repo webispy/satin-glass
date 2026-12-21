@@ -17,7 +17,7 @@
 // covers: foundation, css
 //
 // Playwright Test (#60): each block is a test on a page of its own; it reads after the page is still (pw.quiet).
-import { test, check, engine, pw, hook, L } from '../fixtures.mjs';
+import { test, check, engine, pw, hook } from '../fixtures.mjs';
 
 const Q = process.env.Q || '';
 const open = async (newPage, width) => {
@@ -45,15 +45,16 @@ test('the gallery demo: counts by the Container, spans, both ways', async ({ new
   const p = await open(newPage, 1280);
   const d = p.locator('[data-demo="grid"]');
   await d.scrollIntoViewIfNeeded();
-  const width = (name) => hook(d, 'radiogroup', 'grid-width').getByRole('radio', { name, exact: true });
+  const width = (px) => hook(hook(d, 'radiogroup', 'grid-width'), 'radio', `width-${px}`);
   const [auto, set] = [d.locator('.sg-grid').nth(0), d.locator('.sg-grid').nth(1)];
   const content = () => d.locator('.sg-container').evaluate((c) => { const s = getComputedStyle(c); return c.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight); });
   const expect = (w) => ({ auto: Math.max(1, Math.floor((w + 12) / (240 + 12))), set: w >= 720 ? 4 : w >= 480 ? 2 : 1 });
-  for (const name of ['360px', '600px', L('Full width', '전체 폭'), '600px', '360px']) {
-    await width(name).click();
+  for (const px of ['360', '600', 'full', '600', '360']) {
+    const name = px === 'full' ? 'full width' : `${px}px`;
+    await width(px).click();
     await pw.quiet(p, { max: 2000 });
     const frame = await d.locator('.grid-frame').evaluate((f) => f.getBoundingClientRect().width);
-    if (name.endsWith('px')) check(`${name}: the frame is that wide`, Math.abs(frame - parseFloat(name)) < 0.5, String(frame));
+    if (px !== 'full') check(`${name}: the frame is that wide`, Math.abs(frame - parseFloat(name)) < 0.5, String(frame));
     const w = await content(), a = await layout(auto), s = await layout(set), want = expect(w);
     check(`${name} (${Math.round(w)} px): as many 240 px columns as fit`, a.tracks === want.auto, `${a.tracks}, wanted ${want.auto}`);
     check(`${name}: the count set for this width`, s.tracks === want.set, `${s.tracks}, wanted ${want.set}`);

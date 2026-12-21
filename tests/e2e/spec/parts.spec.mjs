@@ -193,7 +193,8 @@ test('chip group', async ({ newPage }) => {
   });
   check('chip group: wraps at 390 px, chips 8 px apart in a line and between lines', geo.lines > 1 && geo.gaps.every((x) => Math.abs(x - 8) < 0.6) && geo.rowGap !== null && Math.abs(geo.rowGap - 8) < 0.6, JSON.stringify(geo));
   check('chip group: a radio group named by its title', (await p.getByRole('radiogroup', { name: '작업' }).count()) === 1);
-  const state = () => g.evaluate((el) => ({ focus: document.activeElement?.textContent, checked: el.querySelector('[aria-checked="true"]')?.textContent, stops: [...el.querySelectorAll('[role="radio"]')].filter((c) => c.tabIndex === 0).length }));
+  /* the focused and the chosen chip by their hooks (each chip's value) */
+  const state = () => g.evaluate((el) => ({ focus: document.activeElement?.dataset.case, checked: el.querySelector('[aria-checked="true"]')?.dataset.case, stops: [...el.querySelectorAll('[role="radio"]')].filter((c) => c.tabIndex === 0).length }));
   /* Tab in from the chip before the group's chips (the demo above ends with a remove button) */
   await p.locator('.sg-chip__remove').last().focus();
   await p.keyboard.press('Tab');
@@ -203,11 +204,11 @@ test('chip group', async ({ newPage }) => {
   await p.keyboard.press('End'); const s3 = await state();
   await p.keyboard.press('Tab'); const out = await g.evaluate((el) => el.contains(document.activeElement));
   check('chip group: Tab enters at the chosen chip, → and ↓ move and choose across the line break, End skips the disabled chip, Tab leaves',
-    s0.focus === '요약' && s0.checked === '요약' && s1.focus === '번역' && s1.checked === '번역' && s2.focus === '메일 초안' && s2.checked === '메일 초안' && s3.checked === '차트 설명' && s3.stops === 1 && !out,
+    s0.focus === 'summarise' && s0.checked === 'summarise' && s1.focus === 'translate' && s1.checked === 'translate' && s2.focus === 'draft' && s2.checked === 'draft' && s3.checked === 'explain' && s3.stops === 1 && !out,
     JSON.stringify([s0, s1, s2, s3, out]));
-  await g.getByRole('radio', { name: '코드 리뷰' }).click();
+  await hook(g, 'radio', 'review').click();
   const s4 = await state();
-  check('chip group: a click chooses, the chosen chip the one tab stop', s4.checked === '코드 리뷰' && s4.stops === 1, JSON.stringify(s4));
+  check('chip group: a click chooses, the chosen chip the one tab stop', s4.checked === 'review' && s4.stops === 1, JSON.stringify(s4));
   await p.close();
 });
 

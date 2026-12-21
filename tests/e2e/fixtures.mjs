@@ -85,11 +85,12 @@ export const withQ = (own = '', drop = []) => { const q = new URLSearchParams(pr
 /* Finding things (#39). A demo's own words are free to change, so a spec does not find a control by them: it scopes to
    the demo (`[data-demo]`), then finds the control by its role; where several of a role are there, by a hook the demo
    gives it (`data-case`) as well, with `hook`, so that losing either fails. Position only where order is what is
-   checked. A component's built-in word comes from words() (../words.mjs), in the page's locale. Exact text stays where
-   the words are what is checked (an accessible name, a translation, a message, a format), and for an item its
-   component gives no hook of its own (a segmented control's option, a tab, a chip in a group, a choice list's row),
-   found by its role and name within the hooked part of the demo, or an option in the list its hooked trigger opens;
-   `L` gives a spec's two languages for those. (`o`: getByRole's options, such as includeHidden for a control a modal
-   hides from the tree) */
+   checked. A component's built-in words come from words() (../words.mjs), in the page's locale. Exact text stays where
+   the words are what is checked (an accessible name, a translation, a message, a format), and for an item its component
+   gives no hook of its own (a choice list's row, a column chooser group's checkbox, a chart legend's key), found by its
+   role and name within the hooked part of the demo; `L` gives a spec's two languages for those. An item a component
+   renders from data takes its hook through `dataAttributes` (a column's checkbox in a column chooser through
+   `chooserDataAttributes`); a portalled option is found by its hook in the list its hooked trigger opens. (`o`:
+   getByRole's options, such as includeHidden for a control a modal hides from the tree) */
 export const hook = (scope, role, id, o = {}) => scope.getByRole(role, o).and(scope.locator(`[data-case="${id}"]`));
 export const L = (en, ko) => (pw.LANG === 'en' ? en : ko);

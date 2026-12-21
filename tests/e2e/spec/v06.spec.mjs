@@ -68,7 +68,8 @@ test('column chooser', async ({ newPage }) => {
   const demo = p.locator('[data-demo="table-groups"]');
   await demo.scrollIntoViewIfNeeded();
   const button = demo.locator('.sg-colchooser__button'), panel = p.locator('.sg-colchooser');
-  const box = (name) => panel.getByRole('checkbox', { name, exact: true });
+  /* a column's box by its hook; a group's own box by its name (a group takes no hook) */
+  const box = (id) => hook(panel, 'checkbox', id), groupBox = (name) => panel.getByRole('checkbox', { name, exact: true });
   const heads = () => demo.locator('thead th[scope="col"]').allTextContents().then((l) => l.map((s) => s.trim()));
   const sortedHeads = () => demo.locator('thead th[aria-sort="ascending"], thead th[aria-sort="descending"]').allTextContents();
   const open = async () => { if (!(await panel.isVisible())) { await button.click(); await panel.waitFor(); } };
@@ -80,14 +81,14 @@ test('column chooser', async ({ newPage }) => {
   const named = await button.evaluate((e) => ({ text: e.textContent, desc: document.getElementById(e.getAttribute('aria-describedby'))?.textContent }));
   check('column chooser: the button is named "열 8/10" and described "10개 중 8개 표시"', await demo.getByRole('button', { name: `${L('Columns', '열')} 8/10`, exact: true }).count() === 1 && named.desc === words().table.columnsShown(8, 10), JSON.stringify(named));
   await open();
-  const sales = box(SALES);
+  const sales = groupBox(SALES);
   check('column chooser: a partly shown group\'s own checkbox is indeterminate', await until(p, () => sales.evaluate((e) => e.indeterminate && !e.checked)));
   await sales.click();
   /* every column of the group, and nothing else lost */
   check('column chooser: the group\'s checkbox shows the whole group', await until(p, async () => { const l = await heads(); return await sales.evaluate((e) => e.checked && !e.indeterminate) && SALES_COLS.every((c) => l.some((h) => h.startsWith(c))) && l.length === 9; }), (await heads()).join(' | '));
   await sales.click();
   check('column chooser: and hides the whole group', await until(p, async () => { const l = await heads(); return await sales.evaluate((e) => !e.checked && !e.indeterminate) && !l.some(salesCol) && l.length === 6; }), (await heads()).join(' | '));
-  check('column chooser: the sticky column is locked', await box(PRODUCT).isDisabled() && await box(PRODUCT).isChecked());
+  check('column chooser: the sticky column is locked', await box('product').isDisabled() && await box('product').isChecked());
 
   /* hide everything that can be hidden: the sticky column stays */
   for (let guard = 0; guard < 20; guard++) {
@@ -107,10 +108,10 @@ test('column chooser', async ({ newPage }) => {
   await demo.locator('thead').getByRole('button', { name: new RegExp(RATING) }).click();
   const sorted = await until(p, async () => { const l = await sortedHeads(); return l.length === 1 && l[0].includes(RATING) ? l : null; });
   await open();
-  await box(RATING).click();
+  await box('rating').click();
   const ended = await until(p, async () => (await sortedHeads()).length === 0 && !(await heads()).some((h) => h.startsWith(RATING)));
   check('column chooser: hiding the sorted column ends the sort', !!sorted && ended, `sorted ${JSON.stringify(sorted)}`);
-  await box(RATING).click();
+  await box('rating').click();
   check('column chooser: shown again, the column is not sorted (the sort ended, it was not only out of sight)',
     await until(p, async () => (await heads()).some((h) => h.startsWith(RATING))) && (await sortedHeads()).length === 0, JSON.stringify(await sortedHeads()));
 });
@@ -266,7 +267,7 @@ test('filter bar', async ({ newPage }) => {
   await hook(bar, 'button', 'cheap').click();
   await search.fill('a');
   await category.click();
-  await p.getByRole('option', { name: L('Kitchen', '주방') }).click();
+  await hook(p.locator(`[id="${await category.getAttribute('aria-controls')}"]`), 'option', 'kitchen').click();
   check('filter bar: each criterion counts (chips, search and the filter select)', await until(p, async () => (await said()) === applied(4)), await said());
   await clear.click();
   const shows = () => category.textContent().then((s) => s.replace(/\s+/g, ''));
@@ -284,21 +285,24 @@ test('combobox multiple', async ({ newPage }) => {
   const cb = hook(demo, 'combobox', 'cities');
   const field = demo.locator('.sg-combobox').first();
   const chips = () => field.locator('.sg-combobox__chip-text').allTextContents().then((l) => l.join());
-  const list = p.getByRole('listbox'), option = (name) => list.getByRole('option', { name });
-  const opened = async () => await cb.getAttribute('aria-expanded') === 'true' && await list.isVisible();
+  /* the list a field opens (both fields list the same cities), an option in it by its hook; `list`: any list, to see
+     them all gone */
+  const list = p.getByRole('listbox'), listOf = async (input = cb) => list.and(p.locator(`[id="${await input.getAttribute('aria-controls')}"]`));
+  const option = async (id, input = cb) => hook(await listOf(input), 'option', id);
+  const opened = async () => await cb.getAttribute('aria-expanded') === 'true' && await (await listOf()).isVisible();
   /* Escape, twice if once did not close it; whether it closed */
   const shut = async (input) => { await p.keyboard.press('Escape'); if (!(await until(p, async () => await input.getAttribute('aria-expanded') === 'false', 800))) await p.keyboard.press('Escape'); return !!(await until(p, async () => await input.getAttribute('aria-expanded') === 'false')); };
-  const SEOUL = L('Seoul', '서울'), BUSAN = L('Busan', '부산'), INCHEON = L('Incheon', '인천'), DAEGU = L('Daegu', '대구');
+  const SEOUL = L('Seoul', '서울'), BUSAN = L('Busan', '부산'), INCHEON = L('Incheon', '인천');
   const cities = (n) => L(`${n} cities`, `도시 ${n}곳`);
   check('combobox multiple: the chosen values are chips', (await chips()) === [SEOUL, BUSAN].join(), await chips());
   await cb.click();
   const isOpen = await until(p, opened);
-  check('combobox multiple: the list is multi-selectable', isOpen && await list.getAttribute('aria-multiselectable') === 'true');
-  await option(INCHEON).click();
+  check('combobox multiple: the list is multi-selectable', isOpen && await (await listOf()).getAttribute('aria-multiselectable') === 'true');
+  await (await option('incheon')).click();
   check('combobox multiple: choosing adds a chip and keeps the list open', await until(p, async () => (await chips()) === [SEOUL, BUSAN, INCHEON].join() && await opened() && await isFocused(cb)), await chips());
-  check('combobox multiple: the chosen option is marked', await option(INCHEON).getAttribute('aria-selected') === 'true');
-  await option(INCHEON).click();
-  check('combobox multiple: choosing it again takes it away, and the list stays open', await until(p, async () => (await chips()) === [SEOUL, BUSAN].join() && await opened() && await option(INCHEON).getAttribute('aria-selected') === 'false'), await chips());
+  check('combobox multiple: the chosen option is marked', await (await option('incheon')).getAttribute('aria-selected') === 'true');
+  await (await option('incheon')).click();
+  check('combobox multiple: choosing it again takes it away, and the list stays open', await until(p, async () => (await chips()) === [SEOUL, BUSAN].join() && await opened() && await (await option('incheon')).getAttribute('aria-selected') === 'false'), await chips());
   /* closed first: Backspace removes the chip with the list open too */
   const shut1 = await shut(cb);
   await cb.focus();
@@ -317,12 +321,12 @@ test('combobox multiple', async ({ newPage }) => {
   check('combobox multiple: and the count sits on the text\'s line, so the field stays one line high', off < 4, `${off.toFixed(1)} px apart`);
   /* back under the limit the chip returns; over it again, the count */
   await fcb.click();
-  await until(p, async () => await fcb.getAttribute('aria-expanded') === 'true' && await list.isVisible());
-  await option(BUSAN).click();
+  await until(p, async () => await fcb.getAttribute('aria-expanded') === 'true' && await (await listOf(fcb)).isVisible());
+  await (await option('busan', fcb)).click();
   await until(p, async () => (await counted()) === cities(2));
-  await option(DAEGU).click();
+  await (await option('daegu', fcb)).click();
   check('combobox multiple: down to maxChips, the chip comes back instead of the count', await until(p, async () => (await fchips()) === SEOUL && await filter.locator('.sg-combobox__count').count() === 0), await fchips());
-  await option(BUSAN).click();
+  await (await option('busan', fcb)).click();
   check('combobox multiple: and past it again, the count', await until(p, async () => await filter.locator('.sg-combobox__chip').count() === 0 && (await counted()) === cities(2)), await counted());
 });
 
@@ -411,16 +415,16 @@ test('scatter chart', async ({ newPage }) => {
   await drawn(p);
   const log = await settled(), logTicks = await ticks();
   check('scatter: the points come to rest', !!log && log.length > 5, `${log?.length} points`);
-  /* the price scale (data-case="scale"), its options by their names (a SegmentedControl's options take no hook) */
-  const scale = (name) => hook(demo, 'radiogroup', 'scale').getByRole('radio', { name, exact: true });
-  await scale(L('Linear scale', '선형 스케일')).click();
+  /* the price scale (data-case="scale"), its options by their hooks */
+  const scale = (id) => hook(hook(demo, 'radiogroup', 'scale'), 'radio', id);
+  await scale('linear').click();
   /* away from where they were before resting there, so a reading taken before the move started does not count */
   await pw.until(p, ({ S, log }) => [...document.querySelectorAll(`${S} circle.sg-scatter__point`)].some((c, i) => Math.abs(+c.getAttribute('cx') - log[i]) > 2), { S: SCATTER, log });
   const lin = await settled(), linTicks = await ticks();
   const moved = lin?.length === log.length ? lin.filter((x, i) => Math.abs(x - log[i]) > 2).length : 0;
   /* every point still there, and an axis on either scale */
   check('scatter: the linear scale moves the points and the axis', moved > log.length / 2 && logTicks.length > 0 && linTicks.length > 0 && linTicks.join() !== logTicks.join(), `${moved}/${log.length} moved; ticks ${logTicks.length} → ${linTicks.length}`);
-  await scale(L('Log scale', '로그 스케일')).click();
+  await scale('log').click();
   /* back: every point reaches where it was (not merely stops) */
   const back = await pw.until(p, ({ S, log }) => { const now = [...document.querySelectorAll(`${S} circle.sg-scatter__point`)].map((c) => +c.getAttribute('cx')); return now.length === log.length && now.every((x, i) => Math.abs(x - log[i]) < 0.5); }, { S: SCATTER, log }, { max: 5000 });
   /* the labels follow their points: read once the chart is still. And the points are still where they were then (not

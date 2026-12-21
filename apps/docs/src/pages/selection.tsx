@@ -145,8 +145,8 @@ export function Selection() {
         <div className="grid grid--2">
           <Demo col>
             <Select data-case="travel-mode-select" label={t({ en: 'Travel mode', ko: '이동 수단' })} value={mode} onChange={setMode} options={[
-              { value: 'walk', label: t({ en: 'Walk', ko: '도보' }), icon: <Footprints /> },
-              { value: 'bike', label: t({ en: 'Bike', ko: '자전거' }), icon: <Bike /> },
+              { value: 'walk', label: t({ en: 'Walk', ko: '도보' }), icon: <Footprints />, dataAttributes: { 'data-case': 'walk' } },
+              { value: 'bike', label: t({ en: 'Bike', ko: '자전거' }), icon: <Bike />, dataAttributes: { 'data-case': 'bike' } },
               { value: 'car', label: t({ en: 'Car', ko: '자동차' }), icon: <Car />, description: t({ en: 'Only where you can park', ko: '주차 가능한 곳만' }) },
               { value: 'train', label: t({ en: 'Train', ko: '기차' }), icon: <Train />, disabled: true },
             ]} />
@@ -161,7 +161,7 @@ export function Selection() {
           <Demo col>
             <Text variant="subhead" tone="secondary">{t({ en: 'Inside a list row (inline)', ko: '목록 행 안에서 (inline)' })}</Text>
             <List>
-              <ListItem leading={<MapPin />} tileColor="var(--sg-coral-500)" title={t({ en: 'Distance unit', ko: '거리 단위' })} trailing={<Select variant="inline" data-case="distance-unit" aria-label={t({ en: 'Distance unit', ko: '거리 단위' })} value={unit} onChange={setUnit} options={[{ value: 'km', label: t({ en: 'Kilometres', ko: '킬로미터' }) }, { value: 'mi', label: t({ en: 'Miles', ko: '마일' }) }]} />} />
+              <ListItem leading={<MapPin />} tileColor="var(--sg-coral-500)" title={t({ en: 'Distance unit', ko: '거리 단위' })} trailing={<Select variant="inline" data-case="distance-unit" aria-label={t({ en: 'Distance unit', ko: '거리 단위' })} value={unit} onChange={setUnit} options={[{ value: 'km', label: t({ en: 'Kilometres', ko: '킬로미터' }) }, { value: 'mi', label: t({ en: 'Miles', ko: '마일' }), dataAttributes: { 'data-case': 'miles' } }]} />} />
               <ListItem leading={<Wifi />} tileColor="var(--sg-azure-500)" title={t({ en: 'Map downloads', ko: '지도 다운로드' })} trailing={<Select variant="inline" aria-label={t({ en: 'Map downloads', ko: '지도 다운로드' })} defaultValue="wifi" options={[{ value: 'wifi', label: t({ en: 'Wi‑Fi only', ko: 'Wi‑Fi에서만' }) }, { value: 'always', label: t({ en: 'Always', ko: '항상' }) }, { value: 'never', label: t({ en: 'Never', ko: '안 함' }) }]} />} />
               <ListItem leading={<Bell />} tileColor="var(--sg-rose-500)" title={t({ en: 'Sound', ko: '소리' })} trailing={<Select variant="inline" data-case="sound" aria-label={t({ en: 'Sound', ko: '소리' })} defaultValue="chime" placement="bottom-end" options={[{ value: 'chime', label: t({ en: 'Chime', ko: '차임' }) }, { value: 'bell', label: t({ en: 'Bell', ko: '종' }) }, { value: 'none', label: t({ en: 'None', ko: '없음' }) }]} />} />
             </List>
@@ -174,9 +174,9 @@ export function Selection() {
         en='Small pill selects to line up above a list or a table (variant="filter"). Each shows its name with the current value, as in ‘Category All’, and screen readers read it that way.'
         ko="목록이나 표 위에 나란히 놓는 작은 필 셀렉트입니다(variant=&quot;filter&quot;). ‘분류 전체’처럼 이름과 현재 값을 함께 보여 주고, 스크린 리더도 그렇게 읽습니다." />}>
         <Demo data-demo="filter-select">
-          <Select variant="filter" data-case="category" label={t({ en: 'Category', ko: '분류' })} value={fCat} onChange={setFCat} options={[{ value: 'all', label: t({ en: 'All', ko: '전체' }) }, { value: 'wear', label: t({ en: 'Clothing', ko: '의류' }) }, { value: 'home', label: t({ en: 'Home', ko: '생활' }) }, { value: 'kitchen', label: t({ en: 'Kitchen', ko: '주방' }) }, { value: 'digital', label: t({ en: 'Digital', ko: '디지털' }) }]} />
+          <Select variant="filter" data-case="category" label={t({ en: 'Category', ko: '분류' })} value={fCat} onChange={setFCat} options={[{ value: 'all', label: t({ en: 'All', ko: '전체' }) }, { value: 'wear', label: t({ en: 'Clothing', ko: '의류' }) }, { value: 'home', label: t({ en: 'Home', ko: '생활' }) }, { value: 'kitchen', label: t({ en: 'Kitchen', ko: '주방' }), dataAttributes: { 'data-case': 'kitchen' } }, { value: 'digital', label: t({ en: 'Digital', ko: '디지털' }) }]} />
           <Select variant="filter" label={t({ en: 'Delivery', ko: '배송' })} value={fShip} onChange={setFShip} options={[{ value: 'all', label: t({ en: 'All', ko: '전체' }) }, { value: 'today', label: t({ en: 'Ships today', ko: '오늘 출발' }) }, { value: 'free', label: t({ en: 'Free delivery', ko: '무료 배송' }) }]} />
-          <Select variant="filter" data-case="sort" label={t({ en: 'Sort', ko: '정렬' })} value={fSort} onChange={setFSort} options={[{ value: 'new', label: t({ en: 'Newest', ko: '최신순' }) }, { value: 'sold', label: t({ en: 'Best selling', ko: '판매량순' }) }, { value: 'low', label: t({ en: 'Price: low to high', ko: '낮은 가격순' }) }, { value: 'high', label: t({ en: 'Price: high to low', ko: '높은 가격순' }) }]} />
+          <Select variant="filter" data-case="sort" label={t({ en: 'Sort', ko: '정렬' })} value={fSort} onChange={setFSort} options={[{ value: 'new', label: t({ en: 'Newest', ko: '최신순' }) }, { value: 'sold', label: t({ en: 'Best selling', ko: '판매량순' }) }, { value: 'low', label: t({ en: 'Price: low to high', ko: '낮은 가격순' }) }, { value: 'high', label: t({ en: 'Price: high to low', ko: '높은 가격순' }), dataAttributes: { 'data-case': 'high-to-low' } }]} />
         </Demo>
       </Section>
 
@@ -307,12 +307,13 @@ function Wheels() {
 
 function useCities() {
   const t = useT();
+  /* each city hooked by its value (data-case), for the e2e suites */
   return [
     { label: t({ en: 'Seoul area', ko: '수도권' }), options: [{ value: 'seoul', label: t({ en: 'Seoul', ko: '서울' }) }, { value: 'incheon', label: t({ en: 'Incheon', ko: '인천' }) }, { value: 'suwon', label: t({ en: 'Suwon', ko: '수원' }) }, { value: 'seongnam', label: t({ en: 'Seongnam', ko: '성남' }) }, { value: 'goyang', label: t({ en: 'Goyang', ko: '고양' }) }, { value: 'yongin', label: t({ en: 'Yongin', ko: '용인' }) }] },
     { label: t({ en: 'Chungcheong · Gangwon', ko: '충청 · 강원' }), options: [{ value: 'daejeon', label: t({ en: 'Daejeon', ko: '대전' }) }, { value: 'sejong', label: t({ en: 'Sejong', ko: '세종' }) }, { value: 'cheongju', label: t({ en: 'Cheongju', ko: '청주' }) }, { value: 'chuncheon', label: t({ en: 'Chuncheon', ko: '춘천' }) }, { value: 'gangneung', label: t({ en: 'Gangneung', ko: '강릉' }) }] },
     { label: t({ en: 'Yeongnam', ko: '영남' }), options: [{ value: 'busan', label: t({ en: 'Busan', ko: '부산' }) }, { value: 'daegu', label: t({ en: 'Daegu', ko: '대구' }) }, { value: 'ulsan', label: t({ en: 'Ulsan', ko: '울산' }) }, { value: 'pohang', label: t({ en: 'Pohang', ko: '포항' }) }, { value: 'gyeongju', label: t({ en: 'Gyeongju', ko: '경주' }) }, { value: 'changwon', label: t({ en: 'Changwon', ko: '창원' }) }] },
     { label: t({ en: 'Honam · Jeju', ko: '호남 · 제주' }), options: [{ value: 'gwangju', label: t({ en: 'Gwangju', ko: '광주' }) }, { value: 'jeonju', label: t({ en: 'Jeonju', ko: '전주' }) }, { value: 'yeosu', label: t({ en: 'Yeosu', ko: '여수' }) }, { value: 'mokpo', label: t({ en: 'Mokpo', ko: '목포' }), disabled: true }, { value: 'jeju', label: t({ en: 'Jeju', ko: '제주' }) }, { value: 'seogwipo', label: t({ en: 'Seogwipo', ko: '서귀포' }) }] },
-  ];
+  ].map((g) => ({ ...g, options: g.options.map((o) => ({ ...o, dataAttributes: { 'data-case': o.value } })) }));
 }
 function usePeople() {
   const t = useT();

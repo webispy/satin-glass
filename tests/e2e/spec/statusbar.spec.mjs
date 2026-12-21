@@ -84,12 +84,12 @@ test('the bar, its name, its groups and its buttons', async ({ newPage }) => {
     JSON.stringify(divs.map(([i, d]) => [i, Math.round(d.x - between(g.kids, i))])));
   check('short dividers: 12 px, in the middle of the bar', divs.every(([, d]) => d.h === 12 && Math.abs(d.top + 6 - (g.top + g.bottom) / 2) <= 0.5), JSON.stringify(divs.map(([, d]) => [d.h, d.top])));
   /* full height: from edge to edge of the bar (it clips the rest) */
-  await p.locator(DEMO).getByRole('radio', { name: '높이 전체' }).click(); await pw.quiet(p);
+  await hook(p.locator(DEMO), 'radio', 'full').click(); await pw.quiet(p);
   const full = await geo(p), fd = full.kids.map((k) => k.div).filter(Boolean);
   check('full-height dividers: they reach both edges of the bar, in the same places, and add no scroll range', full.sh === 0 && fd.length === divs.length && fd.every((d) => Math.abs(d.top - full.top) <= 0.5 && Math.abs(d.top + d.h - full.bottom) <= 0.5),
     JSON.stringify(fd.map((d) => [d.top, d.h])));
   /* none takes them away */
-  await p.locator(DEMO).getByRole('radio', { name: '구분선 없음' }).click(); await pw.quiet(p);
+  await hook(p.locator(DEMO), 'radio', 'none').click(); await pw.quiet(p);
   const off = await geo(p);
   check('dividers off: no lines', off.kids.every((k) => !k.div));
   /* Tab order: the two buttons, start to end; the menu opens above its button; Escape gives the focus back */

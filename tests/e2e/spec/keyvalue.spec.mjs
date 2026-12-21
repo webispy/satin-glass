@@ -57,10 +57,10 @@ test('regular and compact: one column, row heights, copy, a cut value, the stack
     check(`${name}: the label column within 40%`, g.labelShare <= 0.4 + 0.005, g.labelShare.toFixed(3));
     check(`${name}: label beside value`, g.beside);
   }
-  /* exact heights of named one-line rows, with and without a copy button */
-  const heightOf = (dl, label) => dl.evaluate((d, label) => [...d.querySelectorAll('dt')].find((t) => t.textContent === label).parentElement.getBoundingClientRect().height, label);
-  const hs = { 주소: await heightOf(place, '주소'), 전화: await heightOf(place, '전화'), '요청 ID': await heightOf(req, '요청 ID'), 리전: await heightOf(req, '리전'), 오류: await heightOf(req, '오류') };
-  check('one-line rows: 44 px regular, 36 px compact, with or without a copy button', hs.주소 === 44 && hs.전화 === 44 && (await place.getByRole('button', { name: W.action('주소') }).count()) === 1 && (await place.getByRole('button', { name: W.action('영업 시간') }).count()) === 0 && hs['요청 ID'] === 36 && hs.리전 === 36 && hs.오류 === 36, JSON.stringify(hs));
+  /* exact heights of one-line rows, by their hooks, with and without a copy button */
+  const heightOf = (dl, id) => dl.locator(`:scope > .sg-kv__row[data-case="${id}"]`).evaluate((row) => row.getBoundingClientRect().height);
+  const hs = { address: await heightOf(place, 'address'), phone: await heightOf(place, 'phone'), requestId: await heightOf(req, 'request-id'), region: await heightOf(req, 'region'), error: await heightOf(req, 'error') };
+  check('one-line rows: 44 px regular, 36 px compact, with or without a copy button', hs.address === 44 && hs.phone === 44 && (await place.getByRole('button', { name: W.action('주소') }).count()) === 1 && (await place.getByRole('button', { name: W.action('영업 시간') }).count()) === 0 && hs.requestId === 36 && hs.region === 36 && hs.error === 36, JSON.stringify(hs));
   /* 'auto': the label column is as wide as the longest label's text */
   const auto = await place.evaluate((d) => {
     const range = document.createRange(), widths = [...d.querySelectorAll('dt')].map((t) => { range.selectNodeContents(t); return range.getBoundingClientRect().width; });

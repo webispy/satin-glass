@@ -13,7 +13,7 @@
 import { test, check, pw, hook, L, withQ } from '../fixtures.mjs';
 
 const DEMO = '[data-demo="transition-graph"]';
-const SHAPES = { chain: L('Chain', '체인'), hub: L('Hub', '허브'), all: L('All to all', '모두 연결') };
+const SHAPES = { chain: 'chain', hub: 'hub', all: 'all' };
 const open = async (newPage, width, own = '', more = {}) => {
   const p = await newPage({ viewport: { width, height: 900 }, ...more });
   await p.goto(`${pw.GALLERY}/${withQ(own)}#/charts`);
@@ -22,8 +22,8 @@ const open = async (newPage, width, own = '', more = {}) => {
   await pw.quiet(p, { max: 3000 });
   return p;
 };
-const shape = async (p, name) => {
-  await hook(p.locator(DEMO), 'radiogroup', 'tg-shape').getByRole('radio', { name, exact: true }).click();
+const shape = async (p, id) => {
+  await hook(hook(p.locator(DEMO), 'radiogroup', 'tg-shape'), 'radio', id).click();
   await p.locator(`${DEMO} .sg-transitiongraph__node`).first().waitFor();
   await pw.quiet(p, { max: 2000 });
 };
@@ -56,7 +56,7 @@ test('each shape lays out clear, at the gallery’s width and at 390 px, in all 
 
 test('390 px, English: the widest graph stops at 0.75 and scrolls; its end fades until the end is reached', async ({ newPage }) => {
   const p = await open(newPage, 390, 'lang=en');
-  await shape(p, 'All to all');
+  await shape(p, SHAPES.all);
   const m = await measure(p);
   check('it stops at 0.75 and scrolls', Math.abs(m.scale - 0.75) < 0.002 && m.scrolls, JSON.stringify(m));
   const sc = p.locator(`${DEMO} .sg-transitiongraph__scroller`);
