@@ -333,13 +333,16 @@
    --sg-frame-radius, so what it holds at its corners can be concentric with it (#484; design-language.md 9) */
 .sg-splitview[data-variant="panels"] > :is(.sg-splitview__main, .sg-splitview__side) {
   --sg-frame-radius: var(--sg-splitview-panel-radius, var(--sg-radius-lg));
-  border-radius: var(--sg-frame-radius); background: var(--sg-surface); color: var(--sg-label); box-shadow: var(--sg-shadow-sm), var(--sg-surface-outline);
+  border-radius: var(--sg-frame-radius); background: var(--sg-surface); color: var(--sg-label);
+  /* in high contrast the panel's edge is a border, not the inner outline of other surfaces, which an attached bar at the
+     panel's edge covered (#608 R-106) */
+  box-sizing: border-box; border: var(--_hc, 0)var(--_std, 1px solid var(--sg-separator-strong)); box-shadow: var(--sg-shadow-sm);
 }
 /* a SplitView in a pane (a split split again) fills the pane; a pane of panels that holds panels of its own is no
    panel itself, so its panels sit on the same 12 px grid as the others: never a panel in a panel */
 :is(.sg-splitview__main, .sg-splitview__side) > .sg-splitview { flex: 1 1 auto; }
 .sg-splitview[data-variant="panels"] > :is(.sg-splitview__main, .sg-splitview__side):has(> .sg-splitview[data-variant="panels"]) {
-  --sg-frame-radius: 0px; border-radius: 0; background: none; box-shadow: none; overflow: visible;
+  --sg-frame-radius: 0px; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible;
 }
 .sg-splitview__gap { flex: none; inline-size: 12px; block-size: 12px; }
 /* the handle: a capsule in the gap (on the hairline when attached) in the scrollbar's colour (3:1 or more on the
