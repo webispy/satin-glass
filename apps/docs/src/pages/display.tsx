@@ -325,7 +325,7 @@ function SplitViewDemo() {
       <div style={{ maxWidth: '100%', width, height: stacked ? 440 : 320, border: '1px solid var(--sg-separator)', borderRadius: 12, overflow: 'hidden', background: 'var(--sg-bg-grouped)', padding: variant === 'panels' ? 12 : 0 }}>
         <SplitView variant={variant} sidePlacement={placement} resizable={resizable} breakpoint={640} sideSize={stacked ? 180 : 280} style={{ height: '100%' }}
           sideLabel={t({ en: 'Process', ko: '진행 과정' })} side={
-            <PaneScroll rim={variant === 'panels'} top><List plain density="compact">{steps.map((s, i) => <ListItem key={i} leading={<CheckCircle2 />} plainLeading title={s} />)}</List></PaneScroll>
+            <PaneScroll rim={variant === 'panels'} top><List plain density="compact" titleLines={2}>{steps.map((s, i) => <ListItem key={i} leading={<CheckCircle2 />} plainLeading title={s} />)}</List></PaneScroll>
           }>
           <ChatHeader />
           <PaneScroll rim={variant === 'panels'} style={{ padding: 16 }}>

@@ -1296,6 +1296,10 @@ describe('List density, separators and a selected row (#124)', () => {
     expect(container.querySelector('.sg-list-item__check, [aria-current], .sg-list-item__trailing')).toBeNull();
     rerender(<List density="compact" separators={false}><ListItem title="A" /></List>);
     expect(ul.className).toBe('sg-list sg-list--compact sg-list--no-separators');
+    rerender(<List titleLines={2}><ListItem title="A" /></List>);
+    expect(ul.className).toBe('sg-list sg-list--title-2');
+    rerender(<List titleLines={1}><ListItem title="A" /></List>);
+    expect(ul.className).toBe('sg-list');
     rerender(<List density="regular" separators><ListItem title="A" /></List>);
     expect(ul.className).toBe('sg-list');
   });

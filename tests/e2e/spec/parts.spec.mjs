@@ -794,6 +794,36 @@ for (const mode of ['light', 'dark']) test(`drawn states, ${mode}`, async ({ new
   check('an underline Tabs in a pill Tabs\' panel looks as one on its own, and the pill as a pill', JSON.stringify(inner) === JSON.stringify(plain) && JSON.stringify(pill) !== JSON.stringify(plain)
     && JSON.stringify(await css('#z-list', LIST)) === JSON.stringify(await css('#z-list0', LIST)), JSON.stringify({ inner, plain, pill }));
 });
+/* a List whose titles take up to two lines (#607 R-207), the tint of a value chip and of a Send that cannot be used
+   (#608 R-101, R-096) */
+const ROW = (title, sub = '') => `<li class="sg-list-row"><button class="sg-list-item sg-list-item--action"><span class="sg-list-item__leading"><svg viewBox="0 0 1 1"></svg></span><span class="sg-list-item__text"><span class="sg-list-item__title">${title}</span>${sub}</span><span class="sg-list-item__trailing">3</span></button></li>`;
+const LONG = '이번 주 날씨와 토양 수분을 확인하고 물 주기 일정과 비교한 다음 정리하기', SUB = '<span class="sg-list-item__subtitle">S</span>';
+test('a list with titles of up to two lines; tints in high contrast', async ({ newPage }) => {
+  const p = await newPage();
+  await p.goto(`${pw.GALLERY}/?lang=ko&rm=1&mode=light#/controls`); await p.waitForSelector('main .docs__page > *');
+  const draw = (theme) => p.evaluate(([html, theme]) => { document.getElementById('z')?.remove(); const d = document.createElement('div'); d.id = 'z'; d.className = 'sg-root'; d.dataset.sgTheme = theme; d.innerHTML = html; d.style.cssText = 'position:fixed;inset:0;z-index:9999;width:240px;background:var(--sg-bg)'; document.body.prepend(d); },
+    [`<ul class="sg-list sg-list--title-2" id="z-r">${ROW('A')}${ROW(LONG)}${ROW('A', SUB)}<li class="sg-list-row sg-list-item" id="z-hid" hidden>B</li></ul><ul class="sg-list sg-list--compact sg-list--title-2" id="z-c">${ROW('A')}${ROW(LONG)}${ROW('A', SUB)}<li class="sg-list-row"><ul class="sg-list" id="z-n">${ROW(LONG)}</ul></li></ul>
+      <span class="sg-combobox__chip" id="z-chip">A</span><span class="sg-combobox__count" id="z-count">2</span><button class="sg-button sg-button--filled sg-composer__send" id="z-send" aria-disabled="true">S</button><i id="z-ref" style="color:var(--sg-accent-text);background:var(--sg-accent-soft)"></i>`, theme]);
+  await draw('light');
+  const rows = await p.evaluate(() => Object.fromEntries(['z-r', 'z-c', 'z-n'].map((id) => [id, [...document.querySelectorAll(`#${id} > .sg-list-row > .sg-list-item`)].map((r) => {
+    const t = r.querySelector('.sg-list-item__title'), b = t.getBoundingClientRect(), lh = parseFloat(getComputedStyle(t).lineHeight), first = b.top + lh / 2;
+    const off = (s) => { const q = r.querySelector(s).getBoundingClientRect(); return Math.abs(q.top + q.height / 2 - first); };
+    return { h: r.getBoundingClientRect().height, lines: Math.round(b.height / lh), off: Math.max(off('.sg-list-item__leading'), off('.sg-list-item__trailing')) };
+  })])));
+  const is = (id, want) => rows[id].length === want.length && rows[id].every((r, i) => Math.abs(r.h - want[i][0]) < 0.6 && r.lines === want[i][1]);
+  check('list titleLines={2}: rows of 52 and 60 px (compact 36 and 56), 56 and 54 with a subtitle', is('z-r', [[52, 1], [60, 2], [56, 1]]) && is('z-c', [[36, 1], [56, 2], [54, 1]]), JSON.stringify(rows));
+  check('list titleLines={2}: the icon and the trailing content are centred on the title\'s first line', [...rows['z-r'], ...rows['z-c']].every((r) => r.off < 0.6), JSON.stringify(rows));
+  /* trailing content that leaves the title no room stays on its line, and a hidden plain row stays hidden */
+  const tight = await p.evaluate(() => { const r = document.querySelector('#z-r .sg-list-item'), t = r.querySelector('.sg-list-item__trailing'), l = r.querySelector('.sg-list-item__leading'); t.style.width = '180px'; const a = t.getBoundingClientRect(), b = l.getBoundingClientRect(); return { off: a.top + a.height / 2 - b.top - b.height / 2, hidden: getComputedStyle(document.getElementById('z-hid')).display }; });
+  check('list titleLines={2}: wide trailing content stays on the first line; a hidden row takes no room', Math.abs(tight.off) < 0.6 && tight.hidden === 'none', JSON.stringify(tight));
+  check('list titleLines={2}: a list inside it keeps one line', is('z-n', [[52, 1]]), JSON.stringify(rows['z-n']));
+  const look = () => p.evaluate(() => { const c = (id) => getComputedStyle(document.getElementById(id)), r = c('z-ref'), s = c('z-send'); return { chip: c('z-chip').boxShadow, count: c('z-count').boxShadow, send: s.boxShadow, tint: s.color === r.color && s.backgroundColor === r.backgroundColor }; });
+  for (const theme of ['light', 'dark', 'light-hc', 'dark-hc']) {
+    await draw(theme); const l = await look(), hc = theme.endsWith('-hc');
+    check(`${theme}: Send that cannot be used is the accent text on its tint${hc ? ', with an edge; value chips and the count are outlined' : ''}`, l.tint && [l.chip, l.count, l.send].every((s) => (hc ? s.includes('inset') && !s.startsWith('rgba(0, 0, 0, 0)') : s.startsWith('rgba(0, 0, 0, 0)'))), JSON.stringify(l));
+  }
+  await p.close();
+});
 test('a skeleton\'s band follows its nearest theme, or the system', async ({ newPage }) => {
   const p = await newPage({ colorScheme: 'dark' });
   await p.goto(`${pw.GALLERY}/?lang=ko&rm=1&mode=light#/controls`); await p.waitForSelector('main .docs__page > *');

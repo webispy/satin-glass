@@ -34,8 +34,13 @@ export const List = /* @__PURE__ */ forwardRef<HTMLUListElement, HTMLAttributes<
   density?: 'regular' | 'compact';
   /** hairlines between the rows (default true); false omits them, so only the rows' own height sets them apart */
   separators?: boolean;
-}>(function List({ plain, density = 'regular', separators = true, className, ...rest }, ref) {
-  return <ul ref={ref} role="list" className={cx('sg-list', plain && 'sg-list--plain', density === 'compact' && 'sg-list--compact', !separators && 'sg-list--no-separators', className)} {...rest} />;
+  /** the most lines a row's title takes before its ellipsis: 1 (default) or 2, for titles that say more than a narrow
+      list has room for (a side panel's steps). With 2, a title that fits stays on one line, and the leading
+      icon and the trailing content sit on the title's first line even when the row has a subtitle, which stays on one
+      line. For this list's own rows, not those of a list inside it */
+  titleLines?: 1 | 2;
+}>(function List({ plain, density = 'regular', separators = true, titleLines = 1, className, ...rest }, ref) {
+  return <ul ref={ref} role="list" className={cx('sg-list', plain && 'sg-list--plain', density === 'compact' && 'sg-list--compact', !separators && 'sg-list--no-separators', titleLines === 2 && 'sg-list--title-2', className)} {...rest} />;
 });
 
 export type ListItemProps = Omit<HTMLAttributes<HTMLElement>, 'title'> & {

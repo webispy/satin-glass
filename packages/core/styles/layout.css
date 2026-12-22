@@ -84,6 +84,21 @@
 /* no hairlines between the rows (#124): the rows stand apart by their height alone, as a sidebar's items; only this
    list's own rows, not those of a list inside it */
 .sg-list--no-separators > .sg-list-row::before { content: none; }
+/* titles of up to two lines (titleLines={2}): the leading icon and the trailing content sit on the title's first line.
+   Each holds an empty line of the title's size with its content centred on it, and the row aligns those lines with the
+   title's by their baselines; a 30 px box takes only the line's room (a larger one grows the row). The row is a grid of
+   one line, centred, so a title on one line sits in the middle. Compact rows are padded 8 px: 36 with one line, 56 with
+   two, as a TaskList's steps. This list's own rows only: the row is the li, or the button or link in it */
+.sg-list--title-2.sg-list--compact { --_list-pad: 8px; }
+:is(.sg-list--title-2 > .sg-list-item:not([hidden]), .sg-list--title-2 > .sg-list-row > .sg-list-item--action) { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; column-gap: 0; align-content: center; align-items: first baseline; }
+:is(.sg-list--title-2 > .sg-list-item, .sg-list--title-2 > .sg-list-row > .sg-list-item--action) > .sg-list-item__text { grid-column: 2; }
+:is(.sg-list--title-2 > .sg-list-item, .sg-list--title-2 > .sg-list-row > .sg-list-item--action) > .sg-list-item__text > .sg-list-item__title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }   /* Korean breaks between words; a long path anywhere */
+:is(.sg-list--title-2 > .sg-list-item, .sg-list--title-2 > .sg-list-row > .sg-list-item--action) > :is(.sg-list-item__leading, .sg-list-item__trailing) { margin-block: calc((var(--_list-title-line, 22px) - 30px) / 2); }
+:is(.sg-list--title-2 > .sg-list-item, .sg-list--title-2 > .sg-list-row > .sg-list-item--action) > .sg-list-item__leading { grid-column: 1; margin-inline-end: 12px; display: flex; justify-content: center; align-items: center; }
+:is(.sg-list--title-2 > .sg-list-item, .sg-list--title-2 > .sg-list-row > .sg-list-item--action) > .sg-list-item__leading > * { flex: none; }
+:is(.sg-list--title-2 > .sg-list-item, .sg-list--title-2 > .sg-list-row > .sg-list-item--action) > :is(.sg-list-item__leading, .sg-list-item__trailing)::before { content: "\200b"; flex: none; width: 0; font-size: var(--_list-title, 16px); line-height: var(--_list-title-line, 22px); }
+:is(.sg-list--title-2 > .sg-list-item, .sg-list--title-2 > .sg-list-row > .sg-list-item--action) > .sg-list-item__trailing { grid-column: 3; margin-inline-start: 12px; }
+:is(.sg-list--title-2 > .sg-list-item, .sg-list--title-2 > .sg-list-row > .sg-list-item--action) > .sg-list-item__trailing::before { margin-inline-end: -6px; }   /* takes back the slot's gap */
 /* the row the app shows now (#124): a check at the end, as a chosen item in a list is shown (design language §8.2),
    in the accent text colour (checked for contrast in every theme, high contrast included). Every row that can be
    selected keeps room for it, so the text and the trailing detail do not move when the selection does; it grows
