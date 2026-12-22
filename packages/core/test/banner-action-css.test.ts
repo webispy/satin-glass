@@ -52,7 +52,7 @@ describe('a tinted action in a toned Banner', () => {
   });
   it('outweighs the button\'s own fill, its hover and a button group\'s hover, so the load order does not matter', () => {
     const own = one(C, '.sg-button--tinted'), hover = one(C, '.sg-button--tinted' + LIVE), group = one(C, '.sg-button-group > .sg-button' + LIVE);
-    expect([own.body, hover.body].map((b) => resolve(b, false))).toEqual(['background: var(--sg-accent-soft); color: var(--sg-accent-on-soft);', 'background: color-mix(in oklab, var(--sg-accent-soft), var(--sg-accent) 8%);']);
+    expect([own.body, hover.body].map((b) => resolve(b, false))).toEqual(['background: var(--_accent-tint); color: var(--sg-accent-on-soft);', 'background: color-mix(in oklab, var(--_accent-tint), var(--sg-accent) 8%);']);
     expect([weight(own.selector), weight(hover.selector), weight(group.selector)]).toEqual([1, 4, 5]);
     expect([weight(ACTION), weight(ACTION + LIVE)]).toEqual([6, 9]);
     expect(weight(ACTION)).toBeGreaterThan(weight(hover.selector));
@@ -77,7 +77,7 @@ describe('a tinted action in a toned Banner', () => {
   });
 
   /* from the tokens: the banner on a card, a page and a grouped page; the button's fill over it; its text on that.
-     `was` is the accent's pair in the same state (the button's own fill and hover), `now` the label colour on the
+     `was` is the accent's soft pair in the same state (the button's fill and hover before the firmer tint), `now` the label colour on the
      tone's fill */
   const TONES = ['info', 'success', 'warning', 'danger'] as const, GROUNDS = ['surface', 'bg', 'bg-grouped'] as const;
   const look = (theme: ThemeName, tone: (typeof TONES)[number], ground: (typeof GROUNDS)[number]) => {
@@ -115,9 +115,9 @@ describe('a tinted action in a toned Banner', () => {
       expect(r[state][1], `${r.tone} on ${r.g}, ${state}`).toBeGreaterThan(7);
     }
     expect(card(theme, 'rest')).toEqual(theme === 'light'
-      ? [[5.1, 11.19], [5.06, 11.15], [4.99, 10.7], [5.06, 10.97]] : [[6.04, 7.88], [6.02, 7.76], [6.2, 8.04], [6.25, 8.21]]);
+      ? [[5.36, 11.19], [5.32, 11.15], [5.24, 10.7], [5.31, 10.97]] : [[6.04, 7.88], [6.02, 7.76], [6.2, 8.04], [6.25, 8.21]]);
     expect(card(theme, 'hover')).toEqual(theme === 'light'
-      ? [[4.66, 10.51], [4.62, 10.48], [4.56, 9.97], [4.61, 10.27]] : [[5.8, 7.15], [5.8, 7.03], [5.98, 7.3], [6.01, 7.46]]);
+      ? [[4.89, 10.51], [4.85, 10.48], [4.78, 9.97], [4.84, 10.27]] : [[5.8, 7.15], [5.8, 7.03], [5.98, 7.3], [6.01, 7.46]]);
     /* the least on any of the three grounds, at rest and under the pointer: in dark, success on a card */
     expect([Math.min(...all(theme).map((r) => r.rest[1])), Math.min(...all(theme).map((r) => r.hover[1]))].map(round)).toEqual(theme === 'light' ? [9.5, 8.87] : [7.76, 7.03]);
   });

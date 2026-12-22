@@ -44,15 +44,15 @@
 .sg-button--filled { background: var(--_off-bg, var(--sg-accent)); color: var(--_off-ink, var(--sg-on-accent)); box-shadow: var(--_off-line, none); }   /* flat: the accent says it is the main action; raised is for handles and the chosen value (8.1) */
 @media (hover: hover) { .sg-button--filled:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--sg-accent-hover); } }
 .sg-button--filled:active:not(:disabled):not([aria-disabled="true"]) { background: var(--sg-accent-pressed); }
-.sg-button--tinted { background: var(--_off-bg, var(--sg-accent-soft)); color: var(--_off-ink, var(--sg-accent-on-soft)); }
-@media (hover: hover) { .sg-button--tinted:hover:not(:disabled):not([aria-disabled="true"]) { background: color-mix(in oklab, var(--sg-accent-soft), var(--sg-accent) 8%); } }
+.sg-button--tinted { background: var(--_off-bg, var(--_accent-tint)); color: var(--_off-ink, var(--sg-accent-on-soft)); }
+@media (hover: hover) { .sg-button--tinted:hover:not(:disabled):not([aria-disabled="true"]) { background: color-mix(in oklab, var(--_accent-tint), var(--sg-accent) 8%); } }
 @media (hover: hover) { .sg-button--plain:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--_sg-pressed, var(--sg-fill)); } }
 .sg-button--plain:active:not(:disabled):not([aria-disabled="true"]) { background: var(--_sg-pressed, var(--sg-fill-strong)); }
 .sg-button--neutral { background: var(--_off-bg, var(--sg-fill)); color: var(--_off-ink, var(--sg-label)); }
 /* focused while aria-disabled (above): the face at 42 %; on the accent, the ink too, as the colour it was over the page */
 .sg-button--filled:where([aria-disabled="true"]:focus-visible) { background: var(--_off-bg, color-mix(in srgb, var(--sg-accent) 42%, transparent)); color: var(--_off-ink, color-mix(in srgb, var(--sg-on-accent) 42%, var(--sg-bg))); }
 .sg-button--filled:where([aria-disabled="true"]:focus-visible) > * { opacity: 1; }
-.sg-button--tinted:where([aria-disabled="true"]:focus-visible) { background: var(--_off-bg, color-mix(in srgb, var(--sg-accent-soft) 42%, transparent)); }
+.sg-button--tinted:where([aria-disabled="true"]:focus-visible) { background: var(--_off-bg, color-mix(in srgb, var(--_accent-tint) 42%, transparent)); }
 .sg-button--neutral:where([aria-disabled="true"]:focus-visible) { background: var(--_off-bg, color-mix(in srgb, var(--sg-fill) 42%, transparent)); }
 @media (hover: hover) { .sg-button--neutral:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--_sg-pressed, var(--sg-fill-hover)); } }
 /* higher contrast (#600): a tinted or neutral button has only a pale fill (about 1.2:1 on the page), so it takes the
@@ -109,7 +109,7 @@
 .sg-button--glass.sg-button--sm { --_radius: var(--sg-radius-sm); }
 .sg-button--glass.sg-button--round { --_radius: var(--sg-radius-full); }
 
-.sg-button[data-tone="danger"] { --sg-accent: var(--sg-danger-fill); --sg-accent-hover: color-mix(in oklab, var(--sg-danger-fill), #000 12%); --sg-accent-pressed: color-mix(in oklab, var(--sg-danger-fill), #000 22%); --sg-accent-soft: var(--sg-danger-soft); --sg-accent-text: var(--sg-danger-text); --sg-accent-on-soft: var(--sg-danger-on-soft); }
+.sg-button[data-tone="danger"] { --sg-accent: var(--sg-danger-fill); --sg-accent-hover: color-mix(in oklab, var(--sg-danger-fill), #000 12%); --sg-accent-pressed: color-mix(in oklab, var(--sg-danger-fill), #000 22%); --sg-accent-soft: var(--sg-danger-soft); --_accent-tint: var(--sg-danger-soft); --sg-accent-text: var(--sg-danger-text); --sg-accent-on-soft: var(--sg-danger-on-soft); }
 .sg-button[data-tone="neutral"] { --sg-accent-text: var(--sg-label); }
 /* not available, in high contrast (#608 R-100): not dimmed, which left white text on a pale accent at about 2:1. The
    text in full in the secondary colour, no fill, and a dashed edge 1 px inside the box (no button that can be pressed
@@ -423,7 +423,7 @@ textarea.sg-field__input {
 /* dimmed and still, as a disabled button (#167); an input chip dims as a whole when its remove button is disabled */
 .sg-chip:disabled, .sg-chip[aria-disabled="true"], .sg-chip--removable[data-disabled="true"] { opacity: var(--_off-o, 0.42); cursor: default; }
 .sg-chip:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
-.sg-chip[aria-pressed="true"], .sg-chip[aria-checked="true"] { background: var(--_off-bg, var(--sg-accent-soft)); color: var(--_off-ink, var(--sg-accent-on-soft)); box-shadow: var(--_hc, none)var(--_std, var(--_off-line, var(--sg-selection-outline))); }   /* high contrast: an outline, not the tint alone */
+.sg-chip[aria-pressed="true"], .sg-chip[aria-checked="true"] { background: var(--_off-bg, var(--_accent-tint)); color: var(--_off-ink, var(--sg-accent-on-soft)); box-shadow: var(--_hc, none)var(--_std, var(--_off-line, var(--sg-selection-outline))); }   /* high contrast: an outline, not the tint alone */
 /* higher contrast (#600): a chip that is not chosen has only its pale fill, so it takes the surface's 1 px edge; the
    chosen one keeps its 1.5 px outline. The rule weighs one class, as the chip's own (:where), so a chip that already
    draws an edge keeps it (the chips over a docked composer, data.css) */
