@@ -11,11 +11,22 @@ const shown = (c: HTMLElement) => [...c.querySelectorAll('text[data-xl]')].filte
 const series = [{ key: 'v', label: 'Value' }];
 
 describe('BarChart category labels', () => {
-  it('short labels: one per 64 px, as before', async () => {
+  it('short labels: every one when they all fit', async () => {
     const data = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ').map((m, i) => ({ m, v: i + 1 }));
     const { container } = render(<BarChart aria-label="T" data={data} x="m" series={series} />);
     await act(async () => {});
-    expect(shown(container)).toEqual(['Jan', 'Mar', 'May', 'Jul', 'Sep', 'Nov']);
+    expect(shown(container)).toEqual(data.map((d) => d.m));
+  });
+  it('too many to fit: one per 64 px, and the last in place of the one it would crowd', async () => {
+    const data = Array.from({ length: 62 }, (_, i) => ({ m: `d${i + 1}`, v: i + 1 }));
+    const { container } = render(<BarChart aria-label="T" data={data} x="m" series={series} />);
+    await act(async () => {});
+    const at = shown(container).map((l) => Number(l!.slice(1))), step = at[1] - at[0];
+    expect(at[0]).toBe(1);
+    expect(at.at(-1)).toBe(62);
+    /* evenly to the last but one, which keeps its distance from the last */
+    expect(at.slice(1, -1).every((n, i) => n - at[i] === step)).toBe(true);
+    expect((62 - at.at(-2)!) * (480 / 62)).toBeGreaterThan(20);
   });
   it('long labels: as many as their width leaves room for, evenly', async () => {
     const data = Array.from({ length: 10 }, (_, i) => ({ m: `configuration number ${i} · long name`, v: i + 1 }));
@@ -25,6 +36,11 @@ describe('BarChart category labels', () => {
     expect(s.length).toBeGreaterThan(0);
     expect(s.length).toBeLessThanOrEqual(2);
     expect(s[0]).toBe(data[0].m);
+    /* the last one, wider than its band, moves in from the bar's centre to end at the chart's edge */
+    const bar = 480 - 12, last = container.querySelector('text[data-xl="9"]')!, x9 = Number(last.getAttribute('x')), x0 = Number(container.querySelector('text[data-xl="0"]')!.getAttribute('x'));
+    const left = (x0 - bar / 20) / (1 - 1 / 20), band = (bar - left) / 10;
+    expect(last.getAttribute('display')).not.toBe('none');
+    expect(x9).toBeLessThan(bar - band / 2 - 1);
   });
 });
 
@@ -49,8 +65,8 @@ describe('BarChart category labels, measured', () => {
       expect(calls.length).toBeGreaterThan(0);
       expect(calls.at(-1)![0]).toMatch(/700 13px Distinct\|1px$/);
       expect(calls.every(([, t]) => !/[1-9]/.test(t))).toBe(true);
-      /* 20 px a character (the stub): 152 px a label, a stride of three */
-      expect(shown(container)).toEqual(['Q1 2026', 'Q4 2026']);
+      /* 20 px a character (the stub): 152 px a label, a stride of three; the fourth would crowd the last, which shows instead */
+      expect(shown(container)).toEqual(['Q1 2026', 'Q1 2027']);
       const n = calls.length;
       fireEvent.pointerMove(container.querySelector('.sg-chart__plot')!, { clientX: 200 });
       await act(async () => {});
