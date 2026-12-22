@@ -463,7 +463,8 @@ test('chips', async ({ newPage }) => {
   await off.scrollIntoViewIfNeeded(); await p.mouse.move(0, 0); await settle(p, 200);
   const bg = (l) => l.evaluate((e) => getComputedStyle(e).backgroundColor);
   const look = await off.evaluate((e) => ({ opacity: getComputedStyle(e).opacity, cursor: getComputedStyle(e).cursor }));
-  check('chip: a disabled chip is dimmed, with the default cursor', look.opacity === '0.42' && look.cursor === 'default', JSON.stringify(look));
+  /* in high contrast it is not dimmed: a dashed edge says so (#608 R-100, parts.spec.mjs) */
+  check('chip: a disabled chip is dimmed (in high contrast, edged with dashes instead), with the default cursor', look.opacity === (/[?&]hc=1/.test(Q) ? '1' : '0.42') && look.cursor === 'default', JSON.stringify(look));
   const [offBg, onBg] = [await bg(off), await bg(on)];
   await off.hover(); await settle(p, 250); const offHover = await bg(off);
   await on.hover(); await settle(p, 250); const onHover = await bg(on);
@@ -509,7 +510,8 @@ test('pale fills in high contrast', async ({ newPage }) => {
       && of('sg-button--filled').length === 2 && of('sg-button--plain').length === 1 && [...of('sg-button--filled'), ...of('sg-button--plain')].every((b) => b.hc === hc && b.shadow === 'none'), brief(buttons));
 
   await go(p, 'inputs');
-  const chips = await look(p.locator('.docs__page .sg-chip'));
+  /* one that is not available has a dashed edge of its own in high contrast */
+  const chips = await look(p.locator(`.docs__page .sg-chip${hc ? ':not(:disabled, [data-disabled])' : ''}`));
   check(`chips: one that is not chosen ${hc ? 'takes the 1 px edge in high contrast, a chosen one keeps its 1.5 px outline' : 'has no edge in a default theme, nor a chosen one'} (#600)`,
     chips.filter((c) => !c.chosen).length >= 6 && chips.filter((c) => c.chosen).length >= 2 && chips.filter((c) => !c.chosen).every(pale)
       && chips.filter((c) => c.chosen).every((c) => c.hc === hc && (hc ? outlined(c) : c.shadow === 'none')), brief(chips));

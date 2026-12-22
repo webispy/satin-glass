@@ -706,7 +706,8 @@
     "spec/composer-dock.spec.mjs",
     "spec/conversation-example.spec.mjs",
     "spec/data.spec.mjs",
-    "spec/forced-colours.spec.mjs"
+    "spec/forced-colours.spec.mjs",
+    "spec/parts.spec.mjs"
    ]
   },
   "BarChart": {
@@ -1944,6 +1945,7 @@
    "suites": [
     "spec/composer.spec.mjs",
     "spec/message.spec.mjs",
+    "spec/parts.spec.mjs",
     "spec/prose.spec.mjs"
    ]
   },
@@ -5220,6 +5222,7 @@
     "sg-visually-hidden"
    ],
    "stylesheets": [
+    "controls.css",
     "foundation.css",
     "layout.css"
    ],
@@ -5880,6 +5883,7 @@
     "sg-reduce-motion"
    ],
    "stylesheets": [
+    "controls.css",
     "data.css",
     "foundation.css"
    ],

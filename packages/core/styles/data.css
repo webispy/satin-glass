@@ -1183,6 +1183,15 @@
   :is(.sg-chip:is(:disabled, [aria-disabled="true"]), .sg-chip--removable[data-disabled="true"]) {
   opacity: 1; color: color-mix(in srgb, var(--sg-label) 42%, var(--sg-bg-elevated));
 }
+/* in high contrast, the look of any chip that is not available (controls.css), over the dock's opaque fill */
+@media (forced-colors: none) {
+  [data-sg-theme$="-hc"] .sg-composer-dock__above
+    :is(.sg-chip:is(:disabled, [aria-disabled="true"]), .sg-chip--removable[data-disabled="true"]) {
+    background: var(--sg-bg-elevated); box-shadow: var(--sg-shadow-sm); color: var(--sg-label-secondary);
+  }
+  [data-sg-theme$="-hc"] .sg-composer-dock__above .sg-chip[aria-disabled="true"]:focus-visible { box-shadow: inset 0 0 0 1px var(--sg-label-disabled), var(--sg-shadow-sm); }
+  [data-sg-theme$="-hc"] .sg-composer-dock__above .sg-chip:is([aria-pressed="true"], [aria-checked="true"])[aria-disabled="true"]:focus-visible { box-shadow: inset 0 0 0 2px var(--sg-label-disabled), var(--sg-shadow-sm); }
+}
 @media (forced-colors: active) {
   .sg-composer-dock > .sg-composer-dock__content .sg-messagelist::after {
     forced-color-adjust: none; background: Canvas; box-shadow: none; border-radius: 0;
