@@ -599,14 +599,14 @@ function InlineComposers() {
       en={<>One line, with <Code>layout="inline"</Code>: the buttons stay centred on the field’s last line as it grows. Where the field would be narrower than ten of its characters (on a narrow screen, or when the app’s controls take the room), the composer is stacked.</>}
       ko={<><Code>layout="inline"</Code>으로 한 줄에 놓습니다. 필드가 늘어나도 버튼은 마지막 줄의 가운데에 맞춰집니다. 화면이 좁거나 앱의 컨트롤이 자리를 차지해 필드가 글자 열 개보다 좁아지면 입력란은 위아래 배치로 돌아갑니다.</>} />}>
       <Stack gap={2} style={{ width: '100%' }}>
-        <Composer layout="inline" placeholder={t({ en: 'Message', ko: '메시지' })} onAttach={() => {}} onSend={(text) => setLast(text)} />
+        <Composer layout="inline" onAttach={() => {}} onSend={(text) => setLast(text)} />
         <Text variant="footnote" tone="secondary" data-last="">{last === null ? t({ en: 'Nothing sent yet.', ko: '아직 보낸 메시지가 없습니다.' }) : t({ en: `Sent: ${last}`, ko: `보낸 메시지: ${last}` })}</Text>
       </Stack>
     </Demo>
     <Demo col data-demo="composer-blocked" caption={<L
       en={<>Offline: <Code>blockedReason</Code> shows on a ledge above the card and is read with the field and the button, which stays focusable but does not send.</>}
       ko={<>오프라인: <Code>blockedReason</Code>은 카드 위쪽 띠에 보이고 필드와 버튼의 설명으로 읽힙니다. 버튼은 포커스할 수 있지만 보내지 않습니다.</>} />}>
-      <Composer onSend={() => {}} onAttach={() => {}} placeholder={t({ en: 'Message', ko: '메시지' })}
+      <Composer onSend={() => {}} onAttach={() => {}}
         blockedReason={t({ en: 'You are offline. You can send once the connection is back.', ko: '오프라인 상태입니다. 다시 연결되면 보낼 수 있습니다.' })} />
     </Demo>
   </>);
@@ -702,7 +702,7 @@ function LiveList() {
         follow={paused ? false : follow} onFollowChange={(v) => { if (!paused) setFollow(v); }}
         hasOlder={hasOlder} onLoadOlder={loadOlder} className="docs-chat__list" />
       <div className="docs-chat__composer">
-        <Composer layout="inline" placeholder={t({ en: 'Message', ko: '메시지' })} value={draft} onChange={(e) => setDraft(e.currentTarget.value)} onSend={send} />
+        <Composer layout="inline" value={draft} onChange={(e) => setDraft(e.currentTarget.value)} onSend={send} />
       </div>
     </div>
   );
