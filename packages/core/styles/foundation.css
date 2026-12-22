@@ -368,6 +368,13 @@ a.sg-link:not([href]) { color: inherit; text-decoration: none; cursor: auto; }
     backdrop-filter: var(--_rt-none, blur(var(--_blur)) saturate(var(--sg-saturate)));
   }
 }
+/* high contrast draws the rim as a plain inner line, one solid colour all round: the masked ring below, 1.5 px, came out
+   thicker on some sides than on others wherever the glass sits between device pixels (#608 R-102). Decided at the
+   nearest theme boundary, or by the system's setting with no theme: --_rim-hc is empty there and `initial` (invalid)
+   elsewhere, so a value built on it is the line's or gives way to the ring's */
+:where(:root, [data-sg-theme]) { --_rim-hc: initial; }
+:where([data-sg-theme$="-hc"]) { --_rim-hc: ; }
+@media (prefers-contrast: more) { :where(:root:not([data-sg-theme])) { --_rim-hc: ; } }
 /* the lit rim: a 1px gradient border drawn with a mask (no box-shadow stack, no extra element) */
 .sg-glass::before {
   content: "";
@@ -375,12 +382,14 @@ a.sg-link:not([href]) { color: inherit; text-decoration: none; cursor: auto; }
   inset: 0;
   z-index: 2;
   border-radius: inherit;
-  padding: var(--sg-glass-rim-width);   /* 1.5 px in high contrast, where the rim colours are solid */
+  --_rim-pad: var(--_rim-hc) 0px; --_rim-none: var(--_rim-hc) none; --_rim-line: var(--_rim-hc) inset 0 0 0 var(--sg-glass-rim-width) var(--sg-glass-rim-mid);
+  padding: var(--_rim-pad, var(--sg-glass-rim-width));
+  box-shadow: var(--_rim-line, none);
   pointer-events: none;
-  background: linear-gradient(var(--sg-light-angle, 165deg), var(--sg-glass-rim-lit), var(--sg-glass-rim-mid) 40%, var(--sg-glass-rim-mid) 60%, var(--sg-glass-rim-shade)) border-box;
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  background: var(--_rim-none, linear-gradient(var(--sg-light-angle, 165deg), var(--sg-glass-rim-lit), var(--sg-glass-rim-mid) 40%, var(--sg-glass-rim-mid) 60%, var(--sg-glass-rim-shade)) border-box);
+  -webkit-mask: var(--_rim-none, linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0));
   -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  mask: var(--_rim-none, linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0));
 }
 /* the satin sheen: a wide, faint glow that spreads across the glass where the pointer is — satin glows rather than
    glints, so no point and no edge (many soft stops: a narrow band read as a drawn line).
