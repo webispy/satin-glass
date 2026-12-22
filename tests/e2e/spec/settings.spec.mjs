@@ -71,7 +71,7 @@ test('nested themes and reduced motion areas', async ({ newPage }) => {
     const out = {
       lightShadow: v('L', '--sg-shadow-md'), darkShadow: v('Dk', '--sg-shadow-md'),
       darkDepth: v('Dk', '--sg-depth-raised'), lightDepth: v('L', '--sg-depth-raised'),
-      hcDepth: v('H', '--sg-depth-inset'), innerRim: getComputedStyle(document.getElementById('Ng'), '::before').paddingTop,
+      hcDepth: v('H', '--sg-depth-inset'), innerRim: ((c) => `${c.paddingTop} ${c.boxShadow}`)(getComputedStyle(document.getElementById('Ng'), '::before')),
       rtSnappy: v('RT', '--sg-spring-snappy-duration'), rfSnappy: v('RFk', '--sg-spring-snappy-duration'),
       s1: v('S1', '--sg-spring-snappy-duration'), s2: v('S2', '--sg-spring-snappy-duration'),
     };
@@ -81,7 +81,7 @@ test('nested themes and reduced motion areas', async ({ newPage }) => {
   check('a dark island draws dark shadows (not the page\'s light ones)', r.darkShadow !== r.lightShadow, `${r.lightShadow.slice(0, 48)}… / ${r.darkShadow.slice(0, 48)}…`);
   check('a dark island draws its own depth', r.darkDepth !== r.lightDepth);
   check('high contrast turns depth into an outline', /inset 0(px)? 0(px)? 0(px)? 1px/.test(r.hcDepth), r.hcDepth);
-  check('a normal theme inside high contrast gets its 1 px glass rim back', r.innerRim === '1px', r.innerRim);
+  check('a normal theme inside high contrast gets its 1 px glass rim back', r.innerRim === '1px none', r.innerRim);
   check('reduced motion: an inner "false" stops an outer "true" (calm springs inside)', r.rfSnappy !== r.rtSnappy, `outer ${r.rtSnappy}, inner ${r.rfSnappy}`);
   check('reduced motion: sibling areas decide for themselves', r.s1 !== r.s2, `${r.s1} / ${r.s2}`);
 });
@@ -313,6 +313,8 @@ test('system high contrast without a theme attribute', async ({ newPage }) => {
   await q.evaluate(() => { const b = document.createElement('button'); b.className = 'sg-button sg-button--glass sg-glass'; b.id = 'sysb'; b.textContent = 'S'; b.style.cssText = 'position: fixed; left: 20px; top: 20px; z-index: 99999'; document.body.appendChild(b); });
   const alpha = () => q.locator('#sysb').evaluate(async (e) => { await Promise.all(e.getAnimations().map((a) => a.finished.catch(() => {}))); const c = document.createElement('canvas').getContext('2d'); c.fillStyle = '#0000'; c.fillStyle = getComputedStyle(e).backgroundColor; c.fillRect(0, 0, 1, 1); return c.getImageData(0, 0, 1, 1).data[3]; });
   const bgOf = () => q.locator('#sysb').evaluate((e) => getComputedStyle(e).backgroundColor);
+  const rim = await q.evaluate(() => getComputedStyle(document.getElementById('sysb'), '::before').boxShadow);
+  check('system high contrast without a theme attribute: glass draws its rim as a solid 1.5 px inner line (#608 R-102)', / 1\.5px inset/.test(rim), rim);
   const rest = await alpha(), restBg = await bgOf(); await q.locator('#sysb').hover(); await hovering(q, '#sysb'); const hov = await alpha(), hovBg = await bgOf();
   check('system high contrast without a theme attribute: a hovered glass button stays as opaque as at rest, and the hover shows (#95)', hov >= rest && hovBg !== restBg, `${rest} → ${hov}; ${restBg} → ${hovBg}`);
 });

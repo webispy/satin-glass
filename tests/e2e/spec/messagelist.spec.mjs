@@ -574,10 +574,10 @@ for (const q of PERF ? [] : ['mode=light', 'mode=dark', 'mode=light&hc=1', 'mode
   const look = await p.evaluate((sel) => {
     const b = document.querySelector(sel + ' .sg-messagelist__jump-button'), cs = getComputedStyle(b), rim = getComputedStyle(b, '::before');
     const alpha = (c) => { if (/^(rgb|hsl)a?\(/.test(c) && c.includes(',')) { const n = c.slice(c.indexOf('(') + 1, -1).split(',').map((x) => x.trim()); return n.length === 4 ? +n[3] : n.length === 3 ? 1 : NaN; } const m = /^[a-z]+\((.*)\)$/.exec(c); if (!m) return NaN; const a = m[1].split('/')[1]; if (a === undefined) return 1; const v = a.trim(); return v.endsWith('%') ? parseFloat(v) / 100 : +v; };
-    return { bg: cs.backgroundColor, alpha: alpha(cs.backgroundColor), filter: cs.backdropFilter || cs.webkitBackdropFilter, rim: rim.paddingTop, shadow: cs.boxShadow !== 'none', boxShadow: cs.boxShadow, opacity: cs.opacity };
+    return { bg: cs.backgroundColor, alpha: alpha(cs.backgroundColor), filter: cs.backdropFilter || cs.webkitBackdropFilter, rim: rim.boxShadow, shadow: cs.boxShadow !== 'none', boxShadow: cs.boxShadow, opacity: cs.opacity };
   }, LIVE);
   const hc = q.includes('hc=1'), rt = q === 'rt=1';
-  const good = rt ? look.alpha === 1 && (!look.filter || look.filter === 'none') : hc ? look.rim === '1.5px' : look.shadow;
+  const good = rt ? look.alpha === 1 && (!look.filter || look.filter === 'none') : hc ? / 1\.5px inset/.test(look.rim) : look.shadow;
   check(`${q}: Jump to latest as floating glass${rt ? ', opaque' : hc ? ', a solid rim' : ''}`, good && look.opacity === '1', JSON.stringify(look));
   /* in a glass pane (#192): glass inside glass draws flat, but this button floats over the messages, so it keeps its
      floating shadow (the same as outside the pane), its rim and an opaque fill, hovered too, still with no blur of
