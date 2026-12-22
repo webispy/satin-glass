@@ -65,6 +65,9 @@ depth.push(decl('lit-edge', '0 0 0 0 transparent'));
 depth.push(decl('depth-handle-bg', 'linear-gradient(180deg, #ffffff, #f3f4f8)'));
 /* a hairline round anything raised, so a light chip keeps its edge on a light rail (none in high contrast: the outline does it) */
 depth.push(decl('depth-raised-edge', '0 0 0 0.5px rgba(var(--sg-shadow-color), calc(0.06 * var(--sg-shadow-strength)))'));
+/* the slider's thumb, on a rail as pale as the card under both: in light themes a firmer edge and shadow than a
+   switch knob's (which has its own rail round it); elsewhere it is raised as a knob is */
+depth.push(decl('depth-thumb', '0 0 0 0.5px rgba(var(--sg-shadow-color), calc(0.14 * var(--sg-shadow-strength))), 0 1px 3px rgba(var(--sg-shadow-color), calc(0.2 * var(--sg-shadow-strength))), 0 3px 8px -2px rgba(var(--sg-shadow-color), calc(0.2 * var(--sg-shadow-strength))), inset 0 1px 0 var(--sg-glass-rim-lit), inset 0 -1px 0 var(--sg-glass-rim-shade)'));
 /* a page pushed over another (navigation stack): a hairline and a soft shadow on its leading edge */
 depth.push(decl('shadow-edge', '-1px 0 0 var(--sg-separator), -16px 0 32px rgba(var(--sg-shadow-color), calc(0.08 * var(--sg-shadow-strength)))'));
 depth.push(decl('shadow-edge-end', '1px 0 0 var(--sg-separator), 16px 0 32px rgba(var(--sg-shadow-color), calc(0.08 * var(--sg-shadow-strength)))'));   /* the same, right to left */
@@ -78,6 +81,7 @@ out.push(':root, [data-sg-theme] {', ...depth, '}');
 const darkDepth = [
   decl('depth-raised-bg', 'var(--sg-fill-strong)'),
   decl('lit-edge', 'inset 0 1px 0 rgba(255, 255, 255, 0.07)'),
+  decl('depth-thumb', 'var(--sg-depth-raised), var(--sg-depth-raised-edge)'),
   /* the rim keeps a groove's edge where it cannot be darker than what it is cut into (straight into the page) */
   decl('depth-inset', 'inset 0 0 0 1px rgba(255, 255, 255, 0.1), inset 0 -1px 0 rgba(255, 255, 255, 0.08), inset 0 1px 2px rgba(0, 0, 0, 0.55), inset 0 2px 6px rgba(0, 0, 0, 0.28)'),
 ];
@@ -93,6 +97,7 @@ const hcDepth = [
   decl('selection-outline', 'inset 0 0 0 1.5px var(--sg-label)'),
   decl('surface-outline', 'inset 0 0 0 1px var(--sg-separator-strong)'),
   decl('depth-raised-edge', '0 0 0 0 transparent'),
+  decl('depth-thumb', 'var(--sg-depth-raised)'),
   decl('lit-edge', '0 0 0 0 transparent'),   /* over the dark scheme's, which the system's setting sets on the same root */
 ];
 out.push('[data-sg-theme$="-hc"] {', ...hcDepth, '}');
