@@ -82,7 +82,7 @@ describe('controls drawn by a pale fill alone, in high contrast (#600, R-017)', 
   });
   it('leaves what is chosen or pressed its own outline: the edge is for the others', () => {
     expect(BUTTONS).toContain('.sg-button--neutral:where(:not([aria-pressed="true"]))');
-    expect(decl(first(controls, ':where(.sg-button--plain, .sg-button--neutral):where(button, [role="button"])[aria-pressed="true"]'), 'box-shadow')).toBe('inset 0 0 0 1px var(--sg-label-tertiary), var(--sg-selection-outline)');
+    expect(decl(first(controls, ':where(.sg-button--plain, .sg-button--neutral):where(button, [role="button"])[aria-pressed="true"]'), 'box-shadow')).toBe('var(--sg-selection-outline), inset 0 0 0 1px var(--sg-label-tertiary)');
     expect(decl(first(controls, `${HC}.sg-chip[aria-pressed="true"], ${HC}.sg-chip[aria-checked="true"]`), 'box-shadow')).toBe('var(--sg-selection-outline)');
     expect(decl(first(navigation, `${HC}.sg-tabs--pill > :where(.sg-tabs__list) > .sg-tabs__tab[aria-selected="true"]`), 'box-shadow')).toBe('var(--sg-selection-outline)');
   });

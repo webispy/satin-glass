@@ -80,7 +80,7 @@ test('Korean page: layout, names, actions, selection, feedback, copy, Retry', as
   await p.mouse.move(0, 0); await calls.evaluate((x) => Promise.all(x.getAnimations().map((a) => a.finished)));
   const callsLook = await calls.evaluate((x, src) => {
     const tok = new Function(`return (${src})`)(), s = document.createElement('span');
-    s.style.boxShadow = 'inset 0 0 0 1px var(--sg-label-tertiary), var(--sg-selection-outline)'; x.append(s); const shadow = getComputedStyle(s).boxShadow; s.remove();
+    s.style.boxShadow = 'var(--sg-selection-outline), inset 0 0 0 1px var(--sg-label-tertiary)'; x.append(s); const shadow = getComputedStyle(s).boxShadow; s.remove();
     const c = getComputedStyle(x);
     return [x.getAttribute('aria-pressed'), c.backgroundColor === tok(x, '--sg-fill-strong'), c.color === tok(x, '--sg-label', 'color'), c.boxShadow === shadow];
   }, tok.toString());

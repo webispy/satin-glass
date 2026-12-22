@@ -15,7 +15,7 @@ describe('a pressed plain or neutral Button (#382)', () => {
     const r = rules(controls).find((x) => x.selector === PRESSED);
     expect(r?.body).toContain('background: var(--sg-fill-strong)');
     expect(r?.body).toContain('color: var(--sg-label)');
-    expect(r?.body).toContain('box-shadow: inset 0 0 0 1px var(--sg-label-tertiary), var(--sg-selection-outline)');
+    expect(r?.body).toContain('box-shadow: var(--sg-selection-outline), inset 0 0 0 1px var(--sg-label-tertiary)');
     expect(r?.body).toContain('--_sg-pressed: var(--sg-fill-strong)');
   });
   it('keeps the fill under the pointer and while pressed: the hover and active rules read --_sg-pressed', () => {
