@@ -1360,6 +1360,9 @@
 .sg-tasklist__item[data-change="removed"] > .sg-tasklist__head .sg-tasklist__name { color: var(--sg-label-secondary); text-decoration: line-through; text-decoration-thickness: 1px; }
 .sg-tasklist__item[data-change="removed"] > .sg-tasklist__head .sg-tasklist__title > .sg-statusdot { opacity: 0.5; }
 .sg-tasklist__item[data-change="removed"] > .sg-tasklist__head .sg-tasklist__title > .sg-statusdot * { animation: none; }
+/* its status dot in full where it must keep 3:1; the struck-through title and the "Removed" mark say it is gone */
+:where([data-sg-theme$="-hc"]) .sg-tasklist__item[data-change="removed"] > .sg-tasklist__head .sg-tasklist__title > .sg-statusdot { opacity: 1; }
+@media (forced-colors: active) { .sg-tasklist__item[data-change="removed"] > .sg-tasklist__head .sg-tasklist__title > .sg-statusdot { opacity: 1; } }
 .sg-tasklist__time {
   grid-row: 1; grid-column: 2; align-self: start; margin-top: 1px; pointer-events: none; text-align: end; white-space: nowrap; unicode-bidi: isolate;
   font-size: 13px; line-height: 18px; font-weight: 400; font-variant-numeric: tabular-nums; color: var(--sg-label-secondary);
@@ -1509,6 +1512,19 @@
 .sg-interval__ref { position: absolute; top: -2px; width: 1.5px; height: 18px; margin-left: -0.75px; background: var(--sg-label-tertiary); border-radius: var(--sg-radius-full); }
 .sg-interval__range { position: absolute; top: 4px; height: 6px; border-radius: var(--sg-radius-full); background: color-mix(in srgb, var(--_c) 35%, transparent); }
 .sg-interval__dot { position: absolute; top: 2px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--_c); box-shadow: 0 0 0 2px var(--sg-surface); }
+/* high contrast: the range is a hollow bar, its edge in the point's colour (a 35 % tint was under 3:1), and the accent
+   is its text colour (2:1 on dark high contrast's surface otherwise) */
+:where([data-sg-theme$="-hc"]) .sg-interval[data-tone="accent"] { --_c: var(--sg-accent-text); }
+:where([data-sg-theme$="-hc"]) .sg-interval__range { background: var(--sg-surface); box-shadow: inset 0 0 0 1px var(--_c); }
+/* forced colours drop the fills and shadows these marks are made of: told apart by shape, in the text colour (a line,
+   a tick, a hollow bar, a point); BarMeter as Meter, its amount in the selection colour */
+@media (forced-colors: active) {
+  .sg-interval > * { forced-color-adjust: none; background: CanvasText; }
+  .sg-interval__range { background: Canvas; box-shadow: inset 0 0 0 1px CanvasText; }
+  .sg-interval__dot { box-shadow: 0 0 0 2px Canvas; }
+  .sg-barmeter { outline: 1px solid CanvasText; }
+  .sg-barmeter__fill { forced-color-adjust: none; background: Highlight; }
+}
 /* SpanChart (#416): spans of time on lanes. The lane names in a column at the inline start (as wide as the longest, up
    to 30%, then an ellipsis; laneWidth sets it), the ticks over the plot and "Now" under it, all in one grid so the
    columns line up; past maxHeight the lanes scroll under the axis and over "Now", which stay. Marks take their kind's

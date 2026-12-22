@@ -888,6 +888,7 @@
    ],
    "suites": [
     "spec/data.spec.mjs",
+    "spec/forced-colours.spec.mjs",
     "spec/rtl.spec.mjs",
     "spec/v05.spec.mjs"
    ]
@@ -4576,6 +4577,7 @@
     "evaluation"
    ],
    "suites": [
+    "spec/forced-colours.spec.mjs",
     "spec/parts.spec.mjs"
    ]
   },
