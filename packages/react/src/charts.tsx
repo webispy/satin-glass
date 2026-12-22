@@ -1085,10 +1085,11 @@ export const ScatterChart = /* @__PURE__ */ forwardRef<HTMLElement, ScatterChart
           {yLabel && <text data-title="y" className="sg-chart__axis-title" x={left} y={M.top + 2} dy="0.35em" textAnchor="start">{yLabel}</text>}
           {xLabel && <text data-title="x" className="sg-chart__axis-title" x={left + iw} y={height - 4} textAnchor="end">{xLabel}</text>}
           <g ref={g} data-picking={picked.size > 0 || undefined}>
-            {plotted.map((i) => {
+            {/* the picked points last, over the rest: a hollow one (high contrast) would cover a picked one's centre */}
+            {(picked.size ? [...plotted].sort((a, b) => +picked.has(name(a)) - +picked.has(name(b))) : plotted).map((i) => {
               if (!onShow(data[i])) return null;
               const [cx, cy] = pos(i), on = picked.has(name(i));
-              return <circle key={i} data-pop data-i={i} className="sg-scatter__point" data-picked={on || undefined} data-active={active === i || undefined} cx={cx} cy={cy} r={on ? 6.5 : 5} style={{ fill: colorOf(data[i]) }} />;
+              return <circle key={i} data-pop data-i={i} className="sg-scatter__point" data-picked={on || undefined} data-active={active === i || undefined} cx={cx} cy={cy} r={on ? 6.5 : 5} style={{ '--_c': colorOf(data[i]) } as CSSProperties} />;
             })}
             {G.labels.map((l) => <text key={`l${l.i}`} data-name className="sg-scatter__label" x={l.x} y={l.y} dy="0.35em" textAnchor={l.anchor}>{name(l.i)}</text>)}
           </g>

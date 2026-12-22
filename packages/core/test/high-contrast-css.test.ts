@@ -128,3 +128,26 @@ describe('the focus ring of a field and a Select in high contrast (#605, R-010)'
     expect(weight(own.split(', ')[1])).toBeGreaterThan(weight(FIELD));
   });
 });
+
+describe('marks told apart in high contrast (#608, R-104 and R-106)', () => {
+  const REST = ':where([data-picking]) > .sg-scatter__point:where(:not([data-picked]))', ACTIVE = '.sg-scatter__point[data-active]';
+  it('scatter: while some points are picked the rest recede by default, and are hollow in their own colour, whole, in high contrast', () => {
+    expect(both(data, REST, 'opacity')).toEqual(['0.55', '1']);
+    expect(both(data, REST, 'fill')).toEqual(['var(--_c)', 'var(--sg-surface)']);
+    expect(both(data, REST, 'stroke')).toEqual(['var(--sg-surface)', 'var(--_c)']);
+  });
+  it('scatter: the active point\'s ring wins over the receding, and leaves its fill alone, so one not picked stays hollow', () => {
+    expect(weight(ACTIVE)).toBeGreaterThan(weight(REST));
+    expect(decl(first(data, ACTIVE), 'opacity')).toBe('1');
+    expect(decl(first(data, ACTIVE), 'fill')).toBeUndefined();
+  });
+  it('an accent Meter and BarMeter fill with the accent, in high contrast with its text colour; other tones as they were', () => {
+    for (const s of ['.sg-meter', '.sg-barmeter[data-tone="accent"]']) expect(both(data, s, '--_c'), s).toEqual(['var(--sg-accent)', 'var(--sg-accent-text)']);
+    for (const s of ['.sg-meter[data-tone="success"]', '.sg-barmeter[data-tone="success"]']) expect(both(data, s, '--_c'), s).toEqual(Array(2).fill('var(--sg-success)'));
+  });
+  it('a SplitView panel is edged by a border in high contrast only, which nothing in it can cover; a pane that holds panels has none', () => {
+    const PANEL = '.sg-splitview[data-variant="panels"] > :is(.sg-splitview__main, .sg-splitview__side)', layout = read('layout.css');
+    expect(both(layout, PANEL, 'border')).toEqual(['0', '1px solid var(--sg-separator-strong)']);
+    expect(decl(first(layout, `${PANEL}:has(> .sg-splitview[data-variant="panels"])`), 'border')).toBe('0');
+  });
+});
