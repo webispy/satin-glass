@@ -201,6 +201,12 @@
 .sg-logview__all { display: flex; justify-content: center; padding: 0 12px 8px; font-family: var(--sg-font-sans, inherit); }
 .sg-logview__jump { position: absolute; inset-inline: 0; inset-block-end: 14px; display: flex; justify-content: center; pointer-events: none; }
 .sg-logview__jump-button.sg-button { pointer-events: auto; --_shadow: var(--sg-shadow-md); max-inline-size: calc(100% - 24px); animation: sg-fade-in-plain var(--sg-duration-fast) ease-out backwards; }
+/* in a glass pane: over the lines moving under it, so solid, as MessageList's jump button is (#192, below) */
+.sg-glass .sg-logview__jump > .sg-logview__jump-button.sg-glass {
+  --_fill: var(--sg-bg-elevated); --_solid: var(--sg-bg-elevated); --_shadow: var(--sg-shadow-md); color: var(--sg-glass-ink);
+  --_glass-hover: color-mix(in oklab, var(--sg-bg-elevated), currentColor 6%);
+}
+@media (forced-colors: none) { .sg-glass .sg-logview__jump > .sg-logview__jump-button.sg-glass::before { display: block; } }
 .sg-logview__new { font-weight: 560; font-variant-numeric: tabular-nums; }
 [data-sg-theme$="-hc"] .sg-logview { box-shadow: inset 0 0 0 1px var(--sg-separator-strong), var(--sg-lit-edge); }
 [data-sg-theme$="-hc"] .sg-logview__head, [data-sg-theme$="-hc"] .sg-logview__search { border-bottom-color: var(--sg-separator-strong); }
