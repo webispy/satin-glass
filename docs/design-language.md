@@ -326,7 +326,7 @@ This document records the values the design language settles on and why; it is w
 | 0 | 바탕 | 페이지 | `--sg-bg` | 배경 |
 | 1 | 표면 | 아주 옅은 그림자나 머리카락 선. 다크에서는 바탕보다 한 단계 밝고 윗변에 빛 | `--sg-shadow-sm`, `--sg-separator`, `--sg-lit-edge` | 카드, 지표 카드, 목록 묶음(묶음 바탕 위에서는 색 차이로 충분), 표, 키-값 목록, 코드 블록, 배너(상태 틴트) |
 | 2 | 볼록 | 밝은 윗변, 그늘진 아랫변, 짧은 그림자 | `--sg-depth-raised` + `--sg-depth-raised-bg` + `--sg-depth-sheen` | **잡는 것**과 **고른 칸**(8.2): 세그먼트의 고른 칸, 휠 렌즈, 필 탭의 선택한 필 |
-| 2 | 손잡이 | 볼록과 같되 모든 테마에서 밝은 면 | `--sg-depth-raised` + `--sg-depth-handle-bg`, `--sg-depth-raised-edge` | 레일 위를 달리는 손잡이(스위치·슬라이더). 빈 레일과 강조색 채움 양쪽에서 떨어져 보여야 하므로 다크에서도 밝다 |
+| 2 | 손잡이 | 볼록과 같되 모든 테마에서 밝은 면 | `--sg-depth-raised` + `--sg-depth-handle-bg`, `--sg-depth-raised-edge` | 레일 위를 달리는 손잡이(스위치·슬라이더). 빈 레일과 강조색 채움 양쪽에서 떨어져 보여야 하므로 다크에서도 밝다. 슬라이더의 손잡이는 가는 레일 밖으로 나와 흰 카드 위에 놓이므로, 라이트에서 가장자리와 그림자가 조금 더 또렷하다(`--sg-depth-thumb`) |
 | 2 | 강조색 구슬 | 볼록 + 강조색 | `--sg-depth-raised-accent`, `--sg-depth-sheen-accent` | 고른 값(날짜·월·연도·요일·기간의 양 끝) |
 | 3 | 떠 있는 유리 | 새틴 유리(1장), `--sg-shadow-md` | `.sg-glass` (`level="float"`) | 앱 바, 탭 바, 사이드바, 메뉴, 팝오버, 호버 카드, 셀렉트 목록, 날짜·시간 패널, 토스트, 슬라이더 값 말풍선. 툴팁(차트 포함)은 떠 있지만 작고 잠깐이라 블러 없이 불투명한 작은 카드(`--sg-bg-elevated` + `--sg-shadow-md`)다 |
 | 4 | 덮개 | 화면 전체(떠 있는 유리까지)를 어둡게 덮은 위에 올라오는 유리, `--sg-shadow-lg` | `.sg-glass--overlay` (`level="overlay"`) | 시트, 대화상자, 액션 시트. 미디어 뷰어는 화면 역할이라 자체 배경 |

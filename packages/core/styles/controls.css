@@ -216,7 +216,7 @@
 .sg-slider__thumb {
   position: absolute; top: 4px; width: 24px; height: 24px; margin-left: -12px;
   border-radius: 50%; background: var(--sg-depth-handle-bg);
-  box-shadow: var(--sg-depth-raised), var(--sg-depth-raised-edge);
+  box-shadow: var(--sg-depth-thumb);
   /* --_pos is measured from the inline start: right to left (foundation.css), back from the right edge. Until scripts
      run, --_at (the share of the track, from the server's render) places the thumb and the bubble; then it is 0 */
   left: calc((1 - var(--_sg-flip, 1)) * 50% + var(--_at, 0) * 100% * var(--_sg-flip, 1));
