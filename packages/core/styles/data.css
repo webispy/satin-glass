@@ -1476,7 +1476,7 @@
 .sg-sparkline__line { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1; }
 /* in-cell marks */
 .sg-barmeter { position: relative; display: inline-block; height: 4px; border-radius: var(--sg-radius-full); background: var(--sg-groove); box-shadow: var(--sg-depth-inset); overflow: hidden; vertical-align: middle; flex: none; --_c: var(--sg-label-secondary); }
-.sg-barmeter[data-tone="accent"] { --_c: var(--sg-accent); }
+.sg-barmeter[data-tone="accent"] { --_c: var(--_hc, var(--sg-accent))var(--_std, var(--sg-accent-text)); }   /* the accent is about 2:1 on dark high contrast's groove; Meter too */
 .sg-barmeter[data-tone="success"] { --_c: var(--sg-success); }
 .sg-barmeter[data-tone="warning"] { --_c: var(--sg-warning); }
 .sg-barmeter[data-tone="danger"] { --_c: var(--sg-danger); }
@@ -1484,7 +1484,7 @@
 .sg-barmeter__fill { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: inherit; background: var(--_c); }   /* from the inline start, as wide as its share (a width, not a scale, which would squash the round end) */
 /* Meter (0.5): a value within a known range. The track is a groove (the path the value runs along), the fill flat,
    from the inline start; it changes at once (data, not a hand). Label and value above, the status line below */
-.sg-meter { display: grid; gap: 6px; min-width: 120px; --_c: var(--sg-accent); }
+.sg-meter { display: grid; gap: 6px; min-width: 120px; --_c: var(--_hc, var(--sg-accent))var(--_std, var(--sg-accent-text)); }
 .sg-meter[data-tone="neutral"] { --_c: var(--sg-label-secondary); }
 .sg-meter[data-tone="success"] { --_c: var(--sg-success); }
 .sg-meter[data-tone="warning"] { --_c: var(--sg-warning); }
