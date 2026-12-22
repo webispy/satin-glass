@@ -71,7 +71,7 @@ describe('controls drawn by a pale fill alone, in high contrast (#600, R-017)', 
   const EDGE = ['box-shadow: inset 0 0 0 1px var(--sg-separator-strong)'];
   const BUTTONS = ':where([data-sg-theme$="-hc"]) .sg-button--tinted, :where([data-sg-theme$="-hc"]) .sg-button--neutral:where(:not([aria-pressed="true"]))';
   const CHIP = ':where([data-sg-theme$="-hc"]) .sg-chip:where(:not([aria-pressed="true"]):not([aria-checked="true"]))';
-  const PILL = `${HC}.sg-tabs--pill .sg-tabs__tab:not([aria-selected="true"])`, CITATION = `${HC}.sg-citation__pill`, MORE = `${HC}.sg-avatar-group__more`;
+  const PILL = `${HC}.sg-tabs--pill > :where(.sg-tabs__list) > .sg-tabs__tab:not([aria-selected="true"])`, CITATION = `${HC}.sg-citation__pill`, MORE = `${HC}.sg-avatar-group__more`;
   it('gives each the surface\'s 1 px edge and nothing else, in the stylesheet that draws the control', () => {
     for (const [css, selector] of [[controls, BUTTONS], [controls, CHIP], [controls, MORE], [navigation, PILL], [data, CITATION]]) expect(bodies(css, selector).map(decls), selector).toEqual([EDGE]);
     /* once each: no other stylesheet repeats a rule for another's control */
@@ -84,7 +84,7 @@ describe('controls drawn by a pale fill alone, in high contrast (#600, R-017)', 
     expect(BUTTONS).toContain('.sg-button--neutral:where(:not([aria-pressed="true"]))');
     expect(decl(first(controls, ':where(.sg-button--plain, .sg-button--neutral):where(button, [role="button"])[aria-pressed="true"]'), 'box-shadow')).toBe('inset 0 0 0 1px var(--sg-label-tertiary), var(--sg-selection-outline)');
     expect(decl(first(controls, `${HC}.sg-chip[aria-pressed="true"], ${HC}.sg-chip[aria-checked="true"]`), 'box-shadow')).toBe('var(--sg-selection-outline)');
-    expect(decl(first(navigation, `${HC}.sg-tabs--pill .sg-tabs__tab[aria-selected="true"]`), 'box-shadow')).toBe('var(--sg-selection-outline)');
+    expect(decl(first(navigation, `${HC}.sg-tabs--pill > :where(.sg-tabs__list) > .sg-tabs__tab[aria-selected="true"]`), 'box-shadow')).toBe('var(--sg-selection-outline)');
   });
   it('weighs a button\'s and a chip\'s edge as one class, under the rules that already draw a line on one', () => {
     for (const part of [...BUTTONS.split(', '), CHIP]) expect(weight(part), part).toBe(1);
@@ -100,7 +100,7 @@ describe('controls drawn by a pale fill alone, in high contrast (#600, R-017)', 
     expect(weight(MORE)).toBeGreaterThan(weight('.sg-avatar-group > *'));
   });
   it('adds no edge in the default themes: the controls\' own rules still draw no shadow', () => {
-    for (const [css, selector] of [[controls, '.sg-button--tinted'], [controls, '.sg-button--neutral'], [controls, '.sg-chip'], [controls, '.sg-avatar-group__more'], [navigation, '.sg-tabs--pill .sg-tabs__tab'], [data, '.sg-citation__pill']])
+    for (const [css, selector] of [[controls, '.sg-button--tinted'], [controls, '.sg-button--neutral'], [controls, '.sg-chip'], [controls, '.sg-avatar-group__more'], [navigation, '.sg-tabs--pill > :where(.sg-tabs__list) > .sg-tabs__tab'], [data, '.sg-citation__pill']])
       expect(bodies(css, selector).map((b) => decl(b, 'box-shadow')), selector).toEqual(bodies(css, selector).map(() => undefined));
   });
 });
