@@ -183,14 +183,14 @@ const en = {
         of a skipped question (Send is the composer's) */
     question: { needed: 'Answer needed', answer: 'Your answer', skip: 'Skip', skipped: 'Skipped' },
   },
-  /** Composer: the field's name, its one button's names (send, stop the answer, a send being handed off, an answer
+  /** Composer: the field's name, the placeholder of a field with no visible label, its one button's names (send, stop the answer, a send being handed off, an answer
       that cannot be stopped, an answer being stopped), the Attach button, the shortcut read with the field (one per
       send key), what an empty draft's button says, the row's group name, the attachment tray's name (when it
       scrolls), and the attachment limit: its name, its visible file count (`used` and `max` in the locale's digits;
       the plural is English's, by `max`), what a screen reader hears for a byte size (`used`, `max` written as sizes)
       and a file count, and the words for reaching and passing it */
   composer: {
-    field: 'Message', send: 'Send', stop: 'Stop answering', sending: 'Sending', answering: 'Answering', stopping: 'Stopping', attach: 'Attach files',
+    field: 'Message', placeholder: 'Type a message', send: 'Send', stop: 'Stop answering', sending: 'Sending', answering: 'Answering', stopping: 'Stopping', attach: 'Attach files',
     hintEnter: 'Enter to send. Shift+Enter for a new line.', hintMod: 'Ctrl+Enter or Command+Enter to send. Enter for a new line.',
     empty: 'Enter a message to send.', group: 'Message options', attachments: 'Attachments',
     limit: 'Attachment limit',
@@ -368,7 +368,7 @@ const ko: Messages = {
     question: { needed: '응답 필요', answer: '답변', skip: '건너뛰기', skipped: '건너뜀' },
   },
   composer: {
-    field: '메시지', send: '보내기', stop: '답변 중지', sending: '보내는 중', answering: '답변 중', stopping: '중지 중', attach: '파일 첨부',
+    field: '메시지', placeholder: '메시지를 입력하세요', send: '보내기', stop: '답변 중지', sending: '보내는 중', answering: '답변 중', stopping: '중지 중', attach: '파일 첨부',
     hintEnter: 'Enter로 보내고 Shift+Enter로 줄을 바꿉니다.', hintMod: 'Ctrl+Enter 또는 Command+Enter로 보내고 Enter로 줄을 바꿉니다.',
     empty: '보낼 메시지를 입력하세요.', group: '메시지 옵션', attachments: '첨부 파일',
     limit: '첨부 파일 한도',

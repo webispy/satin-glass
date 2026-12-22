@@ -852,6 +852,22 @@ describe('Composer: slots, attachments, names', () => {
     expect(stop()).toEqual([null, null]);
     vi.unstubAllGlobals();
   });
+  it('placeholder: the built-in words while there is no visible label; the app\'s own, an empty one too, wins', () => {
+    const { rerender } = render(<Composer onSend={() => {}} />);
+    expect([field().placeholder, screen.getByRole('textbox', { name: 'Message' })]).toEqual(['Type a message', field()]);
+    rerender(<Composer onSend={() => {}} locale="ko-KR" />);
+    expect(field().placeholder).toBe('메시지를 입력하세요');
+    rerender(<Composer onSend={() => {}} aria-label="Reply" readOnly />);
+    expect(field().placeholder).toBe('Type a message');
+    rerender(<Composer onSend={() => {}} label="  " />);
+    expect(field().placeholder).toBe('Type a message');
+    rerender(<Composer onSend={() => {}} label="Follow-up" />);
+    expect(field().hasAttribute('placeholder')).toBe(false);
+    rerender(<Composer onSend={() => {}} label="Follow-up" placeholder="Ask anything" />);
+    expect(field().placeholder).toBe('Ask anything');
+    rerender(<Composer onSend={() => {}} placeholder="" />);
+    expect(field().placeholder).toBe('');
+  });
   it('names: a visible label, aria-labelledby, aria-label win over "Message"; the placeholder is not the name', () => {
     const { rerender } = render(<Composer onSend={() => {}} label="Follow-up" placeholder="Ask anything" />);
     expect([screen.getByRole('textbox', { name: 'Follow-up' }), field().getAttribute('aria-label'), field().placeholder]).toEqual([field(), null, 'Ask anything']);

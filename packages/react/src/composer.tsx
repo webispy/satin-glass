@@ -132,6 +132,10 @@ export type ComposerProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'v
       a boolean, counts as none); without one, or an `aria-label` / `aria-labelledby` (both are passed on), the field
       is named "Message" */
   label?: ReactNode;
+  /** shown while the draft is empty (default: with no visible `label`, the built-in "Type a message", in every
+      `status` and while the field is disabled or read-only; with a `label`, none). An empty string shows none. It is
+      not the field's name */
+  placeholder?: string;
   /** the fewest lines the field shows; it grows a line at a time as the text wraps (default 1) */
   minRows?: number;
   /** the most lines it grows to; past them the text scrolls inside the field (default 8) */
@@ -209,7 +213,7 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
   {
     value, defaultValue, onChange, onSend, sendKey = 'enter', status: statusProp = 'idle', onStop, blockedReason,
     attachments, attachmentsSummary, attachmentsLimit, hasSendableAttachments = false,
-    onAttach, onFiles, leading, trailing, layout: layoutProp, controlsOverflow: controlsOverflowProp, label, minRows = 1, maxRows = 8, labels = {}, locale: localeProp, className, style,
+    onAttach, onFiles, leading, trailing, layout: layoutProp, controlsOverflow: controlsOverflowProp, label, placeholder, minRows = 1, maxRows = 8, labels = {}, locale: localeProp, className, style,
     disabled = false, readOnly = false, onKeyDown, onKeyUp, onBlur, onPaste, onCompositionStart, onCompositionEnd,
     'aria-describedby': describedBy, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy, ...rest
   }, ref,
@@ -1102,6 +1106,7 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
       fieldClassName="sg-composer__field"
       minRows={minRows}
       maxRows={maxRows}
+      placeholder={placeholder ?? (shownLabel == null ? w.placeholder : undefined)}
       dir="auto"
       enterKeyHint={sendKey === 'enter' ? 'send' : 'enter'}
       {...rest}
