@@ -51,12 +51,16 @@
 //   MotionScope (Motion): each column carries its personality in a wrapper without a box (display: contents), its
 //     snappy spring as long as that personality makes it (calm < lively < playful); a menu opened in the playful
 //     column is portalled with that personality.
+//   Drawn from the library's classes in a page with its styles (#602, #605): a loading or aria-disabled button's focus
+//     ring at full strength over its dimmed face; LogView's jump button in a glass pane solid, with its rim; an
+//     underline Tabs in a pill Tabs' panel in its own look; a skeleton's band as bright as its nearest theme, or the
+//     system's without one, asks for.
 // usage: node tests/e2e/run.mjs with E2E_FILES=spec/parts.spec.mjs; or by hand against a served docs build, one case:
 //   BROWSER=webkit npx playwright test --config tests/e2e/playwright.config.mjs spec/parts -g 'scroll fade' --trace on
 //   (Q for settings: Q='?mode=dark&hc=1&rt=1'; every test sets its own motion and language, as the suite did, and the
 //   tests that read colours, shadows or painted pixels leave Q's theme and reduced transparency out)
 // covers: foundation, controls, layout, navigation, overlays, data
-// components: BadgeAnchor, CardHeader, StatusDot, ChipGroup, CardMedia, Glass, IntervalPlot, MenuLabel, MenuRadioGroup, MenuSeparator, MotionScope, ScrollFade   (for `pnpm e2e:affected`)
+// components: BadgeAnchor, CardHeader, StatusDot, ChipGroup, CardMedia, Glass, IntervalPlot, MenuLabel, MenuRadioGroup, MenuSeparator, MotionScope, ScrollFade, Button, LogView, Tabs, Skeleton   (for `pnpm e2e:affected`)
 //
 // Playwright Test (#60), split as edge.spec.mjs is (its header gives the rules): each block of the suite is a test on
 // a page of its own (the status dot once with motion and once without, the card header at each width, the narrow
@@ -738,4 +742,69 @@ test('docs: prefetched pages', async ({ newPage }) => {
   check('docs: pages are prefetched once the first is up (the Tables page, before it is opened)', prefetched, `${Date.now() - t0} ms`);
   check('docs: a prefetched page opens without the empty page between', !r.empty, `${r.ms.toFixed(0)} ms`);
   await p.close();
+});
+
+/* ---- states drawn from the library's classes, as its components draw them (#602 R-040, R-041, R-161; #605 R-076) ---- */
+const DRAWN = `
+  <button class="sg-button sg-button--filled" id="z-load" aria-disabled="true" data-loading="true"><span>Save</span><span class="sg-button__spinner">o</span></button>
+  <button class="sg-button sg-button--tinted" id="z-off" aria-disabled="true"><span>Save</span></button>
+  <button class="sg-button sg-button--neutral" id="z-neutral" aria-disabled="true"><span>Save</span></button>
+  <button class="sg-button sg-button--filled sg-composer__send" id="z-send" aria-disabled="true"><span>Send</span></button>
+  <button class="sg-button sg-button--plain sg-messagelist__load" id="z-more" aria-disabled="true"><span>Loading</span></button>
+  <div class="sg-media"><button class="sg-button sg-button--glass sg-glass" id="z-media" aria-disabled="true" data-loading="true"><span>Next</span><span class="sg-button__spinner">o</span></button></div>
+  <div class="sg-glass"><div class="sg-logview__jump"><button class="sg-button sg-button--glass sg-glass sg-logview__jump-button" id="z-jump">End</button></div></div>
+  <div class="sg-tabs sg-tabs--pill"><div class="sg-tabs__list"><button class="sg-tabs__tab" aria-selected="true" id="z-pill">A</button></div>
+    <div><div class="sg-tabs"><div class="sg-tabs__list" id="z-list"><button class="sg-tabs__tab" aria-selected="true" id="z-in">B</button></div></div></div></div>
+  <div class="sg-tabs"><div class="sg-tabs__list" id="z-list0"><button class="sg-tabs__tab" aria-selected="true" id="z-plain">B</button></div></div>`;
+for (const mode of ['light', 'dark']) test(`drawn states, ${mode}`, async ({ newPage }) => {
+  const p = await newPage();
+  await p.goto(`${pw.GALLERY}/?lang=ko&rm=1&mode=${mode}#/controls`); await p.waitForSelector('main .docs__page > *');
+  await p.evaluate(([html, mode]) => { const d = document.createElement('div'); d.id = 'z'; d.className = 'sg-root'; d.dataset.sgTheme = mode; d.innerHTML = html; d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:var(--sg-bg)'; document.body.prepend(d); }, [DRAWN, mode]);
+  const css = (sel, props, pseudo) => p.evaluate(([sel, props, pseudo]) => { const c = getComputedStyle(document.querySelector(sel), pseudo); return Object.fromEntries(props.map((k) => [k, c[k]])); }, [sel, props, pseudo]);
+  for (const id of ['z-load', 'z-off']) {
+    const rest = await css(`#${id}`, ['opacity']);
+    await p.keyboard.press('Shift'); await p.locator(`#${id}`).focus();
+    const on = await css(`#${id}`, ['opacity', 'outlineStyle']), label = await css(`#${id} > span`, ['opacity']);
+    /* at once: nothing on its way that would flash the full face in between */
+    const moving = await p.evaluate((id) => document.getElementById(id).getAnimations({ subtree: true }).filter((a) => a instanceof CSSTransition).length, id);
+    check(`${id}: dimmed at rest; focused, its ring is whole and what it holds stays dim`, rest.opacity === '0.42' && on.opacity === '1' && on.outlineStyle !== 'none' && label.opacity === (id === 'z-load' ? '0' : '0.42') && moving === 0, JSON.stringify({ rest, on, label, moving }));
+  }
+  /* the face is dimmed with it (its colour's alpha, 42 % of the one at rest), a loading button's spinner too; a button
+     with a look of its own keeps it, focused or not */
+  const alpha = (c) => { const m = c.match(/(?:\/|,)\s*([\d.]+)\)$/); return m && (c.startsWith('rgba') || c.includes('/')) ? Number(m[1]) : 1; };
+  for (const id of ['z-load', 'z-off', 'z-neutral']) {
+    await p.evaluate(() => document.activeElement?.blur()); const rest = alpha((await css(`#${id}`, ['backgroundColor'])).backgroundColor);
+    await p.locator(`#${id}`).focus(); const on = alpha((await css(`#${id}`, ['backgroundColor'])).backgroundColor);
+    check(`${id}: focused, the face is at 42 % of its own`, Math.abs(on - rest * 0.42) < 0.01, JSON.stringify({ rest, on }));
+  }
+  for (const id of ['z-send', 'z-more']) {
+    const KEEP = ['opacity', 'backgroundColor', 'color'];
+    await p.evaluate(() => document.activeElement?.blur()); const rest = [await css(`#${id}`, KEEP), await css(`#${id} > span`, KEEP)];
+    await p.locator(`#${id}`).focus(); const on = [await css(`#${id}`, KEEP), await css(`#${id} > span`, KEEP)];
+    check(`${id}: a look of its own, the same when focused`, JSON.stringify(rest) === JSON.stringify(on) && on[0].opacity === '1' && on[1].opacity === '1', JSON.stringify({ rest, on }));
+  }
+  await p.locator('#z-media').focus();
+  await p.evaluate(() => { for (const an of document.querySelector('#z-media').getAnimations({ subtree: true })) an.finish(); });   /* the spinner in */
+  const media = [(await css('#z-media > span', ['opacity'])).opacity, (await css('#z-media .sg-button__spinner', ['opacity'])).opacity];
+  check('a loading button over media: its label hidden, its spinner shown', media[0] === '0' && Math.abs(Number(media[1]) - 0.42) < 0.01, JSON.stringify(media));
+  const jump = await css('#z-jump', ['backgroundColor', 'boxShadow']), rim = await css('#z-jump', ['display'], '::before');
+  check('LogView jump button in a glass pane: an opaque fill, a shadow and its rim', !/rgba\(.*, 0?\.?\d*\)|transparent|\/ 0/.test(jump.backgroundColor) && jump.boxShadow !== 'none' && rim.display === 'block', JSON.stringify({ jump, rim }));
+  const LOOK = ['height', 'backgroundColor', 'boxShadow', 'paddingLeft', 'borderRadius'], LIST = ['flexWrap', 'overflowX', 'gap'];
+  const [inner, plain, pill] = [await css('#z-in', LOOK), await css('#z-plain', LOOK), await css('#z-pill', LOOK)];
+  check('an underline Tabs in a pill Tabs\' panel looks as one on its own, and the pill as a pill', JSON.stringify(inner) === JSON.stringify(plain) && JSON.stringify(pill) !== JSON.stringify(plain)
+    && JSON.stringify(await css('#z-list', LIST)) === JSON.stringify(await css('#z-list0', LIST)), JSON.stringify({ inner, plain, pill }));
+});
+test('a skeleton\'s band follows its nearest theme, or the system', async ({ newPage }) => {
+  const p = await newPage({ colorScheme: 'dark' });
+  await p.goto(`${pw.GALLERY}/?lang=ko&rm=1&mode=light#/controls`); await p.waitForSelector('main .docs__page > *');
+  const at = await p.evaluate(() => {
+    document.body.insertAdjacentHTML('afterbegin', '<div class="z"><i class="sg-skeleton"></i></div><div data-sg-theme="dark"><i class="sg-skeleton"></i><div data-sg-theme="light"><i class="sg-skeleton"></i></div></div>');
+    const html = document.documentElement, own = html.getAttribute('data-sg-theme');
+    html.removeAttribute('data-sg-theme');
+    const band = (e) => { e.style.color = 'var(--sg-skeleton-light)'; return Math.round(100 * Number(getComputedStyle(e).color.match(/([\d.]+)\)$/)?.[1])); };
+    const r = [...document.querySelectorAll('body > .z .sg-skeleton, body > [data-sg-theme] .sg-skeleton')].slice(0, 3).map(band);
+    if (own !== null) html.setAttribute('data-sg-theme', own);
+    return r;
+  });
+  check('no theme on a dark system: 9 %; in a dark theme: 9 %; in a light theme inside it: 55 %', JSON.stringify(at) === '[9,9,55]', JSON.stringify(at));
 });
