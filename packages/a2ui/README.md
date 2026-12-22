@@ -26,6 +26,7 @@ function AgentReply({ send }: { send: (envelope: unknown) => void }) {
 ## The session
 - `useA2ui(options)` returns a session.
   - `process(input)` takes one envelope, an array of envelopes, or JSONL text.
+    An envelope of more than 100,000 values, or of more than 20,000 besides the text, numbers and nulls in a list's records (such as a Table's cells), is refused and reported: checking a malformed one of that size could use up the tab's memory. A Table of 5,000 rows with up to 18 fields each fits. For more, the agent binds the component to the data model and fills it over several `updateDataModel` messages, each at its own `path` (`/orders/4000` writes row 4,001; a second message at `/orders` would replace the rows).
   - `surfaces` lists the surfaces, in the order they were created.
   - `capabilities()` returns what to tell the agent: the catalog IDs, for each enabled version. When enabled, v0.9.1 is listed under both `v0.9.1` and `v0.9`, since some agents read only `v0.9`.
   - `dataModel(version)` returns the data models of the surfaces that asked for theirs.
@@ -44,7 +45,7 @@ function AgentReply({ send }: { send: (envelope: unknown) => void }) {
 - Server rendering: render the session empty on the server and feed its surfaces on the client, after hydration. A session that already holds surfaces cannot be rendered on the server: `@a2ui/react` 0.17 has no server snapshot for them.
 - `<A2uiSurfaces a2ui>` draws every surface in one region. `<A2uiSurface a2ui surfaceId>` draws one surface. Both take `lang`, the language of the agent's content when it differs from the page's.
 - Both also take `ground`, which says where the app draws them. With `'page'` (the default) the agent's outermost Card is a Satin surface card, and a Card inside it has a hairline. When the surfaces already sit inside a card, sheet or bubble of the app's own, pass `ground="surface"`: every agent Card is then drawn with a hairline, so nothing lifts twice. A dialog the agent opens starts again. `<A2uiProvider ground>` sets it for the surfaces inside, and a surface's own option comes first.
-- `satinCatalogs()` returns the catalogs, for an app that manages its own processor. Such an app draws its surfaces with `@a2ui/react`'s `A2uiSurface` inside `<A2uiProvider>`, which gives the components their words, icons, media URL policy and report handler.
+- `satinCatalogs()` returns the catalogs, for an app that manages its own processor. Such an app draws its surfaces with `@a2ui/react`'s `A2uiSurface` inside `<A2uiProvider>`, which gives the components their words, icons, media URL policy and report handler. The size limit on an envelope is the session's; an app with its own processor needs a limit of its own.
 - The session object and its methods keep their identity. `subscribe` and `getSnapshot` follow the surfaces.
 
 ## Satin Glass's look

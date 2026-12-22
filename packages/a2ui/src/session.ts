@@ -6,6 +6,7 @@ import { useInsertionEffect, useLayoutEffect, useMemo, useRef, useSyncExternalSt
 import { MessageProcessor, type A2uiErrorPayload, type A2uiWarningPayload, type OutboundMessageListener, type SurfaceModel } from '@a2ui/web_core';
 import { useLocale } from '@satin-glass/react';
 import { buildCatalogs, enabledCatalogs, type AdditionalCatalog, type Registration } from './catalogs';
+import { oversize } from './size';
 import { defaultAllowUrl, type AllowUrl } from './urls';
 import { sessionWords, type A2uiWords } from './words';
 import { offsetOf, type Diagnostic, type Env } from './components/shared';
@@ -57,8 +58,9 @@ export type A2uiSession = {
   /** feed messages that arrived from the agent, each once and in order: one envelope, an array, or JSONL text
       (complete lines; a line that does not parse is reported and skipped). Each envelope is checked, copied and
       processed on its own, so one the agent got wrong is reported and the others still apply; a `reset()` from a
-      report callback ends the feed. Nothing is thrown. Once the component that owns the session has unmounted, what
-      is fed is discarded with the session (and counted in one report). */
+      report callback ends the feed. An envelope of more than 100,000 values, or of more than 20,000 besides the text,
+      numbers and nulls in a list's records (a Table's cells), is refused. Nothing is thrown. Once the component that
+      owns the session has unmounted, what is fed is discarded with the session (and counted in one report). */
   process: (input: unknown) => void;
   /** the surfaces, in the order they were created (components subscribe with `subscribe`) */
   readonly surfaces: SurfaceModel[];
@@ -251,6 +253,9 @@ export function useA2ui(options: A2uiOptions = {}): A2uiSession {
         try {
           why = check(m);
           if (!why) try { copy = structuredClone(m); } catch { why = 'A message that cannot be copied (it holds a function or similar) was refused.'; }
+          /* counted before web_core validates it: its errors would cost far more than the copy */
+          const over = why ? undefined : oversize(copy);
+          if (over) why = `A message that holds ${over} was refused; the agent should send less in one message.`;
         } catch (e) { why = `A message that could not be read (${thrownSaid(e)}) was refused.`; }
         if (why) { report({ kind: 'input', message: why }); continue; }
         /* one at a time: web_core prepares a whole batch before applying any of it. It reports what the agent got
