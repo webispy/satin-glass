@@ -116,8 +116,7 @@
   transition: background-color var(--sg-duration-fast) ease;
 }
 /* while held, the drop is a little denser */
-.sg-tabbar__track[data-sg-pressing] .sg-tabbar__indicator { background: color-mix(in oklab, var(--sg-glass-selection), var(--sg-accent) 10%); }
-[data-sg-theme$="-hc"] .sg-tabbar__track[data-sg-pressing] .sg-tabbar__indicator { background: transparent; }   /* high contrast: the outline alone, held or not (8.2) */
+.sg-tabbar__track[data-sg-pressing] .sg-tabbar__indicator { background: var(--_hc, color-mix(in oklab, var(--sg-glass-selection), var(--sg-accent) 10%))var(--_std, transparent); }   /* high contrast: the outline alone, held or not (8.2) */
 .sg-tabbar__item {
   position: relative; z-index: 1; flex: 1 0 0; min-width: var(--_tab-min); appearance: none; border: 0; margin: 0; padding: 0; background: none; font: inherit;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
@@ -231,7 +230,7 @@
 .sg-sidebar__scroll[data-sg-more-end] { --_fade-e: calc(24px - var(--_rb-e)); }
 .sg-sidebar__header, .sg-sidebar__footer { flex: none; display: flex; flex-direction: column; gap: 8px; }
 .sg-sidebar__header { padding: 10px 10px 8px; }   /* 8 px below its last control, so the list's top fade does not start against it */
-.sg-sidebar__footer { padding: 10px; border-top: 1px solid var(--sg-separator); }
+.sg-sidebar__footer { padding: 10px; border-top: 1px solid var(--_hc, var(--sg-separator))var(--_std, var(--sg-separator-strong)); }
 /* the last button in a floating sidebar's footer stretches across it (the footer is a column; an icon button keeps
    its square), 10 px from its sides and its bottom: its bottom corners are
    concentric with the sidebar's (22 - 10 = 12; a sidebar given a smaller --sg-sidebar-radius, in a rounded frame, takes
@@ -243,8 +242,7 @@
   border-end-start-radius: var(--_cr); border-end-end-radius: var(--_cr);
 }
 .sg-sidebar.sg-glass > .sg-sidebar__frame:not([data-sg-scrolls]) > .sg-sidebar__footer:last-child > .sg-button--sm:last-child:not(.sg-button--icon, .sg-button--round) { --_cr-role: var(--sg-radius-sm); }
-.sg-sidebar--attached { --_radius: 0px; border-radius: 0; background: var(--sg-surface); color: var(--sg-label); border-inline-end: 1px solid var(--sg-separator); }
-[data-sg-theme$="-hc"] :is(.sg-sidebar--attached, .sg-sidebar__footer) { border-color: var(--sg-separator-strong); }
+.sg-sidebar--attached { --_radius: 0px; border-radius: 0; background: var(--sg-surface); color: var(--sg-label); border-inline-end: 1px solid var(--_hc, var(--sg-separator))var(--_std, var(--sg-separator-strong)); }
 .sg-sidebar__section { flex-shrink: 0; display: flex; flex-direction: column; gap: 2px; }
 .sg-sidebar__section-header { margin: 14px 10px 4px; font-size: 12px; line-height: 16px; font-weight: 650; color: var(--sg-label-tertiary); letter-spacing: 0.02em; }
 /* the first section has none above it to keep apart from: its header sits close to the list's top, as near the edge as
@@ -268,8 +266,7 @@
 .sg-sidebar__item[aria-current="page"] { background: var(--sg-glass-selection); color: var(--sg-accent-text); font-weight: 620; box-shadow: var(--sg-selection-outline); }
 /* on the opaque attached surface the glass tint is too faint for the accent text (4.2 : 1): the surface's own tint pair,
    checked for contrast; high contrast keeps its outline on no tint, as on glass */
-:where(.sg-sidebar--attached) .sg-sidebar__item[aria-current="page"] { background: var(--sg-accent-soft); color: var(--sg-accent-on-soft); }
-:where([data-sg-theme$="-hc"] .sg-sidebar--attached) .sg-sidebar__item[aria-current="page"] { background: var(--sg-glass-selection); }
+:where(.sg-sidebar--attached) .sg-sidebar__item[aria-current="page"] { background: var(--_hc, var(--sg-accent-soft))var(--_std, var(--sg-glass-selection)); color: var(--sg-accent-on-soft); }
 /* (both by :where, at the base rule's weight, so the forced-colours rule below still wins) */
 /* (#355) on a floating (glass) sidebar the ring is backed as a tab bar item's: the raised ground on both sides of it, the
    item's own fill showing in the middle (high contrast: no band, the selection outline at the edge). Set on the glass
@@ -412,7 +409,7 @@ a.sg-crumb__item:active, button.sg-crumb__item:active { background: var(--sg-fil
 .sg-tabs__indicator { position: absolute; left: 0; bottom: 0; height: 2.5px; width: 0; border-radius: var(--sg-radius-full); background: var(--sg-accent); will-change: transform, width; }
 .sg-tabs__tab {
   position: relative; flex: none; display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px; margin: 0;
-  border: 0; background: none; font: inherit; font-size: 15px; font-weight: 560; color: var(--sg-label-secondary); white-space: nowrap; cursor: pointer;
+  border: 0; background: none; font: inherit; font-size: 15px; font-weight: 560; color: var(--_hc, var(--sg-label-secondary))var(--_std, var(--sg-label)); white-space: nowrap; cursor: pointer;
   border-radius: var(--sg-radius-sm) var(--sg-radius-sm) 0 0; transition: color var(--sg-duration-fast) ease, background-color var(--sg-duration-fast) ease;
 }
 .sg-tabs__tab svg { width: 18px; height: 18px; }
@@ -439,22 +436,19 @@ a.sg-crumb__item:active, button.sg-crumb__item:active { background: var(--sg-fil
 .sg-tabs__list[data-sg-rtl] { --_fade-to: to left; }
 .sg-tabs__list[data-sg-more-start] { --_fade-s: 24px; }
 .sg-tabs__list[data-sg-more-end] { --_fade-e: 24px; }
-[data-sg-theme$="-hc"] .sg-tabs__tab { color: var(--sg-label); }
 /* pill (0.6): wraps; the chosen pill wears the raised face (8.1), the rest sit flat on the page. Its own list and tabs
    only: a Tabs in one of its panels keeps its own look */
 .sg-tabs--pill > .sg-tabs__list { flex-wrap: wrap; gap: 6px; overflow: visible; box-shadow: none; contain: none; }
 .sg-tabs--pill > :where(.sg-tabs__list) > .sg-tabs__tab {
-  height: var(--sg-size-control-sm); padding: 0 14px; border-radius: var(--sg-radius-full); font-size: var(--sg-text-control-sm-size); background-color: var(--sg-fill);
+  height: var(--sg-size-control-sm); padding: 0 14px; border-radius: var(--sg-radius-full); font-size: var(--sg-text-control-sm-size); background-color: var(--sg-fill); box-shadow: var(--_hc, none)var(--_std, inset 0 0 0 1px var(--sg-separator-strong));
   transition: color var(--sg-duration-fast) ease, background-color var(--sg-duration-fast) ease, box-shadow var(--sg-duration-fast) ease, transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy);
 }
 @media (hover: hover) { .sg-tabs--pill > :where(.sg-tabs__list) > .sg-tabs__tab:hover:not(:disabled):not([aria-selected="true"]) { background-color: var(--sg-fill-hover); } }
 .sg-tabs--pill > :where(.sg-tabs__list) > .sg-tabs__tab:active:not(:disabled) { transform: var(--_rm-none, scale(0.965)); }
-.sg-tabs--pill > :where(.sg-tabs__list) > .sg-tabs__tab[aria-selected="true"] { background-color: var(--sg-depth-raised-bg); background-image: var(--sg-depth-sheen); box-shadow: var(--sg-depth-raised), var(--sg-depth-raised-edge); }
+.sg-tabs--pill > :where(.sg-tabs__list) > .sg-tabs__tab[aria-selected="true"] { background-color: var(--sg-depth-raised-bg); background-image: var(--sg-depth-sheen); box-shadow: var(--_hc, var(--sg-depth-raised), var(--sg-depth-raised-edge))var(--_std, var(--sg-selection-outline)); }
 .sg-tabs--pill > :where(.sg-tabs__list) > .sg-tabs__tab:focus-visible { outline-offset: var(--sg-focus-offset); }
-[data-sg-theme$="-hc"] .sg-tabs--pill > :where(.sg-tabs__list) > .sg-tabs__tab[aria-selected="true"] { box-shadow: var(--sg-selection-outline); }
 /* higher contrast (#600): the other pills have only a pale fill, so they take the surface's 1 px edge; the chosen
    pill keeps its 1.5 px outline */
-[data-sg-theme$="-hc"] .sg-tabs--pill > :where(.sg-tabs__list) > .sg-tabs__tab:not([aria-selected="true"]) { box-shadow: inset 0 0 0 1px var(--sg-separator-strong); }
 
 /* ---------------------------------------------------------------- Pagination */
 /* a size container (for the compact switch): it fills its line, the controls sit at its end */
@@ -498,9 +492,8 @@ a.sg-crumb__item:active, button.sg-crumb__item:active { background: var(--sg-fil
    the content, a strong one in high contrast; no glass, light, radius or shadow). Caption text. The track inside it
    scrolls sideways once nothing shrinks further (no scrollbar drawn but in forced colours; its ends fade where more
    waits, core overflow strip), so the bar's own background and hairline stay put */
-.sg-statusbar { display: flex; box-sizing: border-box; min-height: 32px; background: var(--sg-surface); color: var(--sg-label-secondary); box-shadow: inset 0 1px 0 var(--sg-separator);
+.sg-statusbar { display: flex; box-sizing: border-box; min-height: 32px; background: var(--sg-surface); color: var(--sg-label-secondary); box-shadow: inset 0 1px 0 var(--_hc, var(--sg-separator))var(--_std, var(--sg-separator-strong));
   font-size: var(--sg-text-caption-size); line-height: var(--sg-text-caption-line); font-weight: var(--sg-text-caption-weight); letter-spacing: var(--sg-text-caption-tracking); white-space: nowrap; }
-[data-sg-theme$="-hc"] .sg-statusbar { box-shadow: inset 0 1px 0 var(--sg-separator-strong); }
 .sg-statusbar__track { display: flex; align-items: center; gap: 4px; flex: 1 1 auto; min-width: 0; min-height: 32px; padding: 0 8px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; }
 .sg-statusbar__track::-webkit-scrollbar { display: none; }
 /* an overflowing track takes the focus (for the arrow keys): its ring inside it */
@@ -535,9 +528,8 @@ a.sg-crumb__item:active, button.sg-crumb__item:active { background: var(--sg-fil
    not take it in */
 .sg-statusbar--dividers .sg-statusbar__track { gap: 9px; }
 .sg-statusbar--dividers .sg-statusbar__track > :not(.sg-statusbar__spacer) + :not(.sg-statusbar__spacer) { position: relative; }
-.sg-statusbar--dividers .sg-statusbar__track > :not(.sg-statusbar__spacer) + :not(.sg-statusbar__spacer)::before { content: ""; position: absolute; inset-inline-start: -5px; top: 50%; width: 1px; height: 12px; margin-top: -6px; background: var(--sg-separator); pointer-events: none; }
+.sg-statusbar--dividers .sg-statusbar__track > :not(.sg-statusbar__spacer) + :not(.sg-statusbar__spacer)::before { content: ""; position: absolute; inset-inline-start: -5px; top: 50%; width: 1px; height: 12px; margin-top: -6px; background: var(--_hc, var(--sg-separator))var(--_std, var(--sg-separator-strong)); pointer-events: none; }
 .sg-statusbar--dividers-full .sg-statusbar__track > :not(.sg-statusbar__spacer) + :not(.sg-statusbar__spacer)::before { height: 32px; margin-top: -16px; }
-[data-sg-theme$="-hc"] .sg-statusbar--dividers .sg-statusbar__track > :not(.sg-statusbar__spacer) + :not(.sg-statusbar__spacer)::before { background: var(--sg-separator-strong); }
 /* a quick setting: flat, 24 px tall and at least as wide (WCAG 2.5.8), never shrinking; a fill on hover and press */
 .sg-statusbar__button { appearance: none; border: 0; margin: 0; font: inherit; color: inherit; display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none; box-sizing: border-box; min-width: 24px; height: 24px; padding: 0 6px; border-radius: var(--sg-radius-xs); background: transparent; cursor: pointer; }
 .sg-statusbar__button--icon { width: 24px; padding: 0; }
@@ -550,8 +542,7 @@ a.sg-crumb__item:active, button.sg-crumb__item:active { background: var(--sg-fil
 @media (forced-colors: active) {
   .sg-statusbar { border-top: 1px solid CanvasText; }
   .sg-statusbar__button { border: 1px solid ButtonText; }
-  .sg-statusbar--dividers .sg-statusbar__track > :not(.sg-statusbar__spacer) + :not(.sg-statusbar__spacer)::before,
-  [data-sg-theme$="-hc"] .sg-statusbar--dividers .sg-statusbar__track > :not(.sg-statusbar__spacer) + :not(.sg-statusbar__spacer)::before { background: CanvasText; }
+  .sg-statusbar--dividers .sg-statusbar__track > :not(.sg-statusbar__spacer) + :not(.sg-statusbar__spacer)::before { background: CanvasText; }
   .sg-statusbar__track { scrollbar-width: auto; }
   .sg-statusbar__track[data-sg-more-start], .sg-statusbar__track[data-sg-more-end] { -webkit-mask-image: none; mask-image: none; }
   .sg-statusbar__track::-webkit-scrollbar { display: initial; }

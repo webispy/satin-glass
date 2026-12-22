@@ -15,12 +15,12 @@
   font-size: var(--sg-text-control-size); line-height: var(--sg-text-control-line); font-weight: var(--sg-text-control-weight); letter-spacing: var(--sg-text-control-tracking);
   white-space: nowrap; text-decoration: none;
   cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
-  color: var(--sg-accent-text); background: transparent;
+  color: var(--_off-ink, var(--sg-accent-text)); background: transparent;
   transition: transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy), background-color var(--sg-duration-fast) ease, color var(--sg-duration-fast) ease, box-shadow var(--sg-duration-fast) ease;
 }
 .sg-button:active:not(:disabled):not([aria-disabled="true"]) { transform: var(--_rm-none, scale(0.965)); transition-duration: var(--sg-duration-instant), var(--sg-duration-fast), var(--sg-duration-fast), var(--sg-duration-fast); transition-timing-function: var(--sg-ease-out); }
 .sg-button:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
-.sg-button:disabled, .sg-button[aria-disabled="true"] { opacity: 0.42; cursor: default; }
+.sg-button:disabled, .sg-button[aria-disabled="true"] { opacity: var(--_off-o, 0.42); cursor: default; }
 /* focused while aria-disabled (loading, #122): dimmed as a whole, its focus ring dimmed too, under 3:1. The ring stays
    whole: what the button holds is dimmed instead, and its face (the variants' own rules, below); a glass plate, a
    pressed face and a high-contrast edge stay whole, as over media. The two ways of dimming change places at once, with
@@ -29,7 +29,7 @@
 .sg-button[aria-disabled="true"] { transition-property: transform; }
 .sg-button[aria-disabled="true"]:not([data-loading="true"]) > * { transition: none; }
 .sg-button[aria-disabled="true"]:focus-visible { opacity: 1; }
-.sg-button:where([aria-disabled="true"]:focus-visible) > * { opacity: 0.42; }
+.sg-button:where([aria-disabled="true"]:focus-visible) > * { opacity: var(--_off-o, 0.42); }
 .sg-button svg { width: 18px; height: 18px; flex: none; }
 .sg-button { max-width: 100%; }
 .sg-button > span:not(.sg-button__spinner) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -41,24 +41,24 @@
 .sg-button--icon { padding: 0; width: var(--_h); }
 .sg-button--round { border-radius: var(--sg-radius-full); }
 
-.sg-button--filled { background: var(--sg-accent); color: var(--sg-on-accent); }   /* flat: the accent says it is the main action; raised is for handles and the chosen value (8.1) */
+.sg-button--filled { background: var(--_off-bg, var(--sg-accent)); color: var(--_off-ink, var(--sg-on-accent)); box-shadow: var(--_off-line, none); }   /* flat: the accent says it is the main action; raised is for handles and the chosen value (8.1) */
 @media (hover: hover) { .sg-button--filled:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--sg-accent-hover); } }
 .sg-button--filled:active:not(:disabled):not([aria-disabled="true"]) { background: var(--sg-accent-pressed); }
-.sg-button--tinted { background: var(--sg-accent-soft); color: var(--sg-accent-on-soft); }
+.sg-button--tinted { background: var(--_off-bg, var(--sg-accent-soft)); color: var(--_off-ink, var(--sg-accent-on-soft)); }
 @media (hover: hover) { .sg-button--tinted:hover:not(:disabled):not([aria-disabled="true"]) { background: color-mix(in oklab, var(--sg-accent-soft), var(--sg-accent) 8%); } }
 @media (hover: hover) { .sg-button--plain:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--_sg-pressed, var(--sg-fill)); } }
 .sg-button--plain:active:not(:disabled):not([aria-disabled="true"]) { background: var(--_sg-pressed, var(--sg-fill-strong)); }
-.sg-button--neutral { background: var(--sg-fill); color: var(--sg-label); }
+.sg-button--neutral { background: var(--_off-bg, var(--sg-fill)); color: var(--_off-ink, var(--sg-label)); }
 /* focused while aria-disabled (above): the face at 42 %; on the accent, the ink too, as the colour it was over the page */
-.sg-button--filled:where([aria-disabled="true"]:focus-visible) { background: color-mix(in srgb, var(--sg-accent) 42%, transparent); color: color-mix(in srgb, var(--sg-on-accent) 42%, var(--sg-bg)); }
+.sg-button--filled:where([aria-disabled="true"]:focus-visible) { background: var(--_off-bg, color-mix(in srgb, var(--sg-accent) 42%, transparent)); color: var(--_off-ink, color-mix(in srgb, var(--sg-on-accent) 42%, var(--sg-bg))); }
 .sg-button--filled:where([aria-disabled="true"]:focus-visible) > * { opacity: 1; }
-.sg-button--tinted:where([aria-disabled="true"]:focus-visible) { background: color-mix(in srgb, var(--sg-accent-soft) 42%, transparent); }
-.sg-button--neutral:where([aria-disabled="true"]:focus-visible) { background: color-mix(in srgb, var(--sg-fill) 42%, transparent); }
+.sg-button--tinted:where([aria-disabled="true"]:focus-visible) { background: var(--_off-bg, color-mix(in srgb, var(--sg-accent-soft) 42%, transparent)); }
+.sg-button--neutral:where([aria-disabled="true"]:focus-visible) { background: var(--_off-bg, color-mix(in srgb, var(--sg-fill) 42%, transparent)); }
 @media (hover: hover) { .sg-button--neutral:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--_sg-pressed, var(--sg-fill-hover)); } }
 /* higher contrast (#600): a tinted or neutral button has only a pale fill (about 1.2:1 on the page), so it takes the
    surface's 1 px edge, as a field or a card has. The rule weighs one class, as the variant's own (:where), so a
    button that already draws a line keeps it: a pressed toggle button (below), a transition graph's node (data.css) */
-:where([data-sg-theme$="-hc"]) .sg-button--tinted, :where([data-sg-theme$="-hc"]) .sg-button--neutral:where(:not([aria-pressed="true"])) { box-shadow: inset 0 0 0 1px var(--sg-separator-strong); }
+.sg-button--tinted, .sg-button--neutral:where(:not([aria-pressed="true"])) { box-shadow: var(--_hc, none)var(--_std, var(--_off-line, inset 0 0 0 1px var(--sg-separator-strong))); }
 /* pressed (#382): a plain or neutral button with aria-pressed="true" turns something on and off (8.2). It shows the
    press held: the strong fill, a 1 px stroke in the tertiary label colour (3:1 or more against the fill and against
    the ground in every theme; the fill alone is about 1.2:1) and the text in the label colour (accent text on the
@@ -68,8 +68,8 @@
    --_sg-pressed as well. Buttons only: a link has no pressed state. "mixed" is left to the app */
 :where(.sg-button--plain, .sg-button--neutral):where(button, [role="button"])[aria-pressed="true"] {
   --_sg-pressed: var(--sg-fill-strong);
-  background: var(--sg-fill-strong); color: var(--sg-label);
-  box-shadow: var(--sg-selection-outline), inset 0 0 0 1px var(--sg-label-tertiary);
+  background: var(--_off-bg, var(--sg-fill-strong)); color: var(--_off-ink, var(--sg-label));
+  box-shadow: var(--_off-line, var(--sg-selection-outline), inset 0 0 0 1px var(--sg-label-tertiary));
 }
 /* its face and stroke sit 1 px inside its box: a line right round the edge made a button look larger as it came on, at
    the same size. The box, its target and its content stay where they are: a clear border takes the 1 px, and what the
@@ -104,7 +104,7 @@
      focused field keeps its focus surface, and a disabled one does not answer, as a disabled glass button does not */
   .sg-search--glass :where(.sg-field:not([data-disabled="true"])) .sg-field__control:hover:not(:focus-within) { background-color: var(--_glass-hover); }
 }
-.sg-button--glass { color: var(--sg-glass-ink); --_radius: var(--sg-radius-md); --_shadow: var(--sg-shadow-sm); }
+.sg-button--glass { color: var(--_off-ink, var(--sg-glass-ink)); --_radius: var(--sg-radius-md); --_shadow: var(--sg-shadow-sm); box-shadow: var(--_off-line, var(--_shadow)); }
 .sg-glass--clear.sg-button--glass, .sg-glass--clear .sg-button--glass { color: #fff; }
 .sg-button--glass.sg-button--sm { --_radius: var(--sg-radius-sm); }
 .sg-button--glass.sg-button--round { --_radius: var(--sg-radius-full); }
@@ -115,17 +115,19 @@
    text in full in the secondary colour, no fill, and a dashed edge 1 px inside the box (no button that can be pressed
    has one; an unpressed plain button has no edge); a pressed toggle button, a thicker one. With the keyboard's focus the
    outline is the focus ring, so the edge is a solid inner line. Glass keeps its solid plate, without its rim. Not a
-   button that is loading, one over media or in clear glass (its ink is for what is behind), nor one with a look of its own. Forced colours
-   have their own (below) */
+   button that is loading, one over media or in clear glass (its ink is for what is behind), nor one with a look of its
+   own. The --_off values are valid in high contrast only; the rules that own the fill, the ink, the opacity and the
+   edge (each variant's, a banner's action's) read them, with their own value as the fallback. The dashed outline weighs
+   nothing (:where), so an app's own outline stays. Forced colours have
+   their own look (below) */
+:where(.sg-button, .sg-chip) { --_off-bg: initial; --_off-ink: initial; --_off-o: initial; --_off-line: initial; }   /* not from a disabled chip to a button in it */
 @media (forced-colors: none) {
-  [data-sg-theme$="-hc"] .sg-button:is(:disabled, [aria-disabled="true"]):where(:not([data-loading="true"], .sg-media *, .sg-glass--clear, .sg-glass--clear *, .sg-composer__send, .sg-messagelist__load, .sg-transitiongraph__node)) { --_off-edge: 1px dashed var(--sg-label-disabled); --_off-line: inset 0 0 0 1px var(--sg-label-disabled); opacity: 1; color: var(--sg-label-secondary); box-shadow: none; }
-  [data-sg-theme$="-hc"] .sg-button:is(:disabled, [aria-disabled="true"]):where(:not([data-loading="true"], .sg-media *, .sg-glass--clear, .sg-glass--clear *, .sg-composer__send, .sg-messagelist__load, .sg-transitiongraph__node)) > * { opacity: 1; }
-  [data-sg-theme$="-hc"] .sg-button:is(:disabled, [aria-disabled="true"]):where(:not([data-loading="true"], .sg-button--glass, .sg-media *, .sg-glass--clear, .sg-glass--clear *, .sg-composer__send, .sg-messagelist__load, .sg-transitiongraph__node)) { background: none; }
-  [data-sg-theme$="-hc"] .sg-button:is(:disabled, [aria-disabled="true"]):where(:not(.sg-button--plain:not([aria-pressed="true"]), :focus-visible)) { outline: var(--_off-edge, none); outline-offset: -2px; }
-  [data-sg-theme$="-hc"] .sg-button[aria-disabled="true"]:where(:focus-visible:not(.sg-button--plain:not([aria-pressed="true"]), [data-loading="true"], .sg-media *, .sg-glass--clear, .sg-glass--clear *, .sg-composer__send, .sg-messagelist__load, .sg-transitiongraph__node)) { box-shadow: var(--_off-line, none); }
-  [data-sg-theme$="-hc"] .sg-button[aria-pressed="true"]:is(:disabled, [aria-disabled="true"]):where(.sg-button--plain, .sg-button--neutral):where(:not(:focus-visible)) { outline-width: 2px; outline-offset: -3px; }
-  [data-sg-theme$="-hc"] .sg-button[aria-pressed="true"][aria-disabled="true"]:where(.sg-button--plain, .sg-button--neutral) { --_off-line: inset 0 0 0 2px var(--sg-label-disabled); }
-  [data-sg-theme$="-hc"] .sg-button--glass:is(:disabled, [aria-disabled="true"]):where(:not([data-loading="true"], .sg-media *, .sg-glass--clear, .sg-glass--clear *))::before { display: none; }
+  .sg-button:is(:disabled, [aria-disabled="true"]):where(:not([data-loading="true"], .sg-media *, .sg-glass--clear, .sg-glass--clear *, .sg-composer__send, .sg-messagelist__load, .sg-transitiongraph__node)) { --_off-bg: var(--_hc) none; --_off-ink: var(--_hc) var(--sg-label-secondary); --_off-o: var(--_hc) 1; --_off-line: var(--_hc) none; }
+  :where(.sg-button:is(:disabled, [aria-disabled="true"])):where(:not([data-loading="true"], .sg-media *, .sg-glass--clear, .sg-glass--clear *, .sg-composer__send, .sg-messagelist__load, .sg-transitiongraph__node)):where(:not(.sg-button--plain:not([aria-pressed="true"]), :focus-visible)) { outline: var(--_hc, none)var(--_std, 1px dashed var(--sg-label-disabled)); outline-offset: -2px; }
+  :where(.sg-button:is(:disabled, [aria-disabled="true"])[aria-pressed="true"]):where(:not([data-loading="true"], .sg-media *, .sg-glass--clear, .sg-glass--clear *, .sg-composer__send, .sg-messagelist__load, .sg-transitiongraph__node)):where(.sg-button--plain, .sg-button--neutral):where(:not(:focus-visible)) { outline-width: 2px; outline-offset: -3px; }
+  .sg-button[aria-disabled="true"]:where(:not([data-loading="true"], .sg-media *, .sg-glass--clear, .sg-glass--clear *, .sg-composer__send, .sg-messagelist__load, .sg-transitiongraph__node)):where(:focus-visible) { --_off-line: var(--_hc) inset 0 0 0 1px var(--sg-label-disabled); }
+  .sg-button[aria-disabled="true"][aria-pressed="true"]:where(:not([data-loading="true"], .sg-media *, .sg-glass--clear, .sg-glass--clear *, .sg-composer__send, .sg-messagelist__load, .sg-transitiongraph__node)):where(.sg-button--plain, .sg-button--neutral):where(:focus-visible) { --_off-line: var(--_hc) inset 0 0 0 2px var(--sg-label-disabled); }
+  .sg-button--glass:is(:disabled, [aria-disabled="true"]):where(:not([data-loading="true"], .sg-media *, .sg-glass--clear, .sg-glass--clear *, .sg-composer__send, .sg-messagelist__load, .sg-transitiongraph__node))::before { display: var(--_hc, block)var(--_std, none); }
 }
 /* loading: the label fades out as the spinner fades in (no hard swap) */
 .sg-button__spinner { position: absolute; inset: 0; display: grid; place-items: center; animation: sg-fade-in var(--sg-duration-base) var(--sg-ease-out) backwards; animation-name: var(--_rm-fade, sg-fade-in); }
@@ -264,7 +266,7 @@
 }
 .sg-segmented__item {
   position: relative; z-index: 1; appearance: none; border: 0; background: none; margin: 0; padding: 0 12px;
-  font: inherit; font-size: var(--sg-text-control-sm-size); line-height: var(--sg-text-control-sm-line); font-weight: var(--sg-text-control-sm-weight); letter-spacing: var(--sg-text-control-sm-tracking); color: var(--sg-label-secondary); border-radius: calc(var(--_radius) - var(--_nest));
+  font: inherit; font-size: var(--sg-text-control-sm-size); line-height: var(--sg-text-control-sm-line); font-weight: var(--sg-text-control-sm-weight); letter-spacing: var(--sg-text-control-sm-tracking); color: var(--_hc, var(--sg-label-secondary))var(--_std, var(--sg-label)); border-radius: calc(var(--_radius) - var(--_nest));
   cursor: pointer; white-space: nowrap; transition: color var(--sg-duration-fast) ease;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 36px;   /* never narrower than it is tall */
 }
@@ -273,7 +275,6 @@
    never nudges its neighbours when the segments are sized to their labels */
 .sg-segmented__label[data-label]::before, .sg-segmented__label[data-label]::after { content: attr(data-label); display: block; height: 0; overflow: hidden; visibility: hidden; font-weight: 560; }
 .sg-segmented__label[data-label]::after { font-weight: 650; }
-[data-sg-theme$="-hc"] .sg-segmented__item { color: var(--sg-label); }
 .sg-segmented__item[aria-checked="true"], .sg-segmented__item[aria-selected="true"], .sg-segmented__item[data-hover] { color: var(--sg-label); font-weight: 650; }
 /* a segment that cannot be chosen: the disabled label colour and no pointer, as a stepper's button at its limit (an
    item of a control greys its label; a whole control dims). After the high-contrast and hover colours, so it wins */
@@ -348,12 +349,11 @@
 /* the colour only, so a control drawn with a background image (the glass search field's depth) keeps it; a disabled
    field does not answer the pointer (in :where, so the focus surface still wins over the hover) */
 @media (hover: hover) { :where(.sg-field:not([data-disabled="true"])) .sg-field__control:hover { background-color: var(--sg-groove-hover); } }
-.sg-field__control:focus-within { outline: var(--sg-focus-width) solid transparent; outline-offset: 0; background: var(--sg-surface); box-shadow: inset 0 0 0 1.5px var(--sg-accent), 0 0 0 4px var(--sg-accent-soft); }
+.sg-field__control:focus-within { outline: var(--sg-focus-width) solid transparent; outline-offset: 0; background: var(--sg-surface); box-shadow: inset 0 0 0 1.5px var(--_hc, var(--sg-accent))var(--_std, var(--sg-focus-ring)), 0 0 0 4px var(--sg-accent-soft); }
 /* higher contrast (#600): the ring's inner line is the theme's focus colour, not the accent (in dark-hc the accent is
    about 1.9:1 on the field, fainter than the resting edge the ring replaces). The rule has the same specificity as
    the one above (:where), so what wins over that still does: an invalid field's red ring (below), a composer's
    field, which shows its ring on the composer (data.css) */
-:where([data-sg-theme$="-hc"]) .sg-field__control:focus-within { box-shadow: inset 0 0 0 1.5px var(--sg-focus-ring), 0 0 0 4px var(--sg-accent-soft); }
 .sg-field[data-invalid="true"] .sg-field__control { box-shadow: inset 0 0 0 1.5px var(--sg-danger); }
 .sg-field[data-invalid="true"] .sg-field__control:focus-within { box-shadow: inset 0 0 0 1.5px var(--sg-danger), 0 0 0 4px var(--sg-danger-soft); }
 .sg-field[data-disabled="true"] { opacity: 0.42; }   /* dimmed as a disabled button, switch or chip */
@@ -396,10 +396,9 @@ textarea.sg-field__input {
 .sg-search { display: flex; align-items: center; }
 .sg-search .sg-field { flex: 1; }
 .sg-search .sg-field__control { height: var(--sg-size-control-md); border-radius: var(--sg-radius-md); }
-.sg-search--glass .sg-field__control:focus-within { box-shadow: 0 0 0 4px var(--sg-accent-soft), var(--_shadow); }
+.sg-search--glass .sg-field__control:focus-within { box-shadow: var(--_hc, 0 0 0 4px var(--sg-accent-soft), var(--_shadow))var(--_std, inset 0 0 0 1.5px var(--sg-focus-ring), 0 0 0 4px var(--sg-accent-soft), var(--_shadow)); }
 /* higher contrast (#600): the glass field, which shows the halo alone, takes the ring's inner line too, over its own
    shadow */
-:where([data-sg-theme$="-hc"]) .sg-search--glass .sg-field__control:focus-within { box-shadow: inset 0 0 0 1.5px var(--sg-focus-ring), 0 0 0 4px var(--sg-accent-soft), var(--_shadow); }
 /* Cancel slides in from the end while the field narrows; hidden it takes no room (and no focus) */
 .sg-search { gap: 0; }
 /* no button minimum (its height): min-width beats max-width, so the hidden button kept 40 px and the field was always
@@ -414,7 +413,7 @@ textarea.sg-field__input {
 .sg-chip {
   appearance: none; border: 0; margin: 0; font: inherit;
   display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px;
-  border-radius: var(--sg-radius-full); background: var(--sg-fill); color: var(--sg-label);
+  border-radius: var(--sg-radius-full); background: var(--_off-bg, var(--sg-fill)); color: var(--_off-ink, var(--sg-label));
   font-size: var(--sg-text-control-sm-size); line-height: var(--sg-text-control-sm-line); font-weight: var(--sg-text-control-sm-weight); letter-spacing: var(--sg-text-control-sm-tracking); white-space: nowrap; cursor: pointer;
   transition: background-color var(--sg-duration-fast) ease, color var(--sg-duration-fast) ease, transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy);
 }
@@ -422,22 +421,21 @@ textarea.sg-field__input {
 @media (hover: hover) { .sg-chip:hover:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--sg-fill-hover); } }
 .sg-chip:active:where(:not(:disabled):not([aria-disabled="true"])) { transform: var(--_rm-none, scale(0.965)); }
 /* dimmed and still, as a disabled button (#167); an input chip dims as a whole when its remove button is disabled */
-.sg-chip:disabled, .sg-chip[aria-disabled="true"], .sg-chip--removable[data-disabled="true"] { opacity: 0.42; cursor: default; }
+.sg-chip:disabled, .sg-chip[aria-disabled="true"], .sg-chip--removable[data-disabled="true"] { opacity: var(--_off-o, 0.42); cursor: default; }
 .sg-chip:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
-.sg-chip[aria-pressed="true"], .sg-chip[aria-checked="true"] { background: var(--sg-accent-soft); color: var(--sg-accent-on-soft); }
-[data-sg-theme$="-hc"] .sg-chip[aria-pressed="true"], [data-sg-theme$="-hc"] .sg-chip[aria-checked="true"] { box-shadow: var(--sg-selection-outline); }   /* chosen: an outline, not the tint alone */
+.sg-chip[aria-pressed="true"], .sg-chip[aria-checked="true"] { background: var(--_off-bg, var(--sg-accent-soft)); color: var(--_off-ink, var(--sg-accent-on-soft)); box-shadow: var(--_hc, none)var(--_std, var(--_off-line, var(--sg-selection-outline))); }   /* high contrast: an outline, not the tint alone */
 /* higher contrast (#600): a chip that is not chosen has only its pale fill, so it takes the surface's 1 px edge; the
    chosen one keeps its 1.5 px outline. The rule weighs one class, as the chip's own (:where), so a chip that already
    draws an edge keeps it (the chips over a docked composer, data.css) */
-:where([data-sg-theme$="-hc"]) .sg-chip:where(:not([aria-pressed="true"]):not([aria-checked="true"])) { box-shadow: inset 0 0 0 1px var(--sg-separator-strong); }
+.sg-chip:where(:not([aria-pressed="true"]):not([aria-checked="true"])) { box-shadow: var(--_hc, none)var(--_std, var(--_off-line, inset 0 0 0 1px var(--sg-separator-strong))); }
 /* ChipGroup (#126): the title over the chips (as a radio group's legend), the chips wrapping 8 px apart */
 /* not available, in high contrast: as a button that is not (above) */
 @media (forced-colors: none) {
-  [data-sg-theme$="-hc"] .sg-chip:is(:disabled, [aria-disabled="true"], [data-disabled="true"]) { opacity: 1; background: none; color: var(--sg-label-secondary); box-shadow: none; }
-  [data-sg-theme$="-hc"] .sg-chip:is(:disabled, [aria-disabled="true"], [data-disabled="true"]):where(:not(:focus-visible)) { outline: 1px dashed var(--sg-label-disabled); outline-offset: -2px; }
-  [data-sg-theme$="-hc"] .sg-chip:is([aria-pressed="true"], [aria-checked="true"]):is(:disabled, [aria-disabled="true"]):where(:not(:focus-visible)) { outline-width: 2px; outline-offset: -3px; }
-  [data-sg-theme$="-hc"] .sg-chip[aria-disabled="true"]:focus-visible { box-shadow: inset 0 0 0 1px var(--sg-label-disabled); }
-  [data-sg-theme$="-hc"] .sg-chip:is([aria-pressed="true"], [aria-checked="true"])[aria-disabled="true"]:focus-visible { box-shadow: inset 0 0 0 2px var(--sg-label-disabled); }
+  .sg-chip:is(:disabled, [aria-disabled="true"], [data-disabled="true"]) { --_off-bg: var(--_hc) none; --_off-ink: var(--_hc) var(--sg-label-secondary); --_off-o: var(--_hc) 1; --_off-line: var(--_hc) none; }
+  :where(.sg-chip:is(:disabled, [aria-disabled="true"], [data-disabled="true"]):not(:focus-visible)) { outline: var(--_hc, none)var(--_std, 1px dashed var(--sg-label-disabled)); outline-offset: -2px; }
+  :where(.sg-chip:is(:disabled, [aria-disabled="true"], [data-disabled="true"]):is([aria-pressed="true"], [aria-checked="true"]):not(:focus-visible)) { outline-width: 2px; outline-offset: -3px; }
+  .sg-chip[aria-disabled="true"]:focus-visible { --_off-line: var(--_hc) inset 0 0 0 1px var(--sg-label-disabled); }
+  .sg-chip:is([aria-pressed="true"], [aria-checked="true"])[aria-disabled="true"]:focus-visible { --_off-line: var(--_hc) inset 0 0 0 2px var(--sg-label-disabled); }
 }
 .sg-chip-group { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .sg-chip-group__label { font-size: 13px; line-height: 18px; font-weight: 620; color: var(--sg-label-secondary); }
@@ -449,7 +447,7 @@ textarea.sg-field__input {
 .sg-chip svg { width: 16px; height: 16px; }
 .sg-chip--removable { cursor: default; padding-inline-end: 4px; }
 .sg-chip--removable:active { transform: none; }
-@media (hover: hover) { .sg-chip--removable:hover { background: var(--sg-fill); } }
+@media (hover: hover) { .sg-chip--removable:hover { background: var(--_off-bg, var(--sg-fill)); } }
 .sg-chip__remove { appearance: none; border: 0; margin: 0; padding: 0; background: none; font: inherit; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: var(--sg-label-tertiary); cursor: pointer; }
 @media (hover: hover) { .sg-chip__remove:hover:where(:not(:disabled)) { background: var(--sg-fill-strong); color: var(--sg-label); } }
 .sg-chip__remove:active:where(:not(:disabled)) { background: var(--sg-fill-strong); }
@@ -496,21 +494,19 @@ textarea.sg-field__input {
   .sg-statusdot__ink { stroke: Canvas; }
 }
 
-.sg-avatar { --_s: 40px; position: relative; flex: none; display: inline-grid; place-items: center; width: var(--_s); height: var(--_s); border-radius: 50%; overflow: hidden; background: var(--_bg, var(--sg-iris-200)); color: var(--_fg, var(--sg-iris-800)); font-size: calc(var(--_s) * 0.38); font-weight: 650; letter-spacing: -0.01em; user-select: none; }
+.sg-avatar { --_s: 40px; position: relative; flex: none; display: inline-grid; place-items: center; width: var(--_s); height: var(--_s); border-radius: 50%; overflow: hidden; background: var(--_bg, var(--sg-iris-200)); color: var(--_hc, var(--_fg, var(--sg-iris-800)))var(--_std, var(--_fg-hc, var(--sg-label))); font-size: calc(var(--_s) * 0.38); font-weight: 650; letter-spacing: -0.01em; user-select: none; }
 .sg-avatar img { width: 100%; height: 100%; object-fit: cover; }
-[data-sg-theme$="-hc"] .sg-avatar { color: var(--_fg-hc, var(--sg-label)); }
 /* AvatarGroup (0.5): portraits overlap by a fifth (two initials stay clear of the next ring) and part with a ring in the colour they sit on; +N is a portrait
    of the same size (a button when it opens something) */
 .sg-avatar-group { --_s: 32px; display: inline-flex; align-items: center; padding-inline-start: calc(var(--_s) * 0.2); }
 .sg-avatar-group > * { margin-inline-start: calc(var(--_s) * -0.2); box-shadow: 0 0 0 2px var(--sg-avatar-ring, var(--sg-surface)); }
-.sg-avatar-group__more { appearance: none; border: 0; margin: 0; padding: 0; font: inherit; flex: none; display: inline-grid; place-items: center; width: var(--_s); height: var(--_s); border-radius: 50%; background: linear-gradient(var(--sg-fill-strong), var(--sg-fill-strong)), var(--sg-avatar-ring, var(--sg-surface)); color: var(--sg-label); font-size: calc(var(--_s) * 0.36); font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.sg-avatar-group__more { appearance: none; border: 0; margin: 0; padding: 0; font: inherit; flex: none; display: inline-grid; place-items: center; width: var(--_s); height: var(--_s); border-radius: 50%; box-shadow: var(--_hc, 0 0 0 2px var(--sg-avatar-ring, var(--sg-surface)))var(--_std, inset 0 0 0 1px var(--sg-separator-strong)); background: linear-gradient(var(--sg-fill-strong), var(--sg-fill-strong)), var(--sg-avatar-ring, var(--sg-surface)); color: var(--sg-label); font-size: calc(var(--_s) * 0.36); font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 button.sg-avatar-group__more { cursor: pointer; transition: background-color var(--sg-duration-fast) ease, transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy); }
 @media (hover: hover) { button.sg-avatar-group__more:hover { background: linear-gradient(var(--sg-fill-hover), var(--sg-fill-hover)), var(--sg-avatar-ring, var(--sg-surface)); } }
 button.sg-avatar-group__more:active { transform: var(--_rm-none, scale(0.9)); }   /* a small round target, as a day or a weekday */
 button.sg-avatar-group__more:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); position: relative; z-index: 1; }
 /* higher contrast (#600): "+N" has only a pale fill, so it takes the surface's 1 px edge. The edge is its whole
    shadow: it parts "+N" from the portrait before it, in place of the group's ring */
-[data-sg-theme$="-hc"] .sg-avatar-group__more { box-shadow: inset 0 0 0 1px var(--sg-separator-strong); }
 
 /* ============================================================================================
    Progress, spinner, page control
@@ -533,13 +529,12 @@ button.sg-avatar-group__more:focus-visible { outline: var(--sg-focus-outline); o
 
 .sg-pagecontrol { display: inline-flex; align-items: center; min-inline-size: max-content; gap: 17px; height: 28px; padding: 0 10px; border-radius: var(--sg-radius-full); touch-action: pan-y; user-select: none; contain: layout; }
 .sg-pagecontrol--glass { --_radius: var(--sg-radius-full); --_shadow: var(--sg-shadow-sm); }
-.sg-pagecontrol__dot { appearance: none; flex: none; border: 0; padding: 0; margin: 0; width: 7px; height: 7px; border-radius: var(--sg-radius-full); background: currentColor; color: var(--sg-label); opacity: 0.28; cursor: pointer; transition: width var(--sg-spring-snappy-duration) var(--sg-spring-snappy), opacity var(--sg-duration-fast) ease; }
+.sg-pagecontrol__dot { appearance: none; flex: none; border: 0; padding: 0; margin: 0; width: 7px; height: 7px; border-radius: var(--sg-radius-full); background: currentColor; color: var(--_hc, var(--sg-label))var(--_std, var(--sg-label-secondary)); opacity: var(--_hc, 0.28)var(--_std, 1); cursor: pointer; transition: width var(--sg-spring-snappy-duration) var(--sg-spring-snappy), opacity var(--sg-duration-fast) ease; }
 .sg-pagecontrol__dot[aria-current="true"] { width: 20px; opacity: 1; color: var(--sg-accent-text); }
 .sg-pagecontrol--on-media .sg-pagecontrol__dot { color: #fff; opacity: 0.5; }
 .sg-pagecontrol--on-media .sg-pagecontrol__dot[aria-current="true"] { color: #fff; opacity: 1; }
 /* higher contrast: the other pages' dots are opaque, in the secondary label colour (at 0.28 they were about 2:1 on
    the page, and each is a target); the current page keeps its length and its accent */
-[data-sg-theme$="-hc"] .sg-pagecontrol:not(.sg-pagecontrol--on-media) .sg-pagecontrol__dot:not([aria-current="true"]) { opacity: 1; color: var(--sg-label-secondary); }
 /* a dot is drawn 7 px but takes the pointer over the control's whole height and up to its neighbours (half the gap
    each side; the end dots to the capsule's ends), so a tap between two dots or beside one still lands on one. Dots
    sit 24 px apart, centre to centre, so each target is 24 × 28 px (WCAG 2.5.8; at 13 px apart the 24 px circles of

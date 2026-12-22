@@ -4,6 +4,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { resolve } from './hc';
 
 const read = (f: string) => readFileSync(join(import.meta.dirname, '../styles', f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const controls = read('controls.css'), data = read('data.css');
@@ -12,11 +13,11 @@ const PRESSED = ':where(.sg-button--plain, .sg-button--neutral):where(button, [r
 
 describe('a pressed plain or neutral Button (#382)', () => {
   it('holds the strong fill, a 1 px line in the tertiary label colour and label text, with a selector of one attribute', () => {
-    const r = rules(controls).find((x) => x.selector === PRESSED);
-    expect(r?.body).toContain('background: var(--sg-fill-strong)');
-    expect(r?.body).toContain('color: var(--sg-label)');
-    expect(r?.body).toContain('box-shadow: var(--sg-selection-outline), inset 0 0 0 1px var(--sg-label-tertiary)');
-    expect(r?.body).toContain('--_sg-pressed: var(--sg-fill-strong)');
+    const body = resolve(rules(controls).find((x) => x.selector === PRESSED)?.body, false);
+    expect(body).toContain('background: var(--sg-fill-strong)');
+    expect(body).toContain('color: var(--sg-label)');
+    expect(body).toContain('box-shadow: var(--sg-selection-outline), inset 0 0 0 1px var(--sg-label-tertiary)');
+    expect(body).toContain('--_sg-pressed: var(--sg-fill-strong)');
   });
   it('keeps the fill under the pointer and while pressed: the hover and active rules read --_sg-pressed', () => {
     for (const sel of ['.sg-button--plain:hover:not(:disabled):not([aria-disabled="true"])', '.sg-button--plain:active:not(:disabled):not([aria-disabled="true"])',

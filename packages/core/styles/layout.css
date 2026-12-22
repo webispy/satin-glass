@@ -111,7 +111,7 @@
    Reduced motion: a slow breath of opacity instead of the moving band.
    ============================================================================================ */
 .sg-skeleton {
-  position: relative; display: block; overflow: hidden; background: var(--sg-fill); border-radius: var(--sg-radius-xs); isolation: isolate;
+  position: relative; display: block; overflow: hidden; background: var(--sg-fill); box-shadow: var(--_hc, none)var(--_std, inset 0 0 0 1px var(--sg-separator-strong)); border-radius: var(--sg-radius-xs); isolation: isolate;
   animation: var(--_rm-breathe, none); animation-delay: var(--_sync, 0ms);
 }
 .sg-skeleton--text { height: 0.8em; margin: 0.3em 0; border-radius: var(--sg-radius-mark); width: 100%; }
@@ -128,7 +128,6 @@
 :where([data-sg-theme^="dark"]) { --sg-skeleton-light: rgba(255, 255, 255, 0.09); }
 @media (prefers-color-scheme: dark) { :where(:root:not([data-sg-theme])) { --sg-skeleton-light: rgba(255, 255, 255, 0.09); } }
 /* high contrast: a visible outline so the placeholder reads as a shape */
-[data-sg-theme$="-hc"] .sg-skeleton { box-shadow: inset 0 0 0 1px var(--sg-separator-strong); }
 @keyframes sg-skeleton-sweep { 0% { transform: translateX(-100%); } 70%, 100% { transform: translateX(100%); } }
 @keyframes sg-skeleton-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
 

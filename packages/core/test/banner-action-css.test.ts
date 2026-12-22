@@ -12,6 +12,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { resolve } from './hc';
 import postcss, { type AtRule } from 'postcss';
 import { themes, type ThemeName } from '@satin-glass/tokens';
 import { parse, mix, over, contrast, type Rgba } from './colour';
@@ -35,25 +36,23 @@ const one = (list: typeof F, selector: string) => { const r = list.filter((x) =>
 const weight = (selector: string) => (selector.replace(/:where\([^()]*(?:\([^()]*\)[^()]*)*\)/g, '').match(/\.[\w-]+|\[[^\]]+\]|:(?!not\b)[\w-]+/g) ?? []).length;
 
 const ACTION = '.sg-banner:not(.sg-banner--neutral) > .sg-banner__main > .sg-banner__actions .sg-button--tinted:not([data-tone="danger"])';
-const OFF = '[data-sg-theme$="-hc"] .sg-banner:not(.sg-banner--neutral) > .sg-banner__main > .sg-banner__actions .sg-button--tinted:is(:disabled, [aria-disabled="true"]):where(:not([data-loading="true"]))';
 const LIVE = ':hover:not(:disabled):not([aria-disabled="true"])';
 const REST = 'background: color-mix(in oklab, var(--_fg) 14%, transparent); color: var(--sg-label);';
 const HOVER = 'background: color-mix(in oklab, color-mix(in oklab, var(--_fg) 14%, transparent), var(--_fg) 5%);';
 
 describe('a tinted action in a toned Banner', () => {
   it('takes 14 % of the banner\'s tone as its fill and the label colour as its text; under the pointer its fill is mixed with 5 % of the tone', () => {
-    expect(one(F, ACTION)).toEqual({ at: null, selector: ACTION, body: REST });
+    expect({ ...one(F, ACTION), body: resolve(one(F, ACTION).body, false) }).toEqual({ at: null, selector: ACTION, body: REST });
     expect(one(F, ACTION + LIVE)).toEqual({ at: '@media (hover: hover)', selector: ACTION + LIVE, body: HOVER });
   });
   it('reaches the banner\'s own actions only (child combinators), and no other rule in the stylesheets styles a button by its banner', () => {
-    expect([...F, ...C, ...D].filter((r) => /\.sg-banner.*\.sg-button--tinted/.test(r.selector)).map((r) => r.selector)).toEqual([ACTION, ACTION + LIVE, OFF]);
-    /* not available, in high contrast: the one rule, no fill and the secondary colour, over the tone's */
-    expect(one(F, OFF).body).toBe('background: none; color: var(--sg-label-secondary);');
-    expect(weight(OFF)).toBeGreaterThan(weight(ACTION));
+    expect([...F, ...C, ...D].filter((r) => /\.sg-banner.*\.sg-button--tinted/.test(r.selector)).map((r) => r.selector)).toEqual([ACTION, ACTION + LIVE]);
+    /* not available, in high contrast: it takes the look of any button that is not (controls.css) */
+    expect(one(F, ACTION).body).toBe('background: var(--_off-bg, color-mix(in oklab, var(--_fg) 14%, transparent)); color: var(--_off-ink, var(--sg-label));');
   });
   it('outweighs the button\'s own fill, its hover and a button group\'s hover, so the load order does not matter', () => {
     const own = one(C, '.sg-button--tinted'), hover = one(C, '.sg-button--tinted' + LIVE), group = one(C, '.sg-button-group > .sg-button' + LIVE);
-    expect([own.body, hover.body]).toEqual(['background: var(--sg-accent-soft); color: var(--sg-accent-on-soft);', 'background: color-mix(in oklab, var(--sg-accent-soft), var(--sg-accent) 8%);']);
+    expect([own.body, hover.body].map((b) => resolve(b, false))).toEqual(['background: var(--sg-accent-soft); color: var(--sg-accent-on-soft);', 'background: color-mix(in oklab, var(--sg-accent-soft), var(--sg-accent) 8%);']);
     expect([weight(own.selector), weight(hover.selector), weight(group.selector)]).toEqual([1, 4, 5]);
     expect([weight(ACTION), weight(ACTION + LIVE)]).toEqual([6, 9]);
     expect(weight(ACTION)).toBeGreaterThan(weight(hover.selector));
@@ -73,7 +72,7 @@ describe('a tinted action in a toned Banner', () => {
     for (const theme of ['light', 'dark', 'light-hc', 'dark-hc'] as const) expect((themes[theme] as Record<string, string>).label, theme).toBeTruthy();
   });
   it('leaves forced colours to the system: no rule of its own there', () => {
-    expect(F.filter((r) => r.at?.includes('forced-colors: active') && r.selector.includes('.sg-button')).map((r) => r.selector)).toEqual([]);
+    expect(F.filter((r) => r.at?.includes('forced-colors') && r.selector.includes('.sg-button')).map((r) => r.selector)).toEqual([]);
     expect(F.some((r) => r.at?.includes('forced-colors'))).toBe(true);
   });
 
