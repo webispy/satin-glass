@@ -21,6 +21,15 @@
 .sg-button:active:not(:disabled):not([aria-disabled="true"]) { transform: var(--_rm-none, scale(0.965)); transition-duration: var(--sg-duration-instant), var(--sg-duration-fast), var(--sg-duration-fast), var(--sg-duration-fast); transition-timing-function: var(--sg-ease-out); }
 .sg-button:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
 .sg-button:disabled, .sg-button[aria-disabled="true"] { opacity: 0.42; cursor: default; }
+/* focused while aria-disabled (loading, #122): dimmed as a whole, its focus ring dimmed too, under 3:1. The ring stays
+   whole: what the button holds is dimmed instead, and its face (the variants' own rules, below); a glass plate, a
+   pressed face and a high-contrast edge stay whole, as over media. The two ways of dimming change places at once, with
+   no flash of the whole face: only the press's spring still runs. These weigh one class (:where), so a button with a
+   look of its own (Composer's send, MessageList's load) keeps it in any load order */
+.sg-button[aria-disabled="true"] { transition-property: transform; }
+.sg-button[aria-disabled="true"]:not([data-loading="true"]) > * { transition: none; }
+.sg-button[aria-disabled="true"]:focus-visible { opacity: 1; }
+.sg-button:where([aria-disabled="true"]:focus-visible) > * { opacity: 0.42; }
 .sg-button svg { width: 18px; height: 18px; flex: none; }
 .sg-button { max-width: 100%; }
 .sg-button > span:not(.sg-button__spinner) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -40,6 +49,11 @@
 @media (hover: hover) { .sg-button--plain:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--_sg-pressed, var(--sg-fill)); } }
 .sg-button--plain:active:not(:disabled):not([aria-disabled="true"]) { background: var(--_sg-pressed, var(--sg-fill-strong)); }
 .sg-button--neutral { background: var(--sg-fill); color: var(--sg-label); }
+/* focused while aria-disabled (above): the face at 42 %; on the accent, the ink too, as the colour it was over the page */
+.sg-button--filled:where([aria-disabled="true"]:focus-visible) { background: color-mix(in srgb, var(--sg-accent) 42%, transparent); color: color-mix(in srgb, var(--sg-on-accent) 42%, var(--sg-bg)); }
+.sg-button--filled:where([aria-disabled="true"]:focus-visible) > * { opacity: 1; }
+.sg-button--tinted:where([aria-disabled="true"]:focus-visible) { background: color-mix(in srgb, var(--sg-accent-soft) 42%, transparent); }
+.sg-button--neutral:where([aria-disabled="true"]:focus-visible) { background: color-mix(in srgb, var(--sg-fill) 42%, transparent); }
 @media (hover: hover) { .sg-button--neutral:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--_sg-pressed, var(--sg-fill-hover)); } }
 /* higher contrast (#600): a tinted or neutral button has only a pale fill (about 1.2:1 on the page), so it takes the
    surface's 1 px edge, as a field or a card has. The rule weighs one class, as the variant's own (:where), so a

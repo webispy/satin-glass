@@ -179,9 +179,6 @@
    goes at once */
 .sg-media .sg-button.sg-button--glass:focus-visible:not(:disabled) { color: var(--sg-label); }
 .sg-media .sg-button.sg-button--glass:focus-visible:not(:disabled)::after { opacity: 0; transition: none; }
-/* a focused button that is unavailable for now (loading: aria-disabled) dims its contents, not its plate and ring */
-.sg-media .sg-button:is(.sg-button--glass, .sg-button--plain):focus-visible[aria-disabled="true"] { opacity: 1; }
-.sg-media .sg-button:is(.sg-button--glass, .sg-button--plain):focus-visible[aria-disabled="true"] > * { opacity: 0.42; }
 /* reached by the keyboard while the chrome is hidden, a side button or the top bar shows at once, not fading in under
    the ring (a closing viewer's fade is inline and still wins) */
 .sg-media .sg-media__nav:focus-visible:not(:disabled) { opacity: 1; transition-property: transform; }
