@@ -167,7 +167,7 @@
 .sg-button.sg-logview__button[aria-expanded="true"] { --_sg-pressed: var(--sg-fill-strong); color: var(--sg-label); background: var(--sg-fill-strong); }
 [data-sg-theme$="-hc"] .sg-button.sg-logview__button[aria-expanded="true"] { box-shadow: var(--sg-selection-outline); }
 .sg-logview__up { transform: rotate(180deg); }
-.sg-logview__search { display: flex; align-items: center; gap: 2px; padding: 6px var(--_nest) 6px 12px; border-bottom: 1px solid var(--sg-separator); }
+.sg-logview__search { display: flex; align-items: center; gap: 2px; padding-block: 6px; padding-inline: 12px var(--_nest); border-bottom: 1px solid var(--sg-separator); }
 .sg-logview__search > .sg-search { flex: 1; min-width: 0; margin-inline-end: 6px; }
 .sg-logview__count { flex: none; min-width: 4ch; margin-inline-end: 4px; text-align: end; font-size: var(--sg-text-footnote-size); line-height: var(--sg-text-footnote-line); font-variant-numeric: tabular-nums; color: var(--sg-label-secondary); white-space: nowrap; }
 .sg-logview__manual { display: block; box-sizing: border-box; width: calc(100% - 16px); margin: 8px 8px 0; resize: none; padding: 4px 8px; border: 0; border-radius: var(--sg-radius-xs); font-family: var(--sg-font-mono); font-size: 12px; line-height: 18px; color: var(--sg-label); background: var(--sg-fill); box-shadow: inset 0 0 0 1px var(--sg-separator-strong); }
@@ -247,7 +247,7 @@
 .sg-diffview__counts > [data-kind="removed"] { color: var(--sg-danger-text); }
 /* the buttons keep to the end; in the header, as far from it as from the top (--_nest), sharing the corner's curve */
 .sg-diffview__actions { display: flex; flex: none; gap: 2px; margin-block: calc(var(--_nest) - 6px); margin-inline: auto calc(var(--_nest) - 16px); }
-.sg-diffview:not(.sg-diffview--head) > .sg-diffview__actions { float: var(--_sg-end, right); margin: 0 0 0 4px; padding: 4px 4px 4px 0; }
+.sg-diffview:not(.sg-diffview--head) > .sg-diffview__actions { float: var(--_sg-end, right); margin: 0; margin-inline-start: 4px; padding-block: 4px; padding-inline: 0 4px; }
 .sg-diffview--head .sg-button.sg-diffview__button { border-radius: calc(var(--_radius) - var(--_nest)); }
 .sg-button.sg-diffview__button:not([aria-pressed="true"]) { color: var(--sg-label-secondary); }
 .sg-button.sg-diffview__button:focus-visible { outline-offset: calc(-1 * var(--sg-focus-width)); }
@@ -1950,8 +1950,8 @@ button.sg-sequencechart__item { cursor: pointer; }
 .sg-table tbody td.sg-table__empty { height: auto; padding: 0; white-space: normal; }
 .sg-table .sg-table__busy td { position: sticky; top: var(--_head-h, 0px); z-index: 6; height: 0; padding: 0; overflow: visible; background: none; }
 .sg-table__busy span { position: absolute; left: 0; right: 0; top: -2px; height: 2px; overflow: hidden; background: var(--sg-accent-soft); }
-.sg-table__busy span::after { content: ""; position: absolute; inset: 0; width: var(--_rm-full, 30%); background: var(--sg-accent); transform: var(--_rm-none, translateX(-100%)); animation: var(--_rm-pulse, sg-indeterminate-busy 1.3s cubic-bezier(0.45, 0, 0.2, 1) infinite); }
-@keyframes sg-indeterminate-busy { to { transform: translateX(340%); } }   /* a 30 % bar from just off the left edge to just off the right */
+.sg-table__busy span::after { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; width: var(--_rm-full, 30%); background: var(--sg-accent); transform: var(--_rm-none, translateX(calc(-100% * var(--_sg-flip, 1)))); animation: var(--_rm-pulse, sg-indeterminate-busy 1.3s cubic-bezier(0.45, 0, 0.2, 1) infinite); }
+@keyframes sg-indeterminate-busy { to { transform: translateX(calc(340% * var(--_sg-flip, 1))); } }   /* a 30 % bar from just off the start edge to just off the end */
 .sg-table tbody tr { transition: opacity var(--sg-duration-base) ease; }   /* on the base rule: rows fade back when loading ends, too */
 /* the row holding the focus stays whole: dimmed, its focus ring fell to 1.95:1 on a selected row (#286) */
 .sg-table--loading tbody tr:not([aria-hidden], :focus-within) { opacity: 0.55; }

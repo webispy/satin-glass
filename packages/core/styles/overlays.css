@@ -82,7 +82,7 @@
    needs no padding of its own at the top and bottom: an item's focus ring is drawn inside its corners */
 .sg-menu > [data-sg-content] { min-height: 0; overflow: auto; overscroll-behavior: none contain; margin: var(--_rim-b) var(--_rim); padding: calc(var(--_nest) - var(--_rim-b)) calc(var(--_nest) - var(--_rim)); }
 .sg-menu__item {
-  appearance: none; border: 0; margin: 0; font: inherit; width: 100%; text-align: left;
+  appearance: none; border: 0; margin: 0; font: inherit; width: 100%; text-align: start;
   display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 8px 10px;
   border-radius: calc(var(--_radius) - var(--_nest)); background: none; color: var(--sg-label); font-size: var(--sg-text-item-size); line-height: var(--sg-text-item-line); font-weight: var(--sg-text-item-weight); letter-spacing: var(--sg-text-item-tracking); cursor: pointer;
 }
@@ -136,7 +136,7 @@ a.sg-menu__item { text-decoration: none; }
 .sg-actionsheet__message { margin: 2px 0 0; font-size: 13px; line-height: 18px; color: var(--sg-label-tertiary); }
 .sg-actionsheet__action {
   appearance: none; border: 0; margin: 0; font: inherit; width: 100%; min-height: 48px; padding: 0 12px;
-  display: flex; align-items: center; gap: 12px; text-align: left; background: none; color: var(--sg-label);
+  display: flex; align-items: center; gap: 12px; text-align: start; background: none; color: var(--sg-label);
   font-size: 16px; line-height: 22px; font-weight: 520; cursor: pointer; border-radius: calc(var(--_radius) - var(--_nest));
   transition: background-color var(--sg-duration-instant) ease, transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy);
 }
@@ -167,12 +167,12 @@ a.sg-menu__item { text-decoration: none; }
 .sg-toaster--bottom { top: auto; bottom: calc(max(16px, var(--_toast-inset, var(--sg-toaster-inset, 0px)), env(safe-area-inset-bottom)) + var(--_clear, 0px)); flex-direction: column-reverse; }
 .sg-toast {
   pointer-events: auto; display: flex; align-items: center; gap: 10px; min-height: 48px; max-width: min(460px, 100%);
-  padding: 8px 8px 8px 14px; --_radius: var(--sg-radius-lg); touch-action: pan-y; will-change: transform;
+  padding-block: 8px; padding-inline: 14px 8px; --_radius: var(--sg-radius-lg); touch-action: pan-y; will-change: transform;
 }
 .sg-toast__icon { flex: none; width: 20px; height: 20px; color: var(--sg-accent-text); }
 .sg-toast[data-tone="success"] .sg-toast__icon { color: var(--sg-success-text); }
 .sg-toast[data-tone="danger"] .sg-toast__icon { color: var(--sg-danger-text); }
-.sg-toast__text { flex: 1; min-width: 0; font-size: 15px; line-height: 20px; font-weight: 520; padding: 6px 4px 6px 0; }
+.sg-toast__text { flex: 1; min-width: 0; font-size: 15px; line-height: 20px; font-weight: 520; padding-block: 6px; padding-inline: 0 4px; }
 .sg-toast__text small { display: block; font-size: 13px; line-height: 18px; font-weight: 450; color: var(--sg-label-secondary); }
 /* the dismiss button: the end of the row, its glyph quieter than the action beside it */
 .sg-button.sg-toast__close { flex: none; margin-inline-start: -4px; color: var(--sg-label-secondary); }   /* .sg-button.: beats the button's own margin in any load order */

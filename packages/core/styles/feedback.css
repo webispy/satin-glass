@@ -3,7 +3,7 @@
    ============================================================================================ */
 /* ---------------------------------------------------------------- Banner */
 .sg-banner {
-  display: flex; align-items: flex-start; gap: 12px; padding: 12px 12px 12px 14px; border-radius: var(--sg-radius-lg);   /* an inline surface: the card role */
+  display: flex; align-items: flex-start; gap: 12px; padding-block: 12px; padding-inline: 14px 12px; border-radius: var(--sg-radius-lg);   /* an inline surface: the card role */
   background: var(--_bg); color: var(--sg-label); overflow: hidden; --_bg: var(--sg-info-soft); --_fg: var(--sg-info-text);
   box-shadow: var(--sg-surface-outline), var(--sg-lit-edge);   /* a surface: its own edge in high contrast, the top light in dark */
 }
@@ -22,7 +22,7 @@
    (small buttons, 32 px) all centre on it — a one-line banner is centred throughout, a longer one keeps its buttons
    level with the title instead of floating to the middle of the text */
 .sg-banner__actions { flex: none; display: flex; align-items: center; gap: 8px; margin-block: calc((24px - var(--sg-size-control-sm)) / 2); }
-.sg-button.sg-banner__close { flex: none; margin: -4px -4px -4px 0; }   /* .sg-button.: beats the button's own margin in any load order */
+.sg-button.sg-banner__close { flex: none; margin-block: -4px; margin-inline: 0 -4px; }   /* .sg-button.: beats the button's own margin in any load order */
 /* a tinted action in a toned banner takes the banner's tone (#600): its accent fill is translucent and mixed with the
    tone under it, grey-beige on warning and mauve on danger. Its fill is 14 % of the tone and its text the label
    colour, in every theme (the tone as text on its own fill fell to 3.5:1 on danger in light); under the pointer the

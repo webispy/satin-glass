@@ -4,7 +4,9 @@
 // follows the direction its motion uses, and its back arrow turns round; grouped list rows, breadcrumbs and pagination
 // mirror (alignment, separators, arrows that point along the line); the drawer's header pads its start, and its body's
 // classic scrollbar stays at the inline end, with its room given back on that side (#242); a checkbox's real input stays
-// over its drawn box; a switch, a slider (fill, thumb, arrow keys, a press, a drag) and a progress bar mirror.
+// over its drawn box; a switch, a slider (fill, thumb, arrow keys, a press, a drag) and a progress bar mirror; the
+// spacing at the end of a search field, a clearable field, a removable chip, a banner, a toast and a calendar's head, a
+// menu's and an action sheet's labels, and the table's busy bar mirror (#607).
 // usage: node tests/e2e/run.mjs with E2E_FILES=spec/rtl.spec.mjs; or by hand against a served docs build, one case:
 //   BROWSER=firefox npx playwright test --config tests/e2e/playwright.config.mjs spec/rtl -g 'drawer scrollbar, rtl'
 //   (Q for settings: Q='?mode=dark&hc=1&rt=1'; every test reads the docs in English, as the suite did, and the
@@ -375,4 +377,64 @@ test('progress', async ({ newPage }) => {
   check('progress: the bar fills its share from the inline start, its round end whole; the unknown bar sweeps from just off the start to just off the end',
     pr.ltr.det.whole && pr.rtl.det.whole && Math.abs(pr.ltr.det.fromLeft - pr.ltr.want) < 0.02 && Math.abs(pr.rtl.det.fromRight - pr.ltr.want) < 0.02
     && swept(pr.ltr.sweep, false) && swept(pr.rtl.sweep, true), JSON.stringify(pr));
+});
+
+/* #607 (R-208, R-209): parts drawn from the library's classes, as its components draw them, in a page with its styles:
+   the space each keeps from its box's inline start and end is the same in both directions, and is what it was left to
+   right before the change */
+test('spacing and labels mirror', async ({ newPage }) => {
+  const p = await page(newPage, 'table', PAINT);
+  const m = await p.evaluate(() => {
+    const host = document.createElement('div');
+    host.className = 'sg-root'; host.dataset.sgTheme = 'light'; host.style.cssText = 'position:fixed;inset:0;z-index:9999;width:400px';
+    host.innerHTML = `
+      <div class="sg-field sg-search" data-m="search" style="display:flex"><span style="flex:1">x</span><button class="sg-button sg-button--plain sg-search__cancel is-shown" data-in>Cancel</button></div>
+      <div class="sg-field"><div class="sg-field__control" data-m="field" style="display:flex"><input style="flex:1"><button class="sg-field__clear" data-in></button></div></div>
+      <span class="sg-chip sg-chip--removable" data-m="chip"><span class="sg-chip__label" data-in>Seoul</span><button class="sg-chip__remove" data-in></button></span>
+      <div class="sg-banner" data-m="banner"><span class="sg-banner__icon" data-in></span><div class="sg-banner__main">x</div><button class="sg-button sg-button--plain sg-banner__close" data-in>x</button></div>
+      <div class="sg-toast" data-m="toast" style="width:300px"><span class="sg-toast__icon" data-in></span><span class="sg-toast__text" data-m="toast text"><b data-in style="display:block">Saved</b></span><button data-in>x</button></div>
+      <div class="sg-calendar__head" data-m="calendar"><span data-in>December</span><span data-in>2026</span></div>
+      <button class="sg-calendar__chip" data-m="calendar chip"><span data-in>2026</span></button>
+      <button class="sg-select" data-m="select" style="width:200px"><b data-in style="flex:1">A</b></button>
+      <button class="sg-select sg-select--inline" data-m="inline select"><b data-in>A</b></button>
+      <button class="sg-select sg-select--filter" data-m="filter select"><b data-in>A</b></button>
+      <div class="sg-logview"><div class="sg-logview__search" data-m="log search"><b data-in style="flex:1">A</b></div></div>
+      <div class="sg-diffview" style="display:block"><div class="sg-diffview__actions" id="z-diff">x</div></div>
+      <button class="sg-button sg-button--plain sg-search__cancel" id="z-cancel">Cancel</button>
+      <button class="sg-menu__item" data-m="menu"><i style="width:18px"></i><span style="flex:1"><b data-in>Copy</b></span></button>
+      <button class="sg-actionsheet__action" data-m="sheet"><i style="width:18px"></i><span style="flex:1"><b data-in>Copy</b></span></button>
+      <table class="sg-table" style="width:300px"><tbody class="sg-table__busy"><tr><td style="position:relative"><span></span></td></tr></tbody></table>`;
+    document.body.append(host);
+    for (const a of host.getAnimations({ subtree: true })) if (!(a.effect.getTiming().iterations === Infinity)) a.finish();
+    const read = (dir) => {
+      host.dir = dir;
+      for (const a of host.getAnimations({ subtree: true })) if (!(a.effect.getTiming().iterations === Infinity)) a.finish();
+      const out = {};
+      for (const box of host.querySelectorAll('[data-m]')) {
+        const b = box.getBoundingClientRect();
+        out[box.dataset.m] = [...box.querySelectorAll('[data-in]')].map((e) => { const r = e.getBoundingClientRect(), l = r.left - b.left, e2 = b.right - r.right; return (dir === 'rtl' ? [e2, l] : [l, e2]).map((v) => +v.toFixed(1)); });
+      }
+      /* the busy bar: wholly off the table's start side as its sweep starts, off the end side as it ends */
+      const bar = getComputedStyle(host.querySelector('.sg-table__busy span'), '::after'), w = parseFloat(bar.width);
+      const an = host.getAnimations({ subtree: true }).find((a) => a.effect.pseudoElement === '::after');
+      an.currentTime = 1299; const end = new DOMMatrix(bar.transform).m41 / w; an.currentTime = 0;
+      const df = getComputedStyle(host.querySelector('#z-diff'));
+      out.diff = dir === 'rtl' ? [df.float, df.marginRight, df.paddingLeft, df.marginLeft, df.paddingRight] : [df.float, df.marginLeft, df.paddingRight, df.marginRight, df.paddingLeft];
+      out.cancel = new DOMMatrix(getComputedStyle(host.querySelector('#z-cancel')).transform).m41;
+      out.busy = { end, x: new DOMMatrix(bar.transform).m41 / w, start: dir === 'rtl' ? parseFloat(bar.right) : parseFloat(bar.left) };
+      return out;
+    };
+    for (const a of host.getAnimations({ subtree: true })) if (a.effect.pseudoElement) { a.pause(); a.currentTime = 0; }
+    const ltr = read('ltr'), rtl = read('rtl');
+    host.remove();
+    return { ltr, rtl };
+  });
+  for (const k of ['search', 'field', 'chip', 'banner', 'toast', 'calendar', 'calendar chip', 'select', 'inline select', 'filter select', 'log search', 'toast text', 'menu', 'sheet']) {
+    check(`${k}: the same distances from the inline start and end in both directions`, m.ltr[k].length > 0 && m.ltr[k].every((v, i) => v.every((x, j) => Math.abs(x - m.rtl[k][i][j]) < 0.6)), JSON.stringify([m.ltr[k], m.rtl[k]]));
+  }
+  check('left to right: a removable chip and a banner keep their spacing (12 and 4 px; 14 and 8 px)', Math.abs(m.ltr.chip[0][0] - 12) < 0.6 && Math.abs(m.ltr.chip[1][1] - 4) < 0.6 && Math.abs(m.ltr.banner[0][0] - 14) < 0.6 && Math.abs(m.ltr.banner[1][1] - 8) < 0.6, JSON.stringify([m.ltr.chip, m.ltr.banner]));
+  check('a log\'s search bar is padded, 12 px at its start', Math.abs(m.ltr['log search'][0][0] - 12) < 0.6 && m.ltr['log search'][0][1] > 0.5, JSON.stringify(m.ltr['log search']));
+  check('a diff\'s actions float to the end, 4 px from the text and from the edge', JSON.stringify([m.ltr.diff, m.rtl.diff]) === '[["right","4px","4px","0px","0px"],["left","4px","4px","0px","0px"]]', JSON.stringify([m.ltr.diff, m.rtl.diff]));
+  check('a search field\'s Cancel, hidden, waits 12 px to the end side', m.ltr.cancel === 12 && m.rtl.cancel === -12, JSON.stringify([m.ltr.cancel, m.rtl.cancel]));
+  check('the table\'s busy bar starts just off its start side and ends off its end side', m.ltr.busy.end > 3.3 && m.rtl.busy.end < -3.3 && Math.abs(m.ltr.busy.x + 1) < 0.02 && Math.abs(m.rtl.busy.x - 1) < 0.02 && Math.abs(m.ltr.busy.start) < 0.6 && Math.abs(m.rtl.busy.start) < 0.6, JSON.stringify([m.ltr.busy, m.rtl.busy]));
 });
