@@ -37,6 +37,16 @@
 :where(:root, [data-sg-theme]) { --_hc: initial; --_std: ; }
 :where([data-sg-theme$="-hc"]) { --_hc: ; --_std: initial; }
 @media (prefers-contrast: more) { :where(:root:not([data-sg-theme])) { --_hc: ; --_std: initial; } }
+/* the tint of what is chosen or can be pressed (a tinted button, a chosen chip), a step stronger than --sg-accent-soft,
+   which stays on halos, ranges and tags (#608 R-095): 18 % in light themes (13 % soft), 28 % in dark (20 %); in high
+   contrast an outline tells, and it is the soft tint. The theme sets how much of --sg-accent-text is mixed in; the mix
+   is made on each part, so it follows an app's accent colours set anywhere above the part, not at a theme alone */
+:where(:root, [data-sg-theme]) { --_sg-tint: 6%; }
+:where([data-sg-theme="dark"]) { --_sg-tint: 10%; }
+@media (prefers-color-scheme: dark) { :where(:root:not([data-sg-theme])) { --_sg-tint: 10%; } }
+:where(.sg-button, .sg-chip, .sg-combobox__chip, .sg-combobox__count, .sg-sidebar__item, .sg-logview__hit) {
+  --_accent-tint: var(--_hc, color-mix(in srgb, var(--sg-accent-soft), var(--sg-accent-text) var(--_sg-tint)))var(--_std, var(--sg-accent-soft));
+}
 /* (#355) the raised ground drawn on both sides of a ring that lies on glass (the components' :focus-visible rules read
    it, falling back to --sg-bg-elevated). None in high contrast: the glass there is opaque, and the band would cover the
    outline that marks a selected tab or sidebar item. A nested theme sets it again */

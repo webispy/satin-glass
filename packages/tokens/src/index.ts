@@ -52,8 +52,9 @@ const light = {
   'accent-pressed': p.iris[800],
   'accent-soft': rgba(p.iris[500], 0.13),
   'accent-text': p.iris[600],
-  /* text on the soft (tinted) accent fill: one step darker than accent-text, so tinted buttons and chips reach 4.5:1 */
-  'accent-on-soft': p.iris[700],
+  /* text on the soft (tinted) accent fills: darker than accent-text, so tinted buttons and chips reach 4.5:1; a little
+     darker than iris-700, which on the firmer tint of a button (foundation.css) was 4.35:1 hovered on bg-grouped */
+  'accent-on-soft': '#4148c8',
   /* a text link (Link, .sg-link): one step darker than accent-text, which is 4.21:1 on bg-grouped and 4.36:1 on a
      selected table row; this one keeps 4.5:1 on every ground a link sits on in running text */
   'link-text': p.iris[700],

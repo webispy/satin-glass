@@ -177,12 +177,13 @@ test.describe('feedback', () => {
         if (!ground) { const c = rgba(getComputedStyle(up).backgroundColor); if (c && c[3] === 1) ground = c; }
         theme ??= up.dataset.sgTheme ?? null;
       }
+      const TINT = 'var(--_hc, color-mix(in srgb, var(--sg-accent-soft), var(--sg-accent-text) var(--_sg-tint)))var(--_std, var(--sg-accent-soft))';   /* a tinted button's own (foundation.css) */
       return { theme, under: e.matches(':hover'), text: rgba(cs.color), fill: rgba(cs.backgroundColor), ground,
         tone: probe('color', 'var(--_fg)'), label: probe('color', 'var(--sg-label)'), tint: rgba(getComputedStyle(b).backgroundColor),
         rest: probe('background-color', 'color-mix(in oklab, var(--_fg) 14%, transparent)'),
         hover: probe('background-color', 'color-mix(in oklab, color-mix(in oklab, var(--_fg) 14%, transparent), var(--_fg) 5%)'),
-        accent: probe('background-color', 'var(--sg-accent-soft)'), accentText: probe('color', 'var(--sg-accent-on-soft)'),
-        accentHover: probe('background-color', 'color-mix(in oklab, var(--sg-accent-soft), var(--sg-accent) 8%)') };
+        accent: probe('background-color', TINT), accentText: probe('color', 'var(--sg-accent-on-soft)'),
+        accentHover: probe('background-color', `color-mix(in oklab, ${TINT}, var(--sg-accent) 8%)`) };
     });
     /* until the fill has held one value for three frames (it eases) and its transition is no longer running, 2 s
        at most: with `from`, a value other than that one, so frames before the easing starts do not count. Three equal

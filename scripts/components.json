@@ -1644,7 +1644,8 @@
    ],
    "stylesheets": [
     "controls.css",
-    "data.css"
+    "data.css",
+    "foundation.css"
    ],
    "pages": [
     "a2ui",
@@ -4151,6 +4152,7 @@
    ],
    "suites": [
     "spec/blur-budget.spec.mjs",
+    "spec/data.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/messagelist.spec.mjs",
@@ -7836,6 +7838,7 @@
     "sg-sidebar__text"
    ],
    "stylesheets": [
+    "foundation.css",
     "navigation.css"
    ],
    "pages": [

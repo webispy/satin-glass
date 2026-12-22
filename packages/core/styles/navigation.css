@@ -266,8 +266,10 @@
 .sg-sidebar__item[aria-current="page"] { background: var(--sg-glass-selection); color: var(--sg-accent-text); font-weight: 620; box-shadow: var(--sg-selection-outline); }
 /* on the opaque attached surface the glass tint is too faint for the accent text (4.2 : 1): the surface's own tint pair,
    checked for contrast; high contrast keeps its outline on no tint, as on glass */
-:where(.sg-sidebar--attached) .sg-sidebar__item[aria-current="page"] { background: var(--_hc, var(--sg-accent-soft))var(--_std, var(--sg-glass-selection)); color: var(--sg-accent-on-soft); }
-/* (both by :where, at the base rule's weight, so the forced-colours rule below still wins) */
+:where(.sg-sidebar--attached) .sg-sidebar__item[aria-current="page"] { background: var(--_hc, var(--_accent-tint))var(--_std, var(--sg-glass-selection)); color: var(--sg-accent-on-soft); }
+/* its count, in the tertiary colour elsewhere, is a step darker on that tint, for 4.5:1 */
+:where(.sg-sidebar--attached) .sg-sidebar__item[aria-current="page"] .sg-sidebar__count { color: var(--sg-label-secondary); }
+/* (all by :where, at the base rule's weight, so the forced-colours rule below still wins) */
 /* (#355) on a floating (glass) sidebar the ring is backed as a tab bar item's: the raised ground on both sides of it, the
    item's own fill showing in the middle (high contrast: no band, the selection outline at the edge). Set on the glass
    sidebar's own frame and cleared on every sidebar, so an attached or plain one, nested or not, keeps its plain ring */

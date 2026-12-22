@@ -194,7 +194,7 @@
 .sg-logview__lines--numbered .sg-logview__text { padding-inline-start: 0; }
 .sg-logview[data-wrap] .sg-logview__text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .sg-logview__hit { border-radius: var(--sg-radius-xs); color: inherit; background: color-mix(in oklab, var(--sg-accent) 22%, transparent); }
-.sg-logview__hit--active { background: var(--sg-accent-soft); color: var(--sg-accent-on-soft, var(--sg-label)); box-shadow: 0 0 0 1.5px var(--sg-accent); }
+.sg-logview__hit--active { background: var(--_accent-tint); color: var(--sg-accent-on-soft, var(--sg-label)); box-shadow: 0 0 0 1.5px var(--sg-accent); }
 .sg-logview__all { display: flex; justify-content: center; padding: 0 12px 8px; font-family: var(--sg-font-sans, inherit); }
 .sg-logview__jump { position: absolute; inset-inline: 0; inset-block-end: 14px; display: flex; justify-content: center; pointer-events: none; }
 .sg-logview__jump-button.sg-button { pointer-events: auto; --_shadow: var(--sg-shadow-md); max-inline-size: calc(100% - 24px); animation: sg-fade-in-plain var(--sg-duration-fast) ease-out backwards; }
@@ -1167,7 +1167,7 @@
   }
 }
 .sg-composer-dock__above .sg-chip:is([aria-pressed="true"], [aria-checked="true"]) {
-  background: linear-gradient(var(--sg-accent-soft), var(--sg-accent-soft)) var(--sg-bg-elevated); box-shadow: var(--_hc, inset 0 0 0 1px var(--_composer-edge, var(--sg-separator)), var(--sg-shadow-sm))var(--_std, var(--sg-selection-outline));
+  background: linear-gradient(var(--_accent-tint), var(--_accent-tint)) var(--sg-bg-elevated); box-shadow: var(--_hc, inset 0 0 0 1px var(--_composer-edge, var(--sg-separator)), var(--sg-shadow-sm))var(--_std, var(--sg-selection-outline));
 }
 .sg-composer-dock__above
   :is(.sg-chip:is(:disabled, [aria-disabled="true"]), .sg-chip--removable[data-disabled="true"]) {
@@ -1179,7 +1179,7 @@
     :is(.sg-chip:is(:disabled, [aria-disabled="true"]), .sg-chip--removable[data-disabled="true"]) {
     color: var(--_hc, color-mix(in srgb, var(--sg-label) 42%, var(--sg-bg-elevated)))var(--_std, var(--sg-label-secondary)); box-shadow: var(--_hc, inset 0 0 0 1px var(--_composer-edge, var(--sg-separator)), var(--sg-shadow-sm))var(--_std, var(--sg-shadow-sm));
   }
-  .sg-composer-dock__above .sg-chip:is([aria-pressed="true"], [aria-checked="true"]):is(:disabled, [aria-disabled="true"]) { background: var(--_hc, linear-gradient(var(--sg-accent-soft), var(--sg-accent-soft)) var(--sg-bg-elevated))var(--_std, var(--sg-bg-elevated)); }
+  .sg-composer-dock__above .sg-chip:is([aria-pressed="true"], [aria-checked="true"]):is(:disabled, [aria-disabled="true"]) { background: var(--_hc, linear-gradient(var(--_accent-tint), var(--_accent-tint)) var(--sg-bg-elevated))var(--_std, var(--sg-bg-elevated)); }
   .sg-composer-dock__above .sg-chip[aria-disabled="true"]:focus-visible { box-shadow: var(--_hc, inset 0 0 0 1px var(--_composer-edge, var(--sg-separator)), var(--sg-shadow-sm))var(--_std, inset 0 0 0 1px var(--sg-label-disabled), var(--sg-shadow-sm)); }
   .sg-composer-dock__above .sg-chip:is([aria-pressed="true"], [aria-checked="true"])[aria-disabled="true"]:focus-visible { box-shadow: var(--_hc, inset 0 0 0 1px var(--_composer-edge, var(--sg-separator)), var(--sg-shadow-sm))var(--_std, inset 0 0 0 2px var(--sg-label-disabled), var(--sg-shadow-sm)); }
 }
@@ -1741,8 +1741,9 @@ span.sg-transitiongraph__node { cursor: default; }
 /* the chosen node: an accent tint (the owner's choice over the toggle-button mark, which the dark theme barely told
    apart from the other nodes) */
 .sg-button.sg-transitiongraph__node[aria-pressed="true"] { background: var(--sg-transitiongraph-plate); color: var(--sg-accent-on-soft); box-shadow: inset 0 0 0 1px var(--sg-accent), var(--sg-selection-outline); }
-.sg-button.sg-transitiongraph__node[aria-pressed="true"]::before { background: var(--sg-accent-soft); }
+.sg-button.sg-transitiongraph__node[aria-pressed="true"]::before { background: var(--_accent-tint); }
 .sg-button.sg-transitiongraph__node[aria-pressed="true"] :is(.sg-transitiongraph__self:not(.is-unexpected), .sg-transitiongraph__desc) { color: inherit; }
+.sg-button.sg-transitiongraph__node[aria-pressed="true"] .sg-transitiongraph__self:where(.is-unexpected) { color: var(--sg-danger-on-soft); }   /* the danger text is 4.1:1 on the tint; under forced colours' rule below */
 /* the legend: keys to read, not buttons */
 .sg-transitiongraph__legend { list-style: none; padding: 0; margin-top: 0; }
 .sg-chart__key.sg-transitiongraph__key { cursor: default; }

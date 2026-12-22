@@ -132,9 +132,15 @@ test('forced colours: the chosen node is Highlight and an unexpected edge stays 
     const chosen = d.querySelector('button[aria-pressed="true"]'), probe = document.createElement('div');
     probe.style.cssText = 'forced-color-adjust:none;background:Highlight'; d.append(probe);
     const hl = getComputedStyle(probe).backgroundColor; probe.remove();
-    return { bg: getComputedStyle(chosen).backgroundColor, hl, w: getComputedStyle(d.querySelector('.sg-transitiongraph__edge.is-unexpected .sg-transitiongraph__line')).strokeWidth };
+    const text = document.createElement('div'); text.style.cssText = 'forced-color-adjust:none;color:HighlightText'; d.append(text);
+    const ht = getComputedStyle(text).color; text.remove();
+    /* the count of an unexpected self-transition, in the danger colour elsewhere */
+    const count = document.createElement('span'); count.className = 'sg-transitiongraph__self is-unexpected'; chosen.append(count);
+    const own = getComputedStyle(count).color; count.remove();
+    return { ht, own, bg: getComputedStyle(chosen).backgroundColor, hl, w: getComputedStyle(d.querySelector('.sg-transitiongraph__edge.is-unexpected .sg-transitiongraph__line')).strokeWidth };
   });
   check('the chosen node is Highlight', r.bg === r.hl, JSON.stringify(r));
+  check('an unexpected count on the chosen node is HighlightText', r.own === r.ht, JSON.stringify(r));
   check('the unexpected edge is 2 px', r.w === '2px', JSON.stringify(r));
   await p.close();
 });
