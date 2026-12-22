@@ -62,15 +62,23 @@
 /* pressed (#382): a plain or neutral button with aria-pressed="true" turns something on and off (8.2). It shows the
    press held: the strong fill, a 1 px stroke in the tertiary label colour (3:1 or more against the fill and against
    the ground in every theme; the fill alone is about 1.2:1) and the text in the label colour (accent text on the
-   fill falls under 4.5:1). High contrast adds the selection outline over the stroke. Hover and a press keep the fill
+   fill falls under 4.5:1). High contrast draws the selection outline over the stroke. Hover and a press keep the fill
    (--_sg-pressed, read by their rules). The selector weighs one attribute, as `.sg-button` weighs one class, so an
    app's own rule for its button wins at rest; to change the fill under the pointer and pressed too, it sets
    --_sg-pressed as well. Buttons only: a link has no pressed state. "mixed" is left to the app */
 :where(.sg-button--plain, .sg-button--neutral):where(button, [role="button"])[aria-pressed="true"] {
   --_sg-pressed: var(--sg-fill-strong);
   background: var(--sg-fill-strong); color: var(--sg-label);
-  box-shadow: inset 0 0 0 1px var(--sg-label-tertiary), var(--sg-selection-outline);
+  box-shadow: var(--sg-selection-outline), inset 0 0 0 1px var(--sg-label-tertiary);
 }
+/* its face and stroke sit 1 px inside its box: a line right round the edge made a button look larger as it came on, at
+   the same size. The box, its target and its content stay where they are: a clear border takes the 1 px, and what the
+   button holds gives it back at both ends. Not a transition graph's node, which has a pressed look of its own */
+:where(.sg-button--plain, .sg-button--neutral):where(button, [role="button"]):where(:not(.sg-transitiongraph__node))[aria-pressed="true"] { border: 1px solid transparent; }
+/* weighs more than the hover, press and forced-colours rules, whose `background` resets the clip */
+.sg-button.sg-button.sg-button.sg-button.sg-button:where(.sg-button--plain, .sg-button--neutral):where(button, [role="button"]):where(:not(.sg-transitiongraph__node))[aria-pressed="true"] { background-clip: padding-box; }
+:where(.sg-button--plain, .sg-button--neutral):where(button, [role="button"]):where(:not(.sg-transitiongraph__node))[aria-pressed="true"] > :nth-child(1 of :not(.sg-button__spinner)) { margin-inline-start: -1px; }
+:where(.sg-button--plain, .sg-button--neutral):where(button, [role="button"]):where(:not(.sg-transitiongraph__node))[aria-pressed="true"] > :nth-last-child(1 of :not(.sg-button__spinner)) { margin-inline-end: -1px; }
 /* forced colours: the system's selection colours, at rest, under the pointer and pressed; the focus ring, outside the
    button, in the colour of text on the page */
 @media (forced-colors: active) {

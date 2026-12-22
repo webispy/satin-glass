@@ -128,11 +128,13 @@ test('toggle buttons', async ({ newPage }) => {
   const look = (x) => {
     const tok = (name, prop = 'backgroundColor') => { const s = document.createElement('span'); s.style[prop] = `var(${name})`; x.append(s); const v = getComputedStyle(s)[prop]; s.remove(); return v; };
     const c = getComputedStyle(x);
-    /* the line, and in high contrast the selection outline after it: the whole shadow as the rule writes it */
-    const s = document.createElement('span'); s.style.boxShadow = 'inset 0 0 0 1px var(--sg-label-tertiary), var(--sg-selection-outline)'; x.append(s);
+    /* the line, and in high contrast the selection outline over it: the whole shadow as the rule writes it */
+    const s = document.createElement('span'); s.style.boxShadow = 'var(--sg-selection-outline), inset 0 0 0 1px var(--sg-label-tertiary)'; x.append(s);
     const shadow = getComputedStyle(s).boxShadow; s.remove();
-    return { pressed: x.getAttribute('aria-pressed'), fill: c.backgroundColor === tok('--sg-fill-strong'), ink: c.color === tok('--sg-label', 'color'), line: c.boxShadow === shadow };
+    return { pressed: x.getAttribute('aria-pressed'), fill: c.backgroundColor === tok('--sg-fill-strong'), ink: c.color === tok('--sg-label', 'color'), line: c.boxShadow === shadow, clip: c.backgroundClip };
   };
+  /* the box, and where what it holds starts and ends in it */
+  const size = (x) => { const r = x.getBoundingClientRect(), k = [...x.children].map((c) => c.getBoundingClientRect()); return [r.width, r.height, ...k.flatMap((c) => [c.left - r.left, c.width, c.top - r.top])].map((v) => Math.round(v * 20) / 20); };
   const done = (x) => Promise.all(x.getAnimations().map((a) => a.finished));
   const toggles = p.locator('#demo-toggle-buttons .sg-button[aria-pressed]');
   const n = await toggles.count(), rows = [];
@@ -140,16 +142,17 @@ test('toggle buttons', async ({ newPage }) => {
     const t = toggles.nth(i);
     if ((await t.getAttribute('aria-pressed')) !== 'true') { await t.click(); }
     await p.mouse.move(0, 0); await t.evaluate(done);
-    const rest = await t.evaluate(look);
+    const rest = await t.evaluate(look), box = await t.evaluate(size);
     await t.hover(); await t.evaluate(done);
     const hover = await t.evaluate(look);
     await t.click(); await p.mouse.move(0, 0); await t.evaluate(done);
-    const off = await t.evaluate(look);
-    rows.push({ name: (await t.getAttribute('aria-label')) ?? (await t.innerText()), rest, hover, off });
+    const off = await t.evaluate(look), same = JSON.stringify(box) === JSON.stringify(await t.evaluate(size));
+    rows.push({ same, name: (await t.getAttribute('aria-label')) ?? (await t.innerText()), rest, hover, off });
   }
   check('toggle buttons: pressed, the strong fill with a 1 px line and label text, also under the pointer; pressed again, none (#382)',
     n === 3 && rows.every((r) => r.rest.pressed === 'true' && r.rest.fill && r.rest.ink && r.rest.line && r.hover.fill && r.hover.ink && r.hover.line
-      && r.off.pressed === 'false' && !r.off.fill && !r.off.line), JSON.stringify(rows));
+      && r.rest.clip === 'padding-box' && r.hover.clip === 'padding-box' && r.off.pressed === 'false' && !r.off.fill && !r.off.line), JSON.stringify(rows));
+  check('toggle buttons: on or off, the same size, and what they hold in the same place', rows.every((r) => r.same), JSON.stringify(rows.map((r) => [r.name, r.same])));
 });
 
 /* ================================================================ a glass button held down with Space sinks and its light gathers, as
