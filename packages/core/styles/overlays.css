@@ -185,9 +185,8 @@ a.sg-menu__item { text-decoration: none; }
 /* one tooltip surface for the library (this one and the chart's): a small raised card, the theme's own colours */
 .sg-tooltip, .sg-chart__tip {
   border-radius: var(--sg-radius-sm); background: var(--sg-bg-elevated); color: var(--sg-label);
-  box-shadow: var(--sg-shadow-md), 0 0 0 1px var(--sg-separator); font-size: 13px; line-height: 18px;
+  box-shadow: var(--sg-shadow-md), 0 0 0 var(--_hc, 1px)var(--_std, 1.5px) var(--_hc, var(--sg-separator))var(--_std, var(--sg-label)); font-size: 13px; line-height: 18px;
 }
-[data-sg-theme$="-hc"] :is(.sg-tooltip, .sg-chart__tip) { box-shadow: var(--sg-shadow-md), 0 0 0 1.5px var(--sg-label); }
 /* max-content: as wide as its words wherever it is, so a scroll that carries it towards the edge does not narrow it */
 .sg-tooltip { position: absolute; z-index: 1; width: max-content; max-width: min(300px, calc(100vw - 16px)); padding: 6px 10px; font-weight: 500; pointer-events: auto; overflow-wrap: anywhere; }
 

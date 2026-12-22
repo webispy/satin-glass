@@ -177,6 +177,30 @@ const compoundsOf = (sel) => splitTop(sel, /[\s>+~]/);   /* combinators at the t
     RULES.push(...extra);
   }
 }
+/* ---- high contrast (foundation.css): `var(--_hc, A)var(--_std, B)` is A by default and B in high contrast. The rule keeps
+   A, and one under a high-contrast theme, a setting, says B. The --_off values, set on a button or chip that is not
+   available and read by the rules that own each property, are spelt out where they are set */
+{
+  const OFF = { '--_off-bg': 'background', '--_off-ink': 'color', '--_off-o': 'opacity', '--_off-line': 'box-shadow' }, HC = '[data-sg-theme$="-hc"]';
+  const at = (v, hc) => {
+    let out = v;
+    for (;;) {
+      const m = /var\(--_(hc|std|off-[a-z]+)\s*(,)?/.exec(out);
+      if (!m) return out.replace(/\s+/g, ' ').trim();
+      const end = closeOf(out, m.index + 3), kept = m[1] === 'hc' ? !hc : m[1] === 'std' ? hc : true;
+      out = out.slice(0, m.index) + (kept && m[2] ? out.slice(m.index + m[0].length, end) : '') + out.slice(end + 1);
+    }
+  };
+  const reads = (v) => /var\(--_(hc|std|off-[a-z]+)\b/.test(v), extra = [];
+  for (const r of RULES) {
+    if (!r.decls.some(([p, v]) => reads(v) || p in OFF)) continue;
+    const hc = r.decls.filter(([p, v]) => reads(v) && !(p in OFF) && at(v, true) !== at(v, false)).map(([p, v]) => [p, at(v, true)]);
+    const off = r.decls.filter(([p, v]) => p in OFF && reads(v)).map(([p, v]) => [OFF[p], at(v, true)]);
+    r.decls = r.decls.filter(([p]) => !(p in OFF)).map(([p, v]) => [p, reads(v) ? at(v, false) : v]).filter(([, v]) => v);
+    if (hc.length || off.length) extra.push({ file: r.file, selector: `${HC} ${r.selector}`, at: r.at, decls: [...hc, ...off] });
+  }
+  RULES.push(...extra);
+}
 /* the classes a compound selects by: not those inside :not() or :has(), which exclude or look elsewhere */
 const stripFns = (c) => { let s = c, m; while ((m = /:(not|has)\(/.exec(s))) s = s.slice(0, m.index) + s.slice(closeOf(s, m.index + m[0].length - 1) + 1); return s; };
 const classesIn = (compound) => [...stripFns(compound).matchAll(/\.(sg-[a-z0-9_-]+)/g)].map((m) => m[1]);

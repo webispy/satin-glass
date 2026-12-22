@@ -4,6 +4,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { resolve } from './hc';
 
 const css = readFileSync(join(import.meta.dirname, '../styles/feedback.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selector: m[1].trim().replace(/\s+/g, ' ').replace(/^@media[^{]*\{\s*/, ''), body: m[2] }));
@@ -27,8 +28,7 @@ describe('Tag: a linked tag\'s target', () => {
   });
   it('moves the outline variant\'s and high contrast\'s edge to the pill', () => {
     expect(decl(rule('.sg-tag--link.sg-tag--outline::before'), 'box-shadow')).toBe('inset 0 0 0 1px var(--sg-separator-strong)');
-    expect(rule('[data-sg-theme$="-hc"] .sg-tag:not(.sg-tag--outline, .sg-tag--link)')).toContain('box-shadow');
-    expect(decl(rule('[data-sg-theme$="-hc"] .sg-tag--link:not(.sg-tag--outline)::before'), 'box-shadow')).toBe('inset 0 0 0 1px currentColor');
+    for (const sel of ['.sg-tag', '.sg-tag--link::before']) expect([false, true].map((hc) => resolve(decl(rule(sel), 'box-shadow'), hc)), sel).toEqual(['none', 'inset 0 0 0 1px currentColor']);
   });
   it('draws the shared focus ring round the pill', () => {
     expect(decl(rule('.sg-tag.sg-tag--link:focus-visible'), 'outline')).toBe('none');

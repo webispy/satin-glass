@@ -93,6 +93,7 @@ const hcDepth = [
   decl('selection-outline', 'inset 0 0 0 1.5px var(--sg-label)'),
   decl('surface-outline', 'inset 0 0 0 1px var(--sg-separator-strong)'),
   decl('depth-raised-edge', '0 0 0 0 transparent'),
+  decl('lit-edge', '0 0 0 0 transparent'),   /* over the dark scheme's, which the system's setting sets on the same root */
 ];
 out.push('[data-sg-theme$="-hc"] {', ...hcDepth, '}');
 out.push('@media (prefers-contrast: more) {', '  :root:not([data-sg-theme]) {', ...hcDepth.map((l) => '  ' + l), '  }', '}');

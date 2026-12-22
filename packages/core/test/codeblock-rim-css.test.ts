@@ -9,6 +9,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { resolve } from './hc';
 import { radius } from '@satin-glass/tokens';
 
 const sheet = (f: string) => readFileSync(join(import.meta.dirname, '../styles', f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -52,8 +53,8 @@ describe('CodeBlock: the code area stops short of the figure\'s rounded corners'
   });
   it('the head\'s line is the label\'s, spanning the figure, one pixel under the head as before (in every theme)', () => {
     const label = rule(data, '.sg-codeblock--head > .sg-codeblock__label');
-    expect([decl(label, 'box-sizing'), decl(label, 'border-bottom')]).toEqual(['content-box', '1px solid var(--sg-separator)']);
-    expect(decl(rule(data, '[data-sg-theme$="-hc"] .sg-codeblock--head > .sg-codeblock__label'), 'border-bottom-color')).toBe('var(--sg-separator-strong)');
+    expect(decl(label, 'box-sizing')).toBe('content-box');
+    expect([false, true].map((hc) => resolve(decl(label, 'border-bottom'), hc))).toEqual(['1px solid var(--sg-separator)', '1px solid var(--sg-separator-strong)']);
     expect(decl(rule(data, '.sg-codeblock--head > .sg-codeblock__label'), 'border-bottom-color')).toBe('CanvasText');   /* forced colours, last */
     expect(data.filter((r) => r.selector.includes('sg-codeblock__scroll') && /border-top/.test(r.body))).toEqual([]);
   });

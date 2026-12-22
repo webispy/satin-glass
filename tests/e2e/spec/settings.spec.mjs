@@ -319,6 +319,48 @@ test('system high contrast without a theme attribute', async ({ newPage }) => {
   check('system high contrast without a theme attribute: a hovered glass button stays as opaque as at rest, and the hover shows (#95)', hov >= rest && hovBg !== restBg, `${rest} → ${hov}; ${restBg} → ${hovBg}`);
 });
 
+/* ---------------------------------------------------------------- high contrast at the nearest boundary (#608 R-098, R-217): the parts
+   whose look differs in high contrast, in every nesting of a default and a high-contrast theme and under the system's
+   setting with no theme, each as under that theme alone */
+test('high contrast is decided at the nearest boundary', async ({ newPage }) => {
+  const PARTS = ['filled', 'tinted', 'neutral', 'plain', 'glass'].flatMap((v) => ['', 'disabled', 'aria-pressed="true"', 'aria-pressed="true" disabled'].map((a) => `<button class="sg-button sg-button--${v}${v === 'glass' ? ' sg-glass' : ''}" ${a}><span>A</span></button>`)).join('')
+    + ['', 'disabled', 'aria-pressed="true"', 'aria-pressed="true" disabled'].map((a) => `<button class="sg-chip" ${a}>A</button>`).join('')
+    + ['sg-tag', 'sg-tag sg-tag--link', 'sg-citation__pill', 'sg-attachment', 'sg-attachment__track', 'sg-attachment__fill', 'sg-codeblock', 'sg-logview', 'sg-skeleton', 'sg-tooltip', 'sg-banner', 'sg-statusbar', 'sg-select', 'sg-weekday', 'sg-calendar__cell', 'sg-calendar__chip', 'sg-check__box', 'sg-wheel__scroller', 'sg-tabs__tab', 'sg-segmented__item', 'sg-sidebar--attached', 'sg-glass sg-glass--clear', 'sg-avatar'].map((c) => `<span class="${c}">A</span>`).join('')
+    + '<span class="sg-interval" data-tone="accent"><span class="sg-interval__range"></span></span><span class="sg-pagecontrol"><button class="sg-pagecontrol__dot"></button></span><div class="sg-composer-dock__above"><button class="sg-chip" aria-pressed="true">A</button><button class="sg-chip" disabled>A</button><div class="sg-banner">A</div></div><div class="sg-tabs sg-tabs--pill"><div class="sg-tabs__list"><button class="sg-tabs__tab" aria-selected="true">A</button><button class="sg-tabs__tab">B</button></div></div><table class="sg-table"><tbody><tr><td class="sg-table__vline">A</td></tr></tbody></table><svg><path class="sg-chart__line"/><circle class="sg-scatter__point"/><circle class="sg-donut__track"/><path class="sg-spanchart__sheen"/></svg>';
+  const look = (p, themes) => p.evaluate(([html, themes]) => {
+    const host = document.createElement('div'); let at = host;
+    for (const t of themes.length ? themes : [null]) { const d = document.createElement('div'); d.className = 'sg-root'; if (t) d.dataset.sgTheme = t; at.append(d); at = d; }
+    at.innerHTML = html; document.body.append(host);
+    const P = ['backgroundColor', 'backgroundImage', 'color', 'opacity', 'boxShadow', 'outlineStyle', 'outlineWidth', 'borderBottomColor', 'borderInlineEndColor', 'display', 'stroke', 'strokeWidth', 'maskImage', 'paddingTop'];
+    const out = [...at.querySelectorAll('*')].map((e) => [e.getAttribute('class') + ' ' + (e.disabled ? 'disabled ' : '') + (e.getAttribute('aria-pressed') ?? ''), ...[null, '::before'].map((ps) => { const c = getComputedStyle(e, ps); return P.map((k) => c[k]).join(' | '); })]);
+    host.remove(); return out;
+  }, [PARTS, themes]);
+  const unlike = (a, b) => a.flatMap((x, i) => (JSON.stringify(x) === JSON.stringify(b[i]) ? [] : [[x, b[i]]]));
+  const p = await newPage(); await go(p, `${pw.GALLERY}/${withQ('rm=1', PAINT)}#/overview`, 500);
+  const light = await look(p, ['light']), hc = await look(p, ['light-hc']);
+  check('the parts differ between the default and the high-contrast theme (what is compared below)', light.length === hc.length && unlike(light, hc).length > 50, `${unlike(light, hc).length} of ${light.length}`);
+  for (const [themes, want] of [[['light-hc', 'light'], light], [['light', 'light-hc'], hc], [['light', 'light-hc', 'light'], light], [['light-hc', 'light', 'light-hc'], hc]]) {
+    const d = unlike(want, await look(p, themes));
+    check(`${themes.join(' > ')}: every part as under ${themes.at(-1)} alone`, d.length === 0, JSON.stringify(d.slice(0, 2)));
+  }
+  /* clear glass that is itself the boundary: as clear glass inside one */
+  const own = await p.evaluate(() => ['light', 'light-hc'].map((t) => { const d = document.createElement('div'); d.innerHTML = `<div class="sg-root" data-sg-theme="${t}"><div class="sg-glass sg-glass--clear">A</div></div><div class="sg-root" data-sg-theme="dark"><div class="sg-root sg-glass sg-glass--clear" data-sg-theme="${t}">A</div></div>`; document.body.append(d);
+    const r = [...d.querySelectorAll('.sg-glass')].map((e) => [getComputedStyle(e).backgroundImage, ...['backgroundImage', 'boxShadow', 'paddingTop'].map((k) => getComputedStyle(e, '::before')[k]), getComputedStyle(e, '::after').backgroundImage].join(' | ')); d.remove(); return r; }));
+  check('clear glass that is itself the theme boundary looks as clear glass inside one', own.every(([a, b]) => a === b && a.includes('gradient')) && own[0][0] !== own[1][0], JSON.stringify(own));
+  /* what is not available does not pass its look on: a button that is, in a chip that is not */
+  const leak = await p.evaluate(() => { const d = document.createElement('div'); d.className = 'sg-root'; d.dataset.sgTheme = 'light-hc'; d.innerHTML = '<button class="sg-button sg-button--filled"><span>A</span></button><span class="sg-chip sg-chip--removable" data-disabled="true"><button class="sg-button sg-button--filled"><span>A</span></button></span>'; document.body.append(d);
+    const r = [...d.querySelectorAll('.sg-button')].map((e) => { const c = getComputedStyle(e); return [c.backgroundColor, c.color, c.boxShadow].join(' | '); }); d.remove(); return r; });
+  check('a button in a chip that is not available keeps its own look', leak[0] === leak[1], JSON.stringify(leak));
+  await p.close();
+  if (engine !== 'chromium') return skip('high contrast by the system setting', `${engine} does not emulate it here (the suite read it in Chromium only)`);
+  for (const [scheme, theme] of [['light', 'light-hc'], ['dark', 'dark-hc']]) {
+    const q = await newPage(); await q.emulateMedia({ contrast: 'more', colorScheme: scheme }); await go(q, `${pw.GALLERY}/${withQ('rm=1', PAINT)}#/overview`, 500);
+    const d = unlike(await look(q, [theme]), await look(q, []));
+    check(`the system's high contrast, ${scheme}, with no theme: every part as under ${theme}`, d.length === 0, JSON.stringify(d.slice(0, 2)));
+    await q.close();
+  }
+});
+
 /* ---------------------------------------------------------------- depth by role (design-language.md 8) */
 test('depth by role', async ({ newPage }) => {
   const p = await overview(newPage, AFTER_RM);

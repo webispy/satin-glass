@@ -29,6 +29,14 @@
    a custom property resolves where it is declared, so the outline inherited from the root kept the root's ring, the
    light one on the dark viewer (#150). Specificity 0: on a .sg-root itself the rule above stands */
 :where([data-sg-theme]) { --sg-focus-outline: var(--sg-focus-width) solid var(--sg-focus-ring); }
+/* high contrast, decided at the nearest theme boundary, or by the system's setting where there is no theme (#608 R-098):
+   a rule that differs writes `var(--_hc, A)var(--_std, B)`, A by default and B in high contrast. One of the two flags
+   is empty and the other `initial` (invalid, so its fallback is used): each var() gives its value or nothing. Written
+   in the rule that owns the property, never as `[data-sg-theme$="-hc"] .part`, which misses the system's setting and
+   reaches a default theme nested in a high-contrast one */
+:where(:root, [data-sg-theme]) { --_hc: initial; --_std: ; }
+:where([data-sg-theme$="-hc"]) { --_hc: ; --_std: initial; }
+@media (prefers-contrast: more) { :where(:root:not([data-sg-theme])) { --_hc: ; --_std: initial; } }
 /* (#355) the raised ground drawn on both sides of a ring that lies on glass (the components' :focus-visible rules read
    it, falling back to --sg-bg-elevated). None in high contrast: the glass there is opaque, and the band would cover the
    outline that marks a selected tab or sidebar item. A nested theme sets it again */
@@ -368,28 +376,22 @@ a.sg-link:not([href]) { color: inherit; text-decoration: none; cursor: auto; }
     backdrop-filter: var(--_rt-none, blur(var(--_blur)) saturate(var(--sg-saturate)));
   }
 }
-/* high contrast draws the rim as a plain inner line, one solid colour all round: the masked ring below, 1.5 px, came out
-   thicker on some sides than on others wherever the glass sits between device pixels (#608 R-102). Decided at the
-   nearest theme boundary, or by the system's setting with no theme: --_rim-hc is empty there and `initial` (invalid)
-   elsewhere, so a value built on it is the line's or gives way to the ring's */
-:where(:root, [data-sg-theme]) { --_rim-hc: initial; }
-:where([data-sg-theme$="-hc"]) { --_rim-hc: ; }
-@media (prefers-contrast: more) { :where(:root:not([data-sg-theme])) { --_rim-hc: ; } }
-/* the lit rim: a 1px gradient border drawn with a mask (no box-shadow stack, no extra element) */
+/* the lit rim: a 1px gradient border drawn with a mask (no box-shadow stack, no extra element). High contrast draws a
+   plain inner line, one solid colour all round: the masked ring, 1.5 px, came out thicker on some sides than on others
+   wherever the glass sits between device pixels (#608 R-102) */
 .sg-glass::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 2;
   border-radius: inherit;
-  --_rim-pad: var(--_rim-hc) 0px; --_rim-none: var(--_rim-hc) none; --_rim-line: var(--_rim-hc) inset 0 0 0 var(--sg-glass-rim-width) var(--sg-glass-rim-mid);
-  padding: var(--_rim-pad, var(--sg-glass-rim-width));
-  box-shadow: var(--_rim-line, none);
+  padding: var(--_hc, var(--sg-glass-rim-width))var(--_std, 0px);
+  box-shadow: var(--_hc, none)var(--_std, inset 0 0 0 var(--sg-glass-rim-width) var(--sg-glass-rim-mid));
   pointer-events: none;
-  background: var(--_rim-none, linear-gradient(var(--sg-light-angle, 165deg), var(--sg-glass-rim-lit), var(--sg-glass-rim-mid) 40%, var(--sg-glass-rim-mid) 60%, var(--sg-glass-rim-shade)) border-box);
-  -webkit-mask: var(--_rim-none, linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0));
+  background: var(--_hc, linear-gradient(var(--sg-light-angle, 165deg), var(--sg-glass-rim-lit), var(--sg-glass-rim-mid) 40%, var(--sg-glass-rim-mid) 60%, var(--sg-glass-rim-shade)) border-box)var(--_std, none);
+  -webkit-mask: var(--_hc, linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0))var(--_std, none);
   -webkit-mask-composite: xor;
-  mask: var(--_rim-none, linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0));
+  mask: var(--_hc, linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0))var(--_std, none);
 }
 /* the satin sheen: a wide, faint glow that spreads across the glass where the pointer is — satin glows rather than
    glints, so no point and no edge (many soft stops: a narrow band read as a drawn line).
@@ -442,7 +444,15 @@ a.sg-link:not([href]) { color: inherit; text-decoration: none; cursor: auto; }
 /* over photos and video: clear fill, white ink, a darker shaded rim; pair with .sg-dimming when the media is bright.
    Density only: the level (float / overlay) still sets the shadow, and high contrast keeps its solid rims */
 .sg-glass--clear { --_fill: var(--_rt-clear, var(--sg-glass-fill-clear)); --_solid: var(--_plate); --_blur: var(--sg-blur-subtle); color: #fff; }   /* solid without backdrop filters too: the plate, not the white elevated fill under white ink (#92) */
-.sg-root:not([data-sg-theme$="-hc"]) .sg-glass--clear, .sg-root.sg-glass--clear:not([data-sg-theme$="-hc"]) {
+/* its own rim, depth and light, except in high contrast: there the theme's, kept under other names at its boundary (a
+   token cannot be set to itself). Clear glass that is itself the boundary has no other element to keep them on: its own
+   in a default theme, and nothing to set in high contrast */
+:where(:root, [data-sg-theme]) { --_theme-lit: var(--sg-glass-rim-lit); --_theme-shade: var(--sg-glass-rim-shade); --_theme-depth: var(--sg-glass-depth); --_theme-light: var(--sg-glass-highlight); }
+.sg-root .sg-glass--clear:where(:not([data-sg-theme])), .sg-root.sg-glass--clear:where(:not([data-sg-theme])) {
+  --sg-glass-rim-lit: var(--_hc, rgba(255, 255, 255, 0.55))var(--_std, var(--_theme-lit)); --sg-glass-rim-shade: var(--_hc, rgba(0, 0, 0, 0.25))var(--_std, var(--_theme-shade));
+  --sg-glass-depth: var(--_hc, rgba(255, 255, 255, 0.12))var(--_std, var(--_theme-depth)); --sg-glass-highlight: var(--_hc, rgba(255, 255, 255, 0.35))var(--_std, var(--_theme-light));
+}
+.sg-glass--clear[data-sg-theme]:not([data-sg-theme$="-hc"]) {
   --sg-glass-rim-lit: rgba(255, 255, 255, 0.55); --sg-glass-rim-shade: rgba(0, 0, 0, 0.25); --sg-glass-depth: rgba(255, 255, 255, 0.12); --sg-glass-highlight: rgba(255, 255, 255, 0.35);
 }
 /* tinted glass: the content's colour seeps into the fill (set --sg-tint, e.g. from useImageTint) */
