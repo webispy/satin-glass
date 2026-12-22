@@ -634,18 +634,18 @@
    real outline, so forced colours keep it. An unavailable button is dimmed by its colours, not by opacity, so its
    focus ring (it stays focusable) is drawn at full strength. A tray that scrolls is a stop in the Tab order with an
    inset ring. High contrast (by the nearest theme boundary, or the system's setting with no theme): the strong
-   hairline, the reason in the text colour and the attachment limit's fill in the accent text colour (the accent is
-   2:1 on dark high contrast's groove, #302); forced colours: system outlines on the card and the button, and the
+   hairline, the reason in the text colour, the attachment limit's fill in the accent text colour (the accent is
+   2:1 on dark high contrast's groove, #302) and an edge in it on a Send that cannot be used; forced colours: system outlines on the card and the button, and the
    system's focus colour around the card while the field has the focus. */
-:where(:root, [data-sg-theme]) { --_composer-edge: var(--sg-separator); --_composer-reason: var(--sg-label-secondary); --_composer-limit: var(--sg-accent); }
+:where(:root, [data-sg-theme]) { --_composer-edge: var(--sg-separator); --_composer-reason: var(--sg-label-secondary); --_composer-limit: var(--sg-accent); --_composer-send-edge: transparent; }
 /* the ledge, a layer behind the card (below it, above the page): in light the fill's tint over the surface, a shade
    darker than the card; in dark, where height is told by light, between the page and the card, darker than the card
    (the fill over the surface would be lighter: a layer above it) */
 :where(:root, [data-sg-theme]) { --_composer-ledge-bg: linear-gradient(var(--sg-fill), var(--sg-fill)) var(--sg-surface); }
 :where([data-sg-theme^="dark"]) { --_composer-ledge-bg: linear-gradient(color-mix(in srgb, var(--sg-surface) 45%, var(--sg-bg)), color-mix(in srgb, var(--sg-surface) 45%, var(--sg-bg))); }
 @media (prefers-color-scheme: dark) { :where(:root:not([data-sg-theme])) { --_composer-ledge-bg: linear-gradient(color-mix(in srgb, var(--sg-surface) 45%, var(--sg-bg)), color-mix(in srgb, var(--sg-surface) 45%, var(--sg-bg))); } }
-:where([data-sg-theme$="-hc"]) { --_composer-edge: var(--sg-separator-strong); --_composer-reason: var(--sg-label); --_composer-limit: var(--sg-accent-text); }
-@media (prefers-contrast: more) { :where(:root:not([data-sg-theme])) { --_composer-edge: var(--sg-separator-strong); --_composer-reason: var(--sg-label); --_composer-limit: var(--sg-accent-text); } }
+:where([data-sg-theme$="-hc"]) { --_composer-edge: var(--sg-separator-strong); --_composer-reason: var(--sg-label); --_composer-limit: var(--sg-accent-text); --_composer-send-edge: var(--sg-accent-text); }
+@media (prefers-contrast: more) { :where(:root:not([data-sg-theme])) { --_composer-edge: var(--sg-separator-strong); --_composer-reason: var(--sg-label); --_composer-limit: var(--sg-accent-text); --_composer-send-edge: var(--sg-accent-text); } }
 .sg-composer {
   --_sg-composer-h: var(--sg-size-control-md); --_nest: 6px;
   --_radius: calc(var(--_sg-composer-h) / 2 + var(--_nest));
@@ -748,10 +748,10 @@
 .sg-button.sg-composer__send { margin-inline-start: auto; }
 .sg-button.sg-composer__attach { color: var(--sg-label-secondary); }
 .sg-button.sg-composer__send svg { width: 20px; height: 20px; }
-/* unavailable: the look of the 0.42 opacity over the card, in colours, so the focus ring keeps its strength */
+/* unavailable: the accent's tint and its text colour, so the arrow reads in every theme and the button is not taken for
+   the solid one that sends; in colours, not opacity, so the focus ring keeps its strength. In high contrast, an edge */
 .sg-button.sg-composer__send:is([aria-disabled="true"], :disabled) {
-  --_dim: color-mix(in srgb, var(--sg-accent) 42%, var(--sg-surface));
-  opacity: 1; background: var(--_dim); color: color-mix(in srgb, var(--sg-on-accent) 42%, var(--_dim));
+  opacity: 1; background: var(--sg-accent-soft); color: var(--sg-accent-text); box-shadow: inset 0 0 0 1px var(--_composer-send-edge, transparent);
 }
 .sg-button.sg-composer__send:where([aria-disabled="true"]) > * { opacity: 1; }   /* the colours above dim it, focused too */
 /* the notice area: a ledge above the card, outside its box (the card keeps the room as its top margin, as tall as
