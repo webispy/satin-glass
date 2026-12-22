@@ -1450,13 +1450,17 @@ function BarColumns({ data, x, series, stacked, height = 240, yFormat, xFormat: 
   /* the scale spans zero and every shown bar (barModel) */
   const { shown, lo, hi, vals, shares, slots } = barModel(data, series, hidden, stacked);
   const V = vals.length, nAt = 2 + 2 * V, slot0 = 3 + 2 * V, ih = height - M.top - M.bottom;
-  /* how many categories share one label: as many as the plot's width leaves room for, each label taking 64 px or, when
-     the widest is wider, its width and a 12 px gap (long names ran into each other) */
+  /* how many categories share one label: one when they all fit at the widest's width and a 12 px gap (long names
+     ran into each other); else enough to give each label 64 px, or that width and gap when it is more, so a long axis
+     (the days of a month) stays calm */
   const [tickFont, fontLoads] = useTickFont(box, measured !== null && data.length > 0, data);
   /* measured once per data, formatter and font (not on every hover); nothing is drawn before the width is known */
-  const per = useMemo(() => (measured === null ? 64 : data.reduce((a, d) => Math.max(a, tickTextW(xFormat(String(d[x])), tickFont, box.current?.ownerDocument) + 12), 64)),
+  const need = useMemo(() => (measured === null ? 64 : data.reduce((a, d) => Math.max(a, tickTextW(xFormat(String(d[x])), tickFont, box.current?.ownerDocument) + 12), 0)),
     [data, x, xFormat, tickFont, fontLoads, measured === null]);
-  const stepOf = (iw: number) => strideAt(iw, per, data.length);
+  const lastW = useMemo(() => (measured === null || !data.length ? 0 : tickTextW(xFormat(String(data[data.length - 1][x])), tickFont, box.current?.ownerDocument)),
+    [data, x, xFormat, tickFont, fontLoads, measured === null]);
+  const per = Math.max(64, need);
+  const stepOf = (iw: number) => (iw / Math.max(1, data.length) >= need ? 1 : strideAt(iw, per, data.length));
   /* the bars for one sample of a move; the gutter moves with the scale */
   const layout = (now: number[]) => {
     const left = now[now.length - 1], iw = Math.max(10, width - left - M.right);
@@ -1597,7 +1601,13 @@ function BarColumns({ data, x, series, stacked, height = 240, yFormat, xFormat: 
   const { left, iw, band } = G;
   /* while it moves, every label the moving gutter can make room for is mounted, and the painter shows the ones it does */
   const labelled = labelSteps(moving ? [Math.max(10, width - morph.from[morph.from.length - 1] - M.right), Math.max(10, width - leftTo - M.right), iw] : [iw], per, data.length);
-  const every = (i: number, k: number) => i % k === 0;
+  const all = Math.max(iw, moving ? width - Math.min(leftTo, morph.from[morph.from.length - 1]) - M.right : 0) / Math.max(1, data.length) >= need;
+  /* every step-th label from the first, and always the last (the latest month, say), in place of one it would crowd.
+     Without a band (which labels to mount while the width moves) all that may show */
+  const every = (i: number, k: number, band?: number) => i === data.length - 1 || (i % k === 0 && (band === undefined || (data.length - 1 - i) * band - inset(band) >= need));
+  /* a last label wider than its band and the margin moves in, to end at the chart's edge */
+  const inset = (band: number) => Math.max(0, (lastW - band) / 2 - M.right);
+  const labelX = (i: number, left: number, band: number) => left + i * band + band / 2 - (i === data.length - 1 ? inset(band) : 0);
   /* the layout as last drawn: what a pointer is over (React's at rest, the painter's while it moves) */
   const geo = useRef(G);
   useIsoLayoutEffect(() => { geo.current = G; if (measured !== null && morph.sample()[1] === morph.from) carry.current.drawn = G.grid; });
@@ -1611,7 +1621,7 @@ function BarColumns({ data, x, series, stacked, height = 240, yFormat, xFormat: 
     plan.current.p = p;
     if (!paintGrid(svg, D.grid, D.left, D.iw)) return false;
     carry.current.drawn = D.grid;
-    if (!paintLabels(svg, data.length, (i) => D.left + i * D.band + D.band / 2, (i) => every(i, D.step))) return false;
+    if (!paintLabels(svg, data.length, (i) => labelX(i, D.left, D.band), (i) => every(i, D.step, D.band))) return false;
     const bars = new Map<string, Element>();
     for (const el of svg.querySelectorAll<SVGPathElement>('path[data-bar]')) bars.set(`${el.dataset.i}|${el.dataset.k}`, el);
     for (let i = 0; i < D.cols.length; i++) for (const q of D.cols[i]) {
@@ -1665,7 +1675,7 @@ function BarColumns({ data, x, series, stacked, height = 240, yFormat, xFormat: 
         {measured === null ? <div style={{ height }} /> : <svg ref={drawing} width={width} height={height} aria-hidden="true">
           {active !== null && <rect data-band className="sg-chart__band" x={left + active * band} y={M.top} width={band} height={ih} rx={6} />}
           {G.grid.map(({ t, o, y, label: text }) => <g key={t} data-grid={t} opacity={o < 1 ? o.toFixed(3) : undefined}><line className="sg-chart__grid" x1={left} x2={left + iw} y1={y} y2={y} /><text className="sg-chart__tick" x={left - 8} y={y} dy="0.35em" textAnchor="end">{text}</text></g>)}
-          {data.map((d, i) => (labelled(i, every) ? <text key={i} data-xl={i} className="sg-chart__tick" x={left + i * band + band / 2} y={height - 6} textAnchor="middle" display={i % G.step === 0 ? undefined : 'none'}>{xFormat(String(d[x]))}</text> : null))}
+          {data.map((d, i) => (all || labelled(i, every) ? <text key={i} data-xl={i} className="sg-chart__tick" x={labelX(i, left, band)} y={height - 6} textAnchor="middle" display={every(i, G.step, band) ? undefined : 'none'}>{xFormat(String(d[x]))}</text> : null))}
           {/* the bars and their value labels: one group for the fade that brings them in under reduced motion */}
           <g ref={faded}>
             <g ref={g} style={{ '--sg-chart-zero': `${G.base}px` } as CSSProperties}>

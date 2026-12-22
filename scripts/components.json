@@ -864,7 +864,7 @@
    ]
   },
   "BarMeter": {
-   "src": "charts.tsx:2241-2249",
+   "src": "charts.tsx:2251-2259",
    "category": "data",
    "uses": [],
    "usedBy": [],
@@ -3776,7 +3776,7 @@
    ]
   },
   "DonutChart": {
-   "src": "charts.tsx:2029-2143",
+   "src": "charts.tsx:2039-2153",
    "category": "data",
    "uses": [
     "useLocale"
@@ -4552,7 +4552,7 @@
    "suites": []
   },
   "IntervalPlot": {
-   "src": "charts.tsx:2271-2282",
+   "src": "charts.tsx:2281-2292",
    "category": "data",
    "uses": [],
    "usedBy": [],
@@ -8249,7 +8249,7 @@
    ]
   },
   "Sparkline": {
-   "src": "charts.tsx:2160-2225",
+   "src": "charts.tsx:2170-2235",
    "category": "data",
    "uses": [],
    "usedBy": [
@@ -12482,70 +12482,70 @@
    },
    {
     "name": "BarColumns",
-    "lines": "1434-1688",
+    "lines": "1434-1698",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "ROW",
-    "lines": "1690-1698",
+    "lines": "1700-1708",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "rowBand",
-    "lines": "1699",
+    "lines": "1709",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "rowTicks",
-    "lines": "1700-1721",
+    "lines": "1710-1731",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "rowTickLabels",
-    "lines": "1722-1736",
+    "lines": "1732-1746",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "BarRows",
-    "lines": "1738-1996",
+    "lines": "1748-2006",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "DonutChart",
-    "lines": "2029-2143",
+    "lines": "2039-2153",
     "owners": [
      "DonutChart"
     ]
    },
    {
     "name": "Sparkline",
-    "lines": "2160-2225",
+    "lines": "2170-2235",
     "owners": [
      "Sparkline"
     ]
    },
    {
     "name": "BarMeter",
-    "lines": "2241-2249",
+    "lines": "2251-2259",
     "owners": [
      "BarMeter"
     ]
    },
    {
     "name": "IntervalPlot",
-    "lines": "2271-2282",
+    "lines": "2281-2292",
     "owners": [
      "IntervalPlot"
     ]
