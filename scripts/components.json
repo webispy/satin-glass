@@ -208,7 +208,7 @@
    "suites": []
   },
   "AppBar": {
-   "src": "layout.tsx:295-364",
+   "src": "layout.tsx:300-369",
    "category": "navigation",
    "uses": [
     "useGlassLight"
@@ -4864,7 +4864,7 @@
    ]
   },
   "List": {
-   "src": "layout.tsx:29-39",
+   "src": "layout.tsx:29-44",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -4877,7 +4877,8 @@
     "sg-list",
     "sg-list--compact",
     "sg-list--no-separators",
-    "sg-list--plain"
+    "sg-list--plain",
+    "sg-list--title-2"
    ],
    "stylesheets": [
     "layout.css",
@@ -4888,12 +4889,13 @@
    ],
    "suites": [
     "spec/display.spec.mjs",
+    "spec/parts.spec.mjs",
     "spec/settings.spec.mjs",
     "spec/visual.spec.mjs"
    ]
   },
   "ListItem": {
-   "src": "layout.tsx:97-150",
+   "src": "layout.tsx:102-155",
    "category": "layout",
    "uses": [
     "CheckIcon",
@@ -7068,7 +7070,7 @@
    ]
   },
   "ScrollFade": {
-   "src": "layout.tsx:366-383",
+   "src": "layout.tsx:371-388",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -7716,7 +7718,7 @@
    ]
   },
   "Sidebar": {
-   "src": "layout.tsx:397-470",
+   "src": "layout.tsx:402-475",
    "category": "navigation",
    "uses": [
     "useGlassLight"
@@ -7784,7 +7786,7 @@
    ]
   },
   "SidebarItem": {
-   "src": "layout.tsx:511-533",
+   "src": "layout.tsx:516-538",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -7835,7 +7837,7 @@
    ]
   },
   "SidebarSection": {
-   "src": "layout.tsx:479-489",
+   "src": "layout.tsx:484-494",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -8537,7 +8539,7 @@
    ]
   },
   "StatusBar": {
-   "src": "layout.tsx:166-231",
+   "src": "layout.tsx:171-236",
    "category": "navigation",
    "uses": [
     "StatusItem",
@@ -8589,7 +8591,7 @@
    ]
   },
   "StatusButton": {
-   "src": "layout.tsx:261-271",
+   "src": "layout.tsx:266-276",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -8664,7 +8666,7 @@
    ]
   },
   "StatusItem": {
-   "src": "layout.tsx:237-247",
+   "src": "layout.tsx:242-252",
    "category": "navigation",
    "uses": [],
    "usedBy": [
@@ -15267,77 +15269,77 @@
    },
    {
     "name": "List",
-    "lines": "29-39",
+    "lines": "29-44",
     "owners": [
      "List"
     ]
    },
    {
     "name": "ListItem",
-    "lines": "97-150",
+    "lines": "102-155",
     "owners": [
      "ListItem"
     ]
    },
    {
     "name": "items",
-    "lines": "161-165",
+    "lines": "166-170",
     "owners": [
      "StatusBar"
     ]
    },
    {
     "name": "StatusBar",
-    "lines": "166-231",
+    "lines": "171-236",
     "owners": [
      "StatusBar"
     ]
    },
    {
     "name": "StatusItem",
-    "lines": "237-247",
+    "lines": "242-252",
     "owners": [
      "StatusItem"
     ]
    },
    {
     "name": "StatusButton",
-    "lines": "261-271",
+    "lines": "266-276",
     "owners": [
      "StatusButton"
     ]
    },
    {
     "name": "AppBar",
-    "lines": "295-364",
+    "lines": "300-369",
     "owners": [
      "AppBar"
     ]
    },
    {
     "name": "ScrollFade",
-    "lines": "366-383",
+    "lines": "371-388",
     "owners": [
      "ScrollFade"
     ]
    },
    {
     "name": "Sidebar",
-    "lines": "397-470",
+    "lines": "402-475",
     "owners": [
      "Sidebar"
     ]
    },
    {
     "name": "SidebarSection",
-    "lines": "479-489",
+    "lines": "484-494",
     "owners": [
      "SidebarSection"
     ]
    },
    {
     "name": "SidebarItem",
-    "lines": "511-533",
+    "lines": "516-538",
     "owners": [
      "SidebarItem"
     ]
