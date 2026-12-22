@@ -111,6 +111,22 @@
 
 .sg-button[data-tone="danger"] { --sg-accent: var(--sg-danger-fill); --sg-accent-hover: color-mix(in oklab, var(--sg-danger-fill), #000 12%); --sg-accent-pressed: color-mix(in oklab, var(--sg-danger-fill), #000 22%); --sg-accent-soft: var(--sg-danger-soft); --sg-accent-text: var(--sg-danger-text); --sg-accent-on-soft: var(--sg-danger-on-soft); }
 .sg-button[data-tone="neutral"] { --sg-accent-text: var(--sg-label); }
+/* not available, in high contrast (#608 R-100): not dimmed, which left white text on a pale accent at about 2:1. The
+   text in full in the secondary colour, no fill, and a dashed edge 1 px inside the box (no button that can be pressed
+   has one; an unpressed plain button has no edge); a pressed toggle button, a thicker one. With the keyboard's focus the
+   outline is the focus ring, so the edge is a solid inner line. Glass keeps its solid plate, without its rim. Not a
+   button that is loading, one over media or in clear glass (its ink is for what is behind), nor one with a look of its own. Forced colours
+   have their own (below) */
+@media (forced-colors: none) {
+  [data-sg-theme$="-hc"] .sg-button:is(:disabled, [aria-disabled="true"]):where(:not([data-loading="true"], .sg-media *, .sg-glass--clear, .sg-glass--clear *, .sg-composer__send, .sg-messagelist__load, .sg-transitiongraph__node)) { --_off-edge: 1px dashed var(--sg-label-disabled); --_off-line: inset 0 0 0 1px var(--sg-label-disabled); opacity: 1; color: var(--sg-label-secondary); box-shadow: none; }
+  [data-sg-theme$="-hc"] .sg-button:is(:disabled, [aria-disabled="true"]):where(:not([data-loading="true"], .sg-media *, .sg-glass--clear, .sg-glass--clear *, .sg-composer__send, .sg-messagelist__load, .sg-transitiongraph__node)) > * { opacity: 1; }
+  [data-sg-theme$="-hc"] .sg-button:is(:disabled, [aria-disabled="true"]):where(:not([data-loading="true"], .sg-button--glass, .sg-media *, .sg-glass--clear, .sg-glass--clear *, .sg-composer__send, .sg-messagelist__load, .sg-transitiongraph__node)) { background: none; }
+  [data-sg-theme$="-hc"] .sg-button:is(:disabled, [aria-disabled="true"]):where(:not(.sg-button--plain:not([aria-pressed="true"]), :focus-visible)) { outline: var(--_off-edge, none); outline-offset: -2px; }
+  [data-sg-theme$="-hc"] .sg-button[aria-disabled="true"]:where(:focus-visible:not(.sg-button--plain:not([aria-pressed="true"]), [data-loading="true"], .sg-media *, .sg-glass--clear, .sg-glass--clear *, .sg-composer__send, .sg-messagelist__load, .sg-transitiongraph__node)) { box-shadow: var(--_off-line, none); }
+  [data-sg-theme$="-hc"] .sg-button[aria-pressed="true"]:is(:disabled, [aria-disabled="true"]):where(.sg-button--plain, .sg-button--neutral):where(:not(:focus-visible)) { outline-width: 2px; outline-offset: -3px; }
+  [data-sg-theme$="-hc"] .sg-button[aria-pressed="true"][aria-disabled="true"]:where(.sg-button--plain, .sg-button--neutral) { --_off-line: inset 0 0 0 2px var(--sg-label-disabled); }
+  [data-sg-theme$="-hc"] .sg-button--glass:is(:disabled, [aria-disabled="true"]):where(:not([data-loading="true"], .sg-media *, .sg-glass--clear, .sg-glass--clear *))::before { display: none; }
+}
 /* loading: the label fades out as the spinner fades in (no hard swap) */
 .sg-button__spinner { position: absolute; inset: 0; display: grid; place-items: center; animation: sg-fade-in var(--sg-duration-base) var(--sg-ease-out) backwards; animation-name: var(--_rm-fade, sg-fade-in); }
 .sg-button > :not(.sg-button__spinner) { transition: opacity var(--sg-duration-fast) ease; }
@@ -415,6 +431,14 @@ textarea.sg-field__input {
    draws an edge keeps it (the chips over a docked composer, data.css) */
 :where([data-sg-theme$="-hc"]) .sg-chip:where(:not([aria-pressed="true"]):not([aria-checked="true"])) { box-shadow: inset 0 0 0 1px var(--sg-separator-strong); }
 /* ChipGroup (#126): the title over the chips (as a radio group's legend), the chips wrapping 8 px apart */
+/* not available, in high contrast: as a button that is not (above) */
+@media (forced-colors: none) {
+  [data-sg-theme$="-hc"] .sg-chip:is(:disabled, [aria-disabled="true"], [data-disabled="true"]) { opacity: 1; background: none; color: var(--sg-label-secondary); box-shadow: none; }
+  [data-sg-theme$="-hc"] .sg-chip:is(:disabled, [aria-disabled="true"], [data-disabled="true"]):where(:not(:focus-visible)) { outline: 1px dashed var(--sg-label-disabled); outline-offset: -2px; }
+  [data-sg-theme$="-hc"] .sg-chip:is([aria-pressed="true"], [aria-checked="true"]):is(:disabled, [aria-disabled="true"]):where(:not(:focus-visible)) { outline-width: 2px; outline-offset: -3px; }
+  [data-sg-theme$="-hc"] .sg-chip[aria-disabled="true"]:focus-visible { box-shadow: inset 0 0 0 1px var(--sg-label-disabled); }
+  [data-sg-theme$="-hc"] .sg-chip:is([aria-pressed="true"], [aria-checked="true"])[aria-disabled="true"]:focus-visible { box-shadow: inset 0 0 0 2px var(--sg-label-disabled); }
+}
 .sg-chip-group { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .sg-chip-group__label { font-size: 13px; line-height: 18px; font-weight: 620; color: var(--sg-label-secondary); }
 .sg-chip-group__chips { display: flex; flex-wrap: wrap; gap: var(--sg-space-2); }

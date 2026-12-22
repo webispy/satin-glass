@@ -824,6 +824,39 @@ test('a list with titles of up to two lines; tints in high contrast', async ({ n
   }
   await p.close();
 });
+/* high contrast (#608 R-100, R-102, R-103, R-105): what cannot be used is not dimmed, and the marks keep solid colours */
+test('drawn states, high contrast', async ({ newPage }) => {
+  const p = await newPage();
+  await p.goto(`${pw.GALLERY}/?lang=ko&rm=1&mode=light#/controls`); await p.waitForSelector('main .docs__page > *');
+  const V = ['filled', 'tinted', 'neutral', 'plain'], html = `${V.map((v) => `<button class="sg-button sg-button--${v}" id="h-${v}" disabled><span>A</span></button>`).join('')}
+    <button class="sg-button sg-button--neutral" id="h-on" aria-pressed="true" disabled><span>A</span></button><button class="sg-button sg-button--glass sg-glass" id="h-glass" disabled><span>A</span></button>
+    <button class="sg-button sg-button--filled" id="h-load" aria-disabled="true" data-loading="true"><span>A</span><span class="sg-button__spinner">o</span></button>
+    <div class="sg-glass sg-glass--clear"><button class="sg-button sg-button--glass sg-glass" id="h-clear" disabled><span>A</span></button></div>
+    <button class="sg-button sg-button--neutral" id="h-fon" aria-pressed="true" aria-disabled="true"><span>A</span></button><button class="sg-button sg-button--filled" id="h-foff" aria-disabled="true"><span>A</span></button>
+    <div class="sg-banner sg-banner--danger"><div class="sg-banner__main"><div class="sg-banner__actions"><button class="sg-button sg-button--tinted" id="h-banner" disabled><span>A</span></button></div></div></div>
+    <button class="sg-chip" id="h-chip" disabled>A</button><button class="sg-chip" id="h-chip-on" aria-pressed="true" disabled>A</button>
+    <ul><li class="sg-tasklist__item" data-change="removed"><div class="sg-tasklist__head"><span class="sg-tasklist__title"><span class="sg-statusdot" id="h-dot"></span></span></div></li></ul>
+    <span class="sg-interval" data-tone="accent"><span class="sg-interval__range" id="h-range"></span></span>
+    <i id="h-ref" style="color:var(--sg-label-secondary);background:var(--sg-surface);outline:1px solid var(--sg-accent-text)"></i>`;
+  for (const theme of ['light', 'light-hc', 'dark-hc']) {
+    const r = await p.evaluate(([html, theme]) => {
+      document.getElementById('z')?.remove(); const d = document.createElement('div'); d.id = 'z'; d.className = 'sg-root'; d.dataset.sgTheme = theme; d.innerHTML = html; d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:var(--sg-bg)'; document.body.prepend(d);
+      const o = {}; for (const e of d.querySelectorAll('[id^="h-"]')) { const c = getComputedStyle(e); o[e.id.slice(2)] = { o: c.opacity, c: c.color, bg: c.backgroundColor, line: `${c.outlineStyle} ${c.outlineWidth}`, lc: c.outlineColor, sh: c.boxShadow }; }
+      const rim = getComputedStyle(d.querySelector('#h-glass'), '::before'); o.rim = rim.display; return o;
+    }, [html, theme]);
+    const all = [...V, 'on', 'glass', 'chip', 'chip-on'];
+    if (theme === 'light') { check('light: what cannot be used is dimmed, with no dashed edge; a removed step\'s mark at half', all.every((k) => r[k].o === '0.42' && r[k].line.startsWith('none')) && r.dot.o === '0.5', JSON.stringify(r)); continue; }
+    check(`${theme}: what cannot be used keeps its text whole, in the secondary colour, with no fill`, all.every((k) => r[k].o === '1' && r[k].c === r.ref.c) && all.filter((k) => k !== 'glass').every((k) => r[k].bg === 'rgba(0, 0, 0, 0)'), JSON.stringify(r));
+    check(`${theme}: and a dashed edge, thicker when chosen; a plain button none`, ['filled', 'tinted', 'neutral', 'glass', 'chip'].every((k) => r[k].line === 'dashed 1px') && ['on', 'chip-on'].every((k) => r[k].line === 'dashed 2px') && r.plain.line.startsWith('none') && r.rim === 'none', JSON.stringify(r));
+    check(`${theme}: so does a banner's own action; in clear glass the white ink stays`, r.banner.c === r.ref.c && r.banner.bg === 'rgba(0, 0, 0, 0)' && r.clear.c === 'rgb(255, 255, 255)', JSON.stringify([r.banner, r.clear]));
+    /* with the keyboard's focus the outline is the ring: the edge is an inner line, thicker when pressed */
+    await p.keyboard.press('Shift'); const f = {};
+    for (const k of ['foff', 'fon']) f[k] = await p.evaluate((id) => { const e = document.getElementById(id); e.focus(); const c = getComputedStyle(e); return [c.boxShadow, c.outlineStyle]; }, `h-${k}`);
+    check(`${theme}: focused, it keeps an edge under the ring, thicker when pressed`, / 1px inset/.test(f.foff[0]) && / 2px inset/.test(f.fon[0]) && f.foff[1] === 'solid' && f.fon[1] === 'solid', JSON.stringify(f));
+    check(`${theme}: a loading button stays dimmed; a removed step's mark is whole; an interval's range is hollow, edged in the accent's text colour`, r.load.o === '0.42' && r.dot.o === '1' && r.range.bg === r.ref.bg && r.range.sh.includes('inset') && r.range.sh.startsWith(r.ref.lc), JSON.stringify(r));
+  }
+  await p.close();
+});
 test('a skeleton\'s band follows its nearest theme, or the system', async ({ newPage }) => {
   const p = await newPage({ colorScheme: 'dark' });
   await p.goto(`${pw.GALLERY}/?lang=ko&rm=1&mode=light#/controls`); await p.waitForSelector('main .docs__page > *');

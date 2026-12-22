@@ -33,6 +33,8 @@
    stylesheets load in any order */
 .sg-banner:not(.sg-banner--neutral) > .sg-banner__main > .sg-banner__actions .sg-button--tinted:not([data-tone="danger"]) { background: color-mix(in oklab, var(--_fg) 14%, transparent); color: var(--sg-label); }
 @media (hover: hover) { .sg-banner:not(.sg-banner--neutral) > .sg-banner__main > .sg-banner__actions .sg-button--tinted:not([data-tone="danger"]):hover:not(:disabled):not([aria-disabled="true"]) { background: color-mix(in oklab, color-mix(in oklab, var(--_fg) 14%, transparent), var(--_fg) 5%); } }
+/* one that is not available, in high contrast: as any button that is not (controls.css) */
+@media (forced-colors: none) { [data-sg-theme$="-hc"] .sg-banner:not(.sg-banner--neutral) > .sg-banner__main > .sg-banner__actions .sg-button--tinted:is(:disabled, [aria-disabled="true"]):where(:not([data-loading="true"])) { background: none; color: var(--sg-label-secondary); } }
 [data-sg-theme$="-hc"] .sg-banner { box-shadow: inset 0 0 0 1.5px var(--_fg); }
 /* narrow: the actions go below the text, under it (not under the icon) */
 @container sg-banner (max-width: 400px) { .sg-banner__actions { flex-basis: 100%; margin-block: 0; } }
