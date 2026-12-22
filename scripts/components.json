@@ -9746,7 +9746,7 @@
    ]
   },
   "TimePicker": {
-   "src": "wheel.tsx:655-766",
+   "src": "wheel.tsx:672-783",
    "category": "selection",
    "uses": [
     "Button",
@@ -9967,7 +9967,7 @@
    ]
   },
   "TimeWheel": {
-   "src": "wheel.tsx:568-610",
+   "src": "wheel.tsx:585-627",
    "category": "selection",
    "uses": [
     "Wheel",
@@ -10819,10 +10819,11 @@
    ]
   },
   "Wheel": {
-   "src": "wheel.tsx:143-526",
+   "src": "wheel.tsx:150-543",
    "category": "selection",
    "uses": [
-    "useControllable"
+    "useControllable",
+    "useTheme"
    ],
    "usedBy": [
     "Calendar",
@@ -10858,6 +10859,7 @@
     "wheel:Lens",
     "wheel:NONE",
     "wheel:arm",
+    "wheel:highContrastAt",
     "wheel:knock",
     "wheel:lensState",
     "wheel:lensStates",
@@ -10902,7 +10904,7 @@
    ]
   },
   "WheelGroup": {
-   "src": "wheel.tsx:528-542",
+   "src": "wheel.tsx:545-559",
    "category": "selection",
    "uses": [],
    "usedBy": [
@@ -11451,6 +11453,7 @@
     "Composer",
     "MediaViewer",
     "Portal",
+    "Wheel",
     "useGlassLight"
    ],
    "consumers": [],
@@ -20435,8 +20438,15 @@
   ],
   "wheel.tsx": [
    {
+    "name": "highContrastAt",
+    "lines": "26-31",
+    "owners": [
+     "Wheel"
+    ]
+   },
+   {
     "name": "GroupContext",
-    "lines": "61-64",
+    "lines": "68-71",
     "owners": [
      "Wheel",
      "WheelGroup"
@@ -20444,7 +20454,7 @@
    },
    {
     "name": "Lens",
-    "lines": "65",
+    "lines": "72",
     "owners": [
      "Wheel",
      "WheelGroup"
@@ -20452,98 +20462,98 @@
    },
    {
     "name": "lensStates",
-    "lines": "67-75",
+    "lines": "74-82",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "lensState",
-    "lines": "76-80",
+    "lines": "83-87",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "HOLD,MIN_HOLD,KNOCK_GAP",
-    "lines": "81",
+    "lines": "88",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "arm",
-    "lines": "81-90",
+    "lines": "88-97",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "tickLens",
-    "lines": "91-103",
+    "lines": "98-110",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "wake",
-    "lines": "104",
+    "lines": "111",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "turning",
-    "lines": "105-120",
+    "lines": "112-127",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "knock",
-    "lines": "121-129",
+    "lines": "128-136",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "letGo",
-    "lines": "130-135",
+    "lines": "137-142",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "sameRows",
-    "lines": "137-138",
+    "lines": "144-145",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "NONE",
-    "lines": "140-141",
+    "lines": "147-148",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "Wheel",
-    "lines": "143-526",
+    "lines": "150-543",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "WheelGroup",
-    "lines": "528-542",
+    "lines": "545-559",
     "owners": [
      "WheelGroup"
     ]
    },
    {
     "name": "TimeDraft",
-    "lines": "565-566",
+    "lines": "582-583",
     "owners": [
      "TimePicker",
      "TimeWheel"
@@ -20551,21 +20561,21 @@
    },
    {
     "name": "TimeWheel",
-    "lines": "568-610",
+    "lines": "585-627",
     "owners": [
      "TimeWheel"
     ]
    },
    {
     "name": "ClockIcon",
-    "lines": "651-653",
+    "lines": "668-670",
     "owners": [
      "TimePicker"
     ]
    },
    {
     "name": "TimePicker",
-    "lines": "655-766",
+    "lines": "672-783",
     "owners": [
      "TimePicker"
     ]

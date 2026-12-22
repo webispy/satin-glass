@@ -13,7 +13,7 @@ import { createContext } from './context';
 import { Spring, drag, loop, motionFor, motionOf, prefersReducedMotion, type Placement } from '@satin-glass/core';
 import { boxed, chain, cx, LangCtx, mergeRefs, pickerName, startsWithTyped, useLabelText, useControllable, useIsoLayoutEffect, useResettable, useStableId, useLatest } from './utils';
 import { useFormField } from './form-field';
-import { Portal, useGlassLight } from './foundation';
+import { Portal, useGlassLight, useTheme } from './foundation';
 import { glassClass } from './glass-class';
 import { Button } from './controls';
 import { onPanelTab, useAnchored } from './overlay-hooks';
@@ -22,6 +22,13 @@ import { fallbackLang, isSupplied, useLocaleOf, useMessages } from './messages';
 import { toTimeString } from './time-string';
 import { pad, parseTime as parse, timeLocale, WheelBesideCtx, WheelFlush, type WheelFlushSet } from './wheel-shared';
 export { toTimeString };
+
+/* high contrast where the element is: its nearest theme's, or with no theme the system's setting (as the stylesheet's
+   --_hc, foundation.css) */
+const highContrastAt = (el: Element): boolean => {
+  const theme = el.closest('[data-sg-theme]')?.getAttribute('data-sg-theme');
+  return theme != null ? theme.endsWith('-hc') : typeof matchMedia === 'function' && matchMedia('(prefers-contrast: more)').matches;
+};
 
 /** one row of a Wheel (its `options`) */
 export type WheelOption<T> = {
@@ -195,7 +202,7 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
     const h = rowH(), mid = Math.max(0, Math.min(el.children.length - 1, el.scrollTop / h));
     /* higher contrast: rows away from the band fade much less, so every visible row keeps readable contrast */
     const now = performance.now();
-    if (now - s.fadeAt > 500) { s.fade = el.closest('[data-sg-theme$="-hc"]') ? 0.16 : 0.3; s.fadeAt = now; }   /* looked up now and then, not per frame */
+    if (now - s.fadeAt > 500) { s.fade = highContrastAt(el) ? 0.16 : 0.3; s.fadeAt = now; }   /* looked up now and then, not per frame */
     const fade = s.fade;
     const from = Math.max(0, Math.floor(mid) - 4), to = Math.min(el.children.length - 1, Math.ceil(mid) + 4);
     for (let i = from; i <= to; i++) {
@@ -440,6 +447,16 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
     s.mounted = true;
   }, [idx, rows, beside?.from]);
   useIsoLayoutEffect(() => { seen.current = beside; });
+  /* the contrast changed (the theme's, or the system's with no theme) while the wheel is still: its rows fade by the new
+     one at once */
+  const themeName = useTheme().name;
+  useIsoLayoutEffect(() => {
+    const again = () => { s.fadeAt = -Infinity; paint(); };
+    again();
+    const mq = typeof matchMedia === 'function' ? matchMedia('(prefers-contrast: more)') : null;
+    mq?.addEventListener?.('change', again);
+    return () => mq?.removeEventListener?.('change', again);
+  }, [themeName]);
   /* fonts arriving or the column being shown (display: none → block) change the row height: place it again */
   const at = useLatest(idx);
   useEffect(() => {
