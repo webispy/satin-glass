@@ -1445,10 +1445,19 @@
 .sg-chart__plot[data-orientation="horizontal"] :is(.sg-chart__tip-title, .sg-chart__tip-row) { word-break: keep-all; overflow-wrap: anywhere; }
 .sg-chart__plot[data-orientation="horizontal"] .sg-chart__tip-row b { min-width: 0; }
 /* scatter (0.6): points ringed in the card colour so they stay apart where they crowd; picked points larger and
-   named, the rest recede; the active point (pointer or keys) gets a ring */
-.sg-scatter__point { stroke: var(--_hc, var(--sg-surface))var(--_std, var(--sg-label)); stroke-width: 1.5; transform-box: fill-box; transform-origin: center; transition: opacity var(--sg-duration-fast) ease; }
-[data-picking] > .sg-scatter__point:not([data-picked], [data-active]) { opacity: 0.35; }   /* the point a pointer or the arrow keys picked shows whole */
-.sg-scatter__point[data-active] { stroke: var(--sg-label); stroke-width: 2; opacity: 1; }
+   named, the rest recede; the active point (pointer or keys) gets a ring. In high contrast the rest are not faded,
+   which lost their series (#608, R-104): they are hollow, in their own colour, and only the picked ones are solid.
+   An active point that is not picked stays hollow, so it does not read as picked */
+.sg-scatter__point { fill: var(--_c); stroke: var(--_hc, var(--sg-surface))var(--_std, var(--sg-label)); stroke-width: 1.5; transform-box: fill-box; transform-origin: center; transition: opacity var(--sg-duration-fast) ease; }
+:where([data-picking]) > .sg-scatter__point:where(:not([data-picked])) {
+  opacity: var(--_hc, 0.55)var(--_std, 1); r: var(--_hc, 5px)var(--_std, 4.5px);
+  fill: var(--_hc, var(--_c))var(--_std, var(--sg-surface)); stroke: var(--_hc, var(--sg-surface))var(--_std, var(--_c)); stroke-width: var(--_hc, 1.5)var(--_std, 2);
+}
+.sg-scatter__point[data-active] { stroke: var(--sg-label); stroke-width: var(--_hc, 2)var(--_std, 3.5); opacity: 1; }
+@media (forced-colors: active) {
+  :where([data-picking]) > .sg-scatter__point:where(:not([data-picked])) { opacity: 1; r: 4.5px; fill: Canvas; stroke: var(--_c); stroke-width: 2; }
+  .sg-scatter__point[data-active] { stroke: CanvasText; stroke-width: 3.5; }
+}
 .sg-scatter__label { fill: var(--sg-label); font-size: 12px; font-weight: 620; paint-order: stroke; stroke: var(--sg-surface); stroke-width: 3px; stroke-linejoin: round; }
 .sg-donut { display: flex; flex-wrap: wrap; align-items: center; gap: 20px 28px; }
 .sg-donut__ring { position: relative; flex: none; outline: none; border-radius: 50%; }

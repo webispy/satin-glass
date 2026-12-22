@@ -348,6 +348,14 @@ describe('ScatterChart', () => {
     { name: 'Osprey', cost: 3, score: 66, vendor: 'n' }, { name: 'Gap', cost: null, score: 50, vendor: 'h' },
   ];
   const groups = [{ key: 'n', label: '노스' }, { key: 'h', label: '하버' }];
+  it('draws a highlighted point last, over the others: a hollow one (high contrast) would cover its centre', () => {
+    const RO0 = globalThis.ResizeObserver;
+    globalThis.ResizeObserver = class { cb: ResizeObserverCallback; constructor(cb: ResizeObserverCallback) { this.cb = cb; } observe() { this.cb([{ contentRect: { width: 480 } } as ResizeObserverEntry], this as unknown as ResizeObserver); } unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
+    try {
+      const { container } = render(<ScatterChart aria-label="s" data={data} x="cost" y="score" pointLabel="name" highlight={['Kestrel']} />);
+      expect([...container.querySelectorAll<SVGElement>('.sg-scatter__point')].map((c) => c.dataset.i)).toEqual(['1', '2', '0']);
+    } finally { globalThis.ResizeObserver = RO0; }
+  });
   it('a labelled figure; the data table lists every point; keys walk left to right; log ticks; highlight; legend', () => {
     /* a ResizeObserver that reports a width, so the plot draws */
     const RO0 = globalThis.ResizeObserver;

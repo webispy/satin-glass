@@ -325,14 +325,14 @@ test('system high contrast without a theme attribute', async ({ newPage }) => {
 test('high contrast is decided at the nearest boundary', async ({ newPage }) => {
   const PARTS = ['filled', 'tinted', 'neutral', 'plain', 'glass'].flatMap((v) => ['', 'disabled', 'aria-pressed="true"', 'aria-pressed="true" disabled'].map((a) => `<button class="sg-button sg-button--${v}${v === 'glass' ? ' sg-glass' : ''}" ${a}><span>A</span></button>`)).join('')
     + ['', 'disabled', 'aria-pressed="true"', 'aria-pressed="true" disabled'].map((a) => `<button class="sg-chip" ${a}>A</button>`).join('')
-    + ['sg-tag', 'sg-tag sg-tag--link', 'sg-citation__pill', 'sg-attachment', 'sg-attachment__track', 'sg-attachment__fill', 'sg-codeblock', 'sg-logview', 'sg-skeleton', 'sg-tooltip', 'sg-banner', 'sg-statusbar', 'sg-select', 'sg-weekday', 'sg-calendar__cell', 'sg-calendar__chip', 'sg-check__box', 'sg-wheel__scroller', 'sg-tabs__tab', 'sg-segmented__item', 'sg-sidebar--attached', 'sg-glass sg-glass--clear', 'sg-avatar'].map((c) => `<span class="${c}">A</span>`).join('')
-    + '<span class="sg-interval" data-tone="accent"><span class="sg-interval__range"></span></span><span class="sg-pagecontrol"><button class="sg-pagecontrol__dot"></button></span><div class="sg-composer-dock__above"><button class="sg-chip" aria-pressed="true">A</button><button class="sg-chip" disabled>A</button><div class="sg-banner">A</div></div><div class="sg-tabs sg-tabs--pill"><div class="sg-tabs__list"><button class="sg-tabs__tab" aria-selected="true">A</button><button class="sg-tabs__tab">B</button></div></div><table class="sg-table"><tbody><tr><td class="sg-table__vline">A</td></tr></tbody></table><svg><path class="sg-chart__line"/><circle class="sg-scatter__point"/><circle class="sg-donut__track"/><path class="sg-spanchart__sheen"/></svg>';
+    + ['sg-tag', 'sg-tag sg-tag--link', 'sg-citation__pill', 'sg-attachment', 'sg-attachment__track', 'sg-attachment__fill', 'sg-codeblock', 'sg-logview', 'sg-skeleton', 'sg-tooltip', 'sg-banner', 'sg-statusbar', 'sg-select', 'sg-weekday', 'sg-calendar__cell', 'sg-calendar__chip', 'sg-check__box', 'sg-wheel__scroller', 'sg-tabs__tab', 'sg-segmented__item', 'sg-sidebar--attached', 'sg-glass sg-glass--clear', 'sg-avatar', 'sg-meter', 'sg-slider__thumb'].map((c) => `<span class="${c}">A</span>`).join('')
+    + '<span class="sg-interval" data-tone="accent"><span class="sg-interval__range"></span></span><span class="sg-pagecontrol"><button class="sg-pagecontrol__dot"></button></span><div class="sg-composer-dock__above"><button class="sg-chip" aria-pressed="true">A</button><button class="sg-chip" disabled>A</button><div class="sg-banner">A</div></div><div class="sg-tabs sg-tabs--pill"><div class="sg-tabs__list"><button class="sg-tabs__tab" aria-selected="true">A</button><button class="sg-tabs__tab">B</button></div></div><table class="sg-table"><tbody><tr><td class="sg-table__vline">A</td></tr></tbody></table><span class="sg-barmeter" data-tone="accent"><span class="sg-barmeter__fill"></span></span><span class="sg-meter"><span class="sg-meter__fill"></span></span><div class="sg-splitview" data-variant="panels"><div class="sg-splitview__main">A</div></div><svg><path class="sg-chart__line"/><circle class="sg-scatter__point"/><g data-picking="true"><circle class="sg-scatter__point" style="--_c:teal"/><circle class="sg-scatter__point" data-picked="true" style="--_c:teal"/><circle class="sg-scatter__point" data-active="true" style="--_c:teal"/></g><circle class="sg-donut__track"/><path class="sg-spanchart__sheen"/></svg>';
   const look = (p, themes) => p.evaluate(([html, themes]) => {
     const host = document.createElement('div'); let at = host;
     for (const t of themes.length ? themes : [null]) { const d = document.createElement('div'); d.className = 'sg-root'; if (t) d.dataset.sgTheme = t; at.append(d); at = d; }
     at.innerHTML = html; document.body.append(host);
-    const P = ['backgroundColor', 'backgroundImage', 'color', 'opacity', 'boxShadow', 'outlineStyle', 'outlineWidth', 'borderBottomColor', 'borderInlineEndColor', 'display', 'stroke', 'strokeWidth', 'maskImage', 'paddingTop'];
-    const out = [...at.querySelectorAll('*')].map((e) => [e.getAttribute('class') + ' ' + (e.disabled ? 'disabled ' : '') + (e.getAttribute('aria-pressed') ?? ''), ...[null, '::before'].map((ps) => { const c = getComputedStyle(e, ps); return P.map((k) => c[k]).join(' | '); })]);
+    const P = ['backgroundColor', 'backgroundImage', 'color', 'opacity', 'boxShadow', 'outlineStyle', 'outlineWidth', 'borderBottomColor', 'borderInlineEndColor', 'display', 'stroke', 'strokeWidth', 'fill', 'r', 'content', 'maskImage', 'paddingTop'];
+    const out = [...at.querySelectorAll('*')].map((e) => [e.getAttribute('class') + ' ' + (e.disabled ? 'disabled ' : '') + (e.getAttribute('aria-pressed') ?? ''), ...[null, '::before', '::after'].map((ps) => { const c = getComputedStyle(e, ps); return P.map((k) => c[k]).join(' | '); })]);
     host.remove(); return out;
   }, [PARTS, themes]);
   const unlike = (a, b) => a.flatMap((x, i) => (JSON.stringify(x) === JSON.stringify(b[i]) ? [] : [[x, b[i]]]));
@@ -343,6 +343,22 @@ test('high contrast is decided at the nearest boundary', async ({ newPage }) => 
     const d = unlike(want, await look(p, themes));
     check(`${themes.join(' > ')}: every part as under ${themes.at(-1)} alone`, d.length === 0, JSON.stringify(d.slice(0, 2)));
   }
+  /* the dark theme's own looks (an avatar's deep disc, #608 R-216; the tint) stop at the next theme too */
+  const dark = await look(p, ['dark']), avatar = (r) => r.find(([c]) => c.startsWith('sg-avatar '))[1];
+  check('an avatar is pale in light and dark high contrast, deep in dark', avatar(light) !== avatar(dark) && avatar(await look(p, ['dark-hc'])).split(' | ')[0] === avatar(light).split(' | ')[0], `${avatar(light)} / ${avatar(dark)}`);
+  for (const [themes, want] of [[['dark', 'light'], light], [['light', 'dark'], dark], [['dark-hc', 'dark'], dark], [['dark', 'light-hc'], hc]]) {
+    const d = unlike(want, await look(p, themes));
+    check(`${themes.join(' > ')}: every part as under ${themes.at(-1)} alone`, d.length === 0, JSON.stringify(d.slice(0, 2)));
+  }
+  /* the tint of what is chosen follows accent colours an app sets on a plain wrapper below the theme, in every theme */
+  const wrapped = await p.evaluate(() => ['light', 'dark', 'light-hc'].map((t) => { const d = document.createElement('div'); d.innerHTML = `<div class="sg-root" data-sg-theme="${t}"><div style="--sg-accent-soft: rgba(0, 128, 0, 0.2); --sg-accent-text: rgb(0, 128, 0)"><button class="sg-button sg-button--tinted">A</button><button class="sg-chip" aria-pressed="true">A</button></div></div>`; document.body.append(d);
+    const g = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    const r = [...d.querySelectorAll('button')].map((e) => { g.clearRect(0, 0, 1, 1); g.fillStyle = getComputedStyle(e).backgroundColor; g.fillRect(0, 0, 1, 1); const [red, green, blue, a] = g.getImageData(0, 0, 1, 1).data; return { red, green, blue, a: +(a / 255).toFixed(2) }; }); d.remove(); return r; }));
+  check('a tinted button and a chosen chip take the accent of a wrapper: 25 % in light, 28 % in dark, the soft tint\'s 20 % in high contrast', wrapped.every((r, i) => r.every((c) => c.red < 6 && c.blue < 6 && c.green > 120 && Math.abs(c.a - [0.25, 0.28, 0.2][i]) < 0.011)), JSON.stringify(wrapped));
+  /* a scatter's marks as drawn: the hollow ones' radius comes from the stylesheet */
+  const marks = await p.evaluate(() => ['light', 'light-hc'].map((t) => { const d = document.createElement('div'); d.innerHTML = `<div class="sg-root" data-sg-theme="${t}"><svg width="60" height="20"><g data-picking="true">${['', 'data-picked="true"', 'data-active="true"'].map((a, i) => `<circle class="sg-scatter__point" ${a} cx="${10 + i * 20}" cy="10" r="${i === 1 ? 6.5 : 5}" style="--_c: rgb(0, 128, 128)"/>`).join('')}</g></svg></div>`; document.body.append(d);
+    const r = [...d.querySelectorAll('circle')].map((e) => { const c = getComputedStyle(e); return { d: e.getBBox().width, solid: c.fill === 'rgb(0, 128, 128)', own: c.stroke === 'rgb(0, 128, 128)' }; }); d.remove(); return r; }));
+  check('scatter: with points picked the others are solid by default, and hollow in their own colour in high contrast, the active one hollow too', JSON.stringify(marks) === JSON.stringify([[{ d: 10, solid: true, own: false }, { d: 13, solid: true, own: false }, { d: 10, solid: true, own: false }], [{ d: 9, solid: false, own: true }, { d: 13, solid: true, own: false }, { d: 9, solid: false, own: false }]]), JSON.stringify(marks));
   /* clear glass that is itself the boundary: as clear glass inside one */
   const own = await p.evaluate(() => ['light', 'light-hc'].map((t) => { const d = document.createElement('div'); d.innerHTML = `<div class="sg-root" data-sg-theme="${t}"><div class="sg-glass sg-glass--clear">A</div></div><div class="sg-root" data-sg-theme="dark"><div class="sg-root sg-glass sg-glass--clear" data-sg-theme="${t}">A</div></div>`; document.body.append(d);
     const r = [...d.querySelectorAll('.sg-glass')].map((e) => [getComputedStyle(e).backgroundImage, ...['backgroundImage', 'boxShadow', 'paddingTop'].map((k) => getComputedStyle(e, '::before')[k]), getComputedStyle(e, '::after').backgroundImage].join(' | ')); d.remove(); return r; }));
@@ -359,6 +375,11 @@ test('high contrast is decided at the nearest boundary', async ({ newPage }) => 
     check(`the system's high contrast, ${scheme}, with no theme: every part as under ${theme}`, d.length === 0, JSON.stringify(d.slice(0, 2)));
     await q.close();
   }
+  /* the system's dark scheme with no theme: the avatar's deep disc, and the firmer tint of what is chosen, as under dark */
+  const q = await newPage(); await q.emulateMedia({ colorScheme: 'dark' }); await go(q, `${pw.GALLERY}/${withQ('rm=1', PAINT)}#/overview`, 500);
+  const d = unlike(await look(q, ['dark']), await look(q, []));
+  check('the system\'s dark scheme with no theme: every part as under dark', d.length === 0, JSON.stringify(d.slice(0, 2)));
+  await q.close();
 });
 
 /* ---------------------------------------------------------------- depth by role (design-language.md 8) */

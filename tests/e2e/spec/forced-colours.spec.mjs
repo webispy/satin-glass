@@ -222,6 +222,7 @@ test('states', async ({ newPage }) => {
     <div class="sg-field"><div class="sg-field__control" id="fx-field" style="width:160px"><input class="sg-field__input" id="fx-input"></div></div>
     <span class="sg-interval" style="width:80px"><span class="sg-interval__track" id="fx-iv-track"></span><span class="sg-interval__ref" id="fx-iv-ref" style="left:20%"></span><span class="sg-interval__range" id="fx-iv-range" style="left:30%;width:40%"></span><span class="sg-interval__dot" id="fx-iv-dot" style="left:50%"></span></span>
     <span class="sg-barmeter" id="fx-bm" style="width:40px"><span class="sg-barmeter__fill" id="fx-bm-fill" style="width:50%"></span></span>
+    <svg width="60" height="20"><g data-picking="true"><circle class="sg-scatter__point" id="fx-sc" cx="10" cy="10" r="5" style="--_c:rgb(0, 128, 128)"/><circle class="sg-scatter__point" id="fx-sc-on" data-picked="true" cx="30" cy="10" r="6.5" style="--_c:rgb(0, 128, 128)"/><circle class="sg-scatter__point" id="fx-sc-at" data-active="true" cx="50" cy="10" r="5" style="--_c:rgb(0, 128, 128)"/></g></svg>
   </div>`));
   const sys = await p.evaluate(`(${SYSTEM})()`);
   const st = (id, ps = null) => p.evaluate(([id, ps]) => { const c = getComputedStyle(document.getElementById(id), ps); return { bg: c.backgroundColor, color: c.color, outline: c.outlineColor, outlineStyle: c.outlineStyle, fca: c.forcedColorAdjust }; }, [id, ps]);
@@ -244,6 +245,9 @@ test('states', async ({ newPage }) => {
   const ivEdge = await p.evaluate(() => getComputedStyle(document.getElementById('fx-iv-range')).boxShadow), bm = await st('fx-bm'), bmFill = await st('fx-bm-fill');
   check('states: an interval keeps its line, tick and point in CanvasText and its range as a hollow bar; a bar meter its edge and its fill in Highlight (#608 R-099)',
     ['track', 'ref', 'dot'].every((k) => iv[k].bg === sys.CanvasText) && iv.range.bg === sys.Canvas && ivEdge.includes('inset') && bm.outline === sys.CanvasText && bm.outlineStyle === 'solid' && bmFill.bg === sys.Highlight, JSON.stringify({ iv, ivEdge, bm, bmFill }));
+  const sc = await p.evaluate(() => ['fx-sc', 'fx-sc-on', 'fx-sc-at'].map((id) => { const c = getComputedStyle(document.getElementById(id)); return [c.fill, c.stroke, c.opacity]; }));
+  check('states: a scatter\'s points that are not picked are hollow in their own colour, the picked one solid, the active one ringed in CanvasText (#608 R-104)',
+    sc[0].join() === [sys.Canvas, 'rgb(0, 128, 128)', '1'].join() && sc[1][0] === 'rgb(0, 128, 128)' && sc[2].join() === [sys.Canvas, sys.CanvasText, '1'].join(), JSON.stringify(sc));
   const day = await st('fx-day');
   check('states: a chosen day is filled with Highlight, its number in HighlightText', day.bg === sys.Highlight && day.color === sys.HighlightText, JSON.stringify(day));
   /* keyboard focus: a ring unlike the resting edge (wider or outside it), in a system colour that shows on Canvas */
