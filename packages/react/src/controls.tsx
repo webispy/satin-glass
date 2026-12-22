@@ -1624,7 +1624,7 @@ export const Avatar = /* @__PURE__ */ forwardRef<HTMLSpanElement, AvatarProps>(f
     /* without a name the portrait says nothing, so it is left out rather than read as an unnamed image */
     <span ref={ref} {...rest} className={cx('sg-avatar', className)} role={name ? 'img' : undefined} aria-label={name || undefined} aria-hidden={name ? undefined : true}
       tabIndex={name ? rest.tabIndex : undefined} aria-labelledby={undefined}
-      style={{ '--_s': `${size}px`, '--_bg': `var(--sg-${hue}-200)`, '--_fg': `var(--sg-${hue}-800)`, '--_fg-hc': `var(--sg-${hue}-950)`, ...style } as CSSProperties}>
+      style={{ '--_s': `${size}px`, '--_bg': `var(--sg-${hue}-200)`, '--_fg': `var(--sg-${hue}-800)`, '--_fg-hc': `var(--sg-${hue}-950)`, '--_bg-deep': `var(--sg-${hue}-300)`, ...style } as CSSProperties}>
       {showImg ? <img ref={img} src={src} alt="" onError={() => setBroken(src!)} /> : initials}
     </span>
   );
