@@ -186,6 +186,14 @@
   "description": "Sets the theme on its own element (themes nest: a dark island inside a light page works).",
   "props": [
    {
+    "name": "children",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "The content.",
+    "common": true
+   },
+   {
     "name": "theme",
     "type": "Theme",
     "required": false,
@@ -776,7 +784,15 @@
   "kind": "component",
   "category": "foundation",
   "description": "Code in a sentence: the monospace font at 0.9 of the text around it, on a faint fill, in the surrounding colour.",
-  "props": [],
+  "props": [
+   {
+    "name": "children",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "The code."
+   }
+  ],
   "inherits": [
    "AriaAttributes",
    "Attributes",
@@ -840,6 +856,13 @@
   "category": "controls",
   "description": "",
   "props": [
+   {
+    "name": "rel",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "With `href`: how the linked page relates to this one, e.g. 'noopener'."
+   },
    {
     "name": "variant",
     "type": "ButtonVariant",
@@ -939,6 +962,13 @@
   "category": "controls",
   "description": "",
   "props": [
+   {
+    "name": "rel",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "With `href`: how the linked page relates to this one, e.g. 'noopener'."
+   },
    {
     "name": "variant",
     "type": "ButtonVariant",
@@ -1869,7 +1899,8 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "Defines a string value that labels the current element."
+    "description": "The accessible name, when no visible label names it.",
+    "common": true
    },
    {
     "name": "children",
@@ -2039,7 +2070,8 @@
     "type": "string",
     "required": true,
     "default": null,
-    "description": "Defines a string value that labels the current element."
+    "description": "The accessible name.",
+    "common": true
    },
    {
     "name": "children",
@@ -2820,7 +2852,8 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "Defines a string value that labels the current element."
+    "description": "The accessible name, when no visible label names it.",
+    "common": true
    },
    {
     "name": "aria-labelledby",
@@ -3378,6 +3411,13 @@
   "category": "navigation",
   "description": "A group of items under a small heading.",
   "props": [
+   {
+    "name": "children",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "The section's items."
+   },
    {
     "name": "header",
     "type": "ReactNode",
@@ -4317,7 +4357,7 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "Defines a string value that labels the current element. the field's accessible name. With `label`, it takes the place of the name the label gives (the label stays visible) and must contain the label's text as a word (WCAG 2.5.3): label \"B\", aria-label \"Call to compare (B)\"; the label's text is best at the start. It also names the open list."
+    "description": "The field's accessible name. With `label`, it takes the place of the name the label gives (the label stays visible) and must contain the label's text as a word (WCAG 2.5.3): label \"B\", aria-label \"Call to compare (B)\"; the label's text is best at the start. It also names the open list."
    },
    {
     "name": "readOnly",
@@ -4874,6 +4914,20 @@
     "description": "The latest day that can be chosen; later days are disabled, and the keyboard, the month buttons and the year grid stop there."
    },
    {
+    "name": "autoFocus",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Move focus to the selected (or today's) day when shown; not if the focus moves elsewhere first (inside a shadow root, a move between two of its elements is not seen)."
+   },
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Names the month grid (default: the month and year it shows); with two months, the pair."
+   },
+   {
     "name": "locale",
     "type": "string",
     "required": false,
@@ -5289,7 +5343,8 @@
     "type": "string",
     "required": true,
     "default": null,
-    "description": "Defines a string value that labels the current element."
+    "description": "The accessible name.",
+    "common": true
    },
    {
     "name": "options",
@@ -5403,7 +5458,8 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "Defines a string value that labels the current element."
+    "description": "The accessible name, when no visible label names it.",
+    "common": true
    },
    {
     "name": "value",
@@ -5975,7 +6031,8 @@
     "type": "string",
     "required": true,
     "default": null,
-    "description": "Defines a string value that labels the current element."
+    "description": "The accessible name.",
+    "common": true
    },
    {
     "name": "value",
@@ -6455,7 +6512,8 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "Defines a string value that labels the current element."
+    "description": "The accessible name, when no visible label names it.",
+    "common": true
    },
    {
     "name": "open",
@@ -6517,6 +6575,14 @@
   "category": "overlays",
   "description": "",
   "props": [
+   {
+    "name": "className",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Class names added to the root element.",
+    "common": true
+   },
    {
     "name": "aria-labelledby",
     "type": "string",
@@ -6669,7 +6735,8 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "Defines a string value that labels the current element."
+    "description": "The accessible name, when no visible label names it.",
+    "common": true
    },
    {
     "name": "menu",
@@ -7745,7 +7812,8 @@
     "type": "string",
     "required": true,
     "default": null,
-    "description": "Defines a string value that labels the current element."
+    "description": "The accessible name.",
+    "common": true
    },
    {
     "name": "data",
@@ -7866,7 +7934,8 @@
     "type": "string",
     "required": true,
     "default": null,
-    "description": "Defines a string value that labels the current element."
+    "description": "The accessible name.",
+    "common": true
    },
    {
     "name": "data",
@@ -8002,6 +8071,30 @@
   "description": "",
   "props": [
    {
+    "name": "className",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Class names added to the root element.",
+    "common": true
+   },
+   {
+    "name": "style",
+    "type": "CSSProperties",
+    "required": false,
+    "default": null,
+    "description": "Inline styles for the root element.",
+    "common": true
+   },
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "The accessible name.",
+    "common": true
+   },
+   {
     "name": "caption",
     "type": "ReactNode",
     "required": false,
@@ -8120,7 +8213,8 @@
     "type": "string",
     "required": true,
     "default": null,
-    "description": "Defines a string value that labels the current element."
+    "description": "The accessible name.",
+    "common": true
    },
    {
     "name": "data",
@@ -8336,7 +8430,8 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "Defines a string value that labels the current element."
+    "description": "The accessible name, when no visible label names it.",
+    "common": true
    },
    {
     "name": "value",
@@ -8429,7 +8524,8 @@
     "type": "string",
     "required": true,
     "default": null,
-    "description": "Defines a string value that labels the current element."
+    "description": "The accessible name.",
+    "common": true
    },
    {
     "name": "lanes",
@@ -8592,7 +8688,8 @@
     "type": "string",
     "required": true,
     "default": null,
-    "description": "Defines a string value that labels the current element."
+    "description": "The accessible name.",
+    "common": true
    },
    {
     "name": "data",
@@ -8734,7 +8831,8 @@
     "type": "string",
     "required": true,
     "default": null,
-    "description": "Defines a string value that labels the current element."
+    "description": "The accessible name.",
+    "common": true
    },
    {
     "name": "nodes",
@@ -8856,7 +8954,8 @@
     "type": "string",
     "required": true,
     "default": null,
-    "description": "Defines a string value that labels the current element."
+    "description": "The accessible name.",
+    "common": true
    },
    {
     "name": "lifelines",
@@ -9822,7 +9921,8 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "Identifies the element (or elements) that labels the current element."
+    "description": "The IDs of the elements that name it, separated by spaces.",
+    "common": true
    },
    {
     "name": "children",
