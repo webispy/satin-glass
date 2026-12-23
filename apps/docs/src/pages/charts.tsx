@@ -194,7 +194,7 @@ function HorizontalBars() {
         en: 'valueLabels writes each bar\'s value past its end, in the tooltip\'s format (yFormat), so bars can be compared without reading the axis. Stacked bars have none: a stack\'s total is not one of the values.',
         ko: 'valueLabels를 켜면 각 막대 끝에 툴팁과 같은 형식(yFormat)으로 값이 표시되어, 축을 읽지 않고도 막대끼리 비교할 수 있습니다. 누적 막대에는 표시되지 않습니다. 누적 막대의 합계는 데이터에 있는 값이 아니기 때문입니다.',
       })}</Text>
-      <Stack direction="row" gap={2} wrap>
+      <Stack direction="row" gap={2} align="center" wrap>
         <SegmentedControl size="sm" aria-label={t({ en: 'Campaign figure', ko: '캠페인 수치' })} value={measure} onChange={setMeasure} options={[{ value: 'orders', label: t({ en: 'Orders', ko: '주문' }), dataAttributes: { 'data-case': 'orders' } }, { value: 'change', label: t({ en: 'Change from last month', ko: '전월 대비 증감' }), dataAttributes: { 'data-case': 'change' } }]} />
         <SegmentedControl size="sm" aria-label={t({ en: 'Layout of the campaign bars', ko: '캠페인 막대 배치' })} value={layout} onChange={setLayout} options={[{ value: 'group', label: t({ en: 'Grouped', ko: '묶음' }), dataAttributes: { 'data-case': 'grouped' } }, { value: 'stack', label: t({ en: 'Stacked', ko: '누적' }), dataAttributes: { 'data-case': 'stacked' } }]} />
         <Checkbox data-case="values" checked={values} onChange={setValues} label={t({ en: 'Values at bar ends', ko: '막대 끝에 값 표시' })} />
