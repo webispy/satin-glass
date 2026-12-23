@@ -251,7 +251,13 @@ export const AttachmentCard = /* @__PURE__ */ forwardRef<HTMLDivElement, Attachm
     ? percent === undefined ? labels.uploading ?? w.uploading : (labels.uploadingPercent ?? w.uploadingPercent)(percent)
     : status === 'error' ? error || (labels.failed ?? w.failed)
       /* queued: the state first (the type is in the name's extension), then the size */
-      : status === 'queued' ? size ? `${labels.queued ?? w.queued} · ${size}` : labels.queued ?? w.queued
+      : status === 'queued' ? size
+        ? (
+          <span className="sg-attachment__parts">
+            <span className="sg-attachment__part">{labels.queued ?? w.queued}</span>{' '}
+            <span className="sg-attachment__part"><span className="sg-attachment__dot">·</span> {size}</span>
+          </span>
+        ) : labels.queued ?? w.queued
         : size ? `${typeWord} · ${size}` : typeWord;
 
   /* the thumbnail, until it fails to load (an error before hydration is found by decoding it once mounted). The failure

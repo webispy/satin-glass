@@ -9802,7 +9802,7 @@
     "type": "ReactNode",
     "required": false,
     "default": null,
-    "description": "Short words after the title, the name and the counts (×n and the failure count), before the summary: a `<Tag>` such as \"Set by code\", or text. It describes the call: on a row with details it is read in the button's description, after the state and the time (before an error), not in its name; on a row without details it is read where it stands. On one line it keeps its width, up to half the row's, and ends in an ellipsis past that; with `wrap` it runs with the text. Text only: it must not hold anything that takes focus. None when left out (or empty, or a boolean)."
+    "description": "Short words after the title, the name and the counts (×n and the failure count), before the summary (after it with `wrap`): a `<Tag>` such as \"Set by code\", or text. It describes the call: on a row with details it is read in the button's description, after the state and the time (before an error), not in its name; on a row without details it is read where it stands. On one line it keeps its width, up to half the row's, and ends in an ellipsis past that; with `wrap` it runs with the text. Text only: it must not hold anything that takes focus. None when left out (or empty, or a boolean)."
    },
    {
     "name": "failedCount",

@@ -421,14 +421,26 @@
 .sg-message__actions-row > .sg-message__check { position: absolute; inset-block-start: calc((var(--sg-size-control-sm) - 14px) / 2); }
 .sg-message--assistant > .sg-message__actions-row > .sg-message__check { inset-inline-end: 0; }
 .sg-message--user > .sg-message__actions-row > .sg-message__check { inset-inline-start: 0; }
-/* wrapped, a user message's actions keep to its end, as its bubble does: the last button of every line under the bubble's edge */
+/* wrapped, a user message's actions and its time line keep to its end, as its bubble does: the last button of every line under the bubble's edge */
 .sg-message--user > .sg-message__actions-row > .sg-message__actions { justify-content: flex-end; }
+.sg-message--user > .sg-message__meta { justify-content: flex-end; }
 .sg-message__actions-row:has(> .sg-message__actions:empty) { align-items: center; min-block-size: var(--sg-text-footnote-line); padding: 0; }
 .sg-message__actions-row:has(> .sg-message__actions:empty) > .sg-message__check { position: static; }
-/* an icon button first in an answer's actions (or last in the person's) has its 16 px glyph in line with the text's
-   edge: the bubble's text sits 14 px inside it */
+/* an icon button first in an answer's actions has its 16 px glyph in line with the text's edge. Under a person's bubble
+   everything ends at the bubble's own edge, as the time does: a last button's glyph, or a plain one's words. A button
+   with words has 8 px of padding here, so it hangs past the edge by what an icon button does, and its focus ring stays
+   inside a list in a rounded frame */
 .sg-message--assistant > .sg-message__actions-row > .sg-message__actions:has(> .sg-button--icon:first-child, > .sg-message-copy:first-child, > .sg-variant-pager:first-child) { margin-inline-start: calc((16px - var(--sg-size-control-sm)) / 2); }
-.sg-message--user > .sg-message__actions-row > .sg-message__actions:has(> .sg-button--icon:last-child, > .sg-message-copy:last-child, > .sg-variant-pager:last-child) { margin-inline-end: calc(14px + (16px - var(--sg-size-control-sm)) / 2); }
+.sg-message--user > .sg-message__actions-row > .sg-message__actions:has(> .sg-button--icon:last-child, > .sg-message-copy:last-child, > .sg-variant-pager:last-child) { margin-inline-end: calc((16px - var(--sg-size-control-sm)) / 2); }
+.sg-message--user > .sg-message__actions-row > .sg-message__actions > .sg-button--plain:not(.sg-button--icon):last-child,
+.sg-message--user > .sg-message__meta > .sg-message__retry { padding-inline: 8px; }
+.sg-message--user > .sg-message__actions-row > .sg-message__actions:has(> .sg-button--plain:not(.sg-button--icon):last-child),
+.sg-message--user > .sg-message__meta > .sg-message__retry:last-child { margin-inline-end: -8px; }
+/* in a list, which cuts off what passes its sides, a plain button's ring is drawn inside it: it may hang 8 px past its
+   message's edge, where a list in a rounded frame has 16 px less 3/8 of the radius. Whole up to a radius of 21 px;
+   beyond, the side past the edge is cut off and the other three stay. A filled button does not hang, and its fill
+   would hide the ring */
+.sg-messagelist .sg-message__actions-row .sg-button--plain:focus-visible, .sg-messagelist .sg-message__retry:focus-visible { outline-offset: calc(-1 * var(--sg-focus-width)); }
 /* plain icon buttons in the secondary colour; a pressed button (feedback, or a text action) takes the Button's own
    pressed look (controls.css, 8.2) */
 .sg-message__actions .sg-button--plain.sg-button--icon:not([aria-pressed="true"]) { color: var(--sg-label-secondary); }
@@ -493,12 +505,12 @@
 .sg-source__icon { flex: none; display: inline-flex; width: 16px; height: 16px; color: var(--sg-label-tertiary); }
 .sg-source__icon > :is(svg, img) { width: 16px; height: 16px; }
 
-/* the list: the heading, then one line per source */
+/* the list: the heading, then one line per source. The numbers start at the heading's edge, in a slot two digits wide */
 .sg-sources { min-width: 0; margin-block-start: 6px; }
 .sg-sources__title { margin: 0 0 4px; font-size: 13px; line-height: 18px; font-weight: 650; color: var(--sg-label-secondary); }
 .sg-sources__list { margin: 0; padding: 0; list-style: none; }
 .sg-sources__row { display: flex; align-items: center; gap: 8px; min-height: 28px; min-width: 0; font-size: 14px; line-height: 20px; }
-.sg-sources__number { flex: none; min-inline-size: 16px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--sg-label-tertiary); text-align: end; }
+.sg-sources__number { flex: none; min-inline-size: 16px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--sg-label-tertiary); text-align: start; }
 .sg-sources__text { display: flex; align-items: baseline; gap: 8px; flex: 1; min-width: 0; }
 .sg-sources__text > .sg-source__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sg-sources__site { flex: none; max-inline-size: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--sg-label-tertiary); }
@@ -561,6 +573,12 @@
 .sg-attachment__meta { display: flex; align-items: flex-start; gap: 4px; min-width: 0; font-size: 13px; line-height: 18px; color: var(--sg-label-secondary); font-variant-numeric: tabular-nums; }
 .sg-attachment__meta > svg { flex: none; inline-size: 14px; block-size: 14px; margin-block: 2px; }
 .sg-attachment__meta-text { min-width: 0; overflow-wrap: anywhere; }
+/* a queued file's state and size: the size goes to the next line whole, without the dot (and breaks only where a line is too short for it). The dot sits in the 1em each
+   part keeps before it, and what comes first on a line has that 1em outside the text's edge, where it is cut off */
+.sg-attachment__meta-text:has(> .sg-attachment__parts) { overflow-x: clip; }
+.sg-attachment__parts { display: flex; flex-wrap: wrap; margin-inline-start: -1em; }
+.sg-attachment__part { position: relative; min-width: 0; padding-inline-start: 1em; }
+.sg-attachment__dot { position: absolute; inset-inline-start: 0; inline-size: 1em; text-align: center; }   /* out of the flow, so the space after it takes no room */
 /* a disclosure's chevron at the end of the text, turning to point up while the preview is shown. Centred where an action
    button's glyph is (a small control 6 px in from the end, centred on the first row), so the cards' end glyphs line up
    in a column (#302) */
@@ -1261,6 +1279,10 @@
 .sg-toolcall[data-wrap] > .sg-toolcall__head .sg-toolcall__icon { margin-top: 2px; }
 .sg-toolcall[data-wrap] > .sg-toolcall__head .sg-toolcall__text { display: block; flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .sg-toolcall[data-wrap] > .sg-toolcall__head .sg-toolcall__text > * { display: inline; white-space: normal; overflow: visible; max-width: none; margin-inline-start: 0; unicode-bidi: isolate; }   /* each part keeps its place in a right-to-left row */
+/* the spaces between the parts 4 px wider, not a margin: a part may run the other way than its row (a tool's name in a
+   right-to-left one), and a space at a line's end takes no room */
+.sg-toolcall[data-wrap] > .sg-toolcall__head .sg-toolcall__text { word-spacing: 4px; }
+.sg-toolcall[data-wrap] > .sg-toolcall__head .sg-toolcall__text > * { word-spacing: normal; }
 .sg-toolcall[data-wrap] > .sg-toolcall__head .sg-toolcall__name-text { display: inline; }
 .sg-toolcall[data-wrap] > .sg-toolcall__head .sg-toolcall__name-least { display: none; }
 .sg-toolcall[data-wrap] > .sg-toolcall__head .sg-toolcall__trailing > * { vertical-align: top; }
@@ -1353,6 +1375,8 @@
 }
 .sg-tasklist__item[data-change="added"] > .sg-tasklist__head .sg-tasklist__change { color: var(--sg-accent-text); }
 .sg-tasklist__was { display: inline-block; max-width: 100%; vertical-align: top; font-size: 13px; line-height: 20px; color: var(--sg-label-secondary); }
+/* set off from the title, which it would read on from; at the title's end, so on a line of its own it starts at the edge */
+.sg-tasklist__item:not([data-truncate]) > .sg-tasklist__head .sg-tasklist__name:has(+ .sg-tasklist__meta > .sg-tasklist__was:first-child) { margin-inline-end: 6px; }
 .sg-tasklist__item[data-truncate] > .sg-tasklist__head .sg-tasklist__text { display: contents; }
 .sg-tasklist__item[data-truncate] > .sg-tasklist__head .sg-tasklist__meta { display: flex; flex: none; align-items: center; gap: 6px; max-width: 50%; min-width: 0; overflow: hidden; white-space: nowrap; height: 20px; }
 .sg-tasklist__item[data-truncate] > .sg-tasklist__head .sg-tasklist__was { min-width: 0; overflow: hidden; text-overflow: ellipsis; }   /* the mark stays whole; the words give way */

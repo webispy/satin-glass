@@ -803,7 +803,7 @@ describe('AttachmentCard: server rendering', () => {
     const el = <AttachmentCard name="photo.jpg" bytes={2_400_000} status="queued" onRemove={() => {}} />;
     const html = renderToString(el);
     expect(html).toContain('data-status="queued"');
-    expect(html).toContain('Uploads when sent · 2.4 MB');
+    expect(html.replace(/<[^>]*>/g, '')).toContain('Uploads when sent · 2.4 MB');
     expect(html).not.toContain('sg-attachment__track');
     const host = document.createElement('div'); host.innerHTML = html; document.body.append(host);
     const errors: unknown[] = [];
