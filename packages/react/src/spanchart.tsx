@@ -18,7 +18,9 @@
      overlap they meet in the gap between the two marks as drawn, never on either mark: halfway, or moved as little as
      keeps both 24 px wide, or as even as the gap allows (marks drawn over each other: halfway, never past either
      one's middle). One left narrower than 24 px grows back towards 24 px on a side it does not
-     share, and none is narrower than 1 px (marks closer than that are pushed apart). Such a target can stay narrower
+     share, and none is narrower than 1 px (the targets of marks closer than that are pushed apart, up to 1 px off
+     their marks' middles), except in a crowd where that is not enough: there each stays about its mark's middle,
+     however narrow. Such a target can stay narrower
      than 24 px: the bars' places are the times they show (the design language, §4), and the keys reach every bar.
      Hit areas are shared out the same way among marks passing each other in a move, in any lane.
    - Parts (#527): an item's bar may be divided into parts of other kinds (a model call's wait for its first response),
@@ -1042,6 +1044,7 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
           if (!cut[j][1]) h[1] = Math.max(h[1], Math.min(j < row.length - 1 ? H[row[j + 1]]![0] : W, h[0] + LEVEL));
         }
         /* 1 px at least each, marks closer than that pushed apart (forwards, then back inside the plot) */
+        const kept = row.map((i) => [...H[i]!]);
         for (let j = 0; j < row.length; j++) {
           const h = H[row[j]]!;
           if (j > 0) h[0] = Math.max(h[0], H[row[j - 1]]![1]);
@@ -1053,6 +1056,18 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
           if (h[1] > limit) h[1] = limit;
           if (h[0] > h[1] - THIN) h[0] = h[1] - THIN;
           limit = h[0];
+        }
+        /* a crowd: pushed apart, some would end up over a pixel off their marks (a press on a mark would reach another
+           item) or outside the plot. Those pushed together, each against the next, go back to where they were, about
+           their own marks' middles and narrower than 1 px */
+        const moved = (j: number) => { const h = H[row[j]]!; return h[0] !== kept[j][0] || h[1] !== kept[j][1]; };
+        const astray = (j: number) => { const h = H[row[j]]!, m = c.get(row[j])!; return m < h[0] - THIN || m > h[1] + THIN || h[0] < 0 || h[1] > W; };
+        for (let j = 0; j < row.length;) {
+          if (!moved(j)) { j++; continue; }
+          let end = j + 1, far = astray(j);
+          for (; end < row.length && moved(end) && H[row[end]]![0] - H[row[end - 1]]![1] < 1e-6; end++) far ||= astray(end);
+          if (far) for (let k = j; k < end; k++) H[row[k]] = kept[k];
+          j = end;
         }
       }
       return base.map((fm, i) => {
@@ -1178,7 +1193,9 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
   /* mirrored right to left: the marks by a transform of their group; text and hit areas placed on the mirrored side */
   const X = (x: number) => (rtl ? W - x : x);
   const flip = (a: 'start' | 'end') => (rtl ? (a === 'start' ? 'end' : 'start') : a);
-  const hitBox = (fm: FMark) => ({ left: rtl ? W - fm.hit[0] - fm.hit[1] : fm.hit[0], top: fm.hit[2], width: fm.hit[1] });
+  /* (never quite 0 wide, where a crowd's marks share a middle: a move scales the button from this width; the 0.02 px
+     it may reach over a neighbour is about the least a browser lays out) */
+  const hitBox = (fm: FMark) => ({ left: rtl ? W - fm.hit[0] - fm.hit[1] : fm.hit[0], top: fm.hit[2], width: Math.max(fm.hit[1], 0.02) });
   const isShown = (id: string | null | undefined): id is string => !!id && !!T?.byId.has(id);
 
   /* ---- what is active (pointer, keys or focus), which bar has keyboard focus (its ring), and the tab stop */

@@ -324,6 +324,38 @@ describe('SpanChart: levels, hit areas and caption lines', () => {
     const c = await mount({ items: xs, selectable: true, now: s(0.002) });
     apart([...c.querySelectorAll<HTMLButtonElement>('button.sg-spanchart__hit')].map(hitOf));
   });
+  it.each([['900 marks over the 700 px plot', 900, 0, 7 / 900], ['300 marks in 30 px of it', 300, 1, 0.001], ['300 marks at its end', 300, 6.4, 0.002]])('a crowd, %s: each target holds its own mark, inside the plot (R-067)', async (_, n, from, step) => {
+    const xs: SpanItem[] = Array.from({ length: n }, (_, k) => ({ id: `k${k}`, laneId: 'main', startedAt: s(from + k * step), endedAt: s(from + (k + 1) * step), label: `k${k}` }));
+    const c = await mount({ items: xs, selectable: true });
+    const w = 700, hits = new Map([...c.querySelectorAll<HTMLButtonElement>('button.sg-spanchart__hit')].map((b) => [b.dataset.id, hitOf(b)]));
+    let end = 0;
+    for (const x of xs) {
+      const h = hits.get(x.id)!, [x0, x1] = extent(c, x.id), mid = Math.min(w, Math.max(0, (x0 + x1) / 2));
+      expect(h.left, `${x.id} starts where the one before ends`).toBeGreaterThanOrEqual(end - 0.02);
+      expect(mid, `${x.id} at ${mid}, its target from ${h.left}`).toBeGreaterThanOrEqual(h.left - 0.02);
+      expect(mid, `${x.id} at ${mid}, its target to ${h.left + h.width}`).toBeLessThanOrEqual(h.left + h.width + 0.02);
+      end = h.left + h.width;
+    }
+    expect(end).toBeLessThanOrEqual(w + 0.02);
+  });
+  /* skipped marks at these px, on a plot of 700 px (100 px to the second) */
+  const dots = async (xs: number[]) => {
+    const c = await mount({ items: xs.map((x, k) => ({ id: `k${k}`, laneId: 'main', startedAt: s(x / 100), label: `k${k}`, status: 'skipped' })), selectable: true });
+    return xs.map((_, k) => { const h = hitOf(btn(c, `k${k}, Main`)); return [h.left, h.left + h.width]; });
+  };
+  it('a crowd that would be pushed just outside the plot is not pushed (R-067)', async () => {
+    const hits = await dots(Array.from({ length: 701 }, (_, k) => k * 0.998));
+    expect(Math.min(...hits.map(([a]) => a))).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...hits.map(([, b]) => b))).toBeLessThanOrEqual(700.02);
+  });
+  it('a crowd leaves the 1 px of marks elsewhere on its level alone (R-067)', async () => {
+    const hits = await dots([100, 100.1, 100.2, 100.3, 100.4, 699.9, 700]);
+    expect(hits[2][1] - hits[2][0]).toBeLessThan(1);
+    for (const [a, b] of hits.slice(5)) expect(b - a).toBeGreaterThanOrEqual(0.99);
+  });
+  it('no target is ever 0 px wide, marks that share a middle included (R-067)', async () => {
+    for (const [a, b] of await dots([0, 0, 0, 0, 0, 0.1])) expect(b - a).toBeGreaterThan(0);
+  });
   it('the arrows between lanes read a skipped item as an instant, whatever end it carries', async () => {
     const xs: SpanItem[] = [
       { id: 'x', laneId: 'main', startedAt: s(2), endedAt: s(2.5), label: 'x' },
