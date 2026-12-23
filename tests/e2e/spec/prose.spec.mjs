@@ -177,12 +177,15 @@ test('390 px: header words, a wide table, its wrapper by Tab', async ({ newPage,
   check('390 px: a wide table scrolls inside its wrapper (and moves), the page does not', wide.every(Boolean) && moved[0] === 'auto' && moved[1], JSON.stringify({ wide, moved }));
   /* Tab from the element before it lands on the wrapper (the kbd paragraph has no tab stop after its link) */
   const w = md.locator('.sg-prose-table-scroll');
+  /* (#609) at rest its corners are square: a radius cut the ends off the table's last line */
+  const corner = await w.evaluate((e) => getComputedStyle(e).borderRadius);
+  check('table wrapper: square corners at rest, so every line keeps its whole length', corner === '0px', corner);
   await w.evaluate((x) => { const prev = x.previousElementSibling; prev.tabIndex = -1; prev.focus(); });
   await p.keyboard.press('Tab');
   const landed = await w.evaluate((x) => document.activeElement === x || (document.activeElement?.tagName === 'A' && document.activeElement.closest('p') === x.previousElementSibling));
   if (landed && (await w.evaluate((x) => document.activeElement !== x))) await p.keyboard.press('Tab');
-  const ring = await w.evaluate((x) => { const s = getComputedStyle(x); return [document.activeElement === x, x.matches(':focus-visible'), s.outlineStyle, s.outlineWidth, s.outlineOffset]; });
-  check('the table wrapper: reached by Tab, with an inset ring', ring[0] && ring[2] === 'solid' && ring[3] === '2px' && ring[4] === '-2px', JSON.stringify(ring));
+  const ring = await w.evaluate((x) => { const s = getComputedStyle(x); return [document.activeElement === x, x.matches(':focus-visible'), s.outlineStyle, s.outlineWidth, s.outlineOffset, s.borderRadius]; });
+  check('the table wrapper: reached by Tab, with an inset ring, its corners round while it shows', ring[0] && ring[1] && ring[5] === '6px' && ring[2] === 'solid' && ring[3] === '2px' && ring[4] === '-2px', JSON.stringify(ring));
   check('390 px: nothing wider than the page; no page errors', await p.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth) && pageErrors.length === 0, pageErrors.join(' | '));
 });
 
