@@ -333,7 +333,7 @@ function StepTotals() {
   const t = useT(), locale = useLocale();
   const n = useMemo(() => new Intl.NumberFormat(locale), [locale]);
   const s = useMemo(() => new Intl.NumberFormat(locale, { style: 'unit', unit: 'second', unitDisplay: 'short', minimumFractionDigits: 1, maximumFractionDigits: 1 }), [locale]);
-  const usd = useMemo(() => new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD', minimumFractionDigits: 3, maximumFractionDigits: 4 }), [locale]);
+  const usd = useMemo(() => new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD', minimumFractionDigits: 4, maximumFractionDigits: 4 }), [locale]);
   const total = STEPS.reduce((a, r) => ({ ...a, calls: a.calls + r.calls, tokens: a.tokens + r.tokens, seconds: a.seconds + r.seconds, cost: a.cost + r.cost }),
     { id: 'total', en: 'Total', ko: '합계', calls: 0, tokens: 0, seconds: 0, cost: 0 });
   const cols: Column<Step>[] = [

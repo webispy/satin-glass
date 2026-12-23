@@ -644,6 +644,7 @@ button.a2ui-code__head:focus-visible { outline: var(--sg-focus-outline); outline
    grid (16 → 16 or 32, 8 → 8 or 16), so both stay sharp */
 .pixel-stack { position: relative; display: block; flex: none; width: var(--_px); height: var(--_px); }
 .sg-tag .pixel-stack { --_px: var(--sg-tag-icon-size); }
+.sg-tag .pixel-stack > svg + svg { bottom: 0; }   /* a tag is 22 px high: the lock stays in the icon's box, clear of the edge */
 .sg-list-item__leading .pixel-stack { --_px: var(--sg-list-leading-icon-size); }
 .pixel-stack > svg { display: block; width: 100%; height: 100%; }
 .pixel-stack > svg + svg { position: absolute; inset-inline-end: calc(var(--_px) / -8); bottom: calc(var(--_px) / -8); width: 50%; height: 50%; color: var(--sg-label); }
@@ -785,8 +786,11 @@ html[lang='ko'] .home, html[lang='ko'] .docs__content > header { word-break: kee
 .docs__title b { margin-inline-end: auto; }
 
 /* the form example (pages/form-example.tsx) */
-.form-example { display: flex; flex-direction: column; gap: 16px; max-width: 760px; }
-.form-example__fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px 20px; align-items: start; }
+.form-example { display: flex; flex-direction: column; gap: 16px; max-width: 760px; container-type: inline-size; }
+.form-example__fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 16px 20px; align-items: start; }   /* three fields in a row */
+.form-example__fields:has(> .form-example__checks) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+/* from two columns up (two of 260 px, the gap and the card's padding), the chips sit at the middle of the field beside them */
+@container (width >= 572px) { .form-example__fields .sg-chip-group__chips { min-height: 48px; align-items: center; } }
 .form-example__checks { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 12px; }
 .form-example__switch { display: flex; align-items: center; gap: 12px; }
 .form-example__actions { display: flex; gap: 12px; }
@@ -797,7 +801,9 @@ html[lang='ko'] .home, html[lang='ko'] .docs__content > header { word-break: kee
 
 /* the agent workspace example (#30): the sidebar, the split view and the status bar fill a frame of their own */
 .ws { display: flex; flex-direction: column; height: min(720px, calc(100dvh - 120px)); min-height: 480px; border-radius: calc(var(--sg-radius-md) + 8px); /* concentric with the app bar's buttons, 8 px in */ overflow: hidden;
-  box-shadow: inset 0 0 0 1px var(--sg-separator); background: var(--sg-bg); }
+  position: relative; isolation: isolate; background: var(--sg-bg); }
+/* the frame's outline, over the opaque bars and panes that fill it to the edge */
+.ws:not([data-full])::after { content: ""; position: absolute; inset: 0; z-index: 30; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--sg-separator); pointer-events: none; }
 .ws__body { flex: 1; min-height: 0; display: flex; }
 .ws__sidebar { flex: none; }
 .ws__split { flex: 1; min-width: 0; height: 100%; }
@@ -822,7 +828,7 @@ html[lang='ko'] .home, html[lang='ko'] .docs__content > header { word-break: kee
 /* (scrolling, should a keyboard and a long draft leave less room than the bars and the composer need) */
 .ws[data-full] { overflow-y: auto; }
 .ws[data-full] .ws__body { min-height: 200px; }
-.ws[data-full] { position: fixed; z-index: 60; top: var(--ws-vt, 0px); left: var(--ws-vl, 0px); width: var(--ws-vw, 100%); height: var(--ws-vh, 100dvh); min-height: 0; border-radius: 0; box-shadow: none; padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); box-sizing: border-box; }
+.ws[data-full] { position: fixed; z-index: 60; top: var(--ws-vt, 0px); left: var(--ws-vl, 0px); width: var(--ws-vw, 100%); height: var(--ws-vh, 100dvh); min-height: 0; border-radius: 0; padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); box-sizing: border-box; }
 .ws[data-full] .ws__bar { padding-top: env(safe-area-inset-top); }
 .ws[data-full] > .sg-statusbar { padding-bottom: env(safe-area-inset-bottom); }
 .ws[data-full][data-keyboard] > .sg-statusbar { padding-bottom: 0; }
