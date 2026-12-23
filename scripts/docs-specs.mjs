@@ -325,9 +325,17 @@ const groupOf = (p, v) => Object.keys(GROUPS).find((g) => GROUPS[g].test(p))
 
 /* ---- the source of an export and the unexported code it reaches, for roles, ARIA and keys ---- */
 const FILES = manifest.files;
+/* the lines of a source file the manifest names: "120-180", or several ranges ("120-180,185", a component and its
+   displayName). None is a mistake: the sheet would lose its roles and keys without a word */
+function linesOf(file, ranges) {
+  const text = read(`${SRC}${file}`).split('\n');
+  const out = ranges.split(',').map((r) => { const [a, b = a] = r.split('-').map(Number); return text.slice(a - 1, b).join('\n'); }).join('\n');
+  if (!out.trim()) throw new Error(`docs-specs: no source at ${file}:${ranges}`);
+  return out;
+}
 function sourceOf(name) {
   const e = manifest.exports[name], chunks = [];
-  const take = (file, lines) => { const [a, b = a] = lines.split('-').map(Number); chunks.push(read(`${SRC}${file}`).split('\n').slice(a - 1, b).join('\n')); };
+  const take = (file, lines) => chunks.push(linesOf(file, lines));
   const [file, lines] = e.src.split(':');
   take(file, lines);
   for (const internal of e.internals) {
@@ -340,13 +348,15 @@ function sourceOf(name) {
   return chunks.join('\n');
 }
 /* the export's own code alone, without the code it reaches */
-sourceOf.own = (name) => { const [file, lines] = manifest.exports[name].src.split(':'), [a, b = a] = lines.split('-').map(Number); return read(`${SRC}${file}`).split('\n').slice(a - 1, b).join('\n'); };
+sourceOf.own = (name) => { const [file, lines] = manifest.exports[name].src.split(':'); return linesOf(file, lines); };
 const KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown', 'Enter', 'Escape', 'Tab', 'Backspace', 'Delete'];
 function a11yOf(name) {
   const src = sourceOf(name);
   /* role="x" in JSX or role: 'x' in props; not [role="x"] in a selector string, which finds others' elements */
   const roles = new Set([...src.matchAll(/(?<!\[)\brole[=:]\s*\{?\s*['"]([a-z]+)['"]/g)].map((m) => m[1]));
   for (const m of src.matchAll(/\brole[=:]\s*\{?[^}\n]*\?\s*'([a-z]+)'\s*:\s*'([a-z]+)'/g)) { roles.add(m[1]); roles.add(m[2]); }
+  /* a role or none: role={name ? 'img' : undefined}, either way round */
+  for (const m of src.matchAll(/\brole[=:]\s*\{?[^}\n]*\?\s*(?:'([a-z]+)'\s*:\s*(?:undefined|null)\b|(?:undefined|null)\s*:\s*'([a-z]+)')/g)) roles.add(m[1] ?? m[2]);
   /* the roles native elements carry without saying so (Sidebar's <nav> is a navigation landmark) */
   /* role={x}: what x can be — a const's values (MenuItem's menuitem, menuitemcheckbox, menuitemradio), or a prop's
      default and the values its type allows (Dialog's alertdialog or dialog) */
