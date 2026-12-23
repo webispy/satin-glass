@@ -2444,7 +2444,7 @@
     "type": "boolean",
     "required": false,
     "default": null,
-    "description": "Rows without the grouped background, corners and shadow, for a list inside a card or a panel."
+    "description": "Rows without the grouped background, corners and shadow, for a list inside a card or a panel. The rows' text sits 16 px in from the sides of the content around it; where the card or panel already pads its content, set the CSS variable `--sg-list-inset` to `0px` on the list or its container (it inherits) so the text lines up with the rest. The list itself then widens by 16 px on each side, so the padding around it should be at least that. It takes a length of zero or more in px or rem, with its unit."
    },
    {
     "name": "density",

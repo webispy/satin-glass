@@ -676,14 +676,14 @@ function CompactLists() {
   const step = steps.find((s) => s.id === shown)!;
   return (
     <Section id="compact-rows" refs={['List', 'ListItem']} title={t({ en: 'Compact rows and the selected row', ko: '촘촘한 행과 선택한 행' })} intro={<L
-      en={<>For a side panel with many short items, use <Code>density="compact"</Code> to reduce row height and <Code>{"separators={false}"}</Code> to remove the dividers. Set <Code>{"selected={true}"}</Code> on the current row and <Code>{"selected={false}"}</Code> on every other selectable row. This keeps the text and trailing detail in place when the selection changes.</>}
-      ko={<>짧은 항목이 많은 사이드 패널에서는 <Code>density="compact"</Code>로 행 높이를 줄이고 <Code>{"separators={false}"}</Code>로 구분선을 없앱니다. 현재 행에는 <Code>{"selected={true}"}</Code>를, 선택할 수 있는 나머지 행에는 <Code>{"selected={false}"}</Code>를 주세요. 그러면 선택이 바뀌어도 글자와 행 끝의 내용이 움직이지 않습니다.</>} />}>
+      en={<>For a side panel with many short items, use <Code>density="compact"</Code> to reduce row height and <Code>{"separators={false}"}</Code> to remove the dividers. Set <Code>{"selected={true}"}</Code> on the current row and <Code>{"selected={false}"}</Code> on every other selectable row. This keeps the text and trailing detail in place when the selection changes. Inside a card that already has padding, set <Code>--sg-list-inset</Code> to <Code>0px</Code> on a <Code>plain</Code> list to line the rows' text up with the card's heading.</>}
+      ko={<>짧은 항목이 많은 사이드 패널에서는 <Code>density="compact"</Code>로 행 높이를 줄이고 <Code>{"separators={false}"}</Code>로 구분선을 없앱니다. 현재 행에는 <Code>{"selected={true}"}</Code>를, 선택할 수 있는 나머지 행에는 <Code>{"selected={false}"}</Code>를 주세요. 그러면 선택이 바뀌어도 글자와 행 끝의 내용이 움직이지 않습니다. 이미 여백이 있는 카드 안에서는 <Code>plain</Code> 목록에 <Code>--sg-list-inset</Code>을 <Code>0px</Code>로 주어 행의 글자를 카드 제목에 맞춥니다.</>} />}>
       <div className="grid grid--2">
         <Demo col data-demo="list-steps">
           <Card>
             <CardBody>
               <Text variant="headline" as="h3">{t({ en: 'Steps', ko: '단계' })}</Text>
-              <List aria-label={t({ en: 'Steps', ko: '단계' })} plain density="compact" separators={false}>
+              <List aria-label={t({ en: 'Steps', ko: '단계' })} plain density="compact" separators={false} style={{ ['--sg-list-inset' as string]: '0px' }}>
                 {steps.map((s) => <ListItem key={s.id} title={s.title} subtitle={s.subtitle} selected={s.id === shown} onClick={() => setShown(s.id)} />)}
               </List>
               <Text variant="subhead" tone="secondary" data-demo="list-steps-shown">{t({ en: `Showing: ${step.title}, ${step.subtitle}`, ko: `표시 중: ${step.title}, ${step.subtitle}` })}</Text>

@@ -53,6 +53,10 @@
 .sg-kv__desc[data-mono] { font-family: var(--sg-font-mono); }
 .sg-kv__main { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .sg-kv__value { min-width: 0; overflow-wrap: anywhere; }
+/* one Tag in a value, alone or beside text: centred on its line and taking no more than the line's height, so the row
+   is as high as the others (#609 R-237). Several tags keep their own height, or wrapped lines of them would touch */
+.sg-kv__value > .sg-tag:only-child { --_tag-h: 22px; vertical-align: top; margin-block: calc((var(--_line) - var(--_tag-h)) / 2); }
+.sg-kv__value > .sg-tag--link:only-child { --_tag-h: 24px; }
 .sg-kv__value--empty { color: var(--sg-label-tertiary); }
 /* an image or icon in a value sits on the first line's centre */
 .sg-kv__value > svg, .sg-kv__value > img { width: 1.1em; height: 1.1em; vertical-align: -0.2em; margin-inline-end: 6px; }
@@ -1894,7 +1898,7 @@ button.sg-sequencechart__item { cursor: pointer; }
 }
 .sg-table--scroll-y { overscroll-behavior-y: contain; }   /* focusable only by script / click (tabIndex -1), never a visible stop */
 .sg-table table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums; }
-.sg-table--compact table { font-size: 13px; }
+.sg-table--compact > table { font-size: 13px; }
 /* (#378) a shown column of width 'auto' (DataTable): the table lays itself out, as wide as its columns' content on one
    line (max-content: never squeezed, so a narrower box scrolls sideways). DataTable shares the room left over in whole
    pixels (--_tbl-g<n> on the table): an 'auto' column's cells take their share (--_tbl-gx) as padding on the side
@@ -1994,6 +1998,7 @@ button.sg-sequencechart__item { cursor: pointer; }
 .sg-table__checkbox { vertical-align: middle; }
 .sg-table thead .sg-table__check { padding-bottom: 8px; }   /* on the header text's line, like the other header cells */
 .sg-table thead .sg-table__checkbox { margin-bottom: -1px; }   /* the 22 px box centred on the 20 px header line */
+.sg-table > table > thead:has(.sg-table__sub) > tr > .sg-table__check .sg-table__checkbox { margin-bottom: 19px; }   /* second lines: on the titles' line, 20 px up (#609 R-109) */
 .sg-table__checkbox .sg-check__input { top: 0; }
 .sg-table__checkbox .sg-check__box { margin-top: 0; }
 .sg-table__none { color: var(--sg-label-tertiary); }
@@ -2047,6 +2052,14 @@ button.sg-sequencechart__item { cursor: pointer; }
 .sg-table__meter-sec { width: clamp(0px, 100cqi - var(--_mt-n) - var(--_mt-b) - var(--_mt-gap), var(--_mt-s) + var(--_mt-gap)); color: var(--sg-label-secondary); }
 .sg-table__meter-text { display: block; margin-inline-start: var(--_mt-gap); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; }
 .sg-table tbody tr[data-muted] .sg-table__meter-sec { color: inherit; }
+/* the header of an end-aligned meter column with secondary text ends where the numbers do (#609 R-228): ::after keeps the
+   secondary slot's room, worked out as the slot is (--_mt-f: the body cell's font size, the header's own is 13 px). A
+   title that needs the room takes it back: the spacer gives way, all of it, before the title wraps or is cut */
+.sg-table__meter-head { --_mt-b: 40px; --_mt-f: 14px; --_mt-gap: 8px; display: flex; justify-content: flex-end; align-items: flex-end; min-width: 0; }
+.sg-table--compact > table > thead .sg-table__meter-head { --_mt-f: 13px; }
+.sg-table__meter-head > * { min-width: 0; }
+.sg-table__meter-head::after { content: ""; min-width: 0; flex: 0 99999 clamp(0px, 100% - 4 * var(--_mt-f) - var(--_mt-b) - var(--_mt-gap), 5 * var(--_mt-f) + var(--_mt-gap)); }
+.sg-table [data-auto] > .sg-table__meter-head::after { flex-basis: calc((100% - var(--_mt-b) - var(--_mt-gap)) / 2); }
 /* the number's and the secondary text's text: isolated in a <bdi> of its own direction (DataTable), placed by its
    slot (start or end of the table's direction) and cut at the end of its own text */
 .sg-table__meter-val { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: top; }

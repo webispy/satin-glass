@@ -208,7 +208,7 @@
    "suites": []
   },
   "AppBar": {
-   "src": "layout.tsx:301-370",
+   "src": "layout.tsx:305-374",
    "category": "navigation",
    "uses": [
     "useGlassLight"
@@ -1305,6 +1305,7 @@
    "suites": [
     "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
+    "spec/display.spec.mjs",
     "spec/forced-colours.spec.mjs",
     "spec/keyvalue.spec.mjs",
     "spec/parts.spec.mjs",
@@ -2117,7 +2118,7 @@
    ]
   },
   "ColumnChooser": {
-   "src": "table.tsx:1178-1236",
+   "src": "table.tsx:1184-1242",
    "category": "data",
    "uses": [
     "Button",
@@ -2737,7 +2738,7 @@
    "suites": []
   },
   "DataTable": {
-   "src": "table.tsx:370-1150",
+   "src": "table.tsx:370-1156",
    "category": "data",
    "uses": [
     "Checkbox",
@@ -2835,6 +2836,7 @@
     "sg-table__meter",
     "sg-table__meter-bar",
     "sg-table__meter-fill",
+    "sg-table__meter-head",
     "sg-table__meter-num",
     "sg-table__meter-sec",
     "sg-table__meter-sp",
@@ -4889,7 +4891,7 @@
    ]
   },
   "List": {
-   "src": "layout.tsx:29-44",
+   "src": "layout.tsx:29-48",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -4920,7 +4922,7 @@
    ]
   },
   "ListItem": {
-   "src": "layout.tsx:102-156",
+   "src": "layout.tsx:106-160",
    "category": "layout",
    "uses": [
     "CheckIcon",
@@ -7098,7 +7100,7 @@
    ]
   },
   "ScrollFade": {
-   "src": "layout.tsx:372-389",
+   "src": "layout.tsx:376-393",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -7746,7 +7748,7 @@
    ]
   },
   "Sidebar": {
-   "src": "layout.tsx:403-476",
+   "src": "layout.tsx:407-480",
    "category": "navigation",
    "uses": [
     "useGlassLight"
@@ -7814,7 +7816,7 @@
    ]
   },
   "SidebarItem": {
-   "src": "layout.tsx:517-539",
+   "src": "layout.tsx:521-543",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -7866,7 +7868,7 @@
    ]
   },
   "SidebarSection": {
-   "src": "layout.tsx:485-495",
+   "src": "layout.tsx:489-499",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -8570,7 +8572,7 @@
    ]
   },
   "StatusBar": {
-   "src": "layout.tsx:172-237",
+   "src": "layout.tsx:176-241",
    "category": "navigation",
    "uses": [
     "StatusItem",
@@ -8622,7 +8624,7 @@
    ]
   },
   "StatusButton": {
-   "src": "layout.tsx:267-277",
+   "src": "layout.tsx:271-281",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -8697,7 +8699,7 @@
    ]
   },
   "StatusItem": {
-   "src": "layout.tsx:243-253",
+   "src": "layout.tsx:247-257",
    "category": "navigation",
    "uses": [],
    "usedBy": [
@@ -9248,6 +9250,7 @@
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/forced-colours.spec.mjs",
+    "spec/keyvalue.spec.mjs",
     "spec/settings.spec.mjs",
     "spec/toolcall.spec.mjs"
    ]
@@ -9440,6 +9443,7 @@
     "workspace"
    ],
    "suites": [
+    "spec/display.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/keyvalue.spec.mjs",
@@ -15305,77 +15309,77 @@
    },
    {
     "name": "List",
-    "lines": "29-44",
+    "lines": "29-48",
     "owners": [
      "List"
     ]
    },
    {
     "name": "ListItem",
-    "lines": "102-156",
+    "lines": "106-160",
     "owners": [
      "ListItem"
     ]
    },
    {
     "name": "items",
-    "lines": "167-171",
+    "lines": "171-175",
     "owners": [
      "StatusBar"
     ]
    },
    {
     "name": "StatusBar",
-    "lines": "172-237",
+    "lines": "176-241",
     "owners": [
      "StatusBar"
     ]
    },
    {
     "name": "StatusItem",
-    "lines": "243-253",
+    "lines": "247-257",
     "owners": [
      "StatusItem"
     ]
    },
    {
     "name": "StatusButton",
-    "lines": "267-277",
+    "lines": "271-281",
     "owners": [
      "StatusButton"
     ]
    },
    {
     "name": "AppBar",
-    "lines": "301-370",
+    "lines": "305-374",
     "owners": [
      "AppBar"
     ]
    },
    {
     "name": "ScrollFade",
-    "lines": "372-389",
+    "lines": "376-393",
     "owners": [
      "ScrollFade"
     ]
    },
    {
     "name": "Sidebar",
-    "lines": "403-476",
+    "lines": "407-480",
     "owners": [
      "Sidebar"
     ]
    },
    {
     "name": "SidebarSection",
-    "lines": "485-495",
+    "lines": "489-499",
     "owners": [
      "SidebarSection"
     ]
    },
    {
     "name": "SidebarItem",
-    "lines": "517-539",
+    "lines": "521-543",
     "owners": [
      "SidebarItem"
     ]
@@ -18740,14 +18744,14 @@
    },
    {
     "name": "DataTable",
-    "lines": "370-1150",
+    "lines": "370-1156",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "ColumnChooser",
-    "lines": "1178-1236",
+    "lines": "1184-1242",
     "owners": [
      "ColumnChooser"
     ]

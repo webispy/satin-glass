@@ -59,13 +59,13 @@ function Vendor({ k }: { k: string }) {
   const e = useEvalData();
   return <span className="eval__vendor"><span className="eval__swatch" style={{ background: vendorColor(k) }} aria-hidden="true" />{e.vendorLabel(k)}</span>;
 }
-/** a score; on a small sample the sample size is shown right beside it */
+/** a score; on a small sample the sample size is shown right before it, so the scores' digits line up at the end */
 function ScoreText({ s, lead }: { s: NonNullable<Score>; lead?: boolean }) {
   const t = useT();
   return (
     <span className="eval__score">
-      <span className={lead ? 'sg-cell-strong' : undefined}>{s.v.toFixed(1)}</span>
       {s.n < LOW_N && <small className="eval__n" title={t({ en: `Only ${s.n} samples, so the margin of error is wide`, ko: `표본 ${s.n}개라 오차 범위가 넓어요` })}>n={s.n}</small>}
+      <span className={lead ? 'sg-cell-strong' : undefined}>{s.v.toFixed(1)}</span>
     </span>
   );
 }
@@ -271,7 +271,7 @@ function Compare({ models, picked, setPicked, onBack, onOpen }: { models: Model[
         }
         if (r.kind === 'overall') {
           const v = overall(m, ALL), k = measured(m);
-          return v === null ? null : <span className="eval__score"><span className={v === top ? 'sg-cell-strong' : undefined}>{v.toFixed(1)}</span>{k < N && <small className="eval__n" title={t({ en: `Only ${k} of ${N} measured`, ko: `${N}개 중 ${k}개만 측정했어요` })}>{k}/{N}</small>}</span>;
+          return v === null ? null : <span className="eval__score">{k < N && <small className="eval__n" title={t({ en: `Only ${k} of ${N} measured`, ko: `${N}개 중 ${k}개만 측정했어요` })}>{k}/{N}</small>}<span className={v === top ? 'sg-cell-strong' : undefined}>{v.toFixed(1)}</span></span>;
         }
         if (r.kind === 'price') return <span className={m.price === top ? 'sg-cell-strong' : undefined}>{usd(m.price)}</span>;
         if (r.kind === 'speed') return <span className={m.speed === top ? 'sg-cell-strong' : undefined}>{t({ en: `${m.speed} tokens/s`, ko: `${m.speed} 토큰/초` })}</span>;

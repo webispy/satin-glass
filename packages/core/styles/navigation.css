@@ -32,6 +32,11 @@
 .sg-appbar--attached { padding: 0; }
 /* attached: an opaque bar flush with the top edge, a hairline under it; no glass, no light, no radius */
 .sg-appbar__bar--solid { --_radius: 0px; border-radius: 0; background: var(--sg-surface); box-shadow: inset 0 -1px 0 var(--sg-separator); color: var(--sg-label); }
+/* attached with nothing at its start: the title starts the bar, 16 px in, at the content's edge (#609 R-107). Centred between
+   an empty start and the buttons at the end it lined up with neither the bar nor what is under it. With a button at
+   the start, and in a floating bar, it stays in the middle */
+.sg-appbar--attached > .sg-appbar__bar:has(> .sg-appbar__leading:empty) { grid-template-columns: 0 minmax(0, 1fr) max-content; }
+.sg-appbar--attached > .sg-appbar__bar > .sg-appbar__leading:empty + .sg-appbar__title { text-align: start; }
 .sg-appbar__leading { display: flex; align-items: center; gap: 4px; justify-self: start; min-width: 0; }
 .sg-appbar__trailing { display: flex; align-items: center; gap: 4px; justify-self: end; min-width: 0; }
 /* an attached bar at the top of a SplitView panel: the icon buttons at its two ends sit 8 px from the panel's side and
@@ -60,7 +65,7 @@
   transform: var(--_rm-none, translateY(calc((1 - clamp(0, calc((var(--_p, 0) - 0.45) / 0.55), 1)) * 6px)));
 }
 .sg-appbar__large {
-  margin: 12px 0 4px; padding: 0 calc(var(--sg-size-bar-inset) + 8px); font-size: var(--sg-text-title-1-size); line-height: var(--sg-text-title-1-line); font-weight: 750; letter-spacing: -0.02em;
+  margin: 12px 0 4px; padding: 0 calc(var(--sg-size-bar-inset) + 16px); font-size: var(--sg-text-title-1-size); line-height: var(--sg-text-title-1-line); font-weight: 750; letter-spacing: -0.02em;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   opacity: clamp(0, calc(1 - var(--_p, 0) * 1.6), 1);   /* gone by the time the small title is half in: no double title */
 }
@@ -471,7 +476,8 @@ a.sg-crumb__item:active, button.sg-crumb__item:active { background: var(--sg-fil
 .sg-pagination__page[aria-current="page"] { background: var(--sg-accent); background-image: var(--sg-depth-sheen-accent); box-shadow: var(--sg-depth-raised-accent); color: var(--sg-on-accent); font-weight: 650; }   /* the chosen page: an accent bead (8.2) */
 .sg-pagination__page:focus-visible, .sg-pagination__step:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
 .sg-pagination__step:disabled { color: var(--sg-label-disabled); cursor: default; }
-.sg-pagination__gap { display: inline-block; min-width: var(--_slot); text-align: center; color: var(--sg-label-tertiary); }
+.sg-pagination__gap { display: inline-grid; place-items: center; min-width: var(--_slot); height: var(--sg-size-control-sm); color: var(--sg-label-tertiary); }
+.sg-pagination__gap svg { width: 18px; height: 18px; fill: currentColor; }   /* the breadcrumbs' three dots, at the numbers' middle: the "…" character sits on the baseline */
 .sg-pagination__compact { display: none; min-width: 64px; text-align: center; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--sg-label-secondary); }
 @container (max-width: 400px) { .sg-pagination__pages { display: none; } .sg-pagination__compact { display: inline; } }
 @container (max-width: 480px) { .sg-pagination[data-wide] .sg-pagination__pages { display: none; } .sg-pagination[data-wide] .sg-pagination__compact { display: inline; } }
