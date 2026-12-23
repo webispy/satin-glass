@@ -58,14 +58,14 @@ test('Korean page: layout, names, actions, selection, feedback, copy, Retry', as
   check('articles named by who and when', named.every((c) => c === 1), JSON.stringify({ named, ids: lay.names }));
 
   /* actions: shown without hover; an answer's first glyph in line with its text's start, the person's last glyph with
-     the bubble's text end (14 px inside it) */
+     the bubble's end */
   const act = await demo.evaluate((d) => {
     const [, , a, u] = d.querySelectorAll('article'), g = a.querySelector('[role="group"]'), svg = g.querySelector('svg'), text = a.querySelector('.sg-message__body p');
     const range = document.createRange(); range.selectNodeContents(text); const first = range.getClientRects()[0];
     const usvg = [...u.querySelectorAll('[role="group"] svg')].pop(), bub = u.querySelector('.sg-message__bubble').getBoundingClientRect();
-    return [getComputedStyle(g).visibility, getComputedStyle(g).opacity, +(svg.getBoundingClientRect().left - first.left).toFixed(2), +(bub.right - 14 - usvg.getBoundingClientRect().right).toFixed(2)];
+    return [getComputedStyle(g).visibility, getComputedStyle(g).opacity, +(svg.getBoundingClientRect().left - first.left).toFixed(2), +(bub.right - usvg.getBoundingClientRect().right).toFixed(2)];
   });
-  check('actions shown without hover, the glyphs in line with the text edges', act[0] === 'visible' && act[1] === '1' && Math.abs(act[2]) <= 0.5 && Math.abs(act[3]) <= 0.5, JSON.stringify(act));
+  check('actions shown without hover, the glyphs in line with the answer\'s text and the bubble\'s end', act[0] === 'visible' && act[1] === '1' && Math.abs(act[2]) <= 0.5 && Math.abs(act[3]) <= 0.5, JSON.stringify(act));
   /* Tab reaches them: from the answer's last link-free text, the copy button is next */
   await demo.locator('article').nth(2).evaluate((a) => { a.tabIndex = -1; a.focus(); });
   /* WebKit moves to buttons with Alt+Tab (its Tab skips them by default) */
@@ -173,6 +173,27 @@ test('390 px: long words inside the bubble', async ({ newPage }) => {
   const { p, demo } = await open(newPage, 'lang=ko', 390);
   const fit = await demo.evaluate((d) => [...d.querySelectorAll('.sg-message__bubble')].every((x) => { const r = x.getBoundingClientRect(), a = x.closest('article').getBoundingClientRect(); return r.left >= a.left - 0.5 && r.right <= a.right + 0.5 && x.scrollWidth <= x.clientWidth + 1; }));
   check('390 px: a long link stays inside its bubble; no page scroll', fit && await p.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth), String(fit));
+});
+
+/* everything under a person's bubble ends at the bubble's edge: the time, Retry's words (also on a line of their own)
+   and the last action's glyph, in both directions (R-108) */
+for (const width of [1280, 390, 320]) test(`${width} px: what is under a bubble ends at its edge`, async ({ newPage }) => {
+  const { p } = await open(newPage, 'lang=ko', width);
+  const off = await p.evaluate(() => {
+    const read = (dir) => [...document.querySelectorAll('[data-demo="messages"], [data-demo="versions"]')].flatMap((d) => {
+      d.dir = dir;
+      const end = (el) => { const g = document.createRange(); g.selectNodeContents(el); const r = g.getBoundingClientRect(); return dir === 'rtl' ? r.left : r.right; };
+      const box = (el) => { const r = el.getBoundingClientRect(); return dir === 'rtl' ? r.left : r.right; };
+      const res = [...d.querySelectorAll('.sg-message--user')].flatMap((m) => {
+        const edge = box(m.querySelector('.sg-message__bubble')), retry = m.querySelector('.sg-message__retry'), time = m.querySelector('.sg-message__time'), glyph = [...m.querySelectorAll('.sg-message__actions svg')].pop();
+        return [retry ? end(retry) : time && end(time), glyph && box(glyph)].filter((x) => x != null).map((x) => +(x - edge).toFixed(2));
+      });
+      d.removeAttribute('dir');
+      return res;
+    });
+    return { ltr: read('ltr'), rtl: read('rtl') };
+  });
+  check(`${width} px: the time, Retry and the last action end at the bubble's edge, both directions`, [off.ltr, off.rtl].every((o) => o.length === 4 && o.every((x) => Math.abs(x) <= 0.5)), JSON.stringify(off));
 });
 
 test('right to left', async ({ newPage }) => {

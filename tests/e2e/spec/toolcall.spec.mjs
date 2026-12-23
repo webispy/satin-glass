@@ -300,3 +300,33 @@ test('forced colours', async ({ newPage }) => {
   });
   check('forced colours: the chevron and the skipped mark in CanvasText', fc.chev === fc.text && fc.ring === fc.text && fc.mark === fc.text, JSON.stringify(fc));
 });
+
+/* wrapped (R-117): the parts of one line are set apart by more than a word space, whichever way the row runs, and a
+   part that starts a line starts at the text's edge */
+test('wrapped: room between the parts, in both directions', async ({ newPage }) => {
+  const p = await newPage({ viewport: { width: 1280, height: 900 } });
+  await p.goto(`${pw.GALLERY}/${withQ('rm=1&lang=en')}#/conversation`);
+  const demo = p.locator('[data-demo="tool-call-narrow"]');
+  await demo.locator('.sg-toolcall[data-wrap]').first().waitFor();
+  const out = await demo.evaluate((d) => ['ltr', 'rtl'].map((dir) => {
+    d.dir = dir;
+    const gaps = [], starts = [];
+    for (const t of d.querySelectorAll('.sg-toolcall[data-wrap] .sg-toolcall__text')) {
+      const box = t.getBoundingClientRect(), edge = (r) => (dir === 'rtl' ? box.right - r.right : r.left - box.left), end = (r) => (dir === 'rtl' ? box.right - r.left : r.right - box.left);
+      /* each part's lines: mixed directions break a part of one line into pieces, joined here */
+      const parts = [...t.children].map((e) => [...e.getClientRects()].filter((q) => q.width > 0).sort((m, n) => m.top - n.top).reduce((ls, q) => {
+        const l = ls.at(-1);
+        if (l && Math.abs((l.top + l.bottom) / 2 - (q.top + q.bottom) / 2) < 8) { l.left = Math.min(l.left, q.left); l.right = Math.max(l.right, q.right); } else ls.push({ left: q.left, right: q.right, top: q.top, bottom: q.bottom });
+        return ls;
+      }, []));
+      for (let i = 1; i < parts.length; i++) {
+        const a = parts[i - 1].at(-1), b = parts[i][0];
+        if (Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2) < 8) gaps.push(+(edge(b) - end(a)).toFixed(1)); else starts.push(+edge(b).toFixed(1));
+      }
+    }
+    d.removeAttribute('dir');
+    return { gaps, starts };
+  }));
+  check('wrapped: at least 6 px between parts on a line, none before one that starts a line, both directions',
+    out.every((o) => o.gaps.length >= 3 && o.gaps.every((g) => g >= 6 && g <= 10) && o.starts.every((s) => Math.abs(s) <= 0.5)), JSON.stringify(out));
+});

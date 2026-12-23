@@ -11,7 +11,7 @@
    its text run onto more lines (#415), the mark, icon, time and chevron staying on the first. `trailing` (#414) and the failure count
    (#417) describe the row: they are hidden from the button's name and read in its description, as ChoiceList's
    trailing slot is, so the name stays the same as the call runs. */
-import { Children, forwardRef, useRef, type HTMLAttributes, type ReactNode } from 'react';
+import { Children, Fragment, forwardRef, useRef, type HTMLAttributes, type ReactNode } from 'react';
 import { cx, useMergedRefs, useControllable, useStableId } from './utils';
 import { ChevronDownIcon } from './icons';
 import { INERT } from './inert';
@@ -62,7 +62,7 @@ export type ToolCallProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 't
       not fit ending in an ellipsis). Set it where the full title or summary must be readable, as in a narrow panel;
       the mark, the icon, the time and the chevron stay on the first line. A group's calls do not inherit it */
   wrap?: boolean;
-  /** short words after the title, the name and the counts (×n and the failure count), before the summary: a `<Tag>`
+  /** short words after the title, the name and the counts (×n and the failure count), before the summary (after it with `wrap`): a `<Tag>`
       such as "Set by code", or text. It describes the call: on a row with details it is read in the button's
       description, after the state and the time (before an error), not in its name; on a row without details it is read where it stands. On one line it keeps its width, up to half the row's,
       and ends in an ellipsis past that; with `wrap` it runs with the text. Text only: it must not hold anything that
@@ -160,6 +160,9 @@ export const ToolCall = /* @__PURE__ */ forwardRef<HTMLDivElement, ToolCallProps
       {span !== null && <>, <span lang={timeLang(statusLang)}>{formatSpan(span, timeIn(statusLang), 'long')}</span></>}
     </>
   );
+  /* in a button, hidden from its name and read in its description (as ChoiceList's trailing); in a row of text, read
+     where it stands. Keyed: turning wrap on moves it, and keeps what the app put in it */
+  const trailingNode = hasTrailing && <Fragment key="trailing">{' '}<span id={`${id}-t`} className="sg-toolcall__trailing" aria-hidden={hasDetails || undefined}>{trailing}</span></Fragment>;
   /* the words are spaced in the markup, so a name worked out without the stylesheet keeps them apart (the spaces
      between the flex items take no room). The time taken is inside the row, hidden from screen readers (the
      description says it in words), so the button's name stays what it was while the call ran */
@@ -175,10 +178,10 @@ export const ToolCall = /* @__PURE__ */ forwardRef<HTMLDivElement, ToolCallProps
         {many > 0 && <>{' '}<span className="sg-toolcall__count">×{many}</span></>}
         {/* said in the description (hidden here): the count changes as the group runs, the name does not */}
         {failedN > 0 && <>{' '}<span className="sg-toolcall__failed" aria-hidden="true" lang={lang(labels.failed, 'failed')}>{failedWords}</span></>}
-        {/* in a button, hidden from its name and read in its description (as ChoiceList's trailing); in a row of
-            text, read where it stands */}
-        {hasTrailing && <>{' '}<span id={`${id}-t`} className="sg-toolcall__trailing" aria-hidden={hasDetails || undefined}>{trailing}</span></>}
+        {/* wrapped, after the summary: between the name and its argument it would split them */}
+        {!wrap && trailingNode}
         {summary && <>{' '}<span className="sg-toolcall__summary">{summary}</span></>}
+        {wrap && trailingNode}
         </span>
       </span>
       {span !== null && <span className="sg-toolcall__time" aria-hidden="true" lang={timeLang(statusLang)}>{formatSpan(span, timeIn(statusLang))}</span>}

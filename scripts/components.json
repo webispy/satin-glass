@@ -353,7 +353,7 @@
    ]
   },
   "AttachmentCard": {
-   "src": "attachment.tsx:224-397",
+   "src": "attachment.tsx:224-403",
    "category": "data",
    "uses": [
     "ChevronDownIcon",
@@ -421,6 +421,7 @@
     "sg-attachment__actions",
     "sg-attachment__button",
     "sg-attachment__chevron",
+    "sg-attachment__dot",
     "sg-attachment__ext",
     "sg-attachment__fill",
     "sg-attachment__main",
@@ -428,6 +429,8 @@
     "sg-attachment__meta",
     "sg-attachment__meta-text",
     "sg-attachment__name",
+    "sg-attachment__part",
+    "sg-attachment__parts",
     "sg-attachment__shown",
     "sg-attachment__stem",
     "sg-attachment__text",
@@ -10298,7 +10301,7 @@
    ]
   },
   "ToolCall": {
-   "src": "toolcall.tsx:109-228",
+   "src": "toolcall.tsx:109-231",
    "category": "data",
    "uses": [
     "ChevronDownIcon",
@@ -11632,7 +11635,7 @@
    },
    {
     "name": "AttachmentCard",
-    "lines": "224-397",
+    "lines": "224-403",
     "owners": [
      "AttachmentCard"
     ]
@@ -18914,7 +18917,7 @@
    },
    {
     "name": "ToolCall",
-    "lines": "109-228",
+    "lines": "109-231",
     "owners": [
      "ToolCall"
     ]

@@ -58,14 +58,14 @@ test('names, layout, keyboard and what is said', async ({ newPage }) => {
   const s = await shape(demo);
   check('buttons and position share one centre line', s.every((x) => Math.max(...x.centres) - Math.min(...x.centres) <= 0.5), JSON.stringify(s.map((x) => x.centres)));
   check('last in the user message\'s actions, first in the answer\'s', s[0].last && s[1].first);
-  /* the outer glyph on the text's edge: the user message's last under its bubble text's end, the answer's first at its start */
+  /* the outer glyph on the edge: the user message's last under its bubble's end, the answer's first at its text's start */
   const edges = await demo.evaluate((d) => ['.sg-message--user', '.sg-message--assistant'].map((sel) => {
     const m = d.querySelector(sel), r = document.createRange();
     r.selectNodeContents(m.querySelector('.sg-message__text'));
     const rs = [...r.getClientRects()], icons = [...m.querySelectorAll('.sg-message__actions svg')];
-    return sel.includes('user') ? [icons.at(-1).getBoundingClientRect().right, Math.max(...rs.map((x) => x.right))] : [icons[0].getBoundingClientRect().left, Math.min(...rs.map((x) => x.left))];
+    return sel.includes('user') ? [icons.at(-1).getBoundingClientRect().right, m.querySelector('.sg-message__bubble').getBoundingClientRect().right] : [icons[0].getBoundingClientRect().left, Math.min(...rs.map((x) => x.left))];
   }));
-  check('the outer chevron on the edge of the text (user: end, answer: start)', edges.every(([g, t]) => Math.abs(g - t) <= 1), JSON.stringify(edges));
+  check('the outer chevron on the edge (user: the bubble\'s end, answer: the text\'s start)', edges.every(([g, t]) => Math.abs(g - t) <= 1), JSON.stringify(edges));
   const status = pagers.nth(1).locator('[role="status"]');
   check('nothing said on load', (await status.textContent()) === '');
   const V = words('ko-KR').variant, next = pagers.nth(1).getByRole('button', { name: V.next }), prev = pagers.nth(1).getByRole('button', { name: V.previous });

@@ -447,6 +447,17 @@ for (const lang of ['ko', 'en']) test(`${lang}: files that upload on send`, asyn
   const lim = await demo.evaluate((d) => d.querySelector('.sg-composer__ledge .sg-composer__limit-text')?.textContent);
   check(`${lang}: queued cards in the tray; on the ledge, the app's fact then the limit ("${want.limit}"), one line, at the field's text start, centred in its visible part (≤ 0.5 px), not live`,
     before.summary === want.summary && lim === want.limit && JSON.stringify(before.cards) === JSON.stringify(want.cards) && before.next === 'sg-composer__limit' && before.lines === 1 && Math.abs(before.inset - 18) <= 0.5 && Math.abs(before.centre) <= 0.5 && !before.live, JSON.stringify({ before, lim }));
+  /* the size on the state's line with the dot between, or on the next line without it (outside the cut-off edge) */
+  const parts = await demo.evaluate((d) => [...d.querySelectorAll('.sg-attachment__meta-text')].map((m) => {
+    const [state, size] = m.querySelectorAll('.sg-attachment__part'), dot = m.querySelector('.sg-attachment__dot').getBoundingClientRect(), g = document.createRange(), box = m.getBoundingClientRect();
+    g.selectNodeContents(state); const s = g.getBoundingClientRect(); g.setStart(size.lastChild, 0); g.setEnd(size.lastChild, size.lastChild.length); const z = g.getBoundingClientRect();
+    return { wrapped: z.top > s.top + 4, clip: getComputedStyle(m).overflowX, state: +(s.left - box.left).toFixed(1), size: +(z.left - box.left).toFixed(1), dot: +(dot.right - box.left).toFixed(1), between: dot.left >= s.right - 0.5 && dot.right <= z.left + 0.5 };
+  }));
+  check(`${lang}: a queued file's size follows the dot, or starts the next line without it`,
+    parts.length === 2 && parts.every((x) => x.clip === 'clip' && Math.abs(x.state) <= 0.5 && x.wrapped === (lang === 'en') && (x.wrapped ? Math.abs(x.size) <= 0.5 && x.dot <= 0.5 : x.between)), JSON.stringify(parts));
+  /* a card too narrow for the size: it breaks, and nothing of it is cut off */
+  const cut = await demo.evaluate((d) => { const c = d.querySelector('.sg-attachment'); c.style.inlineSize = '110px'; const m = c.querySelector('.sg-attachment__meta-text'), g = document.createRange(), n = m.querySelector('.sg-attachment__part:last-child').lastChild; g.setStart(n, 0); g.setEnd(n, n.length); const r = +(g.getBoundingClientRect().right - m.getBoundingClientRect().right).toFixed(1); c.style.inlineSize = ''; return r; });
+  check(`${lang}: in a very narrow card the size is not cut off`, cut <= 0.5, String(cut));
   /* a narrow composer: the facts wrap, whole, inside the ledge (no ellipsis, nothing cut), the ledge's room following */
   /* read once the ledge and its room have followed (the page still) */
   await demo.evaluate((d) => { d.querySelector('.sg-composer').style.width = '160px'; });

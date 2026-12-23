@@ -193,6 +193,14 @@ describe('ToolCall', () => {
     const t = container.querySelector('.sg-toolcall__trailing')!;
     expect(t.getAttribute('aria-hidden')).toBeNull();
     expect(container.querySelector('.sg-toolcall__line')!.textContent).toBe(' handoff Set by code, Done');
+    /* wrapped, it comes after the summary, so it does not split the name from its argument */
+    rerender(<ToolCall name="model_call" status="done" summary="gpt-mini" wrap trailing={<Tag>Set by code</Tag>} />);
+    expect(container.querySelector('.sg-toolcall__line')!.textContent).toBe(' model_call gpt-mini Set by code, Done');
+    /* turning wrap off moves it back, the same element */
+    const moved = container.querySelector('.sg-toolcall__trailing');
+    rerender(<ToolCall name="model_call" status="done" summary="gpt-mini" trailing={<Tag>Set by code</Tag>} />);
+    expect(container.querySelector('.sg-toolcall__line')!.textContent).toBe(' model_call Set by code gpt-mini, Done');
+    expect(container.querySelector('.sg-toolcall__trailing')).toBe(moved);
     /* left out, or empty: nothing */
     for (const empty of ['', true, false, null]) {
       rerender(<ToolCall name="handoff" status="done" trailing={empty} />);

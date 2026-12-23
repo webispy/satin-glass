@@ -205,6 +205,7 @@ export function FeedbackPage() {
         ko={<>언어 모델의 답변처럼 내용이 조금씩 도착할 때 씁니다. <Code>Thinking</Code>은 모델의 추론을 머리글 아래에 접어 두고, <Code>StreamingCaret</Code>은 지금까지 도착한 내용의 끝을 표시합니다. <Code>StreamStatus</Code>는 대화 전체에 하나만 두어 답변의 시작과 완료, 중지, 실패를 스크린 리더에 알립니다. <Code>react-markdown</Code>에서는 rehype 플러그인으로 마커 요소를 넣고 <Code>components</Code>에서 그 요소를 <Code>StreamingCaret</Code>으로 렌더링하세요.</>} />}>
         <StreamDemo />
         <Demo col data-demo="thinking">
+          <div>{/* one after another, as in a turn: they share the lines between them */}
           <Thinking active startedAt={mountedAt}>
             <Text variant="subhead" tone="secondary">{t({ en: 'Reading the two plans and their prices.', ko: '두 요금제와 가격을 살펴보는 중입니다.' })}</Text>
           </Thinking>
@@ -215,6 +216,7 @@ export function FeedbackPage() {
             <Text variant="subhead" tone="secondary">{t({ en: 'Shared folders are only in the Team plan.', ko: '공유 폴더는 팀 요금제에만 있습니다.' })}</Text>
           </Thinking>
           <Thinking startedAt={0} endedAt={4_000} />
+          </div>
         </Demo>
         <StatusLineDemo startedAt={mountedAt} />
         <Demo col data-demo="stream-caret" caption={t({ en: 'Where the caret goes: alone on a line while nothing has arrived, at the end of a paragraph or list item, and on its own line after a block.', ko: '캐럿을 놓는 자리: 아직 아무것도 도착하지 않았을 때는 빈 줄에, 문단과 목록 항목은 끝에, 블록 다음에는 그 아래 줄에 둡니다.' })}>

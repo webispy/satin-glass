@@ -183,6 +183,12 @@ test('touch, 390 px', async ({ newPage }) => {
   check('390 px: nothing in the list runs out of the demo', over === 0, `${over}`);
 });
 
+test('the numbers start at the heading\'s edge', async ({ newPage }) => {
+  const { demo } = await open(newPage);
+  const r = await demo.evaluate((d) => { const at = (e) => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect().left; }; const t = at(d.querySelector('.sg-sources__title')); return [...d.querySelectorAll('.sg-sources__number')].map((n) => +(at(n) - t).toFixed(2)); });
+  check('the numbers start at the heading\'s edge (≤ 0.5 px)', r.length > 0 && r.every((x) => Math.abs(x) <= 0.5), JSON.stringify(r));
+});
+
 /* ---- right to left ---- */
 test('right to left', async ({ newPage }) => {
   const { demo } = await open(newPage);
