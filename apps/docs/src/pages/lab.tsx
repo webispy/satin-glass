@@ -7,7 +7,7 @@ import chatMessage from '../../../../packages/a2ui/test/fixtures/v1/chat-message
 import contactCard from '../../../../packages/a2ui/test/fixtures/v1/contact-card.json';
 import { A2UI_ICONS } from '../a2ui/icons';
 import {
-  Breadcrumbs, Button, ButtonGroup, Checkbox, Chip, ChoiceList, Combobox, DataTable, DatePicker, DateRangePicker, Dialog, Radio, RadioGroup, TimePicker, Divider, Select, IconButton, List, ListItem, ListSection, Menu, MenuItem,
+  Breadcrumbs, Button, ButtonGroup, Checkbox, Chip, ChoiceList, Code, Combobox, DataTable, DatePicker, DateRangePicker, Dialog, Radio, RadioGroup, TimePicker, Divider, Select, IconButton, List, ListItem, ListSection, Menu, MenuItem,
   PageControl, Progress, SearchField, SegmentedControl, Slider, Stack, Stepper, Switch, Tab, TabBar, TabBarAction, Tag, Text, TextField, Badge, BadgeAnchor, Avatar,
   BarChart, LineChart, Message, MessageCopyButton, NumberField, SpanChart, Tabs, ThemeProvider, Timeline, TimelineItem, useTheme, type SpanItem,
   AppBar, Sidebar, SidebarItem, SidebarSection, SplitView, NavigationPage, NavigationStack, useNavigation,
@@ -484,8 +484,8 @@ export function Lab() {
         </Demo>
       </Section>
       <Section title={t({ en: 'Panels inside a rounded frame (#484)', ko: '둥근 틀 안의 패널 (#484)' })} intro={<L
-        en="A floating sidebar and SplitView panels set 12 px inside a frame with a 28 px corner, and 12 px apart. The frame passes its radius down as --sg-frame-radius and the sidebar takes 28 − 12 as --sg-sidebar-radius; the button at the foot of the sidebar and the icon buttons at the ends of the attached app bar follow the corner they sit in."
-        ko="모서리 반경이 28px인 틀 안에 떠 있는 사이드바와 분할 뷰 패널을 둘레와 사이 모두 12px 간격으로 둡니다. 틀이 반경을 --sg-frame-radius로 넘기고 사이드바는 28 − 12를 --sg-sidebar-radius로 씁니다. 사이드바 푸터의 버튼과 붙은 앱 바 양 끝의 아이콘 버튼은 각자 놓인 모서리의 반경을 따릅니다." />}>
+        en={<>The floating sidebar and split view panels sit 12 px inside a frame with a 28 px corner radius, with 12 px between panels. The frame passes its radius down through <Code>--sg-frame-radius</Code>. The sidebar subtracts the inset and uses the resulting 16 px for <Code>--sg-sidebar-radius</Code>. The sidebar footer button and the icon buttons at the ends of the attached app bar follow their respective corner radii.</>}
+        ko={<>모서리 반경이 28px인 틀 안에 떠 있는 사이드바와 분할 뷰 패널을 배치했습니다. 틀과 패널 사이, 패널과 패널 사이의 간격은 모두 12px입니다. 틀은 <Code>--sg-frame-radius</Code>로 모서리 반경을 넘기고, 사이드바는 이 반경에서 틀과의 간격을 뺀 16px을 <Code>--sg-sidebar-radius</Code>로 씁니다. 사이드바 푸터의 버튼과 가장자리에 붙은 앱 바 양 끝의 아이콘 버튼은 각자 놓인 모서리의 반경을 따릅니다.</>} />}>
         <Demo data-lab="frame-panels" style={{ padding: 16 }}>
           {/* on a phone the sidebar would leave the panels no room: the panels alone, their bar's corners still checked */}
           <style>{'@media (max-width: 600px) { .lab-frame__sidebar { display: none !important; } }'}</style>
@@ -512,8 +512,8 @@ export function Lab() {
         <Demo col><TableCellsLab t={t} /></Demo>
       </Section>
       <Section title={t({ en: 'A pushed page with a large title (#600)', ko: '큰 제목이 있는 페이지로 들어갈 때 (#600)' })} intro={<L
-        en="Pressing the row from the keyboard pushes a page with a large title and moves the focus to its title. The focus ring is drawn round whichever title is the more visible: the large title at the top of the page, and the small title in the app bar once the page has scrolled far enough for that one to be the clearer."
-        ko="키보드로 행을 누르면 큰 제목이 있는 다음 페이지가 들어오고 포커스가 그 제목으로 갑니다. 포커스 링은 둘 중 더 잘 보이는 제목에 그려집니다. 페이지 맨 위에서는 큰 제목에, 스크롤해서 앱 바의 작은 제목이 더 또렷해진 뒤에는 그 작은 제목에 그려집니다." />}>
+        en="Activate the row with the keyboard to open the next page and move focus to its title. At the top of the page, the focus ring surrounds the large title. As you scroll down, the ring moves to the smaller title in the app bar once that title becomes more visible."
+        ko="키보드로 행을 선택해 다음 페이지를 열면 큰 제목으로 포커스가 이동합니다. 페이지 맨 위에서는 큰 제목에 포커스 링이 표시됩니다. 아래로 스크롤해 앱 바의 작은 제목이 더 또렷해지면 포커스 링도 작은 제목으로 옮겨 갑니다." />}>
         <Demo col><NavLargeLab t={t} /></Demo>
       </Section>
       <Section title={t({ en: 'Timeline: a step is removed as the current step moves (#604)', ko: '타임라인: 현재 단계가 옮겨 가면서 다른 단계가 빠질 때 (#604)' })} intro={<L
@@ -542,8 +542,8 @@ export function Lab() {
         </Demo>
       </Section>
       <Section title={t({ en: 'Inside a shadow root', ko: 'shadow root 안에서' })} intro={<L
-        en="Rendered in an open shadow root, with the stylesheet loaded there and in the document. Arrow keys move focus within the tabs and the choice list, the menu and the dialog open in the document and return focus to the button that opened each, and submitting the form commits the number being typed. The span chart keeps focus on the bar when its lanes are reversed, and taking a bar out with the button outside leaves focus on that button. The automated checks (spec/shadow-root.spec.mjs) use it."
-        ko="열린 shadow root 안에 렌더링하고, 스타일시트는 그 안과 문서 양쪽에 넣었습니다. 방향키로 탭과 선택 목록 안에서 이동하고, 메뉴와 대화상자는 문서에 열렸다가 닫히면 이를 연 버튼으로 포커스를 돌려주며, 폼을 제출하면 입력 중인 숫자가 반영됩니다. 구간 차트는 레인 순서를 뒤집어도 막대의 포커스를 유지하고, 바깥 버튼으로 막대를 빼면 포커스는 그 버튼에 남습니다. 자동 검사(spec/shadow-root.spec.mjs)에서 이 데모를 사용합니다." />}>
+        en="The demo renders inside an open shadow root, with the stylesheet loaded both there and in the document. The menu and dialog open in the document and return focus to their respective triggers when closed. Use the arrow keys to navigate the tabs and choice list, and submit the form to commit the number being typed. Reversing the span chart's lanes keeps focus on the bar. Removing a bar with the button outside the chart leaves focus on that button."
+        ko="열린 shadow root 안에 렌더링하고, shadow root와 문서 양쪽에 스타일시트를 넣었습니다. 메뉴와 대화상자는 문서에 열리고, 닫으면 각각을 연 버튼으로 포커스가 돌아갑니다. 탭과 선택 목록에서는 방향키로 이동할 수 있고, 폼을 제출하면 입력 중인 숫자가 반영됩니다. 구간 차트에서 레인 순서를 뒤집어도 막대에 포커스가 유지됩니다. 차트 밖의 버튼으로 막대를 제거하면 포커스는 그 버튼에 남습니다." />}>
         {/* a column: the demo takes the panel's width, not its contents' (a chart in it that measured its box before the
             root's stylesheet loaded kept the width it saw, a different one on each load) */}
         <Demo col><ShadowLab /></Demo>

@@ -1,6 +1,6 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
-  Accordion, AppBar, Avatar, Breadcrumbs, Button, IconButton, Link, List, ListItem, MediaViewer, SearchField, SegmentedControl, Skeleton, Slider, SplitView, Stack, Switch, Text, Timeline, TimelineItem, useSplitView, useToast,
+  Accordion, AppBar, Avatar, Breadcrumbs, Button, Code, IconButton, Link, List, ListItem, MediaViewer, SearchField, SegmentedControl, Skeleton, Slider, SplitView, Stack, Switch, Text, Timeline, TimelineItem, useSplitView, useToast,
 } from '@satin-glass/react';
 import { Activity, AlertTriangle, CheckCircle2, ChevronLeft, Folder, Home, MessageSquare, Pencil, Plus, Share, Star, UserPlus } from 'lucide-react';
 import { Demo, Page, Photo, Section, Usage } from '../shared';
@@ -78,8 +78,8 @@ export function Display() {
       </Section>
 
       <Section id="breadcrumbs" refs={['Breadcrumbs']} title={t({ en: 'Breadcrumbs', ko: '브레드크럼' })} intro={<L
-        en="The current location comes last and is not a link. With many levels, the middle folds into a … button that opens the hidden levels in a menu. A long name shortens with an ellipsis; set a level’s title option to its full text to show it on hover. In narrow space the levels share the width: a short name stays whole, and a long one keeps room for about three characters, the current location for twice as many. When the levels do not fit even so, more of them fold into the … button, and come back when there is room. A name shrinks past that room only when the trail still does not fit with every level folded that can be. A name wrapped in an inline-block element is clipped without an ellipsis."
-        ko="현재 위치는 맨 끝에 오고 링크가 아닙니다. 단계가 많으면 가운데를 … 버튼으로 접어 두고, 누르면 숨은 단계가 메뉴로 열립니다. 이름이 길면 말줄임표로 줄어들며, 각 단계의 title 옵션에 전체 텍스트를 넣으면 마우스를 올렸을 때 보입니다. 폭이 좁으면 단계끼리 폭을 나눠 씁니다. 짧은 이름은 그대로 두고, 긴 이름에는 세 글자쯤 들어갈 자리를, 현재 위치에는 그 두 배를 남깁니다. 그래도 들어가지 않으면 더 많은 단계를 … 버튼으로 접고, 자리가 생기면 다시 펼칩니다. 접을 수 있는 단계를 다 접어도 들어가지 않을 때에만 이름이 그보다 더 줄어듭니다. 이름을 inline-block 요소로 감싸면 말줄임표 없이 잘립니다." />}>
+        en={<>The current location comes last and is not a link. When there are many levels or space is narrow, the middle levels collapse into a … button. Press it to see the hidden levels in a menu. Long names end in an ellipsis. Set a level's <Code>title</Code> to its full name to show it on hover. Wrapping a name in an <Code>inline-block</Code> element clips it without an ellipsis.</>}
+        ko={<>현재 위치는 맨 끝에 오며 링크가 아닙니다. 단계가 많거나 폭이 좁으면 가운데 단계가 … 버튼으로 접힙니다. 버튼을 누르면 숨겨진 단계가 메뉴에 나타납니다. 긴 이름은 말줄임표로 줄어듭니다. 각 단계의 <Code>title</Code> 옵션에 전체 이름을 넣으면 마우스를 올렸을 때 볼 수 있습니다. 이름을 <Code>inline-block</Code> 요소로 감싸면 말줄임표 없이 잘립니다.</>} />}>
         <Demo col data-demo="breadcrumbs">
           <Breadcrumbs aria-label={t({ en: 'Breadcrumb', ko: '경로' })} items={[{ label: home, href: '#/display', icon: <Home /> }, { label: t({ en: 'Travel', ko: '여행' }), href: '#/display' }, { label: t({ en: 'Seoul walks', ko: '서울 산책' }) }]} />
           <Breadcrumbs aria-label={t({ en: 'Long breadcrumb', ko: '긴 경로' })} moreLabel={t({ en: 'Show hidden levels', ko: '숨은 단계 보기' })} maxItems={4} items={trail} />
@@ -115,8 +115,8 @@ export function Display() {
       </Section>
 
       <Section id="accordion" refs={['Accordion']} title={t({ en: 'Accordion', ko: '아코디언' })} intro={<L
-        en="Folds away content people seldom need. To allow only one open at a time, set multiple={false}. On hover or press, a heading is tinted from separator to separator; with variant=&quot;inset&quot;, as in the second demo, the tint stops 4 px short of each separator with rounded corners, and the heading keeps its height."
-        ko="자주 보지 않는 내용을 접어 둡니다. 하나만 열리게 하려면 multiple={false}를 줍니다. 제목 행에 마우스를 올리거나 누르면 배경색이 구분선까지 채워집니다. 두 번째 예시처럼 variant=&quot;inset&quot;을 주면 배경의 위아래에 4px 여백이 생기고 모서리가 둥글어집니다. 제목 행의 높이는 그대로입니다." />}>
+        en={<>Collapse content people seldom need. Set <Code>{"multiple={false}"}</Code> to allow only one section to open at a time. With <Code>variant="inset"</Code>, hovering over or pressing a heading shows a rounded tint, as in the second demo.</>}
+        ko={<>자주 보지 않는 내용을 접어 둡니다. 한 번에 하나만 열리게 하려면 <Code>{"multiple={false}"}</Code>를 주세요. 두 번째 예시처럼 <Code>variant="inset"</Code>을 주면 제목 행에 마우스를 올리거나 행을 누를 때 모서리가 둥근 배경이 나타납니다.</>} />}>
         <div className="grid grid--2">
           <Demo col data-demo="accordion">
             <Accordion defaultValue={['ship']} items={[
@@ -190,8 +190,8 @@ export function Display() {
         <Usage example={MediaViewerExample} code={mediaViewerSrc} />
       </Section>
       <Section id="split-view" refs={['SplitView']} title={t({ en: 'Split view', ko: '분할 뷰' })} intro={<L
-        en="A main pane and a side pane: split where the split view's own width allows (900 px by default), and below that the main pane alone, the side pane opening in a sheet from the bottom when the app's own button opens it. The side pane goes at the start, the end, above or below; the panes share one surface (attached) or are two rounded panels; with resizable, a handle between them sets the side pane's size by dragging or with the arrow keys. While split, the app's own button can collapse the side pane and bring it back at the size it had (here, Hide process). A pane can hold another split view. Here the breakpoint is 640 px, set by the breakpoint option: drag the slider to change the width of the box."
-        ko="메인 패널과 사이드 패널입니다. 분할 뷰 자체의 너비가 충분하면(기본 900px) 나뉘어 놓이고, 그보다 좁으면 메인 패널만 보이고, 앱의 버튼을 누르면 사이드 패널이 아래에서 시트로 열립니다. 사이드 패널은 시작, 끝, 위, 아래에 둘 수 있고, 두 패널은 한 표면을 나눠 쓰거나(붙은 패널) 둥근 패널 두 개로 놓입니다. resizable을 켜면 사이에 손잡이가 생겨, 드래그하거나 방향키로 사이드 패널의 크기를 조절합니다. 나뉘어 있을 때는 앱의 버튼으로 사이드 패널을 접었다가, 접기 전 크기 그대로 다시 펼 수 있습니다(여기서는 진행 과정 숨기기). 패널 안에 분할 뷰를 또 넣을 수도 있습니다. 여기서는 breakpoint 옵션으로 기준을 640px로 정했으니, 슬라이더로 상자의 너비를 바꿔 보세요." />}>
+        en={<>Arrange the main and side panes horizontally or vertically. When the split view's own width falls below the breakpoint, only the main pane remains visible. The app's button then opens the side pane in a sheet. Here <Code>breakpoint</Code> is 640 px. Drag the slider to change the width of the box.</>}
+        ko={<>메인 패널과 사이드 패널을 좌우나 위아래로 배치합니다. 분할 뷰 자체의 너비가 기준보다 좁아지면 메인 패널만 남습니다. 이때 앱의 버튼을 누르면 사이드 패널이 시트로 열립니다. 여기서는 <Code>breakpoint</Code>를 640px로 지정했습니다. 슬라이더로 상자의 너비를 바꿔 보세요.</>} />}>
         <SplitViewDemo />
         <NestedSplitDemo />
         <Usage example={SplitViewExample} code={splitViewSrc} />

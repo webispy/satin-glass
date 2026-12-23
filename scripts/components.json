@@ -2000,13 +2000,22 @@
    ],
    "pages": [
     "a2ui",
+    "buttons",
+    "charts",
     "colors",
     "conversation",
+    "display",
     "feedback",
     "form",
+    "lab",
     "lists",
     "material",
     "motion",
+    "navigation",
+    "overlays",
+    "selection",
+    "showcase",
+    "table",
     "type"
    ],
    "suites": [
@@ -5793,7 +5802,7 @@
    ]
   },
   "MessageList": {
-   "src": "messagelist.tsx:258-1294",
+   "src": "messagelist.tsx:260-1296",
    "category": "data",
    "uses": [
     "Button",
@@ -9681,7 +9690,7 @@
    ]
   },
   "Thinking": {
-   "src": "stream.tsx:145-192",
+   "src": "stream.tsx:146-193",
    "category": "feedback",
    "uses": [
     "ChevronDownIcon",
@@ -15688,238 +15697,238 @@
   "messagelist.tsx": [
    {
     "name": "ALL_UP_TO",
-    "lines": "74-75",
-    "owners": [
-     "MessageList"
-    ]
-   },
-   {
-    "name": "FIRST_SLICE",
     "lines": "76-77",
     "owners": [
      "MessageList"
     ]
    },
    {
+    "name": "FIRST_SLICE",
+    "lines": "78-79",
+    "owners": [
+     "MessageList"
+    ]
+   },
+   {
     "name": "EST0",
-    "lines": "78-81",
+    "lines": "80-83",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "TAB_STEP,TAB_REACH",
-    "lines": "82-84",
+    "lines": "84-86",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "MAX_ROWS,MAX_PINS,MIN_ROW",
-    "lines": "85-89",
+    "lines": "87-91",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "END_ZONE",
-    "lines": "90-91",
+    "lines": "92-93",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "GESTURE_MS,DOWN_MS,HOLD_CAP",
-    "lines": "92-95",
+    "lines": "94-97",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "fmts",
-    "lines": "97-98",
+    "lines": "99-100",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "fmt",
-    "lines": "99",
+    "lines": "101",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "wallFmt",
-    "lines": "100",
+    "lines": "102",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "zoneOf",
-    "lines": "101-102",
+    "lines": "103-104",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "pad",
-    "lines": "103",
+    "lines": "105",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "civil",
-    "lines": "104-108",
+    "lines": "106-110",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "days",
-    "lines": "109-111",
+    "lines": "111-113",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "dayOf",
-    "lines": "112-122",
+    "lines": "114-124",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "dayBefore",
-    "lines": "123-128",
+    "lines": "125-130",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "wallTime",
-    "lines": "129-133",
+    "lines": "131-135",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "nextDay",
-    "lines": "134-147",
+    "lines": "136-149",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "timeOf",
-    "lines": "148-151",
+    "lines": "150-153",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "Content",
-    "lines": "153-156",
+    "lines": "155-158",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "Row",
-    "lines": "163-172",
+    "lines": "165-174",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "DownGlyph",
-    "lines": "174-179",
+    "lines": "176-181",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "EDITS",
-    "lines": "181-182",
-    "owners": [
-     "MessageList"
-    ]
-   },
-   {
-    "name": "PRESSED",
     "lines": "183-184",
     "owners": [
      "MessageList"
     ]
    },
    {
+    "name": "PRESSED",
+    "lines": "185-186",
+    "owners": [
+     "MessageList"
+    ]
+   },
+   {
     "name": "reducesMotion",
-    "lines": "185-191",
+    "lines": "187-193",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "rowAt",
-    "lines": "193-198",
+    "lines": "195-200",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "watchFocus",
-    "lines": "200-208",
+    "lines": "202-210",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "TABBABLE",
-    "lines": "210",
+    "lines": "212",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "drawn",
-    "lines": "211-216",
+    "lines": "213-218",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "tabbables",
-    "lines": "217",
+    "lines": "219",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "derive",
-    "lines": "223-233",
+    "lines": "225-235",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "offsetsOf",
-    "lines": "234-240",
+    "lines": "236-242",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "Keeper",
-    "lines": "247-252",
+    "lines": "249-254",
     "owners": [
      "MessageList"
     ]
    },
    {
     "name": "MessageList",
-    "lines": "258-1294",
+    "lines": "260-1296",
     "owners": [
      "MessageList"
     ]
@@ -18500,7 +18509,7 @@
    },
    {
     "name": "Thinking",
-    "lines": "145-192",
+    "lines": "146-193",
     "owners": [
      "Thinking"
     ]

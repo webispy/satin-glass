@@ -1,7 +1,7 @@
 /* Charts and figures: KPI stats, line / area, bars, donut, sparklines and the small marks that live in table cells. */
 import { useEffect, useMemo, useState } from 'react';
 import {
-  BarChart, BarMeter, Button, Checkbox, DonutChart, Heatmap, IntervalPlot, LineChart, Meter, ScatterChart, SegmentedControl, Slider, SpanChart, Sparkline, Stack, Stat, Text, TransitionGraph, SequenceChart, type SequenceLifeline, type SequenceMessage,
+  BarChart, BarMeter, Button, Checkbox, Code, DonutChart, Heatmap, IntervalPlot, LineChart, Meter, ScatterChart, SegmentedControl, Slider, SpanChart, Sparkline, Stack, Stat, Text, TransitionGraph, SequenceChart, type SequenceLifeline, type SequenceMessage,
   type SpanItem, type TransitionEdge, type TransitionNode,
 } from '@satin-glass/react';
 import { CircleDollarSign, MousePointerClick, RotateCcw, ShoppingBag } from 'lucide-react';
@@ -295,8 +295,8 @@ function Spans() {
   const picked = items.find((i) => i.id === chosen);
   return (
     <Section id="span-chart" refs={['SpanChart']} title={t({ en: 'Span chart (SpanChart)', ko: '구간 차트 (SpanChart)' })} intro={<L
-      en="Spans of time on lanes, such as an agent's model calls and tool runs beside those of the sub-agents it started, so what ran at the same time can be seen. A running span ends at the “Now” line with “Running” above it; a span narrower than 8 px is drawn as a short capsule at its time, narrower still where a neighbour is close. Spans stack within a lane only when they ran at the same time; spans that ran one after another stay on one line, however close. A bar can be divided into parts with the parts option: here each model call begins with its wait for the first response, drawn in the call's colour mixed towards the surface and 2 px apart from the rest of the call. A part too narrow to read at the current scale is drawn in the bar's colour, the tooltip and the table list every part, and hiding a part's kind in the legend draws those parts in the bar's colour. Tool runs that go off the machine, such as a web search, are a kind of their own. With the selectable option, the bars are buttons: the arrow keys move within and between lanes, and Enter or Space chooses the bar."
-      ko="에이전트와 하위 에이전트의 모델 호출·도구 실행을 나란히 놓듯, 시간 구간을 레인별로 그려 동시에 실행된 작업을 한눈에 봅니다. 실행 중인 구간은 ‘현재’ 선에서 끝나고 위에 ‘실행 중’이 붙으며, 폭이 8px보다 좁은 구간은 해당 시점에 짧은 캡슐로 그리되, 이웃 구간이 가까우면 폭을 더 줄입니다. 한 레인 안에서는 동시에 실행된 구간만 위아래로 쌓고, 차례로 실행된 구간은 아무리 가까워도 한 줄에 둡니다. parts 옵션으로 막대를 세부 구간으로 나눌 수 있습니다. 여기서는 모델 호출마다 첫 응답을 기다린 구간이 앞에 오며, 호출 색에 바탕색을 섞은 색으로 칠하고 나머지 구간과 2px 띄웁니다. 현재 축척에서 읽기 어려울 만큼 좁은 세부 구간은 막대 색으로 그리고, 툴팁과 표에는 모든 세부 구간이 나옵니다. 범례에서 세부 구간의 종류를 숨기면 그 구간을 막대 색으로 칠합니다. 웹 검색처럼 외부로 나가는 도구 실행은 따로 한 종류로 구분합니다. selectable 옵션을 주면 막대가 버튼이 되어 방향키로 레인 안과 레인 사이를 옮겨 다니고 Enter나 Space로 고릅니다." />}>
+      en={<>Draws spans of time on lanes, such as an agent's model calls and tool runs, to show what ran at the same time. Within a lane, only overlapping spans stack. <Code>parts</Code> divides a bar into parts, and <Code>selectable</Code> lets people choose a bar.</>}
+      ko={<>에이전트의 모델 호출과 도구 실행처럼 시간 구간을 레인별로 그려, 무엇이 동시에 실행됐는지 보여 줍니다. 한 레인에서는 겹치는 구간만 위아래로 쌓입니다. <Code>parts</Code>로 막대를 세부 구간으로 나누고, <Code>selectable</Code>로 막대를 고를 수 있게 합니다.</>} />}>
       <Demo col data-demo="span-chart">
         <Stack direction="row" gap={2} wrap align="center">
           <Button size="sm" variant="neutral" data-case="replay" startIcon={<RotateCcw />} onClick={() => { setAt(0); setPlaying(true); }} disabled={playing}>{t({ en: 'Replay the run', ko: '실행 다시 보기' })}</Button>
@@ -329,8 +329,8 @@ function Heatmaps() {
   const top = [...d.PRODUCTS].filter((p) => !p.paused).sort((a, b) => b.sold - a.sold).slice(0, 6);
   return (
     <Section id="heatmap" refs={['Heatmap']} title={t({ en: 'Heatmap', ko: '히트맵 (Heatmap)' })} intro={<L
-      en="Values by two categories, such as product category by weekday, each cell coloured by its class on the scale, with its value written inside where it fits. A sequential scale goes from low to high in one hue; a diverging one goes below and above a centre (0 by default) in two hues, with a neutral middle. When the columns are measures in different units, scaleBy=&quot;column&quot; gives each column its own scale. The plot is one stop for the Tab key, and the arrow keys read it cell by cell. When a column would be narrower than 24 px, it scrolls sideways under the row names."
-      ko="두 범주에 걸친 값(분류 × 요일 등)을 칸마다 색 스케일의 단계로 칠하고, 자리가 되면 값을 적습니다. 순차 스케일은 한 색으로 낮은 값에서 높은 값까지, 발산 스케일은 기준값(기본 0)의 아래와 위를 두 색으로 나타내고 가운데는 무채색입니다. 열의 단위가 서로 다른 지표라면 scaleBy=&quot;column&quot; 옵션으로 열마다 스케일을 따로 둡니다. Tab 키로는 히트맵 전체에 한 번 들어가고, 방향키로 칸을 하나씩 읽습니다. 한 열이 24px보다 좁아지면 행 이름은 그대로 두고 가로로 스크롤합니다." />}>
+      en={<>The rows and columns represent two categories, such as product category and weekday. Each cell's colour represents its value. When columns use different units, set <Code>scaleBy="column"</Code> to give each its own colour scale. In narrow spaces the row names stay fixed as the plot scrolls sideways. Tab into the heatmap once, then use the arrow keys to move between cells.</>}
+      ko={<>상품 분류와 요일처럼 두 범주를 행과 열에 놓고, 각 칸의 값을 색으로 나타냅니다. 열마다 단위가 다르면 <Code>scaleBy="column"</Code>으로 열별 색 스케일을 지정하세요. 폭이 좁아지면 행 이름은 고정되고 나머지 영역은 가로로 스크롤됩니다. Tab으로 히트맵에 포커스를 옮긴 뒤 방향키로 칸 사이를 이동할 수 있습니다.</>} />}>
       <Demo col data-demo="heatmap">
         <SegmentedControl size="sm" data-case="heatmap-view" aria-label={t({ en: 'Data', ko: '데이터' })} value={view} onChange={setView} options={[
           { value: 'days', label: t({ en: 'By weekday', ko: '요일별' }), dataAttributes: { 'data-case': 'days' } },
@@ -415,8 +415,8 @@ function Transitions() {
   }[shape];
   return (
     <Section id="transition-graph" refs={['TransitionGraph']} title={t({ en: 'Transition graph', ko: '전이 그래프 (TransitionGraph)' })} intro={<L
-      en="A small directed graph whose edges count how often one step followed another, such as the steps of an order or the pages of a visit: up to about ten nodes. The nodes go down in ranks from the first one, and edges going back or between nodes of one rank curve. An edge expected but never taken is dashed, and one taken but not expected is drawn heavier in the danger colour. A count of a node following itself is written in the node. With selectable, a node can be chosen, and its edges take the accent colour; otherwise the graph is one stop for the Tab key, and the arrow keys read it node by node. It shrinks with its width down to three quarters of its size, then scrolls sideways."
-      ko="한 단계 다음에 어느 단계가 몇 번 왔는지를 엣지로 세는 작은 방향 그래프입니다(주문의 처리 단계, 방문 중 이동한 페이지 등). 노드는 열 개 안팎까지 그립니다. 첫 노드부터 아래로 줄을 나누어 내려가며, 되돌아가는 엣지와 같은 줄의 노드 사이 엣지는 곡선으로 그립니다. 예상했지만 쓰이지 않은 엣지는 점선으로, 예상하지 않았는데 쓰인 엣지는 위험 색의 굵은 선으로 그립니다. 자기 자신으로 가는 엣지의 횟수는 노드 안에 적습니다. selectable 옵션을 켜면 노드를 골라 연결된 엣지를 강조색으로 볼 수 있고, 끄면 Tab 키로는 그래프 전체에 한 번 들어가고 방향키로 노드를 하나씩 읽습니다. 폭이 좁아지면 4분의 3 크기까지 줄어들고, 그보다 좁으면 가로로 스크롤합니다." />}>
+      en="A small directed graph for flows such as order processing or navigation between pages. Each edge shows how often one step led to another. The graph is designed for up to about ten nodes. It can distinguish expected transitions that never occurred from unexpected transitions that did."
+      ko="주문 처리 단계나 페이지 이동처럼 한 단계에서 다음 단계로 넘어간 횟수를 엣지에 표시하는 작은 방향 그래프입니다. 노드가 열 개 안팎인 그래프에 적합합니다. 예상한 전이가 한 번도 일어나지 않은 경우와 예상하지 못한 전이가 일어난 경우를 구분해 표시할 수 있습니다." />}>
       <Demo col data-demo="transition-graph">
         <Stack direction="row" gap={4} style={{ flexWrap: 'wrap', alignItems: 'center' }}>
           <SegmentedControl size="sm" data-case="tg-shape" aria-label={t({ en: 'Graph', ko: '그래프' })} value={shape} onChange={setShape} options={[
@@ -474,8 +474,8 @@ function Sequences() {
   const [chosen, setChosen] = useState<string | null>('search-2');
   return (
     <Section id="sequence-chart" refs={['SequenceChart']} title={t({ en: 'Sequence chart', ko: '시퀀스 차트 (SequenceChart)' })} intro={<L
-      en="Who sent what to whom, in what order: each message is an arrow on its own row between two lifelines, a request solid and a reply dashed. Messages that belong together (a request, its reply, the legs it takes through a proxy) share an exchange and are chosen together. A message known to have happened but not recorded is drawn quieter, with an open arrowhead. The lifelines' names stay at the top while the rows scroll, and a chart wider than its card scrolls sideways. With selectable, an exchange can be chosen; otherwise the chart is one stop for the Tab key, and the up and down arrow keys read it message by message."
-      ko="누가 누구에게 무엇을 어떤 순서로 보냈는지를 그립니다. 메시지는 두 라이프라인 사이에 한 줄씩 화살표로 놓이며, 요청은 실선, 응답은 점선입니다. 함께 묶이는 메시지(요청과 그 응답, 프록시를 거쳐 가는 구간들)는 같은 교환에 속하고 함께 선택됩니다. 실제로 오간 것은 알지만 기록되지 않은 메시지는 흐리게, 속이 빈 화살촉으로 그립니다. 줄을 스크롤해도 라이프라인 이름은 위에 남고, 카드보다 넓은 차트는 가로로 스크롤합니다. selectable 옵션을 켜면 교환을 고를 수 있고, 끄면 Tab 키로는 차트 전체에 한 번 들어가고 위아래 방향키로 메시지를 하나씩 읽습니다." />}>
+      en={<>The chart shows who sent what to whom and in what order. Each message is an arrow between two lifelines. A request and its reply, or the messages involved in forwarding a request through a proxy, can form one exchange. With <Code>selectable</Code>, all messages in an exchange are selected together.</>}
+      ko={<>누가 누구에게 무엇을 어떤 순서로 보냈는지 보여 줍니다. 메시지마다 두 라이프라인 사이에 화살표를 그립니다. 요청과 응답이나 프록시를 거쳐 전달되는 여러 메시지를 하나의 교환으로 묶을 수 있습니다. <Code>selectable</Code>을 켜면 같은 교환에 속한 메시지가 함께 선택됩니다.</>} />}>
       <Demo col data-demo="sequence-chart">
         <Checkbox data-case="seq-selectable" checked={selectable} onChange={setSelectable} label={t({ en: 'Selectable messages', ko: '메시지 선택 가능' })} />
         <SequenceChart aria-label={t({ en: 'Requests in one turn', ko: '한 턴의 요청' })} locale={locale} lifelines={d.lifelines} messages={d.messages}

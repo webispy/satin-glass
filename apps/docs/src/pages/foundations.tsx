@@ -192,8 +192,8 @@ function LogSection() {
   const fill = () => setLog(({ next }) => ({ lines: Array.from({ length: LOG_CAP }, (_, i) => logLine(next + i)), first: next, next: next + LOG_CAP }));
   return (
     <Section id="log" refs={['LogView']} title={t({ en: 'Log', ko: '로그' })} intro={<L
-      en={<><Code>LogView</Code> shows long, streaming output such as a build log or terminal output. It opens at the last line and follows it as lines arrive; scroll up and it stays where you are, with <strong>Jump to end</strong> to go back. Lines scroll sideways or wrap, Search finds every match in every line, and Copy copies every line. Only the lines around the view are drawn, so a log of 100,000 lines stays light. The app keeps the lines: it appends new lines to stream, and raises <Code>firstLine</Code> as it drops the oldest.</>}
-      ko={<><Code>LogView</Code>는 빌드 로그나 터미널 출력처럼 길게 이어지는 출력을 보여 줍니다. 마지막 줄에서 열리고 줄이 늘어나는 동안 끝을 따라갑니다. 위로 스크롤하면 그 자리에 머물고, <strong>로그 끝으로 이동</strong> 버튼으로 돌아갈 수 있습니다. 긴 줄은 가로로 스크롤하거나 줄바꿈할 수 있고, 검색은 모든 줄에서 일치하는 결과를 찾으며 복사 버튼은 모든 줄을 복사합니다. 화면 근처의 줄만 그리므로 10만 줄도 가볍습니다. 줄은 앱이 관리합니다. 새 줄은 뒤에 붙이고, 오래된 줄을 앞에서 지우면 그만큼 <Code>firstLine</Code>을 올립니다.</>} />}>
+      en={<><Code>LogView</Code> shows growing logs and terminal output. It opens at the last line and follows new lines as they arrive. The app manages the lines. When you remove lines from the start, increase <Code>firstLine</Code> by the number removed.</>}
+      ko={<><Code>LogView</Code>는 빌드 로그나 터미널 출력처럼 계속 늘어나는 내용을 보여 줍니다. 마지막 줄에서 열리고 새 줄이 들어오면 끝을 따라갑니다. 줄은 앱이 관리합니다. 앞에서 오래된 줄을 지우면 지운 줄 수만큼 <Code>firstLine</Code>을 올리세요.</>} />}>
       <Demo col data-demo="log" caption={<L
         en={<>Start adds 50 lines every frame, as fast as a busy build; past 100,000 the oldest are dropped. Follow is the log's <Code>follow</Code> option, which the log turns off as you scroll up and back on at the end. Selecting with the pointer covers only the lines drawn; Copy copies them all.</>}
         ko={<>시작을 누르면 출력이 많은 빌드처럼 프레임마다 50줄씩 붙고, 10만 줄을 넘으면 오래된 줄부터 지웁니다. 따라가기는 로그의 <Code>follow</Code> 옵션이고, 위로 스크롤하면 로그가 끄고 끝으로 돌아오면 다시 켭니다. 포인터로 선택하면 그려진 줄만 선택되고, 복사 버튼은 모든 줄을 복사합니다.</>} />}>
@@ -325,16 +325,16 @@ function DiffSection() {
   const was = (n: number) => t({ en: `Request 41: ${nf.format(n)}`, ko: `요청 41: ${nf.format(n)}` });
   return (
     <Section id="diff" refs={['DiffView', 'diffLines']} title={t({ en: 'Diff', ko: '변경 비교' })} intro={<L
-      en={<><Code>DiffView</Code> compares two versions row by row and marks each row added, removed, changed or unchanged, with a glyph and a word read aloud as well as a colour. From 640 px of its own width the two versions stand side by side; narrower, they share one column, a changed row's before above its after. Long lines wrap by default, so both sides show at once; with the wrap toggle off, the rows scroll sideways and the end edge fades while more lies that way.</>}
-      ko={<><Code>DiffView</Code>는 두 버전을 행 단위로 비교하고, 행마다 추가됨·삭제됨·변경됨·변경 없음을 표시합니다. 색만이 아니라 기호와 스크린 리더가 읽는 말로도 알립니다. 뷰의 너비가 640px 이상이면 두 버전을 나란히 놓고, 그보다 좁으면 한 열에 놓아 변경된 행은 이전 내용을 위에, 이후 내용을 아래에 둡니다. 긴 줄은 기본으로 줄바꿈되어 양쪽이 한 번에 보입니다. 줄바꿈 토글을 끄면 행이 가로로 스크롤되고, 끝 쪽에 내용이 더 있는 동안 끝 가장자리를 페이드합니다.</>} />}>
+      en={<><Code>DiffView</Code> compares two versions row by row, marking each row added, removed, changed or unchanged. In a wide view the versions appear side by side. In a narrow view each changed row shows the old content above the new.</>}
+      ko={<><Code>DiffView</Code>는 두 버전을 행 단위로 비교해 각 행에 추가됨·삭제됨·변경됨·변경 없음을 표시합니다. 뷰가 넓으면 두 버전을 나란히 보여 주고, 좁으면 변경된 행의 이전 내용과 이후 내용을 위아래로 보여 줍니다.</>} />}>
       <Demo col data-demo="diffview" caption={<L
-        en={<>For two texts, pass <Code>diffLines(before, after)</Code>: it compares them line by line and numbers each side from 1. <Code>context={'{3}'}</Code> keeps three unchanged lines on each side of a change and folds longer runs into a button that shows them. Without it, every row shows, so the browser's Find reaches every line.</>}
-        ko={<>두 텍스트를 비교할 때는 <Code>diffLines(before, after)</Code>를 넘깁니다. 줄 단위로 비교하고 양쪽 줄 번호를 1부터 매깁니다. <Code>context={'{3}'}</Code>를 주면 변경된 줄 앞뒤로 변경 없는 줄을 세 줄씩 남기고, 그보다 긴 구간은 버튼으로 접습니다. 버튼을 누르면 접힌 줄이 보입니다. 이 옵션을 주지 않으면 모든 행이 보이므로 브라우저의 페이지 내 검색으로 모든 줄을 찾을 수 있습니다.</>} />}>
+        en={<>To compare two texts, pass <Code>diffLines(before, after)</Code>. <Code>{"context={3}"}</Code> keeps three unchanged lines on either side of each change and folds the rest. Without this option, all rows are visible, so the browser's Find command can reach every line.</>}
+        ko={<>두 텍스트를 비교할 때는 <Code>diffLines(before, after)</Code>를 넘깁니다. <Code>{"context={3}"}</Code>을 주면 변경된 줄 앞뒤로 변경 없는 줄을 세 줄씩 남기고 나머지는 접습니다. 이 옵션을 생략하면 모든 행이 보여 브라우저의 페이지 내 검색으로 모든 줄을 찾을 수 있습니다.</>} />}>
         <DiffView rows={config} label="vite.config.ts" context={3} showWrapToggle />
       </Demo>
       <Demo col data-demo="diffview-rows" caption={<L
-        en={<>When the items are not lines of text but have a position or key of their own, the app marks the rows. Here two consecutive requests to a model are compared item by item: each position is unchanged, changed or only in one request. The labels option gives the view its own words for the sides, the kinds and the word before each number, and a context of 0 folds the unchanged items into one button.</>}
-        ko={<>텍스트 줄이 아니라 고유한 위치나 키가 있는 항목을 비교할 때는 앱이 행의 종류를 정합니다. 여기서는 모델에 연달아 보낸 두 요청을 항목별로 비교합니다. 위치마다 변경 없음, 변경됨, 한쪽 요청에만 있음 가운데 하나로 표시합니다. labels 옵션으로 양쪽 이름과 종류, 번호 앞의 말을 정하고, context를 0으로 주어 변경 없는 항목은 버튼 하나로 접습니다.</>} />}>
+        en="When items have a position or a key, the app marks the rows itself. Here two consecutive requests to a model are compared item by item. The labels option changes the wording, and a context of 0 folds the unchanged items."
+        ko="위치나 키가 있는 항목을 비교할 때는 앱이 행의 종류를 정합니다. 여기서는 모델에 연달아 보낸 두 요청을 항목별로 비교합니다. labels 옵션으로 문구를 바꾸고, context를 0으로 주어 변경 없는 항목을 접었습니다." />}>
         <div className="grid grid--3 stat-grid">
           <Stat label={t({ en: 'Messages', ko: '메시지' })} value={nf.format(b.length)} delta={`+${nf.format(b.length - a.length)}`} deltaMeaning="neutral" hint={was(a.length)} />
           <Stat label={t({ en: 'Input tokens', ko: '입력 토큰' })} value={nf.format(13902)} delta={`+${nf.format(1422)}`} deltaMeaning="neutral" hint={was(12480)} />
@@ -406,11 +406,11 @@ function TreeSection() {
   const nf = new Intl.NumberFormat(locale);
   return (
     <Section id="tree" refs={['TreeView']} title={t({ en: 'Tree view', ko: '트리 뷰' })} intro={<L
-      en={<><Code>TreeView</Code> shows nested items as an outline that opens and closes: a workspace's files, an attachment picker, an agent run's steps. It is one Tab stop: the arrow keys move between rows, → opens a closed branch or moves into an open one, ← closes an open branch or moves to its parent, Home and End go to the ends, and typing a name's first letters finds the row. Rows are 36 px and each level indents 20 px; a label that does not fit ends in an ellipsis and shows in full in a tooltip, or wraps with <Code>wrap</Code>.</>}
-      ko={<><Code>TreeView</Code>는 중첩된 항목을 펼치고 접는 개요로 보여 줍니다. 작업 공간의 파일, 첨부 파일 고르기, 에이전트 실행 단계 같은 곳에 씁니다. Tab 정지점은 하나이고, 방향키로 행 사이를 움직입니다. →는 접힌 항목을 펼치거나 펼친 항목의 첫 자식으로 가고, ←는 펼친 항목을 접거나 부모 항목으로 갑니다. Home과 End는 처음과 끝으로 가고, 이름의 첫 글자를 입력하면 그 행을 찾습니다. 행은 36px이고 단계마다 20px씩 들여씁니다. 다 들어가지 않는 라벨은 말줄임표로 끝나고 툴팁에 전체가 보이며, <Code>wrap</Code>을 주면 줄을 바꿉니다.</>} />}>
+      en={<><Code>TreeView</Code> shows nested items that you can expand and collapse. Use it to browse a workspace's files, choose attachments or inspect the steps of an agent run. Move between rows with the arrow keys or type the first letters of a name to find a row.</>}
+      ko={<><Code>TreeView</Code>는 계층 구조의 항목을 펼치고 접을 수 있게 보여 줍니다. 작업 공간의 파일을 탐색하거나 첨부 파일을 고르거나 에이전트의 실행 단계를 살펴볼 때 씁니다. 방향키로 행 사이를 이동하거나 이름의 앞부분을 입력해 원하는 행을 찾을 수 있습니다.</>} />}>
       <Demo col data-demo="treeview" caption={<L
-        en={<>One item chosen (<Code>selectable="single"</Code>), marked by a check: a press or Enter chooses a file and the app shows it (<Code>onItemActivate</Code>), while Space only chooses it; folders have <Code>selectable: false</Code>, so pressing one opens or closes it without choosing it. “generated” has <Code>hasChildren</Code> and no children yet, so opening it calls <Code>onLoadChildren</Code>, and the app puts the children into <Code>items</Code>. <Code>indentGuides="connectors"</Code> draws the lines of a terminal's tree; <Code>true</Code> draws one line under each open branch, and by default there are none.</>}
-        ko={<>하나를 고르고 체크로 표시합니다(<Code>selectable="single"</Code>). 파일을 누르거나 Enter를 누르면 그 파일을 고르고 앱이 보여 주며(<Code>onItemActivate</Code>), Space로는 고르기만 합니다. 폴더는 <Code>selectable: false</Code>라서 고를 수 없고, 누르면 펼쳐지거나 접히기만 합니다. “generated”는 <Code>hasChildren</Code>이 있고 아직 자식이 없어서, 펼치면 <Code>onLoadChildren</Code>이 불리고 앱이 자식을 <Code>items</Code>에 넣습니다. <Code>indentGuides="connectors"</Code>는 터미널의 tree 명령처럼 선을 긋고, <Code>true</Code>는 펼친 항목마다 그 아래로 선을 하나 긋습니다. 기본은 선이 없습니다.</>} />}>
+        en={<><Code>selectable="single"</Code> lets people choose one file. A click or Enter selects it and calls <Code>onItemActivate</Code>; Space only selects it. Folders have <Code>selectable: false</Code>. The “generated” folder loads its children through <Code>onLoadChildren</Code> when first opened.</>}
+        ko={<><Code>selectable="single"</Code>로 파일을 하나만 고릅니다. 파일을 클릭하거나 Enter를 누르면 선택되고 <Code>onItemActivate</Code>가 호출되며, Space는 선택만 합니다. 폴더는 <Code>selectable: false</Code>라서 선택할 수 없습니다. “generated” 폴더는 처음 펼칠 때 <Code>onLoadChildren</Code>으로 자식을 불러옵니다.</>} />}>
         <div style={{ width: '100%', maxWidth: 520 }}>
           <TreeView label={t({ en: 'Workspace files', ko: '작업 공간 파일' })} items={files} selectable="single" defaultSelected={['w/grid']} indentGuides="connectors"
             defaultExpanded={['apps', 'apps/web', 'apps/web/src', 'notes']} onLoadChildren={load}
@@ -419,8 +419,8 @@ function TreeSection() {
         <Text variant="footnote" tone="secondary" data-demo-out="opened">{t({ en: 'Showing: ', ko: '보고 있는 파일: ' })}<strong>{opened}</strong></Text>
       </Demo>
       <Demo col data-demo="treeview-attach" caption={<L
-        en={<>A set of items (<Code>selectable="multiple"</Code>): a checkbox at the start and a tint mark the chosen rows. Pressing a row or Space chooses or clears one, Shift with a press or Shift+↑·↓ chooses a range, and Ctrl/Cmd+A chooses every row shown. The sizes are the rows' <Code>trailing</Code>, read as their description; a disabled row can be focused but not chosen.</>}
-        ko={<>여러 개를 고릅니다(<Code>selectable="multiple"</Code>). 고른 행은 앞쪽의 체크박스와 옅은 색으로 표시합니다. 행을 누르거나 Space로 하나씩 고르거나 풀고, Shift를 누른 채 행을 누르거나 Shift+↑·↓로 범위를 고르며, Ctrl/Cmd+A로 보이는 행을 모두 고릅니다. 크기는 행의 <Code>trailing</Code>이고 행의 설명으로 읽힙니다. 비활성화된 행은 포커스할 수 있지만 고를 수 없습니다.</>} />}>
+        en={<>Use <Code>selectable="multiple"</Code> to choose several items. Click a row or press Space to select or deselect one item. Shift-click or use Shift+↑ or Shift+↓ to select a range. Ctrl/Cmd+A selects all visible items that can be selected.</>}
+        ko={<><Code>selectable="multiple"</Code>로 여러 항목을 고릅니다. 행을 클릭하거나 Space를 눌러 항목 하나를 선택하거나 선택을 해제합니다. Shift를 누른 채 행을 클릭하거나 Shift+↑·↓로 범위를 선택합니다. Ctrl/Cmd+A를 누르면 화면에 보이는 항목 중 선택할 수 있는 항목이 모두 선택됩니다.</>} />}>
         <div style={{ width: '100%', maxWidth: 520 }}>
           <TreeView label={t({ en: 'Files to attach', ko: '첨부할 파일' })} items={attach} selectable="multiple" selected={chosen} onSelectedChange={setChosen} defaultExpanded={['a/reports', 'a/shots']} />
         </div>
@@ -479,8 +479,8 @@ function ProseSection() {
   const t = useT();
   return (
     <Section id="prose" refs={['Prose']} title={t({ en: 'Prose', ko: '리치 텍스트' })} intro={<L
-      en={<>Text your app renders (from Markdown, a CMS or an answer) takes the library's typography inside <Code>Prose</Code> or a container with the class <Code>sg-prose</Code>; no parser is bundled. The rules have zero specificity, so your own classes win, and a library component inside the text (or anything under <Code>data-sg-prose-ignore</Code>) keeps its own look; only the focus ring of a scrolling code block or table is stronger. A wide table scrolls inside a <Code>sg-prose-table-scroll</Code> wrapper, and a column is aligned to the right only when the Markdown says so (<Code>---:</Code>): align other numeric columns in your renderer.</>}
-      ko={<>앱이 렌더링하는 텍스트(마크다운, CMS, 답변)는 <Code>Prose</Code>로 감싸거나 컨테이너에 <Code>sg-prose</Code> 클래스를 붙이면 라이브러리의 타이포그래피를 따릅니다. 파서는 들어 있지 않습니다. 모든 규칙의 명시도가 0이라 앱이 붙인 클래스가 우선하고, 텍스트 안의 라이브러리 컴포넌트(와 <Code>data-sg-prose-ignore</Code> 아래)는 제 모양을 지킵니다. 스크롤되는 코드 블록과 표의 포커스 링만 예외로 더 강합니다. 넓은 표는 <Code>sg-prose-table-scroll</Code> 래퍼 안에서 스크롤되고, 열은 마크다운에서 지정할 때(<Code>---:</Code>)만 오른쪽으로 정렬되니 다른 숫자 열은 렌더러에서 정렬하세요.</>} />}>
+      en={<>Wrap rendered Markdown, CMS content or an answer in <Code>Prose</Code>, or add the <Code>sg-prose</Code> class to its container, to apply the library's typography. No parser is included. Your own classes can restyle the text, and elements under <Code>data-sg-prose-ignore</Code> are left alone. Wrap a wide table in an element with the class <Code>sg-prose-table-scroll</Code> to let it scroll sideways. Right-align number columns with <Code>---:</Code> in Markdown, or in your renderer.</>}
+      ko={<>앱이 렌더링한 마크다운, CMS 글, 답변을 <Code>Prose</Code>로 감싸거나 컨테이너에 <Code>sg-prose</Code> 클래스를 붙이면 라이브러리의 타이포그래피가 적용됩니다. 파서는 들어 있지 않습니다. 텍스트의 모양은 앱의 클래스로 바꿀 수 있고, <Code>data-sg-prose-ignore</Code> 아래 요소에는 적용되지 않습니다. 넓은 표는 <Code>sg-prose-table-scroll</Code> 클래스를 붙인 요소로 감싸면 가로로 스크롤됩니다. 숫자 열은 마크다운의 <Code>---:</Code>나 렌더러에서 오른쪽으로 정렬하세요.</>} />}>
       <div className="grid grid--2">
         <Demo col data-demo="prose"><ProseSample size="md" /></Demo>
         <Demo col data-demo="prose-sm"><ProseSample size="sm" /></Demo>

@@ -7344,7 +7344,7 @@
     "type": "boolean",
     "required": false,
     "default": "false",
-    "description": "The model is thinking now (for a turn's status line: the turn is running): the header says so, with a clock from `startedAt` (default false)."
+    "description": "The model is thinking now (for a turn's status line: the turn is running): the header says so, with a clock from `startedAt`. Neither is announced as it changes; use `StreamStatus` to announce the answer's progress (default false)."
    },
    {
     "name": "startedAt",
@@ -10667,7 +10667,7 @@
     "type": "boolean",
     "required": false,
     "default": null,
-    "description": "Mount only the messages around the view (default: when there are more than 50); false renders every message."
+    "description": "Mount only the messages around the view (default: when there are more than 50); false renders every message. The browser's Find, printing and a screen reader's browse mode reach only the mounted ones, until the reader presses \"Show all loaded messages\"."
    },
    {
     "name": "labels",

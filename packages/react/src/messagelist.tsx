@@ -62,7 +62,9 @@ export type MessageListProps<T> = Omit<HTMLAttributes<HTMLElement>, 'children'> 
   /** the IANA time zone days are counted in, the same on the server and in the browser (default 'UTC'; an app that
       knows the reader's zone passes it, e.g. "Asia/Seoul") */
   timeZone?: string;
-  /** mount only the messages around the view (default: when there are more than 50); false renders every message */
+  /** mount only the messages around the view (default: when there are more than 50); false renders every message. The
+      browser's Find, printing and a screen reader's browse mode reach only the mounted ones, until the reader presses
+      "Show all loaded messages" */
   virtualize?: boolean;
   /** words of its own, over the locale's: the scroller's name (an `aria-labelledby` or `aria-label` wins), the jump
       button and its count, the earlier-messages button, its loading text and failure, Show all, and Today / Yesterday */

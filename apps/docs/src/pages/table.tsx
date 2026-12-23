@@ -1,7 +1,7 @@
 /* Data table: one table component from a plain sortable list up to thousands of rows or server paging. */
 import { useEffect, useMemo, useState } from 'react';
 import {
-  BarMeter, Button, Chip, ColumnChooser, DataTable, FilterBar, EmptyState, Pagination, SearchField, SegmentedControl, Select, Stack, Switch, Tag, Text, tableToCSV, type Column, type SortState,
+  BarMeter, Button, Chip, Code, ColumnChooser, DataTable, FilterBar, EmptyState, Pagination, SearchField, SegmentedControl, Select, Stack, Switch, Tag, Text, tableToCSV, type Column, type SortState,
 } from '@satin-glass/react';
 import { Columns3, PackageSearch } from 'lucide-react';
 import { Demo, Page, Section, Usage } from '../shared';
@@ -78,8 +78,8 @@ function Selection() {
   const [sort, setSort] = useState<SortState>(null);
   return (
     <Section id="selecting-rows" refs={['tableToCSV', 'TableCSVOptions']} title={t({ en: 'Selecting rows', ko: '행 선택' })} intro={<L
-      en="The header checkbox is indeterminate while some rows are selected. Shift-click selects a range; from the keyboard, Space selects a row and Ctrl/Cmd+A selects them all. With copyable, Ctrl/Cmd+C copies the selected rows (or the focused one) as text to paste into a spreadsheet, and tableToCSV writes the rows as CSV."
-      ko="일부만 선택하면 헤더 체크박스가 일부 선택 상태(indeterminate)가 됩니다. Shift+클릭으로 범위를 선택하고, 키보드로는 Space로 행을, Ctrl/Cmd+A로 모든 행을 선택합니다. copyable 옵션을 켜면 Ctrl/Cmd+C로 선택한 행(없으면 포커스가 있는 행)을 스프레드시트에 붙여 넣을 수 있는 텍스트로 복사하고, tableToCSV는 행을 CSV로 변환합니다." />}>
+      en={<>Shift-click selects a range, Space selects a row, and Ctrl/Cmd+A selects all rows. With <Code>copyable</Code>, Ctrl/Cmd+C copies rows as text to paste into a spreadsheet. <Code>tableToCSV</Code> writes the rows as CSV.</>}
+      ko={<>Shift+클릭으로 범위를 선택하고, 키보드로는 Space로 행을, Ctrl/Cmd+A로 모든 행을 선택합니다. <Code>copyable</Code> 옵션을 켜면 Ctrl/Cmd+C로 행을 스프레드시트에 붙여 넣을 수 있는 텍스트로 복사합니다. <Code>tableToCSV</Code>는 행을 CSV로 변환합니다.</>} />}>
       <Demo col data-demo="table-select">
         <div className="table-bar" data-on={sel.length > 0 || undefined}>
           <Text variant="subhead" as="span">{sel.length ? t({ en: `${sel.length} selected`, ko: `${sel.length}개 선택됨` }) : t({ en: 'Select some products', ko: '상품을 선택해 보세요' })}</Text>
@@ -164,8 +164,8 @@ function Groups() {
   ];
   return (
     <Section id="column-groups" refs={['ColumnChooser']} title={t({ en: 'Column groups · summary rows · frozen columns · choosing columns', ko: '열 그룹 · 요약 행 · 고정 열 · 열 선택' })} intro={<L
-      en="Adjacent columns share a group header, summary rows stay on top whatever the sort, and the first column stays when the table scrolls sideways. A ColumnChooser picks which columns show, though frozen columns (by default) and the last visible one cannot be hidden; columnLines draws vertical lines where the group changes or between every column."
-      ko="이어진 열은 그룹 헤더를 함께 쓰고, 요약 행은 정렬과 상관없이 위에 고정되며, 가로로 스크롤해도 첫 열이 남습니다. 열 선택(ColumnChooser)으로 표시할 열을 고르되 고정 열(기본값)과 마지막 남은 열은 숨길 수 없고, columnLines로 그룹이 바뀌는 곳이나 모든 열 사이에 세로줄을 긋습니다." />}>
+      en={<>Adjacent columns share a group header. Summary rows stay at the top when you sort, and the first column stays in place as you scroll sideways. Use <Code>ColumnChooser</Code> to choose which columns to show. Frozen columns cannot be hidden by default. The last visible column always stays visible.</>}
+      ko={<>인접한 열을 그룹으로 묶었습니다. 정렬 순서를 바꿔도 요약 행은 맨 위에 있고, 가로로 스크롤해도 첫 열은 제자리에 있습니다. <Code>ColumnChooser</Code>에서 표시할 열을 고를 수 있습니다. 기본 설정에서는 고정 열을 숨길 수 없으며, 마지막으로 남은 열은 항상 표시됩니다.</>} />}>
       <Demo col data-demo="table-groups">
         <Stack direction="row" gap={2} align="center" wrap>
           <SegmentedControl size="sm" aria-label={t({ en: 'Column lines', ko: '세로줄' })} value={lines} onChange={setLines} options={[{ value: 'none', label: t({ en: 'No lines', ko: '세로줄 없음' }) }, { value: 'groups', label: t({ en: 'Between groups', ko: '그룹 사이' }) }, { value: 'all', label: t({ en: 'Every column', ko: '모든 열' }) }]} />
@@ -270,8 +270,8 @@ function Compare() {
   ];
   return (
     <Section id="fitting-a-panel" refs={['Column']} title={t({ en: 'Fitting a panel', ko: '패널에 맞추기' })} intro={<L
-      en="A table in a panel of changing width: with grow, the value columns share the room the field column leaves, and with wrap their long IDs and JSON run onto more lines instead of being cut off. rowState's highlighted marks the rows that differ; say so in words too, as the field column does, because the mark is not announced."
-      ko="폭이 바뀌는 패널 안의 표입니다. grow를 준 값 열은 필드 열이 남긴 폭을 나눠 갖고, wrap을 주면 긴 ID와 JSON이 잘리지 않고 여러 줄로 이어집니다. rowState의 highlighted는 달라진 행을 표시합니다. 이 표시는 스크린 리더가 읽지 않으니, 필드 열처럼 글로도 알려 주세요." />}>
+      en={<>The table adjusts to the panel's width. The value columns with <Code>grow</Code> share the remaining space, and <Code>wrap</Code> lets long values continue onto another line. Use <Code>highlighted</Code> in <Code>rowState</Code> to mark rows that differ. Screen readers do not announce the highlight, so identify those rows in words too.</>}
+      ko={<>패널 너비에 맞춰 크기가 바뀌는 표입니다. <Code>grow</Code>를 지정한 값 열이 남는 너비를 나눠 갖고, <Code>wrap</Code>을 켜면 긴 값이 잘리지 않고 여러 줄에 걸쳐 표시됩니다. <Code>rowState</Code>의 <Code>highlighted</Code>로 달라진 행을 강조할 수 있습니다. 스크린 리더는 이 표시를 읽지 않으므로 어떤 행이 달라졌는지 글로도 알려 주세요.</>} />}>
       <Demo col data-demo="table-compare">
         <DataTable<Diff> aria-label={t({ en: 'Request A and B compared', ko: '요청 A와 B 비교' })} rows={rows} rowKey={(r) => r.field} columns={cols}
           rowState={(r) => (r.changed ? { highlighted: true } : undefined)} />
@@ -316,8 +316,8 @@ function Meters() {
   ];
   return (
     <Section id="meter-columns" refs={['ColumnMeter']} title={t({ en: 'Bars in a column', ko: '열의 막대' })} intro={<L
-      en="A column's meter shows each row's amount as a short bar, followed by the number and optional secondary text, such as the difference from a baseline. The parts align across rows and stay on one line. With width 'auto', the column fits both in full; a fixed-width (px) column truncates the secondary text first, and a long number can be truncated too. Rows sort by the amount, and copying (Ctrl/Cmd+C on a row) copies both the number and the secondary text to the clipboard."
-      ko="열에 meter 옵션을 지정하면 행마다 값을 짧은 막대로 나타내고, 그 뒤에 숫자와 짧은 보조 텍스트(예: 기준과의 차이)를 덧붙입니다. 각 요소는 행마다 세로로 정렬되며 줄바꿈 없이 한 줄로 표시됩니다. 폭이 'auto'인 열은 숫자와 보조 텍스트를 잘리지 않게 모두 표시하고, px로 폭을 지정한 열은 보조 텍스트부터 줄이며 긴 숫자도 잘릴 수 있습니다. 정렬은 값을 기준으로 하며, 행에서 Ctrl/Cmd+C를 누르면 숫자와 보조 텍스트가 함께 복사됩니다." />}>
+      en={<>A column's <Code>meter</Code> option shows each value as a short bar followed by a number. You can add secondary text after the number. With width <Code>'auto'</Code>, both fit in full. With a fixed width in pixels, the secondary text is truncated first, and a long number can be truncated too.</>}
+      ko={<>열에 <Code>meter</Code> 옵션을 지정하면 각 행의 값을 짧은 막대와 숫자로 보여 줍니다. 숫자 뒤에는 보조 텍스트를 덧붙일 수 있습니다. 너비를 <Code>'auto'</Code>로 두면 숫자와 보조 텍스트가 모두 보입니다. 너비를 px로 고정하면 보조 텍스트부터 줄어들고 긴 숫자도 잘릴 수 있습니다.</>} />}>
       <Demo col data-demo="table-meter">
         <SegmentedControl size="sm" style={{ alignSelf: 'flex-start' }} aria-label={t({ en: 'Width of the time column', ko: '걸린 시간 열의 폭' })} value={sizing} onChange={setSizing}
           options={[{ value: 'auto', label: t({ en: "Width 'auto'", ko: "폭 'auto'" }), dataAttributes: { 'data-case': 'width-auto' } }, { value: 'px', label: t({ en: 'Width 150 px', ko: '폭 150px' }), dataAttributes: { 'data-case': 'width-px' } }]} />

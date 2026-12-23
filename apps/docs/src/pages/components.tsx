@@ -87,8 +87,8 @@ export function Buttons() {
         </Demo>
       </Section>
       <Section id="toggle-buttons" title={t({ en: 'Toggle buttons', ko: '켜고 끄는 버튼' })} intro={<L
-        en="A plain or neutral button with aria-pressed turns something on and off. Pressed, it has a strong fill with a thin line round it; its name stays the same, and only the pressed state changes. Filled, tinted and glass buttons have no pressed look: use plain or neutral for a toggle."
-        ko="평면(plain)이나 중립(neutral) 버튼에 aria-pressed를 주면 켜고 끄는 버튼이 됩니다. 눌린 동안에는 진한 채움에 둘레의 가는 선이 생깁니다. 이름은 그대로이고 눌림 상태만 바뀝니다. 채움·틴트·유리 버튼에는 눌린 모양이 없으니, 켜고 끄는 버튼에는 평면이나 중립을 쓰세요." />}>
+        en={<>Use a <Code>plain</Code> or <Code>neutral</Code> button for a toggle. Keep its name the same and update <Code>aria-pressed</Code> to reflect whether it is on. <Code>filled</Code>, <Code>tinted</Code> and <Code>glass</Code> buttons have no distinct appearance for the on state.</>}
+        ko={<>켜고 끄는 버튼에는 <Code>plain</Code>이나 <Code>neutral</Code>을 쓰세요. 버튼 이름은 그대로 두고, 켜짐 여부에 따라 <Code>aria-pressed</Code>를 바꿉니다. <Code>filled</Code>·<Code>tinted</Code>·<Code>glass</Code> 버튼은 켜진 상태를 모양으로 구분하지 않습니다.</>} />}>
         <Demo>
           <Button variant="plain" startIcon={<Info />} aria-pressed={details} onClick={() => setDetails(!details)}>{t({ en: 'Show details', ko: '자세히 보기' })}</Button>
           <IconButton icon={<Bookmark />} label={t({ en: 'Bookmark', ko: '북마크' })} aria-pressed={saved} onClick={() => setSaved(!saved)} />
@@ -284,18 +284,18 @@ export function Navigation() {
         </Demo>
       </Section>
       <Section id="status-bar" refs={['StatusBar', 'StatusItem', 'StatusButton']} title={t({ en: 'Status bar', ko: '상태 표시줄' })} intro={<L
-        en="A status bar runs along the bottom of an app's shell: state and counts at the start, quick settings at the end. It is always an opaque bar flush with the edge, never glass, so it leaves the screen's one floating bar to navigation. Screen readers find it as a region named “Status bar”, and it announces nothing by itself: give aria-live to an item whose changes should be read out. dividers draws a thin line between neighbouring items in each group; dividers=&quot;full&quot; spans the bar's height. When the bar is narrow, the items share the room and the longest shrinks first, with an ellipsis; past that, the bar scrolls sideways so every button stays within reach. A menu from a quick setting opens upwards with placement=&quot;top-end&quot;."
-        ko="상태 표시줄은 앱 화면 맨 아래에 놓입니다. 앞쪽에는 상태와 개수를, 뒤쪽에는 빠른 설정을 둡니다. 유리를 쓰지 않고 늘 가장자리에 붙은 불투명한 바이므로, 한 화면에 하나만 두는 떠 있는 바의 자리는 내비게이션에 남겨 둡니다. 스크린 리더에서는 ‘상태 표시줄’이라는 이름의 영역으로 찾을 수 있고, 바 자체는 아무것도 알리지 않습니다. 값이 바뀔 때 알려야 하는 항목에는 aria-live를 줍니다. dividers를 주면 같은 묶음 안에서 이웃한 항목 사이에 가는 구분선이 생기고, dividers=&quot;full&quot;은 바의 높이 전체로 긋습니다. 폭이 좁으면 항목들이 자리를 나눠 가지며 가장 긴 항목이 먼저 말줄임표로 줄어들고, 그래도 넘치면 바가 가로로 스크롤되어 모든 버튼을 누를 수 있습니다. 빠른 설정 버튼의 메뉴는 placement=&quot;top-end&quot;를 주어 위로 엽니다." />}>
+        en={<>Place the status bar at the bottom of the app, with status information and counts at the start and quick settings at the end. The bar does not announce changes itself. Set <Code>aria-live</Code> on individual items whose changes screen readers should announce. Use <Code>placement="top-end"</Code> to open a quick settings menu upwards when space allows.</>}
+        ko={<>상태 표시줄은 앱 화면 맨 아래에 놓습니다. 앞쪽에는 상태와 개수를, 뒤쪽에는 빠른 설정을 둡니다. 상태 표시줄 자체는 변경 사항을 알리지 않으므로 스크린 리더가 값을 읽어 줘야 하는 항목에 <Code>aria-live</Code>를 지정하세요. 빠른 설정 메뉴를 위로 열려면 <Code>placement="top-end"</Code>를 지정하세요.</>} />}>
         <StatusBarDemo />
       </Section>
       <Section id="scroll-fade" refs={['ScrollFade']} title={t({ en: 'Scroll fade', ko: '스크롤 페이드' })} intro={<L
-        en='ScrollFade fades scrolling content into the page’s background behind a bar or at the edge of a scrolling area, so it does not cut off sharply. Put it first in the scrolling area for the top edge (the default), or last with edge="bottom" for the bottom edge. It is 28 px tall unless the CSS variable --sg-scroll-fade-size is set. Under a floating bar, as under the tab bar here, set the variable to the sum of the bar’s distance from the edge, its height and about 40 px, so the fade reaches past the bar. Left at 0, --sg-scroll-fade-solid lets content show faintly through a translucent bar; set to the bar’s distance from the edge plus its height, it keeps the background solid behind the bar (the third switch).'
-        ko='ScrollFade는 스크롤되는 내용이 떠 있는 바 아래나 스크롤 영역의 가장자리에서 뚝 잘리지 않고 페이지 배경색으로 녹아들게 합니다. 위쪽 가장자리(기본값)는 스크롤 영역 맨 앞에, 아래쪽 가장자리는 edge="bottom"을 주어 맨 끝에 둡니다. 높이는 CSS 변수 --sg-scroll-fade-size로 정하며 기본은 28px입니다. 이 예시의 탭 바처럼 떠 있는 바 아래에서는 바와 가장자리 사이의 거리, 바의 높이, 40px 정도를 더한 값으로 정해 페이드가 바 너머까지 이어지게 합니다. CSS 변수 --sg-scroll-fade-solid가 기본값 0이면 반투명한 바 뒤로 내용이 옅게 비치고, 바와 가장자리 사이의 거리와 바의 높이를 더한 값을 주면 바 뒤는 배경색으로 채워집니다(세 번째 스위치).' />}>
+        en={<><Code>ScrollFade</Code> fades scrolling content into the background instead of cutting it off at an edge or under a floating bar. Put it first in the scrolling area to fade the top, or last with <Code>edge="bottom"</Code> to fade the bottom. Under a floating bar, raise <Code>--sg-scroll-fade-size</Code> so the fade reaches past the bar.</>}
+        ko={<><Code>ScrollFade</Code>는 스크롤되는 내용이 가장자리나 떠 있는 바 아래에서 잘리지 않고 배경색으로 녹아들게 합니다. 스크롤 영역의 맨 앞에 두면 위쪽, <Code>edge="bottom"</Code>으로 맨 끝에 두면 아래쪽이 흐려집니다. 떠 있는 바 아래에서는 페이드가 바 너머까지 이어지도록 <Code>--sg-scroll-fade-size</Code>를 키우세요.</>} />}>
         <Demo center style={{ padding: 24 }}><ScrollFadeDemo /></Demo>
       </Section>
       <Section id="sidebar-page-control" refs={['Sidebar', 'SidebarSection', 'SidebarItem', 'PageControl']} title={t({ en: 'Sidebar · page control', ko: '사이드바 · 페이지 컨트롤' })} intro={<L
-        en="A sidebar floats as glass off the screen edge (the app places it); on a dense screen, attached makes it an opaque panel flush with the edge. Its header and footer stay in place while the list scrolls and sit outside the navigation landmark, so a search field there is not read as part of the navigation."
-        ko="사이드바는 화면 가장자리에서 떨어져 떠 있는 유리 패널이고(위치는 앱이 정합니다), 정보가 많은 화면에서는 attached를 주어 가장자리에 붙은 불투명한 패널로 씁니다. 헤더(header)와 푸터(footer)는 목록을 스크롤해도 제자리에 있고 내비게이션 랜드마크 밖에 있어서, 거기 둔 검색란이 내비게이션의 일부로 읽히지 않습니다." />}>
+        en={<><Code>Sidebar</Code> is a floating glass panel that the app positions a short distance from the screen edge. On dense screens, use <Code>attached</Code> for an opaque panel flush with the edge.</>}
+        ko={<>사이드바는 화면 가장자리에서 조금 떨어져 떠 있는 유리 패널입니다. 위치는 앱이 정합니다. 정보가 많은 화면에서는 <Code>attached</Code>를 주어 가장자리에 붙은 불투명한 패널로 씁니다.</>} />}>
         <div className="grid grid--2">
           <Demo media style={{ padding: 12, minHeight: 300 }}>
             <Photo scene={2} style={{ position: 'absolute', inset: 0 }} />
@@ -576,8 +576,8 @@ function Drawers() {
   const close = t({ en: 'Close', ko: '닫기' });
   return (
     <Section id="drawer" refs={['Drawer']} title={t({ en: 'Drawer', ko: '드로어' })} intro={<L
-      en="A modal panel that comes in from an edge of the screen, for work that should not leave the current screen, such as filters or a detail view (for a side area that stays in view, use Sidebar). Side drawers follow the writing direction ('end', the default, or 'start'); top and bottom drawers are full-width tool panels such as a console or a log."
-      ko="화면 가장자리에서 들어오는 모달 패널로, 필터나 상세 보기처럼 지금 화면을 떠나지 않고 할 일에 씁니다(계속 보이는 옆 영역에는 Sidebar를 씁니다). 옆 드로어는 글 방향을 따르며(기본값 'end', 또는 'start'), 위·아래 드로어는 콘솔이나 로그처럼 화면 전체 폭을 쓰는 도구 패널입니다." />}>
+      en={<><Code>Drawer</Code> is a modal panel that slides in from a screen edge. Use it to apply filters or inspect details without leaving the current screen. Use <Code>Sidebar</Code> for a side panel that stays visible. Top and bottom drawers suit full-width tools such as a console or a log.</>}
+      ko={<>드로어는 화면 가장자리에서 들어오는 모달 패널입니다. 현재 화면에서 필터를 적용하거나 상세 내용을 확인할 때 씁니다. 옆 패널을 계속 표시하려면 <Code>Sidebar</Code>를 쓰세요. 위·아래 드로어는 콘솔이나 로그처럼 화면 너비를 모두 쓰는 도구에 적합합니다.</>} />}>
       <Demo data-demo="drawer">
         <Button variant="filled" data-case="open-filters" onClick={() => setFilters(true)}>{t({ en: 'Open filters', ko: '필터 열기' })}</Button>
         <Button variant="tinted" data-case="open-menu" onClick={() => setNav(true)}>{t({ en: 'Menu (start)', ko: '메뉴 (start)' })}</Button>
@@ -676,8 +676,8 @@ function CompactLists() {
   const step = steps.find((s) => s.id === shown)!;
   return (
     <Section id="compact-rows" refs={['List', 'ListItem']} title={t({ en: 'Compact rows and the selected row', ko: '촘촘한 행과 선택한 행' })} intro={<L
-      en="For a side panel that lists many short items, density=&quot;compact&quot; lowers the minimum row height to 36 px (as in DataTable and KeyValueList), and separators={false} removes the hairlines between the rows. The row with selected={true} is the one the app shows now: it gets a check at the end, and its button or link gets aria-current=&quot;true&quot;. Set selected on every row that can be selected (true on the current one, false on the others), so the text and the trailing detail do not shift when the selection changes."
-      ko="짧은 항목이 많은 사이드 패널에서는 density=&quot;compact&quot;로 행의 최소 높이를 36px로 줄이고(DataTable·KeyValueList와 같음), separators={false}로 행 사이의 구분선을 없앱니다. selected={true}인 행은 앱이 지금 보여 주는 행으로, 끝에 체크가 표시되고 행의 버튼이나 링크에 aria-current=&quot;true&quot;가 붙습니다. 선택할 수 있는 모든 행에 selected를 주면(현재 행은 true, 나머지는 false) 선택이 바뀌어도 글자와 끝의 내용이 움직이지 않습니다." />}>
+      en={<>For a side panel with many short items, use <Code>density="compact"</Code> to reduce row height and <Code>{"separators={false}"}</Code> to remove the dividers. Set <Code>{"selected={true}"}</Code> on the current row and <Code>{"selected={false}"}</Code> on every other selectable row. This keeps the text and trailing detail in place when the selection changes.</>}
+      ko={<>짧은 항목이 많은 사이드 패널에서는 <Code>density="compact"</Code>로 행 높이를 줄이고 <Code>{"separators={false}"}</Code>로 구분선을 없앱니다. 현재 행에는 <Code>{"selected={true}"}</Code>를, 선택할 수 있는 나머지 행에는 <Code>{"selected={false}"}</Code>를 주세요. 그러면 선택이 바뀌어도 글자와 행 끝의 내용이 움직이지 않습니다.</>} />}>
       <div className="grid grid--2">
         <Demo col data-demo="list-steps">
           <Card>
@@ -705,8 +705,8 @@ function KeyValues() {
   const t = useT();
   return (
     <Section id="key-value-list" refs={['KeyValueList']} title={t({ en: 'Key-value list', ko: '키-값 목록' })} intro={<L
-      en="Labels and their values, for a detail panel or an inspector. A long value wraps (with overflow=&quot;truncate&quot;, it keeps to one line until pressed), and with copyable, each row with something to copy gets a copy button. Inside a card or a panel, plain drops the surface; the CSS variable --sg-kv-inset (16 px unless set) is how far the rows' text sits from the list's sides, so 0px lines it up with content the panel already pads."
-      ko="상세 패널이나 인스펙터에서 라벨과 값을 짝지어 보여 줍니다. 긴 값은 줄바꿈되고(overflow=&quot;truncate&quot;를 주면 한 줄로 줄였다가 누르면 펼쳐집니다), copyable을 주면 복사할 값이 있는 행마다 복사 버튼이 생깁니다. 카드나 패널 안에서는 plain으로 표면을 없앱니다. 목록의 좌우 여백은 CSS 변수 --sg-kv-inset(기본 16px)으로 정하므로, 패널에 이미 여백이 있다면 0px로 맞춥니다." />}>
+      en={<><Code>KeyValueList</Code> pairs labels and values in a detail panel or an inspector. Inside a card or a panel, drop the surface with <Code>plain</Code>. Set <Code>--sg-kv-inset</Code> to <Code>0px</Code> when the panel already has padding.</>}
+      ko={<><Code>KeyValueList</Code>는 상세 패널이나 인스펙터에서 라벨과 값을 짝지어 보여 줍니다. 카드나 패널 안에서는 <Code>plain</Code>으로 표면을 없앱니다. 패널에 이미 여백이 있다면 <Code>--sg-kv-inset</Code>을 <Code>0px</Code>로 맞춥니다.</>} />}>
       <div className="grid grid--2">
         <Demo col data-demo="key-value">
           <KeyValueList aria-label={t({ en: 'Place', ko: '장소' })} copyable items={[
@@ -769,8 +769,8 @@ function Attachments() {
   const photoName = t({ en: 'Sunrise over Seongsan Ilchulbong, Jeju, summer 2026.jpg', ko: '제주 성산일출봉 해돋이, 2026년 여름 여행.jpg' });
   return (
     <Section id="attachment-card" refs={['AttachmentCard']} title={t({ en: 'Attachment card', ko: '첨부 파일 카드' })} intro={<L
-      en={<>A file attached to a message or a form, as a two-line card: the file name, and below it its type and size, how far its upload has gone, or why it failed. A file that uploads only when the message is sent uses <Code>status="queued"</Code>: it says so, with its size. Cancel, Retry and Remove appear only when their callbacks are set.</>}
-      ko={<>메시지나 폼에 첨부한 파일을 두 줄 카드로 보여 줍니다. 파일 이름 아래에 종류와 크기, 업로드 진행률이나 실패 이유가 나옵니다. 메시지를 보낼 때 업로드되는 파일에는 <Code>status="queued"</Code>를 쓰며, 크기와 함께 ‘보낼 때 업로드’로 표시됩니다. 취소, 다시 시도, 제거 버튼은 해당 콜백을 준 것만 보입니다.</>} />}>
+      en={<><Code>AttachmentCard</Code> shows a file attached to a message or a form as a card. Use <Code>status="queued"</Code> for a file that uploads only when the message is sent. Cancel, Retry and Remove buttons appear only when their callbacks are set.</>}
+      ko={<><Code>AttachmentCard</Code>는 메시지나 폼에 첨부한 파일을 카드로 보여 줍니다. 메시지를 보낼 때 업로드되는 파일에는 <Code>status="queued"</Code>를 씁니다. 취소·다시 시도·제거 버튼은 해당 콜백을 준 것만 보입니다.</>} />}>
       <Demo col data-demo="attachment" caption={<L
         en="Retry sends the failed file again; Remove and Cancel take a card away."
         ko="다시 시도를 누르면 실패한 파일을 다시 보내고, 제거와 취소는 카드를 없앱니다." />}>
@@ -806,8 +806,8 @@ function ListIconSizes() {
   const t = useT();
   return (
     <Section id="leading-icon-size" title={t({ en: 'Leading icon size', ko: '앞 아이콘 크기' })} intro={<L
-      en="A list row's leading icon is 18 px in a 30 px box. The CSS variable --sg-list-leading-icon-size, set on the List or any element around it, changes that: an icon larger than 30 px grows the box, and the separator still starts at the text. Icons drawn on a 16 px grid stay sharp at 16 or 32 px; a larger icon reads best without a tile (plainLeading)."
-      ko="목록 행의 앞 아이콘은 30px 상자 안에서 18px입니다. List나 그 바깥 요소에 CSS 변수 --sg-list-leading-icon-size를 주면 크기가 바뀝니다. 아이콘이 30px보다 크면 상자도 커지고, 구분선은 그대로 글자에서 시작합니다. 16px 격자에 그린 아이콘은 16px이나 32px에서 선명하고, 큰 아이콘은 타일 없이(plainLeading) 두는 편이 낫습니다." />}>
+      en={<>Set <Code>--sg-list-leading-icon-size</Code> on <Code>List</Code> or an element around it to change the leading icon size. Icons drawn on a 16 px grid stay sharp at 16 or 32 px. Larger icons read best without a tile, using <Code>plainLeading</Code>.</>}
+      ko={<><Code>List</Code>나 그 바깥 요소에 <Code>--sg-list-leading-icon-size</Code>를 주면 앞 아이콘 크기를 바꿀 수 있습니다. 16px 격자에 그린 아이콘은 16px이나 32px에서 선명합니다. 큰 아이콘은 <Code>plainLeading</Code>으로 타일 없이 두는 편이 낫습니다.</>} />}>
       <div className="grid grid--2">
         <Demo col data-demo="list-icon-default">
           <Text variant="subhead" tone="secondary">{t({ en: 'Default: 18 px icons in tiles', ko: '기본: 타일 안의 18px 아이콘' })}</Text>
@@ -893,8 +893,8 @@ function GridSection() {
   const stat = (en: string, ko: string, n: string) => <Card key={en}><CardBody><Text variant="subhead" tone="secondary">{t({ en, ko })}</Text><Text variant="title-3" as="p" tabular>{n}</Text></CardBody></Card>;
   return (
     <Section id="grid-and-container" refs={['Grid', 'GridItem', 'Container', 'GridBreakpoints']} title={t({ en: 'Grid and container', ko: '그리드와 컨테이너' })} intro={<L
-      en="Container centres a page’s content at up to 1200 px with padding at its sides. Grid lays cards out in equal columns: as many as fit at 240 px or more each, or a set number per width. That width is the Container’s, not the window’s, so when a sidebar narrows the page, the grid has fewer columns."
-      ko="컨테이너는 페이지 내용을 최대 1200px 폭으로 가운데에 놓고 양옆에 여백을 둡니다. 그리드는 카드를 같은 폭의 열로 배치합니다. 한 열이 240px 이상이 되도록 들어가는 만큼 두거나, 폭에 따라 정한 수만큼 둡니다. 이 폭은 창이 아니라 컨테이너의 폭이라서, 사이드바 때문에 페이지가 좁아지면 그리드도 그 폭에 맞춰 열 수를 줄입니다." />}>
+      en={<><Code>Container</Code> centres the page content with padding on either side. <Code>Grid</Code> creates as many equal columns as fit, or you can specify a column count for each width range. Here the breakpoints use the container's width, so opening a sidebar can reduce the number of columns.</>}
+      ko={<><Code>Container</Code>는 페이지 내용을 가운데에 놓고 양옆에 여백을 둡니다. <Code>Grid</Code>는 같은 폭의 열을 들어가는 만큼 만들거나, 너비에 따라 열 수를 지정할 수 있습니다. 이 예시에서는 컨테이너 너비를 기준으로 열 수를 정하므로 사이드바를 열어 공간이 좁아지면 열 수가 줄어들 수 있습니다.</>} />}>
       <Demo col data-demo="grid" caption={seen && t({
         en: `Content ${seen.box} px: ${seen.auto} ${seen.auto === 1 ? 'column' : 'columns'} fitted automatically, ${seen.set} set for this width.`,
         ko: `내용 폭 ${seen.box}px: 자동으로 ${seen.auto}열, 이 폭에 지정한 ${seen.set}열.` })}>
@@ -934,8 +934,8 @@ export function Overlays() {
       en="Menus and popovers bloom from their anchor; sheets rise from the bottom and close when dragged down. The background is dimmed, never blurred."
       ko="메뉴와 팝오버는 앵커에서 피어나고, 시트는 아래에서 올라와 끌어내려 닫습니다. 배경은 흐리게 하지 않고 어둡게만 합니다." />}>
       <Section id="menu-popover" refs={['Menu', 'MenuItem', 'MenuRadioGroup', 'MenuLabel', 'Popover']} title={t({ en: 'Menu · popover', ko: '메뉴 · 팝오버' })} intro={<L
-        en="Items where only one is chosen, such as a travel mode or a model, go in a MenuRadioGroup: screen readers then announce them as radio buttons in one group, not as separate checkboxes. Outside a group, an item with the checked option stays a checkbox, for settings that are on or off independently. A popover fits its content, up to 340 px wide; the width option sets its width instead (here 360 px). Either way it stays at least 12 px clear of the screen's edges."
-        ko="이동 수단이나 모델처럼 하나만 고르는 항목은 MenuRadioGroup으로 묶습니다. 그러면 스크린 리더가 각각의 체크박스가 아니라 한 그룹의 라디오 버튼으로 읽습니다. 그룹 밖에서 checked 옵션을 준 항목은 체크박스로 남으니, 따로따로 켜고 끄는 설정에 씁니다. 팝오버는 내용에 맞춰 최대 340px까지 넓어집니다. width 옵션을 주면 그 너비가 됩니다(여기서는 360px). 어느 쪽이든 화면 가장자리와 최소 12px 간격을 둡니다." />}>
+        en={<>Group single-choice menu items in <Code>MenuRadioGroup</Code> so screen readers announce them as radio buttons in one group. Use <Code>checked</Code> on items outside a group for settings toggled independently. A popover fits its content by default, or takes a <Code>width</Code> option.</>}
+        ko={<>하나만 고르는 메뉴 항목은 <Code>MenuRadioGroup</Code>으로 묶어 스크린 리더가 라디오 버튼 그룹으로 읽게 합니다. 따로 켜고 끄는 설정은 그룹 밖의 항목에 <Code>checked</Code> 옵션을 씁니다. 팝오버는 기본으로 내용에 맞춰 넓어지며, 필요하면 <Code>width</Code> 옵션으로 너비를 정합니다.</>} />}>
         <Demo data-demo="menu-popover">
           <Button ref={menuBtn} variant="glass" data-case="directions" startIcon={<Footprints />} onClick={() => setMenu((v) => !v)} aria-haspopup="menu" aria-expanded={menu}>{t({ en: 'Directions', ko: '길찾기' })}</Button>
           <Menu data-case="directions-menu" open={menu} onClose={() => setMenu(false)} anchor={menuBtn.current} aria-label={t({ en: 'Directions', ko: '길찾기' })}>
@@ -959,8 +959,8 @@ export function Overlays() {
         <Usage example={OverlaysMenu} code={overlaysMenuSrc} />
       </Section>
       <Section id="dialogs-and-sheets" refs={['Dialog', 'ActionSheet', 'Sheet']} title={t({ en: 'Dialog · action sheet · sheet', ko: '대화상자 · 액션 시트 · 시트' })} intro={<L
-        en="A dialog, a sheet, an action sheet and a drawer lock the page’s scroll while they are open. Where scrollbars take room, the page’s content stays in place by itself. What you fix to the window (position: fixed) and place or size from its right edge, such as a bar that spans the window, needs --sg-scroll-lock-gap added to its right inset, for example right: var(--sg-scroll-lock-gap, 0px), or it shifts when one of them opens; this site’s header adds it."
-        ko="대화상자·시트·액션 시트·드로어는 열려 있는 동안 페이지의 스크롤을 잠급니다. 스크롤바가 자리를 차지하는 환경에서도 페이지 내용은 제자리에 있습니다. 창에 고정했고(position: fixed) 창의 오른쪽 끝을 기준으로 놓이거나 크기가 정해지는 요소(창 폭을 채우는 바 등)는 오른쪽 여백에 --sg-scroll-lock-gap을 더해야 합니다(예: right: var(--sg-scroll-lock-gap, 0px)). 더하지 않으면 그중 하나가 열릴 때 옆으로 밀립니다. 이 사이트의 헤더에도 이 값을 더해 두었습니다." />}>
+        en={<>Dialogs, sheets, action sheets and drawers lock page scrolling while open. When the scrollbar goes, a <Code>position: fixed</Code> element placed or sized from the window's right edge can shift. Add <Code>--sg-scroll-lock-gap</Code> to its <Code>right</Code> inset: if that is zero, use <Code>right: var(--sg-scroll-lock-gap, 0px)</Code>.</>}
+        ko={<>대화상자, 시트, 액션 시트, 드로어는 열려 있는 동안 페이지 스크롤을 잠급니다. 이때 스크롤바가 사라지면 창의 오른쪽 끝에 맞춘 <Code>position: fixed</Code> 요소가 밀릴 수 있습니다. 그런 요소의 <Code>right</Code> 값에 <Code>--sg-scroll-lock-gap</Code>을 더하세요. <Code>right</Code>가 0이라면 <Code>right: var(--sg-scroll-lock-gap, 0px)</Code>입니다.</>} />}>
         <Demo data-demo="dialogs-sheets">
           <Button variant="tinted" tone="danger" data-case="delete-place" onClick={() => setDialog(true)}>{t({ en: 'Delete place…', ko: '장소 삭제…' })}</Button>
           <Dialog role="alertdialog" data-case="delete-place-dialog" open={dialog} onClose={() => setDialog(false)} icon={<Trash2 />} tone="danger" title={t({ en: 'Delete this place?', ko: '이 장소를 삭제할까요?' })}
@@ -989,8 +989,8 @@ export function Overlays() {
       </Section>
       <Drawers />
       <Section id="context-menu-toast" refs={['ContextMenu', 'Toaster', 'useToast']} title={t({ en: 'Context menu · toast', ko: '컨텍스트 메뉴 · 토스트' })} intro={<L
-        en="A long press or a right-click (keyboard: Shift+F10) lifts the item and opens a menu beside it. By default toasts start 12 px from the top edge, which is where a floating bar sits. On a screen with a bar at the toasts’ edge, set the CSS variable --sg-toaster-inset on the Toaster to the sum of the bar’s distance from the edge, its height and 8 px (a CSS length such as 76px), so the toasts start past the bar, as they do under this site’s header."
-        ko="길게 누르거나 마우스 오른쪽 버튼을 클릭하면(키보드: Shift+F10) 항목이 떠오르고 메뉴가 옆에 나타납니다. 토스트는 기본으로 위쪽 가장자리에서 12px 떨어진 곳에서 시작하는데, 떠 있는 바도 같은 자리에 놓입니다. 토스트가 뜨는 가장자리에 바가 있는 화면에서는 Toaster에 CSS 변수 --sg-toaster-inset을 바와 가장자리 사이의 거리, 바의 높이, 8px을 더한 값(76px 같은 CSS 길이)으로 주어 토스트가 바를 지난 자리에서 시작하게 합니다. 이 사이트의 헤더 아래에 뜨는 토스트가 그렇게 놓인 것입니다." />}>
+        en={<>Long-press or right-click an item, or press Shift+F10, to open its context menu. If a bar and the toasts share the same screen edge, set <Code>--sg-toaster-inset</Code> on <Code>Toaster</Code> to keep the toasts clear of the bar.</>}
+        ko={<>항목을 길게 누르거나 마우스 오른쪽 버튼으로 클릭하면 컨텍스트 메뉴가 열립니다. 키보드에서는 Shift+F10을 누르세요. 토스트와 바가 화면의 같은 쪽에 있다면 <Code>Toaster</Code>의 <Code>--sg-toaster-inset</Code>을 조절해 토스트가 바를 가리지 않게 하세요.</>} />}>
         <Demo data-demo="context-menu-toast">
           <ContextMenu aria-label={t({ en: 'Photo', ko: '사진' })} menu={<>
             <MenuItem icon={<Share />}>{t({ en: 'Share', ko: '공유' })}</MenuItem><MenuItem icon={<Heart />}>{t({ en: 'Favourite', ko: '즐겨찾기' })}</MenuItem><MenuItem icon={<Copy />}>{t({ en: 'Copy', ko: '복사' })}</MenuItem>
