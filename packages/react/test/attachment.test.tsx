@@ -803,9 +803,9 @@ describe('AttachmentCard: server rendering', () => {
     const el = <AttachmentCard name="photo.jpg" bytes={2_400_000} status="queued" onRemove={() => {}} />;
     const html = renderToString(el);
     expect(html).toContain('data-status="queued"');
-    expect(html.replace(/<[^>]*>/g, '')).toContain('Uploads when sent · 2.4 MB');
     expect(html).not.toContain('sg-attachment__track');
     const host = document.createElement('div'); host.innerHTML = html; document.body.append(host);
+    expect(host.querySelector('.sg-attachment__meta')!.textContent).toBe('Uploads when sent · 2.4 MB');
     const errors: unknown[] = [];
     let root: ReturnType<typeof hydrateRoot> | undefined;
     await act(async () => { root = hydrateRoot(host, el, { onRecoverableError: (e) => errors.push(e) }); });
