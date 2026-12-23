@@ -50,6 +50,7 @@ const COMMON = {
   style: 'Inline styles for the root element.',
   children: 'The content.',
   'aria-label': 'The accessible name, when no visible label names it.',
+  'aria-labelledby': 'The IDs of the elements that name it, separated by spaces.',
   id: 'The id of the root element (or of the form control, on fields).',
   value: 'The current value (controlled). Use with `onChange`.',
   defaultValue: 'The starting value when uncontrolled.',
@@ -67,7 +68,14 @@ const COMMON = {
   placement: 'Where the panel opens against its anchor: a side, optionally with an alignment (e.g. "bottom-start"); it flips to the other side when there is no room.',
 };
 
-const doc = (sym) => ts.displayPartsToString(sym.getDocumentationComment(checker)).replace(/\s+/g, ' ').trim();
+const jsdocOf = (d) => { const j = ts.getJSDocCommentsAndTags(d).filter(ts.isJSDoc).at(-1); return (j?.comment && ts.getTextOfJSDocComment(j.comment) || '').replace(/\s+/g, ' ').trim(); };
+/* an attribute the library declares over React's (a chart's required aria-label) has the library's text, or none here:
+   React's own is about the DOM */
+const doc = (sym) => {
+  const decls = sym.declarations ?? [], ours = decls.filter((d) => !fromReact(d));
+  if (ours.length && ours.length < decls.length) return [...new Set(ours.map(jsdocOf).filter(Boolean))].join(' ');
+  return ts.displayPartsToString(sym.getDocumentationComment(checker)).replace(/\s+/g, ' ').trim();
+};
 /* JSDoc is written as a lower-case phrase, COMMON as sentences: the table shows both as sentences */
 const sentence = (t) => (!t ? t : (t[0].toUpperCase() + t.slice(1)).replace(/([^.!?…])$/, '$1.'));
 /* a field's JSDoc. One declared on both sides of an intersection (ResolvedTheme's grooves: Theme's, then its own)
@@ -150,7 +158,9 @@ function optionsOf(type, defaults, at, component = true, shared = component) {
     if (seen.has(p0.name)) continue;
     seen.add(p0.name);
     const p = merged.get(p0.name) ?? p0;
-    const decl = p.valueDeclaration ?? p.declarations?.[0];
+    /* declared here and by React both (a chart's required aria-label over the DOM's): the library's own counts, but not
+       one that rules the attribute out in some form of the props (`'aria-disabled'?: undefined`) */
+    const decl = p.declarations?.find((d) => !fromReact(d) && !/^(undefined|never)$/.test(d.type?.getText() ?? '')) ?? p.valueDeclaration ?? p.declarations?.[0];
     if (!decl) continue;
     if (fromReact(decl)) { const owner = decl.parent?.name?.getText?.(); if (owner) inherits.add(owner); continue; }
     if (component && (p.name === 'key' || p.name === 'ref')) continue;
@@ -165,7 +175,8 @@ function optionsOf(type, defaults, at, component = true, shared = component) {
       only = onlyWith(members, has, at);
     }
     const own = (merged.has(p.name) ? [p] : members.map((m) => m.getProperty(p.name)).filter(Boolean)).map(type.isUnion() ? doc : fieldDoc).find(Boolean) ?? '';
-    const common = !own && shared && own_(COMMON, p.name) && COMMON[p.name];
+    /* a name that is required (a chart's) is wanted beside a visible caption too */
+    const common = !own && shared && own_(COMMON, p.name) && (p.name === 'aria-label' && !optional ? 'The accessible name.' : COMMON[p.name]);
     const description = [sentence(own || common || ''), only].filter(Boolean).join(' ');
     props.push({ name: p.name, type: t, required: !optional, default: (own_(defaults, p.name) ? defaults[p.name] : null), description: own || common ? description : '', ...(common ? { common: true } : {}) });
   }
