@@ -507,6 +507,33 @@ test('showcase distance labels: white ink on tinted clear glass, in the four the
     JSON.stringify(Object.fromEntries(Object.entries(out).map(([t, v]) => [t, v.worst.map((x) => +x.toFixed(2))]))));
 });
 
+/* the hero's name is white on the picture: in high contrast it has a dark plate, which over a white picture still gives
+   the ink 7:1 (the subtitle at its opacity too). The plate holds all of the text and the text is where it is without
+   it; reduced transparency makes it opaque. The other two themes have no plate */
+test('showcase hero name: on a dark plate in high contrast', async ({ newPage }) => {
+  const out = {};
+  for (const width of [320, 1280]) for (const [theme, q] of [['light', 'mode=light'], ['dark', 'mode=dark'], ['light-hc', 'mode=light&hc=1'], ['dark-hc', 'mode=dark&hc=1'], ['light-hc rt', 'mode=light&hc=1&rt=1']]) {
+    const p = await open(newPage, 'showcase', { q: `rm=1&${q}`, width, drop: PAINT });
+    const cap = p.locator('[data-demo="showcase-phone"] .places__hero-cap');
+    await cap.waitFor();
+    out[`${theme} ${width}`] = await cap.evaluate((e) => {
+      const lum = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+      const fill = getComputedStyle(e).backgroundColor.match(/[\d.]+/g).map(Number), a = fill[3] ?? 1;
+      const under = fill.slice(0, 3).map((v) => (v / 255) * a + 1 - a), y = (c) => 0.2126 * lum(c[0]) + 0.7152 * lum(c[1]) + 0.0722 * lum(c[2]);
+      const plate = e.getBoundingClientRect(), hero = e.parentElement.getBoundingClientRect();
+      const text = [...e.children].map((t) => { const g = document.createRange(); g.selectNodeContents(t); return g.getBoundingClientRect(); });
+      return { a, white: [...e.children].every((t) => getComputedStyle(t).color === 'rgb(255, 255, 255)'), ratios: [...e.children].map((t) => { const o = Number(getComputedStyle(t).opacity); return (y(under.map((c) => o + c * (1 - o))) + 0.05) / (y(under) + 0.05); }),
+        held: text.every((r) => r.left >= plate.left && r.right <= plate.right && r.top >= plate.top && r.bottom <= plate.bottom) && plate.left >= hero.left && plate.right <= hero.right,
+        at: text.map((r) => [r.left - hero.left, hero.bottom - r.bottom].map(Math.round)).join(' ') };
+    });
+    await p.close();
+  }
+  const all = Object.entries(out), hc = all.filter(([t]) => t.includes('-hc'));
+  check('showcase hero name: 7:1 in high contrast whatever the picture, on a plate that holds it', hc.every(([, r]) => r.ratios.length === 2 && r.white && r.ratios.every((v) => v >= 7) && r.held), JSON.stringify(out));
+  check('showcase hero name: the plate is opaque under reduced transparency, and only there', hc.every(([t, r]) => (r.a === 1) === t.includes(' rt')), JSON.stringify(out));
+  check('showcase hero name: no plate in the other themes, and the name in the same place', all.every(([t, r]) => (t.includes('-hc') || r.a === 0) && r.at === out['light 1280'].at), JSON.stringify(out));
+});
+
 /* ---- BadgeAnchor ---- */
 test('badge anchor', async ({ newPage }) => {
   const p = await open(newPage, 'lists', { drop: PAINT });

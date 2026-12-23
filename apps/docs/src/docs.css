@@ -234,6 +234,8 @@ body { background: var(--sg-bg); }
 .places { padding: 0 0 140px; }
 .places__hero { height: 260px; }   /* below the attached top bar, not under it */
 .places__hero-cap { position: absolute; left: 20px; right: 20px; bottom: 18px; z-index: 2; color: #fff; text-shadow: 0 1px 12px rgba(0,0,0,.25); }
+/* high contrast: a dark plate behind the name, over 7:1 whatever the picture, opaque under reduced transparency; its padding is taken off the offsets, so the name stays put */
+[data-sg-theme$="-hc"] .places__hero-cap { left: 8px; right: auto; bottom: 10px; box-sizing: border-box; max-width: calc(100% - 16px); padding: 8px 12px; border-radius: var(--sg-radius-md); background: rgb(0 0 0 var(--_rt, / .72)); text-shadow: none; }
 /* under the picture: on it, six dots meet a long name on a phone */
 .places__dots { display: flex; justify-content: center; padding-top: 8px; }
 .places__dots + .places__section { padding-top: 8px; }
