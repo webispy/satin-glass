@@ -1318,3 +1318,37 @@ describe.each<V>(['1.0', '0.9'])('row reflow in v%s', (v) => {
     expect(list.style.gap).toBe('var(--sg-space-3, 12px)');
   });
 });
+
+/* (#609) a borderless button's label starts where the Column's other content does, by 8 px of padding reaching past
+   it; only in a Card, whose padding gives the room, and not where a scrolling box would cut it */
+describe.each<V>(['1.0', '0.9'])('a borderless button at the start of a Column, in v%s', (v) => {
+  const go = { action: { event: { name: 'go', context: {} } } };
+  const button = (id: string, variant = 'borderless') => [{ id, component: 'Button', variant, child: `${id}_t`, ...go }, { id: `${id}_t`, component: 'Text', text: id }];
+  const pulled = (list: Record<string, unknown>[]) => {
+    const { feed, unmount } = mount();
+    feed(create(v), components(v, list));
+    const out = Object.fromEntries(screen.getAllByRole('button').map((b) => [b.textContent, b.style.marginInlineStart]));
+    unmount(); return out;
+  };
+  const text = { id: 'text', component: 'Text', text: 'Above' };
+  const column = (children: string[], extra: Record<string, unknown> = {}) => ({ id: 'col', component: 'Column', children, ...extra });
+  const card = { id: 'root', component: 'Card', child: 'col' };
+  it('in a Card: borderless only, stretched or at the start, also as a Modal\'s trigger', () => {
+    const modal = [{ id: 'm', component: 'Modal', trigger: 'more', content: 'text', ...a11y(v, 'More') }, ...button('more')];
+    expect(pulled([card, column(['text', 'plain', 'tinted', 'm']), text, ...button('plain'), ...button('tinted', 'default'), ...modal])).toEqual({ plain: '-8px', tinted: '', more: '-8px' });
+    expect(pulled([card, column(['plain'], { align: 'start' }), ...button('plain')])).toEqual({ plain: '-8px' });
+  });
+  it('not centred, not in a Row (nor in a Column there), not in a List, not outside a Card', () => {
+    expect(pulled([{ ...card, child: 'row' }, { id: 'row', component: 'Row', children: ['first', 'col'] }, column(['plain']), ...button('first', 'default'), ...button('plain')])).toEqual({ first: '', plain: '' });
+    expect(pulled([card, column(['plain'], { align: 'center' }), ...button('plain')])).toEqual({ plain: '' });
+    expect(pulled([card, column(['row']), { id: 'row', component: 'Row', children: ['plain'] }, ...button('plain')])).toEqual({ plain: '' });
+    expect(pulled([{ ...card, child: 'list' }, { id: 'list', component: 'List', children: ['col'] }, column(['plain']), ...button('plain')])).toEqual({ plain: '' });
+    expect(pulled([{ ...column(['plain']), id: 'root' }, ...button('plain')])).toEqual({ plain: '' });
+  });
+  it('a tab showing the same button is not at the Column\'s start', () => {
+    const { feed, container } = mount();
+    feed(create(v), components(v, [card, column(['plain', 'tabs']), { id: 'tabs', component: 'Tabs', tabs: [{ title: 'One', child: 'plain' }] }, ...button('plain')]));
+    const at = [...container.querySelectorAll<HTMLElement>('button.sg-button--plain')].map((b) => [!!b.closest('[role="tabpanel"]'), b.style.marginInlineStart]);
+    expect(at).toEqual([[false, '-8px'], [true, '']]);
+  });
+});

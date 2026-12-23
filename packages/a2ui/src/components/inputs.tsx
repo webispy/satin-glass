@@ -3,7 +3,7 @@
    left it; a button its checks disable says why at once. */
 import { useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button, Checkbox, Chip, ChipGroup, ChoiceList, DatePicker, SegmentedControl, Radio, RadioGroup, SearchField, Slider, Stack, Text, TextField, TimePicker, VisuallyHidden } from '@satin-glass/react';
-import { AgentLangContext, fieldBox, Parts, uniqueParts, grow, ids, InButtonContext, pathsIn, resolvePaths, revealFields, useAgentName, useEnv, useFieldErrors, useFieldScope, useSlot, type Rendered } from './shared';
+import { AgentLangContext, fieldBox, Parts, uniqueParts, grow, ids, InButtonContext, atStart, pathsIn, resolvePaths, revealFields, SideRoomContext, TriggerStartContext, useAgentName, useEnv, useFieldErrors, useFieldScope, useSlot, type Rendered } from './shared';
 import { checkPart, type MessagePart } from '../words';
 import { inPress } from '../urls';
 import { MAX_TEXT, safePattern } from '../patterns';
@@ -23,6 +23,11 @@ export function A2uiButton(r: Rendered<{ child?: string; variant?: keyof typeof 
      variant's fill, not by its width (design language §8) */
   const slot = useSlot(r);
   const share = slot.inRow && !!props.weight;
+  /* borderless at the start of a Column in a Card, on its own or as a Modal's trigger: its label starts where the
+     fields and texts above it do, not 16 px in. Its padding is 8 px there and reaches past the content, so the hover
+     and the focus ring keep clear of the card's edge */
+  const trigger = useContext(TriggerStartContext) === r.context.componentModel.id, room = useContext(SideRoomContext);
+  const flush = props.variant === 'borderless' && room && (trigger || atStart(slot));
   /* blocked by its checks, it is unavailable (aria-disabled: dimmed, still reached with Tab) and says why to a screen
      reader from the start. A press sends nothing: it shows why below it, shows the errors of the fields its checks
      read and moves the focus to the first of them still wrong (or keeps it). Once its checks pass, the reason goes;
@@ -56,6 +61,7 @@ export function A2uiButton(r: Rendered<{ child?: string; variant?: keyof typeof 
   return (
     <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: share ? 'stretch' : 'flex-start', gap: 4, maxWidth: '100%', ...(share ? grow(props.weight) : { width: 'fit-content' }) }}>
       <Button ref={(el: HTMLButtonElement | null) => { self.current = el; ref(el); }} variant={BUTTON[props.variant ?? 'default'] ?? 'tinted'} aria-disabled={blocked || undefined} aria-describedby={ids(described, reason ? why : undefined)} {...aria}
+        style={flush ? { paddingInline: 8, marginInlineStart: -8, maxWidth: 'calc(100% + 8px)', justifyContent: 'flex-start' } : undefined}
         onClick={(e) => {
           if (blocked) { e.preventDefault(); e.stopPropagation(); refuse(); return; }
           inPress(e.nativeEvent, () => void props.action?.());

@@ -1,7 +1,7 @@
 /* Text, Row, Column, List, Card, Divider, Tabs and Modal of the A2UI basic catalog, drawn with Satin controls. */
 import { createContext, Fragment, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { Button, Card, CardBody, Dialog, Divider, Stack, Tabs, Text } from '@satin-glass/react';
-import { agentA11y, AgentLangContext, CardDepthContext, CONTENT, langAt, EdgeContext, FlowContext, grow, InButtonContext, InTriggerContext, MEDIA_TEXT_MIN, PANEL_MIN, RowContext, useEnv, useHostSink, useSlot, type Child, type Edge, type Rendered } from './shared';
+import { agentA11y, AgentLangContext, atStart, CardDepthContext, CONTENT, langAt, EdgeContext, FlowContext, grow, InButtonContext, InTriggerContext, MEDIA_TEXT_MIN, PANEL_MIN, RowContext, SideRoomContext, TriggerStartContext, useEnv, useHostSink, useSlot, type Child, type Edge, type Rendered } from './shared';
 
 /* ---- Text: the catalog's basic Markdown — headings, bold, italics, inline code, lists and paragraphs. No HTML, and
    links and images are their text only, as the catalog allows. v0.9.1 names headings with `variant` h1–h5. */
@@ -268,7 +268,12 @@ export const a2uiFlow = (direction: 'row' | 'column') => function A2uiFlow({ pro
       })}
     </Stack>
   );
-  const inner = <FlowContext.Provider value={{ direction, ids: members, align, aligned: props.align !== undefined, media }}>{stack}</FlowContext.Provider>;
+  const room = useContext(SideRoomContext);
+  const inner = (
+    <FlowContext.Provider value={{ direction, ids: members, align, aligned: props.align !== undefined, media }}>
+      <SideRoomContext.Provider value={room && direction === 'column' && !scrolls}>{stack}</SideRoomContext.Provider>
+    </FlowContext.Provider>
+  );
   /* a table's row (one that reports to its Column): its cells keep their words whole, long ones too (#100) */
   const inherited = useContext(KeepWords);
   /* always there, its value changing: a Row that becomes a table's row (a second weight arrives) does not remount
@@ -500,7 +505,7 @@ export function A2uiList(r: Rendered<{ children?: Child[]; direction?: string; a
       }}>
       {sent.map((c) => {
         const key = typeof c === 'string' ? c : `${c.id}@${c.basePath}`;
-        return <Item key={key} across={across}>{typeof c === 'string' ? buildChild(c) : buildChild(c.id, c.basePath)}</Item>;
+        return <Item key={key} across={across}><SideRoomContext.Provider value={false}>{typeof c === 'string' ? buildChild(c) : buildChild(c.id, c.basePath)}</SideRoomContext.Provider></Item>;
       })}
     </Tag>
     {focusable && !label && <span id={nameId} lang={env.wordLang('scrollList')} hidden>{env.words.scrollList}</span>}
@@ -535,9 +540,9 @@ export function A2uiCard({ props, buildChild, context }: Rendered<{ child?: stri
   return (
     <Card variant={depth ? 'outlined' : undefined} data-a2ui-panel={panel ? '' : undefined} style={panel ? { ...grow(props.weight), minWidth: PANEL_MIN } : grow(props.weight)}>
       <CardBody>
-        <CardDepthContext.Provider value={depth + 1}>
+        <CardDepthContext.Provider value={depth + 1}><SideRoomContext.Provider value={true}>
           <EdgeContext.Provider value={typeof childId === 'string' ? { id: childId, edge: 'all' } : null}>{props.child ? buildChild(props.child) : null}</EdgeContext.Provider>
-        </CardDepthContext.Provider>
+        </SideRoomContext.Provider></CardDepthContext.Provider>
       </CardBody>
     </Card>
   );
@@ -596,7 +601,7 @@ export function A2uiTabs({ props, buildChild, context }: Rendered<{ tabs?: { tit
   return (
     <div ref={box} data-sg-a2ui-tabs={own} style={{ minWidth: 0, ...grow(props.weight) }}>
       <Tabs value={value ?? ''} onChange={(next) => setChosen({ value: next, index: Math.max(0, values.indexOf(next)) })} items={tabs.map((tab, i) => ({
-        value: values[i], label: tab?.title == null ? '' : String(tab.title), content: tab?.child ? buildChild(tab.child) : null,
+        value: values[i], label: tab?.title == null ? '' : String(tab.title), content: tab?.child ? <FlowContext.Provider value={null}>{buildChild(tab.child)}</FlowContext.Provider> : null,
       }))} />
     </div>
   );
@@ -613,6 +618,7 @@ export function A2uiModal(r: Rendered<{ trigger?: string; content?: string }>) {
   const { props, buildChild, context } = r;
   const env = useEnv();
   useHostSink(r);
+  const rawTrigger = context.componentModel.properties.trigger, start = atStart(useSlot(r));
   const [open, setOpen] = useState(false);
   const { label } = agentA11y(r);
   const agentLang = useContext(AgentLangContext);
@@ -657,7 +663,7 @@ export function A2uiModal(r: Rendered<{ trigger?: string; content?: string }>) {
       <span ref={slot} onClick={show} {...(inert
         ? { role: 'button', tabIndex: 0, onKeyDown: openKey, className: 'sg-a2ui-trigger', style: { display: 'inline-flex', cursor: 'pointer', borderRadius: 'var(--sg-radius-sm)', maxWidth: '100%' } }
         : { style: { display: 'contents' } })}>
-        <InTriggerContext.Provider value={true}>{props.trigger ? buildChild(props.trigger) : null}</InTriggerContext.Provider>
+        <InTriggerContext.Provider value={true}><TriggerStartContext.Provider value={start && typeof rawTrigger === 'string' ? rawTrigger : null}>{props.trigger ? buildChild(props.trigger) : null}</TriggerStartContext.Provider></InTriggerContext.Provider>
       </span>
       {/* the agent's language on what the agent wrote (its label and content), not on the dialog's own words (#62), which
           carry their own language (#451). The content's wrapper is always there (display: contents), so a language set
@@ -666,7 +672,7 @@ export function A2uiModal(r: Rendered<{ trigger?: string; content?: string }>) {
       <Dialog lang={shell} open={open} onClose={() => setOpen(false)} title={label ? (ownLang !== undefined ? <span lang={ownLang}>{label}</span> : label) : titleLang !== shell ? <span lang={titleLang}>{env.words.dialog}</span> : env.words.dialog} role="dialog" dismissible
         actions={<Button variant="tinted" onClick={() => setOpen(false)}>{env.words.close}</Button>}>
         {/* an overlay: its first Card is the outermost again */}
-        <CardDepthContext.Provider value={0}><div {...{ [CONTENT]: '' }} lang={ownLang} style={{ display: 'contents' }}>{props.content ? buildChild(props.content) : null}</div></CardDepthContext.Provider>
+        <CardDepthContext.Provider value={0}><SideRoomContext.Provider value={false}><div {...{ [CONTENT]: '' }} lang={ownLang} style={{ display: 'contents' }}>{props.content ? buildChild(props.content) : null}</div></SideRoomContext.Provider></CardDepthContext.Provider>
       </Dialog>
     </Fragment>
   );

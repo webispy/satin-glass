@@ -96,6 +96,14 @@ export function fieldBox(r: Rendered<unknown>, slot: ReturnType<typeof useSlot>)
 export const PANEL_MIN = 'min(15rem, 100%)';
 /** the narrowest the text beside a feature image in a Row may get before it goes below the image */
 export const MEDIA_TEXT_MIN = 'min(9rem, 100%)';
+/** whether there is room beside the content for a borderless Button to reach 8 px past it: in a Card, whose padding is
+    16 px, and not in a Row, where the 8 px gap belongs to the child before it, nor in a box that scrolls (a List, a
+    table's Column), which would cut its hover and its focus ring */
+export const SideRoomContext = createContext(false);
+/** a Modal's trigger, by ID, when the Modal is a Column's child at its start: the trigger sits where the Modal does */
+export const TriggerStartContext = createContext<string | null>(null);
+/** whether the component starts at its Column's start edge (its `align` is start or stretch) */
+export const atStart = (slot: ReturnType<typeof useSlot>) => slot.inColumn && (slot.align === 'start' || slot.align === 'stretch');
 /** inside an agent Button: a plain Text there is the button's label, in the button's own type */
 export const InButtonContext = createContext(false);
 /** inside a Modal's trigger: the trigger is the press target, so nothing inside it becomes a button of its own */
