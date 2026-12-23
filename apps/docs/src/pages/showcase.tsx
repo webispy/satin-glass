@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import {
-  AppBar, Badge, Button, Chip, ContextMenu, Glass, IconButton, List, ListItem, ListSection, Menu, MenuItem, MenuSeparator, PageControl,
+  AppBar, Badge, Button, Chip, Code, ContextMenu, Glass, IconButton, List, ListItem, ListSection, Menu, MenuItem, MenuSeparator, PageControl,
   Popover, ScrollFade, SearchField, SegmentedControl, Sheet, Slider, Stack, Switch, Tab, TabBar, Text, useToast,
 } from '@satin-glass/react';
 import { Bookmark, Compass, Heart, Home, Info, Map, MoreHorizontal, Plus, Search, Settings2, Share, Trash2, User, Mountain, Waves, Tent, Building2 } from 'lucide-react';
@@ -41,8 +41,8 @@ export function Showcase() {
       <header>
         <Text variant="display">{t({ en: 'Showcase', ko: '쇼케이스' })}</Text>
         <Text variant="callout" tone="secondary" style={{ marginTop: 8 }}><L
-          en="A phone screen that puts the components together the way a real app would: scroll, drag the tab bar, long-press a card, and try the menus and sheets. A screen has only one floating glass bar, here the tab bar, so the top bar is attached (opaque, at the edge). The usual layout for dense, desktop-style screens is in the “Dashboard” example, with content on opaque cards and glass kept for what floats over it."
-          ko="컴포넌트를 실제 앱처럼 조합한 휴대폰 화면입니다. 스크롤하고, 탭 바를 끌고, 카드를 길게 누르고, 메뉴와 시트를 열어 보세요. 떠 있는 유리 바는 한 화면에 하나(여기서는 탭 바)라서 상단 바는 가장자리에 붙은 불투명 바(attached)입니다. 데스크톱처럼 정보가 많은 화면의 기본 구성은 ‘대시보드’ 예제에 있습니다. 내용은 불투명 카드에 담고, 유리는 그 위에 뜨는 것에만 씁니다." /></Text>
+          en={<>A phone screen combining the components as a real app would. Scroll, drag the tab bar, long-press a card, and open the menus and sheets. A screen has only one floating glass bar, so with the tab bar floating, the top bar uses <Code>attached</Code>. The layout for dense, desktop-style screens is in the “Dashboard” example. Put content on opaque cards and keep glass for what floats over it.</>}
+          ko={<>컴포넌트를 실제 앱처럼 조합한 휴대폰 화면입니다. 스크롤하고, 탭 바를 끌고, 카드를 길게 누르고, 메뉴와 시트를 열어 보세요. 한 화면에 떠 있는 유리 바는 하나만 두므로, 여기서는 탭 바를 띄우고 상단 바에 <Code>attached</Code>를 썼습니다. 데스크톱처럼 정보가 많은 화면의 구성은 ‘대시보드’ 예제에 있습니다. 내용은 불투명 카드에 담고, 유리는 그 위에 뜨는 요소에만 씁니다.</>} /></Text>
       </header>
       <div style={{ display: 'grid', placeItems: 'center', padding: '12px 0 40px' }}>
         <div className="phone" data-demo="showcase-phone">

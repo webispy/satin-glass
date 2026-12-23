@@ -110,7 +110,8 @@ export const StreamStatus = /* @__PURE__ */ forwardRef<HTMLDivElement, StreamSta
 /* ================================================================================================ Thinking */
 export type ThinkingProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
   /** the model is thinking now (for a turn's status line: the turn is running): the header says so, with a clock
-      from `startedAt` (default false) */
+      from `startedAt`. Neither is announced as it changes; use
+      `StreamStatus` to announce the answer's progress (default false) */
   active?: boolean;
   /** when thinking (or the turn) started, in Unix epoch milliseconds (`Date.now()`), from the same clock as
       `endedAt` */
