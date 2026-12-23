@@ -23,7 +23,7 @@ export default function Example() {
         items={[{ src: photo, alt: 'Sunrise over the hills', width: 1200, height: 900 }]} />
       {/* queued: picked, to upload when the message is sent ("Uploads when sent · 1.24 MB"); Remove takes it away */}
       <AttachmentCard name="floor-plan.pdf" bytes={1_240_000} status="queued" onRemove={() => {}} />
-      {/* uploading: the percentage below the name and a bar along the bottom edge; Cancel stops it */}
+      {/* uploading: the percentage below the name and a bar under the text; Cancel stops it */}
       <AttachmentCard name="site-survey.mp4" bytes={48_200_000} status="uploading" progress={0.42} onCancel={() => {}} />
       {/* failed: why, then Retry and Remove (two separate things: send it again, or take it away) */}
       <AttachmentCard name="budget-2027.xlsx" status="error" error="The connection was lost." onRetry={() => {}} onRemove={() => {}} />

@@ -14,7 +14,9 @@
 .sg-stat__delta[data-good="good"] { color: var(--sg-success-text); }
 .sg-stat__delta[data-good="bad"] { color: var(--sg-danger-text); }
 .sg-stat__arrow { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.sg-stat__spark { margin: 8px -4px -6px; }
+/* the line runs from the text's start to the content's end: the svg keeps 3 px each side for the line and its dot, so
+   the box starts 2 px early and takes what is left (over .sg-sparkline's width, #609 R-227) */
+.sg-stat .sg-stat__spark { width: auto; margin-block: 8px -6px; margin-inline: -2px 0; }
 .sg-stat__foot--loading { position: relative; }
 .sg-stat__foot--loading { visibility: hidden; }   /* laid out, unseen: the skeleton stands over it */
 .sg-stat__foot--loading > .sg-stat__foot-skeleton { position: absolute; top: 3px; inset-inline-start: 0; visibility: visible; }   /* over .sg-skeleton's position, whichever sheet loads last */
@@ -531,7 +533,7 @@
    card's width (100% in a flex item's margin, padding and basis) against --_stack, multiplied far past its range
    (half a pixel to either side, so that at --_stack exactly every switch agrees).
    The tile sits 8 px in from the card's edges, so its corners are 16 − 8 (design language §9). An upload runs along
-   a 4 px track at the bottom edge, clipped by the card's corners; its fill grows from the inline start by transform,
+   a 3 px track under the text, inside the card; its fill grows from the inline start by transform,
    along the smooth spring (Progress's, in JS). The track is out of the flow, so the bar leaving takes no room with it. */
 .sg-attachment {
   --_radius: var(--sg-radius-lg); --_nest: 8px; --_row: 52px;
@@ -600,7 +602,10 @@
   margin-block: clamp(0px, (100% - var(--_stack) + 0.5px) * 999, max(4px, calc((var(--_row) - var(--sg-size-control-sm)) / 2))) clamp(0px, (var(--_stack) - 0.5px - 100%) * 999, 6px);
 }
 .sg-button.sg-attachment__button { color: var(--sg-label-secondary); }
-.sg-attachment__track { position: absolute; inset-inline: 0; inset-block-end: 0; block-size: 4px; background: var(--_hc, var(--sg-groove))var(--_std, var(--sg-surface)); box-shadow: var(--_hc, none)var(--_std, inset 0 0 0 1px var(--sg-separator-strong)); overflow: hidden; pointer-events: none; }
+/* under the text, inside the card: from the text's start (past the 36 px tile and its gap), stopping clear of
+   the end's corner. At the card's edge the corners cut it, and in high contrast its outline doubled the card's (#609 R-223). 2 px lower where the buttons have a row of their own,
+   which ends 6 px above the card's edge */
+.sg-attachment__track { position: absolute; inset-inline: calc(var(--_nest) + 36px + 10px) calc(2 * var(--_nest)); inset-block-end: 4px; margin-block-end: clamp(-2px, (100% - var(--_stack) + 0.5px) * 999, 0px); block-size: 3px; border-radius: var(--sg-radius-full); background: var(--_hc, var(--sg-groove))var(--_std, var(--sg-surface)); box-shadow: var(--_hc, none)var(--_std, inset 0 0 0 1px var(--sg-separator-strong)); overflow: hidden; pointer-events: none; }
 /* --_p, the amount drawn, is driven by a JS spring (Progress's: it keeps its speed when the amount ticks, §7) */
 .sg-attachment__fill {
   position: absolute; inset: 0; background: var(--_hc, var(--sg-accent))var(--_std, var(--sg-accent-text));   /* the accent itself is too dark on dark high contrast's surface */
@@ -621,7 +626,7 @@
 @media (forced-colors: active) {
   .sg-attachment { outline: 1px solid CanvasText; outline-offset: -1px; }
   .sg-attachment__tile { outline: 1px solid CanvasText; outline-offset: -1px; }
-  .sg-attachment__track { border-block-start: 1px solid CanvasText; box-sizing: border-box; }
+  .sg-attachment__track { inset-block-end: 3px; block-size: 5px; border: 1px solid CanvasText; box-sizing: border-box; }   /* 3 px inside its border */
   .sg-attachment__fill { forced-color-adjust: none; background: Highlight; }
 }
 
