@@ -1,5 +1,5 @@
 /* Pagination (0.3): pages with first / last always in reach and the neighbourhood of the current one; gaps
-   fold into "…". Narrow containers switch to "3 / 20" between the arrows (a container query, no measuring). */
+   fold into three dots. Narrow containers switch to "3 / 20" between the arrows (a container query, no measuring). */
 import { forwardRef, type CSSProperties, type HTMLAttributes } from 'react';
 import { cx } from './utils';
 import { ChevronLeftIcon, ChevronRightIcon } from './icons';
@@ -45,7 +45,7 @@ export const Pagination = /* @__PURE__ */ forwardRef<HTMLElement, PaginationProp
       <ol className="sg-pagination__pages">
         {pageWindow(cur, count, siblings).map((n, i) => (
           <li key={n ?? `gap${i}`}>
-            {n === null ? <span className="sg-pagination__gap" aria-hidden="true">…</span> : (
+            {n === null ? <span className="sg-pagination__gap" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="6" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="18" cy="12" r="1.6" /></svg></span> : (
               <button type="button" className="sg-pagination__page" lang={langOf(labels.page, m, 'page')} aria-label={pageLabel(n)} aria-current={n === cur ? 'page' : undefined} onClick={() => go(n)}>{n}</button>
             )}
           </li>

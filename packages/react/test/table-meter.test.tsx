@@ -183,4 +183,18 @@ describe('DataTable meter', () => {
     spy.mockRestore();
     act(() => root!.unmount()); host.remove();
   });
+  it('the header keeps the secondary text\'s room only at the end, with the meter\'s own bar width', () => {
+    const head = (over: Partial<Column<R>>) => {
+      const { container, unmount } = render(<DataTable aria-label="T" rows={rows} rowKey={(r) => r.id} columns={[{ key: 'id', header: 'Id' }, { key: 't', header: 'Time', meter: {}, ...over }]} />);
+      const h = container.querySelector<HTMLElement>('thead th[data-c="1"] > .sg-table__meter-head'), out = h && [h.textContent, h.style.getPropertyValue('--_mt-b')];
+      unmount(); return out;
+    };
+    const secondary = () => 'x';
+    expect(head({ meter: { secondary } })).toEqual(['Time', '']);
+    expect(head({ meter: { secondary, width: 64 } })).toEqual(['Time', '64px']);
+    expect(head({ meter: { secondary, width: Number.NaN } })).toEqual(['Time', '']);
+    expect(head({ meter: {} })).toBeNull();
+    expect(head({ meter: { secondary }, align: 'start' })).toBeNull();
+    expect(head({ meter: { secondary }, align: 'center' })).toBeNull();
+  });
 });

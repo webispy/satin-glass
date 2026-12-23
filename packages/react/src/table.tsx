@@ -918,6 +918,8 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
       </svg>
     );
   };
+  /* a meter's own bar width, when it is one (else the stylesheet's 40 px) */
+  const barWidth = (w: unknown) => (typeof w === 'number' && Number.isFinite(w) && w > 0 ? w : undefined);
   const th = (c: Column<T>, ci: number, rowSpan?: number) => {
     const colIdx = ci + (selectable ? 1 : 0);
     const aria = sortState?.key === c.key ? (sortState.dir === 'asc' ? 'ascending' : 'descending') : c.sortable ? 'none' : undefined;
@@ -934,11 +936,15 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
     const body = c.sortable ? (
       <button type="button" className="sg-table__sortbtn" onClick={() => nextSort(c)}>{inner}</button>
     ) : c.description ? <span tabIndex={-1} className="sg-table__headtxt">{inner}</span> : inner;
+    /* a meter's secondary text comes after the numbers: the title keeps its room, to end over the numbers (data.css) */
+    const placed = c.description ? <Tooltip content={c.description} placement="top">{body}</Tooltip> : body;
+    const w = barWidth(c.meter?.width);
     return (
       <th key={c.key} scope="col" rowSpan={rowSpan} aria-sort={aria} data-r={-1} data-c={colIdx} tabIndex={-1} data-align={alignOf(c)} data-auto={c.width === 'auto' || undefined}
         className={colClass(colIdx, ci)}
         style={cellStyle(colIdx, c)}>
-        {c.description ? <Tooltip content={c.description} placement="top">{body}</Tooltip> : body}
+        {c.meter?.secondary && alignOf(c) === 'end'
+          ? <span className="sg-table__meter-head" style={w === undefined ? undefined : ({ '--_mt-b': `${w}px` } as CSSProperties)}>{placed}</span> : placed}
       </th>
     );
   };
@@ -1003,7 +1009,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
       bar = <span className="sg-table__meter-track" data-tone={tone}><span className="sg-table__meter-fill" style={{ width: `${(p * 100).toFixed(2)}%` }} /></span>;
     }
     /* a bar set shorter than the sliver it would be hidden at (12 px) is never hidden for being short */
-    const w = typeof m.width === 'number' && Number.isFinite(m.width) && m.width > 0 ? m.width : undefined;
+    const w = barWidth(m.width);
     return (
       <span className="sg-table__meter" data-secondary={m.secondary ? '' : undefined} data-short-bar={w !== undefined && w < 12 ? '' : undefined}
         style={w === undefined ? undefined : ({ '--_mt-b': `${w}px` } as CSSProperties)}>

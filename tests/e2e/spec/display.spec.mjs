@@ -114,6 +114,15 @@ test('large title', async ({ newPage }) => {
     t.textContent = was;
     return out;
   });
+  /* (#609) the large title starts where the rows' tiles do; an attached bar with nothing at its start has its title
+     at the content's edge */
+  const starts = await p.evaluate(() => {
+    const at = (e) => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect().left; };
+    const s = document.querySelector('[data-scroll=largetitle]'), bar = document.querySelector('[data-demo="split-view"] .sg-appbar--attached');
+    return [at(s.querySelector('.sg-appbar__large')) - s.querySelector('.sg-list-item__leading').getBoundingClientRect().left,
+      at(bar.querySelector('.sg-appbar__title')) - bar.getBoundingClientRect().left, at(bar.nextElementSibling.querySelector('.sg-text')) - bar.getBoundingClientRect().left].map((n) => +n.toFixed(1));
+  });
+  check('app bar: the large title lines up with the list under it; an attached bar\'s title with the text under it, 16 px in', Math.abs(starts[0]) < 0.6 && starts.slice(1).every((n) => Math.abs(n - 16) < 0.6), JSON.stringify(starts));
   check('app bar: a short title is centred; a long one ends in an ellipsis between the buttons', fit.centred < 1 && fit.gaps.every((g) => g >= 0) && fit.cut, JSON.stringify(fit));
 });
 
@@ -788,6 +797,12 @@ test('list: compact rows, no separators, the selected row', async ({ newPage }) 
   check('list separators={false}: no hairline between the rows', steps.length > 1 && steps.every((r) => !r.line));
   check('list selected: one row is aria-current="true" and shows its check; the others keep it hidden',
     steps.filter((r) => r.current === 'true').length === 1 && steps.every((r) => (r.current === 'true' ? r.check === 1 : r.check === 0)), JSON.stringify(steps.map((r) => [r.current, r.check])));
+  /* (#609) --sg-list-inset: 0px in a card: the rows' text starts at the heading, the rows reach the card's sides */
+  const inset = await page.locator('[data-demo="list-steps"]').evaluate((d) => {
+    const x = (s) => d.querySelector(s).getBoundingClientRect(), row = x('.sg-list-item'), card = x('.sg-card');
+    return [x('.sg-list-item__title').left - x('h3').left, row.left - card.left, row.right - card.right].map((n) => +n.toFixed(1));
+  });
+  check('list plain in a card, --sg-list-inset 0px: the titles line up with the heading, the rows reach the card\'s sides', inset.every((n) => Math.abs(n) < 0.6), JSON.stringify(inset));
   const runs = await read('list-compact');
   check('list compact: a title-only row is 36 px, and the hairlines stay by default', runs.length > 1 && runs.every((r) => r.h === 36) && runs.slice(1).every((r) => r.line) && !runs[0].line, JSON.stringify(runs.map((r) => r.h)));
   /* pressing another row moves the selection; nothing moves sideways: the check's room is kept on every row */

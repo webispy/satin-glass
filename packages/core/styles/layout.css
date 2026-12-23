@@ -37,7 +37,15 @@
 .sg-list-section__header { margin: 0; padding: 0 16px; font-size: 13px; line-height: 18px; font-weight: 620; color: var(--sg-label-secondary); }
 .sg-list-section__footer { margin: 0; padding: 0 16px; font-size: 12px; line-height: 16px; color: var(--sg-label-secondary); }
 .sg-list { --_list-row: initial; --_list-pad: 8px; --_list-title: 16px; --_list-title-line: 22px; margin: 0; padding: 0; list-style: none; border-radius: var(--sg-radius-lg); background: var(--sg-surface); box-shadow: var(--sg-surface-outline), var(--sg-lit-edge); overflow: hidden; }
-.sg-list--plain { background: none; border-radius: 0; box-shadow: none; }
+/* a plain list's inset (#609 R-115): the rows' text sits --sg-list-inset (default 16 px) in from the sides of the content the
+   list is in, set on the list or any element around it: read here and never declared, so it inherits. The rows keep
+   their own 16 px padding, so below 16 px the list itself widens past that content, and a pressed or hovered row's
+   tint reaches as far past the text as ever: at 0px, to the edges of a card that pads its content by 16 px. A length
+   of zero or more in px or rem, with its unit (a bare 0 needs @property: Firefox 128; not em, as --sg-kv-inset).
+   A ListSection's header and footer follow when it is set around the section */
+@property --sg-list-inset { syntax: "<length>"; inherits: true; initial-value: 16px; }
+.sg-list--plain { background: none; border-radius: 0; box-shadow: none; margin-inline: calc(var(--sg-list-inset, 16px) - 16px); }
+.sg-list-section:has(> .sg-list--plain) > :is(.sg-list-section__header, .sg-list-section__footer) { padding-inline: var(--sg-list-inset, 16px); }
 .sg-list-item { position: relative; display: flex; align-items: center; gap: 12px; min-height: var(--_list-row, var(--sg-size-row)); padding: var(--_list-pad, 8px) 16px; color: var(--sg-label); }
 /* every row is an li.sg-list-row; separators hang off the li so they work for plain and pressable rows alike */
 .sg-list-row { position: relative; }

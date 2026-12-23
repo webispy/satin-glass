@@ -118,6 +118,8 @@ test.describe('navigation', () => {
       await pg.getByRole('button', { name: PAGER.name(40), exact: true }).click(); await settle(p, 100);
       check('pagination: on the last page Next is disabled', await pg.getByRole('button', { name: PAGER.next, exact: true }).isDisabled());
     });
+    const dots = await pg.evaluate((n) => { const mid = (e) => { const r = e.getBoundingClientRect(); return (r.top + r.bottom) / 2; }; return Math.abs(mid(n.querySelector('.sg-pagination__gap circle')) - mid(n.querySelector('.sg-pagination__page'))); });
+    check('pagination: the gap\'s dots sit at the numbers\' middle', dots < 0.6, dots.toFixed(2));
     const narrow = demo(p, 'pagination').locator('nav').last();
     check('pagination: in a narrow box it reads "40 / 40" instead of buttons', (await narrow.locator('.sg-pagination__compact').isVisible()) && !(await narrow.locator('.sg-pagination__pages').isVisible()));
   });
@@ -656,12 +658,27 @@ test.describe('table', () => {
     const auto = await geo();
     check('table (meter): bars, numbers and secondary texts line up across rows; in the \'auto\' column every text is whole',
       lined(auto) && Object.values(auto).every((o) => o.cut.length === 0 && o.clip === 0) && Object.values(auto).some((o) => o.secW !== null), JSON.stringify(auto));
+    /* (#609) the header of the column with secondary text ends over the numbers; a title that needs the room takes it
+       back, so it is not cut or wrapped while the column has room for it */
+    const headAt = (long) => grid.evaluate((t, long) => {
+      const c = t.querySelector('tbody .sg-table__meter[data-secondary]').closest('td').dataset.c, title = t.querySelector(`thead th[data-c="${c}"] .sg-table__title`), was = title.textContent;
+      if (long) title.textContent = long;
+      const g = document.createRange(); g.selectNodeContents(title); const r = g.getBoundingClientRect(), th = title.closest('th').getBoundingClientRect();
+      const num = t.querySelector(`tbody [data-c="${c}"] .sg-table__meter-num`).getBoundingClientRect();
+      title.textContent = was;
+      return { off: +(r.right - num.right).toFixed(1), lines: Math.round(r.height / 20), inside: r.left >= th.left && r.right <= th.right };
+    }, long);
+    const over = await headAt(), long = await headAt('How long this run took in total');
+    check('table (meter): the title ends over the numbers', Math.abs(over.off) < 1, JSON.stringify(over));
+    check('table (meter): a longer title stays on one line, over the secondary text', long.off > 1 && long.lines === 1 && long.inside, JSON.stringify(long));
     const sizing = (id) => hook(d, 'radio', id);
     await sizing('width-px').click(); await settle(p, 300);
     const px = await geo(), time = Object.values(px).find((o) => o.secW !== null);
     const named = await grid.getByRole('gridcell', { name: /−13/ }).count();
     check('table (meter): at 150 px the secondary text gives way first (clipped in every row yet still in the cell\'s name), the bars stay, only the longest number is cut; all still lined up',
       lined(px) && time.secW < 28 && time.clip === 7 && time.cut.length === 1 && time.cut[0] === L('1,234.5 s', '1,234.5초') && named === 1, JSON.stringify({ px, named }));
+    const overPx = await headAt();
+    check('table (meter): at 150 px too', Math.abs(overPx.off) < 1, JSON.stringify(overPx));
     await sizing('width-auto').click(); await settle(p, 300);
     /* right to left: each value keeps its own order (its first glyph at its left edge for Latin text and numbers) */
     const order = await grid.evaluate((t) => {
@@ -670,6 +687,17 @@ test.describe('table', () => {
       t.closest('[data-demo]').dir = ''; return out;
     });
     check('table (meter): right to left, "52.4 s", "−13 s" and "×2.6" keep their order', order.length > 0 && order.every(([, ok]) => ok), JSON.stringify(order.filter(([, ok]) => !ok)));
+  });
+
+  /* (#609) a header with second lines: the select-all box is on the titles' line, not the second lines' */
+  test('the select-all box beside two-line headers', async ({ newPage }) => {
+    const p = await newPage();
+    await go(p, 'evaluation');
+    const off = await p.locator('.sg-table:has(thead .sg-table__check):has(thead .sg-table__sub)').first().evaluate((t) => {
+      const mid = (s) => { const r = t.querySelector(s).getBoundingClientRect(); return (r.top + r.bottom) / 2; };
+      return mid('thead .sg-table__check .sg-check__box') - mid('thead .sg-table__title');
+    });
+    check('table: with second lines in the header, the select-all box is centred on the titles', Math.abs(off) < 1, off.toFixed(1));
   });
 
   test('selection and copying', async ({ newPage }) => {

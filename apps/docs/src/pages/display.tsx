@@ -68,8 +68,8 @@ export function Display() {
               <AppBar level={3} largeTitle transparentAtTop scrollTarget={screen} title={t({ en: 'Saved places', ko: '저장한 장소' })}
                 leading={<IconButton icon={<ChevronLeft />} label={t({ en: 'Back', ko: '뒤로' })} />}
                 trailing={<IconButton icon={<Plus />} label={t({ en: 'Add place', ko: '장소 추가' })} onClick={() => toast({ title: t({ en: 'Add place', ko: '장소 추가' }) })} />} />
-              <div style={{ padding: '4px 16px 16px' }}><SearchField placeholder={t({ en: 'Search places', ko: '장소 검색' })} aria-label={t({ en: 'Search places', ko: '장소 검색' })} /></div>
-              <div style={{ padding: '0 16px 40px' }}>
+              <div style={{ padding: '4px 12px 16px' }}><SearchField placeholder={t({ en: 'Search places', ko: '장소 검색' })} aria-label={t({ en: 'Search places', ko: '장소 검색' })} /></div>
+              <div style={{ padding: '0 12px 40px' }}>
                 <List>{PLACES.map((p, i) => <ListItem key={p} title={p} subtitle={`${(i * 0.7 + 0.4).toFixed(1)} km`} leading={<Star />} tileColor={['#6f7be0', '#e07a55', '#3fb39a', '#e0a53a'][i % 4]} chevron onClick={() => {}} />)}</List>
               </div>
             </div>
@@ -328,7 +328,8 @@ function SplitViewDemo() {
             <PaneScroll rim={variant === 'panels'} top><List plain density="compact" titleLines={2}>{steps.map((s, i) => <ListItem key={i} leading={<CheckCircle2 />} plainLeading title={s} />)}</List></PaneScroll>
           }>
           <ChatHeader />
-          <PaneScroll rim={variant === 'panels'} style={{ padding: 16 }}>
+          {/* the text starts under the title, 16 px in: the rim is 4 of them */}
+          <PaneScroll rim={variant === 'panels'} style={{ padding: variant === 'panels' ? '16px 12px' : 16 }}>
             <Text>{t({ en: 'Water the tomatoes in the morning, and the lettuce every other day while it stays dry.', ko: '토마토는 아침에 물을 주고, 상추는 건조한 동안 이틀에 한 번 주세요.' })}</Text>
           </PaneScroll>
         </SplitView>
@@ -362,7 +363,7 @@ function ChatAndLog() {
       <PaneScroll rim top><pre lang="en" style={{ margin: 0, padding: 8, font: '12px/1.6 var(--sg-font-mono, monospace)', color: 'var(--sg-label-secondary)' }}>{lines.join('\n')}</pre></PaneScroll>
     }>
       <ChatHeader split={outer} show={t({ en: 'Show plan', ko: '계획 보기' })} />
-      <PaneScroll rim style={{ padding: 16 }}>
+      <PaneScroll rim style={{ padding: '16px 12px' }}>
         <Text>{t({ en: 'Water the tomatoes in the morning, and the lettuce every other day while it stays dry.', ko: '토마토는 아침에 물을 주고, 상추는 건조한 동안 이틀에 한 번 주세요.' })}</Text>
       </PaneScroll>
     </SplitView>

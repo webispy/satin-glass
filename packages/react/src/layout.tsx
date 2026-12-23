@@ -27,7 +27,11 @@ export const ListSection = /* @__PURE__ */ forwardRef<HTMLElement, HTMLAttribute
 });
 
 export const List = /* @__PURE__ */ forwardRef<HTMLUListElement, HTMLAttributes<HTMLUListElement> & {
-  /** rows without the grouped background, corners and shadow, for a list inside a card or a panel */
+  /** rows without the grouped background, corners and shadow, for a list inside a card or a panel. The rows' text sits
+      16 px in from the sides of the content around it; where the card or panel already pads its content, set the CSS
+      variable `--sg-list-inset` to `0px` on the list or its container (it inherits) so the text lines up with the rest.
+      The list itself then widens by 16 px on each side, so the padding around it should be at least that. It takes a
+      length of zero or more in px or rem, with its unit */
   plain?: boolean;
   /** the rows' minimum height: regular (the default; 52 px, a settings row) or compact (36 px, as DataTable's and
       KeyValueList's compact rows), for a dense side panel; a row with a subtitle or a tile grows to fit it */

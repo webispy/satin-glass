@@ -61,6 +61,8 @@ test('regular and compact: one column, row heights, copy, a cut value, the stack
   const heightOf = (dl, id) => dl.locator(`:scope > .sg-kv__row[data-case="${id}"]`).evaluate((row) => row.getBoundingClientRect().height);
   const hs = { address: await heightOf(place, 'address'), phone: await heightOf(place, 'phone'), requestId: await heightOf(req, 'request-id'), region: await heightOf(req, 'region'), error: await heightOf(req, 'error') };
   check('one-line rows: 44 px regular, 36 px compact, with or without a copy button', hs.address === 44 && hs.phone === 44 && (await place.getByRole('button', { name: W.action('주소') }).count()) === 1 && (await place.getByRole('button', { name: W.action('영업 시간') }).count()) === 0 && hs.requestId === 36 && hs.region === 36 && hs.error === 36, JSON.stringify(hs));
+  const all = await req.evaluate((d) => [...d.querySelectorAll(':scope > .sg-kv__row')].map((r) => [r.getBoundingClientRect().height, !!r.querySelector('.sg-tag')]));
+  check('a row whose value is a tag is as high as the others (#609)', all.some(([, tag]) => tag) && all.every(([h]) => h === 36), JSON.stringify(all));
   /* 'auto': the label column is as wide as the longest label's text */
   const auto = await place.evaluate((d) => {
     const range = document.createRange(), widths = [...d.querySelectorAll('dt')].map((t) => { range.selectNodeContents(t); return range.getBoundingClientRect().width; });
