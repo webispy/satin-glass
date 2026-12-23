@@ -112,8 +112,8 @@ const CalendarClockIcon = () => (
   <svg className="sg-select__chevrons" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11V8.5a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3V17a3 3 0 0 0 3 3h4" /><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" /><circle cx="17.5" cy="17.5" r="4" /><path d="M17.5 15.8v1.7l1.2.8" /></svg>
 );
 
-/* the calendar and the wheels side by side need this much: the days (280), the gap, the wheels (216) and the panel's
-   padding, plus the 12 px a placed panel keeps from each edge of the window */
+/* the calendar and the wheels side by side need this much: the days (280), the gap, the wheels (room for 216, as a
+   locale's longer AM and PM widen them) and the panel's padding, plus the 12 px a placed panel keeps from each edge of the window */
 const SIDE_BY_SIDE = 280 + 12 + 216 + 24 + 24;
 
 /* attributes left out of the picker's button: those the picker sets itself and those it takes as options of its own */

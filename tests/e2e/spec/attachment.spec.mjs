@@ -143,13 +143,16 @@ test('the cards: geometry, names, the fill, focus, hover, the viewer, Retry and 
   /* the fill grows from the start: left to right, and from the right in a right-to-left card */
   const fill = await card('uploading').evaluate((c) => new Promise((done) => {
     const r = (e) => e.getBoundingClientRect(), track = c.querySelector('.sg-attachment__track'), f = c.querySelector('.sg-attachment__fill');
-    const m = () => { const t = r(track), x = r(f); return [Math.round(x.left - t.left), Math.round(t.right - x.right), Math.round((x.width / t.width) * 100), Math.round(t.height), Math.round(r(c).bottom - t.bottom)]; };
+    const m = () => { const t = r(track), x = r(f); const text = r(c.querySelector('.sg-attachment__text')), card = r(c), rtl = c.getAttribute('dir') === 'rtl';
+      return [Math.round(x.left - t.left), Math.round(t.right - x.right), Math.round((x.width / t.width) * 100), Math.round(t.height), Math.round(card.bottom - t.bottom),
+        Math.round(rtl ? text.right - t.right : t.left - text.left), Math.round(rtl ? t.left - card.left : card.right - t.right), t.top >= text.bottom - 0.5]; };
     const ltr = m();
     c.setAttribute('dir', 'rtl');
     requestAnimationFrame(() => { const rtl = m(); c.removeAttribute('dir'); done({ ltr, rtl }); });
   }));
-  check('fill: 42% from the inline start (left; right to left, the right), on a 4 px track at the bottom edge',
-    fill.ltr[0] === 0 && fill.ltr[2] === 42 && fill.rtl[1] === 0 && fill.rtl[2] === 42 && fill.ltr[3] === 4 && fill.ltr[4] === 0, JSON.stringify(fill));
+  check('fill: 42% from the inline start (left; right to left, the right), on a 3 px track under the text, from its start to 16 px off the card\'s end',
+    fill.ltr[0] === 0 && fill.ltr[2] === 42 && fill.rtl[1] === 0 && fill.rtl[2] === 42 && fill.ltr[3] === 3 && fill.ltr[4] === 4
+      && [fill.ltr, fill.rtl].every((x) => x[5] === 0 && x[6] === 16 && x[7]), JSON.stringify(fill));
   /* a right-to-left card: the tile at the right, the buttons at the left, the text clear of them */
   const rtlCard = await card('photo').evaluate((c, g) => { c.setAttribute('dir', 'rtl'); const res = new Function(`return (${g})`)()(c); c.removeAttribute('dir'); return res; }, geometry.toString());
   check('a right-to-left card: tile 8 px in from the right, the text clear of the buttons at the left', rtlCard.tile.join() === '36,36,8,8,8' && rtlCard.clear && rtlCard.inside && rtlCard.extWhole, JSON.stringify(rtlCard));
@@ -364,7 +367,10 @@ test('narrow slots and larger small controls', async ({ newPage }) => {
       if (size) stack.style.setProperty('--sg-size-control-sm', size); else stack.style.removeProperty('--sg-size-control-sm');
       for (const c of d.querySelectorAll('.sg-attachment')) {
         const v = fn(c), stem = c.querySelector('.sg-attachment__stem').getBoundingClientRect().width;
-        out.push({ w, size, card: c.dataset.card, beside: v.beside, nameW: v.nameW, stem: Math.round(stem), ext: v.ext, fine: v.clear && v.inside && v.extWhole && v.w === w });
+        /* the upload track clear of the buttons, beside the text or in their own row */
+        const track = c.querySelector('.sg-attachment__track')?.getBoundingClientRect();
+        const apart = !track || [...c.querySelectorAll('.sg-attachment__actions button')].every((b) => b.getBoundingClientRect().bottom <= track.top + 0.05);
+        out.push({ w, size, card: c.dataset.card, beside: v.beside, nameW: v.nameW, stem: Math.round(stem), ext: v.ext, fine: v.clear && v.inside && v.extWhole && v.w === w && apart });
       }
     }
     stack.style.width = ''; stack.style.removeProperty('--sg-size-control-sm');
@@ -505,9 +511,10 @@ test('forced colours', async ({ newPage }) => {
     const shapes = icon ? [...icon.querySelectorAll('path, circle')] : [], strokes = shapes.map((s) => getComputedStyle(s).stroke), stroke = strokes[0];
     return [getComputedStyle(c).outlineStyle, getComputedStyle(c).outlineWidth, getComputedStyle(c.querySelector('.sg-attachment__fill')).backgroundColor === hl,
       Boolean(icon && icon.getBoundingClientRect().width === 14 && shapes.length >= 2 && strokes.every(seen) && getComputedStyle(icon).visibility === 'visible' && +getComputedStyle(icon).opacity === 1),
-      text.getBoundingClientRect().width > 0 && seen(getComputedStyle(text).color), { stroke, color: getComputedStyle(text).color, ground }];
+      text.getBoundingClientRect().width > 0 && seen(getComputedStyle(text).color), { stroke, color: getComputedStyle(text).color, ground },
+      (({ borderTopWidth, borderBottomWidth, borderTopStyle }, t) => [borderTopStyle, borderTopWidth, borderBottomWidth, t.clientHeight].join())(getComputedStyle(c.querySelector('.sg-attachment__track')), c.querySelector('.sg-attachment__track'))];
   });
-  check('forced colours: the card outlined, the fill in Highlight, the failure’s icon and words painted', fc[0] === 'solid' && fc[1] === '1px' && fc[2] && fc[3] && fc[4], JSON.stringify(fc));
+  check('forced colours: the card outlined, the fill in Highlight, the failure’s icon and words painted, the track 3 px in its outline', fc[6] === 'solid,1px,1px,3' && fc[0] === 'solid' && fc[1] === '1px' && fc[2] && fc[3] && fc[4], JSON.stringify(fc));
 });
 
 /* a card removed from the composer's tray (#302, #312): the focus on its remove button goes to the next card's, then

@@ -321,9 +321,10 @@
   box-shadow: inset 0 0 0 4px var(--sg-bg-elevated);
 }
 .sg-wheels__sep { position: relative; z-index: 1; align-self: center; padding-bottom: 2px; font-size: 20px; line-height: 24px; font-weight: 600; color: var(--sg-label); }
-.sg-timewheel { width: fit-content; min-width: 216px; max-width: 100%; margin-inline: auto; padding-inline: 14px; }   /* as wide as its columns: no empty groove on either side */
-.sg-timewheel .sg-wheel { flex: 0 0 auto; min-width: 3.6em; }
-.sg-timewheel .sg-wheel--period { min-width: 4.4em; }
+.sg-timewheel { width: fit-content; min-width: 184px; max-width: 100%; margin-inline: auto; padding-inline: 14px; }   /* as wide as its three columns: no empty groove on either side (two, on a 24-hour clock, keep about that width) */
+/* close to what they hold, so the time sits in the middle of the lens with the period close beside it (#609 R-225) */
+.sg-timewheel .sg-wheel { flex: 0 0 auto; min-width: 2.9em; }
+.sg-timewheel .sg-wheel--period { min-width: 3.8em; }
 .sg-timepicker-panel { position: absolute; left: 0; top: 0; --_radius: var(--sg-radius-xl); --_nest: 6px; padding: var(--_nest); outline: none; }   /* the wheel inside (16) is concentric with the panel (22 − 6) */
 /* Cancel / Done sit in the panel's bottom corner, 12 px in both ways: their corners are concentric with it (22 − 12),
    computed here from the panel's own radius and inset (the buttons' --_radius is their own) */

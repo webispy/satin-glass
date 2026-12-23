@@ -228,7 +228,7 @@ export function FeedbackPage() {
           </ul>
           <div data-case="block">
             <CodeBlock code="npm i @satin-glass/react" />
-            <Text style={{ minHeight: '1lh' }}><StreamingCaret /></Text>
+            <Text style={{ minHeight: '1lh', marginTop: 12 }}><StreamingCaret /></Text>
           </div>
         </Demo>
         <Usage example={StreamExample} code={streamSrc} />

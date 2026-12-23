@@ -37,8 +37,8 @@ type AttachmentOwn = {
       `getOrigin`) */
   thumbnailRef?: Ref<HTMLElement>;
   /** 'done' (default): the type and size; 'queued': "Uploads when sent" and the size, for a file waiting to upload
-      (when the message is sent, or put back after a failure); 'uploading': the progress, with a bar along the bottom
-      edge; 'error': the failure, with a danger icon and edge */
+      (when the message is sent, or put back after a failure); 'uploading': the progress, with a bar under
+      the text; 'error': the failure, with a danger icon and edge */
   status?: Status;
   /** how much of the upload is done, from 0 to 1 (clamped); left out or not finite, the bar shows activity without an
       amount. Only while uploading. When an amount is given, the bar follows it on the smooth spring, keeping its speed
@@ -169,7 +169,7 @@ const RetryGlyph = () => (
        change it;
      - it goes when the fade ends, or when the fade is cancelled;
    - a new upload while it leaves: it goes at once, and the new upload's bar starts from its own amount;
-   - it is out of the flow (absolute, at the bottom edge), so nothing moves when it goes. */
+   - it is out of the flow (absolute, under the text), so nothing moves when it goes. */
 /* full enough to fade: 0.2 % short, under a pixel on the widest card (280 px) */
 const FULL = 0.998;
 /* how an upload left 'uploading': only 'done' reached the end */

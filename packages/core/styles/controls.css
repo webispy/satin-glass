@@ -502,10 +502,11 @@ textarea.sg-field__input {
 @media (prefers-color-scheme: dark) and (not (prefers-contrast: more)) { :where(:root:not([data-sg-theme])) { --_sg-avatar-pale: ; --_sg-avatar-deep: initial; } }
 .sg-avatar { --_s: 40px; position: relative; flex: none; display: inline-grid; place-items: center; width: var(--_s); height: var(--_s); border-radius: 50%; overflow: hidden; background: var(--_sg-avatar-pale, var(--_bg, var(--sg-iris-200)))var(--_sg-avatar-deep, color-mix(in oklab, var(--_bg-deep, var(--sg-iris-300)) 32%, var(--sg-surface))); color: var(--_hc, var(--_sg-avatar-pale, var(--_fg, var(--sg-iris-800)))var(--_sg-avatar-deep, var(--_bg, var(--sg-iris-200))))var(--_std, var(--_fg-hc, var(--sg-label))); font-size: calc(var(--_s) * 0.38); font-weight: 650; letter-spacing: -0.01em; user-select: none; }
 .sg-avatar img { width: 100%; height: 100%; object-fit: cover; }
-/* AvatarGroup (0.5): portraits overlap by a fifth (two initials stay clear of the next ring) and part with a ring in the colour they sit on; +N is a portrait
+/* AvatarGroup (0.5): portraits overlap by a fifth, less under 32 px, where the initials take more of the disc (24 px:
+   2 px; #609 R-236), so two initials stay clear of the next ring; they part with a ring in the colour they sit on; +N is a portrait
    of the same size (a button when it opens something) */
-.sg-avatar-group { --_s: 32px; display: inline-flex; align-items: center; padding-inline-start: calc(var(--_s) * 0.2); }
-.sg-avatar-group > * { margin-inline-start: calc(var(--_s) * -0.2); box-shadow: 0 0 0 2px var(--sg-avatar-ring, var(--sg-surface)); }
+.sg-avatar-group { --_s: 32px; --_overlap: max(0px, var(--_s) * 0.2 - max(0px, 32px - var(--_s)) * 0.35); display: inline-flex; align-items: center; padding-inline-start: var(--_overlap); }
+.sg-avatar-group > * { margin-inline-start: calc(-1 * var(--_overlap)); box-shadow: 0 0 0 2px var(--sg-avatar-ring, var(--sg-surface)); }
 .sg-avatar-group__more { appearance: none; border: 0; margin: 0; padding: 0; font: inherit; flex: none; display: inline-grid; place-items: center; width: var(--_s); height: var(--_s); border-radius: 50%; box-shadow: var(--_hc, 0 0 0 2px var(--sg-avatar-ring, var(--sg-surface)))var(--_std, inset 0 0 0 1px var(--sg-separator-strong)); background: linear-gradient(var(--sg-fill-strong), var(--sg-fill-strong)), var(--sg-avatar-ring, var(--sg-surface)); color: var(--sg-label); font-size: calc(var(--_s) * 0.36); font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 button.sg-avatar-group__more { cursor: pointer; transition: background-color var(--sg-duration-fast) ease, transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy); }
 @media (hover: hover) { button.sg-avatar-group__more:hover { background: linear-gradient(var(--sg-fill-hover), var(--sg-fill-hover)), var(--sg-avatar-ring, var(--sg-surface)); } }

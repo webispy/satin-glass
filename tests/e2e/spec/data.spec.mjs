@@ -1115,6 +1115,10 @@ test.describe('charts', () => {
     check('stat: loading keeps each card\'s height (nothing below moves)', loadH.every((h, i) => Math.abs(h - restH[i]) < 0.5), `${restH.join(',')} → ${loadH.join(',')}`);
     await idle(p, BUSY);
     check('stat: skeletons while loading, then the numbers', busy === 4 && (await s.locator('.sg-stat[aria-busy=true]').count()) === 0 && /\d/.test(await s.locator('.sg-stat__value').first().textContent()));
+    /* the trend runs from the number's start (its box 2 px early, for the room the svg keeps for the dot) to the
+       content's end (#609 R-227) */
+    const spark = await s.locator('.sg-stat__spark').first().evaluate((e) => { const c = e.closest('.sg-stat'), r = (x) => x.getBoundingClientRect(), svg = r(e.querySelector('svg')), end = r(c).right - parseFloat(getComputedStyle(c).paddingRight); return [svg.left - r(c.querySelector('.sg-stat__value')).left, end - svg.right]; });
+    check('stat: the trend lines up with the number and the content’s end', Math.abs(spark[0] + 2) <= 0.5 && Math.abs(spark[1]) <= 0.5, JSON.stringify(spark));
     const deltas = await s.locator('.sg-stat__delta').evaluateAll((ds) => ds.map((d) => ({ good: d.dataset.good, text: d.textContent })));
     const consistent = deltas.every((d, i) => { const up = d.text.includes(L('Up', '증가')), down = d.text.includes(L('Down', '감소')), invert = i === 3; return (up && d.text.includes('+') && d.good === (invert ? 'bad' : 'good')) || (down && /[-−]/.test(d.text) && d.good === (invert ? 'good' : 'bad')); });
     check('stat: the change is said in words; colour follows whether it is good (returns up = bad)', consistent && deltas[3].good === 'bad', deltas.map((d) => `${d.good}:${d.text}`).join(' | '));

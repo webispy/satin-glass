@@ -127,6 +127,15 @@ for (const [name, q] of [['light', 'mode=light'], ['dark', 'mode=dark'], ['light
   const hc = name.endsWith('-hc'), want = hc ? (m) => m === 'none' : (m) => /^linear-gradient\(/.test(m) && m.includes('22%') && m.includes('78%');
   check(`wheel, ${name}: ${hc ? 'no mask at the drum\'s ends' : 'the drum\'s ends fade by the mask, as before'}, in the page and in a time picker's panel (#600)`,
     [inPage, inPanel].every((e) => e.theme === name && e.masks.length >= 2 && e.masks.every(want)), JSON.stringify({ inPage, inPanel }));
+  if (name !== 'light') return;
+  /* the time in the middle of the lens: as much room before the first column's widest row as after the last one's, and
+     no more than about a letter and a half (#609 R-225) */
+  const room = await p.locator('.sg-timepicker-panel .sg-timewheel').evaluate((g) => {
+    const box = g.querySelector('.sg-wheels__lens').getBoundingClientRect(), ws = [...g.querySelectorAll('.sg-wheel')];
+    const ink = (w) => [...w.querySelectorAll('.sg-wheel__label')].map((l) => { const r = document.createRange(); r.selectNodeContents(l); return r.getBoundingClientRect(); });
+    return [Math.min(...ink(ws[0]).map((r) => r.left)) - box.left, box.right - Math.max(...ink(ws.at(-1)).map((r) => r.right))].map((v) => Math.round(v * 10) / 10);
+  });
+  check('time wheel: the time sits in the middle of the lens', room.every((v) => v >= 14 && v <= 30) && Math.abs(room[0] - room[1]) <= 4, JSON.stringify(room));
 });
 
 /* ================================================================ weekdays */

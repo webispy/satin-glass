@@ -10971,6 +10971,7 @@
    ],
    "suites": [
     "spec/forced-colours.spec.mjs",
+    "spec/pickers.spec.mjs",
     "spec/wheel-motion.spec.mjs"
    ]
   },

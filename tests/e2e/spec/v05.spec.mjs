@@ -78,6 +78,9 @@ test('avatar group', async ({ newPage }) => {
   const g8 = demo.getByRole('group', { name: L('8 people', '참여자 8명'), exact: true }).first();
   check('avatar group: named by its head count', await g8.count() === 1);
   check('avatar group: four faces and +4', await g8.locator('.sg-avatar:not(.sg-avatar-group__more)').count() === 4 && /\+4/.test(await g8.innerText()), (await g8.innerText()).replace(/\s+/g, ' '));
+  /* 32 px and up overlap by a fifth; a 24 px group by 2 px, which its two initials stay clear of (#609 R-236) */
+  const laps = await demo.locator('.sg-avatar-group').evaluateAll((gs) => gs.map((g) => { const [a, b] = [...g.children].map((c) => c.getBoundingClientRect()); return [Math.round(a.width), Math.round((a.right - b.left) * 10) / 10]; }));
+  check('avatar group: a small group overlaps less', [[24, 2], [32, 6.4], [40, 8]].every(([size, lap]) => laps.some(([s, l]) => s === size && Math.abs(l - lap) <= 0.1)), JSON.stringify(laps));
   /* a large rest shows capped (99+) and is named by what it shows, then the real count */
   const more = demo.getByRole('button', { name: new RegExp(L('125 more', '나머지 125명')) });
   const moreName = (await more.innerText()).replace(/\s+/g, ' ').trim();

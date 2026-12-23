@@ -10737,7 +10737,7 @@
     "type": "'done' | 'queued' | 'uploading' | 'error'",
     "required": false,
     "default": "'done'",
-    "description": "'done' (default): the type and size; 'queued': \"Uploads when sent\" and the size, for a file waiting to upload (when the message is sent, or put back after a failure); 'uploading': the progress, with a bar along the bottom edge; 'error': the failure, with a danger icon and edge."
+    "description": "'done' (default): the type and size; 'queued': \"Uploads when sent\" and the size, for a file waiting to upload (when the message is sent, or put back after a failure); 'uploading': the progress, with a bar under the text; 'error': the failure, with a danger icon and edge."
    },
    {
     "name": "progress",
