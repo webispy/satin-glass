@@ -56,12 +56,12 @@ export function Showcase() {
                   <IconButton variant="plain" icon={<Search />} label={t({ en: 'Search', ko: '검색' })} onClick={() => setSearch(true)} />
                   <IconButton ref={moreBtn} variant="plain" icon={<MoreHorizontal />} label={t({ en: 'More', ko: '더 보기' })} onClick={() => setMenu((v) => !v)} />
                 </span>} />
-              <Photo scene={hero} className="places__hero">
+              <Photo scene={PLACES[hero].scene} className="places__hero">
                 <div className="places__hero-cap"><Text variant="title-1" style={{ color: '#fff' }}>{PLACES[hero].name}</Text><Text variant="subhead" style={{ color: '#fff', opacity: 0.9 }}>{t({ en: `Today’s pick · ${PLACES[hero].dist}`, ko: `오늘의 추천 · ${PLACES[hero].dist}` })}</Text></div>
-                <div style={{ position: 'absolute', right: 16, bottom: 18, zIndex: 2 }}>
-                  <PageControl count={4} page={hero} onChange={setHero} glass onMedia />
-                </div>
               </Photo>
+              <div className="places__dots">
+                <PageControl count={PLACES.length} page={hero} onChange={setHero} />
+              </div>
               <div className="places__section">
                 <div className="places__chips">
                   {[['all', t({ en: 'All', ko: '전체' }), Compass], ['hike', t(KIND.hike), Mountain], ['beach', t(KIND.beach), Waves], ['camp', t(KIND.camp), Tent], ['view', t(KIND.view), Building2]].map(([k, l, I]) => {
@@ -78,7 +78,7 @@ export function Showcase() {
                       <MenuSeparator />
                       <MenuItem icon={<Trash2 />} tone="danger" onSelect={() => toast({ title: t({ en: `Deleted “${p.name}”`, ko: `‘${p.name}’ 장소를 삭제했어요` }), action: { label: t({ en: 'Undo', ko: '실행 취소' }), onClick: () => {} } })}>{t({ en: 'Delete', ko: '삭제' })}</MenuItem>
                     </>}>
-                      <button type="button" className="places__card" onClick={() => setHero(p.scene % 4)}>
+                      <button type="button" className="places__card" onClick={() => setHero(PLACES.indexOf(p))}>
                         <Photo scene={p.scene} style={{ borderRadius: 18 }}>
                           <Glass variant="clear" tint={sceneTint(p.scene)} data-case="distance" style={{ position: 'absolute', left: 8, bottom: 8, zIndex: 2, padding: '4px 10px', borderRadius: 10, fontSize: 12, fontWeight: 650 }}>{p.dist}</Glass>
                         </Photo>
@@ -144,7 +144,7 @@ export function Showcase() {
       <Sheet open={search} onClose={() => { setSearch(false); setQ(''); }} height="full" aria-label={t({ en: 'Search', ko: '검색' })}>
         <Stack gap={4}>
           <SearchField value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} placeholder={t({ en: 'Search places', ko: '장소 검색' })} autoFocus />
-          <List>{found.map((p) => <ListItem key={p.name} title={p.name} subtitle={p.dist} chevron onClick={() => { setHero(p.scene % 4); setSearch(false); setQ(''); }} />)}</List>
+          <List>{found.map((p) => <ListItem key={p.name} title={p.name} subtitle={p.dist} chevron onClick={() => { setHero(PLACES.indexOf(p)); setSearch(false); setQ(''); }} />)}</List>
           {!found.length && <Text tone="secondary" style={{ textAlign: 'center', padding: 24 }}>{t({ en: 'No results', ko: '결과가 없어요' })}</Text>}
         </Stack>
       </Sheet>
