@@ -328,20 +328,24 @@ describe('SpanChart: levels, hit areas and caption lines', () => {
     const xs: SpanItem[] = Array.from({ length: n }, (_, k) => ({ id: `k${k}`, laneId: 'main', startedAt: s(from + k * step), endedAt: s(from + (k + 1) * step), label: `k${k}` }));
     const c = await mount({ items: xs, selectable: true });
     const w = 700, hits = new Map([...c.querySelectorAll<HTMLButtonElement>('button.sg-spanchart__hit')].map((b) => [b.dataset.id, hitOf(b)]));
+    /* every mark read in one pass (a query for each is slow with 900), and the faults gathered for one expectation */
+    const marks = new Map([...c.querySelectorAll<SVGElement>('g[data-sid] [data-part="body"]')].map((e) => { const px = xsOf(e.getAttribute('d')!); return [e.closest<SVGElement>('g[data-sid]')!.dataset.sid, (Math.min(...px) + Math.max(...px)) / 2]; }));
+    const faults: string[] = [];
     let end = 0;
     for (const x of xs) {
-      const h = hits.get(x.id)!, [x0, x1] = extent(c, x.id), mid = Math.min(w, Math.max(0, (x0 + x1) / 2));
-      expect(h.left, `${x.id} starts where the one before ends`).toBeGreaterThanOrEqual(end - 0.02);
-      expect(mid, `${x.id} at ${mid}, its target from ${h.left}`).toBeGreaterThanOrEqual(h.left - 0.02);
-      expect(mid, `${x.id} at ${mid}, its target to ${h.left + h.width}`).toBeLessThanOrEqual(h.left + h.width + 0.02);
-      end = h.left + h.width;
+      const h = hits.get(x.id)!, mid = Math.min(w, Math.max(0, marks.get(x.id)!)), to = h.left + h.width;
+      if (!(h.left >= end - 0.02)) faults.push(`${x.id} starts at ${h.left}, before the one before ends at ${end}`);
+      if (!(mid >= h.left - 0.02 && mid <= to + 0.02)) faults.push(`${x.id} at ${mid}, its target ${h.left} to ${to}`);
+      end = to;
     }
+    expect([marks.size, hits.size, faults]).toEqual([n, n, []]);
     expect(end).toBeLessThanOrEqual(w + 0.02);
   });
   /* skipped marks at these px, on a plot of 700 px (100 px to the second) */
   const dots = async (xs: number[]) => {
     const c = await mount({ items: xs.map((x, k) => ({ id: `k${k}`, laneId: 'main', startedAt: s(x / 100), label: `k${k}`, status: 'skipped' })), selectable: true });
-    return xs.map((_, k) => { const h = hitOf(btn(c, `k${k}, Main`)); return [h.left, h.left + h.width]; });
+    const hits = new Map([...c.querySelectorAll<HTMLButtonElement>('button.sg-spanchart__hit')].map((b) => [b.dataset.id, hitOf(b)]));
+    return xs.map((_, k) => { const h = hits.get(`k${k}`)!; return [h.left, h.left + h.width]; });
   };
   it('a crowd that would be pushed just outside the plot is not pushed (R-067)', async () => {
     const hits = await dots(Array.from({ length: 701 }, (_, k) => k * 0.998));
