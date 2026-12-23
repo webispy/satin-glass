@@ -118,7 +118,7 @@ export const Tabs = /* @__PURE__ */ forwardRef(function Tabs<T extends string = 
        app): it moves to the panel, which is named by the new tab, unless something else has taken it */
     if (p && gone !== undefined && gone !== key && lost) p.focus({ preventScroll: true });
     /* the new panel slides in from the side moved towards, measured from where the previous tab sits (or last
-       sat, if removed) */
+       sat, if removed); right to left, a later tab is to the left */
     const from = items.findIndex((i) => i.value === before.value);
     const dir = Math.sign(shown - (from >= 0 ? from : before.index));
     if (!p || !dir) return;
@@ -126,7 +126,8 @@ export const Tabs = /* @__PURE__ */ forwardRef(function Tabs<T extends string = 
        chosen does not slide in (it did not when that was always the first) */
     if (before.value === undefined && held < 0) return;
     if (prefersReducedMotion(p)) { fade(p, 0, 1, timing.appear); return; }
-    animate(p, [{ opacity: 0, transform: `translateX(${dir * 12}px)` }, { opacity: 1, transform: 'none' }], 'snappy');
+    const side = list.current && getComputedStyle(list.current).direction === 'rtl' ? -dir : dir;
+    animate(p, [{ opacity: 0, transform: `translateX(${side * 12}px)` }, { opacity: 1, transform: 'none' }], 'snappy');
   }, [key]);
   /* which tab is shown and where it sits, after every commit, so a reorder before it is removed does not send
      the next slide the wrong way */
