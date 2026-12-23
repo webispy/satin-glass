@@ -102,12 +102,13 @@ export type ListItemProps = Omit<HTMLAttributes<HTMLElement>, 'title'> & {
 /* the ref is the li on a plain row and the button or link on an action row: the element that takes focus (as on
    Card when interactive) */
 export const ListItem = /* @__PURE__ */ forwardRef<HTMLElement, ListItemProps>(function ListItem({ title, subtitle, leading, tileColor, plainLeading, trailing, chevron, tone = 'neutral', onClick, href, disabled, selected, className, target, rel, download, hrefLang, referrerPolicy, ...own }, ref) {
-  const action = Boolean(onClick || href);
+  /* an empty address is a link too, to this document, as on SidebarItem, Button and Tag */
+  const link = href !== undefined, action = Boolean(onClick) || link;
   /* selected: aria-current says so, keeping the caller's token ("page", "step") but not a false that would contradict
      the check; not selected, the caller's aria-current goes through as it is (#181) */
   const current = own['aria-current'];
   const rest = selected ? { ...own, 'aria-current': current && current !== 'false' ? current : 'true' } : own;
-  const Inner = (href ? 'a' : 'button') as ElementType;
+  const Inner = (link ? 'a' : 'button') as ElementType;
   /* the trailing slot's history, kept while it is empty, so a Badge arriving there pops (see Badge's `appear`) */
   const hasLeading = shownSlot(leading), hasTrailing = shownSlot(trailing);
   const trailingSlot = useSlotHistory(trailing);
@@ -144,7 +145,7 @@ export const ListItem = /* @__PURE__ */ forwardRef<HTMLElement, ListItemProps>(f
         className={cx('sg-list-item', 'sg-list-item--action', className)}
         data-has-leading={hasLeading || undefined}
         data-tone={plainTone(tone) ? undefined : tone}
-        {...(href
+        {...(link
           ? { href, target, rel: blank ? relFor(rel) : rel, download, hrefLang, referrerPolicy, onClick: disabled ? undefined : onClick }
           : { type: 'button', onClick, disabled, rel })}
       >

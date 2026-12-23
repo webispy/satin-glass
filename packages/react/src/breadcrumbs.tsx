@@ -132,7 +132,7 @@ type Drawn = { n: number; before: number; after: number; kinds: string };
    client, so the markup hydrates as it was written */
 const scripted = (href: string) => /^javascript:/i.test(href.replace(/[\t\n\r]/g, '').replace(/^[\u0000-\u0020]+/, ''));
 /* the level's link, or none (a button) */
-const linkOf = (c: Crumb) => (c.href && !scripted(c.href) ? c.href : undefined);
+const linkOf = (c: Crumb) => (c.href !== undefined && !scripted(c.href) ? c.href : undefined);
 /* What a commit is about to replace is read just before it (getSnapshotBeforeUpdate, the one moment React gives
    before it changes the page: as MessageList's Keeper and the Composer's BeforeCommit), not while rendering: a
    render may be committed later than it ran, and the page may have changed between the two. Draws nothing. */
@@ -153,7 +153,7 @@ export const Breadcrumbs = /* @__PURE__ */ forwardRef<HTMLElement, BreadcrumbsPr
   const more = useRef<HTMLButtonElement>(null), list = useRef<HTMLOListElement>(null), ruler = useRef<HTMLDivElement>(null), menu = useRef<HTMLDivElement>(null);
   /* an icon is anything React draws (not false, null, undefined or ''): `icon={cond && <Icon />}` may give false */
   const drawn = (n: ReactNode) => n !== undefined && n !== null && typeof n !== 'boolean' && n !== '';
-  const n = items.length, last = n - 1, kinds = items.map((c) => (linkOf(c) ? 'a' : 'b')).join('');
+  const n = items.length, last = n - 1, kinds = items.map((c) => (linkOf(c) !== undefined ? 'a' : 'b')).join('');
   /* by count alone (what the ruler holds), and with the levels folded for want of width, of which there can be
      `most`: none where the app asked for no folding at all (maxItems 0) */
   const byCount = counted(n, maxItems, itemsBeforeCollapse, itemsAfterCollapse);
@@ -293,7 +293,7 @@ export const Breadcrumbs = /* @__PURE__ */ forwardRef<HTMLElement, BreadcrumbsPr
       <li key={i} className="sg-crumb" data-sg-icon={drawn(c.icon) ? '' : undefined} data-sg-whole={fit.whole[i] === '1' ? '' : undefined}>
         {i > 0 && <ChevronRightIcon className="sg-crumb__sep" />}
         {current ? <span className="sg-crumb__item" aria-current="page" title={c.title}>{body}</span>
-          : linkOf(c) ? <a className="sg-crumb__item" href={linkOf(c)} onClick={c.onClick} title={c.title}>{body}</a>
+          : linkOf(c) !== undefined ? <a className="sg-crumb__item" href={linkOf(c)} onClick={c.onClick} title={c.title}>{body}</a>
           : <button type="button" className="sg-crumb__item" onClick={c.onClick} title={c.title}>{body}</button>}
       </li>
     );
