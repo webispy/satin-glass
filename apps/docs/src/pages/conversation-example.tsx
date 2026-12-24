@@ -8,7 +8,7 @@
    every name, price and number is made up. */
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import {
-  AttachmentCard, Banner, Button, Chip, Composer, ComposerDock, EmptyState, IconButton, KeyValueList, Link, Menu, MenuItem, MenuRadioGroup, Message, MessageCopyButton,
+  AttachmentCard, Banner, Button, Chip, Code, Composer, ComposerDock, EmptyState, IconButton, KeyValueList, Link, Menu, MenuItem, MenuRadioGroup, Message, MessageCopyButton,
   MessageList, Meter, Popover, Prose, SegmentedControl, Sheet, Slider, StreamingCaret, StreamStatus, Text, Thinking, useToast, type StreamState,
 } from '@satin-glass/react';
 import { Cpu, Gauge, Link2, Maximize2, Minimize2, RotateCcw, SlidersHorizontal, SquarePen, Sprout } from 'lucide-react';
@@ -129,8 +129,8 @@ export function ConversationExample() {
   const [layout, setLayout] = useState<Layout>(readLayout);
   return (
     <Page title={t({ en: 'Conversation example', ko: '대화 예제' })} intro={<L
-      en={<>An assistant for a balcony garden, built from the parts on the <Link href="#/conversation">Conversation</Link> page and a few others: suggestions as chips, an answer that thinks and then streams, a usage panel, and the states an app has to show when it cannot send (choose one below). Full screen, at the top right of the conversation, shows it as an app's chat screen. Every name, price and number is made up.</>}
-      ko={<><Link href="#/conversation">대화</Link> 페이지의 컴포넌트와 다른 페이지의 몇 가지로 만든 베란다 텃밭 어시스턴트입니다. 칩으로 보여 주는 추천 질문, 생각한 뒤 스트리밍되는 답변, 사용량 패널, 보낼 수 없을 때 앱이 보여 줘야 하는 상태(아래에서 고르세요)가 들어 있습니다. 대화 오른쪽 위의 전체 화면 버튼을 누르면 앱의 대화 화면처럼 볼 수 있습니다. 이름, 가격, 숫자는 모두 지어낸 것입니다.</>} />}>
+      en={<>An assistant for a balcony garden, built mostly from the parts on the <Link href="#/conversation">Conversation</Link> page. Full screen, at the top right of the conversation, shows it as an app’s chat screen. Every name, price and number is made up.</>}
+      ko={<><Link href="#/conversation">대화</Link> 페이지의 컴포넌트를 중심으로 만든 베란다 텃밭 어시스턴트입니다. 대화 오른쪽 위의 전체 화면 버튼을 누르면 앱의 대화 화면처럼 볼 수 있습니다. 이름, 가격, 숫자는 모두 지어낸 것입니다.</>} />}>
       <div className="cx-sim">
         <Text variant="subhead" tone="secondary" as="span" aria-hidden="true">{t({ en: 'Simulate', ko: '시뮬레이션' })}</Text>
         <SegmentedControl aria-label={t({ en: 'Simulate', ko: '시뮬레이션' })} value={sim} onChange={setSim} size="sm" data-sim="" options={[
@@ -140,10 +140,6 @@ export function ConversationExample() {
           { value: 'error', label: t({ en: 'Send fails', ko: '전송 실패' }), dataAttributes: { 'data-case': 'error' } },
         ]} />
       </div>
-      <Text variant="footnote" tone="secondary" className="cx-sim__note">
-        <L en="Limit: the hourly message limit is reached. Offline: the connection is lost. Send fails: each new message fails once, and Retry sends it."
-          ko="한도 도달: 시간당 메시지 한도에 도달한 상태입니다. 오프라인: 연결이 끊긴 상태입니다. 전송 실패: 새 메시지는 한 번 실패하고, 다시 시도를 누르면 보내집니다." />
-      </Text>
       <div className="cx-sim cx-layout">
         <Text variant="subhead" tone="secondary" as="span" aria-hidden="true">{t({ en: 'Composer', ko: '입력란' })}</Text>
         <SegmentedControl aria-label={t({ en: 'Composer', ko: '입력란' })} value={layout} onChange={setLayout} size="sm" data-layout="" options={[
@@ -152,11 +148,15 @@ export function ConversationExample() {
           { value: 'float-line', label: t({ en: 'Floating, one line', ko: '떠 있음, 한 줄' }) },
         ]} />
       </div>
-      <Text variant="footnote" tone="secondary" className="cx-sim__note">
-        <L en="Under the list: the composer takes its own room below the messages. Floating: the messages fill the conversation and the composer floats over their bottom (ComposerDock), with a notice under the card. Floating, one line: as floating, with the controls and the field on one line."
-          ko="목록 아래: 입력란이 메시지 아래에 따로 자리를 차지합니다. 떠 있음: 메시지가 대화 영역을 채우고 입력란이 그 아래쪽에 겹쳐 떠 있습니다(ComposerDock). 입력란 아래에는 안내 문구가 붙습니다. 떠 있음, 한 줄: 떠 있으면서 컨트롤과 필드가 한 줄에 놓입니다." />
-      </Text>
       <Assistant sim={sim} setSim={setSim} floating={layout !== 'flow'} inline={layout === 'float-line'} />
+      <ul className="rules cx-notes">
+        <li><L en={<><b>Simulate</b> — Limit: the hourly message limit is reached. Offline: the connection is lost. Send fails: each new message fails once, and Retry sends it.</>}
+          ko={<><b>시뮬레이션</b> — 한도 도달: 시간당 메시지 한도에 도달한 상태입니다. 오프라인: 연결이 끊긴 상태입니다. 전송 실패: 새 메시지는 한 번 실패하고, 다시 시도를 누르면 전송됩니다.</>} /></li>
+        <li><L en={<><b>Composer</b> — Under the list: it takes its own room below the messages. Floating: the messages fill the conversation and the composer floats over their bottom (<Code>ComposerDock</Code>), with a notice under it. Floating, one line: the controls and the field share one line while there is room.</>}
+          ko={<><b>입력란</b> — 목록 아래: 메시지 아래에 따로 자리를 차지합니다. 떠 있음: 메시지가 대화 영역을 채우고 입력란이 그 아래쪽에 겹쳐 떠 있으며(<Code>ComposerDock</Code>), 밑에 안내 문구가 붙습니다. 떠 있음, 한 줄: 자리가 있으면 컨트롤과 필드가 한 줄에 놓입니다.</>} /></li>
+        <li><L en={<><b>Size</b> — drag the grips on the conversation’s side and bottom edges, or focus one and use the arrow keys. Where the usage panel no longer fits beside the conversation, the panel folds into a button.</>}
+          ko={<><b>크기</b> — 대화 옆과 아래 가장자리의 손잡이를 끌거나, 손잡이에 포커스를 두고 방향키를 누르세요. 사용량 패널이 옆에 들어갈 자리가 없으면 버튼으로 접힙니다.</>} /></li>
+      </ul>
     </Page>
   );
 }
@@ -629,10 +629,6 @@ function Assistant({ sim, setSim, floating, inline }: { sim: Sim; setSim: (s: Si
         {t({ en: 'Reset size', ko: '크기 초기화' })}
       </Button>
     </div>
-    <Text variant="footnote" tone="secondary" className="cx-sim__note">
-      <L en="Drag the grips on the conversation's side and bottom edges, or focus one and use the arrow keys, to set its width and height and see the list and the composer follow. Where the usage panel no longer fits beside it, the panel folds into a button."
-        ko="대화 옆 가장자리와 아래 가장자리의 손잡이를 끌거나, 손잡이에 포커스를 두고 방향키를 누르면 대화의 폭과 높이가 바뀌어 목록과 입력란이 어떻게 따라가는지 볼 수 있습니다. 사용량 패널이 옆에 들어갈 자리가 없으면 패널은 버튼으로 접힙니다." />
-    </Text>
     <div className="cx" ref={root} data-demo="conversation-example" data-wide={wide ? '' : undefined}
       data-sized={size.w !== undefined ? '' : undefined} data-over={over ? '' : undefined}
       style={w !== undefined ? { '--cx-w': `${w}px`, '--cx-shift': `${shift}px` } as CSSProperties : undefined}>
@@ -808,9 +804,9 @@ function UsagePanel({ usage, model, limited, inMinutes }: { usage: { input: numb
   const size = MODELS[model].window, left = Math.max(0, size - usage.context);
   const rows: { id: string; label: string; value: ReactNode }[] = [
     { id: 'model', label: t({ en: 'Model', ko: '모델' }), value: MODELS[model].name[lang] },
-    { id: 'in', label: t({ en: 'Input tokens', ko: '입력 토큰' }), value: num.format(usage.input) },
-    { id: 'out', label: t({ en: 'Output tokens', ko: '출력 토큰' }), value: num.format(usage.output) },
-    { id: 'cost', label: t({ en: 'Cost', ko: '비용' }), value: usd.format(usage.cost) },
+    { id: 'in', label: t({ en: 'Input tokens so far', ko: '누적 입력 토큰' }), value: num.format(usage.input) },
+    { id: 'out', label: t({ en: 'Output tokens so far', ko: '누적 출력 토큰' }), value: num.format(usage.output) },
+    { id: 'cost', label: t({ en: 'Cost so far', ko: '누적 비용' }), value: usd.format(usage.cost) },
   ];
   return (
     <div className="cx-usage">
@@ -822,7 +818,7 @@ function UsagePanel({ usage, model, limited, inMinutes }: { usage: { input: numb
         tone={limited ? 'danger' : undefined}
         status={limited ? t({ en: `Resets ${inMinutes}`, ko: `${inMinutes} 초기화` }) : t({ en: `${num.format(HOURLY - usage.sent)} left`, ko: `${num.format(HOURLY - usage.sent)}개 남음` })} />
       <KeyValueList density="compact" plain items={rows} />
-      <Text variant="footnote" tone="secondary">{t({ en: 'Token counts and prices are made up.', ko: '토큰 수와 가격은 지어낸 값입니다.' })}</Text>
+      <Text variant="footnote" tone="secondary">{t({ en: 'The context includes the system prompt. The hourly limit counts every conversation; the tokens and the cost are for this conversation only. All figures are made up.', ko: '컨텍스트에는 시스템 프롬프트가 들어 있습니다. 시간당 메시지는 모든 대화를 합산하고, 토큰과 비용은 이 대화만 계산합니다. 숫자는 모두 지어낸 값입니다.' })}</Text>
     </div>
   );
 }

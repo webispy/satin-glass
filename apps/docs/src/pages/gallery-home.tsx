@@ -25,6 +25,8 @@ const ABOUT: Record<string, Pair> = {
   dashboard: { en: 'A dashboard built from the components.', ko: '컴포넌트로 만든 대시보드.' },
   evaluation: { en: 'A model evaluation report.', ko: '모델 평가 보고서.' },
   'conversation-example': { en: 'A chat with an assistant, end to end.', ko: '어시스턴트와 나누는 대화 전체.' },
+  form: { en: 'A workshop sign-up form, and the data it sends.', ko: '워크숍 신청 폼과 폼이 보내는 데이터.' },
+  workspace: { en: 'An agent’s conversations, with its plan and log beside them.', ko: '에이전트와 나누는 대화, 그 옆의 작업 계획과 로그.' },
   lab: { en: 'Edge cases: long text, empty data, odd sizes.', ko: '예외 상황: 긴 글, 빈 데이터, 특이한 크기.' },
   a2ui: { en: 'Interfaces described by an agent (experimental).', ko: '에이전트가 기술한 화면(실험).' },
 };
@@ -39,7 +41,7 @@ export function GalleryHome() {
     </>}>
       {GROUP_ORDER.map((g) => (
         <Section key={g} title={t(GROUPS[g])}>
-          <List className="specs__list">
+          <List className="specs__list about-list">
             {ROUTES.filter((r) => r.group === g).map((r) => (
               <ListItem key={r.id} href={`#/${r.id}`} chevron leading={<r.icon aria-hidden="true" />} title={t(r.label)} subtitle={ABOUT[r.id] ? t(ABOUT[r.id]) : undefined} />
             ))}

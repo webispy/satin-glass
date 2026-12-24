@@ -2027,6 +2027,7 @@
     "charts",
     "colors",
     "conversation",
+    "conversation-example",
     "display",
     "feedback",
     "form",
@@ -4935,6 +4936,7 @@
     "conversation",
     "conversation-example",
     "display",
+    "form",
     "lab",
     "overview",
     "type"

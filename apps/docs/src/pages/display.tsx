@@ -164,7 +164,9 @@ export function Display() {
               </Stack>
             ))}
           </div>
-          <Stack direction="row" gap={16} align="center" style={{ width: '100%', maxWidth: 520 }}>
+        </Demo>
+        <Demo col data-demo="skeleton-shapes" caption={<L en="The shapes: a rectangle, one line of text at a set width, and several lines." ko="모양: 사각형, 폭을 정한 글 한 줄, 여러 줄." />}>
+          <Stack direction="row" gap={4} align="center" style={{ width: '100%', maxWidth: 520 }}>
             <Skeleton variant="rect" width={160} height={100} />
             <div style={{ flex: 1 }}><Skeleton width="70%" /><Skeleton lines={3} /></div>
           </Stack>
@@ -224,10 +226,14 @@ function OrderSteps() {
         {ORDER_STEPS.map((s, i) => <TimelineItem key={s.title} status={i < at ? 'done' : i === at ? 'current' : 'upcoming'} title={s.title} time={s.time} description={s.description} />)}
       </Timeline>
       <Stack direction="row" gap={2} wrap>
+        <Stack direction="row" gap={2}>
         <Button size="sm" variant="neutral" data-case="previous-step" disabled={at === 0} onClick={() => setAt((n) => Math.max(0, n - 1))}>{t({ en: 'Previous step', ko: '이전 단계' })}</Button>
         <Button size="sm" variant="tinted" data-case="next-step" disabled={at === ORDER_STEPS.length - 1} onClick={() => setAt((n) => Math.min(ORDER_STEPS.length - 1, n + 1))}>{t({ en: 'Next step', ko: '다음 단계' })}</Button>
+        </Stack>
+        <Stack direction="row" gap={2}>
         <Button size="sm" variant="plain" onClick={() => setAt(0)}>{t({ en: 'To the start', ko: '처음으로' })}</Button>
         <Button size="sm" variant="plain" onClick={() => setAt(ORDER_STEPS.length - 1)}>{t({ en: 'To the end', ko: '끝으로' })}</Button>
+        </Stack>
       </Stack>
     </>
   );
@@ -310,7 +316,7 @@ function SplitViewDemo() {
   ];
   return (
     <Demo col style={{ padding: 16, gap: 12, alignItems: 'stretch' }} data-demo="split-view">
-      <Stack direction="row" gap={12} align="center" style={{ flexWrap: 'wrap' }}>
+      <Stack direction="row" gap={3} align="center" style={{ flexWrap: 'wrap' }}>
         <SegmentedControl size="sm" data-case="look" aria-label={t({ en: 'Look', ko: '모양' })} value={variant} onChange={setVariant} options={[
           { value: 'attached', label: t({ en: 'Attached', ko: '붙은 패널' }), dataAttributes: { 'data-case': 'attached' } }, { value: 'panels', label: t({ en: 'Panels', ko: '둥근 패널' }), dataAttributes: { 'data-case': 'panels' } }]} />
         <SegmentedControl size="sm" data-case="placement" aria-label={t({ en: 'Side pane', ko: '사이드 패널' })} value={placement} onChange={setPlacement} options={[
@@ -318,7 +324,7 @@ function SplitViewDemo() {
           { value: 'top', label: t({ en: 'Top', ko: '위' }), dataAttributes: { 'data-case': 'top' } }, { value: 'bottom', label: t({ en: 'Bottom', ko: '아래' }), dataAttributes: { 'data-case': 'bottom' } }]} />
         <label className="label-row" style={{ gap: 8 }}><Text variant="subhead">{t({ en: 'Resizable', ko: '크기 조절' })}</Text><Switch checked={resizable} onChange={setResizable} /></label>
       </Stack>
-      <Stack direction="row" gap={12} align="center">
+      <Stack direction="row" gap={3} align="center">
         <Text variant="subhead" style={{ flex: 'none' }}>{t({ en: 'Width', ko: '너비' })}</Text>
         <Slider aria-label={t({ en: 'Width of the box', ko: '상자의 너비' })} min={320} max={900} step={10} value={width} onChange={setWidth} format={(v) => `${v}px`} style={{ flex: 1 }} />
       </Stack>

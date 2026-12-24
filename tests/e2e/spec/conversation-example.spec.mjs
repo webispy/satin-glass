@@ -202,9 +202,10 @@ test('full screen at 390 px', async ({ newPage }) => {
   const { p, ex, field, send, kindIs } = await open(newPage, 'lang=ko&rm=1', 390);
   await p.setViewportSize({ width: 390, height: 844 });
   const button = ex.getByRole('button').and(ex.locator('[data-full-button]'));
-  /* the page scrolled to the conversation's header first: full screen keeps that place for afterwards; outside the
+  /* the page scrolled to the conversation's header first, clear of the docs' own header (under it, the click would
+     scroll the page): full screen keeps that place for afterwards; outside the
      conversation, what was inert before it (the closed navigation drawer) is all that is inert after */
-  await p.evaluate(() => scrollTo(0, document.querySelector('.cx__head').getBoundingClientRect().top + scrollY - 8));
+  await p.evaluate(() => scrollTo(0, document.querySelector('.cx__head').getBoundingClientRect().top + scrollY - 80));
   const y0 = await p.evaluate(() => scrollY), inert0 = await p.evaluate(() => [...document.querySelectorAll('[inert]')].filter((e) => !e.closest('.cx__chat')).length);
   await button.click();
   const m = () => ex.evaluate((root) => {

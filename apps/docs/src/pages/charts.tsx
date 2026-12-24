@@ -4,7 +4,7 @@ import {
   BarChart, BarMeter, Button, Checkbox, Code, DonutChart, Heatmap, IntervalPlot, LineChart, Meter, ScatterChart, SegmentedControl, Slider, SpanChart, Sparkline, Stack, Stat, Text, TransitionGraph, SequenceChart, type SequenceLifeline, type SequenceMessage,
   type SpanItem, type TransitionEdge, type TransitionNode,
 } from '@satin-glass/react';
-import { CircleDollarSign, MousePointerClick, RotateCcw, ShoppingBag } from 'lucide-react';
+import { Banknote, MousePointerClick, RotateCcw, ShoppingBag } from 'lucide-react';
 import { Demo, Page, Section, Usage } from '../shared';
 import { L, useLang, useLocale, useT } from '../i18n';
 import { useDisplaySettings } from '../settings';
@@ -97,7 +97,7 @@ function Stats() {
         <div className="grid grid--4 stat-grid">
           <Stat label={t({ en: 'Visits', ko: '방문' })} icon={<MousePointerClick />} value={d.num(week(d.DAYS, 'visits'))} delta={pct(d.DAYS, 'visits')} hint={hint} trend={recent.map((x) => x.visits)} loading={loading} labels={labels} />
           <Stat label={t({ en: 'Orders', ko: '주문' })} icon={<ShoppingBag />} value={d.num(week(d.DAYS, 'orders'))} delta={pct(d.DAYS, 'orders')} hint={hint} trend={recent.map((x) => x.orders)} loading={loading} labels={labels} />
-          <Stat label={t({ en: 'Revenue', ko: '매출' })} icon={<CircleDollarSign />} value={d.wonShort(week(d.DAYS, 'revenue'))} delta={pct(d.DAYS, 'revenue')} hint={hint} trend={recent.map((x) => x.revenue)} loading={loading} labels={labels} />
+          <Stat label={t({ en: 'Revenue', ko: '매출' })} icon={<Banknote />} value={d.wonBrief(week(d.DAYS, 'revenue'))} delta={pct(d.DAYS, 'revenue')} hint={hint} trend={recent.map((x) => x.revenue)} loading={loading} labels={labels} />
           <Stat label={t({ en: 'Return rate', ko: '반품률' })} icon={<RotateCcw />} value="2.8%" delta={t({ en: '+0.4 pp', ko: '+0.4%p' })} hint={hint} invert trend={[2.1, 2.3, 2.2, 2.5, 2.4, 2.6, 2.8]} loading={loading} labels={labels} />
         </div>
       </Demo>
@@ -494,7 +494,7 @@ function Donut() {
       en="Each part's share of the whole. Point at a slice, or move between slices with the arrow keys, and its share appears in the centre. Use it for around five slices; with more, a bar chart is easier to read."
       ko="전체에서 각 부분이 차지하는 비율입니다. 조각에 포인터를 올리거나 방향키로 조각 사이를 옮겨 다니면 가운데에 그 비율이 나타납니다. 조각이 다섯 개 안팎일 때 쓰고, 그보다 많으면 막대 차트가 더 읽기 쉽습니다." />}>
       <Demo data-demo="donut">
-        <DonutChart aria-label={t({ en: 'Revenue by category', ko: '분류별 매출' })} locale={locale} centerLabel={t({ en: '30-day revenue', ko: '30일 매출' })} format={(v) => d.wonShort(v)} data={d.CATEGORY_SHARE} />
+        <DonutChart aria-label={t({ en: 'Revenue by category', ko: '분류별 매출' })} locale={locale} centerLabel={t({ en: '30-day revenue', ko: '30일 매출' })} format={(v) => d.wonBrief(v)} data={d.CATEGORY_SHARE} />
       </Demo>
     </Section>
   );

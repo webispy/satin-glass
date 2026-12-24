@@ -277,11 +277,12 @@ test('skeleton', async ({ newPage }) => {
   /* until the region is marked busy (the demo's state after the click) */
   await pw.until(p, () => !!document.querySelector('.docs__page [data-demo=skeleton] [aria-busy=true]'), null);
   const busy = await page.locator('[aria-busy=true]').count();
-  /* the loading region's own placeholders, while it loads (the demo's other skeletons stay below it) */
+  /* the loading region's own placeholders, while it loads (the skeletons of the next demo stay) */
   const hidden = await page.locator('[data-demo=skeleton] [aria-busy=true]').locator('.sg-skeleton, .sg-skeleton-lines').evaluateAll((xs) => xs.length >= 6 && xs.every((x) => x.closest('[aria-hidden=true]')));
   /* the light band: position (relative to each element's width) of two skeletons of different widths, read every frame
-     over a whole 1.6 s cycle on purpose (the band rests at the end of each pass) */
-  const sweep = await frames(p, '() => {}', `() => [...document.querySelectorAll('[data-demo=skeleton] .sg-skeleton')].slice(0, 2).map((e) => { const m = new DOMMatrix(getComputedStyle(e, '::after').transform); return m.e / e.offsetWidth; })`, 1700);
+     over a whole 1.6 s cycle on purpose (the band rests at the end of each pass). The demo
+     loads for 1.8 s: a frame read after that has none */
+  const sweep = (await frames(p, '() => {}', `() => [...document.querySelectorAll('[data-demo=skeleton] .sg-skeleton')].slice(0, 2).map((e) => { const m = new DOMMatrix(getComputedStyle(e, '::after').transform); return m.e / e.offsetWidth; })`, 1700)).filter((v) => v.length === 2);
   const xs = sweep.map((v) => v[0]), moving = new Set(xs.map((x) => x.toFixed(2))).size;
   const inStep = sweep.length > 10 && sweep.every(([a, c]) => Math.abs(a - c) < 0.02);
   const anim = await page.locator('.sg-skeleton').first().evaluate((e) => getComputedStyle(e).animationName);

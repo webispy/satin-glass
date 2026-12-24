@@ -632,7 +632,7 @@ test.describe('table', () => {
 
   /* (#563) meter columns: in every row the bar starts, the number ends and the secondary text starts at one x; in a
      width 'auto' column every text is whole; in a 150 px column the secondary text gives way first (clipped, still
-     in the cell's name) and only the longest number is cut; a right-to-left table keeps "52.4 s" in its order */
+     in the cell's name) and only the longest number is cut; a right-to-left table keeps "524.1 s" in its order */
   test('meter columns', async ({ newPage }) => {
     const p = await newPage();
     await go(p, 'table');
@@ -686,7 +686,7 @@ test.describe('table', () => {
       const out = [...t.querySelectorAll('tbody .sg-table__meter-val')].filter((v) => v.textContent.length > 1).map((v) => { const r = document.createRange(), n = v.firstChild; r.setStart(n, 0); r.setEnd(n, 1); const first = r.getBoundingClientRect().left; r.setStart(n, n.length - 1); r.setEnd(n, n.length); return [v.textContent, first < r.getBoundingClientRect().left]; });
       t.closest('[data-demo]').dir = ''; return out;
     });
-    check('table (meter): right to left, "52.4 s", "−13 s" and "×2.6" keep their order', order.length > 0 && order.every(([, ok]) => ok), JSON.stringify(order.filter(([, ok]) => !ok)));
+    check('table (meter): right to left, "524.1 s", "−135 s" and "×2.4" keep their order', [L(/^524\.1 s$/, /^524\.1초$/), /^−135/, /^×2\.4$/].every((x) => order.some(([v]) => x.test(v))) && order.every(([, ok]) => ok), JSON.stringify(order));
   });
 
   /* (#609) a header with second lines: the select-all box is on the titles' line, not the second lines' */

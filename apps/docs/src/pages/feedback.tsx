@@ -62,11 +62,11 @@ function StreamDemo() {
   return (
     <Demo col data-demo="stream">
       <StreamStatus state={state} answerId={answerId} />
+      <Text variant="subhead" tone="secondary">{t({ en: 'Which plan suits a team of five?', ko: '다섯 명이 쓰기에 맞는 요금제는 무엇인가요?' })}</Text>
       <Stack direction="row" gap={2} wrap>
         <Button size="sm" data-case="ask" onClick={ask}>{answerId ? t({ en: 'Ask again', ko: '다시 질문하기' }) : t({ en: 'Ask', ko: '질문하기' })}</Button>
         <Button size="sm" variant="neutral" data-case="stop" onClick={stop} disabled={state !== 'streaming'}>{t({ en: 'Stop', ko: '중지' })}</Button>
       </Stack>
-      <Text variant="subhead" tone="secondary">{t({ en: 'Which plan suits a team of five?', ko: '다섯 명이 쓰기에 맞는 요금제는 무엇인가요?' })}</Text>
       {thinking && (
         <Thinking key={answerId} active={!thinking.endedAt} startedAt={thinking.startedAt} endedAt={thinking.endedAt}>
           <Text variant="subhead" tone="secondary">{t({ en: 'Five Personal plans cost £55 a month and the Team plan £45. Only the Team plan has shared folders and an admin console.', ko: '개인 요금제 다섯 개는 한 달에 5만 5천 원, 팀 요금제는 4만 5천 원입니다. 공유 폴더와 관리자 콘솔은 팀 요금제에만 있습니다.' })}</Text>
@@ -175,7 +175,7 @@ export function FeedbackPage() {
       <Section id="empty-state" refs={['EmptyState']} title={t({ en: 'Empty state', ko: '빈 상태' })} intro={<L
         en='When an area meant for content is empty, an empty state says what is missing and what to do next. When it stands for a page or a section of its own, give its title a heading level (level). Inside a table, or a card that already has a title, use the small size (size="sm") and no level.'
         ko="내용이 있어야 할 자리가 비었을 때, 무엇이 비었고 무엇을 하면 되는지 알려 줍니다. 페이지나 섹션 전체를 차지할 때는 제목에 헤딩 레벨(level)을 줍니다. 표 안이나 이미 제목이 있는 카드 안에서는 size=&quot;sm&quot;으로 작게 쓰고 level은 주지 않습니다." />}>
-        <div className="grid grid--2">
+        <div className="grid grid--2 grid--top">
           <Demo center data-demo="empty">
             <EmptyState icon={<Inbox />} level={3} title={t({ en: 'No orders yet', ko: '아직 주문이 없어요' })} description={t({ en: 'Once you publish products, new orders will collect here.', ko: '상품을 공개하면 들어온 주문이 여기에 쌓여요.' })} actions={<><Button size="sm">{t({ en: 'Publish products', ko: '상품 공개하기' })}</Button><Button size="sm" variant="neutral">{t({ en: 'Help', ko: '도움말' })}</Button></>} />
           </Demo>

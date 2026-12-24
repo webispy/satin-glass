@@ -342,7 +342,7 @@ function Requests() {
       if (fails) setErrors((e) => ({ ...e, [which]: failed })); else set(v);
     }, 800));
   };
-  const title = t({ en: 'Push to main', ko: 'main에 push' }), question = t({ en: 'Which branch should I push to?', ko: '어느 브랜치에 push할까요?' });
+  const title = t({ en: 'Push to main', ko: 'main에 push' }), question = t({ en: 'Which version should the release notes be for?', ko: '릴리스 노트는 어느 버전으로 쓸까요?' });
   const again = () => {
     timers.current.forEach(clearTimeout); timers.current = [];
     setAsk((a) => ({ at: Date.now(), n: a.n + 1 })); setDecision(undefined); setResponse(undefined); setErrors({}); setBusy({});
@@ -362,7 +362,7 @@ function Requests() {
             decision={decision} pending={busy.approval} error={errors.approval} onDecide={send('approval', setDecision)}>
             <CodeBlock code="git push origin main" />
           </ApprovalRequest>
-          <QuestionRequest key={`q${ask.n}`} question={question} suggestions={['main', 'release/1.2']} askedAt={ask.at}
+          <QuestionRequest key={`q${ask.n}`} question={question} suggestions={['1.2.1', '1.3.0']} askedAt={ask.at}
             response={response} pending={busy.question} error={errors.question} onRespond={send('question', setResponse)} />
         </div>
         <Stack direction="row" gap={3} align="center" wrap>

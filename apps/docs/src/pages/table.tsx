@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   BarMeter, Button, Chip, Code, ColumnChooser, DataTable, FilterBar, EmptyState, Pagination, SearchField, SegmentedControl, Select, Stack, Switch, Tag, Text, tableToCSV, type Column, type SortState,
 } from '@satin-glass/react';
-import { Columns3, PackageSearch } from 'lucide-react';
+import { CirclePause, Columns3, PackageSearch } from 'lucide-react';
 import { Demo, Page, Section, Usage } from '../shared';
 import { useNarrow } from '../frame';
 import { L, useLocale, useT } from '../i18n';
@@ -79,6 +79,14 @@ function Selection() {
   const [sel, setSel] = useState<string[]>(['p2']);
   /* the sort is held here, so the CSV comes out in the order the table shows */
   const [sort, setSort] = useState<SortState>(null);
+  /* the products taken off sale here: dimmed, with a tag after the name. The button puts them back once every chosen one is off */
+  const [off, setOff] = useState<string[]>([]);
+  const phone = useNarrow('(max-width: 480px)'), paused = t({ en: 'Paused', ko: '판매 중지' });
+  const allOff = sel.length > 0 && sel.every((id) => off.includes(id));
+  const name: Column<Product> = { ...c.pickedName, textValue: (p) => p.name, render: (p) => (!off.includes(p.id) ? p.name
+    /* a phone's narrow column has no room for the tag: a mark before the name */
+    : phone ? <><CirclePause role="img" aria-label={paused} size={14} style={{ verticalAlign: '-2px' }} /> {p.name}</> : <>{p.name} <Tag>{paused}</Tag></>) };
+  const rows = d.PRODUCTS.slice(0, 8);
   return (
     <Section id="selecting-rows" refs={['tableToCSV', 'TableCSVOptions']} title={t({ en: 'Selecting rows', ko: '행 선택' })} intro={<L
       en={<>Shift-click selects a range, Space selects a row, and Ctrl/Cmd+A selects all rows. With <Code>copyable</Code>, Ctrl/Cmd+C copies rows as text to paste into a spreadsheet. <Code>tableToCSV</Code> writes the rows as CSV.</>}
@@ -87,18 +95,18 @@ function Selection() {
         <div className="table-bar" data-on={sel.length > 0 || undefined}>
           <Text variant="subhead" as="span">{sel.length ? t({ en: `${sel.length} selected`, ko: `${sel.length}개 선택됨` }) : t({ en: 'Select some products', ko: '상품을 선택해 보세요' })}</Text>
           <span className="table-bar__actions">
-            <Button size="sm" variant="tinted" disabled={!sel.length}>{t({ en: 'Stop selling', ko: '판매 중지' })}</Button>
+            <Button size="sm" variant="tinted" data-case="stop-selling" disabled={!sel.length} onClick={() => setOff((o) => (allOff ? o.filter((id) => !sel.includes(id)) : [...new Set([...o, ...sel])]))}>{allOff ? t({ en: 'Sell again', ko: '판매 재개' }) : t({ en: 'Stop selling', ko: '판매 중지' })}</Button>
             <Button size="sm" variant="plain" data-case="clear-selection" disabled={!sel.length} onClick={() => setSel([])}>{t({ en: 'Clear selection', ko: '선택 해제' })}</Button>
-            <Button size="sm" variant="plain" onClick={() => {
-              /* the file is the app's to make: here a download of what the table shows */
-              const csv = tableToCSV(d.PRODUCTS.slice(0, 8), [c.name, c.category, c.price, c.stock], { sort, locale: d.locale, bom: true });
+            <Button size="sm" variant="plain" data-case="export" onClick={() => {
+              /* the file is the app's to make: here a download of the chosen rows, or of every row while none is chosen */
+              const csv = tableToCSV(sel.length ? rows.filter((p) => sel.includes(p.id)) : rows, [c.name, c.category, c.price, c.stock], { sort, locale: d.locale, bom: true });
               const a = document.createElement('a');
               a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'products.csv'; a.click();
               setTimeout(() => URL.revokeObjectURL(a.href));
-            }}>{t({ en: 'Export CSV', ko: 'CSV 내보내기' })}</Button>
+            }}>{sel.length ? t({ en: 'Export selected as CSV', ko: '선택한 행 CSV로 내보내기' }) : t({ en: 'Export all as CSV', ko: '전체 CSV로 내보내기' })}</Button>
           </span>
         </div>
-        <DataTable<Product> aria-label={t({ en: 'Products to select from', ko: '선택할 수 있는 상품 목록' })} rows={d.PRODUCTS.slice(0, 8)} rowKey={(p) => p.id} columns={[c.pickedName, c.category, c.price, c.stock]}
+        <DataTable<Product> aria-label={t({ en: 'Products to select from', ko: '선택할 수 있는 상품 목록' })} rows={rows} rowKey={(p) => p.id} rowState={(p) => (off.includes(p.id) ? { muted: true } : undefined)} columns={[name, c.category, c.price, c.stock]}
           sort={sort} onSortChange={setSort} selectable copyable selected={sel} onSelectedChange={setSel} labels={{ ...labels, selectRow: (p) => t({ en: `Select ${p.name}`, ko: `${p.name} 선택` }) }} />
       </Demo>
     </Section>
@@ -289,14 +297,14 @@ function Compare() {
    (both texts in full) and a fixed 150 px (the secondary text truncated first, a long number truncated too) */
 type Run = { id: string; en: string; ko: string; seconds: number | null; tokens: number | null };
 const RUNS: Run[] = [
-  { id: 'base', en: 'Baseline', ko: '기준 설정', seconds: 52.4, tokens: 8400 },
-  { id: 'cache', en: 'Cache on', ko: '캐시 사용', seconds: 38.9, tokens: 8120 },
-  { id: 'prefetch', en: 'Cache and prefetch', ko: '캐시와 프리페치', seconds: 31.2, tokens: 7900 },
-  { id: 'two', en: 'Two workers', ko: '워커 2개', seconds: 137.1, tokens: 12100 },
+  { id: 'base', en: 'Baseline', ko: '기준 설정', seconds: 524.1, tokens: 52400 },
+  { id: 'cache', en: 'Cache on', ko: '캐시 사용', seconds: 389.2, tokens: 41200 },
+  { id: 'prefetch', en: 'Cache and prefetch', ko: '캐시와 프리페치', seconds: 312.4, tokens: 36900 },
+  { id: 'two', en: 'Two workers', ko: '워커 2개', seconds: 891.3, tokens: 71500 },
   { id: 'cold', en: 'Cold start', ko: '콜드 스타트', seconds: 1234.5, tokens: 98700 },
   { id: 'eight', en: 'Eight workers', ko: '워커 8개', seconds: null, tokens: null },
 ];
-const RUN_MEDIAN: Run = { id: 'median', en: 'Median', ko: '중앙값', seconds: 52.4, tokens: 8400 };
+const RUN_MEDIAN: Run = { id: 'median', en: 'Median', ko: '중앙값', seconds: 524.1, tokens: 52400 };
 function Meters() {
   const t = useT(), locale = useLocale(), labels = useTableLabels();
   const [sizing, setSizing] = useState<'auto' | 'px'>('auto');

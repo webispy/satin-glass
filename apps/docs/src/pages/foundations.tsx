@@ -596,11 +596,13 @@ export function Motion() {
         <div className="grid grid--2">{SPRING_NAMES.map((n) => <SpringPlot key={n} name={n} motion={current} />)}</div>
       </Section>
       <Section title={t({ en: 'Where each is used', ko: '쓰임' })}>
-        <Demo col>
-          <Text variant="subhead"><L
-            en={<><b>snappy</b> — taps, toggles, presses, numbers · <b>smooth</b> — moving a selection, returning to place, screen transitions, progress · <b>bouncy</b> — dialogs, toasts, badges · <b>gentle</b> — sheets · <b>pop</b> — menus, popovers</>}
-            ko={<><b>snappy</b> — 탭, 토글, 눌림, 숫자 · <b>smooth</b> — 선택 이동, 제자리 복귀, 화면 전환, 진행 · <b>bouncy</b> — 대화상자, 토스트, 배지 · <b>gentle</b> — 시트 · <b>pop</b> — 메뉴·팝오버</>} /></Text>
-        </Demo>
+        <ul className="rules">
+          <li><b>snappy</b> — {t({ en: 'taps, toggles, presses, numbers', ko: '탭, 토글, 눌림, 숫자' })}</li>
+          <li><b>smooth</b> — {t({ en: 'moving a selection, returning to place, screen transitions, progress', ko: '선택 이동, 제자리 복귀, 화면 전환, 진행' })}</li>
+          <li><b>bouncy</b> — {t({ en: 'dialogs, toasts, badges', ko: '대화상자, 토스트, 배지' })}</li>
+          <li><b>gentle</b> — {t({ en: 'sheets', ko: '시트' })}</li>
+          <li><b>pop</b> — {t({ en: 'menus, popovers', ko: '메뉴, 팝오버' })}</li>
+        </ul>
       </Section>
     </Page>
   );
@@ -723,18 +725,20 @@ function CornerSection() {
         </div>
       </Demo>
       <Demo col>
-        <Text variant="subhead"><L en={<>· <b>Concentric</b>: when an inner box sits a gap g from the outer corner and g is smaller than the outer radius R, the inner radius is <b>R − g</b> (at least 4 px). For example: tab bar 22 − 5 = 17, menu 16 − 6 = 10.</>}
-          ko={<>· <b>같은 중심</b>: 안쪽 상자가 바깥 모서리에서 간격 g만큼 떨어져 있고 g가 바깥 반경 R보다 작으면, 안쪽 반경은 <b>R − g</b>(최소 4px)입니다. 예: 탭 바 22 − 5 = 17, 메뉴 16 − 6 = 10.</>} /></Text>
-        <Text variant="subhead"><L en={<>· <b>Far off, its own role</b>: when the gap is larger than the outer radius, the curves cannot look out of line, so the inner box uses its own role's radius (a button in the middle of a panel is 12).</>}
-          ko={<>· <b>멀리 있으면 자기 역할대로</b>: 간격이 바깥 반경보다 크면 두 곡선이 어긋나 보일 일이 없으므로, 안쪽은 자기 역할의 반경을 씁니다(패널 안 가운데의 버튼은 12).</>} /></Text>
-        <Text variant="subhead"><L en={<>· <b>Flush, the outer clips</b>: something that touches the edge with no gap (a card's photo) gets no radius; the outer box clips it.</>}
-          ko={<>· <b>꽉 차면 바깥이 자름</b>: 간격 0으로 붙는 것(카드의 사진)은 반경을 주지 않고 바깥이 잘라냅니다.</>} /></Text>
-        <Text variant="subhead"><L en={<>· <b>Fitting the outside</b>: when the inner shape is fixed, the outer one fits it. A capsule switch 24 px high (radius 12 px) with an 8 px gap around it gives the outer bar a radius of 12 + 8 = 20 px.</>}
-          ko={<>· <b>바깥을 맞추는 경우</b>: 안쪽이 정해진 모양이면 바깥을 맞춥니다. 높이 24px의 캡슐 스위치(반경 12px) 둘레에 간격 8px을 두면 바깥 바의 반경은 12 + 8 = 20px입니다.</>} /></Text>
-        <Text variant="subhead"><L en={<>· <b>Not fitted to the screen</b>: a bar floating in an area that acts as a screen (a navigation stack, the media viewer) does not follow that area's corner. The bar uses its role's radius (22).</>}
-          ko={<>· <b>화면에는 맞추지 않음</b>: 화면 역할을 하는 영역(내비게이션 스택, 미디어 뷰어)의 모서리에 떠 있는 바를 맞추지 않습니다. 바는 자기 역할의 반경(22)을 씁니다.</>} /></Text>
-        <Text variant="subhead"><L en={<>· <b>CSS</b>: the outer box holds <Code>--_radius</Code>, and the inner one uses <Code>calc(var(--_radius) - gap)</Code>. No radius number is written twice, so the inner follows when the outer changes.</>}
-          ko={<>· <b>CSS</b>: 바깥이 <Code>--_radius</Code>를 갖고, 안쪽은 <Code>calc(var(--_radius) - 간격)</Code>을 씁니다. 반경 숫자를 따로 적지 않아 바깥이 바뀌면 안쪽이 따라옵니다.</>} /></Text>
+        <ul className="rules">
+          <li><L en={<><b>Concentric</b>: when an inner box sits a gap g from the outer corner and g is smaller than the outer radius R, the inner radius is <b>R − g</b> (at least 4 px). For example: tab bar 22 − 5 = 17, menu 16 − 6 = 10.</>}
+            ko={<><b>같은 중심</b>: 안쪽 상자가 바깥 모서리에서 간격 g만큼 떨어져 있고 g가 바깥 반경 R보다 작으면, 안쪽 반경은 <b>R − g</b>(최소 4px)입니다. 예: 탭 바 22 − 5 = 17, 메뉴 16 − 6 = 10.</>} /></li>
+          <li><L en={<><b>Far off, its own role</b>: when the gap is larger than the outer radius, the curves cannot look out of line, so the inner box uses its own role's radius (a button in the middle of a panel is 12).</>}
+            ko={<><b>멀리 있으면 자기 역할대로</b>: 간격이 바깥 반경보다 크면 두 곡선이 어긋나 보일 일이 없으므로, 안쪽은 자기 역할의 반경을 씁니다(패널 안 가운데의 버튼은 12).</>} /></li>
+          <li><L en={<><b>Flush, the outer clips</b>: something that touches the edge with no gap (a card's photo) gets no radius; the outer box clips it.</>}
+            ko={<><b>꽉 차면 바깥이 자름</b>: 간격 0으로 붙는 것(카드의 사진)은 반경을 주지 않고 바깥이 잘라냅니다.</>} /></li>
+          <li><L en={<><b>Fitting the outside</b>: when the inner shape is fixed, the outer one fits it. A capsule switch 24 px high (radius 12 px) with an 8 px gap around it gives the outer bar a radius of 12 + 8 = 20 px.</>}
+            ko={<><b>바깥을 맞추는 경우</b>: 안쪽이 정해진 모양이면 바깥을 맞춥니다. 높이 24px의 캡슐 스위치(반경 12px) 둘레에 간격 8px을 두면 바깥 바의 반경은 12 + 8 = 20px입니다.</>} /></li>
+          <li><L en={<><b>Not fitted to the screen</b>: a bar floating in an area that acts as a screen (a navigation stack, the media viewer) does not follow that area's corner. The bar uses its role's radius (22).</>}
+            ko={<><b>화면에는 맞추지 않음</b>: 화면 역할을 하는 영역(내비게이션 스택, 미디어 뷰어)의 모서리에 떠 있는 바를 맞추지 않습니다. 바는 자기 역할의 반경(22)을 씁니다.</>} /></li>
+          <li><L en={<><b>CSS</b>: the outer box holds <Code>--_radius</Code>, and the inner one uses <Code>calc(var(--_radius) - gap)</Code>. No radius number is written twice, so the inner follows when the outer changes.</>}
+            ko={<><b>CSS</b>: 바깥이 <Code>--_radius</Code>를 갖고, 안쪽은 <Code>calc(var(--_radius) - 간격)</Code>을 씁니다. 반경 숫자를 따로 적지 않아 바깥이 바뀌면 안쪽이 따라옵니다.</>} /></li>
+        </ul>
       </Demo>
     </Section>
   );
@@ -792,9 +796,11 @@ export function Material() {
         en="Glass is an expensive effect, so rules keep it in check."
         ko="유리는 비싼 효과라서 규칙으로 제한합니다." />}>
         <Demo col>
-          <Text variant="subhead">{t({ en: '· At most three blur layers stacked over any point (a bar, one panel, one sheet), and at most six large glass surfaces on a screen. No full-screen blur; backgrounds are only dimmed.', ko: '· 한 지점에 겹치는 블러 레이어는 세 개까지(바, 패널 하나, 시트 하나), 화면 하나의 큰 유리 면은 여섯 개까지 둡니다. 전체 화면 블러는 쓰지 않고, 배경은 어둡게만 합니다.' })}</Text>
-          <Text variant="subhead">{t({ en: '· The highlight moves only by transform, the edge light is one mask rather than layers of shadows, and no refraction filter is used.', ko: '· 하이라이트는 transform으로만 움직이고, 테두리 빛은 그림자를 여러 겹 쌓지 않고 마스크 한 장으로 그리며, 굴절 필터는 쓰지 않습니다.' })}</Text>
-          <Text variant="subhead">{t({ en: '· Glass itself does not scroll: its edge light and highlight would scroll away with the content. To scroll a glass panel, make it a flex column and scroll an element inside it, as sidebars and dialogs do.', ko: '· 유리 자체는 스크롤하지 않습니다. 테두리 빛과 하이라이트가 내용과 함께 밀려나기 때문입니다. 유리 패널을 스크롤하려면 사이드바나 대화상자처럼 유리를 세로 flex로 두고 안쪽 요소가 스크롤하게 합니다.' })}</Text>
+          <ul className="rules">
+            <li>{t({ en: 'At most three blur layers stacked over any point (a bar, one panel, one sheet), and at most six large glass surfaces on a screen. No full-screen blur; backgrounds are only dimmed.', ko: '한 지점에 겹치는 블러 레이어는 세 개까지(바, 패널 하나, 시트 하나), 화면 하나의 큰 유리 면은 여섯 개까지 둡니다. 전체 화면 블러는 쓰지 않고, 배경은 어둡게만 합니다.' })}</li>
+            <li>{t({ en: 'The highlight moves only by transform, the edge light is one mask rather than layers of shadows, and no refraction filter is used.', ko: '하이라이트는 transform으로만 움직이고, 테두리 빛은 그림자를 여러 겹 쌓지 않고 마스크 한 장으로 그리며, 굴절 필터는 쓰지 않습니다.' })}</li>
+            <li>{t({ en: 'Glass itself does not scroll: its edge light and highlight would scroll away with the content. To scroll a glass panel, make it a flex column and scroll an element inside it, as sidebars and dialogs do.', ko: '유리 자체는 스크롤하지 않습니다. 테두리 빛과 하이라이트가 내용과 함께 밀려나기 때문입니다. 유리 패널을 스크롤하려면 사이드바나 대화상자처럼 유리를 세로 flex로 두고 안쪽 요소가 스크롤하게 합니다.' })}</li>
+          </ul>
           <Snippet lang="tsx">{GLASS_SCROLL}</Snippet>
           <Text variant="subhead" tone="secondary"><Sun size={14} style={{ verticalAlign: '-2px' }} /> {t({ en: 'With Reduce transparency on, glass turns into an opaque surface.', ko: '투명도 줄이기를 켜면 유리가 불투명 표면으로 바뀝니다.' })}</Text>
         </Demo>
