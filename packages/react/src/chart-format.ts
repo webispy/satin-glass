@@ -1,19 +1,20 @@
-/* Internal: the charts' default number format, for charts outside charts.tsx (Heatmap). The same rules as the value
-   format in charts.tsx, which is to move onto this module once #381's changes there have landed. Not exported from
-   the package. */
-const formatters = new Map<string, Intl.NumberFormat>();
+/* Internal: the charts' default number format (tooltips, the data tables, a donut's centre; an axis's ticks take their
+   digits from its step, in charts.tsx). Not exported from the package. */
+type Formatter = { format: (v: number) => string };
+const formatters = new Map<string, Formatter>();
 /** one Intl formatter per locale and options, shared (they are costly to build). Kept small: locale tags can come from
-    requests, and a server lives long (as `cached` in words.ts) */
-export const nf = (locale: string, opts: Intl.NumberFormatOptions) => {
+    requests, and a server lives long (as `cached` in words.ts). A minus is the minus sign (−), whatever the locale's
+    data holds: many write a hyphen, which is shorter than a + and sits lower (#609 R-241) */
+export const nf = (locale: string, opts: Intl.NumberFormatOptions): Formatter => {
   const k = `${locale}|${JSON.stringify(opts)}`;
   let f = formatters.get(k);
-  if (!f) { f = new Intl.NumberFormat(locale, opts); if (formatters.size >= 256) formatters.clear(); formatters.set(k, f); }
+  if (!f) { const n = new Intl.NumberFormat(locale, opts); f = { format: (v) => n.format(v).replace(/-/g, '−') }; if (formatters.size >= 256) formatters.clear(); formatters.set(k, f); }
   return f;
 };
 export type Fmt = (v: number) => string;
 const fmts = new Map<string, Fmt>();
-/** a value: compact from 10,000 (scientific from 10¹⁵), at most one decimal from 1, two significant digits below 1,
-    scientific below 0.0001; -0 reads 0 */
+/** a value: compact from 10,000 (scientific from 10¹⁵, which compact spells out in full), at most one decimal from 1,
+    two significant digits below 1 (0.25, not 0.3; 0.04, not 0), scientific below 0.0001 (3.2E−12, not 0); -0 reads 0 */
 export const defaultFmt = (locale: string): Fmt => {
   let fn = fmts.get(locale);
   if (!fn) {

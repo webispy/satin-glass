@@ -149,6 +149,50 @@ test('the fold button, and the 639/640 switch with a run unfolded', async ({ new
   check('Enter again folds: collapsed, the rows hidden, the focus kept', await fold.getAttribute('aria-expanded') === 'false' && await view.locator('.sg-diffview__row').count() === before && await focused() === 'false');
 });
 
+/* ---- the marks beside their text, wrapped lines at their own indent (#609 R-245) ---- */
+test('the marks beside their text, wrapped lines at their own indent', async ({ newPage }) => {
+  const { p, demo, view, sc } = await open(newPage);
+  const geo = () => view.evaluate((v) => {
+    const left = (n) => { const g = document.createRange(); g.selectNodeContents(n); return g.getBoundingClientRect().left; };
+    const r = v.querySelector('.sg-diffview__row[data-kind="changed"]');
+    const at = (s) => { const c = r.querySelector(`.sg-diffview__side[data-side="${s}"]`), m = c.querySelector('.sg-diffview__mark'), t = c.querySelector('.sg-diffview__text');
+      return { sign: m.textContent, gap: t.getBoundingClientRect().left + parseFloat(getComputedStyle(t).paddingLeft) - m.getBoundingClientRect().right, text: t.getBoundingClientRect().left + parseFloat(getComputedStyle(t).paddingLeft), head: left(v.querySelector(`.sg-diffview__columns .sg-diffview__side[data-side="${s}"]`).lastChild) }; };
+    /* (WebKit gives the start of part of a text in whole px, so 1.5 below)
+       each line that runs on: where its rows start, against its own first character */
+    const hangs = [...v.querySelectorAll('.sg-diffview__hang')].filter((h) => h.getBoundingClientRect().height > 21).map((h) => {
+      const g = document.createRange(), n = h.firstChild, lead = /^\s*/.exec(n.data)[0].length;
+      g.setStart(n, lead); g.setEnd(n, n.length);
+      const rows = [...g.getClientRects()].filter((q) => q.width > 0);
+      return { first: rows[0].left, next: Math.min(...rows.filter((q) => q.top > rows[0].top + 10).map((q) => q.left)) };
+    });
+    return { before: at('before'), after: at('after'), hangs };
+  });
+  const g = await geo();
+  check('side by side: a changed row has − beside its before text and + beside its after text', g.before.sign === '−' && g.after.sign === '+' && [g.before, g.after].every((x) => Math.abs(x.gap - 8) < 0.6), JSON.stringify(g));
+  check('side by side: the side names line up with the text', [g.before, g.after].every((x) => Math.abs(x.head - x.text) < 0.6), JSON.stringify(g));
+  /* narrow enough that lines wrap whatever the width of the machine's monospace font, and still side by side */
+  await view.evaluate((el) => { el.style.width = '660px'; });
+  await frames(p, 3);
+  const { hangs } = await geo();
+  check('a wrapped line runs on at its own indent', await layoutOf(view) === 'split' && hangs.length > 0 && hangs.every((h) => Math.abs(h.first - h.next) < 1.5), JSON.stringify(hangs));
+  await demo.getByRole('button', { name: WRAP, exact: true }).click();
+  await frames(p, 3);
+  const stays = await sc.evaluate(async (el) => {
+    const m = el.querySelector('.sg-diffview__row[data-kind="changed"] .sg-diffview__side[data-side="before"] .sg-diffview__mark'), x = m.getBoundingClientRect().left;
+    const two = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    el.scrollLeft = 80; await two();
+    const out = { scrolled: el.scrollLeft, moved: m.getBoundingClientRect().left - x };
+    /* the after side, scrolled until its own numbers are past the start: its + goes with its text */
+    const row = el.querySelector('.sg-diffview__row[data-kind="changed"]'), am = row.querySelector('[data-side="after"] .sg-diffview__mark'), at = row.querySelector('[data-side="after"] .sg-diffview__text');
+    const apart = at.getBoundingClientRect().left - am.getBoundingClientRect().left;
+    el.style.maxWidth = '300px'; await two(); el.scrollLeft = el.scrollWidth; await two();
+    out.after = { past: el.getBoundingClientRect().left - am.getBoundingClientRect().left, drift: at.getBoundingClientRect().left - am.getBoundingClientRect().left - apart };
+    el.style.maxWidth = ''; return out;
+  });
+  check('side by side, not wrapped: the − stays beside the before numbers as the rows scroll', stays.scrolled > 40 && Math.abs(stays.moved) < 0.6, JSON.stringify(stays));
+  check('and the + goes with its text', stays.after.past > 0 && Math.abs(stays.after.drift) < 0.6, JSON.stringify(stays));
+});
+
 /* ---- the accessibility tree ---- */
 /* a row's cells as the tree has them, in order: role and name, the snapshot's YAML quoting undone */
 const cellsOf = async (row) => (await row.ariaSnapshot()).split('\n').filter((l) => /^ {2}- /.test(l)).map((l) => {

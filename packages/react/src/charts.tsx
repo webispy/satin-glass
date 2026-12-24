@@ -14,6 +14,7 @@ import { cx, mergeRefs, useIsoLayoutEffect, useStableId, type Tone } from './uti
 import { useLocaleOf, useMessages } from './messages';
 import { niceTicks, STEP } from './ticks';
 import { COLOR, ChartChrome, setAttrs, srTable, tickTextW, useHidden, useHoverEscape, useWidth, type TickFont } from './chart-kit';
+import { defaultFmt, nf } from './chart-format';
 export { niceTicks };
 
 /* ------------------------------------------------------------------------------------------------ shared */
@@ -36,32 +37,8 @@ type Fmt = (v: number) => string;
 /* defaults shared by every chart, so a memo keyed on them holds while the option is unset */
 const asIs = (v: string) => v;
 const NO_GROUPS: ChartSeries[] = [];
-/* Intl formatters are costly to build: one per locale and options, shared by every chart */
-const formatters = new Map<string, Intl.NumberFormat>();
-const nf = (locale: string, opts: Intl.NumberFormatOptions) => {
-  const k = `${locale}|${JSON.stringify(opts)}`;
-  let f = formatters.get(k);
-  if (!f) { f = new Intl.NumberFormat(locale, opts); formatters.set(k, f); }
-  return f;
-};
-const fmts = new Map<string, Fmt>();
-/* a value (tooltips, the data table, a donut's centre): compact from 10,000 (scientific from 10¹⁵, which compact
-   spells out in full), at most one decimal from 1, two significant digits below 1 (0.25, not 0.3; 0.04, not 0),
-   scientific below 0.0001 (3.2E-12, not 0) */
-const defaultFmt = (locale: string): Fmt => {
-  let fn = fmts.get(locale);
-  if (!fn) {
-    const f = nf(locale, { maximumFractionDigits: 1 }), c = nf(locale, { notation: 'compact', maximumFractionDigits: 1 });
-    const small = nf(locale, { maximumSignificantDigits: 2 }), tiny = nf(locale, { notation: 'scientific', maximumSignificantDigits: 2 });
-    const huge = nf(locale, { notation: 'scientific', maximumSignificantDigits: 3 });
-    /* -0 reads 0, as the axis does */
-    fn = (v) => { if (v === 0) return f.format(0); const a = Math.abs(v); return a >= 1e15 ? huge.format(v) : a >= 10000 ? c.format(v) : a >= 1 ? f.format(v) : a >= 1e-4 ? small.format(v) : tiny.format(v); };
-    fmts.set(locale, fn);
-  }
-  return fn;
-};
 /** An axis's tick labels, written with the digits its step needs and no more: a step of 0.25 reads 0.25 and 0.75 (one
-    decimal read 0.3 and 0.8), one of 2 × 10⁻¹² reads 2E-12 (the value format read 0), 1,250,000 reads 1.25M. As values
+    decimal read 0.3 and 0.8), one of 2 × 10⁻¹² reads 2E−12 (the value format read 0), 1,250,000 reads 1.25M. As values
     are, a tick from 10,000 is compact and one below is written out (an axis reads 5,000 then 10K, so its labels keep
     their width when its range grows past 10,000 and the plot does not jump sideways); the whole axis is scientific for
     a step below 0.0001 or a tick from 10¹⁵ (compact notation spells those out in hundreds of digits). */

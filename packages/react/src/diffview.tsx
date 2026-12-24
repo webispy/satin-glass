@@ -3,19 +3,19 @@
    long unchanged runs on request, and sums them up in its header.
 
    One DOM for both layouts: a native table in a named, focusable scroller. The table is a grid that CSS lays out:
-   side by side, the columns are the kind glyph, the before number and text, the after number and text; in one
-   column, a changed row's halves stack (before above after), each with its own − or +. 'auto' picks by a container
+   side by side, the columns are the before number and text, the after number and text; in one column, a changed
+   row's halves stack (before above after). In both, each changed side has its own − or + before its text (#609 R-245). 'auto' picks by a container
    query on the view's width (data.css), so the server's markup is the first paint and nothing is measured; the
    reading order, the open runs and the focus survive the switch.
 
    Each row reads as its numbers, its kind and its sides: "Line 7, Changed, Before: …, Line 9, After: …". The kind
-   is a visually hidden word (the glyphs are hidden from screen readers); a side's name is read before a changed,
+   is a visually hidden word (the marks are hidden from screen readers); a side's name is read before a changed,
    added or removed side's text (split shows the names as column headers, inline as a legend over the rows). Each
    side's number is read, equal or not. An unchanged row's text is read once: its after cell, shown side by side,
    reads "Same as before". No cell leaves the table in either layout (one column clips the ones it does not show), so
    every cell keeps its column and its header. The hidden words are left out of a text selection, as the numbers
    are. */
-import { forwardRef, useEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
+import { Fragment, forwardRef, useEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
 import { Button, IconButton } from './controls';
 import { ChevronDownIcon } from './icons';
 import { isSupplied, useLocaleOf, useMessages } from './messages';
@@ -67,13 +67,13 @@ export type DiffViewProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
       (default Infinity: every row shows, so Find and table navigation reach every row; a code diff passes 3). A run
       at the start or the end keeps as many next to its change; with no change at all, every row folds */
   context?: number;
-  /** the number gutters (default true): read as part of the row, left out of a text selection. The kind glyphs stay
+  /** the number gutters (default true): read as part of the row, left out of a text selection. The − and + stay
       without them */
   lineNumbers?: boolean;
   /** long lines wrap instead of scrolling sideways (controlled; see `defaultWrap`). Not wrapped, the whole table
-      scrolls sideways: the gutter at the start (the glyphs, and the before side's numbers side by side; both numbers
-      and the glyphs in one column) stays put, side by side the after side's numbers travel with their text, and while
-      more lies past the end, that edge fades */
+      scrolls sideways: the gutter at the start (the before side's numbers and − side by side; both numbers and the −
+      or + in one column) stays put, side by side the after side's numbers and + travel with their text, and while more lies
+      past the end, that edge fades. Wrapped, a line runs on at its own indent */
   wrap?: boolean;
   /** whether long lines wrap at first, when `wrap` is not set (default true, unlike CodeBlock's: side by side, both
       sides then show at once) */
@@ -104,10 +104,30 @@ const WrapGlyph = () => (
   </svg>
 );
 
-const GLYPH: Record<DiffKind, string> = { same: '', added: '+', removed: '−', changed: '~' };
+const MARK = { before: '−', after: '+' };
 /* a row's text with its line ends as LF: the HTML parser reads CR LF and CR in the server's markup as LF, so text from
    an app's own rows that kept them would not match on hydration */
 const lf = (t: string) => t.replace(/\r\n?/g, '\n');
+/* a line's own indent, in columns, for its wrapped lines to hang at: at most 16, so that a deep line keeps room for its
+   text in a narrow view, and whole tab stops (tab-size 4) where it has a tab, so that its tabs stay as wide */
+const indentOf = (line: string) => {
+  const lead = /^[ \t]*/.exec(line)![0];
+  let n = 0;
+  for (const c of lead) n += c === '\t' ? 4 - (n % 4) : 1;
+  return Math.min(16, lead.includes('\t') ? n - (n % 4) : n);
+};
+/* a side's text; each indented line in a span of its own that carries its indent (data.css hangs it when lines wrap),
+   the line ends left between the spans, so the text and a copy of it are as given */
+const lines = (text: string): ReactNode => {
+  const t = lf(text);
+  if (!/^[ \t]+[^ \t\n]/m.test(t)) return t;
+  return t.split('\n').map((l, i) => {
+    const n = l.trim() ? indentOf(l) : 0;
+    return <Fragment key={i}>{i > 0 && '\n'}{n > 0 ? <span className="sg-diffview__hang" style={{ '--_in': n } as CSSProperties}>{l}</span> : l}</Fragment>;
+  });
+};
+/* whether an item of the app's own runs over several lines */
+const tall = (r: DiffRow) => r.kind !== 'same' && [r.kind === 'added' ? '' : r.before, r.kind === 'removed' ? '' : r.after].some((t) => /[\r\n]/.test(t));
 const cap = (v: number | string | undefined): CSSProperties | undefined => (v === undefined ? undefined : { maxHeight: v });
 
 /* what the table shows, in order: a row, or a folded run's button (open or not) */
@@ -252,7 +272,7 @@ export const DiffView = /* @__PURE__ */ forwardRef<HTMLDivElement, DiffViewProps
       {n !== undefined && <>{sr(`${position.text} `, position.lang)}{gf.format(n)}</>}
     </td>
   );
-  /* a side's cell: its − or + (one column only), the side's name (read before a changed, added or removed side) and
+  /* a side's cell: its − or +, the side's name (read before a changed, added or removed side) and
      its text; `same`: the unchanged row's after side, whose text is shown side by side but read as "Same as before" */
   const side = (s: 'before' | 'after', text: string | undefined, kind: DiffKind, tint: string | undefined, same = false) => {
     const nm = s === 'before' ? before : after;
@@ -261,15 +281,15 @@ export const DiffView = /* @__PURE__ */ forwardRef<HTMLDivElement, DiffViewProps
         {same && sr(sameWord.text, sameWord.lang)}
         {text !== undefined && (
           <span className="sg-diffview__line" aria-hidden={same || undefined}>
-            <span className="sg-diffview__mark" aria-hidden="true">{kind === 'same' ? '' : s === 'before' ? GLYPH.removed : GLYPH.added}</span>
-            <span className="sg-diffview__text">{kind !== 'same' && sr(`${nm.text}: `, nm.lang)}{lf(text)}</span>
+            <span className="sg-diffview__mark" aria-hidden="true">{kind === 'same' ? '' : MARK[s]}</span>
+            <span className="sg-diffview__text">{kind !== 'same' && sr(`${nm.text}: `, nm.lang)}{lines(text)}</span>
           </span>
         )}
       </td>
     );
   };
 
-  const body = items.map((it) => {
+  const body = items.map((it, i) => {
     if ('fold' in it) {
       const n = it.to - it.from, f = nf.format(n);
       const app = it.open ? labels.hide !== undefined : labels.unchanged !== undefined, theme = isSupplied(words, it.open ? 'hide' : 'unchanged');
@@ -300,12 +320,13 @@ export const DiffView = /* @__PURE__ */ forwardRef<HTMLDivElement, DiffViewProps
     const bTint = r.kind === 'removed' || r.kind === 'changed' ? 'removed' : undefined;
     const aTint = r.kind === 'added' || r.kind === 'changed' ? 'added' : undefined;
     const k = kindWord(r.kind);
+    /* two changed items in a row, either over several lines: a rule tells where one ends (#609 R-245) */
+    const above = items[i - 1], prev = above && 'row' in above ? rows[above.row] : undefined;
+    const apart = r.kind !== 'same' && prev !== undefined && prev.kind !== 'same' && (tall(r) || tall(prev));
     return (
-      <tr key={`row:${keyOf(it.row)}`} role="row" className="sg-diffview__row" data-kind={r.kind}>
+      <tr key={`row:${keyOf(it.row)}`} role="row" className="sg-diffview__row" data-kind={r.kind} data-sg-apart={apart || undefined}>
         {numbered && num('before', bn, bTint)}
-        <td role="cell" className="sg-diffview__kind">
-          <span className="sg-diffview__glyph" aria-hidden="true">{GLYPH[r.kind]}</span>{sr(k.text, k.lang)}
-        </td>
+        <td role="cell" className="sg-diffview__kind">{sr(k.text, k.lang)}</td>
         {side('before', bt, r.kind, bTint)}
         {numbered && num('after', an, aTint)}
         {side('after', at, r.kind, aTint, r.kind === 'same')}
@@ -330,7 +351,7 @@ export const DiffView = /* @__PURE__ */ forwardRef<HTMLDivElement, DiffViewProps
             <span className="sg-diffview__summary">
               <span className="sg-diffview__counts" aria-hidden="true">
                 {counts.added > 0 && <span data-kind="added">+{fmt.added}</span>}
-                {counts.removed > 0 && <span data-kind="removed">{GLYPH.removed}{fmt.removed}</span>}
+                {counts.removed > 0 && <span data-kind="removed">{MARK.before}{fmt.removed}</span>}
                 {counts.changed > 0 && <span data-kind="changed">~{fmt.changed}</span>}
               </span>
               <span id={sumId} className="sg-visually-hidden" lang={sumLang}>{said}</span>
@@ -352,11 +373,11 @@ export const DiffView = /* @__PURE__ */ forwardRef<HTMLDivElement, DiffViewProps
                 {numbered && <th role="columnheader" scope="col" className="sg-diffview__num" data-side="before">{sr(position.text, position.lang)}</th>}
                 <td role="cell" className="sg-diffview__kind" />
                 <th role="columnheader" scope="col" className="sg-diffview__side" data-side="before" lang={before.lang}>
-                  <span className="sg-diffview__mark" aria-hidden="true">{GLYPH.removed}</span>{before.text}
+                  <span className="sg-diffview__mark" aria-hidden="true">{MARK.before}</span>{before.text}
                 </th>
                 {numbered && <th role="columnheader" scope="col" className="sg-diffview__num" data-side="after">{sr(position.text, position.lang)}</th>}
                 <th role="columnheader" scope="col" className="sg-diffview__side" data-side="after" lang={after.lang}>
-                  <span className="sg-diffview__mark" aria-hidden="true">{GLYPH.added}</span>{after.text}
+                  <span className="sg-diffview__mark" aria-hidden="true">{MARK.after}</span>{after.text}
                 </th>
               </tr>
             </thead>

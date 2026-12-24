@@ -73,8 +73,8 @@ export function Typography() {
           {(Object.keys(typography) as (keyof typeof typography)[]).map((k) => (
             <div key={k} className="label-row" style={{ borderBottom: '1px solid var(--sg-separator)', paddingBottom: 8 }}>
               {/* a sample of the style, not a heading of the page: a paragraph, whatever element the variant makes by default */}
-              <Text variant={k} as="p" truncate>{t({ en: 'The view through the glass — Satin Glass', ko: '유리 너머의 풍경 — Satin Glass' })}</Text>
-              <Code style={{ flex: 'none' }}>{k} · {typography[k][0]}/{typography[k][1]}</Code>
+              <Text variant={k} as="p">{t({ en: 'The view through the glass — Satin Glass', ko: '유리 너머의 풍경 — Satin Glass' })}</Text>
+              <Text variant="footnote" tone="secondary" as="span" style={{ flex: 'none', fontVariantNumeric: 'tabular-nums' }}>{k} · {typography[k][0]}/{typography[k][1]}</Text>
             </div>
           ))}
         </Demo>

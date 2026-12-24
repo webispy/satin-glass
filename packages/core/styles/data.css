@@ -226,19 +226,19 @@
    Paired rows marked by their change, on CodeBlock's surface: a header (the label, the summary "+12 −3 ~2" and the
    wrap toggle) over a scroller that holds a native table. The table is a grid; its row groups and rows are subgrids,
    so every row shares one set of columns and the two text columns are as wide as each other (1fr tracks; not wrapped,
-   in a max-content grid, each is as wide as the longest line of either side). Side by side (split): the kind glyph,
-   then each side's number and text, a 1 px line between the sides. In one column (inline): both numbers, then the
-   text with its own − or +, a changed row's before above its after. 'auto' is split from 640 px of the view's width
+   in a max-content grid, each is as wide as the longest line of either side). Side by side (split): each side's
+   number and text, a 1 px line between the sides. In one column (inline): both numbers, then the text, a changed
+   row's before above its after. In both, a changed side's − or + is beside its text (#609 R-245). 'auto' is split from 640 px of the view's width
    (a container query: nothing is measured, the server's markup is the first paint); 'split' and 'inline' force one.
-   Lines wrap by default and go back to the column's start. Not wrapped, the table scrolls sideways and the gutter at
-   the start stays put (sticky, on opaque fills: the tint laid over the surface): the glyphs and the before numbers
+   Lines wrap by default, each running on at its own indent (#609 R-245). Not wrapped, the table scrolls sideways and the gutter at
+   the start stays put (sticky, on opaque fills: the tint laid over the surface): the before numbers and −
    side by side, both numbers and the − or + in one column. Side by side, the after numbers travel with their text: a
    column in the middle could only stay by covering the before side; while more lies past the end, that edge fades.
    The column headers stay at the top. Each line is
    at least 20 px, an empty one too. A side that is removed (a removed row, a changed row's before) is a danger tint,
    one that is added a success tint; an unchanged row and an absent side have none. No cell is taken out of the table
    in either layout: one column clips the cells it does not show (an absent side, an unchanged row's repeated text, the
-   glyph column), so every cell keeps its column and its header. High contrast, by the nearest theme boundary (or the
+   kind's word), so every cell keeps its column and its header. High contrast, by the nearest theme boundary (or the
    system's setting with no theme, as Message's bubble): the surface's outline, the strong separator for the header's
    lines, and a 2 px bar at each tinted side's start; forced colours drop the fills and draw the bar in CanvasText.
    Lines run left to right in a right-to-left page */
@@ -287,28 +287,29 @@
 .sg-diffview__table { --_inl: ; --_spl: initial; }
 .sg-diffview[data-layout="inline"] .sg-diffview__table { --_inl: initial; --_spl: ; }
 @container sg-diffview (width < 640px) { .sg-diffview[data-layout="auto"] .sg-diffview__table { --_inl: initial; --_spl: ; } }
-/* the columns (--_tpl), from the kind glyph's width (--_g) and the numbers' (--_n: the longest number's digits, which
-   DiffView writes as --_digits, and 8 px either side); wrapped, the text columns may shrink below their longest line */
-.sg-diffview__table { --_g: calc(1ch + 12px); --_n: calc(var(--_digits, 1) * 1ch + 16px); --_fr: 1fr; --_tpl: var(--_inl, [num-b] var(--_n) [num-a] var(--_n) [text] var(--_fr)) var(--_spl, [kind] var(--_g) [num-b] var(--_n) [text-b] var(--_fr) [num-a] var(--_n) [text-a] var(--_fr)); display: grid; grid-template-columns: var(--_tpl); box-sizing: border-box; width: max-content; min-width: 100%; margin: 0; border-spacing: 0; }
+/* the columns (--_tpl), from the numbers' width (--_n: the longest number's digits, which
+   DiffView writes as --_digits, and 8 px either side), and the − or +'s (--_g); wrapped, the text columns may shrink below their longest line */
+.sg-diffview__table { --_g: var(--_inl, calc(1ch + 12px)) var(--_spl, calc(1ch + 8px)); --_n: calc(var(--_digits, 1) * 1ch + 16px); --_fr: 1fr; --_tpl: var(--_inl, [num-b] var(--_n) [num-a] var(--_n) [text] var(--_fr)) var(--_spl, [num-b] var(--_n) [text-b] var(--_fr) [num-a] var(--_n) [text-a] var(--_fr)); display: grid; grid-template-columns: var(--_tpl); box-sizing: border-box; width: max-content; min-width: 100%; margin: 0; border-spacing: 0; }
 .sg-diffview--plain .sg-diffview__table { --_n: 0px; }
 .sg-diffview[data-wrap] .sg-diffview__table { --_fr: minmax(0, 1fr); width: auto; }
 .sg-diffview__thead, .sg-diffview__tbody, .sg-diffview__columns, .sg-diffview__row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
 .sg-diffview__table :where(td, th) { box-sizing: border-box; padding: 0; font-weight: inherit; text-align: start; }
-/* the column headers keep to the top: the side names shown (in one column, a legend: "− Before + After"), the
-   numbers' and the glyphs' read only */
+/* the column headers keep to the top: the side names shown (in one column, a legend: "− Before + After";
+   side by side, in line with the text: the − or + keeps its room unseen), the numbers' read only */
 .sg-diffview__thead { position: sticky; top: 0; z-index: 2; }
 .sg-diffview__columns { display: var(--_inl, flex) var(--_spl, grid); gap: var(--_inl, 4px 16px); padding-inline-start: var(--_inl, calc(2 * var(--_n) + 4px)); background: var(--sg-surface); border-bottom: 1px solid var(--_diff-rule); font-family: var(--sg-font-sans, inherit); font-size: 12px; line-height: 20px; font-weight: 560; color: var(--sg-label-secondary); }
 .sg-diffview__columns > * { padding-block: 4px; white-space: nowrap; }
 .sg-diffview__columns > .sg-diffview__side { display: var(--_inl, flex) var(--_spl, block); gap: 6px; min-width: 0; padding-inline: var(--_inl, 0px) var(--_spl, 8px 12px); overflow: hidden; text-overflow: ellipsis; }
-.sg-diffview__columns .sg-diffview__mark { display: var(--_inl, block) var(--_spl, none); }
+.sg-diffview__columns .sg-diffview__mark { display: var(--_inl, block) var(--_spl, inline-block); visibility: var(--_spl, hidden); vertical-align: top; width: var(--_spl, var(--_g)); font-family: var(--_spl, var(--sg-font-mono)); font-size: var(--_spl, 13px); }
 .sg-diffview__row { position: relative; }
 /* every cell on the row's first line (its place in the columns is set below, out of the DOM's order) */
 .sg-diffview__columns > *, .sg-diffview__row > * { grid-row: 1; }
-.sg-diffview__kind { grid-column: var(--_spl, kind); position: var(--_inl, absolute) var(--_spl, sticky); left: 0; z-index: 1; text-align: center; color: var(--sg-label-secondary); background: var(--sg-surface); -webkit-user-select: none; user-select: none; }
+/* the kind's word, read and not shown: clipped in both layouts */
+.sg-diffview__kind { position: absolute; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); -webkit-user-select: none; user-select: none; }
 .sg-diffview__num { z-index: 1; padding-inline: 8px; font-variant-numeric: tabular-nums; color: var(--sg-label-secondary); background: var(--sg-surface); white-space: nowrap; -webkit-user-select: none; user-select: none; }
 .sg-diffview__row > .sg-diffview__num { text-align: end; }
-.sg-diffview__num[data-side="before"] { grid-column: num-b; position: sticky; left: var(--_inl, 0px) var(--_spl, var(--_g)); }
-.sg-diffview__num[data-side="after"] { grid-column: num-a; position: var(--_inl, sticky) var(--_spl, static); left: var(--_inl, var(--_n)) var(--_spl, auto); }
+.sg-diffview__num[data-side="before"] { grid-column: num-b; position: sticky; left: 0; }
+.sg-diffview__num[data-side="after"] { z-index: var(--_inl, 1) var(--_spl, 0); grid-column: num-a; position: var(--_inl, sticky) var(--_spl, static); left: var(--_inl, var(--_n)) var(--_spl, auto); }
 /* in one column a changed, added or removed line's number spans both number columns, so its fill runs unbroken; the
    number stays in its own column */
 .sg-diffview__row:not([data-kind="same"]) > .sg-diffview__num[data-side="before"] { grid-column: var(--_inl, num-b / text) var(--_spl, num-b); padding-inline-end: var(--_inl, calc(var(--_n) + 8px)) var(--_spl, 8px); }
@@ -316,10 +317,9 @@
 .sg-diffview__side[data-side="before"] { grid-column: var(--_inl, text) var(--_spl, text-b); }
 .sg-diffview__side[data-side="after"] { grid-column: var(--_inl, text) var(--_spl, text-a); }
 .sg-diffview__row[data-kind="changed"] > [data-side="after"] { grid-row: var(--_inl, 2) var(--_spl, 1); }
-/* clipped in one column, kept in the table: the glyph column, the column headers but the side names, an absent side,
+/* clipped in one column, kept in the table: the column headers but the side names, an absent side,
    and an unchanged row's after cell (its text is the before cell's) */
-.sg-diffview__row > .sg-diffview__kind,
-.sg-diffview__columns > :not(.sg-diffview__side),
+.sg-diffview__columns > .sg-diffview__num,
 .sg-diffview__row[data-kind="same"] > .sg-diffview__side[data-side="after"],
 .sg-diffview__row[data-kind="removed"] > [data-side="after"],
 .sg-diffview__row[data-kind="added"] > [data-side="before"] { width: var(--_inl, 1px); height: var(--_inl, 1px); overflow: var(--_inl, hidden); clip-path: var(--_inl, inset(50%)); }
@@ -335,23 +335,32 @@
 /* in one column, an unchanged row's after text is the before text again: gone, so Find and a copy meet it once (its cell
    still reads "Same as before") */
 .sg-diffview__row[data-kind="same"] > .sg-diffview__side[data-side="after"] > .sg-diffview__line { display: var(--_inl, none) var(--_spl, flex); }
-/* the − or + of one column, keeping to the start beside the numbers */
-.sg-diffview__row .sg-diffview__mark { display: var(--_inl, block) var(--_spl, none); position: sticky; left: calc(2 * var(--_n)); z-index: 1; flex: none; width: var(--_g); text-align: center; color: var(--sg-label-secondary); background: inherit; -webkit-user-select: none; user-select: none; }
+/* the − or + beside its text, keeping to the start beside the numbers (side by side, the after side's travels with its
+   text, as its number does) */
+.sg-diffview__row .sg-diffview__mark { position: sticky; left: var(--_inl, calc(2 * var(--_n))) var(--_spl, var(--_n)); z-index: 1; flex: none; width: var(--_g); text-align: var(--_inl, center) var(--_spl, end); color: var(--sg-label-secondary); background: inherit; -webkit-user-select: none; user-select: none; }
+.sg-diffview__row [data-side="after"] .sg-diffview__mark { position: var(--_inl, sticky) var(--_spl, static); z-index: var(--_inl, 1) var(--_spl, auto); }
 .sg-diffview__text { flex: 1 1 auto; padding-inline: 8px 12px; white-space: pre; }
 .sg-diffview[data-wrap] .sg-diffview__side { min-width: 0; }
 .sg-diffview[data-wrap] .sg-diffview__text { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* an indented line hangs at its own indent (--_in columns: DiffView), at most two fifths of its column in a narrow view,
+   so that text always has room. A box of its own only while lines wrap: the line
+   ends stay text between the boxes, so a selection copies the lines as given */
+.sg-diffview[data-wrap] .sg-diffview__hang { display: inline-block; box-sizing: border-box; width: 100%; vertical-align: top; --_hang: min(var(--_in) * 1ch, var(--_inl, 40cqi) var(--_spl, 20cqi)); padding-inline-start: var(--_hang); text-indent: calc(-1 * var(--_hang)); }
+/* two changed items in a row, one of several lines: a rule over the second's sides; in one column, over its first */
+.sg-diffview__row[data-sg-apart] > [data-tint] { border-block-start: 1px solid var(--sg-separator-strong); }
+.sg-diffview__row[data-sg-apart][data-kind="changed"] > [data-side="after"] { border-block-start-width: var(--_inl, 0px) var(--_spl, 1px); }
 /* the words read and not shown (a kind, a side's name, the word before a number): left out of a text selection */
 .sg-diffview__sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; -webkit-user-select: none; user-select: none; }
-/* a side's tint over the surface, opaque, so a sticky number or glyph covers the text that scrolls under it */
+/* a side's tint over the surface, opaque, so a sticky number or mark covers the text that scrolls under it */
 .sg-diffview [data-tint] { background: linear-gradient(var(--_tint), var(--_tint)), var(--sg-surface); }
 .sg-diffview [data-tint="removed"] { --_tint: var(--sg-danger-soft); --_diff-bar-color: var(--sg-danger-text); }
 .sg-diffview [data-tint="added"] { --_tint: var(--sg-success-soft); --_diff-bar-color: var(--sg-success-text); }
 /* a side's start (its number, or its text without numbers): the high-contrast bar of a tinted side (--_diff-bar, 0
    otherwise; its colour --_diff-bar-color, transparent but on a tint); side by side, the after side's start also draws
    the 1 px line between the sides. Without numbers the line's opaque fill would cover the cell's, so the line draws them
-   too, and in one column the − or + that keeps to the start over it */
+   too, and the − or + that lies over it */
 .sg-diffview__num, .sg-diffview--plain .sg-diffview__side, .sg-diffview--plain .sg-diffview__row :is(.sg-diffview__line, .sg-diffview__mark) { box-shadow: inset var(--_diff-bar) 0 0 var(--_diff-bar-color); }
-.sg-diffview__num[data-side="after"], .sg-diffview--plain .sg-diffview__side[data-side="after"], .sg-diffview--plain .sg-diffview__row [data-side="after"] .sg-diffview__line { box-shadow: inset var(--_diff-bar) 0 0 var(--_diff-bar-color), inset var(--_spl, 1px) 0 0 var(--sg-separator); }
+.sg-diffview__num[data-side="after"], .sg-diffview--plain .sg-diffview__side[data-side="after"], .sg-diffview--plain .sg-diffview__row [data-side="after"] :is(.sg-diffview__line, .sg-diffview__mark) { box-shadow: inset var(--_diff-bar) 0 0 var(--_diff-bar-color), inset var(--_spl, 1px) 0 0 var(--sg-separator); }
 /* a folded run: its button, at the start however far the rows scroll; open, the chevron turns (at once: §5) */
 .sg-diffview__fold { display: block; grid-column: 1 / -1; padding-block: 2px; background: var(--sg-fill); font-family: var(--sg-font-sans, inherit); }
 .sg-diffview__fold-cell { display: block; }
@@ -2195,6 +2204,7 @@ button.sg-sequencechart__item { cursor: pointer; }
 .sg-tree__row {
   display: flex; align-items: center; gap: 6px; box-sizing: border-box; min-height: 36px; padding-block: 8px;
   padding-inline: calc(4px + var(--_lvl, 0) * 20px) 12px;
+  border-radius: var(--sg-radius-xs);   /* the tint's, the wash's and the ring's ends (#609 R-235) */
   font-size: var(--sg-text-item-size); line-height: 20px; cursor: default; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
   content-visibility: auto; contain-intrinsic-block-size: auto 20px;   /* the content box: with the padding, 36 px */
 }
@@ -2222,7 +2232,8 @@ button.sg-sequencechart__item { cursor: pointer; }
 .sg-tree__check { flex: none; width: 16px; height: 16px; color: var(--sg-accent-text); opacity: 0; transform: var(--_rm-none, scale(0.5)); transition: var(--_rm-none, opacity var(--sg-duration-fast) ease, transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy)); }
 .sg-tree__item[aria-selected="true"] > .sg-tree__row > .sg-tree__check { opacity: 1; transform: none; }
 /* multiple: a picked set, Checkbox's drawn box after the chevron (not focusable: the row's aria-selected is its state)
-   and the soft highlight tint of a table's chosen rows. A row that cannot be picked keeps the box's room */
+   and the soft highlight tint of a table's chosen rows. A leaf that cannot be picked keeps the
+   box's room, so its label lines up with its neighbours'; a branch does not: its icon stays by its chevron (#609 R-235) */
 .sg-tree__box, .sg-tree__box.sg-check__box { flex: none; width: 22px; height: 22px; margin-block: -1px; }   /* on the 20 px line: the row stays 36 */
 .sg-tree__item[aria-selected="true"] > .sg-tree__row > .sg-check__box { background: var(--sg-accent); box-shadow: inset 0 0 0 1.5px var(--sg-accent); }
 .sg-tree__item[aria-selected="true"] > .sg-tree__row > .sg-check__box .sg-check__tick { stroke-dashoffset: var(--_rm-zero, 3); opacity: 1; transition: var(--_rm-fade-t, opacity 0s, stroke-dashoffset var(--sg-spring-snappy-duration) var(--sg-spring-snappy)); }

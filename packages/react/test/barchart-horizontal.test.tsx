@@ -139,11 +139,11 @@ describe('BarChart horizontal: keys, pointer, tooltip', () => {
     await key('ArrowDown');
     expect(readout(c)).toBe('Spring sale · free delivery over 30,000: App 120, Web 80');
     await key('ArrowDown');
-    expect(readout(c)).toBe('Newsletter · returning customers: App 40, Web -25');
+    expect(readout(c)).toBe('Newsletter · returning customers: App 40, Web −25');
     await key('End');
     expect(readout(c)).toBe('Bundle offer: App 10, Web 0');
     await key('ArrowUp');
-    expect(readout(c)).toBe(`${LONG}: App -60, Web 30`);
+    expect(readout(c)).toBe(`${LONG}: App −60, Web 30`);
     /* the tooltip names it in full, beside its row; the row's name is marked */
     expect(c.querySelector('.sg-chart__tip-title')!.textContent).toBe(LONG);
     expect(c.querySelectorAll('.sg-chart__cat')[2].hasAttribute('data-active')).toBe(true);

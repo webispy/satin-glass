@@ -243,7 +243,7 @@ const TreeNode = /* @__PURE__ */ memo(function TreeRow({ item, level, pos, size,
           <span className="sg-check__box sg-tree__box" aria-hidden="true">
             <svg className="sg-check__mark" viewBox="0 0 16 16"><path className="sg-check__tick" d="M3.5 8.4l3 3 6-6.6" /></svg>
           </span>
-        ) : <span className="sg-tree__box" aria-hidden="true" />)}
+        ) : !branch && <span className="sg-tree__box" aria-hidden="true" />)}
         {item.icon != null && <span className="sg-tree__icon" aria-hidden="true">{item.icon}</span>}
         <span id={labelId(c.base, id)} className="sg-tree__label">{item.label}</span>
         {hasTrail && <span id={trailId(c.base, id)} className="sg-tree__trailing">{item.trailing}</span>}

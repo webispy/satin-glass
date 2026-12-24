@@ -19,6 +19,11 @@ const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 20
 afterEach(() => { cleanup(); clip(undefined); });
 
 describe('LogView', () => {
+  it('shows 15 whole lines by default, or as much as `maxHeight` says (#609 R-113)', () => {
+    const h = (el: Element) => (el.querySelector('.sg-logview__scroll') as HTMLElement).style.maxHeight;
+    expect(h(render(<LogView lines={lines(40)} />).container)).toBe('308px');
+    expect(h(render(<LogView lines={lines(40)} maxHeight={320} />).container)).toBe('320px');
+  });
   it('the bare call: a region named "Log" with Search, Wrap and Copy, numbers hidden from screen readers', () => {
     const { container } = render(<LogView lines={['a', 'b\tc', '']} />);
     const region = screen.getByRole('region', { name: 'Log' });

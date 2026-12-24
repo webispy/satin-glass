@@ -1297,7 +1297,7 @@ test.describe('charts', () => {
     });
     await test.step('keyboard', async () => {
       await signed.locator('.sg-chart__plot').focus(); await p.keyboard.press('ArrowRight');
-      check('bar chart below zero: the keyboard readout gives the sign', (await signed.locator('[aria-live]').textContent()).includes('-140'), await signed.locator('[aria-live]').textContent());
+      check('bar chart below zero: the keyboard readout gives the sign', (await signed.locator('[aria-live]').textContent()).includes('−140'), await signed.locator('[aria-live]').textContent());
       await p.keyboard.press('Escape'); await signed.locator('.sg-chart__plot').blur();
     });
     /* a change, frame by frame as painted (as the grouped → stacked check of the bar chart reads it) */

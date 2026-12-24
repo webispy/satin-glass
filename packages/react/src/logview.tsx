@@ -102,7 +102,8 @@ export type LogViewProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
   /** the header's title and the scroller's name (default "Log"); an `aria-labelledby` or `aria-label` names the
       scroller instead */
   label?: string;
-  /** the scroller's maximum height (a number is px; default 320); a short log is shorter */
+  /** the scroller's maximum height (a number is px; default 308: 15 lines of 20 px and the 8 px under the last, so
+      the top line is whole while the log follows its end, unless a sideways scrollbar takes room); a short log is shorter */
   maxHeight?: number | string;
   /** mount only the lines around the view: true windows a log of any length, the default windows one of more than 200
       lines, false never does. A windowed log is rendered on the server as its last 50 lines; any other, whole */
@@ -342,7 +343,9 @@ const Gutter = /* @__PURE__ */ memo(function Gutter({ s, e, top, bottom }: { s: 
   );
 });
 
-const capStyle = (v: number | string | undefined): CSSProperties => ({ maxHeight: v === undefined ? 320 : v });
+/* 15 whole lines and the padding under the last (#609 R-113) */
+const HEIGHT = 15 * 20 + 8;
+const capStyle = (v: number | string | undefined): CSSProperties => ({ maxHeight: v === undefined ? HEIGHT : v });
 /* a font family's name as CSS compares it: without its quotes, in any case */
 const bareFamily = (s: string) => s.trim().replace(/^(["'])(.*)\1$/, '$2').toLowerCase();
 
@@ -458,7 +461,7 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
   const [searchOpen, setSearchOpen] = useState(false);
   const tail = () => following && !searchOpen;
   const windowFor = (atEnd: boolean): { s: number; e: number } => {
-    const vh = geo.current.h || 320;
+    const vh = geo.current.h || HEIGHT;
     if (atEnd) return { s: Math.max(first, lineAt(Math.max(0, totalH() - vh)) - OVER), e: last };
     const at = Math.max(first, Math.min(last, anchor.current?.a ?? first));
     return { s: Math.max(first, at - OVER), e: Math.min(last, lineAt(topOf(at) + vh) + OVER) };
@@ -472,7 +475,7 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
        from under it, or the view grew taller) */
     const at = anchor.current?.a ?? first;
     range = win ? { s: Math.max(first, win.s), e: Math.min(last, win.e) } : windowFor(false);
-    if (range.s > range.e || at < range.s || range.e < Math.min(last, lineAt(topOf(Math.max(first, at)) + (geo.current.h || 320)))) range = windowFor(false);
+    if (range.s > range.e || at < range.s || range.e < Math.min(last, lineAt(topOf(Math.max(first, at)) + (geo.current.h || HEIGHT)))) range = windowFor(false);
   }
 
   /* ---- search: the matches kept (committed), and what this render's lines add to them */

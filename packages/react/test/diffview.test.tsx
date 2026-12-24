@@ -1,7 +1,7 @@
 /* DiffView (#29): diffLines' documented results (not its algorithm), and the folded runs: open across updates, and
    the focus when an update takes a focused fold button away. Layout and contrast are measured in the browser. */
 import { describe, expect, it } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { hydrateRoot } from 'react-dom/client';
@@ -258,5 +258,39 @@ describe('DiffView words and text', () => {
     expect(errors).toEqual([]);
     expect(mount.querySelector('.sg-diffview__row .sg-diffview__text')!.textContent).toBe('one\ntwo\nthree');
     await act(async () => root.unmount()); mount.remove();
+  });
+});
+
+describe('DiffView marks, indents and rules (#609 R-245)', () => {
+  const row = (r: DiffRow) => render(createElement(DiffView, { rows: [r] })).container.querySelector('.sg-diffview__row')!;
+  it('marks each side that changed, not the row', () => {
+    const marks = (r: DiffRow) => [...row(r).querySelectorAll('.sg-diffview__mark')].map((m) => [m.closest<HTMLElement>('td')!.dataset.side, m.textContent, m.getAttribute('aria-hidden')]);
+    expect(marks({ kind: 'changed', before: 'a', after: 'b' })).toEqual([['before', '−', 'true'], ['after', '+', 'true']]);
+    cleanup(); expect(marks({ kind: 'removed', before: 'a' })).toEqual([['before', '−', 'true']]);
+    cleanup(); expect(marks({ kind: 'added', after: 'b' })).toEqual([['after', '+', 'true']]);
+    cleanup(); expect(marks({ kind: 'same', text: 'a' }).map((m) => m[1])).toEqual(['', '']);
+    cleanup(); expect(row({ kind: 'changed', before: 'a', after: 'b' }).querySelector('.sg-diffview__kind')!.textContent).toBe('Changed');
+  });
+  it('gives each indented line its indent, the text as given', () => {
+    const hangs = (text: string) => {
+      const t = row({ kind: 'same', text }).querySelector('.sg-diffview__text')!;
+      expect(t.textContent).toBe(text);
+      const out = [...t.querySelectorAll<HTMLElement>('.sg-diffview__hang')].map((s) => [s.textContent, s.style.getPropertyValue('--_in')]);
+      cleanup(); return out;
+    };
+    expect(hangs('{\n  "a": 1,\n\n    "b": 2\n}\n')).toEqual([['  "a": 1,', '2'], ['    "b": 2', '4']]);
+    expect(hangs('no indent')).toEqual([]);
+    expect(hangs('   \n')).toEqual([]);
+    /* whole tab stops where there is a tab, and at most 16 columns */
+    expect(hangs('\t\tx').concat(hangs('  \tx'), hangs('\t x'), hangs(`${' '.repeat(30)}x`)).map((h) => h[1])).toEqual(['8', '4', '4', '16']);
+  });
+  it('rules off two changed items in a row when either runs over several lines', () => {
+    const apart = (...rows: DiffRow[]) => {
+      const out = [...render(createElement(DiffView, { rows })).container.querySelectorAll('.sg-diffview__row')].map((r) => r.hasAttribute('data-sg-apart'));
+      cleanup(); return out;
+    };
+    const one: DiffRow = { kind: 'changed', before: 'a', after: 'b' }, tall: DiffRow = { kind: 'changed', before: 'a\nb', after: 'c' }, same: DiffRow = { kind: 'same', text: 'x\ny' };
+    expect(apart(one, one, tall, one, same, tall)).toEqual([false, false, true, true, false, false]);
+    expect(apart({ kind: 'removed', before: 'a\r\nb' }, { kind: 'added', after: 'c' })).toEqual([false, true]);
   });
 });
