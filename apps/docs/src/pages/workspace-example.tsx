@@ -220,8 +220,8 @@ function Workspace({ floating }: { floating: boolean }) {
       <Message speaker={x.speaker} author={x.speaker === 'assistant' ? t({ en: 'Recipe agent', ko: '레시피 에이전트' }) : undefined}>
         <Prose><p>{x.text[lang]}</p></Prose>
         {x.tools && <div className="ws__tools">
-          <ToolCall name="search" title={t({ en: 'Search code', ko: '코드 검색' })} status="done" summary="amount" startedAt={0} endedAt={640} />
-          <ToolCall name="read_file" title={t({ en: 'Read file', ko: '파일 읽기' })} status="done" summary="src/recipes/model.ts" startedAt={0} endedAt={210}
+          <ToolCall name="search" status="done" summary="amount" startedAt={0} endedAt={640} />
+          <ToolCall name="read_file" status="done" summary="src/recipes/model.ts" startedAt={0} endedAt={210}
             output={{ content: <CodeBlock label="TypeScript" code={'type Amount = {\n  amount: number;\n  unit: "g" | "ml" | "cup" | "tbsp";\n};'} /> }} />
         </div>}
         {x.ask && !answered && <div className="ws__ask">

@@ -195,7 +195,7 @@ for (const lang of ['ko', 'en']) test(`${lang}: drawn from the wire; the time zo
   /* what the agent is told, and what the misdeclared catalog leaves */
   const caps = JSON.parse(await p.locator('[data-a2ui-capabilities]').textContent());
   check(`${lang}: the agent is told of the Satin catalog under 1.0 only`, same(caps['1.0'].supportedCatalogIds, [BASIC['1.0'], SATIN]) && same(caps['v0.9.1'].supportedCatalogIds, [BASIC['v0.9.1']]), JSON.stringify(caps));
-  const refusedCaps = JSON.parse(await p.locator('[data-demo="a2ui-satin-refused"] pre').nth(1).textContent());
+  const refusedCaps = JSON.parse(await p.locator('[data-demo="a2ui-satin-refused"] pre').nth(0).textContent());
   check(`${lang}: the misdeclared catalog is offered under no version`, !JSON.stringify(refusedCaps).includes(SATIN), JSON.stringify(refusedCaps));
 
   /* a real switch of the page's language: the page mounts again, the agent's words are the other language's */
@@ -407,7 +407,7 @@ for (const lang of ['ko', 'en']) test(`${lang} 390: the keyboard only`, async ({
   }, LOOK.toString());
   for (const s of stops) s.changes = s.fv && s.focused.some((f, k) => f !== rest[s.i]?.[k]);
   const order = stops.map((s) => `${s.role}:${s.name}`);
-  const want = [`radio:${w.zone}`, `button:${w.wrong}`, `button:${w.replay}`, `button:${w.order}`, ...w.facts.map((l) => `button:${w.copy(l)}`), `region:${w.told}`, `region:${w.reported}`, `region:${w.misdeclared} ${w.reported}`, `region:${w.misdeclared} ${w.told}`];
+  const want = [`radio:${w.zone}`, `button:${w.wrong}`, `button:${w.replay}`, `button:${w.order}`, ...w.facts.map((l) => `button:${w.copy(l)}`), `region:${w.told}`, `region:${w.reported}`, `region:${w.misdeclared} ${w.told}`, `region:${w.misdeclared} ${w.reported}`];
   /* Firefox makes the segmented control's strip, a scroll container, a Tab stop of its own: at most one, just before
      the chosen radio */
   const strip = engine === 'firefox' && order[0] === `radiogroup:${w.zone}` ? 1 : 0;

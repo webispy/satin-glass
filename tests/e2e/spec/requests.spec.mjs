@@ -55,17 +55,17 @@ test('the cards: shape, head, buttons, names; no focus taken; the announcer', as
   });
   check('card: radius 16, a 1 px inset ring; the waiting mark 16 px in, the clock ending 16 px from the end, a timer',
     shape.radius === '16px' && shape.ring && shape.dot === 16 && shape.timeEnd === 16 && shape.status === 'waiting' && shape.timer === 'timer', JSON.stringify(shape));
-  check('card: groups named by their arrival word and title', (await named(approval)) === '승인 필요: main에 push' && (await named(question)) === '응답 필요: 어느 브랜치에 push할까요?', `${await named(approval)} | ${await named(question)}`);
+  check('card: groups named by their arrival word and title', (await named(approval)) === '승인 필요: main에 push' && (await named(question)) === '응답 필요: 릴리스 노트는 어느 버전으로 쓸까요?', `${await named(approval)} | ${await named(question)}`);
   const buttons = await approval.locator('.sg-request__actions button').allTextContents();
   check('approval: Allow once, Always allow with its scope, Deny', JSON.stringify(buttons) === JSON.stringify(['한 번 허용', '이 저장소의 git push 항상 허용', '거부']), JSON.stringify(buttons));
   const q = await question.evaluate((c) => ({ sugg: [...c.querySelectorAll('.sg-request__suggestions button')].map((x) => x.textContent), field: c.querySelector('textarea').labels[0]?.textContent, send: c.querySelector('.sg-request__actions button').disabled }));
-  check('question: suggestions, a labelled field, Send off while blank', JSON.stringify(q) === JSON.stringify({ sugg: ['main', 'release/1.2'], field: '답변', send: true }), JSON.stringify(q));
+  check('question: suggestions, a labelled field, Send off while blank', JSON.stringify(q) === JSON.stringify({ sugg: ['1.2.1', '1.3.0'], field: '답변', send: true }), JSON.stringify(q));
   /* new requests: no focus taken, the page's announcer says them once */
   await hook(demo, 'button', 'ask-again').click();
   await pw.until(p, () => document.querySelector('[data-demo="requests"] [data-announcer]').textContent !== '');
   /* (a click focuses the button in Chromium and Firefox; not in WebKit, where the focus stays on the page) */
   const after = await p.evaluate(() => ({ inCard: !!document.activeElement?.closest('.sg-request'), said: document.querySelector('[data-demo="requests"] [data-announcer]').textContent }));
-  check('asked again: no card takes the focus, the announcer says both requests', !after.inCard && after.said === '승인 필요: main에 push. 응답 필요: 어느 브랜치에 push할까요?', JSON.stringify(after));
+  check('asked again: no card takes the focus, the announcer says both requests', !after.inCard && after.said === '승인 필요: main에 push. 응답 필요: 릴리스 노트는 어느 버전으로 쓸까요?', JSON.stringify(after));
   /* asked again with the same words: the announcer is emptied first, so they are said again */
   const texts = await demo.evaluate((d) => new Promise((res) => { const live = d.querySelector('[data-announcer]'), seen = []; const mo = new MutationObserver(() => seen.push(live.textContent)); mo.observe(live, { childList: true, characterData: true, subtree: true }); d.querySelector('button[data-case="ask-again"]').click(); setTimeout(() => { mo.disconnect(); res(seen); }, 400); }));
   check('asked again with the same words: said again', texts.length >= 2 && texts[0] === '' && texts.at(-1).startsWith('승인 필요'), JSON.stringify(texts));
@@ -177,7 +177,7 @@ test('a question: Shift+Enter, Enter, Skip, a suggestion', async ({ newPage }) =
   await question.locator('.sg-request__answer').waitFor();
   const rec = await question.evaluate((c) => ({ text: c.textContent, focused: c === document.activeElement, arrow: c.querySelector('.sg-request__sep').getAttribute('aria-hidden'), h: Math.round(c.getBoundingClientRect().height) }));
   check('question: Shift+Enter adds a line, Enter sends it; the record "question → answer" keeps its lines, the arrow not read, the focus on it',
-    twoLines === 'feature\nrequests' && rec.text === '어느 브랜치에 push할까요?, →feature\nrequests' && rec.focused && rec.arrow === 'true' && rec.h === 54, JSON.stringify({ twoLines, rec }));
+    twoLines === 'feature\nrequests' && rec.text === '릴리스 노트는 어느 버전으로 쓸까요?, →feature\nrequests' && rec.focused && rec.arrow === 'true' && rec.h === 54, JSON.stringify({ twoLines, rec }));
   /* right to left: the arrow points the other way */
   const rtl = await demo.evaluate((d) => { d.dir = 'rtl'; return getComputedStyle(d.querySelectorAll('.sg-request')[1].querySelector('.sg-request__sep')).transform; });
   check('question: in RTL the arrow points the reading way (turned)', /^matrix\(-1, 0, 0, 1/.test(rtl), rtl);
@@ -185,11 +185,11 @@ test('a question: Shift+Enter, Enter, Skip, a suggestion', async ({ newPage }) =
   await hook(demo, 'button', 'ask-again').click();
   await question.getByRole('button', { name: A.question.skip }).click();
   await question.locator('.sg-request__answer').waitFor();
-  check('question: Skip leaves "→ 건너뜀" with the not-run mark', (await question.textContent()) === '어느 브랜치에 push할까요?, →건너뜀' && (await question.locator('.sg-statusdot').getAttribute('data-status')) === 'skipped');
+  check('question: Skip leaves "→ 건너뜀" with the not-run mark', (await question.textContent()) === '릴리스 노트는 어느 버전으로 쓸까요?, →건너뜀' && (await question.locator('.sg-statusdot').getAttribute('data-status')) === 'skipped');
   await hook(demo, 'button', 'ask-again').click();
-  await question.getByRole('button', { name: 'release/1.2' }).click();
+  await question.getByRole('button', { name: '1.3.0' }).click();
   await question.locator('.sg-request__answer').waitFor();
-  check('question: a suggestion answers at once', (await question.textContent()) === '어느 브랜치에 push할까요?, →release/1.2');
+  check('question: a suggestion answers at once', (await question.textContent()) === '릴리스 노트는 어느 버전으로 쓸까요?, →1.3.0');
 });
 
 /* ---- 390 px ---- */

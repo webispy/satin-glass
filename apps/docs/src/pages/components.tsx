@@ -71,19 +71,26 @@ export function Buttons() {
           <Button variant="glass">{t({ en: 'Share', ko: '공유' })}</Button>
           <Button variant="plain">{t({ en: 'Cancel', ko: '취소' })}</Button>
           <Button variant="neutral">{t({ en: 'Archive', ko: '보관' })}</Button>
-          <Button variant="filled" tone="danger" startIcon={<Trash2 />}>{t({ en: 'Delete', ko: '삭제' })}</Button>
-          <Button variant="tinted" tone="danger">{t({ en: 'Reset', ko: '초기화' })}</Button>
+          {/* a pair stays together where the row wraps */}
+          <Stack direction="row" gap={4}>
+            <Button variant="filled" tone="danger" startIcon={<Trash2 />}>{t({ en: 'Delete', ko: '삭제' })}</Button>
+            <Button variant="tinted" tone="danger">{t({ en: 'Reset', ko: '초기화' })}</Button>
+          </Stack>
         </Demo>
         <Usage example={ButtonsVariants} code={buttonsVariantsSrc} />
       </Section>
       <Section id="sizes-and-states" title={t({ en: 'Sizes and states', ko: '크기와 상태' })}>
         <Demo>
-          <Button size="sm" variant="filled">{t({ en: 'Small', ko: '작게' })}</Button>
-          <Button variant="filled">{t({ en: 'Medium', ko: '보통' })}</Button>
-          <Button size="lg" variant="filled" data-case="large">{t({ en: 'Large', ko: '크게' })}</Button>
-          <Button variant="filled" data-case="download" loading={loading} onClick={() => { setLoading(true); setTimeout(() => setLoading(false), 1500); }}>{t({ en: 'Download', ko: '다운로드' })}</Button>
-          <Button variant="filled" disabled>{t({ en: 'Disabled', ko: '비활성' })}</Button>
-          <Button variant="tinted" data-case="add" startIcon={<Plus />} shape="round">{t({ en: 'Add', ko: '추가' })}</Button>
+          <Stack direction="row" gap={4} align="center" wrap>
+            <Button size="sm" variant="filled">{t({ en: 'Small', ko: '작게' })}</Button>
+            <Button variant="filled">{t({ en: 'Medium', ko: '보통' })}</Button>
+            <Button size="lg" variant="filled" data-case="large">{t({ en: 'Large', ko: '크게' })}</Button>
+          </Stack>
+          <Stack direction="row" gap={4} align="center" wrap>
+            <Button variant="filled" data-case="download" loading={loading} onClick={() => { setLoading(true); setTimeout(() => setLoading(false), 1500); }}>{t({ en: 'Download', ko: '다운로드' })}</Button>
+            <Button variant="filled" disabled>{t({ en: 'Disabled', ko: '비활성' })}</Button>
+            <Button variant="tinted" data-case="add" startIcon={<Plus />} shape="round">{t({ en: 'Add', ko: '추가' })}</Button>
+          </Stack>
         </Demo>
       </Section>
       <Section id="toggle-buttons" title={t({ en: 'Toggle buttons', ko: '켜고 끄는 버튼' })} intro={<L
@@ -360,7 +367,7 @@ export function Navigation() {
         <Demo col data-demo="pagination">
           <Pagination page={pg} pageCount={40} onChange={setPg} aria-label={t({ en: 'Order list pages', ko: '주문 목록 페이지' })} labels={pageLabels} style={{ justifyContent: 'flex-start' }} />
           <Pagination page={pg} pageCount={40} siblings={2} onChange={setPg} aria-label={t({ en: 'Order list pages (2 neighbours)', ko: '주문 목록 페이지 (앞뒤 2개)' })} labels={pageLabels} style={{ justifyContent: 'flex-start' }} />
-          <div style={{ width: 220 }}><Pagination page={pg} pageCount={40} onChange={setPg} aria-label={t({ en: 'Order list pages (narrow)', ko: '주문 목록 페이지 (좁게)' })} labels={pageLabels} /></div>
+          <div style={{ width: 220 }}><Pagination page={pg} pageCount={40} onChange={setPg} aria-label={t({ en: 'Order list pages (narrow)', ko: '주문 목록 페이지 (좁게)' })} labels={pageLabels} style={{ justifyContent: 'flex-start' }} /></div>
         </Demo>
         <Usage example={NavigationPagination} code={navigationPaginationSrc} />
       </Section>
@@ -578,12 +585,14 @@ function Drawers() {
     <Section id="drawer" refs={['Drawer']} title={t({ en: 'Drawer', ko: '드로어' })} intro={<L
       en={<><Code>Drawer</Code> is a modal panel that slides in from a screen edge. Use it to apply filters or inspect details without leaving the current screen. Use <Code>Sidebar</Code> for a side panel that stays visible. Top and bottom drawers suit full-width tools such as a console or a log.</>}
       ko={<>드로어는 화면 가장자리에서 들어오는 모달 패널입니다. 현재 화면에서 필터를 적용하거나 상세 내용을 확인할 때 씁니다. 옆 패널을 계속 표시하려면 <Code>Sidebar</Code>를 쓰세요. 위·아래 드로어는 콘솔이나 로그처럼 화면 너비를 모두 쓰는 도구에 적합합니다.</>} />}>
-      <Demo data-demo="drawer">
+      <Demo data-demo="drawer" caption={<L
+        en="Menu opens from the start edge, Console from the top and Logs from the bottom; the others open from the end. The backtick key opens Console too. Console and Logs can be resized."
+        ko="메뉴는 시작 쪽, 콘솔은 위, 로그는 아래에서 열리고 나머지는 끝 쪽에서 열립니다. 콘솔은 백틱 키로도 열립니다. 콘솔과 로그는 크기를 조절할 수 있습니다." />}>
         <Button variant="filled" data-case="open-filters" onClick={() => setFilters(true)}>{t({ en: 'Open filters', ko: '필터 열기' })}</Button>
-        <Button variant="tinted" data-case="open-menu" onClick={() => setNav(true)}>{t({ en: 'Menu (start)', ko: '메뉴 (start)' })}</Button>
-        <Button variant="neutral" onClick={() => setDetail(true)}>{t({ en: 'Order details (wide)', ko: '주문 상세 (넓게)' })}</Button>
-        <Button variant="neutral" data-case="open-console" onClick={() => setConsoleOpen(true)}>{t({ en: 'Console (top, ` key)', ko: '콘솔 (top, ` 키)' })}</Button>
-        <Button variant="neutral" data-case="open-logs" onClick={() => setLogs(true)}>{t({ en: 'Logs (bottom, resizable)', ko: '로그 보기 (bottom, 크기 조절)' })}</Button>
+        <Button variant="tinted" data-case="open-menu" onClick={() => setNav(true)}>{t({ en: 'Menu', ko: '메뉴' })}</Button>
+        <Button variant="neutral" onClick={() => setDetail(true)}>{t({ en: 'Order details', ko: '주문 상세' })}</Button>
+        <Button variant="neutral" data-case="open-console" onClick={() => setConsoleOpen(true)}>{t({ en: 'Console', ko: '콘솔' })}</Button>
+        <Button variant="neutral" data-case="open-logs" onClick={() => setLogs(true)}>{t({ en: 'Logs', ko: '로그 보기' })}</Button>
       </Demo>
       <Usage example={OverlaysDrawer} code={overlaysDrawerSrc} />
       <Drawer data-case="filters" open={filters} onClose={() => setFilters(false)} title={t({ en: 'Filters', ko: '필터' })} labels={{ close }}
@@ -860,7 +869,9 @@ function AvatarGroups() {
           </Popover>
         </Demo>
         <Demo col data-demo="avatar-group-page" style={{ background: 'var(--sg-bg)', ['--sg-avatar-ring' as string]: 'var(--sg-bg)' }}>
-          <Text variant="subhead" tone="secondary">{t({ en: 'On the page background, the ring takes the page colour too (--sg-avatar-ring: var(--sg-bg))', ko: '페이지 바탕 위에서는 고리도 페이지 색으로 (--sg-avatar-ring: var(--sg-bg))' })}</Text>
+          <Text variant="subhead" tone="secondary"><L
+            en={<>On the page background, the ring takes the page colour too: <Code style={{ whiteSpace: 'nowrap' }}>--sg-avatar-ring: var(--sg-bg)</Code></>}
+            ko={<>페이지 바탕 위에서는 고리도 페이지 색으로 맞춥니다. <Code style={{ whiteSpace: 'nowrap' }}>--sg-avatar-ring: var(--sg-bg)</Code></>} /></Text>
           <AvatarGroup labels={groupLabels} max={6}>{[...TEAM.slice(0, 2).map((n) => <Avatar key={n} name={n} />), <Avatar key="img" name="Seo Yerin" src="/no-such-photo.jpg" />, ...TEAM.slice(2, 5).map((n) => <Avatar key={n} name={n} />)]}</AvatarGroup>
           <Text variant="footnote" tone="secondary">{t({ en: 'The third person\'s photo does not load, so their initials stand in.', ko: '세 번째 사람은 사진을 불러오지 못해 이니셜을 대신 보여 줍니다.' })}</Text>
         </Demo>
@@ -991,14 +1002,18 @@ export function Overlays() {
       <Section id="context-menu-toast" refs={['ContextMenu', 'Toaster', 'useToast']} title={t({ en: 'Context menu · toast', ko: '컨텍스트 메뉴 · 토스트' })} intro={<L
         en={<>Long-press or right-click an item, or press Shift+F10, to open its context menu. If a bar and the toasts share the same screen edge, set <Code>--sg-toaster-inset</Code> on <Code>Toaster</Code> to keep the toasts clear of the bar.</>}
         ko={<>항목을 길게 누르거나 마우스 오른쪽 버튼으로 클릭하면 컨텍스트 메뉴가 열립니다. 키보드에서는 Shift+F10을 누르세요. 토스트와 바가 화면의 같은 쪽에 있다면 <Code>Toaster</Code>의 <Code>--sg-toaster-inset</Code>을 조절해 토스트가 바를 가리지 않게 하세요.</>} />}>
-        <Demo data-demo="context-menu-toast">
+        <Demo data-demo="context-menu-toast" caption={<L
+          en="Long-press or right-click the photo, or focus it and press Shift+F10."
+          ko="사진을 길게 누르거나 마우스 오른쪽 버튼으로 클릭하세요. 키보드로는 사진에 포커스를 두고 Shift+F10을 누르세요." />}>
           <ContextMenu aria-label={t({ en: 'Photo', ko: '사진' })} menu={<>
             <MenuItem icon={<Share />}>{t({ en: 'Share', ko: '공유' })}</MenuItem><MenuItem icon={<Heart />}>{t({ en: 'Favourite', ko: '즐겨찾기' })}</MenuItem><MenuItem icon={<Copy />}>{t({ en: 'Copy', ko: '복사' })}</MenuItem>
             <MenuSeparator /><MenuItem icon={<Trash2 />} tone="danger">{t({ en: 'Delete', ko: '삭제' })}</MenuItem></>}>
-            <button type="button" data-case="photo" style={{ border: 0, padding: 0, borderRadius: 16, overflow: 'hidden', width: 180, height: 120, cursor: 'pointer' }} aria-label={t({ en: 'Sunset photo', ko: '노을 사진' })}><Photo scene={1} style={{ width: '100%', height: '100%' }} /></button>
+            <button type="button" data-case="photo" style={{ border: 0, padding: 0, borderRadius: 16, overflow: 'hidden', width: 180, height: 120, cursor: 'context-menu' }} aria-label={t({ en: 'Sunset photo', ko: '노을 사진' })}><Photo scene={1} style={{ width: '100%', height: '100%' }} /></button>
           </ContextMenu>
+          <Stack direction="row" gap={2} wrap>
           <Button variant="neutral" data-case="toast" onClick={() => toast({ title: t({ en: 'Offline map downloaded', ko: '오프라인 지도를 받았어요' }), description: t({ en: 'Seoul · 312 MB', ko: '서울 · 312 MB' }), tone: 'success' })}>{t({ en: 'Toast', ko: '토스트' })}</Button>
           <Button variant="neutral" data-case="error-toast" onClick={() => toast({ title: t({ en: 'Connection lost', ko: '연결이 끊겼어요' }), tone: 'danger', action: { label: t({ en: 'Try again', ko: '다시 시도' }), onClick: () => {} } })}>{t({ en: 'Error toast', ko: '오류 토스트' })}</Button>
+          </Stack>
         </Demo>
         <Usage example={OverlaysToast} code={overlaysToastSrc} />
       </Section>

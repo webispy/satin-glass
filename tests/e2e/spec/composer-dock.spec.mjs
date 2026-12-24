@@ -435,6 +435,8 @@ if (engine === 'chromium') {
       await p.locator(`${sel} [data-suggestions="next"]`).waitFor({ state: 'visible', timeout: 30000 });
     }
     await p.evaluate(() => document.fonts.ready);
+    /* the whole frame in the window, clear of the docs' header (glass over the scrollbar's top) */
+    await p.evaluate(([sel, frame]) => scrollBy(0, document.querySelector(`${sel} .sg-messagelist`).closest(frame).getBoundingClientRect().bottom - innerHeight + 8), [sel, frame]);
     /* the card's floating shadow falls on the gutter's lower end where the card comes within its reach (12 px from
        the side): taken off here, so the column reads the fade's effect alone */
     await p.addStyleTag({ content: '.sg-composer-dock__main > .sg-composer { box-shadow: none !important; }' });

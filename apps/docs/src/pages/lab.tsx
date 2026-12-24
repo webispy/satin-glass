@@ -261,7 +261,7 @@ function TrailLab({ t }: { t: T }) {
   return (
     <div data-lab="trail" style={{ display: 'grid', gap: 12 }}>
       <Breadcrumbs aria-label={t({ en: 'Garden path', ko: '정원 경로' })} maxItems={folds ? 3 : 5} items={short ? levels.slice(0, 4) : levels} />
-      <Stack direction="row" gap={8}>
+      <Stack direction="row" gap={2}>
         <Button size="sm" data-case="folds" onClick={() => setFolds((v) => !v)}>{folds ? t({ en: 'Show every level', ko: '단계 모두 보기' }) : t({ en: 'Fold the middle', ko: '가운데 접기' })}</Button>
         <Button size="sm" data-case="short" onClick={() => setShort((v) => !v)}>{short ? t({ en: 'Add a level', ko: '단계 하나 추가' }) : t({ en: 'Go up a level', ko: '한 단계 위로' })}</Button>
       </Stack>

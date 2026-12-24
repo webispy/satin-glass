@@ -168,8 +168,8 @@ export function RefusedDemo() {
   const a2ui = useA2ui({ additionalCatalogs: MISDECLARED, onOutbound: () => {}, onReport: (r) => setReports((l) => [...l, lineOf(r)]) });
   return (
     <div className="a2ui-satin__logs">
-      <Log of={of} title={t({ en: 'Reported to the app', ko: '앱에 보고된 내용' })} data-a2ui-refused="">{reports.length ? reports.join('\n') : '—'}</Log>
       <Log of={of} title={t({ en: 'Catalogs the agent is told of', ko: '에이전트에 알리는 카탈로그' })}>{JSON.stringify(a2ui.capabilities(), null, 1)}</Log>
+      <Log of={of} title={t({ en: 'Reported to the app', ko: '앱에 보고된 내용' })} data-a2ui-refused="">{reports.length ? reports.join('\n') : '—'}</Log>
     </div>
   );
 }

@@ -126,9 +126,11 @@ function build(lang: Lang) {
   /** 1,234,000 → "123만" / "1.2M", 12,000,000 → "1,200만" / "12.0M" (one decimal always, so a column of them lines up),
       123,400,000 → "1.2억" / "123.4M" */
   const wonShort = (v: number) => (ko ? (v >= 1e8 ? `${(v / 1e8).toFixed(1)}억` : v >= 1e4 ? `${fmt.format(Math.round(v / 1e4))}만` : fmt.format(v)) : v >= 1e4 ? compact.format(v) : fmt.format(v));
+  /** the same with its currency, for an amount read on its own */
+  const wonBrief = (v: number) => (ko ? `${wonShort(v)}원` : `₩${wonShort(v)}`);
   /* text compared in the reader's language (the simulated server sorts this way) */
   const collator = new Intl.Collator(locale, { numeric: true });
-  return { lang, locale, CATEGORIES, categoryLabel, PRODUCTS, STATUS, CHANNELS, ORDERS, DAYS, MONTHS, ORDER_CHANGE, STOCK_LOSS, CATEGORY_SHARE, REGIONS, num, won, wonShort, collator };
+  return { lang, locale, CATEGORIES, categoryLabel, PRODUCTS, STATUS, CHANNELS, ORDERS, DAYS, MONTHS, ORDER_CHANGE, STOCK_LOSS, CATEGORY_SHARE, REGIONS, num, won, wonShort, wonBrief, collator };
 }
 
 export type ShopData = ReturnType<typeof build>;

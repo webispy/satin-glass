@@ -7,7 +7,7 @@ import {
   Grid, LineChart, Pagination, SearchField, SegmentedControl, Select, Sheet, Sparkline, Stat, Tabs, Tag, Text, Tooltip, useToast,
   type Column, type SortState,
 } from '@satin-glass/react';
-import { CircleDollarSign, Download, MousePointerClick, PackageSearch, RotateCcw, ShoppingBag, X } from 'lucide-react';
+import { Banknote, Download, MousePointerClick, PackageSearch, RotateCcw, ShoppingBag, X } from 'lucide-react';
 import { Page } from '../shared';
 import { L, useLocale, useT } from '../i18n';
 import { useData, type CategoryKey, type Order, type OrderStatus, type Product } from '../data';
@@ -93,7 +93,7 @@ function Overview({ period, onShowLow, onShowOrders }: { period: '7' | '30'; onS
       <Grid columns={4} className="dash__kpis">
         <Stat label={visits} icon={<MousePointerClick />} value={d.num(sum(days, 'visits'))} delta={delta('visits')} hint={hint} trend={days.map((x) => x.visits)} loading={loading} labels={labels.stat} />
         <Stat label={orders} icon={<ShoppingBag />} value={d.num(sum(days, 'orders'))} delta={delta('orders')} hint={hint} trend={days.map((x) => x.orders)} loading={loading} labels={labels.stat} />
-        <Stat label={revenue} icon={<CircleDollarSign />} value={d.wonShort(sum(days, 'revenue'))} delta={delta('revenue')} hint={hint} trend={days.map((x) => x.revenue)} loading={loading} labels={labels.stat} />
+        <Stat label={revenue} icon={<Banknote />} value={d.wonBrief(sum(days, 'revenue'))} delta={delta('revenue')} hint={hint} trend={days.map((x) => x.revenue)} loading={loading} labels={labels.stat} />
         <Stat label={t({ en: 'Return rate', ko: '반품률' })} icon={<RotateCcw />} value="2.8%" delta={t({ en: '+0.4 pp', ko: '+0.4%p' })} hint={hint} invert trend={[2.1, 2.3, 2.2, 2.5, 2.4, 2.6, 2.8]} loading={loading} labels={labels.stat} />
       </Grid>
       <Grid columns={2} className="dash__charts">
@@ -116,7 +116,7 @@ function Overview({ period, onShowLow, onShowOrders }: { period: '7' | '30'; onS
       <Grid columns={2} className="dash__pair">
         <Card>
           <CardHeader title={byCategory} description={last30} />
-          <CardBody><DonutChart aria-label={byCategory} locale={locale} size={160} centerLabel={revenue} format={(v) => d.wonShort(v)} data={d.CATEGORY_SHARE} /></CardBody>
+          <CardBody><DonutChart aria-label={byCategory} locale={locale} size={160} centerLabel={revenue} format={(v) => d.wonBrief(v)} data={d.CATEGORY_SHARE} /></CardBody>
         </Card>
         <Card>
           <CardHeader title={t({ en: 'Best sellers', ko: '많이 팔린 상품' })} description={t({ en: 'By revenue, 12-week trend', ko: '매출순, 12주 추이' })} />
@@ -127,7 +127,7 @@ function Overview({ period, onShowLow, onShowOrders }: { period: '7' | '30'; onS
                   <span className="mini-list__name">{p.name}</span>
                   <Sparkline values={p.trend} style={{ width: 72 }} tone={p.trend[11] >= p.trend[0] ? 'success' : 'danger'} />
                   <BarMeter value={p.revenue} max={top[0].revenue} width={48} />
-                  <span className="mini-list__num">{d.wonShort(p.revenue)}</span>
+                  <span className="mini-list__num">{d.wonBrief(p.revenue)}</span>
                 </li>
               ))}
             </ul>

@@ -4,7 +4,7 @@
    submit (nothing is sent). Every name and date is made up. */
 import { useState, type FormEvent } from 'react';
 import {
-  Banner, Button, Card, CardBody, CardHeader, Checkbox, ChipGroup, Code, Combobox, DatePicker, KeyValueList, NumberField, Select, Switch, Text, TextField, TimePicker,
+  Banner, Button, Card, CardBody, CardHeader, Checkbox, ChipGroup, Code, Combobox, DatePicker, KeyValueList, Link, NumberField, Select, Switch, Text, TextField, TimePicker,
 } from '@satin-glass/react';
 import { Page, Section } from '../shared';
 import { L, useLocale, useT } from '../i18n';
@@ -91,8 +91,8 @@ export function FormExample() {
       </Section>
 
       <Section id="values" title={t({ en: 'What each field sends', ko: '필드마다 보내는 값' })} intro={<L
-        en={<>The types each field takes and gives, and the text it adds to the form data, are listed in <a href={site('reference', '#/guide/forms')}>the Forms guide</a>.</>}
-        ko={<>필드마다 받는 값과 돌려주는 값의 타입, 그리고 폼 데이터에 넣는 텍스트는 <a href={site('reference', '#/guide/forms')}>폼 가이드</a>에 정리되어 있습니다.</>} />}>
+        en={<>The types each field takes and gives, and the text it adds to the form data, are listed in <Link href={site('reference', '#/guide/forms')}>the Forms guide</Link>.</>}
+        ko={<>필드마다 받는 값과 돌려주는 값의 타입, 그리고 폼 데이터에 넣는 텍스트는 <Link href={site('reference', '#/guide/forms')}>폼 가이드</Link>에 정리되어 있습니다.</>} />}>
         <div className="guide">
           <p><L en={<>A date goes into the form data as <Code>2026-12-10</Code>, a range as <Code>2026-12-10/2026-12-12</Code>, a time as <Code>09:30</Code>, and each value of a multiple Combobox under the same name.</>}
             ko={<>날짜는 <Code>2026-12-10</Code>, 기간은 <Code>2026-12-10/2026-12-12</Code>, 시간은 <Code>09:30</Code> 형식으로 들어가고, 여러 개를 고르는 콤보박스에서는 값마다 같은 name으로 하나씩 들어갑니다.</>} /></p>

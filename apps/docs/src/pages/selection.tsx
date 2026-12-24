@@ -183,7 +183,7 @@ export function Selection() {
       <Section id="date" refs={['DatePicker', 'Calendar']} title={t({ en: 'Date', ko: '날짜' })} intro={<L
         en='The arrow keys move a day or a week, PageUp/PageDown a month (with Shift, a year). Pressing the year or month at the top opens a grid to choose from; in the year grid, typing 1, 9, 8, 0 goes to 1980.'
         ko="방향키로 하루·한 주, PageUp/PageDown으로 한 달(Shift와 함께 누르면 1년)씩 이동합니다. 위쪽의 연도나 월을 누르면 고를 수 있는 그리드가 열리고, 연도 그리드에서 1·9·8·0을 차례로 입력하면 1980년으로 갑니다." />}>
-        <div className="grid grid--2">
+        <div className="grid grid--2 grid--top">
           <Demo col data-demo="date">
             <DatePicker data-case="birth" label={t({ en: 'Date of birth', ko: '생년월일' })} locale={locale} value={birth} onChange={setBirth} openTo="year" defaultMonth={new Date(1990, 0, 1)} min={new Date(1920, 0, 1)} max={new Date()} name="birth" helperText={t({ en: 'Year → month → day', ko: '연도 → 월 → 날짜 순서로' })} />
             <DatePicker data-case="birth-wheels" label={t({ en: 'Date of birth (wheels)', ko: '생년월일 (휠로 선택)' })} locale={locale} monthPicker="wheel" openTo="month" defaultMonth={new Date(1990, 0, 1)} min={new Date(1920, 0, 1)} max={new Date()} helperText="monthPicker=&quot;wheel&quot;" />
@@ -209,7 +209,7 @@ export function Selection() {
               min={new Date()} max={maxDate} isDateDisabled={(d) => soldOut(d)} name="stay" helperText={t({ en: 'Up to 14 nights · struck-through nights are full', ko: '최대 14박 · 줄 그은 날은 만실' })} />
             <DateRangePicker label={t({ en: 'Holiday', ko: '휴가 기간' })} locale={locale} value={trip} onChange={setTrip} maxLength={29} months={2} helperText={t({ en: 'Up to 30 days · two months when the window has room', ko: '최대 30일 · 창이 넓으면 두 달' })} />
             <DateRangePicker label={t({ en: 'Report period', ko: '보고서 기간' })} locale={locale} value={report} onChange={setReport} max={new Date()} defaultMonth={new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1)} helperText={t({ en: 'Up to today', ko: '오늘까지' })} />
-            <Stack direction="row" gap={8} wrap>
+            <Stack direction="row" gap={2} wrap>
               {([[t({ en: 'Last 7 days', ko: '최근 7일' }), 6], [t({ en: 'Last 30 days', ko: '최근 30일' }), 29]] as const).map(([l, n]) => {
                 const end = new Date(); end.setHours(12, 0, 0, 0); const start = new Date(end); start.setDate(end.getDate() - n);
                 return <Button key={l} size="sm" variant="tinted" onClick={() => setReport({ start, end })}>{l}</Button>;
@@ -261,7 +261,7 @@ export function Selection() {
       <Section id="date-and-time" refs={['DateTimePicker', 'toDateTimeString']} title={t({ en: 'Date and time', ko: '날짜와 시간' })} intro={<L
         en="A day on the calendar and a time on the wheels, in one field. Nothing is applied until you press Done (or Enter on a wheel), or leave the panel after making a change; an empty field stays empty until a day is chosen. Where the window is narrow, the date and the time split into two tabs."
         ko="한 필드에서 달력으로 날짜를, 휠로 시간을 선택합니다. 완료(휠에서는 Enter)를 누르거나 값을 바꾼 뒤 패널을 벗어나면 반영되고, 비어 있는 필드는 날짜를 선택하기 전에는 값이 반영되지 않습니다. 창이 좁으면 날짜와 시간이 두 탭으로 나뉩니다." />}>
-        <div className="grid grid--2">
+        <div className="grid grid--2 grid--top">
           <Demo col data-demo="datetime">
             <DateTimePicker data-case="departure" label={t({ en: 'Departure', ko: '출발' })} locale={locale} value={departure} onChange={setDeparture} minuteStep={5} name="departure"
               min={toDateTimeString(new Date())} helperText={t({ en: 'From now, in 5-minute steps', ko: '지금부터 · 5분 단위' })} />
@@ -350,7 +350,7 @@ function Combos() {
     <Section id="combobox" refs={['Combobox']} title={t({ en: 'Combobox', ko: '콤보박스' })} intro={<L
       en='Typing leaves only the matching options, ↑↓ and Enter choose, and Esc or moving focus away brings back the value already chosen (leaving the field empty clears it). When a server does the filtering, filter="none" shows the options as they arrive.'
       ko="입력하면 맞는 항목만 남고 ↑↓와 Enter로 선택하며, Esc를 누르거나 포커스를 밖으로 옮기면 이미 선택한 값으로 돌아갑니다(입력란을 비운 채 벗어나면 값이 지워집니다). 서버에서 필터링할 때는 filter=&quot;none&quot;으로 받은 항목을 그대로 보여 줍니다." />}>
-      <div className="grid grid--2">
+      <div className="grid grid--2 grid--top">
         <Demo col data-demo="combobox">
           <Combobox data-case="city" label={t({ en: 'City', ko: '도시' })} placeholder={t({ en: 'City name', ko: '도시 이름' })} options={CITIES} value={city} onChange={setCity} labels={COMBO_LABELS} helperText={t({ en: 'Mokpo is unavailable right now', ko: '목포는 지금 고를 수 없어요' })} name="city" />
           <Combobox data-case="owner" label={t({ en: 'Owner', ko: '담당자' })} placeholder={t({ en: 'Name or team', ko: '이름 또는 팀' })} value={owner} onChange={setOwner} labels={COMBO_LABELS}
