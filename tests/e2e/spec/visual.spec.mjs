@@ -194,9 +194,9 @@ const SURFACE = {
     const panel = hook(p, 'dialog', 'filters');
     await expect(panel).toBeVisible();
     await settle(p, c);
-    /* the end drawer stands on the window's end edge, 8 px in, as its wrap pads it (overlays.css) */
+    /* the end drawer stands on the window's end edge, 12 px in, as its wrap pads it (overlays.css) */
     const r = await panel.boundingBox();
-    check(`${c.name}: its end edge 8 px from the window's`, Math.abs(c.width - 8 - (r.x + r.width)) < 0.5 && Math.abs(r.y - 8) < 0.5, JSON.stringify(r));
+    check(`${c.name}: its end edge 12 px from the window's`, Math.abs(c.width - 12 - (r.x + r.width)) < 0.5 && Math.abs(r.y - 12) < 0.5, JSON.stringify(r));
     await shoot(panel, c);
   },
   async 'overlay-toast'(p, c) {

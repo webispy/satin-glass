@@ -128,9 +128,20 @@ describe('AttachmentCard: the name', () => {
     return out;
   };
   it('the whole name once for screen readers; the stem and the final extension shown apart', () => {
-    expect(parts('annual-report-2026.pdf')).toEqual(['annual-report-2026.pdf', 'annual-report-2026', '.pdf']);
+    expect(parts('annual-2026.pdf')).toEqual(['annual-2026.pdf', 'annual-2026', '.pdf']);
     expect(parts('backup.tar.gz')).toEqual(['backup.tar.gz', 'backup.tar', '.gz']);
     expect(parts('회의록 최종본.hwp')).toEqual(['회의록 최종본.hwp', '회의록 최종본', '.hwp']);
+  });
+  it('a long name keeps the last letters of its stem beside the extension (#609 R-248)', () => {
+    const split = (name: string) => {
+      const { container, unmount } = render(<AttachmentCard name={name} />);
+      const out = ['stem', 'tail', 'ext'].map((k) => container.querySelector(`.sg-attachment__${k}`)?.textContent ?? null);
+      unmount(); return out;
+    };
+    expect(split('제주 성산일출봉 해돋이, 2026년 여름 여행.jpg')).toEqual(['제주 성산일출봉 해돋이, 2026년 여름 ', '여행', '.jpg']);
+    expect(split('quarterly-report.xlsx')).toEqual(['quarterly-rep', 'ort', '.xlsx']);
+    /* short, without an extension or with a long one, letters that join or combine: one piece */
+    for (const n of ['notes 2026.md', 'a name with no extension', 'quarterly-report.sketchfile', 'تقرير الميزانية السنوية النهائي.xlsx', 'वार्षिक रिपोर्ट २०२६ अंतिम.pdf', 'holiday pictures 👩‍👩‍👧.jpg', 're\u0301sume\u0301 for the board.pdf', '123456789012.pdf']) expect(split(n)[1], n).toBeNull();
   });
   it('no extension: ".env", "README", "report.", and a last dot before a space', () => {
     expect(['.env', 'README', 'report.', 'v2. final notes'].map(parts)).toEqual([

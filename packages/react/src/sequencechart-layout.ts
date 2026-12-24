@@ -2,7 +2,7 @@
    measurement. Lifelines are columns in the given order; the gap between two fits their two heads (half of each, and
    a margin), never under GAP_MIN nor over GAP_MAX, so it depends on the lifelines alone and an appended message never
    moves an earlier arrow. Messages are rows in the given order, one per row; a message's label sits on its own line
-   above the arrow, inset from both ends. Given the width it has, the gaps grow equally up to GAP_MAX to fill it, and
+   above the arrow, centred on it and longer than it where it must be (#609 R-118). Given the width it has, the gaps grow equally up to GAP_MAX to fill it, and
    what is left centres the drawing. RTL mirrors the finished geometry. */
 
 /** one lifeline of a SequenceChart (its `lifelines`): a column for a party that sends or receives, such as an app, a
@@ -48,7 +48,7 @@ const GAP_MIN = 140, GAP_MAX = 240;
 const EDGE = 16;                 /* the drawing's inline margin */
 const CHIP_PAD = 12;             /* a head's text from its chip's sides */
 const CHIP_GAP = 8;              /* between two neighbouring chips */
-export const INSET = 16;         /* a label from its arrow's ends */
+export const INSET = 16;         /* a label no longer than its arrow, from the arrow's ends */
 export const ARROW_Y = 22;       /* the arrow's line within its row */
 export const HEAD_LEN = 7;       /* an arrowhead's length */
 

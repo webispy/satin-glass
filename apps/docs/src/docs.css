@@ -27,9 +27,10 @@ html, body { margin: 0; height: 100%; }
 @media (forced-colors: active) { .site-head__nav a[aria-current]::after { background: Highlight; } }
 .site-head__end { display: flex; align-items: center; gap: 10px; }
 /* the page's contents button, on a document's pages where the rail is hidden: after the document links, behind a
-   separator, taking the room up to the language switch (shared.tsx puts it here; empty, it takes none) */
+   separator, with room for the longest section's name up to the language switch, the same room whatever it names, so
+   nothing moves as the page scrolls (shared.tsx puts it here; empty, it takes no room) */
 .site-head__nav:has(+ .site-head__contents:not(:empty)) { margin-inline-end: 0; }
-.site-head__contents { display: flex; min-width: 0; flex: 0 1 300px; margin-inline-end: auto; padding-inline-start: 20px; border-inline-start: 1px solid var(--sg-separator); }
+.site-head__contents { display: flex; min-width: 0; flex: 0 1 572px; margin-inline-end: auto; padding-inline-start: 20px; border-inline-start: 1px solid var(--sg-separator); }
 .site-head__contents:empty { display: none; }
 .site-head .docs__contents-btn { height: 36px; color: var(--sg-label); font-weight: 600; padding-inline: 10px; }
 .site-head .docs__contents-cur { font-size: 15px; }

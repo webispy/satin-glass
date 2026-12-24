@@ -39,6 +39,14 @@ const SHAPES = (ko: boolean) => {
 const fmt = (v: number) => new Intl.NumberFormat('en-US').format(v);
 const hit = (a: { x0: number; y0: number; x1: number; y1: number }, b: { x0: number; y0: number; x1: number; y1: number }) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
+/* the points of an edge's line, a quadratic or cubic read back from its path; and which values lie on another edge's line */
+const points = (d: string) => {
+  const v = d.match(/-?[\d.]+/g)!.map(Number), ps = Array.from({ length: v.length / 2 }, (_, i) => ({ x: v[2 * i], y: v[2 * i + 1] }));
+  const mix = (q: typeof ps, t: number): { x: number; y: number } => (q.length === 1 ? q[0] : mix(q.slice(1).map((p, i) => ({ x: q[i].x + (p.x - q[i].x) * t, y: q[i].y + (p.y - q[i].y) * t })), t));
+  return Array.from({ length: 101 }, (_, k) => mix(ps, k / 100));
+};
+const crossings = (L: ReturnType<typeof layoutGraph>) => L.edges.flatMap(({ key, pill }) => (pill ? L.edges.filter((o) => o.key !== key && points(o.d).some((p) => p.x > pill.x0 && p.x < pill.x1 && p.y > pill.y0 && p.y < pill.y1)).map((o) => `${key} on ${o.key}`) : []));
+
 describe('TransitionGraph layout', () => {
   for (const ko of [false, true]) for (const [name, g] of Object.entries(SHAPES(ko))) {
     it(`${name} (${ko ? 'ko' : 'en'}): no pill over a node, an arrowhead or another pill; every edge found a clear place; ends apart`, () => {
@@ -131,6 +139,17 @@ describe('TransitionGraph layout', () => {
     }
   });
 
+  it('a value on another edge\'s line slides along its own, off it (#609 R-111)', () => {
+    const L = layoutGraph(readGraph(all.nodes, all.edges), fmt, estimate);
+    expect(crossings(L)).toEqual([]);
+    /* and each is still on its own */
+    for (const e of L.edges) if (e.pill) expect(Math.min(...points(e.d).map((p) => Math.hypot(p.x - e.pill!.cx, p.y - e.pill!.cy)))).toBeLessThan(3);
+  });
+  it('a value on no other line is not moved onto one', () => {
+    const e = (from: string, to: string, value?: number) => ({ from, to, value });
+    const L = layoutGraph(readGraph(['0', '1', '3', '4', '5', '7', '8', '9'].map((i) => n(i, 'A')), [e('0', '8'), e('1', '4'), e('3', '7', 51270), e('3', '9'), e('4', '9'), e('5', '1', 83130), e('8', '1', 74855), e('8', '3', 7028), e('8', '5', 11778), e('9', '3', 43778)]), String);
+    expect(crossings(L)).not.toContainEqual(expect.stringMatching(/^\["3","7"\] on/));
+  });
   it('ids may hold any character', () => {
     const L = layoutGraph(readGraph([n('a\u0000b', 'A'), n('B', 'B')], [{ from: 'a\u0000b', to: 'B', value: 1 }, { from: 'B', to: 'a\u0000b', value: 2 }]), fmt);
     expect(L.edges).toHaveLength(2);

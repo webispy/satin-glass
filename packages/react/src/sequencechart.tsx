@@ -105,14 +105,16 @@ export const SequenceChart = /* @__PURE__ */ forwardRef<HTMLElement, SequenceCha
     return (t) => { c.font = font.f; return c.measureText(t).width; };
   }, [font]);
   const L = useMemo(() => layoutSequence(s, measure, avail, rtl), [s, measure, avail, rtl]);
-  /* where each label sits (centred on its arrow, inside the inset): the lifelines and dividers break there, so a line
+  /* where each label sits (centred on its arrow, inside the drawing): the lifelines and dividers break there, so a line
      never strikes a label through and whatever the chart sits on shows behind it. The width is the label as drawn
      (its text as cut, at its weight, with its padding), read once laid out; the server and the first render estimate it */
   const [drawn, setDrawn] = useState<number[] | null>(null);
   const gaps = useMemo(() => L.msgs.map((q, i) => {
-    const lo = Math.min(q.x1, q.x2) + INSET, hi = Math.max(q.x1, q.x2) - INSET;
-    const w = Math.min(hi - lo, drawn && drawn.length === L.msgs.length ? drawn[i] : Math.ceil(estimate(q.m.label) * 12 / 13) + 2 * LABEL_PAD + 2);
-    return { x: (lo + hi - w) / 2, y: TOP + q.row * ROW + 1, w, h: 16 };
+    /* centred on its arrow, a label may be longer than it (its row holds nothing else): up to 8 px from the drawing's edge */
+    const lo = Math.min(q.x1, q.x2) + INSET, hi = Math.max(q.x1, q.x2) - INSET, mid = (lo + hi) / 2;
+    const most = Math.max(hi - lo, 2 * (Math.min(mid, L.W - mid) - 8));
+    const w = Math.min(most, drawn && drawn.length === L.msgs.length ? drawn[i] : Math.ceil(estimate(q.m.label) * 12 / 13) + 2 * LABEL_PAD + 2);
+    return { x: (lo + hi - w) / 2, y: TOP + q.row * ROW + 1, w, h: 16, most, mid, item: Math.max(hi - lo + 2 * INSET, w) };
   }), [L, drawn]);
   const order = useMemo(() => s.ms.map((m) => m.id), [s]);
   const index = useMemo(() => new Map(order.map((id, i) => [id, i])), [order]);
@@ -159,14 +161,10 @@ export const SequenceChart = /* @__PURE__ */ forwardRef<HTMLElement, SequenceCha
   useIsoLayoutEffect(() => {
     const el = plotRef.current;
     if (!el) return;
-    /* the text as laid out (letter spacing, features and weight included), no wider than its label, plus its padding */
-    const range = el.ownerDocument.createRange();
-    if (typeof range.getBoundingClientRect !== 'function' || !el.offsetWidth) return;   // nothing laid out: the estimate stays
-    const w = [...el.querySelectorAll<HTMLElement>('.sg-sequencechart__label')].map((e) => {
-      range.selectNodeContents(e);
-      return Math.ceil(Math.min(range.getBoundingClientRect().width, e.clientWidth - 2 * LABEL_PAD)) + 2 * LABEL_PAD + 2;
-    });
-    range.detach?.();
+    /* as laid out (letter spacing, features, weight and padding included, cut where it is), in the chart's own px,
+       whatever scale an ancestor draws it at */
+    if (!el.offsetWidth) return;   // nothing laid out: the estimate stays
+    const w = [...el.querySelectorAll<HTMLElement>('.sg-sequencechart__label')].map((e) => e.offsetWidth + 2);
     setDrawn((o) => (o && o.length === w.length && o.every((x, i) => x === w[i]) ? o : w));
   }, [L, font, chosenNow]);
   /* ---- reading with the arrow keys (not selectable) */
@@ -378,14 +376,14 @@ export const SequenceChart = /* @__PURE__ */ forwardRef<HTMLElement, SequenceCha
                   );
                 })}
               </svg>
-              {L.msgs.map((q) => {
+              {L.msgs.map((q, i) => {
                 const Tag = (selectable ? 'button' : 'span') as 'button';
                 const id = msgId(q.m.id), k = keyOf(q.m);
                 const chosenHere = chosenNow !== null && k === chosenNow;
                 return (
                   <Tag key={q.m.id} id={id} type={selectable ? 'button' : undefined}
                     className={cx('sg-sequencechart__item', q.m.state && `is-${q.m.state}`, chosenHere && 'is-chosen', actNow === q.m.id && 'is-active')}
-                    style={{ '--_x': r1(Math.min(q.x1, q.x2)), '--_iw': r1(Math.abs(q.x2 - q.x1)), '--_y': TOP + q.row * ROW } as CSSProperties}
+                    style={{ '--_x': r1(gaps[i].mid - gaps[i].item / 2), '--_iw': r1(gaps[i].item), '--_most': r1(gaps[i].most), '--_y': TOP + q.row * ROW } as CSSProperties}
                     onPointerOver={(ev) => onOver(`m${q.m.id}`, ev.pointerType === 'touch')} onPointerLeave={onOut}
                     onPointerDown={onDown} onClick={selectable ? () => { choose(chosenHere ? null : k); onTap(`m${q.m.id}`); } : () => onTap(`m${q.m.id}`)}
                     {...(selectable ? {

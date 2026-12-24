@@ -447,7 +447,7 @@ test.describe('drawer', () => {
       await openLogs.scrollIntoViewIfNeeded(); await openLogs.click(); await settle(p, 900);
       const lb = await lg.boundingBox();
       check('drawer (bottom, resizable): first focus is in its body, not on the resize grip', await lg.evaluate((d) => !!document.activeElement?.closest('.sg-drawer__body')), await focused(p));
-      check('drawer (bottom): docked to the bottom edge, the full width, its own height', lb && Math.abs(lb.y + lb.height - (900 - 8)) < 3 && lb.width > 1200 && Math.abs(lb.height - 300) < 2, JSON.stringify(lb && { y: Math.round(lb.y), h: Math.round(lb.height) }));
+      check('drawer (bottom): docked to the bottom edge, the full width, its own height', lb && Math.abs(lb.y + lb.height - (900 - 12)) < 1 && lb.width > 1200 && Math.abs(lb.height - 300) < 2, JSON.stringify(lb && { y: Math.round(lb.y), h: Math.round(lb.height) }));
       /* resizable: the grip is a separator; Home / End take it to its bounds, Up grows a bottom drawer */
       await grip.focus(); await p.keyboard.press('End'); await settle(p, 100);
       hiH = Math.round((await lg.boundingBox()).height);
