@@ -1,7 +1,7 @@
 /* The Satin catalog v1 (#407) on the A2UI page: an agent's report of a week of orders, drawn from wire messages with
    Table, Facts and Stat beside the basic catalog, and what a session told to take a catalog it cannot use reports.
    The data is invented. The agent's words are the page's language, as in the recorded turn above it. */
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type FocusEvent } from 'react';
 import { A2uiSurfaces, BASIC_CATALOG_IDS, useA2ui, type A2uiReport, type AdditionalCatalog } from '@satin-glass/a2ui';
 import { SATIN_CATALOG_V1_ID, satinCatalogV1 } from '@satin-glass/a2ui/satin';
 import { Button, SegmentedControl, Stack, Text } from '@satin-glass/react';
@@ -102,6 +102,10 @@ const SATIN: readonly AdditionalCatalog[] = [satinCatalogV1];
 /* the session's time zone: the device's (the option left out), or one the app sets */
 const ZONES = ['device', 'Asia/Seoul', 'America/New_York'] as const;
 
+/** a log reached by the keyboard, brought whole into view: Firefox leaves an element that takes the focus where it is
+    while any of it shows, if only its top edge */
+export const logFocus = (e: FocusEvent<HTMLPreElement>) => { const el = e.currentTarget; if (e.target === el && el.matches(':focus-visible')) el.scrollIntoView({ block: 'nearest' }); };
+
 /** a log under a demo: a region in the Tab order, named by its heading, so the keyboard can scroll it. `of`, read
     before the heading, tells apart the logs of two demos whose headings are the same (landmark names are unique) */
 export function Log({ title, of, children, ...rest }: { title: string; of?: string; children: string; [data: `data-${string}`]: string }) {
@@ -110,7 +114,8 @@ export function Log({ title, of, children, ...rest }: { title: string; of?: stri
     <div className="a2ui-replay__side">
       {of && <span id={ofId} hidden>{of}</span>}
       <Text variant="subhead" as="h3" id={id}>{title}</Text>
-      <pre className="a2ui-log" tabIndex={0} role="region" aria-labelledby={of ? `${ofId} ${id}` : id} lang="en" {...rest}>{children}</pre>
+      <pre className="a2ui-log" tabIndex={0} role="region" aria-labelledby={of ? `${ofId} ${id}` : id} lang="en"
+        onFocus={logFocus} {...rest}>{children}</pre>
     </div>
   );
 }
