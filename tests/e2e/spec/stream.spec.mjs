@@ -295,13 +295,13 @@ test('motion: the accordion', async ({ newPage }) => {
   check('opening while the details grow: it settles at their full height, with no jump at the end', grow.full > grow.first + 40 && Math.abs(rest - grow.full) <= 1 && Math.abs(rest - lastAnimated) <= 2 && hs.length > 6, JSON.stringify({ last: hs.slice(-4), first: grow.first, full: grow.full, frames: hs.length }));
   /* mid-way: the chevron part-turned (it may pass 180° and come back, with the height), the details popping out */
   const opening = grow.list.slice(0, -1);
-  const midTurn = opening.some((f) => f.deg !== null && f.deg > 20 && f.deg < 160), popping = opening.filter((f) => /translateY\(-?[0-9.]+px\) scale/.test(f.con) && !/translateY\(0\.00px\) scale\(1\.0000, 1\.0000\)/.test(f.con)).length;
-  check('opening: the chevron turns with the height, the details pop out from behind the header', midTurn && popping >= 2, JSON.stringify(opening.slice(0, 6)));
+  const midTurn = opening.some((f) => f.deg !== null && f.deg > 20 && f.deg < 160), popping = opening.filter((f) => /^scale\(/.test(f.con) && !/^scale\(1, 1\)$/.test(f.con)).length;
+  check('opening: the chevron turns with the height, the details unfold from the header', midTurn && popping >= 2, JSON.stringify(opening.slice(0, 6)));
   const chevRest = await item.evaluate((t) => getComputedStyle(t.querySelector('.sg-thinking__chevron')).transform);
   check('open at rest: the chevron turned, its inline turn given back', chevRest === 'matrix(-1, 0, 0, -1, 0, 0)' || /^matrix\(-1, [-0-9.e]+, [-0-9.e]+, -1, 0, 0\)$/.test(chevRest), chevRest);
   const closing = await run('close');
   const folding = closing.list.slice(0, -1);
-  check('closing: the chevron turns back, the details fold behind the header, and it lands shut', folding.some((f) => f.deg !== null && f.deg > 20 && f.deg < 160) && folding.some((f) => /translateY\(-[1-9][0-9.]*px\)/.test(f.con)) && closing.list.at(-1).h === 0, JSON.stringify(folding.slice(0, 6)));
+  check('closing: the chevron turns back, the details fold against the header, and it lands shut', folding.some((f) => f.deg !== null && f.deg > 20 && f.deg < 160) && folding.some((f) => +(/^scale\([0-9.]+, ([0-9.]+)\)/.exec(f.con)?.[1] ?? 1) < 0.95) && closing.list.at(-1).h === 0, JSON.stringify(folding.slice(0, 6)));
   await clean();
 
   /* details whose first and last children have margins: the height the motion ends on is the height it rests at */

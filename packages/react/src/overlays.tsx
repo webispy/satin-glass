@@ -12,7 +12,7 @@ import { PortalOrder, SharedPortalOrder } from './portal-order';
 import { Button, IconButton } from './controls';
 import { CheckIcon, CloseIcon, ErrorIcon, InfoIcon, SuccessIcon } from './icons';
 
-import { AnchorSource, enterEdge, exitEdge, track, useAnchored, useOverlayLifecycle, usePanelScroll, revealFocus, useRelease, useSwipeAnswer, useSwipeRelease, type Anchor, type CloseReason } from './overlay-hooks';
+import { AnchorSource, enterEdge, exitEdge, scrimAt, scrimIn, scrimOut, track, useAnchored, useOverlayLifecycle, usePanelScroll, revealFocus, useRelease, useSwipeAnswer, useSwipeRelease, type Anchor, type CloseReason } from './overlay-hooks';
 import { useMessages } from './messages';
 export type { CloseReason } from './overlay-hooks';
 
@@ -51,14 +51,14 @@ export const Dialog = /* @__PURE__ */ forwardRef<HTMLDivElement, DialogProps>(fu
   const close = useLatest(onClose);
   const { mounted } = useOverlayLifecycle(open, (from) => {
     const p = panel.current!;
-    scrim.current?.classList.add('is-open');
+    scrimIn(scrim.current);
     const pop = pushLayer(() => close.current('escape'), true, p);
     const trap = trapFocus(p, null, from); scroller.reveal(trap.first, true);
     release.set(() => { pop(); trap(); }, { hide: () => pop.pause(true), show: () => { pop.pause(false); scroller.reveal(trap.resume()); } });
     return bloomIn(p, { x: p.offsetWidth / 2, y: p.offsetHeight / 2 }, 0.9);
   }, () => {
     release.run();
-    scrim.current?.classList.remove('is-open');
+    scrimOut(scrim.current, timing.fold, easing.fold);
     return bloomOut(panel.current!, 0.96);
   }, release);
   if (!mounted) return null;
@@ -127,7 +127,7 @@ export const Sheet = /* @__PURE__ */ forwardRef<HTMLDivElement, SheetProps>(func
     const p = panel.current!;
     swiped.current = false;
     fling.clear();
-    scrim.current?.classList.add('is-open');
+    scrimIn(scrim.current);
     const pop = pushLayer(() => { fling.decline(); close.current('escape'); }, true, p);
     const trap = trapFocus(p, null, from); scroller.reveal(trap.first, true);
     /* drag the grabber or header down to dismiss */
@@ -150,7 +150,7 @@ export const Sheet = /* @__PURE__ */ forwardRef<HTMLDivElement, SheetProps>(func
         fling.clear();
         p.getAnimations().forEach((a) => a.cancel()); bloomed.current = null;   /* a bloom too: the exit leaves what follows running */
         p.style.transform = `translateY(${y}px)`;
-        if (scrim.current) scrim.current.style.opacity = String(Math.max(0, 1 - y / (p.offsetHeight * 1.2)));
+        scrimAt(scrim.current, Math.max(0, 1 - y / (p.offsetHeight * 1.2)));
       },
       /* a cancelled gesture (the system took the pointer) springs back: only a release dismisses. What follows a
          release goes on at the speed the sheet was drawn moving at (after the resistance): the exit opens at it, the
@@ -170,12 +170,10 @@ export const Sheet = /* @__PURE__ */ forwardRef<HTMLDivElement, SheetProps>(func
   }, () => {
     release.run();
     const p = panel.current!, swipe = fling.take();
-    scrim.current?.classList.remove('is-open');
-    if (scrim.current) scrim.current.style.opacity = '';
-    if (wide() && !swiped.current && !swipe) { bloomed.current = p; return bloomOut(p, 0.96); }
+    if (wide() && !swiped.current && !swipe) { bloomed.current = p; scrimOut(scrim.current, timing.fold, easing.fold); return bloomOut(p, 0.96); }
     unbloom(p);
     /* from where it is: a release mid-drag (at the speed it was let go at), or closed mid-entrance */
-    return exitEdge(p, 'translateY(calc(100% + 24px))', timing.sheetOut, swipe);
+    return exitEdge(p, 'translateY(calc(100% + 24px))', timing.sheetOut, swipe, scrim.current);
   }, release);
   if (!mounted) return null;
   return (
@@ -567,15 +565,14 @@ export const ActionSheet = /* @__PURE__ */ forwardRef<HTMLDivElement, ActionShee
   const close = useLatest(onClose);   /* Escape calls the latest onClose */
   const { mounted } = useOverlayLifecycle(open, (from) => {
     const b = box.current!;
-    scrim.current?.classList.add('is-open');
+    scrimIn(scrim.current);
     const pop = pushLayer(() => close.current('escape'), true, b);
     const trap = trapFocus(b, b.querySelector<HTMLElement>('[data-cancel]'), from);
     release.set(() => { pop(); trap(); }, { hide: () => pop.pause(true), show: () => { pop.pause(false); trap.resume(); } });
     return enterEdge(b, 'translateY(calc(100% + 24px))', 'smooth');   /* re-opened mid-exit: from where it is (#106) */
   }, () => {
     release.run();
-    scrim.current?.classList.remove('is-open');
-    return exitEdge(box.current!, 'translateY(calc(100% + 24px))', timing.actionSheetOut);
+    return exitEdge(box.current!, 'translateY(calc(100% + 24px))', timing.actionSheetOut, undefined, scrim.current);
   }, release);
   if (!mounted) return null;
   /* arrows move between the rows like a menu (Tab still works); Home / End go to the ends */
@@ -807,19 +804,19 @@ export const ContextMenu = /* @__PURE__ */ forwardRef<HTMLDivElement, ContextMen
   }, [state.clone, state.rect]);
   useIsoLayoutEffect(() => {
     if (!state.open || !lift.current) return;
-    scrim.current?.classList.add('is-open');
+    scrimIn(scrim.current);
     if (scrim.current) scrim.current.style.pointerEvents = 'auto';
     if (!prefersReducedMotion(lift.current)) animate(lift.current, [{ transform: 'scale(1)' }, { transform: 'scale(1.03)' }], 'bouncy', { fill: 'both' });   /* held lifted while open */
   }, [state.open]);
   const close = () => {
-    scrim.current?.classList.remove('is-open');
+    const clear = scrimOut(scrim.current, timing.liftReturn, easing.settle);   /* with the lifted item, settling back */
     /* fading out with the lifted item: no longer a target, so it cannot take a press meant for what is opened above
        meanwhile (its portal is kept by the menu's only while the menu has a layer) */
     if (scrim.current) scrim.current.style.pointerEvents = 'none';
-    if (lift.current && prefersReducedMotion(lift.current)) setState((s) => ({ ...s, rect: null, clone: null }));   /* it never lifted */
+    /* the lifted item gone once it is back, unless the menu was opened again meanwhile (its own lift) */
+    const n = openings.current, gone = () => { if (openings.current === n) setState((s) => ({ ...s, rect: null, clone: null })); };   /* the copy let go with it */
+    if (lift.current && prefersReducedMotion(lift.current)) clear.then(gone);   /* it never lifted: with the scrim */
     else if (lift.current) {
-      /* the lifted item gone once it is back, unless the menu was opened again meanwhile (its own lift) */
-      const n = openings.current, gone = () => { if (openings.current === n) setState((s) => ({ ...s, rect: null, clone: null })); };   /* the copy let go with it */
       lift.current.animate([{ transform: 'scale(1.03)' }, { transform: 'scale(1)' }], { duration: timing.liftReturn, easing: easing.settle, fill: 'both' })
         .finished.then(gone, gone);
     }

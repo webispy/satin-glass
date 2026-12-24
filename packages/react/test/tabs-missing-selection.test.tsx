@@ -113,7 +113,7 @@ describe('Tabs: no tab holds the selection', () => {
     const anim = vi.spyOn(Element.prototype, 'animate');
     rerender(<Tabs aria-label="t" defaultValue="b" items={[{ ...A, disabled: false }, B]} />);
     expect(read().panel).toBe('Panel B');
-    expect(anim.mock.contexts.filter((el) => (el as Element).classList.contains('sg-tabs__panel')).length).toBe(1);
+    expect(anim.mock.contexts.filter((el) => (el as Element).classList.contains('sg-tabs__panel')).length).toBe(2);   /* its fade and its slide */
   });
 
   it('a press that leaves the tab chosen for want of one is deferred like any other: its panel stays while the next loads', async () => {

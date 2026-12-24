@@ -23,7 +23,7 @@ import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { IconButton } from './controls';
 import { CloseIcon } from './icons';
-import { enterEdge, exitEdge, track, useOverlayLifecycle, usePanelScroll, useRelease, useSwipeAnswer, useSwipeRelease, type CloseReason } from './overlay-hooks';
+import { enterEdge, exitEdge, scrimAt, scrimIn, track, useOverlayLifecycle, usePanelScroll, useRelease, useSwipeAnswer, useSwipeRelease, type CloseReason } from './overlay-hooks';
 import { useMessages } from './messages';
 
 type DrawerBase = Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'role' | 'children' | 'aria-label'> & {
@@ -279,7 +279,7 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
         fling.clear();
         p.getAnimations().forEach((a) => a.cancel());
         p.style.transform = shift(x);
-        if (scrim.current) scrim.current.style.opacity = String(Math.max(0, 1 - (s * x) / (extent() * 1.2)));
+        scrimAt(scrim.current, Math.max(0, 1 - (s * x) / (extent() * 1.2)));
       },
       /* a cancelled gesture (the system took the pointer) springs back: only a release dismisses. What follows a
          release goes on at the speed the panel was drawn moving at (after the resistance): the exit opens at it, the
@@ -346,7 +346,7 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
     const p = panel.current!;
     swiped.current = false;
     fling.clear();
-    scrim.current?.classList.add('is-open');
+    scrimIn(scrim.current);
     const pop = pushLayer(() => { fling.decline(); close.current('escape'); }, true, p);
     /* first focus: what the app marks (data-autofocus), else the body's first control, else the close button. Not the
        header's own buttons (Reset, before the content it acts on) nor the resize grip */
@@ -378,11 +378,9 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
   }, () => {
     release.run();
     const p = panel.current!;
-    scrim.current?.classList.remove('is-open');
-    if (scrim.current) scrim.current.style.opacity = '';
     /* an exit: a short ease-in from wherever it is (a release mid-drag, at the speed it was let go at; or closed
        mid-entrance), like the sheet */
-    return exitEdge(p, offscreen(p), timing.sheetOut, fling.take());
+    return exitEdge(p, offscreen(p), timing.sheetOut, fling.take(), scrim.current);
   }, release);
   /* the grip's value follows the height as drawn: after a press, or a controlled height the app sets; when the app
      declines, the height and the value stay */

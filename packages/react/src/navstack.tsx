@@ -7,7 +7,7 @@
    to the row that opened it on pop. */
 import { forwardRef, useCallback, useContext, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from 'react';
 import { createContext } from './context';
-import { animate, drag, fade, prefersReducedMotion, springTiming, timing, deepActive, containsDeep } from '@satin-glass/core';
+import { animate, drag, fade, prefersReducedMotion, springTiming, timing, deepActive, containsDeep, motionFor } from '@satin-glass/core';
 import { cx, mergeRefs, stackSeeds, useIsoLayoutEffect, useLatest } from './utils';
 import { AppBar, type AppBarProps } from './layout';
 import { emptySlot } from './badge-slot';
@@ -52,6 +52,10 @@ export type NavigationStackProps = Omit<HTMLAttributes<HTMLDivElement>, 'childre
   onDepthChange?: (depth: number) => void;
 };
 
+/* a whole screen on the smooth spring's pace, its swing halved (damped halfway to the gentle one's): the swing grows with
+   the distance, and over a screen's width the smooth spring's overshoot pulled the page's edge and its cards visibly off
+   the side (#610 R-123) */
+const glide = (el: Element | null) => { const m = motionFor(el); return { response: m.smooth.response, damping: (m.smooth.damping + m.gentle.damping) / 2 }; };
 const SHIFT = 0.3;   /* how far the page below drifts back */
 
 export const NavigationStack = /* @__PURE__ */ forwardRef<HTMLDivElement, NavigationStackProps>(function NavigationStack({ children, labels, onDepthChange, className, ...attrs }, ref) {
@@ -102,7 +106,7 @@ export const NavigationStack = /* @__PURE__ */ forwardRef<HTMLDivElement, Naviga
     const made = new Map<number | null, KeyframeAnimationOptions>();
     const of = (v: number | null) => {
       let o = made.get(v);
-      if (!o) made.set(v, (o = v === null ? { duration: 0, easing: 'linear', ...HOLD } : { ...springTiming('smooth', el, { initialVelocity: v }), ...HOLD }));
+      if (!o) made.set(v, (o = v === null ? { duration: 0, easing: 'linear', ...HOLD } : { ...springTiming(glide(el), el, { initialVelocity: v }), ...HOLD }));
       return o;
     };
     return [of(seeds.top), of(seeds.below), of(seeds.shade)] as const;
@@ -179,9 +183,9 @@ export const NavigationStack = /* @__PURE__ */ forwardRef<HTMLDivElement, Naviga
        already where it ends (null) is put there at once and held, while the others go on */
     const [t, tb, ts] = layerTimings(a, seeds);
     const p = Promise.all([
-      animate(a, [{ transform: tx(dx) }, { transform: tx(W) }], 'smooth', t).finished,
-      animate(b, [{ transform: tx(-D * SHIFT + dx * SHIFT) }, { transform: 'translateX(0px)' }], 'smooth', tb).finished,
-      sh ? animate(sh, [{ opacity: 1 - dx / D }, { opacity: 0 }], 'smooth', ts).finished : Promise.resolve(),
+      animate(a, [{ transform: tx(dx) }, { transform: tx(W) }], glide(a), t).finished,
+      animate(b, [{ transform: tx(-D * SHIFT + dx * SHIFT) }, { transform: 'translateX(0px)' }], glide(a), tb).finished,
+      sh ? animate(sh, [{ opacity: 1 - dx / D }, { opacity: 0 }], glide(a), ts).finished : Promise.resolve(),
     ]);
     p.then(done, done);
   }, []);
@@ -224,9 +228,9 @@ export const NavigationStack = /* @__PURE__ */ forwardRef<HTMLDivElement, Naviga
     if (!a || !b) { done(); return; }
     if (prefersReducedMotion(a)) { fade(a, 0, 1, timing.pageIn).then(done); return; }
     Promise.all([
-      animate(a, [{ transform: tx(W) }, { transform: 'translateX(0px)' }], 'smooth', HOLD).finished,
-      animate(b, [{ transform: 'translateX(0px)' }, { transform: tx(-W * SHIFT) }], 'smooth', HOLD).finished,
-      sh ? animate(sh, [{ opacity: 0 }, { opacity: 1 }], 'smooth', HOLD).finished : Promise.resolve(),
+      animate(a, [{ transform: tx(W) }, { transform: 'translateX(0px)' }], glide(a), HOLD).finished,
+      animate(b, [{ transform: 'translateX(0px)' }, { transform: tx(-W * SHIFT) }], glide(a), HOLD).finished,
+      sh ? animate(sh, [{ opacity: 0 }, { opacity: 1 }], glide(a), HOLD).finished : Promise.resolve(),
     ]).then(done, done);
   }, [move]);
 
@@ -271,9 +275,9 @@ export const NavigationStack = /* @__PURE__ */ forwardRef<HTMLDivElement, Naviga
         if (gone || (seeds.top === null && seeds.below === null && seeds.shade === null)) { back(); return; }
         const [t, tb, ts] = layerTimings(a, seeds);
         Promise.all([
-          a ? animate(a, [{ transform: tx(x0) }, { transform: 'translateX(0px)' }], 'smooth', t).finished : null,
-          b && !still ? animate(b, [{ transform: tx(-W * SHIFT + x0 * SHIFT) }, { transform: tx(-now * SHIFT) }], 'smooth', tb).finished : null,
-          sh ? animate(sh, [{ opacity: 1 - x0 / W }, { opacity: 1 }], 'smooth', ts).finished : null,
+          a ? animate(a, [{ transform: tx(x0) }, { transform: 'translateX(0px)' }], glide(a), t).finished : null,
+          b && !still ? animate(b, [{ transform: tx(-W * SHIFT + x0 * SHIFT) }, { transform: tx(-now * SHIFT) }], glide(a), tb).finished : null,
+          sh ? animate(sh, [{ opacity: 1 - x0 / W }, { opacity: 1 }], glide(a), ts).finished : null,
         ]).then(back, back);
       },
     });

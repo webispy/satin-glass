@@ -83,6 +83,8 @@ const escape = async (p, sel) => {
    the library's own */
 /* read when a curve is worked out (in a test), not at collection: an unknown ?motion= fails the test, not the file */
 const smooth = () => { const m = motions[PERSONALITY ?? 'lively']; if (!m) throw new Error(`no personality ${PERSONALITY} in @satin-glass/tokens`); return m.smooth; };
+/* the navigation stack's: the smooth one, its damping halfway to the gentle one's (#610 R-123) */
+const glide = () => { const m = motions[PERSONALITY ?? 'lively']; return { response: smooth().response, damping: (m.smooth.damping + m.gentle.damping) / 2 }; };
 const springAt = ({ response, damping }, t, v0) => {
   const w = (2 * Math.PI) / response;
   if (damping >= 1) return 1 - Math.exp(-w * t) * (1 + (w - v0) * t);
@@ -447,7 +449,7 @@ test('navigation stack: swiped back at three paces, held at its start, right to 
     }
     if (!delivered(`navigation stack ${label}`, rec, { closes: x0 > 0.4 * W || (v * dir > 500 && x0 > 16), wantClose: popped, speed, v }, tries)) { await rest(p, sel); return; }
     const v0 = v / (to - r);
-    judge(`navigation stack ${label}`, rec, { from: r, curve: (t) => r + (to - r) * springAt(smooth(), t, v0), info: `v ${Math.round(v)} px/s, from ${r.toFixed(1)} px to ${to}, v0 ${v0.toFixed(2)}/s` });
+    judge(`navigation stack ${label}`, rec, { from: r, curve: (t) => r + (to - r) * springAt(glide(), t, v0), info: `v ${Math.round(v)} px/s, from ${r.toFixed(1)} px to ${to}, v0 ${v0.toFixed(2)}/s` });
     await rest(p, sel);
     check(`navigation stack ${label}: ends ${popped ? 'on the page below' : 'on the page, at rest'}`, (await pages()) === (popped ? 1 : 2));
   };

@@ -5,8 +5,8 @@
      a reload on a device whose clock is off. A finished span is end − start, from the same clock, and needs no offset.
    - A finished span is written short to be seen ("380 ms", "1.2 sec", "1 min 5 sec") and in full words to be heard
      ("1.2 seconds"); Thinking keeps its own whole-second words ("Thought for 12 seconds").
-   - The fold is Thinking's disclosure motion: the panel's height on the smooth spring, the details out from behind
-     the header on the pop spring, the chevron turning with the height; reduced motion changes it at once. */
+   - The fold is Thinking's disclosure motion: the panel's height on the smooth spring, the details unfolding
+     from the header on the pop spring, the chevron turning with the height; reduced motion changes it at once. */
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { loop, motionFor, prefersReducedMotion, Spring } from '@satin-glass/core';
 import { useIsoLayoutEffect } from './utils';
@@ -92,8 +92,8 @@ function settle(r: Run) {
 
 /** The disclosure motion of a block `${b}` whose parts are `${b}__head` (holding `${b}__chevron`), `${b}__panel` and
     its `${b}__content`, all direct: opened or closed, the panel's height runs on the smooth spring from where it is,
-    the details come out from behind the header on the pop spring (from 28 px up and a little small, by the
-    personality's squash) and the chevron turns with the height; closing folds them back and lands as soon as it is
+    the details unfold from the header on the pop spring (held at their top edge, from flat, by the personality's
+    squash) and the chevron turns with the height; closing folds them back and lands as soon as it is
     shut. Reduced motion: the height changes at once (the stylesheet fades the details in). Details that grow while the
     panel opens (still being written) are followed. Closed by the app while the reader was in the details, the focus
     goes to `trigger` first. Returns whether the panel is shut (inert): a commit after it closes, so the focus can leave
@@ -119,7 +119,7 @@ export function useFold(root: RefObject<HTMLElement | null>, trigger: RefObject<
     if (!region || !con) { settle(r); return; }
     let full = con.offsetHeight || 1;
     const sq = motionFor(item).squash;
-    const sx0 = 0.98 - sq * 0.15, sy0 = 0.92 - sq * 0.75;
+    const sx0 = 0.98 - sq * 0.15, sy0 = 0.92 - sq * 2.6;
     /* the styles the motion owns, given back to the stylesheet */
     r.rest = () => { region.style.height = ''; if (chev) chev.style.transform = ''; con.style.transform = ''; con.style.transformOrigin = ''; };
     if (prefersReducedMotion(item)) { settle(r); return; }
@@ -132,7 +132,7 @@ export function useFold(root: RefObject<HTMLElement | null>, trigger: RefObject<
       if (chev) chev.style.transform = `rotate(${((r.s.value / full) * 180).toFixed(2)}deg)`;
       const q = 1 - r.P.value;
       con.style.transformOrigin = '50% 0';
-      con.style.transform = `translateY(${(-28 * q).toFixed(2)}px) scale(${(1 - q * (1 - sx0)).toFixed(4)}, ${(1 - q * (1 - sy0)).toFixed(4)})`;
+      con.style.transform = `scale(${(1 - q * (1 - sx0)).toFixed(4)}, ${(1 - q * (1 - sy0)).toFixed(4)})`;
     };
     paint();
     r.stop ??= loop((dt) => {
