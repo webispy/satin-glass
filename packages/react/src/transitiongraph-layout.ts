@@ -7,7 +7,8 @@
    the next rank are straight; back edges, edges within a rank and both edges of an opposed pair are quadratic curves,
    each bending to its own left; an edge across two or more ranks that would cross a node leaves and arrives square to
    the nodes' sides and arcs round them. An edge's bend grows in steps until its curve passes no other node and its
-   value pill meets no node, arrowhead or earlier pill; when one cannot, the ranks and then the nodes are spread further
+   value pill meets no node, arrowhead or earlier pill (then a pill on another edge's line slides along its own, off it);
+   when one cannot, the ranks and then the nodes are spread further
    apart and the layout runs again. Self edges are written in their node as a count. Positions are in layout units
    (px at scale 1). */
 import { COLOR } from './chart-kit';
@@ -156,23 +157,25 @@ export function layoutGraph(g: Graph, fmt: (v: number) => string, measure: Measu
   }
   /* try with more room until every edge finds a clear bend, keeping the best: ranks further apart first (height is
      cheaper than width in a card), then nodes further apart too */
-  let best: Layout | null = null;
+  let best: Layout | null = null, settle = () => best!;
   for (const [gx, gy] of SPACINGS) {
     /* an opposed pair whose edge finds no clear bend may turn round as a pair (each edge still bends to the same side
        of the other), once per pair */
     const flips = new Set<string>();
-    let L = arrange(ns, es, ranks, base, fmt, measure, gx, gy, flips);
+    let L = arrange(ns, es, ranks, base, fmt, measure, gx, gy, flips), turned = new Set<string>();
     for (let k = 0; k < 3 && L.failures > 0; k++) {
       const more = L.failedPairs.filter((p) => !flips.has(p));
       if (!more.length) break;
       for (const p of more) flips.add(p);
       const M = arrange(ns, es, ranks, base, fmt, measure, gx, gy, flips);
-      if (M.failures < L.failures) L = M; else break;
+      if (M.failures < L.failures) { L = M; turned = new Set(flips); } else break;
     }
-    if (!best || L.failures < best.failures) best = L;
+    if (!best || L.failures < best.failures) { best = L; settle = () => arrange(ns, es, ranks, base, fmt, measure, gx, gy, turned, true); }
     if (L.failures === 0) break;
   }
-  return rtl ? mirror(best!) : best!;
+  /* the drawing chosen, once more with its values slid off other edges' lines: too dear for every try */
+  const drawn = settle();
+  return rtl ? mirror(drawn) : drawn;
 }
 
 /** the finished drawing reflected for right-to-left: every x (nodes, curves and their control points, arrowheads,
@@ -189,7 +192,7 @@ function mirror(L: Layout): Layout {
   return { ...L, edges };
 }
 
-function arrange(ns: TransitionNode[], es: TransitionEdge[], ranks: string[][], base: Map<string, LNode>, fmt: (v: number) => string, measure: Measure, GX: number, GY: number, flips: Set<string>): Layout {
+function arrange(ns: TransitionNode[], es: TransitionEdge[], ranks: string[][], base: Map<string, LNode>, fmt: (v: number) => string, measure: Measure, GX: number, GY: number, flips: Set<string>, slide = false): Layout {
   const byId = new Map<string, LNode>();
   for (const [id, n] of base) byId.set(id, { ...n });
   /* each rank as tall as its tallest node (one with a description is taller), its nodes centred in it */
@@ -339,6 +342,53 @@ function arrange(ns: TransitionNode[], es: TransitionEdge[], ranks: string[][], 
     const got = found ?? fallback!;
     if (got.pill) pills.push(got.pill);
     placed.set(e, got);
+  }
+
+  /* every curve is known now: a value lying on another edge's line reads as that edge's, so it slides along its own to
+     where the fewest lines cross it, nearest its middle */
+  if (slide) {
+    const line = (q: Plan) => { const cs = placed.get(q.e)!.cs; return Array.from({ length: 61 }, (_, k) => at(q.pa!, cs, q.pb!, k / 60)); };
+    const curves = order.map((q) => {
+      const ps = line(q), xs = ps.map((p) => p.x), ys = ps.map((p) => p.y);
+      return { q, ps, all: { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) } };
+    });
+    const wider = (bx: Box, g: number): Box => ({ x0: bx.x0 - g, y0: bx.y0 - g, x1: bx.x1 + g, y1: bx.y1 + g });
+    /* the lines through a value first; then those within 3 of it */
+    const crossed = (q: Plan, bx: Box) => {
+      const near = wider(bx, 3);
+      return curves.reduce((c, o) => {
+        if (o.q === q || !hits(near, o.all)) return c;
+        return c + (o.ps.some((p) => inside(p, bx)) ? 1000 : o.ps.some((p) => inside(p, near)) ? 1 : 0);
+      }, 0);
+    };
+    const boxAt = (q: Plan, t: number): Box => {
+      const { cs, pill } = placed.get(q.e)!, w = pill!.x1 - pill!.x0, m = at(q.pa!, cs, q.pb!, t);
+      return { x0: m.x - w / 2, x1: m.x + w / 2, y0: m.y - PILL_H / 2, y1: m.y + PILL_H / 2 };
+    };
+    const ts = Array.from({ length: 25 }, (_, k) => 0.5 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.025);
+    const valued = order.filter((q) => placed.get(q.e)!.pill);
+    const now = new Map<Plan, Box>(valued.map((q) => [q, placed.get(q.e)!.pill!]));
+    for (const plan of valued) {
+      let least = crossed(plan, now.get(plan)!), best: Map<Plan, Box> | null = null;
+      for (const t of ts) {
+        if (least === 0) break;
+        const bx = boxAt(plan, t), g = wider(bx, 2);
+        if (nodeBoxes.some((n) => hits(g, n))) continue;
+        const c = crossed(plan, bx);
+        if (c >= least) continue;
+        /* the values in the way make room, each where it is on no other line; else this place is taken */
+        const moved = new Map<Plan, Box>([[plan, bx]]);
+        const blocked = valued.filter((o) => o !== plan && hits(g, now.get(o)!));
+        const ok = blocked.every((o) => ts.some((u) => {
+          const to = boxAt(o, u), room = wider(to, 2);
+          if (nodeBoxes.some((n) => hits(room, n)) || crossed(o, to) > 0 || valued.some((v) => v !== o && hits(room, moved.get(v) ?? now.get(v)!))) return false;
+          moved.set(o, to); return true;
+        }));
+        if (ok) { least = c; best = moved; }
+      }
+      best?.forEach((bx, q) => now.set(q, bx));
+    }
+    for (const [q, bx] of now) { const got = placed.get(q.e)!; got.pill = { ...got.pill!, ...bx, cx: (bx.x0 + bx.x1) / 2, cy: (bx.y0 + bx.y1) / 2 }; }
   }
 
   /* paths and arrowheads; then the bounds */

@@ -141,8 +141,26 @@ test('without selectable: one stop, read message by message into the live region
   await p.close();
 });
 
+test('a label longer than its arrow is shown whole, centred on it (#609 R-118)', async ({ newPage }) => {
+  for (const w of [1280, 390]) {
+    const p = await open(newPage, w);
+    const r = await p.locator(DEMO).evaluate((d) => {
+      const plot = d.querySelector('.sg-sequencechart__plot').getBoundingClientRect(), lines = [...d.querySelectorAll('.sg-sequencechart__line')];
+      return [...d.querySelectorAll('.sg-sequencechart__label')].map((l, i) => {
+        const b = l.getBoundingClientRect(), a = lines[i].getBoundingClientRect();
+        return { text: l.textContent, cut: l.scrollWidth > l.clientWidth, over: b.width - a.width, off: (b.left + b.right - a.left - a.right) / 2, inside: b.left >= plot.left + 7 && b.right <= plot.right - 7 };
+      });
+    });
+    check(`${w} px: no label cut, one longer than its arrow, each centred on it within an arrowhead and inside the drawing`, r.length > 6 && r.every((x) => !x.cut && x.inside && Math.abs(x.off) <= 8) && r.some((x) => x.over > 10), JSON.stringify(r.filter((x) => x.cut || !x.inside || Math.abs(x.off) > 8)));
+    await p.close();
+  }
+});
+
+/* the demo's labels all fit: held to 113 px here, as a label longer than the drawing is cut */
+const cutLabels = (p) => p.addStyleTag({ content: '.sg-sequencechart__label { max-width: 113px !important; }' });
 test('a cut label shows whole in a tooltip, under the pointer and on keyboard focus', async ({ newPage }) => {
   const p = await open(newPage, 1280);
+  await cutLabels(p);
   const demo = p.locator(DEMO);
   const cut = demo.locator('.sg-sequencechart__item').nth(2);
   await cut.hover();
@@ -161,6 +179,7 @@ test('a cut label shows whole in a tooltip, under the pointer and on keyboard fo
 
 test('a finger: a tap shows a cut label whole and still chooses; a tap elsewhere puts it away', async ({ newPage }) => {
   const p = await open(newPage, 1280, '', { hasTouch: true });
+  await cutLabels(p);
   const demo = p.locator(DEMO);
   const tip = p.locator('.sg-sequencechart__tip');
   await demo.locator('.sg-sequencechart__item').nth(2).tap();

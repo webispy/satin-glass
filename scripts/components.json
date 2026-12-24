@@ -353,7 +353,7 @@
    ]
   },
   "AttachmentCard": {
-   "src": "attachment.tsx:224-403",
+   "src": "attachment.tsx:233-413",
    "category": "data",
    "uses": [
     "ChevronDownIcon",
@@ -365,10 +365,13 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "attachment:APART",
     "attachment:ARCHIVES",
     "attachment:BY_EXT",
     "attachment:DocGlyph",
     "attachment:FULL",
+    "attachment:LETTER",
+    "attachment:LTR",
     "attachment:RetryGlyph",
     "attachment:SHEETS",
     "attachment:TEXTS",
@@ -378,6 +381,7 @@
     "attachment:kindOf",
     "attachment:set",
     "attachment:splitName",
+    "attachment:tailOf",
     "context:COPY",
     "context:countCopy",
     "context:counted",
@@ -433,6 +437,8 @@
     "sg-attachment__parts",
     "sg-attachment__shown",
     "sg-attachment__stem",
+    "sg-attachment__stem--long",
+    "sg-attachment__tail",
     "sg-attachment__text",
     "sg-attachment__tile",
     "sg-attachment__track",
@@ -7525,7 +7531,7 @@
    ]
   },
   "SequenceChart": {
-   "src": "sequencechart.tsx:55-420",
+   "src": "sequencechart.tsx:55-418",
    "category": "data",
    "uses": [
     "Portal",
@@ -11566,85 +11572,113 @@
     ]
    },
    {
+    "name": "LTR",
+    "lines": "114-119",
+    "owners": [
+     "AttachmentCard"
+    ]
+   },
+   {
+    "name": "APART",
+    "lines": "120",
+    "owners": [
+     "AttachmentCard"
+    ]
+   },
+   {
+    "name": "LETTER",
+    "lines": "121",
+    "owners": [
+     "AttachmentCard"
+    ]
+   },
+   {
+    "name": "tailOf",
+    "lines": "122",
+    "owners": [
+     "AttachmentCard"
+    ]
+   },
+   {
     "name": "set",
-    "lines": "114",
+    "lines": "123",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "BY_EXT",
-    "lines": "115-129",
+    "lines": "124-138",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "SHEETS",
-    "lines": "130",
+    "lines": "139",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "ARCHIVES",
-    "lines": "131",
+    "lines": "140",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "TEXTS",
-    "lines": "132",
+    "lines": "141",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "byMime",
-    "lines": "133-135",
+    "lines": "142-144",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "kindOf",
-    "lines": "136-140",
+    "lines": "145-149",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "DocGlyph",
-    "lines": "142-148",
+    "lines": "151-157",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "RetryGlyph",
-    "lines": "149-154",
+    "lines": "158-163",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "FULL",
-    "lines": "156-174",
+    "lines": "165-183",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "UploadBar",
-    "lines": "177-222",
+    "lines": "186-231",
     "owners": [
      "AttachmentCard"
     ]
    },
    {
     "name": "AttachmentCard",
-    "lines": "224-403",
+    "lines": "233-413",
     "owners": [
      "AttachmentCard"
     ]
@@ -17933,7 +17967,7 @@
    },
    {
     "name": "SequenceChart",
-    "lines": "55-420",
+    "lines": "55-418",
     "owners": [
      "SequenceChart"
     ]
@@ -18939,217 +18973,217 @@
   "transitiongraph-layout.ts": [
    {
     "name": "NODE_H",
-    "lines": "45-46",
-    "owners": [
-     "TransitionGraph"
-    ]
-   },
-   {
-    "name": "NODE_H2",
     "lines": "46-47",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
-    "name": "NODE_PAD",
+    "name": "NODE_H2",
     "lines": "47-48",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
-    "name": "NODE_MIN,NODE_MAX",
+    "name": "NODE_PAD",
     "lines": "48-49",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
+    "name": "NODE_MIN,NODE_MAX",
+    "lines": "49-50",
+    "owners": [
+     "TransitionGraph"
+    ]
+   },
+   {
     "name": "MARK,MARK_GAP",
-    "lines": "50",
+    "lines": "51",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
     "name": "SIZES",
-    "lines": "50-51",
+    "lines": "51-52",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
     "name": "PILL_H,PILL_PAD",
-    "lines": "52",
-    "owners": [
-     "TransitionGraph"
-    ]
-   },
-   {
-    "name": "SELF_GAP",
     "lines": "53",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
-    "name": "SELF_PAD",
-    "lines": "53-54",
+    "name": "SELF_GAP",
+    "lines": "54",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
-    "name": "ARROW_L,ARROW_W",
+    "name": "SELF_PAD",
     "lines": "54-55",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
-    "name": "MARGIN",
-    "lines": "56",
+    "name": "ARROW_L,ARROW_W",
+    "lines": "55-56",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
-    "name": "END_GAP",
+    "name": "MARGIN",
     "lines": "57",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
-    "name": "CORNER",
-    "lines": "57-58",
+    "name": "END_GAP",
+    "lines": "58",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
-    "name": "STEP",
+    "name": "CORNER",
     "lines": "58-59",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
-    "name": "TRIES",
+    "name": "STEP",
     "lines": "59-60",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
+    "name": "TRIES",
+    "lines": "60-61",
+    "owners": [
+     "TransitionGraph"
+    ]
+   },
+   {
     "name": "SLIDES",
-    "lines": "60-62",
+    "lines": "61-63",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
     "name": "SPACINGS",
-    "lines": "63-64",
+    "lines": "64-65",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
     "name": "estimate",
-    "lines": "68-69",
+    "lines": "69-70",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
     "name": "finite",
-    "lines": "70",
+    "lines": "71",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
     "name": "edgeKey",
-    "lines": "78-79",
+    "lines": "79-80",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
     "name": "pairKey",
-    "lines": "80",
+    "lines": "81",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
     "name": "boxOf",
-    "lines": "82",
-    "owners": [
-     "TransitionGraph"
-    ]
-   },
-   {
-    "name": "hits",
     "lines": "83",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
-    "name": "inside",
+    "name": "hits",
     "lines": "84",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
-    "name": "q",
+    "name": "inside",
     "lines": "85",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
-    "name": "r1",
+    "name": "q",
     "lines": "86",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
+    "name": "r1",
+    "lines": "87",
+    "owners": [
+     "TransitionGraph"
+    ]
+   },
+   {
     "name": "at",
-    "lines": "87-92",
+    "lines": "88-93",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
     "name": "readGraph",
-    "lines": "102-126",
+    "lines": "103-127",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
     "name": "layoutGraph",
-    "lines": "128-176",
+    "lines": "129-179",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
     "name": "mirror",
-    "lines": "178-190",
+    "lines": "181-193",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
     "name": "arrange",
-    "lines": "192-371",
+    "lines": "195-421",
     "owners": [
      "TransitionGraph"
     ]

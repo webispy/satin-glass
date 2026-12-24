@@ -95,6 +95,8 @@ test('the cards: geometry, names, the fill, focus, hover, the viewer, Retry and 
   check('name and second line end before the buttons, all inside the card', Object.values(g).every((v) => v.clear && v.inside), JSON.stringify(Object.values(g).map((v) => [v.clear, v.inside])));
   check('buttons: level with a one-line card’s middle', one.every((k) => g[k].level) && g.error.level, JSON.stringify(Object.values(g).map((v) => v.level)));
   check('a long name: the stem cut, the extension whole', g.photo.stemCut && g.photo.extWhole && Object.values(g).every((v) => v.extWhole), JSON.stringify(g.photo));
+  const tail = await card('photo').evaluate((c) => { const [s, t, x] = ['stem', 'tail', 'ext'].map((k) => c.querySelector(`.sg-attachment__${k}`)); return { text: t?.textContent, whole: !!t && t.scrollWidth <= t.clientWidth + 1, gap: t ? [t.getBoundingClientRect().left - s.getBoundingClientRect().right, x.getBoundingClientRect().left - t.getBoundingClientRect().right] : [] }; });
+  check('a cut name ends in its last letters and the extension, not four dots (#609 R-248)', tail.text === '여행' && tail.whole && tail.gap.every((v) => Math.abs(v) < 0.6), JSON.stringify(tail));
   const exts = Object.values(g).map((v) => v.ext).join('|');
   check('the extensions shown: .pdf, .jpg, .pdf, .mp4, .xlsx, .pdf', exts === '.pdf|.jpg|.pdf|.mp4|.xlsx|.pdf', exts);
   check('at 280 px the buttons stand beside the text', ['pdf', 'photo', 'queued', 'uploading', 'error'].every((k) => g[k].beside === true) && g.bare.beside === null, JSON.stringify(Object.values(g).map((v) => v.beside)));

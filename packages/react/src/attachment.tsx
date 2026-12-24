@@ -111,6 +111,15 @@ const splitName = (name: string): [string, string] => {
   const i = name.lastIndexOf('.'), ext = name.slice(i);
   return i > 0 && /^\.[^\s.]+$/u.test(ext) ? [name.slice(0, i), ext] : [name, ''];
 };
+/* a long stem's last letters, kept beside the extension, so that a cut name ends in letters, not in an ellipsis run into
+   the extension's dot (four dots: #609 R-248), and can be told from its neighbours. None for a short stem or a long
+   extension, nor where letters join, combine or run right to left (Arabic, Indic, marks, emoji), nor for digits alone,
+   which have no direction of their own: the parts are laid out apart. Ranges, not Unicode properties: a server and a
+   browser of different Unicode versions must split a name alike */
+const LTR = 'A-Za-z\\u00C0-\\u024F\\u0370-\\u0482\\u048A-\\u052F\\u1E00-\\u1EFF\\u3041-\\u3096\\u30A1-\\u30FA\\u3400-\\u4DBF\\u4E00-\\u9FFF\\uAC00-\\uD7A3';
+const APART = /* @__PURE__ */ new RegExp(`^[${LTR}\\x20-\\x7E\\u00A0-\\u00AC\\u00AE-\\u00BF\\u2000-\\u200A\\u2010-\\u2027\\u2030-\\u205E\\u2212\\u3000-\\u3020\\u30FB-\\u30FE\\uFF01-\\uFF5E]*$`);
+const LETTER = /* @__PURE__ */ new RegExp(`[${LTR}]`);
+const tailOf = (stem: string, ext: string) => (ext && ext.length <= 6 && stem.length >= 12 && APART.test(stem) && LETTER.test(stem) ? stem.slice(-3).trimStart() : '');
 const set = (s: string) => new Set(s.split(' '));
 /* a Map, not an object: "report.constructor" is no type. The tables are made in calls marked pure, so an app that
    does not use AttachmentCard does not carry them */
@@ -233,7 +242,7 @@ export const AttachmentCard = /* @__PURE__ */ forwardRef<HTMLDivElement, Attachm
   const w = useMessages(locale).attachment;
   const status: Status = statusProp === 'uploading' || statusProp === 'error' || statusProp === 'queued'
     ? statusProp : 'done';
-  const [stem, ext] = splitName(name);
+  const [stem, ext] = splitName(name), tail = tailOf(stem, ext);
   const kind = kindOf(mimeType, ext);
   const typeWord = labels.types?.[kind] ?? w.types[kind];
   /* a blank name (one is expected) still leaves the card and its buttons a name: the type word */
@@ -353,7 +362,8 @@ export const AttachmentCard = /* @__PURE__ */ forwardRef<HTMLDivElement, Attachm
           {/* the whole name, one string, for screen readers; what is seen is the stem (cut to fit) and the extension */}
           <bdi dir="auto" className="sg-visually-hidden">{label}</bdi>
           <span className="sg-attachment__shown" dir="auto" aria-hidden="true">
-            <span className="sg-attachment__stem">{blank ? label : stem}</span>
+            <span className={cx('sg-attachment__stem', !blank && tail && 'sg-attachment__stem--long')}>{blank ? label : tail ? stem.slice(0, -tail.length) : stem}</span>
+            {!blank && tail && <span className="sg-attachment__tail">{tail}</span>}
             {!blank && ext && <span className="sg-attachment__ext" dir="auto">{ext}</span>}
           </span>
         </span>

@@ -164,9 +164,21 @@ test('the site\'s inset: a toast under the header, clear of a bottom drawer at i
   await openLogs(p).click(); await settle(p);
   await logs(p).getByRole('separator').focus(); await p.keyboard.press('End'); await settle(p);
   const high = await clear(p);
-  /* at its largest: its handles end where the site's header does (not the drawer at the height it opened with,
-     which is clear of any toast) */
-  check('…and stays there over a bottom drawer at its largest, 8 px clear of its header and grip', high.ok && Math.max(...high.keep.map((k) => k.b)) === head.b && high.toasts[0].t === at.t, JSON.stringify({ at, head, ...high }));
+  /* at its largest: its handles end 4 px under the site's header (not the drawer at the height it opened with, which is
+     clear of any toast), so the toast covers neither and does not move. The drawer is 12 px in, as the bars are (#609 R-231) */
+  const low = Math.max(...high.keep.map((k) => k.b));
+  check('…and stays there over a bottom drawer at its largest, clear of its header and grip', high.toasts.length === 1 && high.keep.length === 2 && low === head.b + 4 && high.toasts[0].t === at.t && at.t > low && Math.min(...high.keep.map((k) => k.l)) === 12, JSON.stringify({ at, head, ...high }));
+});
+
+/* ---- one width (#609 R-229) */
+test('a stack of toasts has straight sides: every toast 400 px, or the screen less 12 px a side', async ({ newPage }) => {
+  const p = await open(newPage, '', { bar: true });
+  for (const [w, l, r] of [[1280, 440, 840], [390, 12, 378]]) {
+    await p.setViewportSize({ width: w, height: 800 }); await settle(p);
+    await hook(demo(p, 'context-menu-toast'), 'button', 'toast').click(); await errorToast(p).click(); await settle(p);
+    const t = await boxes(p, '.sg-toast');
+    check(`${w} px: the toasts from ${l} to ${r}`, t.length >= 2 && t.every((b) => b.l === l && b.r === r), JSON.stringify(t));
+  }
 });
 
 /* ---- a top drawer: its header is at the top edge from the start */

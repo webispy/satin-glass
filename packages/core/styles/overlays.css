@@ -43,8 +43,8 @@
 .sg-dialog__actions > * { flex: 1; }
 .sg-dialog__actions--stacked { flex-direction: column-reverse; }
 
-/* ---- Sheet: floats 8 px above the screen edge, fixed radius, drag down to dismiss ---- */
-.sg-sheet-wrap { position: fixed; inset: 0; display: flex; align-items: flex-end; justify-content: center; padding: 8px; padding-bottom: max(8px, env(safe-area-inset-bottom)); pointer-events: none; }
+/* ---- Sheet: floats 12 px in from the screen's edges, as the floating bars do (#609 R-231), fixed radius, drag down to dismiss ---- */
+.sg-sheet-wrap { position: fixed; inset: 0; display: flex; align-items: flex-end; justify-content: center; padding: 12px; padding-bottom: max(12px, env(safe-area-inset-bottom)); pointer-events: none; }
 .sg-sheet {
   pointer-events: auto; position: relative; width: min(640px, 100%); max-height: calc(100% - 40px);
   display: flex; flex-direction: column; --_radius: var(--sg-radius-2xl); --_rim: 4px; --_rim-b: 14px;
@@ -125,7 +125,7 @@ a.sg-menu__item { text-decoration: none; }
 
 /* ---- Action sheet: one glass panel at the foot of the screen — a heading, the actions as menu rows (leading
    icon, label), and a quiet close row under a hairline. Rows press like menu items and controls ---- */
-.sg-actionsheet-wrap { position: fixed; inset: 0; display: flex; align-items: flex-end; justify-content: center; padding: 8px; padding-bottom: max(8px, env(safe-area-inset-bottom)); pointer-events: none; }
+.sg-actionsheet-wrap { position: fixed; inset: 0; display: flex; align-items: flex-end; justify-content: center; padding: 12px; padding-bottom: max(12px, env(safe-area-inset-bottom)); pointer-events: none; }
 .sg-actionsheet { pointer-events: auto; width: min(440px, 100%); max-height: 100%; display: flex; flex-direction: column; --_radius: var(--sg-radius-xl); --_nest: 6px; padding: var(--_nest); }
 /* taller than the screen (a phone on its side), the heading and the rows scroll together above the close row, which
    stays (a long heading cannot squeeze the rows out). The scroll area's top corner comes 7 px down, inside the panel's
@@ -165,14 +165,16 @@ a.sg-menu__item { text-decoration: none; }
 @property --sg-toaster-inset { syntax: "<length>"; inherits: true; initial-value: 0px; }
 .sg-toaster { position: fixed; z-index: var(--sg-z-toast); left: 0; right: 0; top: calc(max(12px, var(--_toast-inset, var(--sg-toaster-inset, 0px)), env(safe-area-inset-top)) + var(--_clear, 0px)); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; padding: 0 12px; }
 .sg-toaster--bottom { top: auto; bottom: calc(max(16px, var(--_toast-inset, var(--sg-toaster-inset, 0px)), env(safe-area-inset-bottom)) + var(--_clear, 0px)); flex-direction: column-reverse; }
+/* one width for every toast, so a stack has straight sides, and nothing in it changes width as one comes or goes
+   (#609 R-229) */
 .sg-toast {
-  pointer-events: auto; display: flex; align-items: center; gap: 10px; min-height: 48px; max-width: min(460px, 100%);
+  pointer-events: auto; display: flex; align-items: center; gap: 10px; box-sizing: border-box; min-height: 48px; width: min(400px, 100%);
   padding-block: 8px; padding-inline: 14px 8px; --_radius: var(--sg-radius-lg); touch-action: pan-y; will-change: transform;
 }
 .sg-toast__icon { flex: none; width: 20px; height: 20px; color: var(--sg-accent-text); }
 .sg-toast[data-tone="success"] .sg-toast__icon { color: var(--sg-success-text); }
 .sg-toast[data-tone="danger"] .sg-toast__icon { color: var(--sg-danger-text); }
-.sg-toast__text { flex: 1; min-width: 0; font-size: 15px; line-height: 20px; font-weight: 520; padding-block: 6px; padding-inline: 0 4px; }
+.sg-toast__text { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 15px; line-height: 20px; font-weight: 520; padding-block: 6px; padding-inline: 0 4px; }
 .sg-toast__text small { display: block; font-size: 13px; line-height: 18px; font-weight: 450; color: var(--sg-label-secondary); }
 /* the dismiss button: the end of the row, its glyph quieter than the action beside it */
 .sg-button.sg-toast__close { flex: none; margin-inline-start: -4px; color: var(--sg-label-secondary); }   /* .sg-button.: beats the button's own margin in any load order */
@@ -191,8 +193,8 @@ a.sg-menu__item { text-decoration: none; }
 .sg-tooltip { position: absolute; z-index: 1; width: max-content; max-width: min(300px, calc(100vw - 16px)); padding: 6px 10px; font-weight: 500; pointer-events: auto; overflow-wrap: anywhere; }
 
 /* Drawer (0.5): a modal panel from a side edge — level-4 glass over the scrim, the sheet's corners, its own scroller.
-   It floats 8 px in from the screen's edges like the sheet; the wrap places it on its logical side. */
-.sg-drawer-wrap { position: fixed; inset: 0; display: flex; justify-content: flex-end; padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)); pointer-events: none; }
+   It floats 12 px in from the screen's edges like the sheet; the wrap places it on its logical side. */
+.sg-drawer-wrap { position: fixed; inset: 0; display: flex; justify-content: flex-end; padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); pointer-events: none; }
 .sg-drawer-wrap[data-side="start"] { justify-content: flex-start; }
 /* from the top or bottom: the full width, `height` tall; the header takes the drag (touch: it does not scroll the page) */
 .sg-drawer-wrap[data-side="top"], .sg-drawer-wrap[data-side="bottom"] { flex-direction: column; justify-content: flex-start; align-items: stretch; }

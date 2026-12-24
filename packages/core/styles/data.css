@@ -584,6 +584,10 @@
 .sg-attachment__name { display: flex; min-width: 0; font-size: 15px; line-height: 20px; font-weight: 560; }
 .sg-attachment__shown { display: flex; flex: 1 1 auto; min-width: 0; max-inline-size: 100%; }
 .sg-attachment__stem { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* a long stem's last letters stay beside the extension (#609 R-248): the stem before them gives way first, down to a
+   letter and an ellipsis, then they do, from their start. `pre`: a space where the two parts meet is kept */
+.sg-attachment__stem--long { flex-shrink: 9999; min-width: 1.25em; white-space: pre; }
+.sg-attachment__tail { display: flex; justify-content: flex-end; min-width: 0; overflow: hidden; white-space: pre; }
 .sg-attachment__ext { flex: none; max-inline-size: max(50%, 100% - 1.25em); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sg-attachment__meta { display: flex; align-items: flex-start; gap: 4px; min-width: 0; font-size: 13px; line-height: 18px; color: var(--sg-label-secondary); font-variant-numeric: tabular-nums; }
 .sg-attachment__meta > svg { flex: none; inline-size: 14px; block-size: 14px; margin-block: 2px; }
@@ -1858,7 +1862,7 @@ span.sg-transitiongraph__node { cursor: default; }
 .sg-sequencechart__msg.is-chosen:not(.is-unrecorded) .sg-sequencechart__arrow { fill: var(--sg-accent); }
 /* a choice repaints with the short state change; at once under reduced motion */
 .sg-sequencechart__line, .sg-sequencechart__arrow { transition: var(--_rm-none, stroke var(--sg-duration-fast) ease, fill var(--sg-duration-fast) ease); }
-/* a message: its row, the label on the line above the arrow, inset from both ends */
+/* a message: its row, the label on the line above the arrow, centred on it; as wide as the longer of the two */
 .sg-sequencechart__item {
   position: absolute; left: calc(var(--_x) * 1px); top: calc(var(--_y) * 1px); width: calc(var(--_iw) * 1px); height: 32px;
   /* a button centres what it holds: the label is put at the top of its row, on its own line above the arrow */
@@ -1868,7 +1872,7 @@ span.sg-transitiongraph__node { cursor: default; }
   scroll-margin-block: 4px; -webkit-tap-highlight-color: transparent;
 }
 button.sg-sequencechart__item { cursor: pointer; }
-.sg-sequencechart__label { display: block; padding: 0 6px; }
+.sg-sequencechart__label { display: block; flex: none; max-width: calc(var(--_most) * 1px); padding: 0 6px; }
 .sg-sequencechart__item.is-unrecorded { color: var(--sg-label-tertiary); }
 .sg-sequencechart__item:focus-visible, .sg-sequencechart__item.is-active { outline: var(--sg-focus-outline); outline-offset: -2px; z-index: 1; }
 @media (hover: hover) { button.sg-sequencechart__item:hover:not(.is-chosen) { color: var(--sg-label); } }
