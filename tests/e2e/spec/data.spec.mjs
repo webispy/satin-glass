@@ -1279,6 +1279,27 @@ test.describe('charts', () => {
   };
   const DRAWN = `(${drawn})`;
 
+  /* #610 R-255: a card cuts off what leaves it */
+  test('a narrow chart keeps its tooltip inside the plot', async ({ newPage }) => {
+    const p = await newPage();
+    await go(p, 'charts');
+    const chart = demo(p, 'bar-signed');
+    await chart.scrollIntoViewIfNeeded();
+    await chart.locator('.sg-chart').evaluate((c) => { c.style.width = '190px'; });
+    await settle(p, 400);
+    await chart.locator('.sg-chart__plot').focus();
+    const at = [];
+    for (let i = 0; i < 6; i++) {
+      await p.keyboard.press('ArrowRight'); await settle(p, 150);
+      at.push(await chart.evaluate((el) => {
+        const t = el.querySelector('.sg-chart__tip').getBoundingClientRect(), b = el.querySelector('.sg-chart__plot').getBoundingClientRect();
+        const lines = [...el.querySelectorAll('.sg-chart__tip-row b')].map((n) => Math.round(n.getBoundingClientRect().height));
+        return { l: t.left - b.left, r: b.right - t.right, lines };
+      }));
+    }
+    check('a chart 190 px wide: its tooltip stays inside the plot at every column, each number on one line', at.every((v) => v.l >= -0.5 && v.r >= -0.5 && v.lines.every((h) => h < 24)), JSON.stringify(at));
+  });
+
   test('bar chart below zero', async ({ newPage }) => {
     const p = await newPage();
     await go(p, 'charts');

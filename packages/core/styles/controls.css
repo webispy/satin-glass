@@ -562,7 +562,8 @@ button.sg-avatar-group__more:focus-visible { outline: var(--sg-focus-outline); o
 .sg-filterbar .sg-combobox--multi .sg-field__control { height: auto; }
 .sg-filterbar .sg-combobox__chip { height: 24px; }
 /* a combobox in the bar keeps one line whatever is chosen: chips shrink to an ellipsis and the text field takes
-   what is left (maxChips keeps the count small) */
+   what is left; where even chips of 48 px do not fit, Combobox shows their count instead, as past maxChips (#610
+   R-125; its calculation uses these gaps and minimum widths) */
 .sg-filterbar .sg-combobox__values { flex-wrap: nowrap; }
 .sg-filterbar .sg-combobox__chip { flex: 0 1 auto; min-width: 48px; }
 .sg-filterbar .sg-combobox--multi .sg-field__input { flex: 1 1 40px; min-width: 16px; }

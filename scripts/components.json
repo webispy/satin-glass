@@ -1,7 +1,7 @@
 {
  "exports": {
   "Accordion": {
-   "src": "accordion.tsx:49-143",
+   "src": "accordion.tsx:49-147",
    "category": "layout",
    "uses": [
     "ChevronDownIcon",
@@ -722,7 +722,7 @@
    ]
   },
   "BarChart": {
-   "src": "charts.tsx:1406-1410",
+   "src": "charts.tsx:1405-1409",
    "category": "data",
    "uses": [
     "niceTicks",
@@ -849,6 +849,7 @@
     "sg-chart__swatch",
     "sg-chart__tick",
     "sg-chart__tip",
+    "sg-chart__tip--beside",
     "sg-chart__tip-row",
     "sg-chart__tip-title",
     "sg-chart__value",
@@ -876,7 +877,7 @@
    ]
   },
   "BarMeter": {
-   "src": "charts.tsx:2229-2237",
+   "src": "charts.tsx:2228-2236",
    "category": "data",
    "uses": [],
    "usedBy": [],
@@ -2185,7 +2186,7 @@
    ]
   },
   "Combobox": {
-   "src": "combobox.tsx:120-413",
+   "src": "combobox.tsx:121-435",
    "category": "selection",
    "uses": [
     "CheckIcon",
@@ -2358,6 +2359,7 @@
     "sg-field__help",
     "sg-field__input",
     "sg-field__label",
+    "sg-filterbar",
     "sg-glass",
     "sg-glass--*",
     "sg-glass--overlay",
@@ -2959,6 +2961,7 @@
     "overlay-hooks:done",
     "overlay-hooks:dropFrames",
     "overlay-hooks:fitIn",
+    "overlay-hooks:focusDate",
     "overlay-hooks:focusedOrPressed",
     "overlay-hooks:followers",
     "overlay-hooks:framed",
@@ -2980,6 +2983,7 @@
     "overlay-hooks:rectOf",
     "overlay-hooks:replaceOnReveal",
     "overlay-hooks:replacing",
+    "overlay-hooks:revealFocus",
     "overlay-hooks:sameRect",
     "overlay-hooks:sameView",
     "overlay-hooks:sampleView",
@@ -3065,6 +3069,8 @@
     "sg-content",
     "sg-date",
     "sg-datepicker-panel",
+    "sg-datetimepicker-panel__parts",
+    "sg-datetimepicker-panel__tabs",
     "sg-day",
     "sg-field",
     "sg-field__help",
@@ -3192,6 +3198,7 @@
     "overlay-hooks:done",
     "overlay-hooks:dropFrames",
     "overlay-hooks:fitIn",
+    "overlay-hooks:focusDate",
     "overlay-hooks:focusedOrPressed",
     "overlay-hooks:followers",
     "overlay-hooks:framed",
@@ -3213,6 +3220,7 @@
     "overlay-hooks:rectOf",
     "overlay-hooks:replaceOnReveal",
     "overlay-hooks:replacing",
+    "overlay-hooks:revealFocus",
     "overlay-hooks:sameRect",
     "overlay-hooks:sameView",
     "overlay-hooks:sampleView",
@@ -3298,6 +3306,8 @@
     "sg-closes-anchored",
     "sg-content",
     "sg-datepicker-panel",
+    "sg-datetimepicker-panel__parts",
+    "sg-datetimepicker-panel__tabs",
     "sg-day",
     "sg-field",
     "sg-field__help",
@@ -3427,6 +3437,7 @@
     "overlay-hooks:done",
     "overlay-hooks:dropFrames",
     "overlay-hooks:fitIn",
+    "overlay-hooks:focusDate",
     "overlay-hooks:focusedOrPressed",
     "overlay-hooks:followers",
     "overlay-hooks:framed",
@@ -3448,6 +3459,7 @@
     "overlay-hooks:rectOf",
     "overlay-hooks:replaceOnReveal",
     "overlay-hooks:replacing",
+    "overlay-hooks:revealFocus",
     "overlay-hooks:sameRect",
     "overlay-hooks:sameView",
     "overlay-hooks:sampleView",
@@ -3810,7 +3822,7 @@
    ]
   },
   "DonutChart": {
-   "src": "charts.tsx:2017-2131",
+   "src": "charts.tsx:2016-2130",
    "category": "data",
    "uses": [
     "useLocale"
@@ -4587,7 +4599,7 @@
    "suites": []
   },
   "IntervalPlot": {
-   "src": "charts.tsx:2259-2270",
+   "src": "charts.tsx:2258-2269",
    "category": "data",
    "uses": [],
    "usedBy": [],
@@ -4710,7 +4722,7 @@
    ]
   },
   "LineChart": {
-   "src": "charts.tsx:521-707",
+   "src": "charts.tsx:522-708",
    "category": "data",
    "uses": [
     "niceTicks",
@@ -4809,6 +4821,7 @@
     "sg-chart__swatch",
     "sg-chart__tick",
     "sg-chart__tip",
+    "sg-chart__tip--beside",
     "sg-chart__tip-row",
     "sg-chart__tip-title",
     "sg-lc",
@@ -6043,7 +6056,7 @@
    ]
   },
   "NavigationPage": {
-   "src": "navstack.tsx:320-339",
+   "src": "navstack.tsx:327-346",
    "category": "navigation",
    "uses": [
     "AppBar",
@@ -6089,7 +6102,7 @@
    ]
   },
   "NavigationStack": {
-   "src": "navstack.tsx:55-306",
+   "src": "navstack.tsx:55-313",
    "category": "navigation",
    "uses": [
     "useLocale"
@@ -7000,7 +7013,7 @@
    ]
   },
   "ScatterChart": {
-   "src": "charts.tsx:824-1078",
+   "src": "charts.tsx:825-1077",
    "category": "data",
    "uses": [
     "niceTicks",
@@ -7083,6 +7096,7 @@
     "sg-chart__swatch",
     "sg-chart__tick",
     "sg-chart__tip",
+    "sg-chart__tip--beside",
     "sg-chart__tip-row",
     "sg-chart__tip-title",
     "sg-scatter",
@@ -8293,7 +8307,7 @@
    ]
   },
   "Sparkline": {
-   "src": "charts.tsx:2148-2213",
+   "src": "charts.tsx:2147-2212",
    "category": "data",
    "uses": [],
    "usedBy": [
@@ -9786,7 +9800,7 @@
    ]
   },
   "TimePicker": {
-   "src": "wheel.tsx:672-783",
+   "src": "wheel.tsx:678-789",
    "category": "selection",
    "uses": [
     "Button",
@@ -9992,6 +10006,7 @@
     "spec/blur-budget.spec.mjs",
     "spec/corners.spec.mjs",
     "spec/data.spec.mjs",
+    "spec/datetime.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/forced-colours.spec.mjs",
     "spec/matrix.spec.mjs",
@@ -10007,7 +10022,7 @@
    ]
   },
   "TimeWheel": {
-   "src": "wheel.tsx:585-627",
+   "src": "wheel.tsx:591-633",
    "category": "selection",
    "uses": [
     "Wheel",
@@ -10860,7 +10875,7 @@
    ]
   },
   "Wheel": {
-   "src": "wheel.tsx:150-543",
+   "src": "wheel.tsx:150-549",
    "category": "selection",
    "uses": [
     "useControllable",
@@ -10945,7 +10960,7 @@
    ]
   },
   "WheelGroup": {
-   "src": "wheel.tsx:545-559",
+   "src": "wheel.tsx:551-565",
    "category": "selection",
    "uses": [],
    "usedBy": [
@@ -11550,7 +11565,7 @@
   "accordion.tsx": [
    {
     "name": "Accordion",
-    "lines": "49-143",
+    "lines": "49-147",
     "owners": [
      "Accordion"
     ]
@@ -12277,7 +12292,7 @@
    },
    {
     "name": "tipShift",
-    "lines": "456-457",
+    "lines": "456-458",
     "owners": [
      "BarChart",
      "LineChart",
@@ -12286,7 +12301,7 @@
    },
    {
     "name": "Tip",
-    "lines": "458-466",
+    "lines": "459-467",
     "owners": [
      "BarChart",
      "LineChart",
@@ -12295,7 +12310,7 @@
    },
    {
     "name": "M",
-    "lines": "468",
+    "lines": "469",
     "owners": [
      "BarChart",
      "LineChart",
@@ -12304,7 +12319,7 @@
    },
    {
     "name": "within",
-    "lines": "469-470",
+    "lines": "470-471",
     "owners": [
      "BarChart",
      "DonutChart",
@@ -12313,7 +12328,7 @@
    },
    {
     "name": "yAxisWidth",
-    "lines": "471",
+    "lines": "472",
     "owners": [
      "BarChart",
      "LineChart",
@@ -12322,287 +12337,287 @@
    },
    {
     "name": "FILL",
-    "lines": "508-509",
+    "lines": "509-510",
     "owners": [
      "LineChart"
     ]
    },
    {
     "name": "CLIP",
-    "lines": "510-511",
+    "lines": "511-512",
     "owners": [
      "LineChart"
     ]
    },
    {
     "name": "paintFade",
-    "lines": "513-520",
+    "lines": "514-521",
     "owners": [
      "LineChart"
     ]
    },
    {
     "name": "LineChart",
-    "lines": "521-707",
+    "lines": "522-708",
     "owners": [
      "LineChart"
     ]
    },
    {
     "name": "lg",
-    "lines": "759",
+    "lines": "760",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "logTicks",
-    "lines": "760-767",
+    "lines": "761-768",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "axisOf",
-    "lines": "768-781",
+    "lines": "769-782",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "carriedPlace",
-    "lines": "787-797",
+    "lines": "788-798",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "drawnTicks",
-    "lines": "798-822",
+    "lines": "799-823",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "ScatterChart",
-    "lines": "824-1078",
+    "lines": "825-1077",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "barPath",
-    "lines": "1110-1119",
+    "lines": "1109-1118",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "barPathH",
-    "lines": "1121-1128",
+    "lines": "1120-1127",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "barModel",
-    "lines": "1130-1160",
+    "lines": "1129-1159",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "stackPieces",
-    "lines": "1161-1174",
+    "lines": "1160-1173",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "VAL",
-    "lines": "1175-1179",
+    "lines": "1174-1178",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "valueMetrics",
-    "lines": "1181-1183",
+    "lines": "1180-1182",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "reserve",
-    "lines": "1184-1199",
+    "lines": "1183-1198",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "beyond",
-    "lines": "1200-1205",
+    "lines": "1199-1204",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "widen",
-    "lines": "1206-1212",
+    "lines": "1205-1211",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "valueOpacity",
-    "lines": "1231-1247",
+    "lines": "1230-1246",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "planValues",
-    "lines": "1248-1279",
+    "lines": "1247-1278",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "planIds",
-    "lines": "1280",
+    "lines": "1279",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "useValuePlan",
-    "lines": "1281-1299",
+    "lines": "1280-1298",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "useValueTexts",
-    "lines": "1300-1309",
+    "lines": "1299-1308",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "paintValues",
-    "lines": "1311-1320",
+    "lines": "1310-1319",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "useValueFont",
-    "lines": "1321-1350",
+    "lines": "1320-1349",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "valueProbe",
-    "lines": "1351-1353",
+    "lines": "1350-1352",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "useValuesIn",
-    "lines": "1354-1374",
+    "lines": "1353-1373",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "ValueTexts",
-    "lines": "1376-1397",
+    "lines": "1375-1396",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "useBarTable",
-    "lines": "1399-1404",
+    "lines": "1398-1403",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "BarChart",
-    "lines": "1406-1410",
+    "lines": "1405-1409",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "BarColumns",
-    "lines": "1412-1676",
+    "lines": "1411-1675",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "ROW",
-    "lines": "1678-1686",
+    "lines": "1677-1685",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "rowBand",
-    "lines": "1687",
+    "lines": "1686",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "rowTicks",
-    "lines": "1688-1709",
+    "lines": "1687-1708",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "rowTickLabels",
-    "lines": "1710-1724",
+    "lines": "1709-1723",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "BarRows",
-    "lines": "1726-1984",
+    "lines": "1725-1983",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "DonutChart",
-    "lines": "2017-2131",
+    "lines": "2016-2130",
     "owners": [
      "DonutChart"
     ]
    },
    {
     "name": "Sparkline",
-    "lines": "2148-2213",
+    "lines": "2147-2212",
     "owners": [
      "Sparkline"
     ]
    },
    {
     "name": "BarMeter",
-    "lines": "2229-2237",
+    "lines": "2228-2236",
     "owners": [
      "BarMeter"
     ]
    },
    {
     "name": "IntervalPlot",
-    "lines": "2259-2270",
+    "lines": "2258-2269",
     "owners": [
      "IntervalPlot"
     ]
@@ -12753,49 +12768,49 @@
   "combobox.tsx": [
    {
     "name": "isGroup",
-    "lines": "87",
-    "owners": [
-     "Combobox"
-    ]
-   },
-   {
-    "name": "textOf",
     "lines": "88",
     "owners": [
      "Combobox"
     ]
    },
    {
-    "name": "norm",
+    "name": "textOf",
     "lines": "89",
     "owners": [
      "Combobox"
     ]
    },
    {
-    "name": "contains",
+    "name": "norm",
     "lines": "90",
     "owners": [
      "Combobox"
     ]
    },
    {
+    "name": "contains",
+    "lines": "91",
+    "owners": [
+     "Combobox"
+    ]
+   },
+   {
     "name": "Marked",
-    "lines": "92-116",
+    "lines": "93-117",
     "owners": [
      "Combobox"
     ]
    },
    {
     "name": "Values",
-    "lines": "118",
+    "lines": "119",
     "owners": [
      "Combobox"
     ]
    },
    {
     "name": "Combobox",
-    "lines": "120-413",
+    "lines": "121-435",
     "owners": [
      "Combobox"
     ]
@@ -16236,14 +16251,14 @@
    },
    {
     "name": "NavigationStack",
-    "lines": "55-306",
+    "lines": "55-313",
     "owners": [
      "NavigationStack"
     ]
    },
    {
     "name": "NavigationPage",
-    "lines": "320-339",
+    "lines": "327-346",
     "owners": [
      "NavigationPage"
     ]
@@ -16572,9 +16587,21 @@
     ]
    },
    {
-    "name": "revealFocus",
-    "lines": "256-297",
+    "name": "focusDate",
+    "lines": "256-264",
     "owners": [
+     "DatePicker",
+     "DateRangePicker",
+     "DateTimePicker"
+    ]
+   },
+   {
+    "name": "revealFocus",
+    "lines": "266-307",
+    "owners": [
+     "DatePicker",
+     "DateRangePicker",
+     "DateTimePicker",
      "Dialog",
      "Drawer",
      "Menu",
@@ -16583,7 +16610,7 @@
    },
    {
     "name": "left",
-    "lines": "299",
+    "lines": "309",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -16601,7 +16628,7 @@
    },
    {
     "name": "visibleFocus",
-    "lines": "300",
+    "lines": "310",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -16616,7 +16643,7 @@
    },
    {
     "name": "CONTROL",
-    "lines": "301-304",
+    "lines": "311-314",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -16631,7 +16658,7 @@
    },
    {
     "name": "WIDGET_ROLES",
-    "lines": "305-308",
+    "lines": "315-318",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -16646,7 +16673,7 @@
    },
    {
     "name": "OTHER_ROLES",
-    "lines": "309-313",
+    "lines": "319-323",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -16661,7 +16688,7 @@
    },
    {
     "name": "isWidget",
-    "lines": "314-320",
+    "lines": "324-330",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -16676,7 +16703,7 @@
    },
    {
     "name": "watchPanelScroll",
-    "lines": "322-343",
+    "lines": "332-353",
     "owners": [
      "Dialog",
      "Drawer",
@@ -16685,7 +16712,7 @@
    },
    {
     "name": "leaving",
-    "lines": "358",
+    "lines": "368",
     "owners": [
      "ActionSheet",
      "Combobox",
@@ -16705,7 +16732,7 @@
    },
    {
     "name": "tabbing",
-    "lines": "359-360",
+    "lines": "369-370",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -16720,7 +16747,7 @@
    },
    {
     "name": "focusedOrPressed",
-    "lines": "361-368",
+    "lines": "371-378",
     "owners": [
      "ActionSheet",
      "Combobox",
@@ -16740,7 +16767,7 @@
    },
    {
     "name": "tick,ticking",
-    "lines": "369-378",
+    "lines": "379-388",
     "owners": [
      "ActionSheet",
      "Combobox",
@@ -16760,7 +16787,7 @@
    },
    {
     "name": "stamp",
-    "lines": "379",
+    "lines": "389",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -16775,7 +16802,7 @@
    },
    {
     "name": "hiddenOnWay",
-    "lines": "380",
+    "lines": "390",
     "owners": [
      "ActionSheet",
      "Combobox",
@@ -16795,7 +16822,7 @@
    },
    {
     "name": "wayBack",
-    "lines": "381-400",
+    "lines": "391-410",
     "owners": [
      "ActionSheet",
      "Combobox",
@@ -16815,7 +16842,7 @@
    },
    {
     "name": "useOverlayLifecycle",
-    "lines": "402-554",
+    "lines": "412-564",
     "owners": [
      "ActionSheet",
      "Combobox",
@@ -16835,7 +16862,7 @@
    },
    {
     "name": "boxOf",
-    "lines": "561-573",
+    "lines": "571-583",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -16850,7 +16877,7 @@
    },
    {
     "name": "midView",
-    "lines": "574-578",
+    "lines": "584-588",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -16865,7 +16892,7 @@
    },
    {
     "name": "rectOf",
-    "lines": "579",
+    "lines": "589",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -16880,7 +16907,7 @@
    },
    {
     "name": "sameView",
-    "lines": "580-581",
+    "lines": "590-591",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -16895,7 +16922,7 @@
    },
    {
     "name": "fitIn",
-    "lines": "582-586",
+    "lines": "592-596",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -16910,7 +16937,7 @@
    },
    {
     "name": "sameRect",
-    "lines": "587",
+    "lines": "597",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -16925,7 +16952,7 @@
    },
    {
     "name": "anchorOf",
-    "lines": "589-592",
+    "lines": "599-602",
     "owners": [
      "Combobox",
      "Composer",
@@ -16942,7 +16969,7 @@
    },
    {
     "name": "openPanels",
-    "lines": "593-594",
+    "lines": "603-604",
     "owners": [
      "Combobox",
      "Composer",
@@ -16959,7 +16986,7 @@
    },
    {
     "name": "recorded",
-    "lines": "595-597",
+    "lines": "605-607",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -16974,7 +17001,7 @@
    },
    {
     "name": "anchorsPanelIn",
-    "lines": "598-603",
+    "lines": "608-613",
     "owners": [
      "Composer",
      "MessageList"
@@ -16982,7 +17009,7 @@
    },
    {
     "name": "depthOf",
-    "lines": "604-613",
+    "lines": "614-623",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -16997,7 +17024,7 @@
    },
    {
     "name": "inOrder",
-    "lines": "614-622",
+    "lines": "624-632",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -17012,7 +17039,7 @@
    },
    {
     "name": "replacing",
-    "lines": "623",
+    "lines": "633",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -17027,7 +17054,7 @@
    },
    {
     "name": "replaceOnReveal",
-    "lines": "624-627",
+    "lines": "634-637",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -17042,7 +17069,7 @@
    },
    {
     "name": "followers",
-    "lines": "642",
+    "lines": "652",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -17057,7 +17084,7 @@
    },
    {
     "name": "gen,settled,settling,frameId",
-    "lines": "643",
+    "lines": "653",
     "owners": [
      "ActionSheet",
      "Combobox",
@@ -17077,7 +17104,7 @@
    },
    {
     "name": "framed",
-    "lines": "645",
+    "lines": "655",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -17092,7 +17119,7 @@
    },
    {
     "name": "stale",
-    "lines": "646",
+    "lines": "656",
     "owners": [
      "ActionSheet",
      "Combobox",
@@ -17112,7 +17139,7 @@
    },
    {
     "name": "settle",
-    "lines": "647-676",
+    "lines": "657-686",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -17127,7 +17154,7 @@
    },
    {
     "name": "toFrame",
-    "lines": "677-679",
+    "lines": "687-689",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -17142,7 +17169,7 @@
    },
    {
     "name": "inFrame",
-    "lines": "680-683",
+    "lines": "690-693",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -17157,7 +17184,7 @@
    },
    {
     "name": "dropFrames",
-    "lines": "684-687",
+    "lines": "694-697",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -17172,7 +17199,7 @@
    },
    {
     "name": "placeTree",
-    "lines": "688-702",
+    "lines": "698-712",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -17187,7 +17214,7 @@
    },
    {
     "name": "vvState",
-    "lines": "703-706",
+    "lines": "713-716",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -17202,7 +17229,7 @@
    },
    {
     "name": "gutterOf",
-    "lines": "707",
+    "lines": "717",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -17217,7 +17244,7 @@
    },
    {
     "name": "classify",
-    "lines": "708-722",
+    "lines": "718-732",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -17232,7 +17259,7 @@
    },
    {
     "name": "sampleView",
-    "lines": "723-730",
+    "lines": "733-740",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -17247,7 +17274,7 @@
    },
    {
     "name": "counted",
-    "lines": "731-732",
+    "lines": "741-742",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -17262,7 +17289,7 @@
    },
    {
     "name": "viewChanged",
-    "lines": "733-737",
+    "lines": "743-747",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -17277,7 +17304,7 @@
    },
    {
     "name": "onWindowResize",
-    "lines": "738",
+    "lines": "748",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -17292,7 +17319,7 @@
    },
    {
     "name": "onFollow",
-    "lines": "739-747",
+    "lines": "749-757",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -17307,7 +17334,7 @@
    },
    {
     "name": "onPanelTab",
-    "lines": "749-767",
+    "lines": "759-777",
     "owners": [
      "DatePicker",
      "DateRangePicker",
@@ -17318,7 +17345,7 @@
    },
    {
     "name": "AnchorSource",
-    "lines": "769-771",
+    "lines": "779-781",
     "owners": [
      "Combobox",
      "ContextMenu",
@@ -17334,7 +17361,7 @@
    },
    {
     "name": "useAnchored",
-    "lines": "773-1577",
+    "lines": "783-1587",
     "owners": [
      "Combobox",
      "DatePicker",
@@ -20613,21 +20640,21 @@
    },
    {
     "name": "Wheel",
-    "lines": "150-543",
+    "lines": "150-549",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "WheelGroup",
-    "lines": "545-559",
+    "lines": "551-565",
     "owners": [
      "WheelGroup"
     ]
    },
    {
     "name": "TimeDraft",
-    "lines": "582-583",
+    "lines": "588-589",
     "owners": [
      "TimePicker",
      "TimeWheel"
@@ -20635,21 +20662,21 @@
    },
    {
     "name": "TimeWheel",
-    "lines": "585-627",
+    "lines": "591-633",
     "owners": [
      "TimeWheel"
     ]
    },
    {
     "name": "ClockIcon",
-    "lines": "668-670",
+    "lines": "674-676",
     "owners": [
      "TimePicker"
     ]
    },
    {
     "name": "TimePicker",
-    "lines": "672-783",
+    "lines": "678-789",
     "owners": [
      "TimePicker"
     ]

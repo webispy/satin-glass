@@ -69,6 +69,8 @@ export const Accordion = /* @__PURE__ */ forwardRef<HTMLDivElement, AccordionPro
       const key = item.dataset.value!, on = item.hasAttribute('data-open');
       const run = runs.current.get(key);
       if (!run) { runs.current.set(key, { s: new Spring(0, 'smooth', item), P: new Spring(on ? 1 : 0, 'pop', item), stop: null, atRest: null, open: on }); continue; }
+      /* reduced motion turned on while it moved, its state unchanged: it is there at once (#610 R-249) */
+      if (run.stop && prefersReducedMotion(item)) { run.stop(); run.atRest?.(); run.stop = run.atRest = null; }
       if (run.open === on) continue;
       run.open = on;
       const region = item.querySelector<HTMLElement>('.sg-accordion__region')!, chev = item.querySelector<HTMLElement>('.sg-accordion__chevron');
@@ -77,7 +79,7 @@ export const Accordion = /* @__PURE__ */ forwardRef<HTMLDivElement, AccordionPro
       /* where the content blooms from: a little small, more so the livelier the personality */
       const sq = motionFor(item).squash;
       const sx0 = 0.98 - sq * 0.15, sy0 = 0.92 - sq * 0.75;
-      if (prefersReducedMotion(item)) { run.stop?.(); run.stop = run.atRest = null; region.style.height = ''; if (chev) chev.style.transform = ''; continue; }
+      if (prefersReducedMotion(item)) continue;   /* the stylesheet shows it, at once */
       /* where it starts: mid-way, wherever the spring is; at rest, the height it had (the stylesheet already shows the
          new state, so the DOM cannot say) */
       if (!run.stop) { run.s.set('smooth', item); run.s.jump(on ? 0 : full); run.P.set('pop', item); run.P.jump(on ? 0 : 1); }
@@ -98,6 +100,8 @@ export const Accordion = /* @__PURE__ */ forwardRef<HTMLDivElement, AccordionPro
       };
       paint();
       run.stop ??= loop((dt) => {
+        /* the system's setting changes with no render */
+        if (prefersReducedMotion(item)) { run.atRest?.(); run.stop = run.atRest = null; return false; }
         run.s.step(dt); run.P.step(dt);
         /* closing ends at the end it reaches: a height cannot go below none, so it lands at once instead of ringing
            there (and the chevron with it) */

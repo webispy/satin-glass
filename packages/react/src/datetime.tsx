@@ -22,7 +22,7 @@ import { Button } from './controls';
 import { Tabs } from './tabs';
 import { Calendar } from './date';
 import { Wheel, WheelGroup, type WheelOption } from './wheel';
-import { onPanelTab, useAnchored } from './overlay-hooks';
+import { focusDate, onPanelTab, useAnchored } from './overlay-hooks';
 import { fallbackLang, isSupplied, useLocaleOf, useMessages } from './messages';
 import { pad, timeLocale, WheelBesideCtx, WheelFlush, type WheelFlushSet } from './wheel-shared';
 import { toDateTimeString } from './datetime-string';
@@ -260,7 +260,7 @@ export const DateTimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Date
   const pressingReset = useRef<() => boolean>(() => false);
   const { panel, mounted } = useAnchored(open, trigger.current, placement, (r) => (r === 'escape' ? cancel() : pressingReset.current() ? undefined : leave()), (p) => {
     /* the day, the chosen month or year in a grid, or the first wheel — whatever the calendar opened on */
-    (p.querySelector<HTMLElement>('.sg-day[tabindex="0"], .sg-calendar__cell[tabindex="0"], .sg-wheel__scroller') ?? p).focus({ preventScroll: true });
+    focusDate(p);
   }, { tab: 'edge' });
   const { missing, nodes: formNodes, pressingReset: pressing } = useFormField({
     control: trigger, required, form, disabled, filled: v != null, message: requiredMessage?.trim() || t.required,

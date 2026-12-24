@@ -158,6 +158,7 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
   const isOff = useLatest(disabled), beside = useContext(WheelBesideCtx);
   const [live, setLive] = useState(idx);
   const s = useRef({ timer: 0, raf: 0, dragging: false, user: false, mounted: false, typed: '', typedAt: 0, target: -1, dragged: 0, waits: 0, anim: null as (() => void) | null, hand: false, touching: false, lastAt: -1, prevTop: 0, wrote: NaN, yields: false, looseAt: -1, looseDir: 0, wheelAt: -1, wheelDir: 0, wroteAt: -1, scrollH: 0,
+    speed: 0,   /* the speed of the spring under way, px/s */
     h: 0, fade: 0.3, fadeAt: -1e9, lens: null as HTMLElement | null, aim: undefined as T | undefined, aimFrom: undefined as T | undefined, near: false, away: false,
     /* the value the spring under way has already told (a key's, told as it was pressed), or none: kept as the value, not
        as a mark, as its row may come to hold another */
@@ -232,14 +233,19 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
      browser goes on scrolling (onScroll); any other (a key's, a click's, a drag's, a new value's) holds its row */
   const go = (i: number, smooth: boolean, yields = false, told: T | typeof NONE = NONE, pick = false) => {
     const el = sc.current; if (!el) return;
+    /* a spring under way for a key or a choice, sent on by the next: it keeps its speed, so quick presses turn the column
+       smoothly instead of stopping it at each (#610 R-121). Not one that settles a hand's scroll */
+    const held = s.anim && !s.yields && !yields ? s.speed : 0;
+    /* a spring swinging past the first or the last row moves nothing to be seen: from rest there */
+    const v0 = (held < 0 && el.scrollTop <= 0.5) || (held > 0 && el.scrollTop >= el.scrollHeight - el.clientHeight - 0.5) ? 0 : held;
     s.target = i; s.aim = opts.current[i]?.value; s.aimFrom = cur.current; s.told = told; s.pick = pick; s.near = false; stop(); s.yields = yields;
     if (!yields) s.wheelAt = -1;   /* a key's, a click's or a new value's: a late scroll is no longer the last wheel's */
     const top = i * rowH();
     if (!smooth || prefersReducedMotion(el)) { el.scrollTop = top; s.wrote = top; s.wroteAt = performance.now(); paint(); if (smooth) land(i); return; }
-    const sp = new Spring(el.scrollTop, 'snappy', el); sp.target = top; s.wrote = el.scrollTop;
+    const sp = new Spring(el.scrollTop, 'snappy', el); sp.target = top; sp.velocity = s.speed = v0; s.wrote = el.scrollTop;
     let arrived = false;
     s.anim = loop((dt) => {
-      sp.step(dt); el.scrollTop = sp.value; s.wrote = el.scrollTop; paint();
+      sp.step(dt); s.speed = sp.velocity; el.scrollTop = sp.value; s.wrote = el.scrollTop; paint();
       /* the row reaches the lens (its spring may still swing a touch past and back): the lens pops now, with that
          swing, not after the spring's tail — a click or a key then feels as quick as a turn of the wheel */
       if (!arrived && Math.abs(sp.value - top) < rowH() * 0.2) { arrived = true; if (s.hand) { const lens = lensOf(); if (lens) letGo(lens); } }
