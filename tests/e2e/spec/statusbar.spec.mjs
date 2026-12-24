@@ -121,6 +121,10 @@ for (const lang of ['ko', 'en']) {
     check(`${lang} at 390 px: the bar fits (no sideways scroll)`, g.sw === 0, `${g.sw}`);
     /* the text itself: three characters' room (two Korean syllables and the ellipsis), at the caption's 12 px */
     check(`${lang} at 390 px: a shrunk text keeps three characters' room`, items.every((k) => !k.cut || k.tw >= (lang === 'ko' ? 35 : 29)), items.map((k) => `${Math.round(k.tw)}${k.cut ? '…' : ''}`).join(' '));
+    /* #610 R-133 */
+    const m = await hook(p.locator(DEMO), 'button', 'model').evaluate((b) => { const i = b.querySelector('.sg-statusbar__icon').getBoundingClientRect(), r = b.getBoundingClientRect(); return { w: r.width, off: Math.abs(i.left + i.right - r.left - r.right) / 2, words: b.querySelector('.sg-statusbar__text').clientWidth, title: b.title, text: b.textContent }; });
+    const named = await p.locator(DEMO).getByRole('button', { name: m.text, exact: true }).count();
+    check(`${lang} at 390 px: a setting with an icon shows it alone, centred, still named and titled by its words`, m.w === 24 && m.off < 0.6 && m.words <= 1 && m.text.length > 1 && m.title === m.text && named === 1, JSON.stringify({ ...m, named }));
     if (lang === 'ko') check('ko at 390 px: “연결됨” keeps all of its text while the long item gives way', !items[0].cut && items[1].cut, items.map((k) => k.cut).join(' '));
   });
 }

@@ -27,12 +27,15 @@ function useTableLabels() {
 /* columns shared by the product demos */
 function useProductColumns() {
   const t = useT(), d = useData();
-  const name: Column<Product> = { key: 'name', header: t({ en: 'Product', ko: '상품' }), width: 200, sortable: true };
-  const category: Column<Product> = { key: 'category', header: t({ en: 'Category', ko: '분류' }), width: t({ en: 112, ko: 96 }), sortable: true, value: (p) => d.categoryLabel(p.category), textValue: (p) => d.categoryLabel(p.category), render: (p) => d.categoryLabel(p.category) };
+  /* on a phone the first two columns leave part of the third in sight, or the table reads as a whole one of two */
+  const phone = useNarrow('(max-width: 480px)');
+  const name: Column<Product> = { key: 'name', header: t({ en: 'Product', ko: '상품' }), width: phone ? 136 : 200, sortable: true };
+  const category: Column<Product> = { key: 'category', header: t({ en: 'Category', ko: '분류' }), width: phone ? t({ en: 80, ko: 72 }) : t({ en: 112, ko: 96 }), sortable: true, value: (p) => d.categoryLabel(p.category), textValue: (p) => d.categoryLabel(p.category), render: (p) => d.categoryLabel(p.category) };
   const price: Column<Product> = { key: 'price', header: t({ en: 'Price', ko: '가격' }), align: 'end', width: 104, sortable: true, textValue: (p) => p.price, render: (p) => d.won(p.price) };
   const stock: Column<Product> = { key: 'stock', header: t({ en: 'Stock', ko: '재고' }), align: 'end', width: 84, sortable: true, textValue: (p) => p.stock, render: (p) => d.num(p.stock) };
   const sold: Column<Product> = { key: 'sold', header: t({ en: 'Units sold', ko: '판매량' }), align: 'end', width: 92, sortable: true, firstSort: 'desc', textValue: (p) => p.sold, render: (p) => d.num(p.sold) };
-  return { name, category, price, stock, sold };
+  /* beside a column of checkboxes the name gives up a little more */
+  return { name, pickedName: phone ? { ...name, width: 116 } : name, category, price, stock, sold };
 }
 
 export function TablePage() {
@@ -95,7 +98,7 @@ function Selection() {
             }}>{t({ en: 'Export CSV', ko: 'CSV 내보내기' })}</Button>
           </span>
         </div>
-        <DataTable<Product> aria-label={t({ en: 'Products to select from', ko: '선택할 수 있는 상품 목록' })} rows={d.PRODUCTS.slice(0, 8)} rowKey={(p) => p.id} columns={[c.name, c.category, c.price, c.stock]}
+        <DataTable<Product> aria-label={t({ en: 'Products to select from', ko: '선택할 수 있는 상품 목록' })} rows={d.PRODUCTS.slice(0, 8)} rowKey={(p) => p.id} columns={[c.pickedName, c.category, c.price, c.stock]}
           sort={sort} onSortChange={setSort} selectable copyable selected={sel} onSelectedChange={setSel} labels={{ ...labels, selectRow: (p) => t({ en: `Select ${p.name}`, ko: `${p.name} 선택` }) }} />
       </Demo>
     </Section>

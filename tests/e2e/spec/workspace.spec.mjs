@@ -237,7 +237,7 @@ for (const lang of ['ko', 'en']) {
     const p = await open(newPage, `lang=${lang}`, { width: 390, height: 844 });
     const m = await p.locator(WS).evaluate((el) => { const t = el.querySelector('.sg-statusbar__track');
       return { page: document.documentElement.scrollWidth - innerWidth, bar: t.scrollWidth - t.clientWidth, items: el.querySelectorAll('.sg-statusbar__item').length,
-        cut: [...el.querySelectorAll('.sg-statusbar__text')].filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent) }; });
+        cut: [...el.querySelectorAll('.sg-statusbar__text')].filter((x) => x.scrollWidth > x.clientWidth + 1 || x.clientWidth <= 1).map((x) => x.textContent) }; });
     check(`${lang} at 390 px: no sideways scroll on the page or in the status bar, no status text cut, the token count left out`, m.page === 0 && m.bar === 0 && m.cut.length === 0 && m.items === 2, JSON.stringify(m));
   });
 }
