@@ -389,13 +389,15 @@ export function A2uiDateTimeInput(r: Rendered<{ value?: unknown; setValue?: (v: 
   const dateLang = both ? (label ? agentLang : undefined) : agentLang, timeLang = both ? undefined : agentLang;
   /* a single picker carries the name, description and error itself (Satin's `error` links the message) */
   const single = { ...aria, error: fe.error, 'aria-describedby': described };
+  /* the two share the line evenly, and each fills it where they stand one above the other (#610 R-126) */
+  const half = both ? { flex: '1 1 140px', minWidth: 0 } : undefined;
   return (
     <Stack ref={fe.host} gap={1} style={fieldBox(r, slot)} onFocus={fe.onFocus} onBlur={fe.onBlur}>
       <Stack direction="row" gap={2} wrap role={both ? 'group' : undefined} aria-label={both ? aria['aria-label'] ?? label : undefined}
         aria-describedby={both ? ids(described, fe.describedBy) : undefined} aria-invalid={both ? fe.invalid : undefined}>
-        {date && <DatePicker label={dateLabel} labelLang={dateLang} locale={env.locale} value={asDate(d) ?? null} min={edge(min, true)} max={edge(max, false)}
+        {date && <DatePicker style={half} label={dateLabel} labelLang={dateLang} locale={env.locale} value={asDate(d) ?? null} min={edge(min, true)} max={edge(max, false)}
           onChange={(x) => write({ date: isoDate(x) })} {...(both ? {} : single)} />}
-        {time && <TimePicker label={timeLabel} labelLang={timeLang} locale={env.locale} value={t || null} onChange={(x) => write({ time: x })} {...(date ? {} : single)} />}
+        {time && <TimePicker style={half} label={timeLabel} labelLang={timeLang} locale={env.locale} value={t || null} onChange={(x) => write({ time: x })} {...(date ? {} : single)} />}
       </Stack>
       {both && fe.message}{describe}
     </Stack>

@@ -208,7 +208,7 @@
    "suites": []
   },
   "AppBar": {
-   "src": "layout.tsx:305-374",
+   "src": "layout.tsx:319-388",
    "category": "navigation",
    "uses": [
     "useGlassLight"
@@ -7124,7 +7124,7 @@
    ]
   },
   "ScrollFade": {
-   "src": "layout.tsx:376-393",
+   "src": "layout.tsx:390-407",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -7772,7 +7772,7 @@
    ]
   },
   "Sidebar": {
-   "src": "layout.tsx:407-480",
+   "src": "layout.tsx:421-494",
    "category": "navigation",
    "uses": [
     "useGlassLight"
@@ -7840,7 +7840,7 @@
    ]
   },
   "SidebarItem": {
-   "src": "layout.tsx:521-543",
+   "src": "layout.tsx:535-557",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -7892,7 +7892,7 @@
    ]
   },
   "SidebarSection": {
-   "src": "layout.tsx:489-499",
+   "src": "layout.tsx:503-513",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -8596,7 +8596,7 @@
    ]
   },
   "StatusBar": {
-   "src": "layout.tsx:176-241",
+   "src": "layout.tsx:176-252",
    "category": "navigation",
    "uses": [
     "StatusItem",
@@ -8614,6 +8614,7 @@
     "messages:useMessages",
     "utils:MessagesCtx",
     "utils:cx",
+    "utils:useIsoLayoutEffect",
     "words:cached",
     "words:en",
     "words:ko",
@@ -8632,8 +8633,11 @@
     "sg-statusbar",
     "sg-statusbar--dividers",
     "sg-statusbar--dividers-full",
+    "sg-statusbar__item",
     "sg-statusbar__spacer",
-    "sg-statusbar__track"
+    "sg-statusbar__text",
+    "sg-statusbar__track",
+    "sg-tight"
    ],
    "stylesheets": [
     "navigation.css"
@@ -8648,7 +8652,7 @@
    ]
   },
   "StatusButton": {
-   "src": "layout.tsx:271-281",
+   "src": "layout.tsx:283-295",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -8723,7 +8727,7 @@
    ]
   },
   "StatusItem": {
-   "src": "layout.tsx:247-257",
+   "src": "layout.tsx:258-268",
    "category": "navigation",
    "uses": [],
    "usedBy": [
@@ -15381,56 +15385,56 @@
    },
    {
     "name": "StatusBar",
-    "lines": "176-241",
+    "lines": "176-252",
     "owners": [
      "StatusBar"
     ]
    },
    {
     "name": "StatusItem",
-    "lines": "247-257",
+    "lines": "258-268",
     "owners": [
      "StatusItem"
     ]
    },
    {
     "name": "StatusButton",
-    "lines": "271-281",
+    "lines": "283-295",
     "owners": [
      "StatusButton"
     ]
    },
    {
     "name": "AppBar",
-    "lines": "305-374",
+    "lines": "319-388",
     "owners": [
      "AppBar"
     ]
    },
    {
     "name": "ScrollFade",
-    "lines": "376-393",
+    "lines": "390-407",
     "owners": [
      "ScrollFade"
     ]
    },
    {
     "name": "Sidebar",
-    "lines": "407-480",
+    "lines": "421-494",
     "owners": [
      "Sidebar"
     ]
    },
    {
     "name": "SidebarSection",
-    "lines": "489-499",
+    "lines": "503-513",
     "owners": [
      "SidebarSection"
     ]
    },
    {
     "name": "SidebarItem",
-    "lines": "521-543",
+    "lines": "535-557",
     "owners": [
      "SidebarItem"
     ]
@@ -19629,6 +19633,7 @@
      "Sparkline",
      "SplitView",
      "Stat",
+     "StatusBar",
      "Stepper",
      "Switch",
      "TabBar",

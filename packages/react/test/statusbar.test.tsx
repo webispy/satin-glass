@@ -74,7 +74,7 @@ describe('StatusButton', () => {
     const submit = vi.fn((e: Event) => e.preventDefault()), click = vi.fn();
     render(<form onSubmit={submit as never}><StatusButton icon={<svg />} onClick={click}>UTF-8</StatusButton></form>);
     const b = screen.getByRole('button', { name: 'UTF-8' });
-    expect([b.getAttribute('type'), b.hasAttribute('title')]).toEqual(['button', false]);
+    expect(b.getAttribute('type')).toBe('button');
     fireEvent.click(b);
     expect([click.mock.calls.length, submit.mock.calls.length]).toEqual([1, 0]);
   });
@@ -98,5 +98,17 @@ describe('StatusButton', () => {
     render(<StatusButton ref={ref} disabled aria-haspopup="menu" aria-expanded={false}>Model</StatusButton>);
     const b = screen.getByRole('button', { name: 'Model' });
     expect([ref.current, (b as HTMLButtonElement).disabled, b.getAttribute('aria-haspopup'), b.getAttribute('aria-expanded')]).toEqual([b, true, 'menu', 'false']);
+  });
+});
+
+describe('StatusButton in a narrow bar (#610 R-133)', () => {
+  it('with an icon, its words are its title too, for when the bar shows the icon alone; the name stays its words', () => {
+    const { rerender } = render(<StatusButton icon={<svg />}>Large model</StatusButton>);
+    const b = () => screen.getByRole('button', { name: 'Large model' });
+    expect([b().getAttribute('title'), b().getAttribute('aria-label')]).toEqual(['Large model', null]);
+    rerender(<StatusButton icon={<svg />} title="Choose a model">Large model</StatusButton>);
+    expect(b().getAttribute('title')).toBe('Choose a model');
+    rerender(<StatusButton>Large model</StatusButton>);
+    expect(b().getAttribute('title')).toBeNull();
   });
 });

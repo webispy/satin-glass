@@ -188,15 +188,26 @@ export const StatusBar = /* @__PURE__ */ forwardRef<HTMLDivElement, StatusBarPro
   /* the ends fade where more items wait (core overflow strip), and an overflowing track is a tab stop of its own, so
      text alone can be scrolled from the keyboard (Firefox makes it one anyway) */
   const strip = useRef<OverflowStrip | null>(null);
+  /* a bar narrower than 480 px whose items do not all fit gives up its icon buttons' words first (#610 R-133, by
+     navigation.css). Measured with the words shown each time, and settled in the same task, so nothing flickers; not a
+     size container, which would collapse in a parent as wide as what it holds */
+  const tighten = () => {
+    const t = track.current; if (!t) return;
+    t.removeAttribute('data-sg-tight');
+    if (!t.clientWidth || t.clientWidth >= 480) return;
+    const cut = t.scrollWidth > t.clientWidth || [...t.querySelectorAll('.sg-statusbar__item > .sg-statusbar__text')].some((x) => x.scrollWidth > x.clientWidth);
+    t.toggleAttribute('data-sg-tight', cut);
+  };
+  useIsoLayoutEffect(tighten);
   useEffect(() => {
     const t = track.current; if (!t) return;
     /* the ends: the first and last items drawn (one hidden by the app does not mark its end as clipped) */
     const s = strip.current = createOverflowStrip(t, () => [...t.children].filter((c) => !c.classList.contains('sg-statusbar__spacer') && c.getClientRects().length > 0) as HTMLElement[]);
     const over = () => t.scrollWidth - t.clientWidth > 1;
     const fit = () => { if (over()) t.tabIndex = 0; else t.removeAttribute('tabindex'); };
-    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { s.refresh(); fit(); });
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { tighten(); s.refresh(); fit(); });
     /* the track, each item, and items coming and going (an item of the app's own may change without this rendering) */
-    const watch = () => { ro?.disconnect(); ro?.observe(t); [...t.children].forEach((c) => ro?.observe(c)); s.refresh(); fit(); };
+    const watch = () => { ro?.disconnect(); ro?.observe(t); [...t.children].forEach((c) => ro?.observe(c)); tighten(); s.refresh(); fit(); };
     const mo = typeof MutationObserver === 'undefined' ? null : new MutationObserver(watch);
     mo?.observe(t, { childList: true }); watch();
     /* a control that takes the focus is brought clear of the faded ends, its ring whole: in the next frame, after the
@@ -257,7 +268,8 @@ export const StatusItem = /* @__PURE__ */ forwardRef<HTMLSpanElement, StatusItem
 });
 
 export type StatusButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & {
-  /** a small mark before the text, or alone with `label`: decorative */
+  /** a small mark before the text, or alone with `label`: decorative. In a bar narrower than 480 px whose
+      items do not all fit, it stands alone; the text stays the button's name and title */
   icon?: ReactNode;
 } & ({
   /** the visible text, which is also the button's name (give either this or `label`) */
@@ -272,8 +284,10 @@ export type StatusButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'c
     its size (it does not shrink). Named by its text, or by `label` when it shows only its icon. */
 export const StatusButton = /* @__PURE__ */ forwardRef<HTMLButtonElement, StatusButtonProps>(function StatusButton({ icon, label, className, children, type = 'button', title, ...rest }, ref) {
   const only = !shownSlot(children);
+  /* the words a narrow bar leaves to the icon (navigation.css) are its title, as an icon's own */
+  const said = only ? label : shownSlot(icon) ? String(children) : undefined;
   return (
-    <button ref={ref} type={type} aria-label={only ? label : undefined} title={title ?? (only ? label : undefined)} className={cx('sg-statusbar__button', only && 'sg-statusbar__button--icon', className)} {...rest}>
+    <button ref={ref} type={type} aria-label={only ? label : undefined} title={title ?? said} className={cx('sg-statusbar__button', only && 'sg-statusbar__button--icon', className)} {...rest}>
       {shownSlot(icon) && <span className="sg-statusbar__icon" aria-hidden="true">{icon}</span>}
       {!only && <span className="sg-statusbar__text">{children}</span>}
     </button>

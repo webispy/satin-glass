@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { contrast, palette, STEPS, motions, springAt, springDuration, typography, SPRING_NAMES, type Hue, type MotionName, type SpringName } from '@satin-glass/tokens';
 import { Button, Card, CardBody, Code, CodeBlock, DiffView, diffLines, TreeView, type TreeItem, KeyValueList, LogView, Prose, Stat, type DiffRow, Glass, Link, Stack, Text, SegmentedControl, Switch, Slider, Stepper, Progress, PageControl, TabBar, Tab, MotionScope, Menu, MenuItem, Badge, useTheme } from '@satin-glass/react';
 import { Home, Map, Bookmark, User, Footprints, Bike, Car } from 'lucide-react';
 import { Sun, Sparkles, MousePointer2, Braces, File, FileCode2, FileText, Folder, Image as ImageIcon } from 'lucide-react';
 import { Snippet, Demo, Page, Photo, Section, Usage, sceneTint } from '../shared';
 import { L, useLocale, useT, type Pair } from '../i18n';
-import { useSite } from '../frame';
+import { useNarrow, useSite } from '../frame';
 import TypeLink from '../examples/type-link';
 import typeLinkSrc from '../examples/type-link?raw';
 import TypeCode from '../examples/type-code';
@@ -21,7 +21,7 @@ import typeProseSrc from '../examples/type-prose?raw';
 
 
 export function Colors() {
-  const t = useT();
+  const t = useT(), phone = useNarrow('(max-width: 640px)');
   const sem = ['bg', 'bg-grouped', 'surface', 'label', 'label-secondary', 'label-tertiary', 'separator', 'fill', 'accent', 'accent-soft', 'success', 'warning', 'danger', 'info', 'glass-fill', 'glass-selection'];
   return (
     <Page title={t({ en: 'Colour', ko: '색' })} intro={<L
@@ -31,7 +31,10 @@ export function Colors() {
         en="11 hues × 11 steps. The number in a swatch is the contrast of the more readable text on it (white or black); hover a swatch to see both."
         ko="11가지 색 × 11단계. 칸 안의 숫자는 그 색 위에서 더 잘 읽히는 쪽(흰 글자 또는 검은 글자)의 대비이고, 칸에 마우스를 올리면 두 대비를 모두 보여 줍니다." />}>
         <Demo col>
-          <div className="swatches">
+          {/* on a phone the steps scroll sideways: a stop for the keyboard there */}
+          <div className="swatches" {...(phone ? { role: 'region', 'aria-label': t({ en: 'Palette', ko: '팔레트' }), tabIndex: 0,
+            /* WebKit scrolls nothing sideways by itself */
+            onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => { const by = { ArrowRight: 44, ArrowLeft: -44, End: 1e4, Home: -1e4 }[e.key]; if (by) { e.preventDefault(); e.currentTarget.scrollBy({ left: by }); } } } : {})}>
             <span />{STEPS.map((s) => <span key={s} style={{ textAlign: 'center' }}>{s}</span>)}
             {(Object.keys(palette) as Hue[]).map((h) => [
               <b key={h} style={{ fontWeight: 600, color: 'var(--sg-label-secondary)' }}>{h}</b>,
@@ -565,7 +568,7 @@ export function Motion() {
       <Section id="personalities" refs={['MotionScope']} title={t({ en: 'Personalities side by side', ko: '성격 비교' })} intro={<L
         en="The same controls in each of the three personalities. Press the segments and tabs, drag the slider fast, and raise the stepper from 0: the badge pops in as it arrives, then bumps at each new number. With reduced motion, the badge fades in briefly and the number changes at once."
         ko="같은 컨트롤을 세 성격으로 나란히 놓았습니다. 세그먼트·탭을 눌러 보고, 슬라이더를 빠르게 끌어 보고, 스테퍼를 0에서 올려 보세요. 배지가 처음 생길 때 튀어나오고, 숫자가 바뀔 때마다 살짝 커졌다 돌아옵니다. 동작 줄이기에서는 배지가 짧게 페이드되어 나타나고 숫자는 바로 바뀝니다." />}>
-        <div className="grid grid--3">{PERSONAS.map((p) => <MotionColumn key={p.id} motion={p.id} />)}</div>
+        <div className="grid grid--3 personas">{PERSONAS.map((p) => <MotionColumn key={p.id} motion={p.id} />)}</div>
       </Section>
       <Section title={t({ en: 'How to use', ko: '쓰는 법' })}>
         <Demo col>

@@ -3544,7 +3544,7 @@
     "type": "ReactNode",
     "required": false,
     "default": null,
-    "description": "A small mark before the text, or alone with `label`: decorative."
+    "description": "A small mark before the text, or alone with `label`: decorative. In a bar narrower than 480 px whose items do not all fit, it stands alone; the text stays the button's name and title."
    },
    {
     "name": "children",

@@ -1284,7 +1284,7 @@ test('motion personalities', async ({ newPage }) => {
    room the button leaves (it was as wide as the row, so the button, shrinking, read "+…" in the three-column layout,
    and went to a line of its own where the row wraps, at 900 px and below). At 1440 px; on each side of the widths
    where the cards go between three columns and two (where scrollbars take no room, the page's column is 760 px in a
-   window of 1100 px with the sidebar and of 792 px without it, and the sidebar comes in at 901 px); at 390 px; and
+   window of 1100 px with the sidebar and of 792 px without it, and the sidebar comes in at 901 px); at 390 px (one a row); and
    back at 1440 px, the window having grown again. A card is found by its personality (its MotionScope) */
 test('motion personalities: the +30 button', async ({ newPage }) => {
   const p = await newPage();
@@ -1314,7 +1314,7 @@ test('motion personalities: the +30 button', async ({ newPage }) => {
     check(`personalities: at ${width} px (${columns} columns) each card's +30 button shows its whole label, on one line with a progress bar at least 48 px wide`,
       buttons.length === 3 && buttons.every((b) => b.columns === columns && b.text === '+30' && b.whole && b.beside && b.bar >= 47.5 && Math.abs(b.button - buttons[0].button) < 0.5), JSON.stringify(buttons));
   }
-  check('personalities: those widths show the cards in three columns (1440 px) and in two (390 px, and one more at least)', seen[0] === '1440:3' && seen.at(-1) === '1440:3' && seen.includes('390:2') && seen.filter((s) => s.endsWith(':2')).length >= 2, seen.join(' '));
+  check('personalities: those widths show the cards in three columns (1440 px), in two (two of them at least) and in one (390 px, #610 R-130)', seen[0] === '1440:3' && seen.at(-1) === '1440:3' && seen.includes('390:1') && seen.filter((s) => s.endsWith(':2')).length >= 2, seen.join(' '));
 });
 
 /* ================================================================ the pointer highlight never creates scrollbars: no glass surface scrolls itself */
