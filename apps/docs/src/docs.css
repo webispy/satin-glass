@@ -195,7 +195,11 @@ body { background: var(--sg-bg); }
 .token-chip i { display: block; height: 52px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--sg-separator); }
 .radius-demo { display: grid; place-items: center; width: 96px; height: 72px; background: var(--sg-accent-soft); color: var(--sg-accent-text); font-size: 12px; font-weight: 650; }
 .spring-plot { width: 100%; height: 120px; display: block; }
-.spring-dot { width: 18px; height: 18px; border-radius: 50%; background: var(--sg-accent); }
+/* where the dot stops, three quarters along: the rest is room to see it swing past (#610 R-250) */
+.spring-track { position: relative; flex: 1; height: 18px; }
+.spring-track::after { content: ''; position: absolute; inset-block: -3px; left: 75%; border-left: 1px dashed var(--sg-separator-strong); }
+.spring-dot[data-there] { left: calc(75% - 9px); }
+.spring-dot { position: absolute; z-index: 1; width: 18px; height: 18px; border-radius: 50%; background: var(--sg-accent); }
 
 /* photos (generated SVG landscapes) */
 .photo { position: relative; overflow: hidden; isolation: isolate; background: #8aa; }

@@ -1387,3 +1387,92 @@ test('display settings', async ({ newPage }) => {
   const on = await headSwitch.getAttribute('aria-checked');
   check('showcase settings sheet: 동작 줄이기 applies to the whole app (and the site\'s settings reflect it)', offAgain !== 'true' && applied === 'true' && on === 'true', `before ${offAgain}, root ${applied}, header settings ${on}`);
 });
+
+/* ================================================================ #610: lively, and nothing out of place (design language §5) */
+/* the animations are held and put at each 8 ms of their time, so what is read is the motion as designed, whatever the
+   machine's frames */
+const LIVELY = 'lang=ko&rm=0&motion=lively';
+const openAt = async (newPage, id) => { const p = await newPage(); await p.goto(`${pw.GALLERY}/?${LIVELY}#/${id}`); await pw.until(p, () => !!document.querySelector('.docs__page [data-demo]'), null, { max: 10000 }); await pw.quiet(p); return p; };
+test('#610: a select\'s list blooms close to its field\'s width and still swings', async ({ newPage }) => {
+  const p = await openAt(newPage, 'selection');
+  const field = p.locator('.docs__page [aria-haspopup="listbox"]').first();
+  await field.scrollIntoViewIfNeeded(); await pw.quiet(p);
+  const r = await field.evaluate(async (f) => {
+    f.click();
+    let list; for (let i = 0; i < 60 && !(list = document.querySelector('.sg-listbox'))?.getAnimations().length; i++) await new Promise((k) => requestAnimationFrame(k));
+    const as = list.getAnimations(), grow = as.find((a) => a.effect.getKeyframes().some((k) => k.transform && k.transform !== 'none')); as.forEach((a) => a.pause());
+    const w = f.getBoundingClientRect().width, out = [];
+    for (let t = 0; t < grow.effect.getComputedTiming().duration; t += 8) { grow.currentTime = t; const b = list.getBoundingClientRect(); out.push([b.width - w, b.height]); }
+    as.forEach((a) => a.finish());
+    return { min: Math.min(...out.map((x) => x[0])), max: Math.max(...out.map((x) => x[0])), tall: Math.max(...out.map((x) => x[1])), h: list.getBoundingClientRect().height, w };
+  });
+  check('the list is never much narrower than its field, nor more than 3 px wider a side, and swings past its height', r.min > -r.w * 0.1 && r.max > 0 && r.max <= 6 && r.tall > r.h * 1.04, JSON.stringify(r));
+});
+test('#610: a dialog\'s scrim leaves with it', async ({ newPage }) => {
+  const p = await openAt(newPage, 'overlays');
+  await hook(p.locator('[data-demo="dialogs-sheets"]'), 'button', 'delete-place').click();
+  await p.locator('.sg-dialog').waitFor(); await pw.quiet(p);
+  const r = await p.evaluate(async () => {
+    const d = document.querySelector('.sg-dialog'), s = [...document.querySelectorAll('.sg-scrim.is-open')].at(-1);
+    d.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    for (let i = 0; i < 60 && !s.getAnimations().length; i++) await new Promise((k) => requestAnimationFrame(k));
+    const a = d.getAnimations(), b = s.getAnimations(), t = (x) => x.effect.getComputedTiming().duration;
+    [...a, ...b].forEach((x) => x.pause());
+    const out = [];
+    for (let k = 0; k <= 160; k += 16) { [...a, ...b].forEach((x) => { x.currentTime = k; }); out.push([+getComputedStyle(d).opacity, +getComputedStyle(s).opacity]); }
+    [...a, ...b].forEach((x) => x.finish());
+    return { panel: a.map(t), scrim: b.map(t), out };
+  });
+  check('the scrim and the dialog fade together, in the same time and by one curve', r.panel.length > 0 && r.scrim.length > 0 && r.panel[0] === r.scrim[0] && r.out.every(([x, y]) => Math.abs(x - y) < 0.02), JSON.stringify(r));
+});
+test('#610: a scrim turned round half-way leaves with its panel all the same', async ({ newPage }) => {
+  const p = await openAt(newPage, 'overlays');
+  const open = hook(p.locator('[data-demo="dialogs-sheets"]'), 'button', 'edit-place');
+  await p.setViewportSize({ width: 390, height: 844 }); await pw.quiet(p);
+  await open.click(); await p.locator('.sg-sheet').waitFor();
+  /* closed while it still darkens */
+  const r = await p.evaluate(async () => {
+    const f = () => new Promise((k) => requestAnimationFrame(k)), d = document.querySelector('.sg-sheet'), s = [...document.querySelectorAll('.sg-scrim')].at(-1);
+    for (let i = 0; i < 60 && !(+getComputedStyle(s).opacity > 0.1); i++) await f();
+    const at = +getComputedStyle(s).opacity;
+    d.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    for (let i = 0; i < 60 && s.classList.contains('is-open'); i++) await f();
+    const a = s.getAnimations(), now = +getComputedStyle(s).opacity, time = a.map((x) => x.effect.getComputedTiming().duration), panel = d.getAnimations().map((x) => x.effect.getComputedTiming().duration);
+    return { at, now, time, panel };
+  });
+  check('it takes the whole of the sheet\'s exit, from how dark it was', r.time.length === 1 && r.time[0] === 260 && r.panel.includes(260) && r.now > 0.05, JSON.stringify(r));
+});
+test('#610: an accordion unfolds from its first line, and swings', async ({ newPage }) => {
+  const p = await openAt(newPage, 'display');
+  const demo = p.locator('[data-demo="accordion"]');
+  await demo.scrollIntoViewIfNeeded(); await pw.quiet(p);
+  const seen = await demo.evaluate((d) => new Promise((done) => {
+    const b = d.querySelector('.sg-accordion__trigger[aria-expanded="false"]:not([disabled])'), item = b.closest('.sg-accordion__item'), region = item.querySelector('.sg-accordion__region'), con = item.querySelector('.sg-accordion__content'), out = [];
+    const f = () => { const r = region.getBoundingClientRect(), c = con.getBoundingClientRect(); if (r.height > 0) out.push([c.top - r.top, c.height / con.offsetHeight]); if (out.length < 90) requestAnimationFrame(f); else done(out); };
+    b.click(); requestAnimationFrame(f);
+  }));
+  check('its content stays at the heading\'s edge in every frame', seen.every(([top]) => Math.abs(top) < 0.6), JSON.stringify(seen.slice(0, 8)));
+  check('it opens from flat, past its height once, to rest', Math.min(...seen.map((x) => x[1])) < 0.9 && Math.max(...seen.map((x) => x[1])) > 1.01 && Math.abs(seen.at(-1)[1] - 1) < 0.005, JSON.stringify([Math.min(...seen.map((x) => x[1])), Math.max(...seen.map((x) => x[1])), seen.at(-1)[1]]));
+});
+test('#610: bars never pass their values, stay in their places, and swing in width', async ({ newPage }) => {
+  const p = await newPage();
+  await p.addInitScript(() => {
+    window.__rise = []; const o = Element.prototype.animate;
+    Element.prototype.animate = function (...a) { const x = o.apply(this, a); if (this.matches?.('g[data-col], .sg-chart__bar')) { x.pause(); window.__rise.push(x); } return x; };
+  });
+  await p.goto(`${pw.GALLERY}/?${LIVELY}#/charts`);
+  await pw.until(p, () => window.__rise.length > 30 && document.querySelector('[data-demo="bar-horizontal"] .sg-chart__bar'), null, { max: 10000 });
+  const r = await p.evaluate(() => {
+    const out = {};
+    for (const [id, x, y, w, h] of [['bar', 'left', 'top', 'width', 'height'], ['bar-signed', 'left', 'top', 'width', 'height'], ['bar-horizontal', 'top', 'left', 'height', 'width']]) {
+      const root = document.querySelector(`[data-demo="${id}"]`), bars = [...root.querySelectorAll('.sg-chart__bar')], as = window.__rise.filter((a) => root.contains(a.effect.target));
+      const read = () => bars.map((b) => { const q = b.getBoundingClientRect(); return { mid: q[x] + q[w] / 2, across: q[w], long: q[h] }; });
+      as.forEach((a) => { a.currentTime = a.effect.getComputedTiming().endTime - 0.01; }); const end = read();
+      let past = 0, off = 0, wide = 0, thin = 1;
+      for (let t = 0; t <= 1200; t += 16) { as.forEach((a) => { a.currentTime = Math.min(t, a.effect.getComputedTiming().endTime - 0.01); }); read().forEach((b, k) => { if (end[k].long < 2) return; past = Math.max(past, b.long - end[k].long); if (b.long > 0) { off = Math.max(off, Math.abs(b.mid - end[k].mid)); wide = Math.max(wide, b.across / end[k].across); thin = Math.min(thin, b.across / end[k].across); } }); }
+      out[id] = { n: bars.length, anims: as.length, past, off, wide, thin };
+    }
+    return out;
+  });
+  for (const [id, b] of Object.entries(r)) check(`${id}: every bar grows to its value and no further, about its own middle, drawn thin and swinging past its width once`, b.n > 5 && b.past < 0.6 && b.off < 0.6 && b.thin < 0.8 && b.wide > 1.01 && b.wide < 1.1, JSON.stringify(b));
+});

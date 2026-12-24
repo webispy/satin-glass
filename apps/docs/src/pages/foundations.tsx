@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
-import { contrast, palette, STEPS, motions, springAt, springDuration, typography, SPRING_NAMES, type Hue, type MotionName, type SpringName } from '@satin-glass/tokens';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { contrast, palette, STEPS, motions, springAt, springDuration, typography, SPRING_NAMES, type Hue, type MotionName, type SpringName, reducedMotion, springEasing } from '@satin-glass/tokens';
 import { Button, Card, CardBody, Code, CodeBlock, DiffView, diffLines, TreeView, type TreeItem, KeyValueList, LogView, Prose, Stat, type DiffRow, Glass, Link, Stack, Text, SegmentedControl, Switch, Slider, Stepper, Progress, PageControl, TabBar, Tab, MotionScope, Menu, MenuItem, Badge, useTheme } from '@satin-glass/react';
 import { Home, Map, Bookmark, User, Footprints, Bike, Car } from 'lucide-react';
 import { Sun, Sparkles, MousePointer2, Braces, File, FileCode2, FileText, Folder, Image as ImageIcon } from 'lucide-react';
@@ -503,7 +503,19 @@ function SpringPlot({ name, motion }: { name: SpringName; motion: MotionName }) 
   const t = useT();
   const s = motions[motion][name], d = springDuration(s) / 1000, W = 300, H = 110;
   const pts = (m: MotionName) => { const p = motions[m][name], dd = springDuration(p) / 1000; return Array.from({ length: 121 }, (_, i) => { const u = (1.1 * i) / 120; return `${(u / 1.1) * W},${H - 14 - Math.min(1.3, springAt(p, Math.min(u, dd))) * (H - 40)}`; }).join(' '); };
-  const [on, setOn] = useState(false);
+  /* every press runs the same way: from the start to the mark, on the spring of the curve above it. The dot rests at
+     the mark by the stylesheet, so it is there at any width */
+  const track = useRef<HTMLDivElement>(null), dot = useRef<HTMLDivElement>(null);
+  const [there, setThere] = useState(false), [runs, setRuns] = useState(0);
+  useLayoutEffect(() => {
+    const el = dot.current, w = track.current?.clientWidth;
+    if (!runs || !el || !w) return;
+    const forced = el.closest('[data-sg-reduce-motion]')?.getAttribute('data-sg-reduce-motion');
+    const m = forced === 'true' || (forced !== 'false' && matchMedia('(prefers-reduced-motion: reduce)').matches) ? reducedMotion[name] : motions[motion][name];
+    el.getAnimations().forEach((a) => a.cancel());
+    el.animate([{ transform: `translateX(${9 - w * 0.75}px)` }, { transform: 'none' }], { duration: springDuration(m), easing: springEasing(m) });
+  }, [runs]);   // eslint-disable-line react-hooks/exhaustive-deps -- a press plays it, not a change of personality
+  const play = () => { setThere(true); setRuns((n) => n + 1); };
   return (
     <div className="sg-card" style={{ padding: 14, borderRadius: 'var(--sg-radius-lg)' }}>
       <div className="label-row"><Text variant="headline" as="h3">{name}</Text><Code>{s.response}s · ζ {s.damping} · {Math.round(d * 1000)}ms</Code></div>
@@ -513,10 +525,8 @@ function SpringPlot({ name, motion }: { name: SpringName; motion: MotionName }) 
         <polyline points={pts(motion)} fill="none" stroke="var(--sg-accent)" strokeWidth="2.5" />
       </svg>
       <div className="label-row" style={{ marginTop: 6 }}>
-        <div style={{ flex: 1, height: 18 }}>
-          <div className="spring-dot" style={{ transform: on ? 'translateX(200px)' : 'none', transition: `transform var(--sg-spring-${name}-duration) var(--sg-spring-${name})` }} />
-        </div>
-        <Button size="sm" variant="plain" onClick={() => setOn((v) => !v)}>{t({ en: 'Play', ko: '재생' })}</Button>
+        <div ref={track} className="spring-track" dir="ltr"><div ref={dot} className="spring-dot" data-there={there || undefined} /></div>
+        <Button size="sm" variant="plain" onClick={play}>{t({ en: 'Play', ko: '재생' })}</Button>
       </div>
     </div>
   );
@@ -588,8 +598,8 @@ export function Motion() {
       <Section title={t({ en: 'Where each is used', ko: '쓰임' })}>
         <Demo col>
           <Text variant="subhead"><L
-            en={<><b>snappy</b> — taps, toggles, presses, numbers · <b>smooth</b> — moving a selection, returning to place, progress · <b>bouncy</b> — dialogs, toasts, badges · <b>gentle</b> — sheets, screen transitions · <b>pop</b> — menus, popovers</>}
-            ko={<><b>snappy</b> — 탭, 토글, 눌림, 숫자 · <b>smooth</b> — 선택 이동, 제자리 복귀, 진행 · <b>bouncy</b> — 대화상자, 토스트, 배지 · <b>gentle</b> — 시트, 화면 전환 · <b>pop</b> — 메뉴·팝오버</>} /></Text>
+            en={<><b>snappy</b> — taps, toggles, presses, numbers · <b>smooth</b> — moving a selection, returning to place, screen transitions, progress · <b>bouncy</b> — dialogs, toasts, badges · <b>gentle</b> — sheets · <b>pop</b> — menus, popovers</>}
+            ko={<><b>snappy</b> — 탭, 토글, 눌림, 숫자 · <b>smooth</b> — 선택 이동, 제자리 복귀, 화면 전환, 진행 · <b>bouncy</b> — 대화상자, 토스트, 배지 · <b>gentle</b> — 시트 · <b>pop</b> — 메뉴·팝오버</>} /></Text>
         </Demo>
       </Section>
     </Page>

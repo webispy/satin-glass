@@ -1463,6 +1463,7 @@
 @media (forced-colors: active) { .sg-chart__value { fill: CanvasText; } }
 .sg-chart__line { fill: none; stroke: currentColor; stroke-width: var(--_hc, 2)var(--_std, 2.75); stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 0; }
 .sg-chart__line[data-draw] { stroke-dasharray: 1 1; stroke-dashoffset: 0; }
+.sg-chart__bar { transform-box: fill-box; transform-origin: 50% 50%; }   /* its entrance's swing in width is about its own middle (#610 R-122) */
 .sg-chart__col { transform-box: view-box; transform-origin: 0 var(--sg-chart-zero, 100%); }   /* a category's bar grows out of the zero line, which the chart keeps in the variable (#156) */
 .sg-chart__band { fill: var(--sg-fill); }
 .sg-chart__cross line { stroke: var(--sg-label-tertiary); stroke-width: 1; stroke-dasharray: 3 3; }

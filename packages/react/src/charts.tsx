@@ -4,7 +4,7 @@
    series, a crosshair tooltip that follows the pointer or the arrow keys (the plot is focusable and announces the
    point; Escape puts the tooltip away, the pointer's wherever the focus is: useHoverEscape), and the full data as a
    hidden table for screen readers. Motion is the library's: entrances draw in on
-   the named springs (bars rise on 'bouncy', the donut turns in on 'smooth', lines draw on a non-overshooting
+   the named springs (bars rise at the pace of 'smooth' and gather on 'bouncy', the donut turns in on 'smooth', lines draw on a non-overshooting
    'gentle'), so they follow the motion personality; new data moves there on a spring per value that keeps its
    velocity when the data changes again mid-way. With reduced motion a chart fades in (140 ms) and data changes
    land at once. */
@@ -34,6 +34,21 @@ export type ChartSeries = {
 export type ChartDatum = Record<string, string | number | null | undefined>;
 type Fmt = (v: number) => string;
 
+/* a bar's entrance: its length grows at the smooth spring's pace and never past its value, which is what it is read by;
+   the spring's liveliness goes to its width, as surface tension: drawn thin while it travels, it gathers to its own
+   width as it arrives, with the personality's swing (none in calm) (#610 R-122) */
+const riseSpring = (el: Element) => ({ response: motionFor(el).smooth.response, damping: 1 });
+/* more bars than this only grow: an animation each is too many, and bars that thin show no swing. Nor in calm */
+const SWING_MAX = 120;
+const swings = (box: ParentNode | null | undefined, el: Element) => motionFor(el).squash > 0 && (box?.querySelectorAll('.sg-chart__bar').length ?? 0) <= SWING_MAX;
+const riseTime = (el: Element, swing: boolean) => Math.max(springTiming(riseSpring(el)).duration, swing ? springTiming(motionFor(el).bouncy).duration : 0);
+function riseIn(col: SVGGElement, axis: 'x' | 'y', delay: number, swing: boolean) {
+  animate(col, [{ transform: axis === 'y' ? 'scaleY(0)' : 'scaleX(0)' }, { transform: axis === 'y' ? 'scaleY(1)' : 'scaleX(1)' }], riseSpring(col), { delay, fill: 'backwards' });
+  const thin = 1 - Math.min(0.7, motionFor(col).squash * 3.2);
+  if (!swing) return;
+  /* each bar about its own middle (its box's, by the stylesheet), so none leaves its place, even if resized meanwhile */
+  col.querySelectorAll<SVGElement>('.sg-chart__bar').forEach((b) => animate(b, [{ transform: axis === 'y' ? `scaleX(${thin})` : `scaleY(${thin})` }, { transform: 'none' }], 'bouncy', { delay, fill: 'backwards' }));
+}
 /* defaults shared by every chart, so a memo keyed on them holds while the option is unset */
 const asIs = (v: string) => v;
 const NO_GROUPS: ChartSeries[] = [];
@@ -1366,7 +1381,7 @@ function useValuesIn(box: RefObject<HTMLElement | null>, on: boolean, start: Ref
       seen.current.add(g);
       const now = performance.now();
       if (prefersReducedMotion(g)) continue;
-      const at = t0 + Math.min(+(g.dataset.vi ?? 0) * 28, 300) + springTiming('bouncy', g).duration;
+      const at = t0 + Math.min(+(g.dataset.vi ?? 0) * 28, 300) + riseTime(g, swings(box.current, g));
       if (at > now) animate(g, [{ opacity: 0 }, { opacity: 1 }], 'gentle', { delay: at - now, fill: 'backwards' });
     }
   });
@@ -1622,9 +1637,10 @@ function BarColumns({ data, x, series, stacked, height = 240, yFormat, xFormat: 
     if (!el || measured === null) return;
     drawn.current = performance.now();
     if (prefersReducedMotion(el)) { fade((faded.current ?? el) as unknown as HTMLElement, 0, 1, timing.appear); return; }
+    const swing = swings(el, el);
     el.querySelectorAll<SVGGElement>('g[data-col]').forEach((r) => {
       const i = +(r.dataset.i ?? 0);
-      animate(r, [{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], 'bouncy', { delay: Math.min(i * 28, 300), fill: 'backwards' });
+      riseIn(r, 'y', Math.min(i * 28, 300), swing);
     });
   }, [measured !== null]);
   useValuesIn(box, !!valueLabels, drawn);
@@ -1904,9 +1920,10 @@ function BarRows({ data, x, series, stacked, height: heightProp, yFormat, xForma
     if (!el || measured === null) return;
     drawn.current = performance.now();
     if (prefersReducedMotion(el)) { fade((faded.current ?? el) as unknown as HTMLElement, 0, 1, timing.appear); return; }
+    const swing = swings(el, el);
     el.querySelectorAll<SVGGElement>('g[data-col]').forEach((r) => {
       const i = +(r.dataset.i ?? 0);
-      animate(r, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], 'bouncy', { delay: Math.min(i * 28, 300), fill: 'backwards' });
+      riseIn(r, 'x', Math.min(i * 28, 300), swing);
     });
   }, [measured !== null]);
   useValuesIn(box, !!valueLabels, drawn);

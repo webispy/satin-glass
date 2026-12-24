@@ -75,6 +75,40 @@ export function useRelease(root?: RefObject<HTMLElement | null>) {
   return api;
 }
 
+/** the scrim goes with its panel, in the panel's own time and by its curve (an exit speeds up as it goes): clearing
+    first, it left the panel a ghost over a page already lit (#610 R-251). From how dark it is drawn now (a drag, an
+    entrance cut short), by an animation and not the stylesheet's transition, which a turn half-way makes shorter than
+    the panel's exit. Resolves once it is clear */
+export function scrimOut(s: HTMLElement | null, ms: number, curve: string): Promise<void> {
+  if (!s) return Promise.resolve();
+  const from = takeScrim(s), still = prefersReducedMotion(s);
+  s.classList.remove('is-open');
+  return s.animate([{ opacity: from }, { opacity: 0 }], { duration: still ? timing.leave : ms, easing: still ? 'linear' : curve, fill: 'both' }).finished.then(() => undefined, () => undefined);
+}
+/** the scrim comes with its panel: by the stylesheet's own fade, or, turned round as it was leaving, from where it is */
+export function scrimIn(s: HTMLElement | null): void {
+  if (!s) return;
+  if (s.style.transition !== 'none') { s.classList.add('is-open'); return; }   /* it has not been leaving (scrimOut) */
+  const from = takeScrim(s);
+  s.classList.add('is-open');
+  /* the stylesheet's transition back once it is there, unless it is leaving again */
+  const back = () => { if (s.classList.contains('is-open')) s.style.transition = ''; };
+  s.animate([{ opacity: from }, { opacity: 1 }], { duration: timing.fold, easing: easing.settle }).finished.then(back, back);
+}
+/** the scrim as dark as a drag leaves it, taken from an entrance still running */
+export function scrimAt(s: HTMLElement | null, opacity: number): void {
+  if (!s) return;
+  for (const a of s.getAnimations?.() ?? []) if (typeof CSSTransition === 'undefined' || !(a instanceof CSSTransition)) a.cancel();
+  s.style.opacity = String(opacity);
+}
+/* how dark the scrim is drawn, everything that was moving it let go */
+function takeScrim(s: HTMLElement): number {
+  const o = parseFloat(getComputedStyle(s).opacity);
+  s.style.transition = 'none'; s.style.opacity = '';
+  for (const a of s.getAnimations?.() ?? []) a.cancel();
+  return Number.isFinite(o) ? o : 1;
+}
+
 /* ---- edge panels (Sheet on a phone, ActionSheet, Drawer) turned round mid-motion (#106). Each panel's own
    animations (its entrance, its exit, a drag's settle) are kept here, so taking over cancels only those: an app's
    animation on the panel (a className's colour change) keeps running and does not read as a panel in motion. */
@@ -137,9 +171,10 @@ const shiftOf = (t: string) => { try { const m = new DOMMatrixReadOnly(t === 'no
     the drag that asked for this close), the ease-in opens at the speed the panel was let go at (swipeExit), measured
     along the way out (rest → offscreen) to the offscreen place itself (its gutter and safe-area inset too); let go
     there or beyond, it is done there. Reduced motion: a fade out where it is (a swipe's release point too). */
-export function exitEdge(p: HTMLElement, offscreen: string, ms: number, swipe?: SwipeRelease): Promise<void> {
+export function exitEdge(p: HTMLElement, offscreen: string, ms: number, swipe?: SwipeRelease, scrim: HTMLElement | null = null): Promise<void> {
   const at = takeOver(p);
   if (prefersReducedMotion(p)) {
+    scrimOut(scrim, timing.leave, 'linear');
     if (at && at.transform !== 'none') p.style.transform = at.transform;   /* cleared by the next takeover */
     return done(track(p, p.animate([{ opacity: at?.opacity ?? 1 }, { opacity: 0 }], { duration: timing.leave, fill: 'both' })));
   }
@@ -158,6 +193,7 @@ export function exitEdge(p: HTMLElement, offscreen: string, ms: number, swipe?: 
       t = swipeExit((b.x - a.x) * ux + (b.y - a.y) * uy, swipe.velocity.x * ux + swipe.velocity.y * uy, ms);
     }
   }
+  scrimOut(scrim, t?.duration ?? ms, t?.easing ?? easing.exit);
   return done(track(p, p.animate([{ transform: from, ...held }, { transform: offscreen, ...held }], { duration: t?.duration ?? ms, easing: t?.easing ?? easing.exit, fill: 'both' })));
 }
 /** The release of the swipe that asked an edge panel to close, for that close's exit only. `arm` it as the drag lets
@@ -1550,7 +1586,10 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
     if (!heldAbove(p)) focusFirst?.(p);
     /* unfold away from the anchor: the axis pointing away from it starts flatter */
     const vertical = at.side === 'top' || at.side === 'bottom';
-    const grown = bloomIn(p, { x: at.originX, y: at.originY }, vertical ? [0.6, 0.3] : [0.3, 0.6], 'pop');
+    /* a panel as wide as its field blooms from near that width: from 0.6 it set out well inside the field and swung as
+       far past its sides; its liveliness is in the unfolding (#610 R-253) */
+    const field = anchorOf.get(p), wide = vertical && field instanceof HTMLElement && Math.abs(p.offsetWidth - field.getBoundingClientRect().width) <= 2;   /* as drawn, which its width was set from */
+    const grown = bloomIn(p, { x: at.originX, y: at.originY }, vertical ? [wide ? 0.92 : 0.6, 0.3] : [0.3, 0.6], 'pop');
     /* a panel opened from inside it meanwhile was placed against an anchor still growing with it: placed again */
     return grown.then(() => { if (openPanels.has(p)) placeTree(p, {}); });
   }, () => {

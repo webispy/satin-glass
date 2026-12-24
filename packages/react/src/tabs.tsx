@@ -127,7 +127,10 @@ export const Tabs = /* @__PURE__ */ forwardRef(function Tabs<T extends string = 
     if (before.value === undefined && held < 0) return;
     if (prefersReducedMotion(p)) { fade(p, 0, 1, timing.appear); return; }
     const side = list.current && getComputedStyle(list.current).direction === 'rtl' ? -dir : dir;
-    animate(p, [{ opacity: 0, transform: `translateX(${side * 12}px)` }, { opacity: 1, transform: 'none' }], 'snappy');
+    /* as a popup blooms: there at once (70 ms), its slide on the spring. On one spring with the slide, the fade left the
+       panel's place empty for a frame or two (#610 R-254) */
+    p.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 70, easing: 'linear', fill: 'backwards' });
+    animate(p, [{ transform: `translateX(${side * 12}px)` }, { transform: 'none' }], 'snappy');
   }, [key]);
   /* which tab is shown and where it sits, after every commit, so a reorder before it is removed does not send
      the next slide the wrong way */

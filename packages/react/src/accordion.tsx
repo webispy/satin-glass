@@ -1,8 +1,8 @@
 /* Accordion (0.3; its motion settled in 0.5): sections that open in place. Buttons with aria-expanded control their
    regions. One press, one movement, the menus' bloom applied to a section: the region opens on the personality's
-   smooth spring while its content comes out from behind the heading on the pop spring — from a little above and a
-   little small (by the personality's squash), settling with the pop's overshoot (calm: none) — and the chevron turns
-   with the region. Closing folds the content back behind the heading as the region shuts; it lands as soon as it
+   smooth spring while its content unfolds from the heading on the pop spring — held at its top edge, from flat (by the
+   personality's squash), settling with the pop's overshoot (calm: none) — and the chevron turns with the region.
+   Closing folds the content back against the heading as the region shuts; it lands as soon as it
    reaches none. A press mid-way turns back from where it is, keeping its speed. Reduced motion: the height changes at
    once and the content fades in. */
 import { forwardRef, useMemo, useRef, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
@@ -75,10 +75,10 @@ export const Accordion = /* @__PURE__ */ forwardRef<HTMLDivElement, AccordionPro
       run.open = on;
       const region = item.querySelector<HTMLElement>('.sg-accordion__region')!, chev = item.querySelector<HTMLElement>('.sg-accordion__chevron');
       const con = item.querySelector<HTMLElement>('.sg-accordion__content');
-      const full = (con?.offsetHeight ?? 0) || 1;
-      /* where the content blooms from: a little small, more so the livelier the personality */
+      let full = (con?.offsetHeight ?? 0) || 1;
+      /* where the content blooms from: flat against the heading, more so the livelier the personality */
       const sq = motionFor(item).squash;
-      const sx0 = 0.98 - sq * 0.15, sy0 = 0.92 - sq * 0.75;
+      const sx0 = 0.98 - sq * 0.15, sy0 = 0.92 - sq * 2.6;
       if (prefersReducedMotion(item)) continue;   /* the stylesheet shows it, at once */
       /* where it starts: mid-way, wherever the spring is; at rest, the height it had (the stylesheet already shows the
          new state, so the DOM cannot say) */
@@ -93,15 +93,18 @@ export const Accordion = /* @__PURE__ */ forwardRef<HTMLDivElement, AccordionPro
         region.style.height = `${h.toFixed(2)}px`;
         if (chev) chev.style.transform = `rotate(${((run.s.value / full) * 180).toFixed(2)}deg)`;
         if (!con) return;
-        /* the content comes out from behind the heading (the region clips it there) */
+        /* the content unfolds from the heading, as a menu from its anchor: held at its top edge, so the first line is
+           the first to show (coming down from behind the heading, its end was: #610 R-252) */
         const q = 1 - run.P.value;
         con.style.transformOrigin = '50% 0';
-        con.style.transform = `translateY(${(-28 * q).toFixed(2)}px) scale(${(1 - q * (1 - sx0)).toFixed(4)}, ${(1 - q * (1 - sy0)).toFixed(4)})`;
+        con.style.transform = `scale(${(1 - q * (1 - sx0)).toFixed(4)}, ${(1 - q * (1 - sy0)).toFixed(4)})`;
       };
       paint();
       run.stop ??= loop((dt) => {
         /* the system's setting changes with no render */
         if (prefersReducedMotion(item)) { run.atRest?.(); run.stop = run.atRest = null; return false; }
+        /* content that grows as it opens (an answer still arriving) is followed to its new end */
+        if (run.s.target !== 0) { const h = con?.offsetHeight ?? 0; if (h > 0 && h !== full) { full = h; run.s.target = h; } }
         run.s.step(dt); run.P.step(dt);
         /* closing ends at the end it reaches: a height cannot go below none, so it lands at once instead of ringing
            there (and the chevron with it) */

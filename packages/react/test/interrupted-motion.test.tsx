@@ -58,7 +58,7 @@ describe('Accordion turned to reduced motion mid-way (#610 R-249)', () => {
     const owned = () => ['region', 'content', 'chevron'].map((k) => container.querySelector<HTMLElement>(`.sg-accordion__${k}`)!.style.cssText).join('|');
     rerender(ui(['a'], false));
     frame(); frame();
-    expect(owned()).toContain('translateY');
+    expect(owned()).toContain('scale(');
     /* the setting alone, the section open as it was: at once */
     rerender(ui(['a'], true));
     expect(owned()).toBe('||');
