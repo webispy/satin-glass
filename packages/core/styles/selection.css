@@ -260,6 +260,14 @@
   .sg-calendar__head[data-split] { column-gap: 0; }
 }
 .sg-select__meta { flex: none; color: var(--sg-label-secondary); font-size: 0.92em; }
+/* a window too low for a date panel (a phone on its side): the panel stops at the window's edges and what it holds
+   scrolls, a date and time panel's Cancel and Done staying in sight (#610 R-124). --_view-h: see .sg-listbox. The
+   scroller reaches into the panel's padding, to 6 px from its sides and 8 from its top and bottom, so the focus rings
+   have room and the scrollbar clears the rounded corners (§9). Vertically only: a month on its way in stands past the side */
+.sg-datepicker-panel, .sg-datetimepicker-panel { display: flex; flex-direction: column; box-sizing: border-box; max-height: calc(var(--_view-h, 100vh) - 24px); }
+.sg-datepicker-panel > [data-sg-content], .sg-datetimepicker-panel > [data-sg-content] { min-height: 0; }
+.sg-datepicker-panel > [data-sg-content], .sg-datetimepicker-panel :is(.sg-datetimepicker-panel__parts, .sg-datetimepicker-panel__tabs) { overflow: hidden auto; overscroll-behavior: none contain; margin: calc(8px - var(--_pad)) calc(6px - var(--_pad)); padding: calc(var(--_pad) - 8px) calc(var(--_pad) - 6px); }
+.sg-datetimepicker-panel > [data-sg-content] { display: flex; flex-direction: column; }
 .sg-datepicker-panel { position: absolute; left: 0; top: 0; --_pad: 12px; padding: var(--_pad); --_radius: var(--sg-radius-xl); outline: none; }
 /* the month grid's bottom corner cells meet the panel's bottom corners 16 px in both ways (the panel's 12 and the
    grid's own 4): concentric with it there (22 − 16 = 6), their other corners the grid cell's 12. So do the year
@@ -335,11 +343,12 @@
    above the other was 568 px tall at a phone's width, against 420 as tabs; the owner chose tabs). The panel pads as a
    date picker's (12); the actions sit in its bottom corner, concentric with it (22 − 12) */
 .sg-datetimepicker-panel { position: absolute; left: 0; top: 0; --_pad: 12px; padding: var(--_pad); --_radius: var(--sg-radius-xl); --_nest: 6px; outline: none; }
-.sg-datetimepicker-panel__parts { display: flex; gap: 12px; align-items: center; }
+.sg-datetimepicker-panel__parts { display: flex; flex: 0 1 auto; min-height: 0; gap: 12px; align-items: flex-start; }
+.sg-datetimepicker-panel__parts > * { margin-block: auto; }   /* centred, and from the top where the taller one scrolls: centring would put its head out of reach */
 .sg-datetimepicker-panel .sg-timewheel { flex: none; }
-.sg-datetimepicker-panel__tabs { width: 280px; max-width: 100%; }
+.sg-datetimepicker-panel__tabs { flex: 0 1 auto; min-height: 0; box-sizing: content-box; width: 280px; max-width: 100%; }
 .sg-datetimepicker-panel__tabs .sg-tabs__panel { padding-top: 12px; min-height: 0; }
-.sg-datetimepicker-panel .sg-timepicker-panel__actions { padding: 12px 0 0; --_corner: calc(var(--_radius) - var(--_pad)); }
+.sg-datetimepicker-panel .sg-timepicker-panel__actions { position: relative; flex: none; padding: 12px 0 0; --_corner: calc(var(--_radius) - var(--_pad)); }
 .sg-datetimepicker-panel .sg-timepicker-panel__actions > .sg-button { border-radius: var(--_corner); }
 
 /* calendar head: the month and the year as chips, in the locale's order. An open chip wears the selection glass

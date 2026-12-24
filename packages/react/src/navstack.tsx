@@ -162,7 +162,13 @@ export const NavigationStack = /* @__PURE__ */ forwardRef<HTMLDivElement, Naviga
       tell(to);
     };
     if (!a || !b) { done(); return; }
-    if (prefersReducedMotion(a)) { clear(b, sh); fade(a, 1, 0, timing.pageOut).then(done); return; }
+    if (prefersReducedMotion(a)) {
+      /* faded out where the swipe left it, its shade with it (#610 R-120) */
+      clear(b, sh);
+      if (dx > 0) { a.style.transform = tx(dx); if (sh) fade(sh, 1 - dx / (drawnW || W), 0, timing.pageOut); }
+      fade(a, 1, 0, timing.pageOut).then(done);
+      return;
+    }
     /* a swipe carries on at its own speed: the spring starts with the finger's velocity over the distance left; the
        three layers move as one (the page below and the shade are drawn from the top page's place), so they share one
        timing. They start where the swipe drew them (with its width) and end where the stack is now; let go within
@@ -227,7 +233,7 @@ export const NavigationStack = /* @__PURE__ */ forwardRef<HTMLDivElement, Naviga
   /* swipe back from the leading edge (touch and pen; a mouse has the back button) */
   useIsoLayoutEffect(() => {
     const el = box.current; if (!el) return;
-    let W = 0, x0 = 0, gone = false;
+    let W = 0, x0 = 0, gone = false, still = false;
     const off = drag(el, {
       axis: 'x', threshold: 8,
       start: (i) => {
@@ -237,7 +243,7 @@ export const NavigationStack = /* @__PURE__ */ forwardRef<HTMLDivElement, Naviga
         /* a finger on a slider, or on a control that is dragged itself, moves that (as in Drawer) */
         const path = i.event.composedPath();   /* into a shadow root too */
         if (path.slice(0, path.indexOf(el)).some((e) => e instanceof Element && e.matches('[role="slider"]:not([aria-disabled="true"]), [data-sg-nodrag]'))) return false;
-        W = r.width; x0 = 0;
+        W = r.width; x0 = 0; still = prefersReducedMotion(el);
         return undefined;
       },
       move: (i) => {
@@ -246,7 +252,8 @@ export const NavigationStack = /* @__PURE__ */ forwardRef<HTMLDivElement, Naviga
         x0 = Math.max(0, Math.min(W, i.dx * side()));
         const a = layer(top), b = layer(top - 1), sh = shade(top - 1);
         if (a) a.style.transform = tx(x0);
-        if (b) b.style.transform = tx(-W * SHIFT + x0 * SHIFT);
+        /* reduced motion: only the page under the finger moves */
+        if (b) b.style.transform = still ? '' : tx(-W * SHIFT + x0 * SHIFT);
         if (sh) sh.style.opacity = String(1 - x0 / W);
       },
       end: (i, cancelled) => {
@@ -265,7 +272,7 @@ export const NavigationStack = /* @__PURE__ */ forwardRef<HTMLDivElement, Naviga
         const [t, tb, ts] = layerTimings(a, seeds);
         Promise.all([
           a ? animate(a, [{ transform: tx(x0) }, { transform: 'translateX(0px)' }], 'smooth', t).finished : null,
-          b ? animate(b, [{ transform: tx(-W * SHIFT + x0 * SHIFT) }, { transform: tx(-now * SHIFT) }], 'smooth', tb).finished : null,
+          b && !still ? animate(b, [{ transform: tx(-W * SHIFT + x0 * SHIFT) }, { transform: tx(-now * SHIFT) }], 'smooth', tb).finished : null,
           sh ? animate(sh, [{ opacity: 1 - x0 / W }, { opacity: 1 }], 'smooth', ts).finished : null,
         ]).then(back, back);
       },

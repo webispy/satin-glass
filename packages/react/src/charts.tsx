@@ -246,9 +246,9 @@ function paintLabels(svg: SVGSVGElement, count: number, xOf: (i: number) => numb
   return n === want;
 }
 /** the tooltip, beside the point it reads */
-function paintTip(box: HTMLElement | null, x: number, w: number) {
+function paintTip(box: HTMLElement | null, x: number, w: number, y?: number, h?: number) {
   const tip = box?.querySelector<HTMLElement>(':scope > .sg-chart__tip');
-  if (tip) { tip.style.left = `${x}px`; tip.style.transform = tipShift(x, w); }
+  if (tip) { tip.style.left = `${x}px`; if (y !== undefined) tip.style.top = `${y}px`; tip.style.transform = tipShift(x, w, y, h); }
 }
 /** the font a chart's category labels (or the labels `sel` finds) are drawn in, read from one with text once it is
     there and again whenever its size changes (a style or class change, a web font arriving: no read on every commit),
@@ -453,12 +453,13 @@ function plotKeys(e: KeyboardEvent, count: number, active: Active, set: (a: Acti
 }
 
 type TipRow = { color: string; label: string; value: string };
-/* beside the point, on the side with more room */
-const tipShift = (x: number, w: number) => `translate(${x > w * 0.6 ? 'calc(-100% - 12px)' : '12px'}, -50%)`;
+/* beside the point, on the side with more room, and never past the plot's sides: a card would cut it off (#610 R-255).
+   `y` in a height `h`: a chart so narrow that the words wrap keeps it within the plot's top and bottom too */
+const tipShift = (x: number, w: number, y = 0, h = 0) => `translate(clamp(${-x}px, ${x > w * 0.6 ? '-100% - 12px' : '12px'}, ${w - x}px - 100%), ${h > 0 && w < 320 ? `clamp(${-y}px, -50%, ${h - y}px - 100%)` : '-50%'})`;
 /* `place`: where it goes instead of beside a point (horizontal bars put it under or over the row) */
-function Tip({ x, y, w, title, rows, place }: { x: number; y: number; w: number; title: string; rows: TipRow[]; place?: CSSProperties }) {
+function Tip({ x, y, w, h, title, rows, place }: { x: number; y: number; w: number; h?: number; title: string; rows: TipRow[]; place?: CSSProperties }) {
   return (
-    <div className="sg-chart__tip" aria-hidden="true" style={place ?? { left: x, top: y, transform: tipShift(x, w) }}>
+    <div className={cx('sg-chart__tip', !place && 'sg-chart__tip--beside')} aria-hidden="true" style={place ?? { left: x, top: y, transform: tipShift(x, w, y, h) }}>
       <div className="sg-chart__tip-title">{title}</div>
       {rows.map((r) => <div key={r.label} className="sg-chart__tip-row">{r.color && <span className="sg-chart__swatch" style={{ background: r.color }} />}{r.label}<b>{r.value}</b></div>)}
     </div>
@@ -1012,9 +1013,7 @@ export const ScatterChart = /* @__PURE__ */ forwardRef<HTMLElement, ScatterChart
     const names = svg.querySelectorAll<SVGTextElement>('text[data-name]');
     if (names.length !== D.labels.length) return false;
     D.labels.forEach((l, k) => setAttrs(names[k], { x: l.x, y: l.y, 'text-anchor': l.anchor }));
-    if (active !== null) paintTip(box.current, D.pos(active)[0], width);
-    const tip = box.current?.querySelector<HTMLElement>(':scope > .sg-chart__tip');
-    if (tip && active !== null) tip.style.top = `${D.pos(active)[1]}px`;
+    if (active !== null) { const [tx, ty] = D.pos(active); paintTip(box.current, tx, width, ty, height); }
     return true;
   };
   usePainter(painter, draw, morph.sample, moving);
@@ -1071,7 +1070,7 @@ export const ScatterChart = /* @__PURE__ */ forwardRef<HTMLElement, ScatterChart
             {G.labels.map((l) => <text key={`l${l.i}`} data-name className="sg-scatter__label" x={l.x} y={l.y} dy="0.35em" textAnchor={l.anchor}>{name(l.i)}</text>)}
           </g>
         </svg>}
-        {active !== null && measured !== null && <Tip x={pos(active)[0]} y={pos(active)[1]} w={width} title={name(active)} rows={rowsFor(active)} />}
+        {active !== null && measured !== null && <Tip x={pos(active)[0]} y={pos(active)[1]} w={width} h={height} title={name(active)} rows={rowsFor(active)} />}
       </div>
     </ChartChrome>
   );

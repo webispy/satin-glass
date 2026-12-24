@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { Activity, useState } from 'react';
-import { Badge, Checkbox, RadioGroup, Radio, ChoiceList, Select, Calendar, DatePicker, Combobox, ColumnChooser, RangeCalendar, ThemeProvider, createTheme, type Column } from '../src';
+import { Badge, Checkbox, RadioGroup, Radio, ChoiceList, Select, Calendar, DatePicker, Combobox, ColumnChooser, FilterBar, RangeCalendar, ThemeProvider, createTheme, type Column } from '../src';
 
 describe('Checkbox', () => {
   it('is a real checkbox with a label; toggles and reports', () => {
@@ -537,6 +537,26 @@ describe('Combobox maxChips', () => {
     expect(container.querySelector('.sg-combobox__count')!.textContent).toBe('공급사 3곳');
     const desc = screen.getByRole('combobox').getAttribute('aria-describedby')!;
     expect(document.getElementById(desc)!.textContent).toBe('Aurora, Borealis, Cirrus');
+  });
+  it('in a FilterBar, chips that do not fit on the line give way to the count, and come back with room (#610 R-125)', () => {
+    let room = 150;
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) { return this.classList.contains('sg-combobox__values') ? room : 0; });
+    const options = ['a', 'b', 'c'].map((v) => ({ value: v, label: v }));
+    const ui = (value: string[], bar = true) => { const c = <Combobox multiple aria-label="x" value={value} onChange={() => {}} options={options} />; return bar ? <FilterBar aria-label="f" count={0} onClear={() => {}}>{c}</FilterBar> : c; };
+    const { container, rerender, unmount } = render(ui(['a', 'b', 'c']));
+    const shown = () => [container.querySelectorAll('.sg-combobox__chip').length, container.querySelector('.sg-combobox__count') !== null];
+    expect(shown()).toEqual([0, true]);
+    rerender(ui(['a', 'b']));   /* 2 × 54 + 16 = 124 */
+    expect(shown()).toEqual([2, false]);
+    room = 100;
+    rerender(ui(['a', 'c']));
+    expect(shown()).toEqual([0, true]);
+    rerender(ui(['a']));
+    expect(shown()).toEqual([1, false]);
+    unmount();
+    const out = render(ui(['a', 'b', 'c'], false));
+    expect(out.container.querySelectorAll('.sg-combobox__chip')).toHaveLength(3);
+    vi.restoreAllMocks();
   });
 });
 

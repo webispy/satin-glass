@@ -4541,7 +4541,7 @@
     "type": "number",
     "required": false,
     "default": null,
-    "description": "When more than this many are chosen, a count (\"3 selected\") stands in for the chips, so the field keeps one line (a filter bar); a partial row of chips would hide most of the choice anyway. Only with `multiple={true}`."
+    "description": "When more than this many are chosen, a count (\"3 selected\") stands in for the chips, so the field keeps one line (a filter bar); a partial row of chips would hide most of the choice anyway. In a FilterBar the count also stands in where the chips do not fit on the line, regardless of this limit. Only with `multiple={true}`."
    }
   ],
   "inherits": [

@@ -80,7 +80,8 @@ export type ComboboxProps<T extends string = string> = ComboboxCommon<T> & (
           choosing toggles an option and keeps the list open */
       multiple: true; value?: T[]; defaultValue?: T[]; onChange?: (values: T[]) => void;
       /** when more than this many are chosen, a count ("3 selected") stands in for the chips, so the field keeps one
-          line (a filter bar); a partial row of chips would hide most of the choice anyway */
+          line (a filter bar); a partial row of chips would hide most of the choice anyway. In a FilterBar the count also
+          stands in where the chips do not fit on the line, regardless of this limit */
       maxChips?: number }
 );
 
@@ -214,6 +215,27 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
   }, [flat, q, open, editing]);
 
   const input = useRef<HTMLInputElement>(null), control = useRef<HTMLDivElement>(null);
+  /* in a filter bar the field keeps one line, its chips no narrower than 48 px (controls.css): where they do not all
+     fit, the count stands in for them, as past `maxChips` (#610 R-125). Settled before anything is painted. The chips
+     come back when the room that holds the count is enough for them; a field as wide as what it holds is narrower with the
+     count, so they are tried again too when the choice or the bar's width changes */
+  const [barW, setBarW] = useState(0), [room, setRoom] = useState(0);
+  const chosenKey = multi ? `${barW}|${list.join('\u0000')}` : '';
+  const [tightFor, setTightFor] = useState<string | null>(null);
+  const tight = multi && list.length > 1 && tightFor === chosenKey;
+  const valuesOf = () => (multi && control.current?.closest('.sg-filterbar') ? control.current.querySelector<HTMLElement>('.sg-combobox__values') : null);
+  useIsoLayoutEffect(() => {
+    const values = valuesOf(), bar = values?.closest<HTMLElement>('.sg-filterbar');
+    if (!values || !bar || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => { setBarW(bar.clientWidth); setRoom(values.clientWidth); });
+    ro.observe(bar); ro.observe(values);
+    return () => ro.disconnect();
+  }, [multi]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useIsoLayoutEffect(() => {
+    const w = valuesOf()?.clientWidth ?? 0, fits = list.length * (48 + 6) + 16 <= w;
+    if (!w || list.length < 2 || list.length > maxChips) return;
+    if (tight && fits) setTightFor(null); else if (!tight && !fits) setTightFor(chosenKey);
+  }, [chosenKey, tight, maxChips, room]);   // eslint-disable-line react-hooks/exhaustive-deps
   const inputRef = useMemo(() => mergeRefs(ref, input), [ref]);
   const auto = useStableId('sg-combo');
   const fid = id ?? auto, listId = `${fid}-list`, optId = (i: number) => `${fid}-o${i}`;
@@ -351,7 +373,7 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
         <div ref={control} className="sg-field__control" onFocus={(e) => { held.current = e.target === input.current ? null : e.target; }} onBlur={() => { held.current = null; }}>
           {/* multiple: the chips and the text wrap together; clear and toggle stay on the first line's end */}
           <Values multi={multi}>
-          {multi && list.length <= maxChips && list.map((val) => {
+          {multi && !tight && list.length <= maxChips && list.map((val) => {
             const t = textFor(val);
             return (
               <span key={val} className="sg-combobox__chip">
@@ -363,7 +385,7 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
               </span>
             );
           })}
-          {multi && list.length > maxChips && <span className="sg-combobox__count" aria-hidden="true">{labels?.count?.(list.length) ?? m.combobox.count(list.length)}</span>}
+          {multi && (tight || list.length > maxChips) && <span className="sg-combobox__count" aria-hidden="true">{labels?.count?.(list.length) ?? m.combobox.count(list.length)}</span>}
           <input ref={inputRef} {...rest} id={fid} className="sg-field__input" type="text" role="combobox" autoComplete="off" spellCheck={false}
             aria-autocomplete="list" aria-expanded={open} aria-controls={open ? listId : undefined}
             aria-activedescendant={open && active >= 0 && active < flat.length ? optId(active) : undefined}

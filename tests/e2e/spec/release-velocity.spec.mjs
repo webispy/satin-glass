@@ -480,6 +480,32 @@ test('navigation stack: swiped back at three paces, held at its start, right to 
   await p.evaluate(() => { document.documentElement.dir = ''; });
 });
 
+/* reduced motion (#610 R-120): a page swiped past the threshold fades out where the finger left it, and only it moves
+   under the finger */
+test('navigation stack, reduced motion: a released page fades where it was let go', async ({ newPage }) => {
+  if (engine !== 'chromium') return skip('release velocity · navigation stack, reduced motion', SKIP);
+  const { p, cdp } = await phone(newPage);
+  await p.emulateMedia({ reducedMotion: 'reduce' });
+  await go(p, 'lists');
+  const n = p.locator('[data-demo=nav-stack]');
+  await n.scrollIntoViewIfNeeded();
+  await hook(n, 'button', 'profile-row').tap();
+  await pw.until(p, () => { const s = document.querySelector('[data-demo="nav-stack"] .sg-nav'); return !!s && s.querySelectorAll('.sg-nav__page').length >= 2 && !s.hasAttribute('data-moving'); }, null, { max: 4000 });
+  await pw.quiet(p);
+  const box = await n.locator('.sg-nav').boundingBox(), y = box.y + box.height / 2;
+  await p.evaluate(() => {
+    const seen = window.__fade = [], x = (e) => Math.round(new DOMMatrix(getComputedStyle(e).transform).e);
+    const f = () => { const [below, top] = document.querySelectorAll('[data-demo="nav-stack"] .sg-nav__page'); if (top) { seen.push([x(top), x(below), +getComputedStyle(top).opacity]); requestAnimationFrame(f); } };
+    f();
+  });
+  await touch(cdp, 'touchStart', box.x + 6, y);
+  for (let x = 20; x <= box.width * 0.6; x += 12) { await touch(cdp, 'touchMove', box.x + 6 + x, y); await p.waitForTimeout(8); }   // fixed: the finger's pace
+  await touch(cdp, 'touchEnd');
+  await pw.until(p, () => document.querySelectorAll('[data-demo="nav-stack"] .sg-nav__page').length === 1, null, { max: 3000 });
+  const seen = await p.evaluate(() => window.__fade), left = Math.max(...seen.map((v) => v[0])), fading = seen.filter((v) => v[2] < 0.98);
+  check('reduced motion: the page fades where it was let go, and the page below never moves', left > box.width * 0.4 && fading.length > 2 && fading.every((v) => Math.abs(v[0] - left) <= 1) && seen.every((v) => v[1] === 0), JSON.stringify({ left, fading: fading.slice(0, 6) }));
+});
+
 /* ================================================================ a sheet re-opened during a seeded exit (#106) */
 /* flicked away, then re-opened while it leaves: a watcher set up in the page before the release clicks the opener on
    the exit's first frame that moves (no round trip to Playwright between), and reads, in that click's own task (no

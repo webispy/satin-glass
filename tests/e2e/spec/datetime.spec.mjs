@@ -87,6 +87,32 @@ test.describe('wide', () => {
 test.describe('phone', () => {
   test.use({ pageOptions: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } });
 
+  /* #610 R-124: a phone on its side */
+  test('date and time: a window too low for the panel', async ({ newPage }) => {
+    const p = await newPage({ viewport: { width: 640, height: 320 } });
+    await go(p);
+    const field = hook(demo(p, 'datetime-more'), 'button', 'datetime-bounds'), panel = p.locator(PANEL);
+    await field.scrollIntoViewIfNeeded(); await settle(p, 300);
+    await field.click(); await settle(p, 500);
+    const read = () => panel.evaluate((d) => {
+      const r = d.getBoundingClientRect(), a = d.querySelector('.sg-timepicker-panel__actions').getBoundingClientRect(), sc = d.querySelector('.sg-datetimepicker-panel__parts, .sg-datetimepicker-panel__tabs');
+      return { top: r.top, bottom: r.bottom, actions: [a.top, a.bottom], over: sc.scrollHeight - sc.clientHeight, side: sc.scrollWidth - sc.clientWidth, area: sc.getBoundingClientRect().bottom };
+    });
+    const g = await read();
+    check('a low window: the panel stands inside it, Cancel and Done in sight', g.top >= 11 && g.bottom <= 309 && g.actions[0] > g.top && g.actions[1] <= g.bottom, JSON.stringify(g));
+    check('a low window: the calendar and the wheels scroll above them, not sideways', g.over > 20 && g.side <= 0, JSON.stringify(g));
+    /* opened on a day: it is in sight, above the actions; and the head is there at the top of the scroll */
+    const day = await p.evaluate(() => { const r = document.activeElement.getBoundingClientRect(); return { day: document.activeElement.getAttribute('data-date'), t: r.top, b: r.bottom }; });
+    check('a low window: the day with the focus is in sight', !!day.day && day.t >= g.top && day.b <= g.actions[0] + 12, JSON.stringify({ day, g }));
+    const head = await panel.evaluate((d) => { const sc = d.querySelector('.sg-datetimepicker-panel__parts'); if (!sc) return null; sc.scrollTop = 0; return d.querySelector('.sg-calendar__head').getBoundingClientRect().top - d.getBoundingClientRect().top; });
+    check('a low window: scrolled to the top, the month and the year are whole', head !== null && head >= 8, String(head));
+    const last = panel.locator('.sg-day').last();
+    await last.scrollIntoViewIfNeeded(); await settle(p, 200);
+    const l = await last.boundingBox(), h = await read();
+    check('a low window: the last day can be reached, above the actions', l.y > h.top && l.y + l.height <= h.actions[0] + 12, JSON.stringify({ l, h }));
+    await p.keyboard.press('Escape'); await settle(p, 300);
+  });
+
   test('date and time: two tabs at a phone\'s width', async ({ newPage }) => {
     const p = await newPage();
     await go(p);

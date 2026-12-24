@@ -19,7 +19,7 @@ import { IconButton } from './controls';
 import { Wheel, WheelGroup } from './wheel';
 import { WheelBesideCtx } from './wheel-shared';
 import { fallbackLang, isSupplied, useLocaleOf, useMessages } from './messages';
-import { onPanelTab, useAnchored } from './overlay-hooks';
+import { focusDate, onPanelTab, useAnchored } from './overlay-hooks';
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from './icons';
 import { toISODate } from './iso-date';
 export { toISODate };
@@ -898,7 +898,7 @@ export const DatePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, DatePick
   const pressingReset = useRef<() => boolean>(() => false);
   const { panel, mounted } = useAnchored(open, trigger.current, placement, () => { if (!pressingReset.current()) setOpen(false); }, (p) => {
     /* the day, the chosen month or year in a grid, or the first wheel — whatever the calendar opened on */
-    (p.querySelector<HTMLElement>('.sg-day[tabindex="0"], .sg-calendar__cell[tabindex="0"], .sg-wheel__scroller') ?? p).focus({ preventScroll: true });
+    focusDate(p);
   }, { tab: 'edge' });
   const words = useMessages(locale);
   const { missing, nodes: formNodes, pressingReset: pressing } = useFormField({
@@ -1173,7 +1173,7 @@ export const DateRangePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Dat
   /* set below, from the form side: a press on the form's reset button is not leaving (the reset closes the panel) */
   const pressingReset = useRef<() => boolean>(() => false);
   const { panel, mounted } = useAnchored(open, trigger.current, placement, () => { if (!pressingReset.current()) setOpen(false); }, (p) => {
-    (p.querySelector<HTMLElement>('.sg-day[tabindex="0"], .sg-calendar__cell[tabindex="0"], .sg-wheel__scroller') ?? p).focus({ preventScroll: true });
+    focusDate(p);
   }, { tab: 'edge' });
   const words = useMessages(locale);
   const { missing, nodes: formNodes, pressingReset: pressing } = useFormField({
