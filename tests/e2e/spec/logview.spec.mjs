@@ -112,6 +112,9 @@ test('opening, following, pausing, jumping', async ({ newPage }) => {
   check('named by its title', await sc.getAttribute('role') === 'region' && (await p.locator('#' + await sc.getAttribute('aria-labelledby')).textContent()) === '빌드 로그');
   let s = await state(sc);
   check('opens at the last line, few lines drawn', s.dist <= 1 && s.last === '2000' && s.rows < 120, JSON.stringify(s));
+  /* a scrollbar that takes room (none in the engines' headless runs on macOS) takes it from the lines */
+  const ch = await sc.evaluate((el) => el.clientHeight);
+  check('at the end, the default height shows whole lines: the top one is not cut (#609 R-113)', ch !== 308 || s.off === 0, JSON.stringify({ ch, ...s }));
   await tap(p, 'start');
   /* until some lines have arrived (50 a frame) */
   s = await until(() => state(sc), (v) => lastOf(v) > 2500);

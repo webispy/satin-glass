@@ -9420,7 +9420,7 @@
     "type": "string | number",
     "required": false,
     "default": null,
-    "description": "The scroller's maximum height (a number is px; default 320); a short log is shorter."
+    "description": "The scroller's maximum height (a number is px; default 308: 15 lines of 20 px and the 8 px under the last, so the top line is whole while the log follows its end, unless a sideways scrollbar takes room); a short log is shorter."
    },
    {
     "name": "virtualize",
@@ -9520,14 +9520,14 @@
     "type": "boolean",
     "required": false,
     "default": "true",
-    "description": "The number gutters (default true): read as part of the row, left out of a text selection. The kind glyphs stay without them."
+    "description": "The number gutters (default true): read as part of the row, left out of a text selection. The − and + stay without them."
    },
    {
     "name": "wrap",
     "type": "boolean",
     "required": false,
     "default": null,
-    "description": "Long lines wrap instead of scrolling sideways (controlled; see `defaultWrap`). Not wrapped, the whole table scrolls sideways: the gutter at the start (the glyphs, and the before side's numbers side by side; both numbers and the glyphs in one column) stays put, side by side the after side's numbers travel with their text, and while more lies past the end, that edge fades."
+    "description": "Long lines wrap instead of scrolling sideways (controlled; see `defaultWrap`). Not wrapped, the whole table scrolls sideways: the gutter at the start (the before side's numbers and − side by side; both numbers and the − or + in one column) stays put, side by side the after side's numbers and + travel with their text, and while more lies past the end, that edge fades. Wrapped, a line runs on at its own indent."
    },
    {
     "name": "defaultWrap",

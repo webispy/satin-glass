@@ -129,7 +129,7 @@ function Bars() {
   const [vs, setVs] = useState<'month' | 'year'>('month');
   const [signedLayout, setSignedLayout] = useState<'group' | 'stack'>('group');
   /* a change reads with its sign: +320, −140 */
-  const change = useMemo(() => { const f = new Intl.NumberFormat(locale, { signDisplay: 'exceptZero' }); return (v: number) => f.format(v); }, [locale]);
+  const change = useMemo(() => { const f = new Intl.NumberFormat(locale, { signDisplay: 'exceptZero' }); return (v: number) => f.format(v).replace('-', '−'); }, [locale]);
   const layoutOptions = [{ value: 'group' as const, label: t({ en: 'Grouped', ko: '묶음' }) }, { value: 'stack' as const, label: t({ en: 'Stacked', ko: '누적' }) }];
   const channels = [{ key: 'app', label: t({ en: 'App', ko: '앱' }) }, { key: 'web', label: t({ en: 'Web', ko: '웹' }) }, { key: 'store', label: t({ en: 'Store', ko: '매장' }) }];
   return (
@@ -183,7 +183,7 @@ function HorizontalBars() {
   const [values, setValues] = useState(true);
   const data = useMemo(() => CAMPAIGNS.map((c) => ({ name: c[lang], app: measure === 'orders' ? c.app : c.dApp, web: measure === 'orders' ? c.web : c.dWeb })), [lang, measure]);
   /* a change reads with its sign: +310, −45 */
-  const change = useMemo(() => { const f = new Intl.NumberFormat(locale, { signDisplay: 'exceptZero' }); return (v: number) => f.format(v); }, [locale]);
+  const change = useMemo(() => { const f = new Intl.NumberFormat(locale, { signDisplay: 'exceptZero' }); return (v: number) => f.format(v).replace('-', '−'); }, [locale]);
   return (
     <Demo col data-demo="bar-horizontal" style={{ marginTop: 16 }}>
       <Text variant="subhead" tone="secondary">{t({

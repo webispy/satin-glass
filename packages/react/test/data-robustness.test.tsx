@@ -476,7 +476,7 @@ describe('charts: values that are not finite numbers', () => {
   it('a negative donut slice counts as 0 and shows 0%, not a negative share', () => {
     const { container } = render(<DonutChart aria-label="d" data={[{ label: 'a', value: 1 }, { label: 'b', value: -1 }, { label: 'c', value: 1 }]} />);
     expect([...container.querySelectorAll('.sg-donut__pct')].map((p) => p.textContent)).toEqual(['50%', '0%', '50%']);
-    expect([...container.querySelectorAll('.sg-donut__num')].map((p) => p.textContent)).toEqual(['1', '-1', '1']);
+    expect([...container.querySelectorAll('.sg-donut__num')].map((p) => p.textContent)).toEqual(['1', '−1', '1']);
     expect(container.querySelector('.sg-donut__value')!.textContent).toBe('2');
     fireEvent.keyDown(container.querySelector('.sg-donut__ring')!, { key: 'ArrowRight' });
     fireEvent.keyDown(container.querySelector('.sg-donut__ring')!, { key: 'ArrowRight' });
@@ -502,7 +502,7 @@ describe('BarChart: values below zero (#156)', () => {
     /* one step over the whole span, the same tick count as before; 0 is a tick, on the zero line */
     expect(t.map((x) => x.t)).toEqual(niceTicks(-45, 30, 4));
     expect(t.find((x) => x.t === 0)!.y).toBeCloseTo(zero, 9);
-    expect(t[0].label).toBe('-60');
+    expect(t[0].label).toBe('−60');
     const b = bars(container);
     expect(b).toHaveLength(6);   /* 0 and the gap draw nothing */
     for (const q of b) {
@@ -539,9 +539,9 @@ describe('BarChart: values below zero (#156)', () => {
   it('the tooltip, the keyboard readout and the table give each value with its sign', () => {
     const { container } = render(<BarChart aria-label="b" x="x" series={series.slice(0, 2)} data={[{ x: 'p', a: 30, b: -20 }]} locale="en-US" />);
     fireEvent.keyDown(container.querySelector('.sg-chart__plot')!, { key: 'ArrowRight' });
-    expect(container.querySelector('[aria-live]')!.textContent).toBe('p: A 30, B -20');
-    expect(container.querySelector('.sg-chart__tip')!.textContent).toContain('-20');
-    expect([...container.querySelectorAll('tbody td')].map((td) => td.textContent)).toEqual(['30', '-20']);
+    expect(container.querySelector('[aria-live]')!.textContent).toBe('p: A 30, B −20');
+    expect(container.querySelector('.sg-chart__tip')!.textContent).toContain('−20');
+    expect([...container.querySelectorAll('tbody td')].map((td) => td.textContent)).toEqual(['30', '−20']);
   });
   it('each category grows out of the zero line on entrance (the columns read it from a variable the chart keeps)', () => {
     const { container } = render(<BarChart aria-label="b" x="x" series={series.slice(0, 2)} data={[{ x: 'p', a: 30, b: -20 }]} />);
@@ -719,9 +719,9 @@ describe('charts: numbers at the step\'s precision', () => {
     expect(t.length).toBeGreaterThan(2);
     expect(new Set(t).size).toBe(t.length);
     expect(t.filter((x) => x === '0')).toHaveLength(1);   /* only the zero tick */
-    expect(t).toContain('2E-12');
+    expect(t).toContain('2E−12');
     /* the values too: 3E-12, not 0 */
-    expect([...container.querySelectorAll('tbody td')].map((td) => td.textContent)).toEqual(['1E-12', '9E-12']);
+    expect([...container.querySelectorAll('tbody td')].map((td) => td.textContent)).toEqual(['1E−12', '9E−12']);
   });
   it('a step of 0.25 reads 0.25 and 0.75, not 0.3 and 0.8; values below 1 keep two significant digits', () => {
     const { container } = render(<BarChart aria-label="b" x="x" series={[{ key: 'v', label: 'V' }]} data={[{ x: 'a', v: 0.04 }, { x: 'b', v: 0.9 }]} height={200} />);
@@ -788,7 +788,7 @@ describe('charts: numbers at the step\'s precision', () => {
   });
   it('values: -0 reads 0, and tiny values keep two significant digits', () => {
     const { container } = render(<LineChart aria-label="l" x="x" series={[{ key: 'v', label: 'V' }]} data={[{ x: 'a', v: -0 }, { x: 'b', v: 0.000012345 }]} />);
-    expect([...container.querySelectorAll('tbody td')].map((td) => td.textContent)).toEqual(['0', '1.2E-5']);
+    expect([...container.querySelectorAll('tbody td')].map((td) => td.textContent)).toEqual(['0', '1.2E−5']);
   });
   it('an app\'s own format still writes the ticks', () => {
     const { container } = render(<LineChart aria-label="l" x="x" series={[{ key: 'v', label: 'V' }]} data={[{ x: 'a', v: 0 }, { x: 'b', v: 1 }]} yFormat={(v) => `${v * 100}%`} />);

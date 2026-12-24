@@ -130,7 +130,9 @@ export function FeedbackPage() {
           </Stack>
         </Demo>
         <Demo col data-demo="tags-link">
-          <Text variant="subhead" tone="secondary">{t({ en: 'With href (or a router’s link in the component option), a tag links to its subject, such as the project a conversation belongs to in a chat header. Its accessible name is the whole label. The target is at least 24 × 24 px, while the tag is still drawn 22 px high. target="_blank" adds an arrow and tells screen readers that it opens in a new tab or window, as a link does.', ko: 'href를 주면(라우터의 링크는 component 옵션으로) 태그가 가리키는 대상으로 가는 링크가 됩니다. 채팅 헤더에서 대화가 속한 프로젝트로 가는 태그가 그 예입니다. 접근성 이름은 라벨 전체입니다. 누르는 영역은 24 × 24px 이상이고, 태그는 그대로 22px 높이로 그립니다. target="_blank"를 주면 링크처럼 화살표가 붙고, 새 탭이나 창에서 열린다는 것을 스크린 리더에 알립니다.' })}</Text>
+          <Text variant="subhead" tone="secondary"><L
+            en={<>With <Code>href</Code> (or a router’s link in the <Code>component</Code> option), a tag links to its subject, such as the project a conversation belongs to in a chat header. Its accessible name is the whole label. The target is at least 24 × 24 px, while the tag is still drawn 22 px high. <Code>target="_blank"</Code> adds an arrow and tells screen readers that it opens in a new tab or window, as a link does.</>}
+            ko={<><Code>href</Code>를 주면(라우터의 링크는 <Code>component</Code> 옵션으로) 태그가 가리키는 대상으로 가는 링크가 됩니다. 채팅 헤더에서 대화가 속한 프로젝트로 가는 태그가 그 예입니다. 접근성 이름은 라벨 전체입니다. 누르는 영역은 24 × 24px 이상이고, 태그는 그대로 22px 높이로 그립니다. <Code>target="_blank"</Code>를 주면 링크처럼 화살표가 붙고, 새 탭이나 창에서 열린다는 것을 스크린 리더에 알립니다.</>} /></Text>
           <Stack direction="row" gap={2} align="center" wrap data-demo-part="header">
             <Text variant="headline" as="h3">{t({ en: 'Retry the failed export', ko: '실패한 내보내기 다시 하기' })}</Text>
             <Tag href="#tag" tone="accent">{t({ en: 'Billing', ko: '결제' })}</Tag>
@@ -144,7 +146,9 @@ export function FeedbackPage() {
           </Stack>
         </Demo>
         <Demo col data-demo="tags-icon-size">
-          <Text variant="subhead" tone="secondary">{t({ en: 'Pixel icons drawn on a 16 px grid, with --sg-tag-icon-size: 16px on the row so they stay sharp; the last one is composed of two SVGs, which keep their own sizes', ko: '16px 격자에 그린 픽셀 아이콘으로, 이 줄에 --sg-tag-icon-size: 16px을 주어 선명하게 보입니다. 마지막 아이콘은 SVG 두 개를 겹친 것으로, 각자 크기를 유지합니다.' })}</Text>
+          <Text variant="subhead" tone="secondary"><L
+            en={<>Pixel icons drawn on a 16 px grid, with <Code>--sg-tag-icon-size: 16px</Code> on the row so they stay sharp; the last one is composed of two SVGs, which keep their own sizes.</>}
+            ko={<>16px 격자에 그린 픽셀 아이콘으로, 이 줄에 <Code>--sg-tag-icon-size: 16px</Code>을 주어 선명하게 보입니다. 마지막 아이콘은 SVG 두 개를 겹친 것으로, 각자 크기를 유지합니다.</>} /></Text>
           <Stack direction="row" gap={2} wrap style={{ ['--sg-tag-icon-size' as string]: '16px' }}>
             <Tag tone="danger" icon={<PixelHeart />}>{t({ en: 'Favourite', ko: '즐겨찾기' })}</Tag>
             <Tag tone="warning" icon={<PixelKey />}>{t({ en: 'Key found', ko: '열쇠 획득' })}</Tag>

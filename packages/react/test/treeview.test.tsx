@@ -89,9 +89,12 @@ describe('markup', () => {
     expect(z.getAttribute('aria-selected')).toBe('false');
     expect(z.getAttribute('aria-disabled')).toBe('true');
     expect(tree(r.container).getAttribute('aria-multiselectable')).toBe('true');
-    /* the box is drawn, not focusable; a row that cannot be picked keeps its room without a box */
+    /* the box is drawn, not focusable; a branch that cannot be picked keeps no room for
+       one (#609 R-235), a leaf keeps it without a box */
     expect(y.querySelector('.sg-check__box')!.getAttribute('aria-hidden')).toBe('true');
-    expect(f.querySelector('.sg-tree__box')!.classList.contains('sg-check__box')).toBe(false);
+    expect(f.querySelector(':scope > .sg-tree__row > .sg-tree__box')).toBeNull();
+    const leaf = render(<TreeView label="L" selectable="multiple" items={[{ id: 'n', label: 'n', selectable: false }]} />).container.querySelector('.sg-tree__box')!;
+    expect(leaf.classList.contains('sg-check__box')).toBe(false);
     expect(r.container.querySelectorAll('input, button').length).toBe(0);
   });
 

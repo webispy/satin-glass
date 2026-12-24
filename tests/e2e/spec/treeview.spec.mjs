@@ -118,6 +118,8 @@ test('markup, rows and levels, the keyboard', async ({ newPage }) => {
   check('the set: Space chooses a row', await item(attach, 'q4-forecast').getAttribute('aria-selected') === 'true' && (await count()) === '2개 선택됨', await count());
   const folder = item(attach, 'screenshots');
   check('the set: a folder has no chosen state', await folder.getAttribute('aria-selected') === null);
+  const gap = await folder.evaluate((l) => { const r = l.firstElementChild; return r.querySelector('.sg-tree__icon').getBoundingClientRect().left - r.querySelector('.sg-tree__toggle').getBoundingClientRect().right; });
+  check('the set: a folder that is not chosen keeps its icon beside its chevron (#609 R-235)', Math.abs(gap - 6) < 0.6, `${gap}`);
   await item(attach, 'error-state').evaluate((el) => el.focus());
   await p.keyboard.press('Space');
   check('the set: a disabled row takes the focus and is not chosen', await focused(p) === 'error-state' && await item(attach, 'error-state').getAttribute('aria-selected') !== 'true' && (await count()) === '2개 선택됨');
@@ -196,11 +198,12 @@ test('the connectors\' geometry, the ring over the strokes', async ({ newPage })
     const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
     const s = img.width / 120, w = parseFloat(getComputedStyle(el).outlineWidth) * s;
     const like = (x, y) => { const a = g.getImageData(Math.floor(x), Math.floor(y), 1, 1).data; return Math.abs(a[0] - ring[0]) + Math.abs(a[1] - ring[1]) + Math.abs(a[2] - ring[2]) < 24; };
-    /* inside the ring's band, top and bottom, away from its antialiased edges */
-    const ys = [w * 0.3, w * 0.7, img.height - w * 0.7, img.height - w * 0.3];
+    /* the middle of the ring's band, top and bottom: WebKit draws a rounded outline where the row is, at a fraction of a
+       px, so the band's edges are antialiased */
+    const ys = [w * 0.5, img.height - w * 0.5];
     return Object.fromEntries([...xs, 100].map((x) => [Math.round(x * 10) / 10, ys.filter((y) => like(x * s, y)).length + '/' + ys.length]));
   }, [png, xs]);
-  check('the focus ring is whole where the strokes cross it (and where none do)', Object.values(res).every((v) => v === '4/4'), JSON.stringify(res));
+  check('the focus ring is whole where the strokes cross it (and where none do)', Object.values(res).every((v) => v === '2/2'), JSON.stringify(res));
 });
 
 /* ---- a folder that loads its children; a truncated label's tooltip on keyboard focus ---- */

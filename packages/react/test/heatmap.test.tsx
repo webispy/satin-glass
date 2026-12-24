@@ -54,16 +54,16 @@ describe('Heatmap scale', () => {
   it('a diverging scale is symmetric around the centre by default, in round steps, the centre neutral', async () => {
     const c = await mount({ scale: 'diverging', data: [{ model: 'A', r: -8, c: 1.5, m: 0 }, { model: 'B', r: 2.1, c: 6, m: -1.9 }] });
     /* as far as 8: ±2, ±6, ±10 */
-    expect(bounds(c)).toEqual(['-10', '-6', '-2', '2', '6', '10']);
+    expect(bounds(c)).toEqual(['−10', '−6', '−2', '2', '6', '10']);
     expect(steps(c)).toBe('133' + '453');
     expect(c.querySelector('.sg-heatmap__center')!.textContent).toBe('0');
   });
   it('an explicit diverging domain classes each arm on its own side; one not holding the centre is ignored', async () => {
     const c = await mount({ scale: 'diverging', center: 0, domain: [-10, 40], data: [{ model: 'A', r: -5, c: 9, m: 30 }] });
-    expect(bounds(c)).toEqual(['-10', '-6', '-2', '8', '24', '40']);
+    expect(bounds(c)).toEqual(['−10', '−6', '−2', '8', '24', '40']);
     expect(steps(c)).toBe('245');
     const d = await mount({ scale: 'diverging', domain: [5, 40], data: [{ model: 'A', r: -5, c: 9, m: 30 }] });
-    expect(bounds(d)).toEqual(['-50', '-30', '-10', '10', '30', '50']);
+    expect(bounds(d)).toEqual(['−50', '−30', '−10', '10', '30', '50']);
   });
   it('constant data takes the middle class, with one swatch and the value in the legend', async () => {
     const c = await mount({ data: [{ model: 'A', r: 5, c: 5, m: 5 }] });
@@ -95,7 +95,7 @@ describe('Heatmap scale', () => {
   });
   it('a diverging scale keeps its given ends and classes each arm from the exact centre', async () => {
     let c = await mount({ scale: 'diverging', domain: [-12.4, 12.4], columns: [{ key: 'r', label: 'R' }], data: [{ model: 'A', r: 2.49 }] });
-    expect(bounds(c)).toEqual(['-12.4', '-7.44', '-2.48', '2.48', '7.44', '12.4']);
+    expect(bounds(c)).toEqual(['−12.4', '−7.44', '−2.48', '2.48', '7.44', '12.4']);
     expect(steps(c)).toBe('4');
     c = await mount({ scale: 'diverging', center: 50, domain: [20.25, 80.75], format: String, columns: [{ key: 'r', label: 'R' }], data: [{ model: 'A', r: 50 }] });
     expect([bounds(c)[0], bounds(c)[5]]).toEqual(['20.25', '80.75']);
