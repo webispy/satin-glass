@@ -5204,7 +5204,7 @@
    ]
   },
   "MediaViewer": {
-   "src": "media.tsx:70-697",
+   "src": "media.tsx:70-700",
    "category": "layout",
    "uses": [
     "ChevronLeftIcon",
@@ -5274,6 +5274,7 @@
     "holdScrollLock",
     "isFocused",
     "loop",
+    "nativeDragWins",
     "prefersReducedMotion",
     "pressedNow",
     "pushLayer",
@@ -15821,7 +15822,7 @@
    },
    {
     "name": "MediaViewer",
-    "lines": "70-697",
+    "lines": "70-700",
     "owners": [
      "MediaViewer"
     ]
