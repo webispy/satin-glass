@@ -4842,6 +4842,20 @@
     "description": "The language of `label` and `aria-label` when they are not in the picker's language: words a user or an agent wrote, such as a label in Korean on a page in English. Set as `lang` on the label, on the name read from them and on the open panel when they name it; the panel's own words (the calendar's) keep the picker's language. Left out, they are read in the picker's language, like everything else in it. A BCP 47 tag, such as 'ko'."
    },
    {
+    "name": "clearable",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Shows a Clear button when the panel opens with a value (default false). Pressing it empties the field (a controlled one: see `onClear`), closes the panel and calls `onClear`; it is unavailable if the value goes while the panel is open. A `required` field can be cleared too, and shows `requiredMessage` when its form is submitted."
+   },
+   {
+    "name": "onClear",
+    "type": "(() => void)",
+    "required": false,
+    "default": null,
+    "description": "Called when Clear is pressed (`onChange` is not: it only receives chosen values). An uncontrolled field empties itself; for a controlled one, set `value` to null here."
+   },
+   {
     "name": "name",
     "type": "string",
     "required": false,
@@ -5228,6 +5242,20 @@
     "required": false,
     "default": null,
     "description": "How many months the panel shows side by side: 1 (default) or 2; two need a window at least 632 px wide, and with less room, or when `min` and `max` are in the same month, one is shown."
+   },
+   {
+    "name": "clearable",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Shows a Clear button when the panel opens with a value (default false). Pressing it empties the field (a controlled one: see `onClear`), closes the panel and calls `onClear`; it is unavailable if the value goes while the panel is open. A `required` field can be cleared too, and shows `requiredMessage` when its form is submitted."
+   },
+   {
+    "name": "onClear",
+    "type": "(() => void)",
+    "required": false,
+    "default": null,
+    "description": "Called when Clear is pressed (`onChange` is not: it only receives chosen values). An uncontrolled field empties itself; for a controlled one, set `value` to null here."
    },
    {
     "name": "name",
@@ -5658,6 +5686,20 @@
     "description": "The language of `label` and `aria-label` when they are not in the picker's language: words a user or an agent wrote, such as a label in Korean on a page in English. Set as `lang` on the label, on the name read from them and on the open panel when they name it; the panel's own words (the wheels', the buttons') keep the picker's language. Left out, they are read in the picker's language, like everything else in it. A BCP 47 tag, such as 'ko'."
    },
    {
+    "name": "clearable",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Shows a Clear button when the panel opens with a value (default false). Pressing it empties the field (a controlled one: see `onClear`), closes the panel and calls `onClear`; it is unavailable if the value goes while the panel is open. A `required` field can be cleared too, and shows `requiredMessage` when its form is submitted."
+   },
+   {
+    "name": "onClear",
+    "type": "(() => void)",
+    "required": false,
+    "default": null,
+    "description": "Called when Clear is pressed (`onChange` is not: it only receives chosen values). An uncontrolled field empties itself; for a controlled one, set `value` to null here."
+   },
+   {
     "name": "name",
     "type": "string",
     "required": false,
@@ -5916,6 +5958,20 @@
     "required": false,
     "default": null,
     "description": "The language of `label` and `aria-label` when they are not in the picker's language, such as a label in Korean on a page in English; the panel's own words keep the picker's language. A BCP 47 tag, such as 'ko'."
+   },
+   {
+    "name": "clearable",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Shows a Clear button when the panel opens with a value (default false). Pressing it empties the field (a controlled one: see `onClear`), closes the panel and calls `onClear`; it is unavailable if the value goes while the panel is open. A `required` field can be cleared too, and shows `requiredMessage` when its form is submitted."
+   },
+   {
+    "name": "onClear",
+    "type": "(() => void)",
+    "required": false,
+    "default": null,
+    "description": "Called when Clear is pressed (`onChange` is not: it only receives chosen values). An uncontrolled field empties itself; for a controlled one, set `value` to null here."
    },
    {
     "name": "name",

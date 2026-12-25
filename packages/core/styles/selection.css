@@ -273,8 +273,8 @@
    grid's own 4): concentric with it there (22 − 16 = 6), their other corners the grid cell's 12. So do the year
    grid's last cells once it is scrolled to its end (its rows start at the top: they reach the bottom only when they
    overflow). Not in a range panel, where the status line sits under the grid */
-.sg-datepicker-panel .sg-calendar:not(:has(+ .sg-calendar__status)) :is(.sg-calendar__cells:not(.sg-calendar__cells--scroll), .sg-calendar__cells--scroll[data-more-top]:not([data-more-bottom])) > .sg-calendar__cell:nth-child(3n+1):nth-last-child(-n+3) { border-end-start-radius: max(4px, calc(var(--_radius) - var(--_pad) - 4px)); }
-.sg-datepicker-panel .sg-calendar:not(:has(+ .sg-calendar__status)) :is(.sg-calendar__cells:not(.sg-calendar__cells--scroll), .sg-calendar__cells--scroll[data-more-top]:not([data-more-bottom])) > .sg-calendar__cell:nth-child(3n):last-child { border-end-end-radius: max(4px, calc(var(--_radius) - var(--_pad) - 4px)); }
+.sg-datepicker-panel .sg-calendar:not(:has(+ :is(.sg-calendar__status, .sg-picker-clear__row))) :is(.sg-calendar__cells:not(.sg-calendar__cells--scroll), .sg-calendar__cells--scroll[data-more-top]:not([data-more-bottom])) > .sg-calendar__cell:nth-child(3n+1):nth-last-child(-n+3) { border-end-start-radius: max(4px, calc(var(--_radius) - var(--_pad) - 4px)); }
+.sg-datepicker-panel .sg-calendar:not(:has(+ :is(.sg-calendar__status, .sg-picker-clear__row))) :is(.sg-calendar__cells:not(.sg-calendar__cells--scroll), .sg-calendar__cells--scroll[data-more-top]:not([data-more-bottom])) > .sg-calendar__cell:nth-child(3n):last-child { border-end-end-radius: max(4px, calc(var(--_radius) - var(--_pad) - 4px)); }
 
 
 /* ============================================================================================
@@ -338,6 +338,11 @@
    computed here from the panel's own radius and inset (the buttons' --_radius is their own) */
 .sg-timepicker-panel__actions { display: flex; justify-content: flex-end; gap: 6px; padding: var(--_nest); --_corner: calc(var(--_radius) - 2 * var(--_nest)); }
 .sg-timepicker-panel__actions > .sg-button { border-radius: var(--_corner); }
+/* Clear (#607): at the start of that row, across from Cancel and Done, or in a row of its own under a calendar, in the
+   panel's other bottom corner */
+.sg-timepicker-panel__actions > .sg-picker-clear { margin-inline-end: auto; }
+.sg-picker-clear__row { display: flex; padding-top: 8px; }
+.sg-picker-clear__row > .sg-button { border-radius: calc(var(--sg-radius-xl) - var(--_pad)); }
 .sg-time-value { font-variant-numeric: tabular-nums; }
 /* DateTimePicker (#36): the calendar and the wheels side by side where the window holds both, else as two tabs (one
    above the other was 568 px tall at a phone's width, against 420 as tabs; the owner chose tabs). The panel pads as a

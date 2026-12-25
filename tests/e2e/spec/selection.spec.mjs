@@ -293,15 +293,17 @@ test('date picker', async ({ newPage }) => {
   check('date picker: Enter chooses, closes, and focus returns to the field', (await dlg.count()) === 0 && await dp.evaluate((e) => e === document.activeElement) && /\d/.test(await dp.textContent()), await dp.textContent());
   await dp.click(); await settle(p, 400); await p.keyboard.press('Escape'); await gone(p, dlg);
   check('date picker: Escape closes and focus returns to the field', (await dlg.count()) === 0 && await dp.evaluate((e) => e === document.activeElement));
-  /* Tab leaves the panel as it leaves a popover (DatePicker-1): past the day grid, its last stop, the panel closes and
-     focus goes on from the field to the next one; Shift+Tab before the year chip, its first, closes it onto the field */
+  /* Tab leaves the panel as it leaves a popover (DatePicker-1): past the day grid and Clear (#607), its last stop,
+     the panel closes and focus goes on from the field to the next one; Shift+Tab before the year chip, its first, closes it onto the field */
   const before = (await dp.textContent()).trim();
   await dp.click(); await settle(p, 500);
+  await p.keyboard.press(TAB); const onClear = await p.evaluate(() => document.activeElement?.classList.contains('sg-picker-clear') ?? false);
   await p.keyboard.press(TAB); await gone(p, dlg);
   const nextName = await p.evaluate(() => document.activeElement?.getAttribute('aria-labelledby')?.split(' ').map((id) => document.getElementById(id)?.textContent).join(' '));
-  check('date picker: Tab past the day grid closes the panel and goes on to the next field', (await dlg.count()) === 0 && await weekends.evaluate((e) => e === document.activeElement) && (await dp.textContent()).trim() === before, `focus on ${nextName}`);
+  check('date picker: Tab goes from the day grid to Clear; past it, it closes the panel and goes on to the next field', onClear && (await dlg.count()) === 0 && await weekends.evaluate((e) => e === document.activeElement) && (await dp.textContent()).trim() === before, `focus on ${nextName}`);
   await dp.click(); await settle(p, 500);
-  const stops = await p.evaluate(() => [...document.querySelectorAll('.sg-datepicker-panel button')].filter((b) => b.tabIndex >= 0 && !b.disabled && b.offsetParent && getComputedStyle(b).visibility !== 'hidden').length);
+  /* the stops from the day back: Clear comes after it */
+  const stops = await p.evaluate(() => [...document.querySelectorAll('.sg-datepicker-panel button:not(.sg-picker-clear)')].filter((b) => b.tabIndex >= 0 && !b.disabled && b.offsetParent && getComputedStyle(b).visibility !== 'hidden').length);
   for (let i = 0; i < stops; i++) await p.keyboard.press('Shift+Tab');
   /* the panel unmounts once its exit animation has finished: inert while it leaves, it may still be there after
      1.5 s on a loaded machine (Firefox, the field focused and the panel mounted). With the focus already on the field

@@ -181,13 +181,13 @@ export function Selection() {
       </Section>
 
       <Section id="date" refs={['DatePicker', 'Calendar']} title={t({ en: 'Date', ko: '날짜' })} intro={<L
-        en='The arrow keys move a day or a week, PageUp/PageDown a month (with Shift, a year). Pressing the year or month at the top opens a grid to choose from; in the year grid, typing 1, 9, 8, 0 goes to 1980.'
-        ko="방향키로 하루·한 주, PageUp/PageDown으로 한 달(Shift와 함께 누르면 1년)씩 이동합니다. 위쪽의 연도나 월을 누르면 고를 수 있는 그리드가 열리고, 연도 그리드에서 1·9·8·0을 차례로 입력하면 1980년으로 갑니다." />}>
+        en='The arrow keys move a day or a week, PageUp/PageDown a month (with Shift, a year). Pressing the year or month at the top opens a grid to choose from; in the year grid, typing 1, 9, 8, 0 goes to 1980. With clearable, the panel has a Clear button when it opens with a value: try the visit date.'
+        ko="방향키로 하루·한 주, PageUp/PageDown으로 한 달(Shift와 함께 누르면 1년)씩 이동합니다. 위쪽의 연도나 월을 누르면 고를 수 있는 그리드가 열리고, 연도 그리드에서 1·9·8·0을 차례로 입력하면 1980년으로 갑니다. clearable을 켠 필드에서는 값이 있을 때 패널을 열면 지우기 버튼이 보입니다. 방문 날짜에서 확인해 보세요." />}>
         <div className="grid grid--2 grid--top">
           <Demo col data-demo="date">
             <DatePicker data-case="birth" label={t({ en: 'Date of birth', ko: '생년월일' })} locale={locale} value={birth} onChange={setBirth} openTo="year" defaultMonth={new Date(1990, 0, 1)} min={new Date(1920, 0, 1)} max={new Date()} name="birth" helperText={t({ en: 'Year → month → day', ko: '연도 → 월 → 날짜 순서로' })} />
             <DatePicker data-case="birth-wheels" label={t({ en: 'Date of birth (wheels)', ko: '생년월일 (휠로 선택)' })} locale={locale} monthPicker="wheel" openTo="month" defaultMonth={new Date(1990, 0, 1)} min={new Date(1920, 0, 1)} max={new Date()} helperText="monthPicker=&quot;wheel&quot;" />
-            <DatePicker data-case="visit" label={t({ en: 'Visit date', ko: '방문 날짜' })} locale={locale} value={date} onChange={setDate} min={new Date()} max={maxDate} helperText={t({ en: 'Within 3 months of today', ko: '오늘부터 3개월 이내' })} name="visit" />
+            <DatePicker data-case="visit" clearable onClear={() => setDate(null)} label={t({ en: 'Visit date', ko: '방문 날짜' })} locale={locale} value={date} onChange={setDate} min={new Date()} max={maxDate} helperText={t({ en: 'Within 3 months of today', ko: '오늘부터 3개월 이내' })} name="visit" />
             <DatePicker data-case="weekends" label={t({ en: 'Weekends only (weekdays disabled)', ko: '주말만 (평일 선택 불가)' })} locale={locale} isDateDisabled={(d) => d.getDay() !== 0 && d.getDay() !== 6} />
             <DatePicker data-case="date-other-locale" label={t({ en: 'Korean, Monday first', ko: '영어(English), 월요일 시작' })} locale={otherLocale} weekStartsOn={1} />
           </Demo>
@@ -207,7 +207,7 @@ export function Selection() {
           <Demo col data-demo="range">
             <DateRangePicker label={t({ en: 'Stay', ko: '숙박 일정' })} locale={locale} value={stay} onChange={setStay} unit="nights" labels={{ start: t({ en: 'check-in', ko: '체크인' }), end: t({ en: 'check-out', ko: '체크아웃' }) }} minLength={1} maxLength={14}
               min={new Date()} max={maxDate} isDateDisabled={(d) => soldOut(d)} name="stay" helperText={t({ en: 'Up to 14 nights · struck-through nights are full', ko: '최대 14박 · 줄 그은 날은 만실' })} />
-            <DateRangePicker label={t({ en: 'Holiday', ko: '휴가 기간' })} locale={locale} value={trip} onChange={setTrip} maxLength={29} months={2} helperText={t({ en: 'Up to 30 days · two months when the window has room', ko: '최대 30일 · 창이 넓으면 두 달' })} />
+            <DateRangePicker clearable onClear={() => setTrip(null)} label={t({ en: 'Holiday', ko: '휴가 기간' })} locale={locale} value={trip} onChange={setTrip} maxLength={29} months={2} helperText={t({ en: 'Up to 30 days · two months when the window has room', ko: '최대 30일 · 창이 넓으면 두 달' })} />
             <DateRangePicker label={t({ en: 'Report period', ko: '보고서 기간' })} locale={locale} value={report} onChange={setReport} max={new Date()} defaultMonth={new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1)} helperText={t({ en: 'Up to today', ko: '오늘까지' })} />
             <Stack direction="row" gap={2} wrap>
               {([[t({ en: 'Last 7 days', ko: '최근 7일' }), 6], [t({ en: 'Last 30 days', ko: '최근 30일' }), 29]] as const).map(([l, n]) => {
@@ -237,7 +237,7 @@ export function Selection() {
         ko="시간은 휠을 튕기거나 끌거나 스크롤하거나 칸을 눌러 선택하고, 키보드로는 위아래 방향키나 숫자 입력을 씁니다. 요일 선택기로는 여러 요일을 선택하고, describeWeekdays는 선택한 요일을 ‘주중’, ‘월, 수, 금’처럼 말로 바꿔 줍니다." />}>
         <div className="grid grid--2">
           <Demo col data-demo="time">
-            <TimePicker data-case="meet" label={t({ en: 'Meeting starts', ko: '회의 시작' })} locale={locale} value={meet} onChange={setMeet} minuteStep={5} name="meet" helperText={t({ en: 'In 5-minute steps', ko: '5분 단위' })} />
+            <TimePicker data-case="meet" clearable onClear={() => setMeet(null)} label={t({ en: 'Meeting starts', ko: '회의 시작' })} locale={locale} value={meet} onChange={setMeet} minuteStep={5} name="meet" helperText={t({ en: 'In 5-minute steps', ko: '5분 단위' })} />
             <TimePicker data-case="hour24" label={t({ en: '24-hour clock', ko: '24시간제' })} locale={locale} hour12={false} defaultValue="18:45" />
             <TimePicker data-case="time-other-locale" label={t({ en: 'Korean (ko-KR)', ko: '영어 표기 (en-US)' })} locale={otherLocale} defaultValue="21:15" />
             <Stack gap={1.5}>
@@ -263,7 +263,7 @@ export function Selection() {
         ko="한 필드에서 달력으로 날짜를, 휠로 시간을 선택합니다. 완료(휠에서는 Enter)를 누르거나 값을 바꾼 뒤 패널을 벗어나면 반영되고, 비어 있는 필드는 날짜를 선택하기 전에는 값이 반영되지 않습니다. 창이 좁으면 날짜와 시간이 두 탭으로 나뉩니다." />}>
         <div className="grid grid--2 grid--top">
           <Demo col data-demo="datetime">
-            <DateTimePicker data-case="departure" label={t({ en: 'Departure', ko: '출발' })} locale={locale} value={departure} onChange={setDeparture} minuteStep={5} name="departure"
+            <DateTimePicker data-case="departure" clearable onClear={() => setDeparture(null)} label={t({ en: 'Departure', ko: '출발' })} locale={locale} value={departure} onChange={setDeparture} minuteStep={5} name="departure"
               min={toDateTimeString(new Date())} helperText={t({ en: 'From now, in 5-minute steps', ko: '지금부터 · 5분 단위' })} />
             <Text variant="footnote" tone="secondary">{departure ? t({ en: `Value: ${departure}`, ko: `값: ${departure}` }) : t({ en: 'No departure time', ko: '출발 시각 없음' })}</Text>
           </Demo>
