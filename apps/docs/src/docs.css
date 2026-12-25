@@ -189,13 +189,24 @@ body { background: var(--sg-bg); }
 
 /* palette */
 .swatches { display: grid; grid-template-columns: 80px repeat(11, 1fr); gap: 4px; align-items: center; font-size: 11px; color: var(--sg-label-tertiary); }
-.swatch { height: 34px; border-radius: var(--sg-radius-xs); box-shadow: inset 0 0 0 1px rgba(0,0,0,.05); display: grid; place-items: center; font-style: normal; }
+.swatch { height: 34px; border-radius: var(--sg-radius-xs); box-shadow: inset 0 0 0 1px var(--sg-separator); display: grid; place-items: center; font-style: normal; }
 .swatch__ratio { font-size: 10px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .swatch { min-width: 0; overflow: hidden; }
 .token-chip { display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
 .token-chip i { display: block; height: 52px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--sg-separator); }
 .radius-demo { display: grid; place-items: center; width: 96px; height: 72px; background: var(--sg-accent-soft); color: var(--sg-accent-text); font-size: 12px; font-weight: 650; }
 .spring-plot { width: 100%; height: 120px; display: block; }
+/* the plot is stretched to its card: the lines keep their width and dashes */
+.spring-plot__now, .spring-plot__other { fill: none; vector-effect: non-scaling-stroke; }
+.spring-plot__now { stroke: var(--sg-accent); stroke-width: 2.5px; }
+.spring-plot__other { stroke: var(--sg-label-secondary); stroke-width: 1.5px; }
+/* the accent is a fill for white text: on a dark high-contrast card a line and a dot need its text colour */
+[data-sg-theme$="-hc"] .spring-plot__now { stroke: var(--sg-accent-text); }
+[data-sg-theme$="-hc"] .spring-dot { background: var(--sg-accent-text); }
+.spring-key { display: flex; flex-direction: column; gap: 14px; padding: 14px; border-radius: var(--sg-radius-lg); }
+.spring-key ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.spring-key li { display: flex; align-items: center; gap: 12px; }
+.spring-key svg { flex: none; width: 40px; height: 8px; }
 /* where the dot stops, three quarters along: the rest is room to see it swing past (#610 R-250) */
 .spring-track { position: relative; flex: 1; height: 18px; }
 .spring-track::after { content: ''; position: absolute; inset-block: -3px; left: 75%; border-left: 1px dashed var(--sg-separator-strong); }
@@ -651,7 +662,9 @@ button.a2ui-code__head:focus-visible { outline: var(--sg-focus-outline); outline
 .a2ui-json__k { color: var(--sg-label-secondary); }
 .a2ui-json__s { color: var(--sg-accent-text); }
 .a2ui-json__n, .a2ui-json__b { color: var(--sg-success-text); }
-.a2ui-log { scroll-margin-block: 76px 12px; margin: 0; padding: 8px 10px; max-height: calc(8px + 17px * 14); overflow: auto; scrollbar-width: thin; scrollbar-color: var(--sg-label-secondary) transparent; font-family: var(--sg-font-mono); font-size: 11.5px; line-height: 17px; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--sg-fill); border-radius: var(--sg-radius-sm); color: var(--sg-label-secondary); }
+.a2ui-log { scroll-margin-block: 76px 12px; margin: 0; padding: 8px 10px; max-height: calc(8px + 17px * 14); overflow: auto; scrollbar-width: thin; scrollbar-color: var(--sg-label-secondary) transparent; font-family: var(--sg-font-mono); font-size: 11.5px; line-height: 17px; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--sg-groove-soft); box-shadow: inset 0 0 0 1px var(--sg-separator); border-radius: var(--sg-radius-sm); color: var(--sg-label-secondary); }
+/* an inset shadow is not drawn in forced colours */
+@media (forced-colors: active) { .a2ui-log, .swatch { outline: 1px solid CanvasText; outline-offset: -1px; } }
 /* a composed pixel icon (#131): a 16 px folder with an 8 px lock in its corner, two svgs the slot leaves at their own
    sizes. The wrapper takes the slot's size from the slot's variable; each layer is drawn at a whole multiple of its
    grid (16 → 16 or 32, 8 → 8 or 16), so both stay sharp */
