@@ -16,6 +16,7 @@ import { useFormField } from './form-field';
 import { Portal, useGlassLight, useTheme } from './foundation';
 import { glassClass } from './glass-class';
 import { Button } from './controls';
+import { PickerClear, useOffersClear } from './picker-clear';
 import { onPanelTab, useAnchored } from './overlay-hooks';
 import { advanceLens, newLensState, SQUEEZE_W, type LensState } from './wheel-lens';
 import { fallbackLang, isSupplied, useLocaleOf, useMessages } from './messages';
@@ -649,6 +650,13 @@ export type TimePickerProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'chi
       are read in the picker's language, like everything else in it. A BCP 47 tag, such as 'ko' */
   labelLang?: string;
   disabled?: boolean;
+  /** shows a Clear button when the panel opens with a value (default false). Pressing it empties the field (a
+      controlled one: see `onClear`), closes the panel and calls `onClear`; it is unavailable if the value goes while
+      the panel is open. A `required` field can be cleared too, and shows `requiredMessage` when its form is submitted */
+  clearable?: boolean;
+  /** called when Clear is pressed (`onChange` is not: it only receives chosen values). An uncontrolled field empties
+      itself; for a controlled one, set `value` to null here */
+  onClear?: () => void;
   /** submits HH:mm with forms */
   name?: string;
   /** the form will not submit while no time is chosen (a draft on the wheels that was not taken does not count):
@@ -683,9 +691,9 @@ const ClockIcon = () => (
     Opening without a value starts the draft at `openTo` (or now); focus starts on the hour wheel, whatever side of it
     the locale puts the period. */
 export const TimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, TimePickerProps>(function TimePicker(
-  { value, defaultValue = null, onChange, minuteStep = 1, hour12, locale: localeProp, placeholder, label, helperText, error: errorProp, disabled, name, required, requiredMessage, form, openTo, placement = 'bottom-start', id, className, style, 'aria-label': ariaLabel, labelLang, 'aria-describedby': appDescribedBy, onClick, ...rest }, ref,
+  { value, defaultValue = null, onChange, clearable, onClear, minuteStep = 1, hour12, locale: localeProp, placeholder, label, helperText, error: errorProp, disabled, name, required, requiredMessage, form, openTo, placement = 'bottom-start', id, className, style, 'aria-label': ariaLabel, labelLang, 'aria-describedby': appDescribedBy, onClick, ...rest }, ref,
 ) {
-  const [v, setV, resetV] = useResettable<string | null>(value, defaultValue, onChange as (x: string | null) => void);
+  const [v, setV, resetV] = useResettable<string | null>(value, defaultValue, (x) => { if (x !== null) onChange?.(x); else onClear?.(); });
   const [open, setOpen] = useState(false);
   /* the draft, in a ref so that a commit right after a wheel lands (in the same event) reads what it landed on; the
      state renders it */
@@ -711,6 +719,9 @@ export const TimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, TimePick
   const opened = useRef<string | null>(null);
   const commit = () => { flush(); const d = draftNow.current; if (d && d !== v) setV(d); setOpen(false); };
   const cancel = () => setOpen(false);
+  /* at once: a wheel still turning is not landed first, and the draft goes with the panel */
+  const clear = () => { setV(null); setOpen(false); };
+  const canClear = !!clearable && !disabled && parse(v) != null, offersClear = useOffersClear(open, canClear);
   const leave = () => { flush(); if (draftNow.current !== opened.current) commit(); else cancel(); };
   /* set below, from the form side: a press on the form's reset button (the reset drops the draft) */
   const pressingReset = useRef<() => boolean>(() => false);
@@ -730,8 +741,8 @@ export const TimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, TimePick
   };
   const { missing, nodes: formNodes, pressingReset: pressing } = useFormField({
     control: trigger, required, form, disabled, filled: parse(v) != null, message: requiredMessage?.trim() || L.labels.required,
-    /* the draft goes too: a reset is not a choice */
-    onReset: () => { resetV(); setDraft(null); setOpen(false); },
+    /* the draft goes too, with the panel: a reset is not a choice */
+    onReset: () => { resetV(); setOpen(false); },
   });
   pressingReset.current = pressing;
   /* the app's error first; else a required field left empty by a submit says so */
@@ -777,6 +788,7 @@ export const TimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, TimePick
                 </TimeDraft.Provider>
               </WheelFlush.Provider>
               <div className="sg-timepicker-panel__actions">
+                {offersClear && <PickerClear words={words} locale={locale} can={canClear} onClick={clear} />}
                 <Button size="sm" variant="plain" onClick={cancel} lang={fb(words, 'cancel')}>{L.labels.cancel}</Button>
                 <Button size="sm" variant="tinted" onClick={commit} lang={fb(words.time, 'done')}>{L.labels.done}</Button>
               </div>

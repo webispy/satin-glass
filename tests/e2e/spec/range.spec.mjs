@@ -409,7 +409,10 @@ test('range field, two months: resized while open', async ({ newPage }) => {
   check('range field: the month grid above the status line keeps its cells\' corners (12)', radii.length === 1 && radii[0] === '12px 12px', JSON.stringify(radii));
   await monthChip.click(); await settle(p, 500);
   /* Tab past its last stop closes it, as a popover, and goes on to the next field (DateRangePicker-1) */
-  await dlg.locator('button.sg-day[tabindex="0"]').focus(); await p.keyboard.press(engine === 'webkit' ? 'Alt+Tab' : 'Tab'); await closed(p, dlg);   /* Option+Tab in Safari: its Tab skips buttons */
+  await dlg.locator('button.sg-day[tabindex="0"]').focus();
+  const TAB = engine === 'webkit' ? 'Alt+Tab' : 'Tab';   /* Option+Tab in Safari: its Tab skips buttons */
+  await p.keyboard.press(TAB); const onClear = await p.evaluate(() => document.activeElement?.classList.contains('sg-picker-clear') ?? false);
+  await p.keyboard.press(TAB); await closed(p, dlg);
   const next = await p.evaluate(() => document.activeElement?.getAttribute('aria-labelledby')?.split(' ').map((id) => document.getElementById(id)?.textContent).join(' '));
-  check('range field: Tab past the day grid closes the panel and goes on to the next field', (await dlg.count()) === 0 && new RegExp(L('Report period', '보고서 기간')).test(next ?? ''), `focus on ${next}`);
+  check('range field: Tab goes from the day grid to Clear (#607); past it, it closes the panel and goes on to the next field', onClear && (await dlg.count()) === 0 && new RegExp(L('Report period', '보고서 기간')).test(next ?? ''), `focus on ${next}`);
 });

@@ -16,6 +16,7 @@ import { useFormField } from './form-field';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { IconButton } from './controls';
+import { PickerClear, useOffersClear } from './picker-clear';
 import { Wheel, WheelGroup } from './wheel';
 import { WheelBesideCtx } from './wheel-shared';
 import { fallbackLang, isSupplied, useLocaleOf, useMessages } from './messages';
@@ -850,6 +851,13 @@ export type DatePickerProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, Pick
       are read in the picker's language, like everything else in it. A BCP 47 tag, such as 'ko' */
   labelLang?: string;
   disabled?: boolean;
+  /** shows a Clear button when the panel opens with a value (default false). Pressing it empties the field (a
+      controlled one: see `onClear`), closes the panel and calls `onClear`; it is unavailable if the value goes while
+      the panel is open. A `required` field can be cleared too, and shows `requiredMessage` when its form is submitted */
+  clearable?: boolean;
+  /** called when Clear is pressed (`onChange` is not: it only receives chosen values). An uncontrolled field empties
+      itself; for a controlled one, set `value` to null here */
+  onClear?: () => void;
   /** submits yyyy-mm-dd with forms */
   name?: string;
   /** the form will not submit while no date is chosen: the field then shows `requiredMessage` as its error, until
@@ -879,12 +887,12 @@ const CalendarIcon = () => (
 /** A field that opens a Calendar in an anchored panel; choosing a day closes it and returns focus to the field. Tab
     past the panel's last stop, or Shift+Tab before its first, closes it and goes on from the field, as from a popover. */
 export const DatePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, DatePickerProps>(function DatePicker(
-  { value, defaultValue = null, onChange, placeholder, label, helperText, error: errorProp, disabled, name, required, requiredMessage, form, format, placement = 'bottom-start', locale: localeProp, id, className, style, 'aria-label': ariaLabel, labelLang,
+  { value, defaultValue = null, onChange, clearable, onClear, placeholder, label, helperText, error: errorProp, disabled, name, required, requiredMessage, form, format, placement = 'bottom-start', locale: localeProp, id, className, style, 'aria-label': ariaLabel, labelLang,
     min, max, isDateDisabled, weekStartsOn, defaultMonth, openTo, monthPicker, 'aria-describedby': appDescribedBy, onClick, ...rest }, ref,
 ) {
   /* the calendar's options, apart from the button's attributes */
   const calendar = { min, max, isDateDisabled, weekStartsOn, defaultMonth, openTo, monthPicker };
-  const [v, setV, resetV] = useDayValue(value, defaultValue, onChange as (d: Date | null) => void);
+  const [v, setV, resetV] = useDayValue(value, defaultValue, (d) => { if (d) onChange?.(d); else onClear?.(); });
   const [open, setOpen] = useState(false);
   useToday();   /* written again when the time zone changes, so the field shows the day the form submits */
   const trigger = useRef<HTMLButtonElement>(null);
@@ -901,6 +909,7 @@ export const DatePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, DatePick
     focusDate(p);
   }, { tab: 'edge' });
   const words = useMessages(locale);
+  const canClear = !!clearable && !disabled && v != null, offersClear = useOffersClear(open, canClear);
   const { missing, nodes: formNodes, pressingReset: pressing } = useFormField({
     control: trigger, required, form, disabled, filled: v != null, message: requiredMessage?.trim() || t.required,
     onReset: () => { resetV(); setOpen(false); },
@@ -941,6 +950,7 @@ export const DatePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, DatePick
           <div ref={mergeRefs(panel, lightRef)} role="dialog" aria-modal="false" {...names.attrs} tabIndex={-1} className={cx('sg-datepicker-panel', glassClass('strong'))} onKeyDown={onPanelTab}>
             <div data-sg-content {...names.content}>
               <Calendar {...calendar} locale={locale} value={v} onChange={(d) => { setV(d); setOpen(false); }} />
+              {offersClear && <PickerClear row words={words} locale={locale} can={canClear} onClick={() => { setV(null); setOpen(false); }} />}
             </div>
           </div>
         </Portal>
@@ -1109,6 +1119,13 @@ export type DateRangePickerProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>,
       less room, or when `min` and `max` are in the same month, one is shown */
   months?: 1 | 2;
   disabled?: boolean;
+  /** shows a Clear button when the panel opens with a value (default false). Pressing it empties the field (a
+      controlled one: see `onClear`), closes the panel and calls `onClear`; it is unavailable if the value goes while
+      the panel is open. A `required` field can be cleared too, and shows `requiredMessage` when its form is submitted */
+  clearable?: boolean;
+  /** called when Clear is pressed (`onChange` is not: it only receives chosen values). An uncontrolled field empties
+      itself; for a controlled one, set `value` to null here */
+  onClear?: () => void;
   /** submits the range with forms as an ISO 8601 interval, yyyy-mm-dd/yyyy-mm-dd */
   name?: string;
   /** the form will not submit while no complete range (both days) is chosen: the field then shows `requiredMessage`
@@ -1135,18 +1152,21 @@ export type DateRangePickerProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>,
     out of the panel (past its last stop, or Shift+Tab before its first, as from a popover) before then leaves the
     range as it was. */
 export const DateRangePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, DateRangePickerProps>(function DateRangePicker(
-  { value, defaultValue = null, onChange, placeholder, label, helperText, error: errorProp, disabled, name, required, requiredMessage, form, format, placement = 'bottom-start', locale: localeProp, unit = 'days', id, className, style, 'aria-label': ariaLabel, labelLang,
+  { value, defaultValue = null, onChange, clearable, onClear, placeholder, label, helperText, error: errorProp, disabled, name, required, requiredMessage, form, format, placement = 'bottom-start', locale: localeProp, unit = 'days', id, className, style, 'aria-label': ariaLabel, labelLang,
     min, max, isDateDisabled, weekStartsOn, defaultMonth, monthPicker, minLength, maxLength, labels, months, 'aria-describedby': appDescribedBy, onClick, ...rest }, ref,
 ) {
   /* the calendar's options, apart from the button's attributes */
   const range = { min, max, isDateDisabled, weekStartsOn, defaultMonth, monthPicker, minLength, maxLength, labels, months };
-  const [v, setV, resetV] = useRangeValue(value, defaultValue, onChange as (r: DateRange | null) => void);
+  const [v, setV, resetV] = useRangeValue(value, defaultValue, (r) => { if (r) onChange?.(r); else onClear?.(); });
   const [open, setOpenNow] = useState(false);
   /* two months when asked for and the window holds them: the days' 584 px, the panel's padding and the margin a placed
      panel keeps from the window's edges (12 px each side, each); decided as it opens, before it is placed and focused,
      and again when the window is resized */
   const wide = () => typeof window !== 'undefined' && window.innerWidth >= PAIR_WIDTH + 48;
   const [roomy, setRoomy] = useState(false);
+  /* each opening gets a calendar of its own: one reopened while the panel is still leaving does not carry the first day
+     of a range the last opening dropped */
+  const [opening, setOpening] = useState(0);
   useEffect(() => {
     if (!open || range.months !== 2) return;
     const on = () => setRoomy(wide());
@@ -1176,6 +1196,7 @@ export const DateRangePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Dat
     focusDate(p);
   }, { tab: 'edge' });
   const words = useMessages(locale);
+  const canClear = !!clearable && !disabled && v != null, offersClear = useOffersClear(open, canClear);
   const { missing, nodes: formNodes, pressingReset: pressing } = useFormField({
     control: trigger, required, form, disabled, filled: v != null, message: requiredMessage?.trim() || t.requiredRange,
     onReset: () => { resetV(); clearTimeout(closing.current); setOpen(false); },
@@ -1199,7 +1220,7 @@ export const DateRangePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Dat
         <button ref={triggerRef} {...rest} id={fid} type="button" form={form} className="sg-select" disabled={disabled}
           aria-haspopup="dialog" aria-expanded={open} aria-labelledby={n.button}
           aria-invalid={invalid || undefined} aria-describedby={cx(describedBy, appDescribedBy) || undefined}
-          onClick={chain(onClick, () => { if (!open) setRoomy(wide()); setOpen((o) => !o); })}>
+          onClick={chain(onClick, () => { if (!open) { setRoomy(wide()); setOpening((n) => n + 1); } setOpen((o) => !o); })}>
           <span className="sg-select__value" id={n.valueId}>{v
             ? <><span>{text(v)}</span><span className="sg-select__meta" lang={fb(t, unit === 'nights' ? 'nights' : 'days')}>{length(v)}</span></>
             : <span className="sg-select__placeholder" lang={placeholder == null ? fb(t, 'chooseRange') : undefined}>{placeholder ?? t.chooseRange}</span>}</span>
@@ -1215,9 +1236,10 @@ export const DateRangePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Dat
           <div ref={mergeRefs(panel, lightRef)} role="dialog" aria-modal="false" {...names.attrs} tabIndex={-1} className={cx('sg-datepicker-panel', glassClass('strong'))} onKeyDown={onPanelTab}>
             <div data-sg-content {...names.content}>
               <PanelMonths.Provider value={range.months === 2 && roomy ? 2 : 1}>
-              <RangeCalendar {...range} unit={unit} locale={locale} value={v}
+              <RangeCalendar key={opening} {...range} unit={unit} locale={locale} value={v}
                 onChange={(r) => { setV(r); clearTimeout(closing.current); closing.current = window.setTimeout(() => setOpenNow(false), timing.closeAfterChoice); /* let the band fill before it closes */ }} />
               </PanelMonths.Provider>
+              {offersClear && <PickerClear row words={words} locale={locale} can={canClear} onClick={() => { setV(null); setOpen(false); }} />}
             </div>
           </div>
         </Portal>

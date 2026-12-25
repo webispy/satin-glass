@@ -58,6 +58,39 @@ const pageKey = (loc, key) => loc.evaluate((e, key) => e.dispatchEvent(new Keybo
 /* the row under the band sits exactly in it */
 const aligned = (wheel) => wheel.evaluate((w) => { const sc = w.querySelector('.sg-wheel__scroller'), r = sc.getBoundingClientRect(), h = sc.firstElementChild.offsetHeight; const i = Math.round(sc.scrollTop / h); const row = sc.children[i].getBoundingClientRect(); return Math.abs((row.top + row.bottom) / 2 - (r.top + r.bottom) / 2) <= 1 && Math.abs(sc.scrollTop - i * h) <= 1; });
 
+/* ================================================================ Clear in the open panel (#607) */
+/* a value picked, the panel opened again and Clear pressed by keyboard: the field is empty and has the focus, what it
+   submits is empty, and Clear is not there in a panel opened without a value. The button is whole inside the panel */
+test('pickers cleared', async ({ newPage }) => {
+  for (const width of [1280, 390]) {
+    const p = await newPage({ viewport: { width, height: 900 } });
+    await go(p, 'selection');
+    for (const [id, name, cls] of [['visit', 'visit', 'datepicker'], ['meet', 'meet', 'timepicker'], ['departure', 'departure', 'datetimepicker']]) {
+      const field = p.locator(`button[data-case="${id}"]`), panel = p.locator(`.sg-${cls}-panel`), clear = panel.locator('.sg-picker-clear');
+      const value = () => p.locator(`input[type="hidden"][name="${name}"]`).inputValue();
+      await field.scrollIntoViewIfNeeded(); await settle(p, 300);
+      const empty = await field.textContent();
+      await field.click(); await settle(p, 500);
+      const without = await clear.count();
+      if (cls === 'timepicker') { const first = await p.evaluate(() => { const w = document.activeElement; return w.getAttribute('aria-valuenow') === w.getAttribute('aria-valuemin'); }); await p.keyboard.press(first ? 'ArrowUp' : 'ArrowDown'); await settle(p, 500); } else await panel.locator('.sg-day:not([disabled]):not([aria-disabled="true"])').last().click();
+      if (cls !== 'datepicker') await panel.getByRole('button', { name: W.time.done, exact: true }).click();
+      await gone(p, panel);
+      const chosen = await value();
+      await field.click(); await settle(p, 500);
+      const inside = await clear.evaluate((b) => { const r = b.getBoundingClientRect(); let q = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+        /* what is left of the page by everything it is in that clips */
+        for (let e = b.parentElement; e; e = e.parentElement) if (getComputedStyle(e).overflowY !== 'visible') { const c = e.getBoundingClientRect(); q = { left: Math.max(q.left, c.left), top: Math.max(q.top, c.top), right: Math.min(q.right, c.right), bottom: Math.min(q.bottom, c.bottom) }; }
+        return b.textContent.trim() + (r.height >= 24 && r.width >= 24 && r.left >= q.left && r.top >= q.top && r.right <= q.right && r.bottom <= q.bottom && b.scrollWidth <= b.clientWidth && b.scrollHeight <= b.clientHeight ? '' : ' cut'); });
+      await clear.focus(); await p.keyboard.press('Enter');
+      const left = await gone(p, panel);
+      const end = { value: await value(), text: await field.textContent(), focus: await field.evaluate((e) => e === document.activeElement) };
+      check(`${id} at ${width} px: Clear shows with a value only, whole; it empties the field, closes the panel and gives the focus back`,
+        without === 0 && chosen !== '' && inside === W.clear && left && end.value === '' && end.text === empty && end.focus, JSON.stringify({ without, chosen, inside, left, ...end }));
+    }
+    await p.close();
+  }
+});
+
 /* ================================================================ wheels (the alarm's time wheel) */
 test('wheels', async ({ newPage }) => {
   const p = await newPage();
@@ -264,7 +297,7 @@ test('time picker', async ({ newPage }) => {
   await field.click(); await opened();
   await p.keyboard.press(await stepFocused()); await rest();
   const drafted4 = (await field.textContent()).trim();
-  for (let i = 0; i < outTabs; i++) await p.keyboard.press(TAB);   /* minute → Cancel → Done → out (English: the period wheel after the minute) */
+  for (let i = 0; i < outTabs + 1; i++) await p.keyboard.press(TAB);   /* minute → Clear (there is a value now) → Cancel → Done → out (English: the period wheel after the minute) */
   await gone(p, panel);
   const after4 = (await field.textContent()).trim(), next4 = await p.evaluate(() => document.activeElement?.textContent?.trim());
   check('time picker: Tab past Done closes the panel, takes the turned draft, and goes on to the next field', after4 === drafted4 && drafted4 !== drafted3 && (await panel.count()) === 0 && next4 === '18:45', `${drafted3} → ${drafted4} → ${after4} / focus ${next4}`);

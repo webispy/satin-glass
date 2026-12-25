@@ -19,6 +19,7 @@ import { useFormField } from './form-field';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { Button } from './controls';
+import { PickerClear, useOffersClear } from './picker-clear';
 import { Tabs } from './tabs';
 import { Calendar } from './date';
 import { Wheel, WheelGroup, type WheelOption } from './wheel';
@@ -170,6 +171,13 @@ export type DateTimePickerProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 
       a page in English; the panel's own words keep the picker's language. A BCP 47 tag, such as 'ko' */
   labelLang?: string;
   disabled?: boolean;
+  /** shows a Clear button when the panel opens with a value (default false). Pressing it empties the field (a
+      controlled one: see `onClear`), closes the panel and calls `onClear`; it is unavailable if the value goes while
+      the panel is open. A `required` field can be cleared too, and shows `requiredMessage` when its form is submitted */
+  clearable?: boolean;
+  /** called when Clear is pressed (`onChange` is not: it only receives chosen values). An uncontrolled field empties
+      itself; for a controlled one, set `value` to null here */
+  onClear?: () => void;
   /** submits YYYY-MM-DDTHH:mm with forms */
   name?: string;
   /** the form will not submit while no date and time is chosen (a draft in the open panel that was not taken does not
@@ -194,12 +202,12 @@ export type DateTimePickerProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 
     wheel takes it, Cancel or Escape drops it, and leaving the panel (a click outside, Tab past its last stop or
     Shift+Tab before its first) takes it once it has changed. With no value, nothing is taken until a day is picked. */
 export const DateTimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, DateTimePickerProps>(function DateTimePicker(
-  { value, defaultValue = null, onChange, min, max, isDateDisabled, minuteStep = 1, hour12, locale: localeProp, weekStartsOn, defaultMonth, openTo, monthPicker, defaultTime, format,
+  { value, defaultValue = null, onChange, clearable, onClear, min, max, isDateDisabled, minuteStep = 1, hour12, locale: localeProp, weekStartsOn, defaultMonth, openTo, monthPicker, defaultTime, format,
     placeholder, label, helperText, error: errorProp, 'aria-label': ariaLabel, labelLang, disabled, name, required, requiredMessage, form, placement = 'bottom-start', id, className, style,
     'aria-describedby': appDescribedBy, onClick, ...rest }, ref,
 ) {
   /* the committed value, as given: shown and submitted only when it is a real date and time */
-  const [raw, setRaw, resetRaw] = useResettable<string | null>(value, defaultValue, onChange as (x: string | null) => void);
+  const [raw, setRaw, resetRaw] = useResettable<string | null>(value, defaultValue, (x) => { if (x !== null) onChange?.(x); else onClear?.(); });
   const v = useMemo(() => parseDateTime(raw), [raw]);
   const vs = v ? write(v) : null;
   const step = Math.max(1, Math.min(30, Math.floor(minuteStep) || 1));
@@ -242,6 +250,9 @@ export const DateTimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Date
     setOpen(false);
   };
   const cancel = () => setOpen(false);
+  /* at once: a wheel still turning is not landed first, and the draft goes with the panel */
+  const clear = () => { setRaw(null); setOpen(false); };
+  const canClear = !!clearable && !disabled && v != null, offersClear = useOffersClear(open, canClear);
   const leave = () => { flush(); if (draft.current.moved) take(); else cancel(); };
   const start = () => {
     const opening = { moved: false, opening: draft.current.opening + 1, turns: 0 };
@@ -392,6 +403,7 @@ export const DateTimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Date
                     items={[{ value: 'date', label: t.date, content: calendar }, { value: 'time', label: t.time, content: wheels }]} />
                 : <div className="sg-datetimepicker-panel__parts">{calendar}{wheels}</div>}
               <div className="sg-timepicker-panel__actions">
+                {offersClear && <PickerClear words={words} locale={locale} can={canClear} onClick={clear} />}
                 <Button size="sm" variant="plain" onClick={cancel} lang={fb(words, 'cancel')}>{L.labels.cancel}</Button>
                 <Button size="sm" variant="tinted" onClick={take} disabled={!ok} lang={fb(words.time, 'done')}>{L.labels.done}</Button>
               </div>
