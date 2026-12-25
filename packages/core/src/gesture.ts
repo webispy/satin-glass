@@ -27,6 +27,7 @@ export function drag(el: HTMLElement, h: DragHandlers): DragRemoval {
     m('pointermove', move, true);
     m('pointerup', up, true);
     m('pointercancel', cancel, true);
+    m('dragstart', native, true);
   };
   const down = (e: PointerEvent) => {
     if (id !== null || (e.pointerType === 'mouse' && e.button !== 0)) return;
@@ -72,6 +73,18 @@ export function drag(el: HTMLElement, h: DragHandlers): DragRemoval {
      grabber inside its drag handle); moving that capture to the handle fires lostpointercapture on the grabber,
      which bubbles up here — taking it for the end of the gesture stopped every touch drag the moment it began */
   const lost = (e: PointerEvent) => { if (e.target === el && e.pointerId === id && active) finish(e, true); };
+  /* the browser's own drag and drop takes the pointer from the page, with neither a release nor (in WebKit) a cancel:
+     the gesture hung where it was. A press on selected text starts one (a sheet's title, selected on the way), and so
+     does a link or an image. While a gesture is on, it is not begun. From an element the app made draggable, or under a
+     finger that has only rested so far (a long press lifts a link), it goes ahead, and the gesture ends as cancelled.
+     Heard on the window, on the way down: an app's card may keep its dragstart to itself, or be in a shadow root. A
+     drag that begins elsewhere on the page, by another pointer, is not this gesture's business */
+  function native(e: DragEvent) {
+    const path = e.composedPath();
+    if (!last || !(path.includes(el) || (path[0] as Node).contains?.(el))) return;
+    const own = path.some((n) => (n as Element).getAttribute?.('draggable')?.toLowerCase() === 'true');
+    if (own || (last.pointerType === 'touch' && !active)) finish(last, true); else e.preventDefault();
+  }
   el.addEventListener('pointerdown', down);
   el.addEventListener('lostpointercapture', lost);
   /* taken down mid-gesture: the listeners go and the pointer is let go; the gesture is not ended (no `end`): the caller

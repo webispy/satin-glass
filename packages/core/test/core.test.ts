@@ -324,6 +324,41 @@ describe('drag', () => {
     expect(end).not.toHaveBeenCalled();
     el.remove();
   });
+  /* the browser's own drag of selected text, a link or an image takes the pointer, with no release and no cancel */
+  it('a native drag does not begin while a gesture is on, but goes ahead from what the app made draggable', () => {
+    const el = document.createElement('div');
+    el.innerHTML = 'words <a href="#x">link</a><b draggable="true">card</b>';
+    document.body.append(el);
+    const move = vi.fn(), end = vi.fn(), off = drag(el, { move, end, threshold: 4 });
+    const at = (type: string, y: number, pointerType = 'mouse') => new PointerEvent(type, { pointerId: 5, clientX: 0, clientY: y, button: 0, pointerType, bubbles: true });
+    const native = (from: Node) => { const e = new Event('dragstart', { bubbles: true, cancelable: true }); from.dispatchEvent(e); return e.defaultPrevented; };
+    expect(native(el.querySelector('a')!)).toBe(false);   /* no gesture: the page's business */
+    el.dispatchEvent(at('pointerdown', 0));
+    expect(native(el.firstChild!)).toBe(true);            /* a selection's drag starts from the text itself */
+    dispatchEvent(at('pointermove', 20));
+    expect(native(el.querySelector('a')!)).toBe(true);
+    expect(native(document.body.appendChild(document.createElement('a')))).toBe(false);   /* elsewhere on the page */
+    expect(end).not.toHaveBeenCalled();
+    expect(native(el.querySelector('b')!)).toBe(false);   /* the app's own: the gesture gives way */
+    expect(end).toHaveBeenCalledTimes(1);
+    expect(end.mock.calls[0][1]).toBe(true);
+    el.dispatchEvent(at('pointerdown', 0, 'touch'));      /* a finger at rest: the long press lifts the link */
+    expect(native(el.querySelector('a')!)).toBe(false);
+    dispatchEvent(at('pointermove', 40, 'touch'));
+    expect(move).toHaveBeenCalledTimes(1);                /* let go: the old pointer moves nothing … */
+    el.dispatchEvent(at('pointerdown', 0));
+    dispatchEvent(at('pointermove', 20));
+    expect(move).toHaveBeenCalledTimes(2);                /* … and a new press is taken */
+    const host = document.createElement('div'), inner = document.createElement('b');
+    inner.setAttribute('draggable', 'true');
+    inner.addEventListener('dragstart', (e) => e.stopPropagation());
+    host.attachShadow({ mode: 'open' }).append(inner); el.append(host);
+    const e = new Event('dragstart', { bubbles: true, cancelable: true, composed: true });
+    inner.dispatchEvent(e);                               /* kept to itself, in a shadow root: still the app's */
+    expect(e.defaultPrevented).toBe(false);
+    expect(end).toHaveBeenCalledTimes(2);
+    off(); el.remove();
+  });
   /* cancelled from outside (its element hidden mid-drag): ended as cancelled, the pointer let go, a later release ignored */
   it('cancel() ends a gesture in progress as cancelled', () => {
     const el = document.createElement('div'); document.body.append(el);

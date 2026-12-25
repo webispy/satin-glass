@@ -770,6 +770,18 @@ test('sheet', async ({ newPage }) => {
     check('sheet: widened mid-drag it returns to its place, and stays open (#611)', held - top > 200 && wide.transform === '' && wide.scrim === '' && Math.abs(wide.top - wide.mid) <= 1 && (await sheet.count()) === 1, JSON.stringify({ top, held, wide }));
   }
   await p.setViewportSize({ width: 880, height: 900 }); await settle(p);
+  /* its title selected, a press on it starts the browser's own drag of the text, which would take the pointer (on
+     macOS after a short hold, hence the wait) */
+  {
+    const title = p.locator('.sg-sheet__title'), r = await title.boundingBox(), x = r.x + r.width / 2, y = r.y + r.height / 2, top = (await sheet.boundingBox()).y;
+    await title.evaluate((e) => { getSelection().selectAllChildren(e); window.__native = []; addEventListener('dragstart', (d) => window.__native.push(d.defaultPrevented), { once: true }); });
+    await p.mouse.move(x, y); await p.mouse.down(); await p.waitForTimeout(400); await p.mouse.move(x, y + 52, { steps: 6 }); await p.waitForTimeout(150);
+    const held = (await sheet.boundingBox()).y; await p.mouse.up(); await settle(p, 700);
+    const back = (await sheet.count()) === 1 ? (await sheet.boundingBox()).y : NaN;
+    /* the browser did begin its own drag, and was refused */
+    const native = await p.evaluate(() => { getSelection().removeAllRanges(); return window.__native; });
+    check('sheet: dragged by its selected title it follows, and springs back', held - top > 40 && Math.abs(back - top) < 1 && native.length === 1 && native[0], JSON.stringify({ top, held, back, native }));
+  }
   /* fixed: a still moment (150 ms) before the release, which tells the sheet there is no fling */
   const grab = await p.locator('.sg-sheet__grabber').boundingBox();
   await p.mouse.move(grab.x + grab.width / 2, grab.y + 8); await p.mouse.down();
