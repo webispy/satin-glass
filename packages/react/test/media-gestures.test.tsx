@@ -739,3 +739,45 @@ describe('MediaViewer: what parts two taps (#603)', () => {
     });
   });
 });
+
+describe('MediaViewer: the browser\'s own drag of what an item drew', () => {
+  const native = (from: Element) => { const e = new Event('dragstart', { bubbles: true, cancelable: true }); act(() => { from.dispatchEvent(e); }); return e.defaultPrevented; };
+  const drawn = (draggable?: boolean) => sized.map((it) => ({ ...it, render: () => <img alt={`drawn, ${it.alt}`} src="x.png" draggable={draggable} /> }));
+  it('is refused under a swipe, which goes on', async () => {
+    await show({ items: drawn() });
+    const img = screen.getByAltText('drawn, photo 1');
+    expect(native(img)).toBe(false);   /* no finger down: the page's business */
+    point('pointerdown', 600, 300, { pointerType: 'mouse' });
+    expect(native(img)).toBe(true);
+    point('pointermove', 580, 300, { pointerType: 'mouse' }); point('pointermove', 400, 300, { pointerType: 'mouse' });
+    expect(tx()).toBe(-200);
+    point('pointerup', 400, 300, { pointerType: 'mouse', after: 200 });
+    await settle();
+  });
+  it('goes ahead under a finger that only rests, zoomed in too', async () => {
+    await show({ items: drawn() });
+    const img = screen.getByAltText('drawn, photo 1');
+    point('pointerdown', 500, 350);
+    expect(native(img)).toBe(false);
+    tap(500, 350); tap(500, 350);   /* a double tap zooms in */
+    await settle();
+    expect(dialog().hasAttribute('data-zoomed') || !!document.querySelector('[data-zoomed]')).toBe(true);
+    point('pointerdown', 500, 350, { after: 1000 });
+    expect(native(img)).toBe(false);
+    point('pointerdown', 500, 350, { after: 1000 }); point('pointermove', 460, 350);
+    expect(native(img)).toBe(true);   /* it pans: refused */
+    point('pointerup', 460, 350, { after: 200 });
+    await settle();
+  });
+  it('goes ahead from what the app made draggable: the track goes back, and the pointer moves nothing more', async () => {
+    await show({ items: drawn(true) });
+    point('pointerdown', 600, 300, { pointerType: 'mouse' });
+    point('pointermove', 580, 300, { pointerType: 'mouse' }); point('pointermove', 400, 300, { pointerType: 'mouse' });
+    expect(native(screen.getByAltText('drawn, photo 1'))).toBe(false);
+    await settle();
+    expect(Math.abs(tx())).toBe(0);
+    point('pointermove', 200, 300, { pointerType: 'mouse' });
+    expect(Math.abs(tx())).toBe(0);
+    expect(count()).toBe('1 / 3');
+  });
+});

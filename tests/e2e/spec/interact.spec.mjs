@@ -93,6 +93,17 @@ test('tab bar', async ({ newPage }) => {
   for (let i = 11; i <= 20; i++) { await p.mouse.move(x0 + ((x1 - x0) * i) / 20, y0); await p.waitForTimeout(16); }
   await p.mouse.up(); await settle(p, 600);
   check('tab drag: release selects the tab under it', (await tabs.nth(0).getAttribute('aria-selected')) === 'true');
+  /* an image for an icon, as an app may have: the browser's own drag of it (after a short hold on macOS, hence the wait)
+     is refused, and the drop is dragged */
+  {
+    await tabs.nth(0).evaluate((e, src) => { const i = new Image(20, 20); i.src = src; i.id = 'icon-image'; e.prepend(i); window.__native = []; addEventListener('dragstart', (d) => window.__native.push(d.defaultPrevented), { once: true }); return i.decode(); }, `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><rect width="100%" height="100%" fill="teal"/></svg>')}`);
+    const [ix, iy] = await center(p.locator('#icon-image')), [to] = await center(tabs.nth(2));
+    await p.mouse.move(ix, iy); await p.mouse.down(); await p.waitForTimeout(400);
+    await p.mouse.move(ix + 3, iy + 8, { steps: 4 }); await p.mouse.move(to, iy, { steps: 10 }); await p.mouse.up(); await settle(p, 600);
+    const got = { native: await p.evaluate(() => { document.getElementById('icon-image').remove(); return window.__native; }), third: await tabs.nth(2).getAttribute('aria-selected'), held: await bar.evaluate((e) => !!e.parentElement.querySelector('[data-sg-pressing], [data-sg-dragging]')) };
+    check('tab drag: from an image in the tab too, not the browser\'s drag of the image', got.native.length === 1 && got.native[0] && got.third === 'true' && !got.held, JSON.stringify(got));
+    await tabs.nth(0).click(); await settle(p, 600);
+  }
   /* the arrows step from the selected tab (the first, chosen by the drag), wherever the focus was: the next one is
      chosen and focused */
   await tabs.nth(1).focus(); await p.keyboard.press('ArrowRight');

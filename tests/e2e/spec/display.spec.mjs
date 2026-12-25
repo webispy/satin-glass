@@ -460,6 +460,18 @@ test('media viewer', async ({ newPage }) => {
   check('viewer: past the last photo the strip resists (rubber band) and settles back', (await count()) === '6 / 6' && pulled > -5 * 1304 - 400 * 0.5 && pulled < -5 * 1304 && Math.abs((await trackX()) + 5 * 1304) < 1, `pulled ${(pulled + 5 * 1304).toFixed(0)} px`);
   check('viewer: Next is disabled on the last photo', await dlg.getByRole('button', { name: NEXT, exact: true }).isDisabled());
   await p.keyboard.press('Home'); await onPhoto(p, '1 / 6'); await stripAt(p, 0);
+  /* an item the app draws may hold an image, in a box of its own, that the browser would drag (after a short hold on
+     macOS, hence the wait): that drag is refused, and the swipe goes on */
+  {
+    await p.evaluate((src) => { const i = new Image(200, 200); i.src = src; i.id = 'drawn-image'; const box = document.createElement('div'); box.id = 'drawn'; box.style.cssText = 'position:absolute;right:20px;top:20px;width:200px;height:200px'; box.append(i); document.querySelector('.sg-media [data-sg-slide="0"] .sg-media__frame').append(box); window.__native = []; addEventListener('dragstart', (d) => window.__native.push(d.defaultPrevented), { once: true }); return i.decode(); }, `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="100%" height="100%" fill="teal"/></svg>')}`);
+    const r = await p.locator('#drawn-image').boundingBox(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+    await p.mouse.move(x, y); await p.mouse.down(); await p.waitForTimeout(400);
+    for (let i = 1; i <= 8; i++) { await p.mouse.move(x - i * 50, y); await p.waitForTimeout(16); }
+    await p.mouse.up(); const next = await onPhoto(p, '2 / 6');
+    const native = await p.evaluate(() => { document.getElementById('drawn')?.remove(); return window.__native; });
+    check('viewer: a swipe that begins on an image an item drew goes to the next photo, not the browser\'s drag of the image', next && native.length === 1 && native[0], JSON.stringify({ next, native }));
+    await p.keyboard.press('Home'); await onPhoto(p, '1 / 6'); await stripAt(p, 0);
+  }
   /* zoom */
   const zoom = () => p.evaluate(() => { const f = document.querySelector('.sg-media [data-sg-slide="0"] .sg-media__frame'); const m = new DOMMatrix(getComputedStyle(f).transform); return { s: m.a, x: m.e, y: m.f }; });
   await p.mouse.dblclick(800, 400); await zoomedIn(p, 0);

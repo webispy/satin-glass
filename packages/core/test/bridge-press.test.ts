@@ -42,6 +42,37 @@ describe('createBridge: the end of a press', () => {
     expect(held()).toEqual([false, false]);
     expect(hover).not.toHaveBeenCalled();
   });
+  /* an icon's image dragged by the browser (in WebKit no release and no cancel follow) */
+  const native = (from: Element) => { const e = new Event('dragstart', { bubbles: true, cancelable: true }); from.dispatchEvent(e); return e.defaultPrevented; };
+  it('a native drag is refused under a press; one the app made ends it, and nothing is chosen', () => {
+    const img = list[0].appendChild(document.createElement('img'));
+    expect(native(img)).toBe(false);
+    pointer(img, 'pointerdown', { type: 'mouse', x: 50 });
+    expect(native(img)).toBe(true);
+    pointer(track, 'pointermove', { type: 'mouse', x: 150 });
+    expect(held()).toEqual([true, true]);
+    list[0].setAttribute('draggable', 'true');
+    expect(native(img)).toBe(false);
+    expect(held()).toEqual([false, false]);
+    expect(commit).not.toHaveBeenCalled();
+    pointer(img, 'pointerdown', { x: 50 });   /* a finger at rest: its long press may lift the image */
+    list[0].removeAttribute('draggable');
+    expect(native(img)).toBe(false);
+    expect(held()).toEqual([false, false]);
+  });
+  it('a native drag from a strip panned by hand is refused; one the app made ends the pan', () => {
+    Object.defineProperties(track, { scrollWidth: { value: 600, configurable: true }, clientWidth: { value: 200, configurable: true } });
+    const panning = () => track.hasAttribute('data-sg-panning'), move = (x: number) => pointer(document.body, 'pointermove', { type: 'mouse', x });
+    pointer(list[2], 'pointerdown', { type: 'mouse', x: 150 }); move(100);
+    expect(panning()).toBe(true);
+    expect(native(list[2])).toBe(true);
+    expect(panning()).toBe(true);
+    list[2].setAttribute('draggable', 'true');
+    expect(native(list[2])).toBe(false);
+    expect(panning()).toBe(false);
+    const at = track.scrollLeft; move(20);
+    expect(track.scrollLeft).toBe(at);
+  });
   it('another pointer\'s release, or press, leaves the drag to the one that holds it', () => {
     pointer(list[0], 'pointerdown', { x: 50 });
     pointer(track, 'pointermove', { x: 150 });

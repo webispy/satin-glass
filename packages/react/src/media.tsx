@@ -4,7 +4,7 @@
    only. Reduced motion: opening, closing and paging by button or key fade; finger-driven motion still follows
    the finger and settles without overshoot. */
 import { forwardRef, useEffect, useMemo, useRef, useState, type HTMLAttributeReferrerPolicy, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
-import { Spring, animate, loop, prefersReducedMotion, pushLayer, trapFocus, timing, easing, isFocused, deepActive, containsDeep, closestDeep, eventOrigin, eventWithin } from '@satin-glass/core';
+import { Spring, animate, loop, prefersReducedMotion, pushLayer, trapFocus, timing, easing, isFocused, deepActive, containsDeep, closestDeep, eventOrigin, eventWithin, nativeDragWins } from '@satin-glass/core';
 import { chain, cx, mergeRefs, useControllable, useIsoLayoutEffect, useLatest, WIDGETS } from './utils';
 import { Portal, useTheme } from './foundation';
 import { IconButton } from './controls';
@@ -421,7 +421,7 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
     if (!mounted || !st) return;
     const pts = new Map<number, { x: number; y: number }>();
     type Mode = 'none' | 'pending' | 'pan' | 'page' | 'dismiss' | 'pinch';
-    let mode: Mode = 'none', sx = 0, sy = 0, lx = 0, ly = 0, lt = 0, vx = 0, vy = 0, t0 = 0;
+    let mode: Mode = 'none', sx = 0, sy = 0, lx = 0, ly = 0, lt = 0, vx = 0, vy = 0, t0 = 0, touch = false;
     let base: Z = z.current, offT = 0, dn = 0, pdx = 0, d0 = 1, c0 = { x: 0, y: 0 }, dy = 0, lastTap = NO_TAP, tapTimer = 0, freed = false, still = false;
     const rel = (x: number, y: number) => { const r = st.getBoundingClientRect(); return { x: x - r.left - r.width / 2, y: y - r.top - r.height / 2 }; };
     const pinchInfo = () => { const [a, b] = [...pts.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), c: rel((a.x + b.x) / 2, (a.y + b.y) / 2) }; };
@@ -473,6 +473,7 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       if ((e.target as HTMLElement).closest('button, a, input')) return;
       try { st.setPointerCapture(e.pointerId); } catch { /* */ }
+      touch = e.pointerType === 'touch';
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pts.size === 2) {
         if (mode === 'page') live.current.trackTo(atRef.current);
@@ -594,8 +595,10 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
       else if (m === 'pan' || m === 'pinch') springZ(live.current.clampZ(z.current));
     };
     abandon.current = () => { pts.clear(); mode = 'none'; dy = 0; clearTimeout(tapTimer); lastTap = NO_TAP; };
+    /* the browser's own drag, from an image or text an item drew: refused, or the photo goes back to rest */
+    const native = (e: DragEvent) => { if (pts.size && nativeDragWins(e, st, touch && (mode === 'pending' || (mode === 'pan' && still)))) dropGesture.current(); };
     st.addEventListener('pointerdown', down);
-    addEventListener('pointermove', move, true); addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
+    addEventListener('pointermove', move, true); addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true); addEventListener('dragstart', native, true);
     st.addEventListener('wheel', wheel, { passive: false });
     return () => {
       dropGesture.current = () => {};
@@ -603,7 +606,7 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
       regrip.current = () => {};
       clearTimeout(tapTimer);
       st.removeEventListener('pointerdown', down);
-      removeEventListener('pointermove', move, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true);
+      removeEventListener('pointermove', move, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true); removeEventListener('dragstart', native, true);
       st.removeEventListener('wheel', wheel);
     };
   }, [mounted]);

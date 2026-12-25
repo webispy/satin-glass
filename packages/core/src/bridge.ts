@@ -6,6 +6,7 @@
    Gesture state goes on data attributes (not classes) so a framework re-render never strips it mid-gesture. */
 import { Spring, loop, motionFor } from './motion';
 import { glide } from './overflow';
+import { nativeDragWins } from './gesture';
 
 export type BridgeOptions = {
   items: () => HTMLElement[];
@@ -29,7 +30,7 @@ export function createBridge(container: HTMLElement, indicator: HTMLElement, opt
   /* squash & stretch from the motion personality, re-read whenever a move starts (personalities can change live) */
   let squash = motionFor(container).squash;
   let current = -1, stop: (() => void) | null = null, hover = -1, over: HTMLElement | undefined;
-  let dragging = false, pressed = false, pid: number | null = null, startX = 0, grab = 0, lastX = 0, atX = 0, aim = 0, vx = 0, lastT = 0, swallow = false;
+  let dragging = false, pressed = false, touch = false, pid: number | null = null, startX = 0, grab = 0, lastX = 0, atX = 0, aim = 0, vx = 0, lastT = 0, swallow = false;
 
   const geom = (i: number) => {
     const el = opts.items()[i];
@@ -136,9 +137,15 @@ export function createBridge(container: HTMLElement, indicator: HTMLElement, opt
     pan = null; container.removeAttribute('data-sg-panning');
     listenPan(false);
   };
+  /* the browser's own drag of an icon's image (nativeDragWins): refused, or the strip stays where it is */
+  const panNative = (ev: DragEvent) => {
+    if (!pan || !nativeDragWins(ev, container)) return;
+    pan = null; container.removeAttribute('data-sg-panning'); listenPan(false);
+  };
   const listenPan = (on: boolean) => {
     const m = on ? 'addEventListener' : 'removeEventListener';
     win[m]('pointermove', panMove as EventListener, true); win[m]('pointerup', panEnd as EventListener, true); win[m]('pointercancel', panEnd as EventListener, true);
+    win[m]('dragstart', panNative as EventListener, true);
   };
   /* the release of a press is heard on the window, wherever the pointer is by then (as drag() does): the track does not
      capture the pointer until a drag starts, and a press let go outside it would be left held, so that the pointer
@@ -146,6 +153,7 @@ export function createBridge(container: HTMLElement, indicator: HTMLElement, opt
   const hold = (on: boolean) => {
     const m = on ? 'addEventListener' : 'removeEventListener';
     win[m]('pointerup', onUp as EventListener, true); win[m]('pointercancel', onCancel as EventListener, true);
+    win[m]('dragstart', onNative as EventListener, true);
   };
   const onDown = (ev: PointerEvent) => {
     if (ev.button !== 0 || (pressed && ev.pointerId !== pid)) return;   /* a second finger leaves the first its press */
@@ -162,7 +170,7 @@ export function createBridge(container: HTMLElement, indicator: HTMLElement, opt
       return;
     }
     if (!opts.draggable) return;
-    pressed = true; dragging = false; pid = ev.pointerId; hold(true); bounds();
+    pressed = true; dragging = false; pid = ev.pointerId; touch = ev.pointerType === 'touch'; hold(true); bounds();
     startX = lastX = localX(ev.clientX); lastT = performance.now(); vx = 0;
     const g = geom(current);
     grab = g ? startX - (g.l + g.r) / 2 : 0;
@@ -235,6 +243,7 @@ export function createBridge(container: HTMLElement, indicator: HTMLElement, opt
   const onUp = (ev: PointerEvent) => { if (ev.pointerId !== pid) return; atX = ev.clientX; finish(container.isConnected); };
   const onScroll = () => { if (dragging) follow(); };
   const onCancel = (ev: PointerEvent) => { if (ev.pointerId === pid) finish(false); };
+  const onNative = (ev: DragEvent) => { if (pressed && nativeDragWins(ev, container, touch && !dragging)) finish(false); };
   const onClick = (ev: MouseEvent) => { if (swallow) { ev.stopPropagation(); ev.preventDefault(); } };
 
   container.addEventListener('pointerdown', onDown);

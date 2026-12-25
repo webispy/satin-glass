@@ -11,6 +11,22 @@ export type DragHandlers = {
   axis?: 'x' | 'y' | 'both';
 };
 
+/** For a `dragstart` heard while `el` holds a pointer, on the window and on the way down (an app's card may keep the
+    event to itself, or be in a shadow root). The browser's own drag and drop takes the pointer from the page, with
+    neither a release nor (in WebKit) a cancel, and the gesture hung where it was. A press on selected text starts one (a
+    sheet's title, selected on the way), and so does a link or an image. It is refused, and the gesture goes on (false);
+    from an element the app made draggable, or while the finger only rests (`resting`: a long press lifts a link), it
+    goes ahead, and the caller ends its gesture as cancelled (true). A drag that begins elsewhere on the page, by
+    another pointer, is left alone (false), and so is one refused already. */
+export function nativeDragWins(e: DragEvent, el: Element, resting = false): boolean {
+  const path = e.composedPath();
+  if (e.defaultPrevented) return false;
+  if (!path.includes(el) && !(path[0] as Node | undefined)?.contains?.(el)) return false;
+  if (resting || path.some((n) => (n as Element).getAttribute?.('draggable')?.toLowerCase() === 'true')) return true;
+  e.preventDefault();
+  return false;
+}
+
 /** The drag's removal, whose `cancel()` ends a gesture in progress as cancelled (`end` is told so), as if the system
     took the pointer: for an element hidden mid-drag (Suspense), whose release would land somewhere else. */
 export type DragRemoval = (() => void) & { cancel(): void };
@@ -73,18 +89,7 @@ export function drag(el: HTMLElement, h: DragHandlers): DragRemoval {
      grabber inside its drag handle); moving that capture to the handle fires lostpointercapture on the grabber,
      which bubbles up here — taking it for the end of the gesture stopped every touch drag the moment it began */
   const lost = (e: PointerEvent) => { if (e.target === el && e.pointerId === id && active) finish(e, true); };
-  /* the browser's own drag and drop takes the pointer from the page, with neither a release nor (in WebKit) a cancel:
-     the gesture hung where it was. A press on selected text starts one (a sheet's title, selected on the way), and so
-     does a link or an image. While a gesture is on, it is not begun. From an element the app made draggable, or under a
-     finger that has only rested so far (a long press lifts a link), it goes ahead, and the gesture ends as cancelled.
-     Heard on the window, on the way down: an app's card may keep its dragstart to itself, or be in a shadow root. A
-     drag that begins elsewhere on the page, by another pointer, is not this gesture's business */
-  function native(e: DragEvent) {
-    const path = e.composedPath();
-    if (!last || !(path.includes(el) || (path[0] as Node).contains?.(el))) return;
-    const own = path.some((n) => (n as Element).getAttribute?.('draggable')?.toLowerCase() === 'true');
-    if (own || (last.pointerType === 'touch' && !active)) finish(last, true); else e.preventDefault();
-  }
+  const native = (e: DragEvent) => { if (last && nativeDragWins(e, el, last.pointerType === 'touch' && !active)) finish(last, true); };
   el.addEventListener('pointerdown', down);
   el.addEventListener('lostpointercapture', lost);
   /* taken down mid-gesture: the listeners go and the pointer is let go; the gesture is not ended (no `end`): the caller
