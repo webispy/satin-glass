@@ -1,6 +1,7 @@
 /* Button, TextField, CheckBox, Slider, ChoicePicker and DateTimeInput of the A2UI basic catalog, drawn with Satin
    controls. Values are two-way bound through the binder's setters. A field's check messages show once the user has
-   left it; a button its checks disable says why at once. */
+   left it, or has pressed a button whose checks read it; a button blocked by its checks says why when pressed (to a
+   screen reader, from the start). */
 import { useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button, Checkbox, Chip, ChipGroup, ChoiceList, DatePicker, SegmentedControl, Radio, RadioGroup, SearchField, Slider, Stack, Text, TextField, TimePicker, VisuallyHidden } from '@satin-glass/react';
 import { AgentLangContext, fieldBox, Parts, uniqueParts, grow, ids, InButtonContext, atStart, pathsIn, resolvePaths, revealFields, SideRoomContext, TriggerStartContext, useAgentName, useEnv, useFieldErrors, useFieldScope, useSlot, type Rendered } from './shared';
