@@ -44,7 +44,7 @@ describe('Tag: a linked tag\'s target', () => {
   it('shows the chevron at rest and underlines the label only on hover, keyboard focus and press', () => {
     expect(rules.some((r) => /sg-tag-study/.test(r.selector))).toBe(false);
     expect(decl(rule('.sg-tag > .sg-tag__chevron'), 'display')).toBeUndefined();
-    expect([decl(rule('.sg-tag > .sg-tag__chevron, .sg-tag > .sg-tag__arrow'), 'width'), decl(rule('.sg-tag > .sg-tag__arrow'), 'width')]).toEqual(['12px', '11px']);
+    expect([decl(rule('.sg-tag > .sg-tag__chevron, .sg-tag > .sg-tag__arrow'), 'width'), decl(rule('.sg-tag > .sg-tag__arrow'), 'width'), decl(rule('.sg-tag > .sg-tag__arrow'), 'stroke-width')]).toEqual(['12px', '14px', '2.2']);
     const label = rule('.sg-tag--link > .sg-tag__label');
     expect(decl(label, 'text-decoration-line')).toBeUndefined();
     expect(decl(label, 'text-decoration-thickness')).toBe('2px');

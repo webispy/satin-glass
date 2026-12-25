@@ -78,7 +78,10 @@ describe('controls drawn by a pale fill alone, in high contrast (#600, R-017)', 
   const CHIP = '.sg-chip:where(:not([aria-pressed="true"]):not([aria-checked="true"]))';
   const PILL = '.sg-tabs--pill > :where(.sg-tabs__list) > .sg-tabs__tab', CITATION = '.sg-citation__pill', MORE = '.sg-avatar-group__more';
   it('gives each the surface\'s 1 px edge, and none by default', () => {
-    for (const [css, selector] of [[controls, BUTTONS], [controls, CHIP], [navigation, PILL], [data, CITATION]]) expect(both(css, selector, 'box-shadow'), selector).toEqual(['none', EDGE]);
+    for (const [css, selector] of [[controls, BUTTONS], [controls, CHIP], [data, CITATION]]) expect(both(css, selector, 'box-shadow'), selector).toEqual(['none', EDGE]);
+    /* the pills lie in one groove, which draws the edge for them all (#611) */
+    expect(decl(first(navigation, PILL), 'box-shadow')).toBeUndefined();
+    expect(decl(first(navigation, '.sg-tabs--pill > .sg-tabs__list'), 'box-shadow')).toBe('var(--sg-depth-inset)');
     expect(both(controls, MORE, 'box-shadow')).toEqual(['0 0 0 2px var(--sg-avatar-ring, var(--sg-surface))', EDGE]);
   });
   it('leaves what is chosen or pressed its own outline: the edge is for the others', () => {

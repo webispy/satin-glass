@@ -444,12 +444,13 @@
 /* an icon button first in an answer's actions has its 16 px glyph in line with the text's edge. Under a person's bubble
    everything ends at the bubble's own edge, as the time does: a last button's glyph, or a plain one's words. A button
    with words has 8 px of padding here, so it hangs past the edge by what an icon button does, and its focus ring stays
-   inside a list in a rounded frame */
-.sg-message--assistant > .sg-message__actions-row > .sg-message__actions:has(> .sg-button--icon:first-child, > .sg-message-copy:first-child, > .sg-variant-pager:first-child) { margin-inline-start: calc((16px - var(--sg-size-control-sm)) / 2); }
-.sg-message--user > .sg-message__actions-row > .sg-message__actions:has(> .sg-button--icon:last-child, > .sg-message-copy:last-child, > .sg-variant-pager:last-child) { margin-inline-end: calc((16px - var(--sg-size-control-sm)) / 2); }
+   inside a list in a rounded frame. One that toggles (aria-pressed) does not hang, pressed or not: its box shows while
+   it is pressed, and lies within the edge (#611) */
+.sg-message--assistant > .sg-message__actions-row > .sg-message__actions:has(> .sg-button--icon:first-child:not([aria-pressed]), > .sg-message-copy:first-child, > .sg-variant-pager:first-child) { margin-inline-start: calc((16px - var(--sg-size-control-sm)) / 2); }
+.sg-message--user > .sg-message__actions-row > .sg-message__actions:has(> .sg-button--icon:last-child:not([aria-pressed]), > .sg-message-copy:last-child, > .sg-variant-pager:last-child) { margin-inline-end: calc((16px - var(--sg-size-control-sm)) / 2); }
 .sg-message--user > .sg-message__actions-row > .sg-message__actions > .sg-button--plain:not(.sg-button--icon):last-child,
 .sg-message--user > .sg-message__meta > .sg-message__retry { padding-inline: 8px; }
-.sg-message--user > .sg-message__actions-row > .sg-message__actions:has(> .sg-button--plain:not(.sg-button--icon):last-child),
+.sg-message--user > .sg-message__actions-row > .sg-message__actions:has(> .sg-button--plain:not(.sg-button--icon, [aria-pressed]):last-child),
 .sg-message--user > .sg-message__meta > .sg-message__retry:last-child { margin-inline-end: -8px; }
 /* in a list, which cuts off what passes its sides, a plain button's ring is drawn inside it: it may hang 8 px past its
    message's edge, where a list in a rounded frame has 16 px less 3/8 of the radius. Whole up to a radius of 21 px;
@@ -1834,15 +1835,20 @@ span.sg-transitiongraph__node { cursor: default; }
    to the top of the scroller (as a DataTable's head: z-index 3 on the card's surface) while the rows scroll under them,
    in both directions; the scroller's padding keeps a focused row clear of them. Arrows are thin neutral lines, a reply
    dashed; an unrecorded message is quieter with an open arrowhead; the chosen exchange takes the accent. */
-:where(:root, [data-sg-theme]) { --_seq-line: var(--sg-label-secondary); --_seq-life: var(--sg-separator-strong); --_seq-quiet: var(--sg-label-tertiary); }
-:where([data-sg-theme$="-hc"]) { --_seq-line: var(--sg-label); --_seq-life: var(--sg-label-tertiary); --_seq-quiet: var(--sg-label-secondary); }
-@media (prefers-contrast: more) { :where(:root:not([data-sg-theme])) { --_seq-line: var(--sg-label); --_seq-life: var(--sg-label-tertiary); --_seq-quiet: var(--sg-label-secondary); } }
+:where(:root, [data-sg-theme]) { --_seq-line: var(--sg-label-secondary); --_seq-life: var(--sg-separator-strong); --_seq-quiet: var(--sg-label-tertiary); --_seq-shade: color-mix(in oklab, var(--sg-bg), #000 6%); }
+:where([data-sg-theme$="-hc"]) { --_seq-line: var(--sg-label); --_seq-life: var(--sg-label-tertiary); --_seq-quiet: var(--sg-label-secondary); --_seq-shade: color-mix(in oklab, var(--sg-separator-strong) 45%, transparent); }
+@media (prefers-contrast: more) { :where(:root:not([data-sg-theme])) { --_seq-line: var(--sg-label); --_seq-life: var(--sg-label-tertiary); --_seq-quiet: var(--sg-label-secondary); --_seq-shade: color-mix(in oklab, var(--sg-separator-strong) 45%, transparent); } }
 .sg-sequencechart { --sg-sequencechart-plate: var(--sg-surface); display: flex; flex-direction: column; min-height: 0; }
 /* with maxHeight the figure is bounded and the scroller is what gives way ("100%" fills a pane of a set height) */
 .sg-sequencechart__scroller { position: relative; isolation: isolate; flex: 0 1 auto; min-height: 0; overflow: auto; overscroll-behavior-x: contain; overscroll-behavior-y: contain; scroll-padding-top: var(--_head); scroll-padding-inline: 8px; }
 .sg-sequencechart__plot { position: relative; width: calc(var(--_w) * 1px); outline: none; }
 /* bounded, the scroller keeps room for a classic scrollbar from the start: rows appended past the limit move no arrow */
 .sg-sequencechart--bounded .sg-sequencechart__scroller { scrollbar-gutter: stable; }
+/* a shade at the foot, under the lines, while more rows wait below (#611): it stays at the scroller's end edge, and a
+   piece of the plate at the plot's own end covers it there. Not backgrounds of the scroller: Chromium paints those in
+   the scrollbar's gutter too */
+.sg-sequencechart--bounded .sg-sequencechart__plot::after { content: ""; display: block; position: sticky; bottom: 0; z-index: -2; height: 14px; margin-top: -14px; background: linear-gradient(to top, var(--_seq-shade), transparent); pointer-events: none; }
+.sg-sequencechart--bounded .sg-sequencechart__plot::before { content: ""; position: absolute; inset: auto 0 0; z-index: -1; height: 28px; background: linear-gradient(to top, var(--sg-sequencechart-plate) 50%, transparent); pointer-events: none; }
 /* the plot's ring (not selectable) inside its edge; while a message is read that message carries it */
 .sg-sequencechart__plot[role="img"]:focus-visible { outline: none; }
 .sg-sequencechart__plot[role="img"]:focus-visible:not(:has(.is-active)) { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); border-radius: var(--sg-radius-xs); }
@@ -1887,6 +1893,7 @@ button.sg-sequencechart__item { cursor: pointer; }
   /* the system's colours: lines and text CanvasText, the chosen exchange Highlight; reply dashes and the open
      arrowhead keep their geometry */
   .sg-sequencechart { --_seq-line: CanvasText; --_seq-life: GrayText; --_seq-quiet: GrayText; --sg-accent: Highlight; --sg-sequencechart-plate: Canvas; }
+  .sg-sequencechart--bounded .sg-sequencechart__plot::before, .sg-sequencechart--bounded .sg-sequencechart__plot::after { content: none; }
   .sg-sequencechart__head { border: 1px solid CanvasText; background: Canvas; color: CanvasText; }
   .sg-sequencechart__divider { stroke: CanvasText; }
   .sg-sequencechart__item, .sg-sequencechart__item.is-unrecorded { color: CanvasText; }

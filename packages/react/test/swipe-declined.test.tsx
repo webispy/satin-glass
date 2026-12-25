@@ -60,3 +60,30 @@ describe.each(cases)('a %s swiped away', (_, view, go) => {
     window.removeEventListener('error', on); quiet.mockRestore();
   });
 });
+
+/* centred (adaptive, 900 px or wider), a Sheet is a dialog and does not drag (#611 R-136) */
+describe('a Sheet on a wide screen', () => {
+  const view = (adaptive: boolean, close: () => void) => <Sheet open onClose={close} adaptive={adaptive} title="t">x</Sheet>;
+  const handle = () => panel().querySelector('[data-sg-drag]')!;
+  const wide = () => vi.stubGlobal('matchMedia', (media: string) => ({ media, matches: media === '(min-width: 900px)', addEventListener: () => {}, removeEventListener: () => {} }));
+  afterEach(() => { vi.unstubAllGlobals(); });
+  it('does not drag when adaptive, and does when it is not', () => {
+    wide();
+    const close = vi.fn(), { rerender } = render(view(true, close));
+    swipe(handle(), 0, 400);
+    expect([close.mock.calls.length, panel().style.transform]).toEqual([0, '']);
+    rerender(view(false, close));
+    swipe(handle(), 0, 400);
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+  it('that becomes adaptive mid-drag goes back to rest, and the release closes nothing', () => {
+    wide();
+    const close = vi.fn(), { rerender } = render(view(false, close));
+    fireEvent.pointerDown(handle(), at(100, 100));
+    fireEvent.pointerMove(window, at(100, 300));
+    expect(panel().style.transform).not.toBe('');
+    rerender(view(true, close));
+    fireEvent.pointerUp(window, at(100, 500));
+    expect([close.mock.calls.length, panel().style.transform, scrim().style.opacity]).toEqual([0, '', '']);
+  });
+});

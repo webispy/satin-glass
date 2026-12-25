@@ -992,7 +992,7 @@ export function Overlays() {
                 <ListItem title={t({ en: 'Pin to map', ko: '지도에 고정' })} trailing={<Switch data-case="pin-to-map" defaultChecked aria-label={t({ en: 'Pin to map', ko: '지도에 고정' })} />} />
                 <ListItem title={t({ en: 'Save offline', ko: '오프라인 저장' })} trailing={<Switch aria-label={t({ en: 'Save offline', ko: '오프라인 저장' })} />} />
               </List></ListSection>
-              <Text variant="footnote" tone="tertiary">{t({ en: 'Drag the handle or the title down to close.', ko: '손잡이나 제목 부분을 아래로 끌어 닫을 수 있어요.' })}</Text>
+              <Text variant="footnote" tone="tertiary">{t({ en: 'On a narrow screen, drag the handle or the title down to close.', ko: '좁은 화면에서는 손잡이나 제목 부분을 아래로 끌어 닫을 수 있어요.' })}</Text>
             </Stack>
           </Sheet>
         </Demo>

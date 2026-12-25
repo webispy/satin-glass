@@ -1,7 +1,7 @@
 /* Conversation parts: messages, the list that holds them, and the composer they are written in. */
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { ApprovalRequest, AttachmentCard, Avatar, Banner, Button, Chip, Citation, Code, CodeBlock, Composer, ComposerDock, IconButton, Link, Menu, MenuItem, MenuRadioGroup, Message, MessageCopyButton, MessageList, VariantPager, Popover, Prose, QuestionRequest, SourceList, Stack, Switch, Tag, TaskItem, TaskList, Text, ToolCall, summarizeToolCallStatuses, type ApprovalDecision, type TaskChange, type TaskStatus, type ToolCallStatus, type QuestionResponse, type Source } from '@satin-glass/react';
-import { Cpu, FileText, FolderOpen, ListChecks, ListTree, Pencil, RotateCcw, Search, SquareCheck, Terminal, ThumbsDown, ThumbsUp, Wrench } from 'lucide-react';
+import { Cpu, FileText, FolderOpen, ListChecks, ListTree, Pencil, RotateCcw, Search, MousePointerClick, Terminal, ThumbsDown, ThumbsUp, Wrench } from 'lucide-react';
 import { Demo, Page, Section, Usage } from '../shared';
 import { L, useLocale, useT } from '../i18n';
 import ConversationMessage from '../examples/conversation-message';
@@ -69,7 +69,7 @@ function Messages() {
       <Demo col data-demo="message-selected" caption={<L en="An answer still being written, with no author, time or meta: the check of a selected turn sits at the end of its actions, not on a line of its own. Select answer turns selection on and off." ko="작성자·시간·meta가 없는, 아직 작성 중인 답변입니다. 선택한 턴의 체크는 따로 한 줄을 차지하지 않고 동작 버튼 끝에 붙습니다. 답변 선택으로 켜고 끌 수 있습니다." />}>
         <Stack gap={4} style={{ width: '100%' }}>
           <Message speaker="assistant" selected={draftSelected}
-            actions={<IconButton size="sm" label={t({ en: 'Select answer', ko: '답변 선택' })} icon={<SquareCheck />} aria-pressed={draftSelected} onClick={() => setDraftSelected(!draftSelected)} />}>
+            actions={<IconButton size="sm" label={t({ en: 'Select answer', ko: '답변 선택' })} icon={<MousePointerClick />} aria-pressed={draftSelected} onClick={() => setDraftSelected(!draftSelected)} />}>
             {t({ en: 'Looking through the three files you attached…', ko: '첨부한 파일 세 개를 살펴보는 중입니다…' })}
           </Message>
         </Stack>
