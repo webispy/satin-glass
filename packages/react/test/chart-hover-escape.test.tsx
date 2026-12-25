@@ -410,3 +410,132 @@ describe('SpanChart: Escape puts hover details away wherever the focus is', () =
     expect(spanTip(c)).toBe('Model call');
   });
 });
+
+/* jsdom lays nothing out: the tooltip is given a box, the plot starts at 0,0 (e2e v06 reads the real places) */
+describe('the pointer on its way to a tooltip (useTipHold)', () => {
+  const box = (r: { left: number; top: number; right: number; bottom: number }) => vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    return (this.classList.contains('sg-chart__tip') ? { ...r, x: r.left, y: r.top, width: r.right - r.left, height: r.bottom - r.top } : { left: 0, top: 0, right: 480, bottom: 220, x: 0, y: 0, width: 480, height: 220 }) as DOMRect;
+  });
+  const chart = <LineChart aria-label="Load" data={data} x="d" series={series} />;
+  const TIP = { left: 150, top: 110, right: 330, bottom: 190 };
+
+  it('holds across the sweep and over the tooltip, not along it, and lets go off it', async () => {
+    const { container: c } = await mount(chart);
+    box(TIP);
+    move(c, { clientX: 140, clientY: 40 }); expect(tip(c)).toBe('Tue');
+    move(c, { clientX: 260, clientY: 45 }); expect(tip(c)).toBe('Wed');
+    move(c, { clientX: 140, clientY: 40 }); expect(tip(c)).toBe('Tue');
+    move(c, { clientX: 210, clientY: 100 }); expect(tip(c)).toBe('Tue');
+    move(c, { clientX: 320, clientY: 180 }); expect(tip(c)).toBe('Tue');
+    move(c, { clientX: 360, clientY: 180 }); expect(tip(c)).toBe('Thu');
+  });
+  it('a touch is not held', async () => {
+    const { container: c } = await mount(chart);
+    box(TIP);
+    move(c, { clientX: 140, clientY: 40 });
+    act(() => { fireEvent.pointerMove(plot(c), { pointerType: 'touch', clientX: 260, clientY: 150 }); });
+    expect(tip(c)).toBe('Wed');
+  });
+  it('Escape over the tooltip: no other point opens until the pointer has left the place', async () => {
+    const { container: c } = await mount(chart);
+    box(TIP);
+    move(c, { clientX: 140, clientY: 40 }); move(c, { clientX: 260, clientY: 150 }); expect(tip(c)).toBe('Tue');
+    escape(); expect(tip(c)).toBeNull();
+    move(c, { clientX: 262, clientY: 150 }); expect(tip(c)).toBeNull();
+    move(c, { clientX: 360, clientY: 40 }); expect(tip(c)).toBe('Thu');
+  });
+  it('a tooltip past the plot is followed on the page until the pointer is off it, and nothing is left listening', async () => {
+    const { container: c, unmount } = await mount(<>{chart}<p>below</p></>);
+    box({ ...TIP, bottom: 260 });
+    const on = new Set<unknown>();
+    const add = document.addEventListener.bind(document), rm = document.removeEventListener.bind(document);
+    vi.spyOn(document, 'addEventListener').mockImplementation((t: string, f: any, o?: any) => { if (t === 'pointermove') on.add(f); add(t, f, o); });
+    vi.spyOn(document, 'removeEventListener').mockImplementation((t: string, f: any, o?: any) => { if (t === 'pointermove') on.delete(f); rm(t, f, o); });
+    const below = c.querySelector('p')!;
+    const leave = () => act(() => { fireEvent.pointerLeave(plot(c), { pointerType: 'mouse', clientX: 260, clientY: 230, relatedTarget: below }); });
+    const over = (y: number) => act(() => { fireEvent.pointerMove(below, { pointerType: 'mouse', clientX: 260, clientY: y }); });
+    move(c, { clientX: 140, clientY: 40 }); move(c, { clientX: 260, clientY: 150 });
+    leave(); expect(tip(c)).toBe('Tue'); expect(on.size).toBe(1);
+    over(250); expect(tip(c)).toBe('Tue');
+    over(300); expect(tip(c)).toBeNull(); expect(on.size).toBe(0);
+    move(c, { clientX: 140, clientY: 40 }); move(c, { clientX: 260, clientY: 150 }); leave(); expect(on.size).toBe(1);
+    unmount(); expect(on.size).toBe(0);
+  });
+  it('a key takes the details over: a watch past the plot ends, and the pointer elsewhere does not close them', async () => {
+    const { container: c } = await mount(<>{chart}<p>below</p></>);
+    box({ ...TIP, bottom: 260 });
+    const below = c.querySelector('p')!;
+    move(c, { clientX: 140, clientY: 40 }); move(c, { clientX: 260, clientY: 150 });
+    act(() => { fireEvent.pointerLeave(plot(c), { pointerType: 'mouse', clientX: 260, clientY: 230, relatedTarget: below }); });
+    act(() => { fireEvent.keyDown(plot(c), { key: 'End' }); }); expect(tip(c)).toBe('Fri');
+    act(() => { fireEvent.pointerMove(below, { pointerType: 'mouse', clientX: 260, clientY: 300 }); });
+    expect(tip(c)).toBe('Fri');
+  });
+  it('a point the data lost leaves nothing behind: the one under the pointer shows', async () => {
+    const { container: c, rerender } = await mount(<LineChart aria-label="Load" data={data} x="d" series={series} />);
+    box(TIP);
+    move(c, { clientX: 470, clientY: 40 }); expect(tip(c)).toBe('Fri');
+    move(c, { clientX: 320, clientY: 150 }); expect(tip(c)).toBe('Fri');
+    rerender(<LineChart aria-label="Load" data={data.slice(0, 3)} x="d" series={series} />); await act(async () => {});
+    expect(tip(c)).toBeNull();
+    move(c, { clientX: 322, clientY: 150 }); expect(tip(c)).not.toBeNull();
+  });
+  it('Escape over the tooltip, then the point goes from the data: the others are not kept away', async () => {
+    const { container: c, rerender } = await mount(<LineChart aria-label="Load" data={data} x="d" series={series} />);
+    box(TIP);
+    move(c, { clientX: 470, clientY: 40 }); move(c, { clientX: 320, clientY: 150 }); expect(tip(c)).toBe('Fri');
+    escape(); expect(tip(c)).toBeNull();
+    move(c, { clientX: 321, clientY: 150 }); expect(tip(c)).toBeNull();
+    rerender(<LineChart aria-label="Load" data={data.slice(0, 3)} x="d" series={series} />); await act(async () => {});
+    move(c, { clientX: 322, clientY: 150 }); expect(tip(c)).not.toBeNull();
+  });
+  it('Escape over the tooltip, then a press there: the press shows the point under it', async () => {
+    const { container: c } = await mount(chart);
+    box(TIP);
+    move(c, { clientX: 140, clientY: 40 }); move(c, { clientX: 260, clientY: 150 }); escape(); expect(tip(c)).toBeNull();
+    act(() => { fireEvent.pointerDown(plot(c), { pointerType: 'mouse', clientX: 260, clientY: 150 }); });
+    expect(tip(c)).toBe('Wed');
+  });
+  it('Escape with the pointer past the plot: back on the same point, its details show', async () => {
+    const { container: c } = await mount(<>{chart}<p>below</p></>);
+    box({ ...TIP, bottom: 260 });
+    move(c, { clientX: 140, clientY: 40 }); move(c, { clientX: 160, clientY: 150 });
+    act(() => { fireEvent.pointerLeave(plot(c), { pointerType: 'mouse', clientX: 160, clientY: 230, relatedTarget: c.querySelector('p')! }); });
+    escape(); expect(tip(c)).toBeNull();
+    move(c, { clientX: 140, clientY: 200 }); expect(tip(c)).toBe('Tue');
+  });
+  it('a pointer straight away from the tooltip, in line with its side, is not on the way to it', async () => {
+    const { container: c } = await mount(<ScatterChart aria-label="Cost" data={scatter} x="x" y="y" pointLabel="n" />);
+    const { clientX: x, clientY: y } = dotAt(c, 0);
+    box({ left: x, right: x + 150, top: y - 120, bottom: y - 40 });
+    move(c, { clientX: x, clientY: y }); expect(tip(c)).toBe('p');
+    move(c, { clientX: x, clientY: y + 60 }); expect(tip(c)).toBeNull();
+  });
+  it('a touch keeps the place it had: the middle, and under the row for horizontal bars, also after a mouse', async () => {
+    const el = (c: HTMLElement) => c.querySelector<HTMLElement>('.sg-chart__tip')!;
+    const touch = (c: HTMLElement, at: object) => act(() => { fireEvent.pointerMove(plot(c), { pointerType: 'touch', ...at }); });
+    const a = await mount(chart);
+    move(a.container, { clientX: 140, clientY: 40 }); expect(el(a.container).style.transform).not.toContain('-50%');
+    touch(a.container, { clientX: 360, clientY: 40 }); expect(el(a.container).style.transform).toContain('-50%');
+    cleanup();
+    const b = await mount(<BarChart aria-label="Load" orientation="horizontal" data={data} x="d" series={series} />);
+    move(b.container, { clientX: 100, clientY: 60 }); expect(el(b.container).style.left).toBe('0px');
+    touch(b.container, { clientX: 100, clientY: 60 }); expect(el(b.container).style.insetInlineStart).toBe('0px');
+    move(b.container, { clientX: 100, clientY: 60 }); expect(el(b.container).style.left).toBe('0px');
+  });
+  it('SpanChart with buttons: off the tooltip, straight from a button it covers, it goes; that button still acts', async () => {
+    const act1 = vi.fn();
+    const { container: c } = await mount(<SpanChart aria-label="Run" lanes={[{ id: 'l', label: 'L' }]} onItemActivate={act1}
+      items={[{ id: 'a', laneId: 'l', label: 'A', startedAt: 0, endedAt: 4000 }, { id: 'b', laneId: 'l', label: 'B', startedAt: 5000, endedAt: 9000 }]} />);
+    const [a, b] = [...c.querySelectorAll<HTMLElement>('button.sg-spanchart__hit')];
+    expect(b).toBeTruthy();
+    box(TIP);
+    const at = (el: Element, x: number, y: number) => act(() => { fireEvent.pointerMove(el, { pointerType: 'mouse', clientX: x, clientY: y }); });
+    act(() => { fireEvent.pointerOver(a, { pointerType: 'mouse', clientX: 160, clientY: 60 }); }); expect(tip(c)).toBe('A');
+    act(() => { fireEvent.pointerOut(a, { pointerType: 'mouse', clientX: 200, clientY: 100, relatedTarget: b }); fireEvent.pointerOver(b, { pointerType: 'mouse', clientX: 200, clientY: 120 }); });
+    at(b, 220, 140); expect(tip(c)).toBe('A');
+    act(() => { fireEvent.click(b); }); expect(act1).toHaveBeenCalledTimes(1); expect(JSON.stringify(act1.mock.calls[0])).toContain('"b"');
+    act(() => { fireEvent.pointerOut(b, { pointerType: 'mouse', clientX: 420, clientY: 140, relatedTarget: b.parentElement }); });
+    expect(tip(c)).toBeNull();
+  });
+});
