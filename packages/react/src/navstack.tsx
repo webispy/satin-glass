@@ -343,7 +343,7 @@ export const NavigationPage = /* @__PURE__ */ forwardRef<HTMLDivElement, Navigat
     /* with no title (nothing, a boolean or ''; 0 is one) the bar has no heading, and the page itself is where the focus
        goes when it opens */
     <div ref={ref} {...rest} className={cx('sg-navpage', className)} {...(hasTitle ? null : { tabIndex: -1, 'data-sg-nav-title': '' })}>
-      <AppBar title={hasTitle ? <span tabIndex={-1} data-sg-nav-title="">{title}</span> : null} leading={back} trailing={trailing} scrollTarget={info.scroller} transparentAtTop largeTitle={largeTitle} level={level} />
+      <AppBar title={hasTitle ? <span tabIndex={-1} data-sg-nav-title=""><span>{title}</span></span> : null} leading={back} trailing={trailing} scrollTarget={info.scroller} transparentAtTop largeTitle={largeTitle} level={level} />
       <div className="sg-navpage__body">{children}</div>
     </div>
   );
