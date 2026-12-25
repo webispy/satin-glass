@@ -1023,6 +1023,8 @@ test('large title pushed', async ({ newPage }) => {
     /* a ring that is drawn: its width, 0 when there is none or it has no colour to show */
     const alpha = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c)?.[1].split(/[,/\s]+/).filter(Boolean); return !m ? 1 : m.length > 3 ? parseFloat(m[3]) : 1; };
     const ring = (e) => { const cs = getComputedStyle(e); return cs.outlineStyle === 'none' || alpha(cs.outlineColor) === 0 ? 0 : parseFloat(cs.outlineWidth); }, out = (e) => { const cs = getComputedStyle(e); return (cs.outlineStyle === 'none' ? 0 : parseFloat(cs.outlineWidth)) + parseFloat(cs.outlineOffset); };
+    /* how opaque an element is drawn within the page: its own opacity and that of all it is in */
+    const seen = (e) => { let o = 1; for (; e && e !== page; e = e.parentElement) o *= +getComputedStyle(e).opacity; return +o.toFixed(3); };
     const sc = page.closest('.sg-nav__scroll'), box = (e) => e.getBoundingClientRect();
     const c = box(copy), s = box(small);
     /* how much of a ring is cut off: by the box that clips the title, by the page, and by the stack's own scroller
@@ -1030,7 +1032,7 @@ test('large title pushed', async ({ newPage }) => {
     const cut = (r, o, clip) => Math.max(0, clip.left - (r.left - o), (r.right + o) - clip.right, clip.top - (r.top - o), (r.bottom + o) - clip.bottom);
     const cuts = (r, o, own) => +Math.max(...[own, page, sc, b.querySelector('.sg-nav')].map((e) => cut(r, o, box(e)))).toFixed(1);
     return { parts: true, at: sc.scrollTop, focus: document.activeElement === small && small.matches(':focus-visible'), heading: /^H[1-6]$/.test(small.parentElement.tagName), shown: bar.hasAttribute('data-large-shown'), small: ring(small), large: ring(copy),
-      largeOpacity: +getComputedStyle(large).opacity, smallOpacity: +getComputedStyle(small.parentElement).opacity, hidden: copy.closest('[aria-hidden="true"]') !== null && !copy.hasAttribute('tabindex'),
+      largeOpacity: seen(copy.firstElementChild), smallOpacity: seen(small.firstElementChild), ringOpacity: seen(bar.hasAttribute('data-large-shown') ? copy : small), p: +bar.style.getPropertyValue('--_p'), cutShort: [copy, small].map((e) => e.firstElementChild).every((e) => e.scrollWidth > e.clientWidth && getComputedStyle(e).textOverflow === 'ellipsis'), hidden: copy.closest('[aria-hidden="true"]') !== null && !copy.hasAttribute('tabindex'),
       cutLarge: cuts(c, out(copy), large), cutSmall: cuts(s, out(small), small.parentElement) };
   }) });
   const top = await read();
@@ -1044,6 +1046,16 @@ test('large title pushed', async ({ newPage }) => {
   await scroll(0);
   const again = await read();
   check('large title pushed: back at the top, the ring is round the large title again, whole', again.still && again.at === 0 && again.focus && again.shown && again.small === 0 && again.large >= 2 && again.largeOpacity === 1 && again.cutLarge === 0, JSON.stringify(again));
+  /* on the way (#605): the words fade as they did, 1 - 1.6 p and (p - 0.45) / 0.55, and the ring round them does not */
+  const way = [];
+  for (let y = 20; y <= 44; y += 4) { await scroll(y); way.push(await read()); }
+  const fades = (w) => Math.abs(w.largeOpacity - Math.min(1, Math.max(0, 1 - w.p * 1.6))) < 0.01 && Math.abs(w.smallOpacity - Math.min(1, Math.max(0, (w.p - 0.45) / 0.55))) < 0.01;
+  check('large title pushed: through the hand-over the words fade and the ring stays fully drawn round the title that shows more',
+    way.some((w) => w.shown && w.largeOpacity < 0.4) && way.some((w) => !w.shown && w.smallOpacity < 0.6) && way.every((w) => w.still && w.focus && w.ringOpacity === 1 && (w.shown ? w.large >= 2 && w.small === 0 : w.small >= 2 && w.large === 0) && fades(w) && (w.shown ? w.largeOpacity >= w.smallOpacity - 0.02 : w.smallOpacity >= w.largeOpacity - 0.02)), JSON.stringify(way.map((w) => [w.p, w.shown, w.ringOpacity, w.largeOpacity, w.smallOpacity])));
+  /* a title cut with an ellipsis: the ring is whole round what shows */
+  await box.evaluate((b) => { for (const e of b.querySelectorAll('[data-case="walks-page"] :is([data-sg-nav-title], [data-sg-nav-copy]) > span')) e.textContent = 'Autumn walks along the river and through the old town'; });
+  await scroll(0); const longTop = await read(); await scroll(240); const longPast = await read();
+  check('large title pushed: a title too long for its room has a whole ring round what shows, large and small', longTop.cutShort && longPast.cutShort && longTop.shown && longTop.large >= 2 && longTop.cutLarge === 0 && !longPast.shown && longPast.small >= 2 && longPast.cutSmall === 0, JSON.stringify({ short: [longTop.cutShort, longPast.cutShort], top: longTop.cutLarge, past: longPast.cutSmall }));
 });
 
 /* ================================================================ 320 px reflow (≈ 400 % zoom) */

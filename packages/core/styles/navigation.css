@@ -405,6 +405,16 @@ a.sg-crumb__item:active, button.sg-crumb__item:active { background: var(--sg-fil
 .sg-appbar[data-large-shown]:has(> .sg-appbar__bar > .sg-appbar__title > [data-sg-nav-title]:focus-visible) + .sg-appbar__large > [data-sg-nav-copy] {
   outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset);
 }
+/* while the title holds a visible focus, the hand-over fades what the titles hold (the span inside), not the box the
+   ring is drawn round: at the crossover both titles are about 15 % opaque, and the ring was too (#605 R-297) */
+.sg-appbar[data-large="true"] > .sg-appbar__bar > .sg-appbar__title:has(> [data-sg-nav-title]:focus-visible),
+.sg-appbar:has(> .sg-appbar__bar > .sg-appbar__title > [data-sg-nav-title]:focus-visible) + .sg-appbar__large { opacity: 1; }
+.sg-appbar[data-large="true"] [data-sg-nav-title]:focus-visible > span { opacity: clamp(0, calc((var(--_p, 0) - 0.45) / 0.55), 1); }
+.sg-appbar:has(> .sg-appbar__bar > .sg-appbar__title > [data-sg-nav-title]:focus-visible) + .sg-appbar__large > [data-sg-nav-copy] > span { opacity: clamp(0, calc(1 - var(--_p, 0) * 1.6), 1); }
+/* a title too long for its room ends in its own ellipsis, drawn by the span that fades, so its box, and the ring, are
+   as wide as what shows */
+.sg-appbar__title > [data-sg-nav-title], .sg-appbar__large > [data-sg-nav-copy] { display: inline-block; max-width: 100%; vertical-align: top; }
+:is([data-sg-nav-title], [data-sg-nav-copy]) > span:only-child { display: block; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------------------------------------------------------------- Tabs */
 .sg-tabs { min-width: 0; }
