@@ -2,7 +2,8 @@
    small marks that live inside table cells (BarMeter, IntervalPlot).
    Every chart: series colours from the theme (--sg-chart-1…6, ≥ 3:1 on the card), a legend that hides and shows
    series, a crosshair tooltip that follows the pointer or the arrow keys (the plot is focusable and announces the
-   point; Escape puts the tooltip away, the pointer's wherever the focus is: useHoverEscape), and the full data as a
+   point; Escape puts the tooltip away, the pointer's wherever the focus is: useHoverEscape; the pointer can cross
+   to the tooltip and rest on it: useTipHold), and the full data as a
    hidden table for screen readers. Motion is the library's: entrances draw in on
    the named springs (bars rise at the pace of 'smooth' and gather on 'bouncy', the donut turns in on 'smooth', lines draw on a non-overshooting
    'gentle'), so they follow the motion personality; new data moves there on a spring per value that keeps its
@@ -13,7 +14,7 @@ import { Spring, animate, fade, loop, motionFor, prefersReducedMotion, springTim
 import { cx, mergeRefs, useIsoLayoutEffect, useStableId, type Tone } from './utils';
 import { useLocaleOf, useMessages } from './messages';
 import { niceTicks, STEP } from './ticks';
-import { COLOR, ChartChrome, setAttrs, srTable, tickTextW, useHidden, useHoverEscape, useWidth, type TickFont } from './chart-kit';
+import { COLOR, ChartChrome, setAttrs, srTable, tickTextW, useHidden, useHoverEscape, useTipHold, useWidth, type TickFont } from './chart-kit';
 import { defaultFmt, nf } from './chart-format';
 export { niceTicks };
 
@@ -263,7 +264,7 @@ function paintLabels(svg: SVGSVGElement, count: number, xOf: (i: number) => numb
 /** the tooltip, beside the point it reads */
 function paintTip(box: HTMLElement | null, x: number, w: number, y?: number, h?: number) {
   const tip = box?.querySelector<HTMLElement>(':scope > .sg-chart__tip');
-  if (tip) { tip.style.left = `${x}px`; if (y !== undefined) tip.style.top = `${y}px`; tip.style.transform = tipShift(x, w, y, h); }
+  if (tip) { tip.style.left = `${x}px`; if (y !== undefined) tip.style.top = `${y}px`; tip.style.transform = tipShift(x, w, y, h, tip.style.getPropertyValue('--_ty') || undefined); }
 }
 /** the font a chart's category labels (or the labels `sel` finds) are drawn in, read from one with text once it is
     there and again whenever its size changes (a style or class change, a web font arriving: no read on every commit),
@@ -470,15 +471,32 @@ function plotKeys(e: KeyboardEvent, count: number, active: Active, set: (a: Acti
 type TipRow = { color: string; label: string; value: string };
 /* beside the point, on the side with more room, and never past the plot's sides: a card would cut it off (#610 R-255).
    `y` in a height `h`: a chart so narrow that the words wrap keeps it within the plot's top and bottom too */
-const tipShift = (x: number, w: number, y = 0, h = 0) => `translate(clamp(${-x}px, ${x > w * 0.6 ? '-100% - 12px' : '12px'}, ${w - x}px - 100%), ${h > 0 && w < 320 ? `clamp(${-y}px, -50%, ${h - y}px - 100%)` : '-50%'})`;
+const tipShift = (x: number, w: number, y = 0, h = 0, ty?: string) => `translate(clamp(${-x}px, ${x > w * 0.6 ? '-100% - 12px' : '12px'}, ${w - x}px - 100%), ${ty ? (h > 0 ? `clamp(${-y}px, ${ty}, ${h - y}px - 100%)` : ty) : h > 0 && w < 320 ? `clamp(${-y}px, -50%, ${h - y}px - 100%)` : '-50%'})`;
 /* `place`: where it goes instead of beside a point (horizontal bars put it under or over the row) */
-function Tip({ x, y, w, h, title, rows, place }: { x: number; y: number; w: number; h?: number; title: string; rows: TipRow[]; place?: CSSProperties }) {
+function Tip({ x, y, w, h, title, rows, place, ty }: { x: number; y: number; w: number; h?: number; ty?: string; title: string; rows: TipRow[]; place?: CSSProperties }) {
   return (
-    <div className={cx('sg-chart__tip', !place && 'sg-chart__tip--beside')} aria-hidden="true" style={place ?? { left: x, top: y, transform: tipShift(x, w, y, h) }}>
+    <div className={cx('sg-chart__tip', !place && 'sg-chart__tip--beside')} aria-hidden="true" style={place ?? { left: x, top: y, transform: tipShift(x, w, y, h, ty), '--_ty': ty } as CSSProperties}>
       <div className="sg-chart__tip-title">{title}</div>
       {rows.map((r) => <div key={r.label} className="sg-chart__tip-row">{r.color && <span className="sg-chart__swatch" style={{ background: r.color }} />}{r.label}<b>{r.value}</b></div>)}
     </div>
   );
+}
+
+/** which end of the plot the tooltip of a chart read sideways stands at: away from the pointer, so a sweep does not
+    run into it, and the same end until the pointer comes level with it there; neither for a touch and the keys, whose
+    tooltip stands in the middle */
+function useTipEnd(box: RefObject<HTMLElement | null>, top: number, ih: number) {
+  const [end, setEnd] = useState<'top' | 'bottom' | null>(null);
+  const pick = (e: React.PointerEvent) => {
+    if (e.pointerType === 'touch') { setEnd(null); return; }
+    const y = e.clientY - e.currentTarget.getBoundingClientRect().top, h = box.current?.querySelector<HTMLElement>('.sg-chart__tip')?.offsetHeight;
+    setEnd((was) => {
+      if (h === undefined || !was) return y > top + ih / 2 ? 'top' : 'bottom';
+      const free = { top: y - (top + h), bottom: top + ih - h - y };
+      return free[was] >= 12 ? was : free.top > free.bottom ? 'top' : 'bottom';
+    });
+  };
+  return { pick, at: (kbd: boolean) => (kbd || !end ? { y: top + ih / 2 } : end === 'top' ? { y: top, ty: '0px' } : { y: top + ih, ty: '-100%' }) };
 }
 
 const M = { top: 10, right: 12, bottom: 26 };
@@ -547,7 +565,8 @@ export const LineChart = /* @__PURE__ */ forwardRef<HTMLElement, LineChartProps>
   if (activeState !== null && active === null) setActive(null);
   const [kbd, setKbd] = useState(false);
   /* Escape puts the pointer's details away wherever the focus is (WCAG 1.4.13) */
-  const tips = useHoverEscape(box, active, !kbd, () => setActive(null), (i) => i < data.length);
+  const hold = useTipHold(box, 'y', !kbd), end = useTipEnd(box, M.top, height - M.top - M.bottom);
+  const tips = useHoverEscape(box, active, !kbd, () => setActive(null), (i) => i < data.length, hold);
   const gid = useStableId('sg-lc');
   const shown = series.filter((s) => !hidden.has(s.key));
   const vals = shown.flatMap((s) => data.map((d) => d[s.key]).filter(isNum));
@@ -670,6 +689,8 @@ export const LineChart = /* @__PURE__ */ forwardRef<HTMLElement, LineChartProps>
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect(), at = geo.current;
     const px = e.clientX - r.left;
     const i = data.length ? Math.max(0, Math.min(data.length - 1, Math.round(((px - at.left) / at.iw) * (data.length - 1)))) : null;
+    if (hold.holds(e)) return;
+    end.pick(e);
     if (!tips.shows(i)) return;
     setKbd(false);
     setActive(i);
@@ -683,7 +704,7 @@ export const LineChart = /* @__PURE__ */ forwardRef<HTMLElement, LineChartProps>
     <ChartChrome label={label} locale={locale} series={series} hidden={hidden} toggle={toggle} legend={legend} announce={announce} caption={caption} className={className} style={style} fref={fref} attrs={rest}
       table={table}>
       <div ref={box} className="sg-chart__plot" tabIndex={0} role="img" aria-label={label}
-        onPointerMove={onMove} onPointerDown={(e) => { tips.left(); onMove(e); }} onPointerLeave={() => { tips.left(); setActive(null); }} onBlur={() => setActive(null)}
+        onPointerMove={onMove} onPointerDown={(e) => { tips.left(); onMove(e); }} onPointerLeave={(e) => hold.leave(e, () => { tips.left(); setActive(null); })} onBlur={() => setActive(null)}
         onKeyDown={(e) => { tips.keyed(e, active); setKbd(true); plotKeys(e, data.length, active, setActive); }}>
         {measured === null ? <div style={{ height }} /> : <svg width={width} height={height} aria-hidden="true">
           <defs>
@@ -716,7 +737,7 @@ export const LineChart = /* @__PURE__ */ forwardRef<HTMLElement, LineChartProps>
             </g>
           )}
         </svg>}
-        {active !== null && <Tip x={X(active)} y={M.top + ih / 2} w={width} title={xFormat(String(data[active][x]))} rows={rowsFor(active)} />}
+        {active !== null && <Tip x={X(active)} {...end.at(kbd)} w={width} title={xFormat(String(data[active][x]))} rows={rowsFor(active)} />}
       </div>
     </ChartChrome>
   );
@@ -858,7 +879,8 @@ export const ScatterChart = /* @__PURE__ */ forwardRef<HTMLElement, ScatterChart
   /* a point the data no longer has is let go, so it does not come back when the data grows again */
   if (activeState !== null && active === null) setActive(null);
   /* Escape puts the pointer's details away wherever the focus is (WCAG 1.4.13) */
-  const tips = useHoverEscape(box, active, !kbd, () => setActive(null), (i) => visible.includes(i));
+  const hold = useTipHold(box, null, !kbd), [over, setOver] = useState<boolean | null>(null);
+  const tips = useHoverEscape(box, active, !kbd, () => setActive(null), (i) => visible.includes(i), hold);
   const count = Math.max(2, Math.round(height / 56));
   const ax = axisOf(visible.map((i) => num(data[i], x, xl)!), xl, Math.max(2, Math.round(width / 110)));
   const ay = axisOf(visible.map((i) => num(data[i], y, yl)!), yl, count);
@@ -1048,7 +1070,10 @@ export const ScatterChart = /* @__PURE__ */ forwardRef<HTMLElement, ScatterChart
     const mx = e.clientX - r.left, my = e.clientY - r.top;
     let best: number | null = null, bd = 28 * 28;
     for (const i of visible) { const [px, py] = at.pos(i), d = (px - mx) ** 2 + (py - my) ** 2; if (d < bd) { bd = d; best = i; } }
-    if (!tips.shows(best)) return;
+    if (hold.holds(e) || !tips.shows(best)) return;
+    /* over the point, or under it: the side the pointer is not on, where there is room */
+    if (e.pointerType === 'touch') setOver(null);
+    else if (best !== null && (best !== active || over === null || kbd)) { const py = at.pos(best)[1], h = box.current?.querySelector<HTMLElement>('.sg-chart__tip')?.offsetHeight ?? 92; setOver(my >= py ? py - 12 - h >= 0 : height - py - 12 - h < 0); }
     setKbd(false);
     setActive(best);
   };
@@ -1068,7 +1093,7 @@ export const ScatterChart = /* @__PURE__ */ forwardRef<HTMLElement, ScatterChart
     <ChartChrome label={label} locale={locale} series={groups} hidden={hidden} toggle={toggle} legend={legend && !!group} announce={announce} caption={caption} className={className} style={style} fref={fref} attrs={rest}
       table={table}>
       <div ref={box} className="sg-chart__plot sg-scatter" tabIndex={0} role="img" aria-label={label}
-        onPointerMove={onMove} onPointerDown={(e) => { tips.left(); onMove(e); }} onPointerLeave={() => { tips.left(); setActive(null); }} onBlur={() => setActive(null)}
+        onPointerMove={onMove} onPointerDown={(e) => { tips.left(); onMove(e); }} onPointerLeave={(e) => hold.leave(e, () => { tips.left(); setActive(null); })} onBlur={() => setActive(null)}
         onKeyDown={(e) => { tips.keyed(e, active); setKbd(true); const order = byX(), at = active === null ? null : order.indexOf(active); plotKeys(e, order.length, at !== null && at >= 0 ? at : null, (n) => setActive(n === null ? null : order[n] ?? null)); }}>
         {measured === null ? <div style={{ height }} /> : <svg width={width} height={height} aria-hidden="true">
           {G.gridY.filter(mounted).map(({ t, o, at, on }) => <g key={`y${t}`} data-grid={`y${t}`} opacity={o < 1 ? o.toFixed(3) : undefined} display={on ? undefined : 'none'}><line className="sg-chart__grid" x1={left} x2={left + iw} y1={at} y2={at} /><text className="sg-chart__tick" x={left - 8} y={at} dy="0.35em" textAnchor="end">{yTickLabel(t)}</text></g>)}
@@ -1085,7 +1110,7 @@ export const ScatterChart = /* @__PURE__ */ forwardRef<HTMLElement, ScatterChart
             {G.labels.map((l) => <text key={`l${l.i}`} data-name className="sg-scatter__label" x={l.x} y={l.y} dy="0.35em" textAnchor={l.anchor}>{name(l.i)}</text>)}
           </g>
         </svg>}
-        {active !== null && measured !== null && <Tip x={pos(active)[0]} y={pos(active)[1]} w={width} h={height} title={name(active)} rows={rowsFor(active)} />}
+        {active !== null && measured !== null && <Tip x={pos(active)[0]} y={pos(active)[1]} w={width} h={height} ty={kbd || over === null ? undefined : over ? 'calc(-100% - 12px)' : '12px'} title={name(active)} rows={rowsFor(active)} />}
       </div>
     </ChartChrome>
   );
@@ -1438,7 +1463,8 @@ function BarColumns({ data, x, series, stacked, height = 240, yFormat, xFormat: 
   if (activeState !== null && active === null) setActive(null);
   const [kbd, setKbd] = useState(false);
   /* Escape puts the pointer's details away wherever the focus is (WCAG 1.4.13) */
-  const tips = useHoverEscape(box, active, !kbd, () => setActive(null), (i) => i < data.length);
+  const hold = useTipHold(box, 'y', !kbd), end = useTipEnd(box, M.top, height - M.top - M.bottom);
+  const tips = useHoverEscape(box, active, !kbd, () => setActive(null), (i) => i < data.length, hold);
   /* the scale spans zero and every shown bar (barModel) */
   const { shown, lo, hi, vals, shares, slots } = barModel(data, series, hidden, stacked);
   const V = vals.length, nAt = 2 + 2 * V, slot0 = 3 + 2 * V, ih = height - M.top - M.bottom;
@@ -1647,6 +1673,8 @@ function BarColumns({ data, x, series, stacked, height = 240, yFormat, xFormat: 
   const onMove = (e: React.PointerEvent) => {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect(), at = geo.current;
     const i = data.length ? Math.max(0, Math.min(data.length - 1, Math.floor((e.clientX - r.left - at.left) / at.band))) : null;
+    if (hold.holds(e)) return;
+    end.pick(e);
     if (!tips.shows(i)) return;
     setKbd(false);
     setActive(i);
@@ -1663,7 +1691,7 @@ function BarColumns({ data, x, series, stacked, height = 240, yFormat, xFormat: 
     <ChartChrome label={label} locale={locale} series={series} hidden={hidden} toggle={toggle} legend={legend} announce={announce} caption={caption} className={className} style={style} fref={fref} attrs={rest}
       table={table}>
       <div ref={box} className="sg-chart__plot" tabIndex={0} role="img" aria-label={label}
-        onPointerMove={onMove} onPointerDown={(e) => { tips.left(); onMove(e); }} onPointerLeave={() => { tips.left(); setActive(null); }} onBlur={() => setActive(null)}
+        onPointerMove={onMove} onPointerDown={(e) => { tips.left(); onMove(e); }} onPointerLeave={(e) => hold.leave(e, () => { tips.left(); setActive(null); })} onBlur={() => setActive(null)}
         onKeyDown={(e) => { tips.keyed(e, active); setKbd(true); plotKeys(e, data.length, active, setActive); }}>
         {measured === null ? <div style={{ height }} /> : <svg ref={drawing} width={width} height={height} aria-hidden="true">
           {active !== null && <rect data-band className="sg-chart__band" x={left + active * band} y={M.top} width={band} height={ih} rx={6} />}
@@ -1684,7 +1712,7 @@ function BarColumns({ data, x, series, stacked, height = 240, yFormat, xFormat: 
           <line data-axis className="sg-chart__axis" x1={left} x2={left + iw} y1={G.base} y2={G.base} />
         </svg>}
         {valueLabels && valueProbe}
-        {active !== null && <Tip x={tipAt(left, band)} y={M.top + ih / 2} w={width} title={xFormat(String(data[active][x]))} rows={rowsFor(active)} />}
+        {active !== null && <Tip x={tipAt(left, band)} {...end.at(kbd)} w={width} title={xFormat(String(data[active][x]))} rows={rowsFor(active)} />}
       </div>
     </ChartChrome>
   );
@@ -1756,7 +1784,8 @@ function BarRows({ data, x, series, stacked, height: heightProp, yFormat, xForma
   /* Escape puts the pointer's details away wherever the focus is (WCAG 1.4.13): a hovering pointer's, not the row a
      touch tapped, which stays until a tap elsewhere (as Heatmap's) */
   const [tapped, setTapped] = useState(false);
-  const tips = useHoverEscape(box, active, !kbd && !tapped, () => setActive(null), (i) => i < n);
+  const hold = useTipHold(box, 'x', !kbd && !tapped), [side, setSide] = useState<{ at: number; end: boolean } | null>(null);
+  const tips = useHoverEscape(box, active, !kbd && !tapped, () => setActive(null), (i) => i < n, hold);
   /* right to left, the value axis mirrors (the names' column moves to the right by itself: the grid follows the
      text's direction). Read once the width is known and after each commit, before it is painted (a style read, no
      layout), so a page that turns its direction round is followed at its next render */
@@ -1933,16 +1962,31 @@ function BarRows({ data, x, series, stacked, height: heightProp, yFormat, xForma
     const i = Math.floor((e.clientY - (e.currentTarget as HTMLElement).getBoundingClientRect().top) / band);
     return i >= 0 && i < n ? i : null;
   };
-  const point = (e: React.PointerEvent) => { const i = rowAt(e); if (!tips.shows(i)) return; setKbd(false); setTapped(e.pointerType === 'touch'); setActive(i); };
+  const point = (e: React.PointerEvent) => {
+    if (hold.holds(e)) return;
+    const i = rowAt(e);
+    if (!tips.shows(i)) return;
+    /* beside the pointer, which reads the rows up and down, on the side with more room (px in the bars' area, which
+       holds the tooltip) */
+    if (i !== active || kbd || (side === null) !== (e.pointerType === 'touch')) {
+      const r = (box.current ?? e.currentTarget).getBoundingClientRect(), px = e.clientX - r.left, end = px < r.width / 2;
+      setSide(e.pointerType === 'touch' ? null : { at: px + (end ? 28 : -28), end });
+    }
+    setKbd(false); setTapped(e.pointerType === 'touch'); setActive(i);
+  };
   const cell = (v: ChartDatum[string]) => (isNum(v) ? fmt(v) : '—');
   /* the series in their order, as they stand in the row */
   const rowsFor = (i: number) => shown.map((s) => ({ color: s.color ?? COLOR(series.indexOf(s)), label: s.label, value: cell(data[i][s.key]) }));
   const name = (i: number) => xFormat(String(data[i][x]));
   const announce = kbd && active !== null ? `${name(active)}: ${rowsFor(active).map((r) => `${r.label} ${r.value}`).join(', ')}` : '';
   const table = useBarTable(label, series, data, x, xFormat, fmt);
-  /* the tooltip under the row, or over it in the plot's lower half, from the plot's inline start; it wraps within the
-     plot's width (data.css), so it stays inside the chart at any width */
-  const tipPlace = (i: number, over: boolean): CSSProperties => (over ? { insetInlineStart: 0, top: i * band - 4, transform: 'translateY(-100%)' } : { insetInlineStart: 0, top: (i + 1) * band + 4 });
+  /* the tooltip under the row, or over it in the plot's lower half, from the plot's inline start for keys and a
+     touch, beside a hovering pointer otherwise (useTipHold); it wraps within the plot's width (data.css), so it stays inside the chart at any width */
+  const tipPlace = (i: number, over: boolean): CSSProperties => {
+    const top = over ? i * band - 4 : (i + 1) * band + 4, ty = over ? '-100%' : '0px';
+    if (side === null || kbd) return { insetInlineStart: 0, top, transform: `translateY(${ty})` };
+    return { left: 0, top, transform: `translate(${side.end ? `max(0px, min(${side.at}px, ${width}px - 100%))` : `max(0px, ${Math.min(side.at, width)}px - 100%)`}, ${ty})` };
+  };
   /* the side it goes: under the row in the plot's upper half, over it in the lower, unless the window has no room
      there and the other side has more (measured once per row shown, not per frame). A row picked by key is brought
      into view first, as a focused item would be */
@@ -1967,7 +2011,7 @@ function BarRows({ data, x, series, stacked, height: heightProp, yFormat, xForma
       {/* a touch that lifts leaves the row it tapped shown; tapping elsewhere (a blur) lets it go, and so does a touch
           the page takes over to scroll (pointercancel) */}
       <div className="sg-chart__plot" data-orientation="horizontal" tabIndex={0} role="img" aria-label={label}
-        onPointerMove={point} onPointerDown={(e) => { tips.left(); point(e); }} onPointerLeave={(e) => { tips.left(); if (e.pointerType !== 'touch') setActive(null); }} onPointerCancel={() => setActive(null)} onBlur={() => setActive(null)}
+        onPointerMove={point} onPointerDown={(e) => { tips.left(); point(e); }} onPointerLeave={(e) => hold.leave(e, () => { tips.left(); if (e.pointerType !== 'touch') setActive(null); })} onPointerCancel={() => setActive(null)} onBlur={() => setActive(null)}
         onKeyDown={(e) => { tips.keyed(e, tapped ? null : active); setKbd(true); plotKeys(e, n, active, setActive); }}>
         {/* the active row, its name included, behind both columns */}
         {active !== null && <div data-band className="sg-chart__rowband" aria-hidden="true" style={{ top: active * band, height: band }} />}

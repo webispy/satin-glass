@@ -161,25 +161,88 @@ const STEPS = /* @__PURE__ */ new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Ar
     takes the key, and tells this with `keyed`. The plot is the element `el` is in that has the class `sg-chart__plot`, or
     else `el` itself (a chart whose plot is its own, as SpanChart's). The listener is there only while such details
     show, and not while the chart is hidden (Suspense, Activity). `has(i)`: whether the chart still has point `i`; a
-    point put away that the chart no longer has is forgotten, so the one that takes its index shows.
+    point put away that the chart no longer has is forgotten, so the one that takes its index shows. `hold`: the
+    chart's useTipHold, told of each.
     Returns what the chart's pointer and key handlers ask: `shows(i)`, whether the pointer may show point `i` (not the
     one Escape put away, until it has been off it); `left()`, the pointer has left or pressed; `keyed(e, active)`, a
     key on the plot, with the point whose details show (null for none, and for a row a touch tapped). */
-export function useHoverEscape<K = number>(el: RefObject<Element | null>, active: K | null, hover: boolean, clear: () => void, has: (i: K) => boolean) {
+export function useHoverEscape<K = number>(el: RefObject<Element | null>, active: K | null, hover: boolean, clear: () => void, has: (i: K) => boolean, hold?: { away: DOMRect | null; past: boolean; put: () => void; reset: () => void }) {
   const away = useRef<K | null>(null);
   const open = hover && active !== null;
   useIsoLayoutEffect(() => {
     if (!open) return;
-    return onHoverEscape(el.current?.closest('.sg-chart__plot') ?? el.current, () => { away.current = active; clear(); });
+    return onHoverEscape(el.current?.closest('.sg-chart__plot') ?? el.current, () => { away.current = hold?.past ? null : active; hold?.put(); clear(); });
   }, [open, active]);   // eslint-disable-line react-hooks/exhaustive-deps
-  useIsoLayoutEffect(() => { if (away.current !== null && !has(away.current)) away.current = null; });
+  useIsoLayoutEffect(() => { if (away.current !== null && !has(away.current)) { away.current = null; hold?.reset(); } });
   /* (one object for the chart's life: its handlers may keep it) */
   return useRef({
     shows: (i: K | null) => { if (away.current === null) return true; if (i === away.current) return false; away.current = null; return true; },
-    left: () => { away.current = null; },
+    left: () => { away.current = null; if (hold) hold.away = null; },
     /* Escape on the details keeps them away from the point under the pointer, as with the focus elsewhere (whichever
        opened them: a key pressed since, Shift even, makes them the keys'), and a key that steps to a point lets that
        go; any other key (Escape again as it repeats, with nothing showing) changes nothing */
-    keyed: (e: { key: string }, at: K | null) => { if (e.key === 'Escape') { if (at !== null) away.current = at; } else if (STEPS.has(e.key)) away.current = null; },
+    keyed: (e: { key: string }, at: K | null) => { if (e.key === 'Escape') { if (at !== null) { away.current = at; hold?.put(); } } else if (STEPS.has(e.key)) { away.current = null; hold?.reset(); } },
   }).current;
+}
+
+type At = { clientX: number; clientY: number; pointerType: string };
+type Spot = { x: number; y: number };
+/** The pointer's way to a chart's tooltip (WCAG 1.4.13): a hovering pointer's details (`hover`) stay while it crosses
+    from the place it read a point at to the tooltip, and while it is over the tooltip, which lets clicks through to
+    the plot. The way is the shape between that place and the tooltip, taken only across the sweep that reads the
+    chart, so a sweep that drifts is not caught (`across`: the axis on which the tooltip stands clear of the pointer;
+    null for a chart read in no one direction). Neither time nor speed counts. Details put away while the pointer was
+    there (Escape) stay away until it has left where they were: the point under them is not the one it was reading.
+    `holds(e)`: whether what shows stays as it is; when it does not, the place read is this one. `leave(e, clear)`: the
+    pointer has left the plot; `clear` runs now or, over a tooltip that reaches past the plot, once it is off that.
+    `put()` and `reset()` are useHoverEscape's: Escape has put the details away, or the point put away is let go. What
+    a key, a focus or a touch opens (`hover` ends) is not the pointer's to hold or to close. */
+export function useTipHold(box: RefObject<HTMLElement | null>, across: 'x' | 'y' | null, hover: boolean) {
+  const way = useRef({
+    hover, from: null as Spot | null, on: false, away: null as DOMRect | null, past: false, stop: () => {},
+    /* (none while it has no size: not laid out) */
+    tip: () => { const r = box.current?.querySelector('.sg-chart__tip')?.getBoundingClientRect(); return r?.width ? r : undefined; },
+    holds(e: At) {
+      way.stop();
+      const x = e.clientX, y = e.clientY, a = way.from;
+      if (e.pointerType === 'touch') { way.reset(); return false; }
+      if (way.away) { if (within(way.away, x, y)) return true; way.away = null; }
+      const tip = way.hover ? way.tip() : undefined;
+      const dx = a ? Math.abs(x - a.x) : 0, dy = a ? Math.abs(y - a.y) : 0, crossing = !across || (across === 'y' ? dy > dx / 2 : dx > dy / 2);
+      way.on = !!tip && ((way.on && within(tip, x, y)) || (!!a && crossing && (within(tip, x, y) || inWay(a, tip, x, y))));
+      if (!way.on) way.from = { x, y };
+      return way.on;
+    },
+    reset() { way.stop(); way.from = null; way.on = false; way.away = null; },
+    /* (off the plot already, over what reached past it, the pointer has no point under it to keep quiet) */
+    put() { const r = way.on && !way.past ? way.tip() : undefined; way.reset(); way.away = r ?? null; },
+    leave(e: At, clear: () => void) {
+      const doc = box.current?.ownerDocument;
+      const gone = () => { way.reset(); clear(); };
+      if (!doc || way.away || !way.holds(e)) { gone(); return; }
+      /* over what reaches past the plot: followed on the page (as the event arrives: nothing under it can keep it)
+         until it is off that, back on the plot, whose own handler takes it from there, or out of the window */
+      const move = (ev: PointerEvent) => {
+        const plot = box.current?.closest('.sg-chart__plot') ?? box.current;
+        if (plot && ev.composedPath().includes(plot)) way.stop(); else if (way.holds(ev)) watch(); else gone();
+      };
+      const out = (ev: PointerEvent) => { if (!ev.relatedTarget) gone(); };
+      const watch = () => {
+        doc.addEventListener('pointermove', move, true); doc.addEventListener('pointerout', out, true);
+        way.past = true;
+        way.stop = () => { way.past = false; doc.removeEventListener('pointermove', move, true); doc.removeEventListener('pointerout', out, true); way.stop = () => {}; };
+      };
+      watch();
+    },
+  }).current;
+  useIsoLayoutEffect(() => { way.hover = hover; if (!hover && !way.away) way.reset(); }, [hover]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useIsoLayoutEffect(() => () => way.stop(), []);   // eslint-disable-line react-hooks/exhaustive-deps
+  return way;
+}
+const within = (r: DOMRect, x: number, y: number) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+/* in one of the triangles (not a flat one) from a place to a box's sides: with the box, the shape the two span */
+function inWay(a: Spot, r: DOMRect, x: number, y: number) {
+  const c: Spot[] = [{ x: r.left, y: r.top }, { x: r.right, y: r.top }, { x: r.right, y: r.bottom }, { x: r.left, y: r.bottom }];
+  const side = (p: Spot, q: Spot) => (q.x - p.x) * (y - p.y) - (q.y - p.y) * (x - p.x);
+  return c.some((p, i) => { const q = c[(i + 1) % 4], s = [side(a, p), side(p, q), side(q, a)]; return s.some((v) => v !== 0) && (s.every((v) => v >= 0) || s.every((v) => v <= 0)); });
 }

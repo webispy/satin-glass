@@ -490,6 +490,40 @@ test('scatter chart', async ({ newPage }) => {
   check('scatter: the point the keys picked is not dimmed among the highlighted ones', await until(p, async () => { const a = await act(); return !a.picked && a.opacity === 1 && a.dimmed; }), JSON.stringify(await act()));
 });
 
+/* a chart's tooltip can be reached (WCAG 1.4.13, #605): from several places in each chart, the pointer goes to the
+   middle of the tooltip that place opened, and the tooltip names the same point all the way and at rest there; Escape
+   then puts it away, and the point under it does not open its own. A sweep along the chart still reads one point after
+   another */
+test('chart tooltips under the pointer', async ({ newPage }) => {
+  const p = await newPage(); watch(p, 'chart tooltips');
+  await go(p, 'charts');
+  for (const [name, down] of [['line'], ['bar'], ['bar-horizontal', true], ['scatter'], ['span-chart']]) {
+    const plot = p.locator(`[data-demo="${name}"] :is(.sg-chart__plot, .sg-spanchart__plot)`).first();
+    await plot.evaluate((e) => e.scrollIntoView({ block: 'center' })); await settle(p, 300);
+    const r = await plot.boundingBox();
+    const tip = () => plot.evaluate((e) => { const t = e.querySelector('.sg-chart__tip'), q = t?.getBoundingClientRect(); return q ? { title: t.firstElementChild.textContent, x: q.x + q.width / 2, y: q.y + q.height / 2 } : null; });
+    const to = async (x, y) => { await p.mouse.move(x, y); await frame(p); await frame(p); return tip(); };
+    let tried = 0; const lost = [], back = [];
+    for (const gy of [0.15, 0.3, 0.5, 0.7, 0.85]) for (const gx of [0.15, 0.42, 0.58, 0.85]) {
+      const x = r.x + r.width * gx, y = r.y + r.height * gy;
+      await to(2, 2);
+      const at = await to(x, y);
+      if (!at) continue;
+      tried++;
+      for (let i = 1; i <= 8; i++) { const now = await to(x + (at.x - x) * i / 8, y + (at.y - y) * i / 8); if (now?.title !== at.title) { lost.push([gx, gy, i, at.title, now?.title ?? null]); break; } }
+      await p.keyboard.press('Escape'); await frame(p); await frame(p);
+      const after = (await tip()) ?? await to(at.x + 2, at.y + 2); if (after) back.push([gx, gy, after.title]);
+    }
+    check(`${name}: the tooltip holds while the pointer goes to it and rests on it`, tried > 2 && lost.length === 0, JSON.stringify({ tried, lost }));
+    check(`${name}: Escape there keeps every tooltip away`, tried > 2 && back.length === 0, JSON.stringify(back));
+    if (name === 'scatter' || name === 'span-chart') continue;
+    await to(2, 2);
+    const read = new Set();
+    for (let i = 0; i <= 48; i++) { const f = 0.12 + 0.76 * i / 48, d = 3 * Math.sin(i); const t = await (down ? to(r.x + r.width * 0.45 + d, r.y + r.height * f) : to(r.x + r.width * f, r.y + r.height * 0.45 + d)); if (t) read.add(t.title); }
+    const need = name === 'line' ? 20 : down ? 7 : 5;
+    check(`${name}: a sweep that drifts a little reads every point it passes`, read.size >= need, `${read.size} of ${need}`);
+  }
+});
 /* on a phone, close points: each name stays nearer its own point than any other highlighted one (a name moved down a
    line used to sit right under the next point and read as its name) */
 test('scatter chart at 390 px', async ({ newPage }) => {

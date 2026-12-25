@@ -41,7 +41,7 @@ import { forwardRef, memo, startTransition, useCallback, useEffect, useInsertion
 import { Spring, animate, fade, loop, motionFor, prefersReducedMotion, springTiming, timing, activeIn, deepActive, holdsFocus } from '@satin-glass/core';
 import { cx, useClient, useControllable, useIsoLayoutEffect, useStableId } from './utils';
 import { useLocaleOf, useMessages } from './messages';
-import { COLOR, ChartChrome, setAttrs, tickTextW, useHoverEscape, type TickFont } from './chart-kit';
+import { COLOR, ChartChrome, setAttrs, tickTextW, useHoverEscape, useTipHold, type TickFont } from './chart-kit';
 import { formatSpan } from './elapsed';
 import type { ChartSeries } from './charts';
 import type { ToolCallStatus } from './toolcall';
@@ -1211,7 +1211,8 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
   /* Escape puts the pointer's details away wherever the focus is (WCAG 1.4.13, as the other charts): a hovering
      pointer's, not those of an item a touch tapped, which stay until a tap elsewhere */
   const [tapped, setTapped] = useState(false);
-  const tips = useHoverEscape(box, active, !kbd && !tapped, () => setActive(null), (id) => !!T?.byId.has(id));
+  const hold = useTipHold(box, null, !kbd && !tapped);
+  const tips = useHoverEscape(box, active, !kbd && !tapped, () => setActive(null), (id) => !!T?.byId.has(id), hold);
   /* where the last focused bar was (lane and start), to find its nearest neighbour once it is gone */
   const focusInfo = useRef<{ id: string; laneId: string; start: number } | null>(null);
   const shownIn = (lane: number) => (laneLists[lane] ?? []).filter((e) => isShown(e.item.id));
@@ -1405,12 +1406,23 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
         if (!holdsFocus(box.current)) { focusedId.current = null; setFocused(null); }
       });
     },
-    onPointerOver: (ev: ReactPointerEvent<HTMLDivElement>) => { const b = hitOfEvent(ev); if (b && tips.shows(b.dataset.id!)) { setKbd(false); setTapped(ev.pointerType === 'touch'); setActive(b.dataset.id!); } },
+    onPointerMove: (ev: ReactPointerEvent<HTMLDivElement>) => {
+      if (ev.pointerType === 'touch') return;
+      const was = hold.on || !!hold.away;
+      if (hold.holds(ev) || !was) return;
+      const b = hitOfEvent(ev), id = b ? b.dataset.id! : null;
+      if (tips.shows(id)) { setKbd(false); setActive(id); }
+    },
+    onPointerLeave: (ev: ReactPointerEvent<HTMLDivElement>) => { if (hold.on || hold.away) hold.leave(ev, () => { tips.left(); setActive(null); }); },
+    onPointerOver: (ev: ReactPointerEvent<HTMLDivElement>) => { const b = hitOfEvent(ev); if (b && !hold.holds(ev) && tips.shows(b.dataset.id!)) { setKbd(false); setTapped(ev.pointerType === 'touch'); setActive(b.dataset.id!); } },
     onPointerOut: (ev: ReactPointerEvent<HTMLDivElement>) => {
       const b = hitOfEvent(ev);
       if (!b || ev.pointerType === 'touch' || (ev.relatedTarget instanceof Node && b.contains(ev.relatedTarget))) return;
+      /* on the way to the tooltip it stays; off the tooltip, straight from a button it covers, it goes */
+      const was = hold.on;
+      if (hold.holds(ev)) return;
       const id = b.dataset.id!; tips.left();
-      setActive((a) => (a === id ? (ringId === id ? a : null) : a));
+      setActive((a) => (was || a === id ? (ringId === a ? a : null) : a));
     },
     onPointerDown: (ev: ReactPointerEvent<HTMLDivElement>) => { tips.left(); const b = hitOfEvent(ev); if (b && ev.pointerType === 'touch') { setKbd(false); setTapped(true); setActive(b.dataset.id!); } },
   } : {};
@@ -1667,9 +1679,9 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
           {...(nothing ? {} : actionable ? { role: 'group', 'aria-label': label, ...buttonEvents } : {
             role: 'img', 'aria-label': label, tabIndex: 0,
             onKeyDown: (ev: KeyboardEvent<HTMLDivElement>) => { tips.keyed(ev, tapped ? null : active); onPlotKey(ev); if (ev.defaultPrevented) setTapped(false); }, onFocus: () => { forgetBar(); setFocused(null); setRingId(null); setPlotFocus(true); }, onBlur: () => { setPlotFocus(false); setActive(null); },
-            onPointerMove: (ev: ReactPointerEvent<HTMLDivElement>) => { const id = markAt(ev); if (!tips.shows(id)) return; setKbd(false); setTapped(ev.pointerType === 'touch'); setActive(id); },
+            onPointerMove: (ev: ReactPointerEvent<HTMLDivElement>) => { if (hold.holds(ev)) return; const id = markAt(ev); if (!tips.shows(id)) return; setKbd(false); setTapped(ev.pointerType === 'touch'); setActive(id); },
             onPointerDown: (ev: ReactPointerEvent<HTMLDivElement>) => { tips.left(); setKbd(false); setTapped(ev.pointerType === 'touch'); setActive(markAt(ev)); },
-            onPointerLeave: (ev: ReactPointerEvent<HTMLDivElement>) => { tips.left(); if (ev.pointerType !== 'touch') setActive(null); },
+            onPointerLeave: (ev: ReactPointerEvent<HTMLDivElement>) => hold.leave(ev, () => { tips.left(); if (ev.pointerType !== 'touch') setActive(null); }),
             onPointerCancel: () => setActive(null),
           })}>
           {nothing ? <div className="sg-spanchart__none">{S.noSpans}</div> : marksSvg}
