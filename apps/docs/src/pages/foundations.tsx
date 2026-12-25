@@ -499,10 +499,32 @@ const PERSONAS: { id: MotionName; label: Pair; note: Pair }[] = [
   { id: 'playful', label: { en: 'Playful', ko: '경쾌 playful' }, note: { en: 'Springy, with clear stretch and squash. Consumer apps, onboarding', ko: '탄성이 크고 늘어남·눌림이 뚜렷함. 소비자 앱·온보딩' } },
 ];
 
+/* the two personalities not in use, each with its own dash, on the plots and in their key */
+const DASH: Record<MotionName, string> = { calm: '7 4', lively: '7 3 1.5 3', playful: '1.5 3.5' };
+/* every plot covers the same time, so the springs can be compared: just past the longest (playful bouncy, 920 ms) */
+const PLOT_SECONDS = 0.95;
+
+/** Which line is which personality: the first card of the grid, so the five springs fill it. */
+function SpringKey({ motion }: { motion: MotionName }) {
+  const t = useT();
+  return (
+    <div className="sg-card spring-key">
+      <Text variant="headline" as="h3">{t({ en: 'Reading the curves', ko: '곡선 읽는 법' })}</Text>
+      <ul>{PERSONAS.map((p) => (
+        <li key={p.id}>
+          <svg viewBox="0 0 40 8" aria-hidden="true"><line x1="1" x2="39" y1="4" y2="4" className={p.id === motion ? 'spring-plot__now' : 'spring-plot__other'} strokeDasharray={p.id === motion ? undefined : DASH[p.id]} /></svg>
+          <Text variant="subhead">{t(p.label)}</Text>
+        </li>
+      ))}</ul>
+      <Text variant="footnote" tone="secondary">{t({ en: `Left to right is ${PLOT_SECONDS} s on every card. The faint level line is where the movement ends; a curve that rises above it swings past and comes back.`, ko: `가로축은 모든 카드에서 ${PLOT_SECONDS}초입니다. 옅은 가로선이 도착점이고, 곡선이 그 위로 올라간 만큼 지나쳤다가 돌아옵니다.` })}</Text>
+    </div>
+  );
+}
+
 function SpringPlot({ name, motion }: { name: SpringName; motion: MotionName }) {
   const t = useT();
   const s = motions[motion][name], d = springDuration(s) / 1000, W = 300, H = 110;
-  const pts = (m: MotionName) => { const p = motions[m][name], dd = springDuration(p) / 1000; return Array.from({ length: 121 }, (_, i) => { const u = (1.1 * i) / 120; return `${(u / 1.1) * W},${H - 14 - Math.min(1.3, springAt(p, Math.min(u, dd))) * (H - 40)}`; }).join(' '); };
+  const pts = (m: MotionName) => { const p = motions[m][name], dd = springDuration(p) / 1000; return Array.from({ length: 121 }, (_, i) => { const u = (PLOT_SECONDS * i) / 120; return `${(u / PLOT_SECONDS) * W},${H - 14 - Math.min(1.3, springAt(p, Math.min(u, dd))) * (H - 40)}`; }).join(' '); };
   /* every press runs the same way: from the start to the mark, on the spring of the curve above it. The dot rests at
      the mark by the stylesheet, so it is there at any width */
   const track = useRef<HTMLDivElement>(null), dot = useRef<HTMLDivElement>(null);
@@ -521,8 +543,8 @@ function SpringPlot({ name, motion }: { name: SpringName; motion: MotionName }) 
       <div className="label-row"><Text variant="headline" as="h3">{name}</Text><Code>{s.response}s · ζ {s.damping} · {Math.round(d * 1000)}ms</Code></div>
       <svg className="spring-plot" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
         <line x1="0" x2={W} y1={26} y2={26} stroke="var(--sg-separator-strong)" strokeDasharray="3 4" />
-        {PERSONAS.filter((p) => p.id !== motion).map((p) => <polyline key={p.id} points={pts(p.id)} fill="none" stroke="var(--sg-label-tertiary)" strokeWidth="1.2" opacity="0.5" />)}
-        <polyline points={pts(motion)} fill="none" stroke="var(--sg-accent)" strokeWidth="2.5" />
+        {PERSONAS.filter((p) => p.id !== motion).map((p) => <polyline key={p.id} points={pts(p.id)} className="spring-plot__other" strokeDasharray={DASH[p.id]} />)}
+        <polyline points={pts(motion)} className="spring-plot__now" />
       </svg>
       <div className="label-row" style={{ marginTop: 6 }}>
         <div ref={track} className="spring-track" dir="ltr"><div ref={dot} className="spring-dot" data-there={there || undefined} /></div>
@@ -591,9 +613,9 @@ export function Motion() {
         </Demo>
       </Section>
       <Section title={`${t({ en: 'Spring curves', ko: '스프링 곡선' })} — ${t(PERSONAS.find((p) => p.id === current)!.label)}`} intro={<L
-        en="The bold line is the current personality; the faint lines are the other two."
-        ko="굵은 선이 현재 성격, 옅은 선이 나머지 두 성격입니다." />}>
-        <div className="grid grid--2">{SPRING_NAMES.map((n) => <SpringPlot key={n} name={n} motion={current} />)}</div>
+        en="The bold solid line is the current personality; the thinner broken lines are the other two."
+        ko="굵은 실선이 현재 성격, 모양이 서로 다른 가는 선이 나머지 두 성격입니다." />}>
+        <div className="grid grid--2"><SpringKey motion={current} />{SPRING_NAMES.map((n) => <SpringPlot key={n} name={n} motion={current} />)}</div>
       </Section>
       <Section title={t({ en: 'Where each is used', ko: '쓰임' })}>
         <ul className="rules">
@@ -777,7 +799,7 @@ export function Material() {
                   <Stack gap={2}>
                     {v === 'regular' && tinted ? <Sparkles size={18} /> : <MousePointer2 size={18} />}
                     <Text variant="headline" as="h3">{v === 'regular' && tinted ? 'regular + tint' : v}</Text>
-                    <Text variant="footnote" style={{ opacity: 0.8 }}>{v === 'clear' ? t({ en: 'Controls over photos and video', ko: '사진·영상 위 컨트롤' }) : v === 'strong' ? t({ en: 'Menus, sheets, dialogs', ko: '메뉴, 시트, 대화상자' }) : v === 'subtle' ? t({ en: 'Secondary surfaces', ko: '보조 표면' }) : tinted ? t({ en: 'Glass tinted by the background (useImageTint)', ko: '배경 색이 스며든 유리 (useImageTint)' }) : t({ en: 'Bars, buttons', ko: '바, 버튼' })}</Text>
+                    <Text variant="footnote">{v === 'clear' ? t({ en: 'Controls over photos and video', ko: '사진·영상 위 컨트롤' }) : v === 'strong' ? t({ en: 'Menus, sheets, dialogs', ko: '메뉴, 시트, 대화상자' }) : v === 'subtle' ? t({ en: 'Secondary surfaces', ko: '보조 표면' }) : tinted ? t({ en: 'Glass tinted by the background (useImageTint)', ko: '배경 색이 스며든 유리 (useImageTint)' }) : t({ en: 'Bars, buttons', ko: '바, 버튼' })}</Text>
                   </Stack>
                 </Glass>
               ))}
