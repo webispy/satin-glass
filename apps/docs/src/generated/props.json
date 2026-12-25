@@ -6295,14 +6295,14 @@
     "type": "boolean",
     "required": false,
     "default": "true",
-    "description": "Centred dialog on wide screens."
+    "description": "Centred, like a dialog, on screens 900 px wide or more: no grabber there, and it does not drag."
    },
    {
     "name": "dismissible",
     "type": "boolean",
     "required": false,
     "default": "true",
-    "description": "A click on the scrim or a swipe down closes it (default true); Escape always does."
+    "description": "A click on the scrim, or a swipe down where it drags, closes it (default true); Escape always does."
    }
   ],
   "inherits": [

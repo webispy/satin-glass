@@ -518,8 +518,9 @@ test('pale fills in high contrast', async ({ newPage }) => {
 
   await go(p, 'navigation');
   const pills = await look(p.locator('[data-demo="tabs-pill"] .sg-tabs--pill .sg-tabs__tab'));
-  check(`pill tabs: the ones not chosen ${hc ? 'take the 1 px edge in high contrast, the chosen one keeps its 1.5 px outline' : 'have no edge in a default theme, the chosen one keeps its raised face'} (#600)`,
-    pills.filter((t) => !t.chosen).length >= 5 && pills.filter((t) => t.chosen).length === 1 && pills.filter((t) => !t.chosen).every(pale)
+  check(`pill tabs: the ones not chosen have no edge of their own, their groove has; the chosen one keeps its ${hc ? '1.5 px outline in high contrast' : 'raised face'} (#611)`,
+    pills.filter((t) => !t.chosen).length >= 5 && pills.filter((t) => t.chosen).length === 1 && pills.filter((t) => !t.chosen).every((t) => t.shadow === 'none')
+      && await p.locator('[data-demo="tabs-pill"] [role="tablist"]').evaluate((e) => getComputedStyle(e).boxShadow !== 'none')
       && pills.filter((t) => t.chosen).every((t) => t.hc === hc && (hc ? outlined(t) : t.shadow !== 'none' && t.shadow !== t.edge)), brief(pills));
 
   await go(p, 'lists');
@@ -720,7 +721,15 @@ test('sheet', async ({ newPage }) => {
   const p = await newPage();
   await go(p, 'overlays');
   const sheet = p.locator('.sg-sheet'), edit = hook(p, 'button', 'edit-place');
-  await edit.click(); await shown(p, sheet);
+  /* centred on a wide screen, it is a dialog: no grabber, and its header does not drag it */
+  await edit.click(); await shown(p, sheet); await settle(p);
+  {
+    const at = await sheet.boundingBox(), bar = await p.locator('.sg-sheet__grabber').evaluate((e) => getComputedStyle(e, '::before').content);
+    const head = await p.locator('.sg-sheet__header').boundingBox(), x = head.x + head.width / 2, y = head.y + 6;
+    await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x, y + 300, { steps: 6 });
+    const held = await sheet.boundingBox(); await p.mouse.up(); await settle(p, 300);
+    check('sheet: centred on a wide screen it has no grabber and does not drag (#611)', bar === 'none' && Math.abs(held.y - at.y) < 1 && (await sheet.count()) === 1, JSON.stringify({ bar, at: at.y, held: held.y }));
+  }
   check('sheet: opens', (await sheet.count()) === 1);
   {
     const g = await p.locator('.sg-sheet__grabber').boundingBox();
@@ -749,6 +758,18 @@ test('sheet', async ({ newPage }) => {
     await p.mouse.move(r.x + 4, r.y + r.height / 2, { steps: 6 }); await p.mouse.up(); await settle(p, 600);
     check('switch in a sheet: still works after that', (await s1.getAttribute('aria-checked')) !== before1);
   }
+  /* narrower, it drags; widened past 900 px while held, it goes back to its place and the release closes nothing */
+  await p.setViewportSize({ width: 880, height: 900 }); await settle(p);
+  {
+    const g = await p.locator('.sg-sheet__grabber').boundingBox(), x = g.x + g.width / 2, top = (await sheet.boundingBox()).y;
+    await p.mouse.move(x, g.y + 8); await p.mouse.down(); await p.mouse.move(x, g.y + 300, { steps: 6 });
+    const held = (await sheet.boundingBox()).y;
+    await p.setViewportSize({ width: 1000, height: 900 }); await settle(p);
+    const wide = await sheet.evaluate((e) => ({ transform: e.style.transform, top: Math.round(e.getBoundingClientRect().top), mid: Math.round((innerHeight - e.offsetHeight) / 2), scrim: document.querySelector('.sg-scrim').style.opacity }));
+    await p.mouse.up(); await settle(p, 300);
+    check('sheet: widened mid-drag it returns to its place, and stays open (#611)', held - top > 200 && wide.transform === '' && wide.scrim === '' && Math.abs(wide.top - wide.mid) <= 1 && (await sheet.count()) === 1, JSON.stringify({ top, held, wide }));
+  }
+  await p.setViewportSize({ width: 880, height: 900 }); await settle(p);
   /* fixed: a still moment (150 ms) before the release, which tells the sheet there is no fling */
   const grab = await p.locator('.sg-sheet__grabber').boundingBox();
   await p.mouse.move(grab.x + grab.width / 2, grab.y + 8); await p.mouse.down();

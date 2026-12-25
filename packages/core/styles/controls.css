@@ -142,6 +142,9 @@
 .sg-button-group--sm { --_gh: var(--sg-size-control-sm); --_gr: var(--sg-radius-sm); }
 .sg-button-group--lg { --_gh: var(--sg-size-control-lg); }   /* buttons are 12 at every size (9.) */
 .sg-button-group > .sg-button { --_h: calc(var(--_gh) - 2 * var(--_nest)); border-radius: calc(var(--_radius) - var(--_nest)); }
+/* on the shared glass, the ink of a glass button; as heavy as the plain button's own colour, so a disabled one's wins */
+:where(.sg-button-group.sg-glass) > .sg-button--plain:where(:not([data-tone="danger"], [aria-pressed="true"])) { color: var(--_off-ink, var(--sg-glass-ink)); }
+:where(.sg-glass--clear .sg-button-group.sg-glass, .sg-button-group.sg-glass--clear) > .sg-button--plain:where(:not([data-tone="danger"], [aria-pressed="true"])) { color: #fff; }
 .sg-button-group > .sg-button--icon { width: calc(var(--_gh) - 2 * var(--_nest)); }
 @media (hover: hover) { .sg-button-group > .sg-button:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--_sg-pressed, var(--sg-fill)); } }
 .sg-button-group--vertical { flex-direction: column; height: auto; }
@@ -448,9 +451,10 @@ textarea.sg-field__input {
 .sg-chip--removable { cursor: default; padding-inline-end: 4px; }
 .sg-chip--removable:active { transform: none; }
 @media (hover: hover) { .sg-chip--removable:hover { background: var(--_off-bg, var(--sg-fill)); } }
-.sg-chip__remove { appearance: none; border: 0; margin: 0; padding: 0; background: none; font: inherit; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: var(--sg-label-tertiary); cursor: pointer; }
+.sg-chip__remove { appearance: none; border: 0; margin: 0; padding: 0; background: none; font: inherit; flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: var(--sg-label-secondary); cursor: pointer; }
 @media (hover: hover) { .sg-chip__remove:hover:where(:not(:disabled)) { background: var(--sg-fill-strong); color: var(--sg-label); } }
 .sg-chip__remove:active:where(:not(:disabled)) { background: var(--sg-fill-strong); }
+.sg-chip__remove svg { width: 14px; height: 14px; }
 .sg-chip__remove:disabled { cursor: default; }
 .sg-chip__remove:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
 .sg-chip--static { cursor: default; }

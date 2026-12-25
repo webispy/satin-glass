@@ -196,6 +196,26 @@ for (const width of [1280, 390, 320]) test(`${width} px: what is under a bubble 
   check(`${width} px: the time, Retry and the last action end at the bubble's edge, both directions`, [off.ltr, off.rtl].every((o) => o.length === 4 && o.every((x) => Math.abs(x) <= 0.5)), JSON.stringify(off));
 });
 
+/* a toggle at the end of the line shows its box while pressed, so the box, not the glyph, keeps to the edge, pressed or
+   not (#611); the user's toggles are made here from the demo's own buttons */
+test('a toggle at the edge keeps its box within it', async ({ newPage }) => {
+  const { p } = await open(newPage, 'lang=ko', 1280);
+  const off = await p.evaluate(() => ['ltr', 'rtl'].flatMap((dir) => ['true', 'false'].flatMap((on) => {
+    const d = document.querySelector('[data-demo="messages"]'), one = document.querySelector('[data-demo="message-selected"]');
+    d.dir = one.dir = dir;
+    const at = (r, side) => (side === 'start') === (dir === 'ltr') ? r.left : r.right;
+    const user = [...d.querySelectorAll('.sg-message--user')].find((m) => m.querySelector('.sg-message__actions button')), acts = user.querySelector('.sg-message__actions');
+    const bubble = at(user.querySelector('.sg-message__bubble').getBoundingClientRect(), 'end');
+    const icon = acts.querySelector('button').cloneNode(true), text = d.querySelector('[data-case="show-calls"]').cloneNode(true);
+    const res = [icon, text].map((b) => { b.setAttribute('aria-pressed', on); acts.append(b); const x = at(b.getBoundingClientRect(), 'end') - bubble; b.remove(); return x; });
+    const first = one.querySelector('.sg-message__actions button'), was = first.getAttribute('aria-pressed'); first.setAttribute('aria-pressed', on);
+    res.push(at(first.getBoundingClientRect(), 'start') - at(first.closest('.sg-message').getBoundingClientRect(), 'start')); first.setAttribute('aria-pressed', was);
+    d.removeAttribute('dir'); one.removeAttribute('dir');
+    return res.map((x) => +x.toFixed(2));
+  })));
+  check('a toggle first in an answer\'s actions, or last under a bubble, keeps its box at the edge, both directions', off.length === 12 && off.every((x) => Math.abs(x) <= 0.5), JSON.stringify(off));
+});
+
 test('right to left', async ({ newPage }) => {
   const { demo } = await open(newPage, 'lang=ko');
   const rtl = await demo.evaluate((d) => new Promise((done) => {

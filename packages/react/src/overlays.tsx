@@ -93,13 +93,16 @@ export type SheetProps = Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'role' |
   children?: ReactNode;
   /** 'auto' fits the content; 'full' takes the available height */
   height?: 'auto' | 'full';
-  /** centred dialog on wide screens */
+  /** centred, like a dialog, on screens 900 px wide or more: no grabber there, and it does not drag */
   adaptive?: boolean;
-  /** a click on the scrim or a swipe down closes it (default true); Escape always does */
+  /** a click on the scrim, or a swipe down where it drags, closes it (default true); Escape always does */
   dismissible?: boolean;
   /** names the sheet when it has no `title` */
   'aria-label'?: string;
 };
+
+/* from this width an adaptive sheet is centred (overlays.css has the same) */
+const wideScreen = () => (typeof matchMedia === 'function' ? matchMedia('(min-width: 900px)') : null);
 
 /** A modal sheet over the page. When it opens, focus moves to the element marked `data-autofocus`, otherwise to its
     first control, or to the sheet itself when it has none. Tab stays inside it, and the
@@ -117,7 +120,8 @@ export const Sheet = /* @__PURE__ */ forwardRef<HTMLDivElement, SheetProps>(func
   const close = useLatest(onClose);
   /* read during the drag, so a change while open applies at once (as in the drawer) */
   const canSwipe = useLatest(dismissible);
-  const wide = () => adaptive && typeof matchMedia === 'function' && matchMedia('(min-width: 900px)').matches;
+  const centred = useLatest(adaptive);
+  const wide = () => adaptive && !!wideScreen()?.matches;
   /* a bloom (wide) is core's and not tracked: crossing to the edge path mid-bloom (the window resized across 900 px)
      it is cancelled outright, as bloomIn and bloomOut cancel the panel's animations themselves */
   const bloomed = useRef<HTMLElement | null>(null);   /* the panel element that bloomed last (a new mount is a new one) */
@@ -140,10 +144,13 @@ export const Sheet = /* @__PURE__ */ forwardRef<HTMLDivElement, SheetProps>(func
       if (seed !== null) track(p, animate(p, [{ transform: `translateY(${y}px)` }, { transform: 'none' }], 'smooth', springTiming('smooth', p, { initialVelocity: seed })));
       y = 0; d = 0;
     };
+    /* centred on a wide screen it is a dialog, and stays where it is: also when `adaptive` is set mid-drag */
+    const still = () => centred.current && !!wideScreen()?.matches;
     const off = drag(handle, {
       axis: 'y', threshold: 4,
-      start: ({ event }) => { began = event.target as Element | null; },
+      start: ({ event }) => { if (still()) return false; began = event.target as Element | null; },
       move: ({ dy }) => {
+        if (still()) { off.cancel(); return; }
         /* resists upward; a sheet that will not be dismissed resists downward too, so the refusal is felt */
         d = dy;
         y = dy > 0 && canSwipe.current ? dy : Math.sign(dy) * Math.sqrt(Math.abs(dy)) * 2;
@@ -157,13 +164,17 @@ export const Sheet = /* @__PURE__ */ forwardRef<HTMLDivElement, SheetProps>(func
          spring back starts with it; a cancelled one, or reduced motion, starts from rest */
       end: ({ vy }, cancelled) => {
         const v = d > 0 && canSwipe.current ? vy : resisted(vy, d);
+        if (still()) cancelled = true;
         if (!cancelled && canSwipe.current && (y > p.offsetHeight * 0.3 || vy > 900)) { swiped.current = true; fling.arm({ x: 0, y: v }, began, handle); ask(() => close.current('swipe'), () => { swiped.current = false; back(v); }); return; }
         back(cancelled ? 0 : v);
       },
     });
+    /* the window crosses 900 px mid-drag: the drag is cancelled, and the sheet goes back to its place */
+    const screen = wideScreen(), crossed = () => { if (still()) off.cancel(); };
+    screen?.addEventListener?.('change', crossed);
     /* hidden mid-drag (#79): the drag is cancelled (its release would land elsewhere) and the sheet shown again at
        rest, not half dismissed */
-    release.set(() => { pop(); trap(); off(); }, { hide: () => { off.cancel(); fling.clear(); pop.pause(true); }, show: () => { y = 0; d = 0; swiped.current = false; p.style.transform = ''; if (scrim.current) scrim.current.style.opacity = ''; pop.pause(false); scroller.reveal(trap.resume()); } });
+    release.set(() => { pop(); trap(); off(); screen?.removeEventListener?.('change', crossed); }, { hide: () => { off.cancel(); fling.clear(); pop.pause(true); }, show: () => { y = 0; d = 0; swiped.current = false; p.style.transform = ''; if (scrim.current) scrim.current.style.opacity = ''; pop.pause(false); scroller.reveal(trap.resume()); } });
     if (wide()) { p.style.transform = ''; bloomed.current = p; return bloomIn(p, { x: p.offsetWidth / 2, y: p.offsetHeight / 2 }, 0.94); }
     unbloom(p);
     return enterEdge(p, 'translateY(calc(100% + 24px))', 'gentle');   /* re-opened mid-exit, from where it is (#106); reduced: a fade in place */

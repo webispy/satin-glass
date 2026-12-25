@@ -67,7 +67,7 @@
    ]
   },
   "ActionSheet": {
-   "src": "overlays.tsx:558-622",
+   "src": "overlays.tsx:569-633",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -2652,7 +2652,7 @@
    ]
   },
   "ContextMenu": {
-   "src": "overlays.tsx:721-846",
+   "src": "overlays.tsx:732-857",
    "category": "overlays",
    "uses": [
     "Menu",
@@ -5327,7 +5327,7 @@
    ]
   },
   "Menu": {
-   "src": "overlays.tsx:477-501",
+   "src": "overlays.tsx:488-512",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -5520,7 +5520,7 @@
    ]
   },
   "MenuItem": {
-   "src": "overlays.tsx:273-369",
+   "src": "overlays.tsx:284-380",
    "category": "overlays",
    "uses": [
     "CheckIcon",
@@ -5621,7 +5621,7 @@
    ]
   },
   "MenuLabel": {
-   "src": "overlays.tsx:379-381",
+   "src": "overlays.tsx:390-392",
    "category": "overlays",
    "uses": [],
    "usedBy": [
@@ -5650,7 +5650,7 @@
    ]
   },
   "MenuRadioGroup": {
-   "src": "overlays.tsx:398-414",
+   "src": "overlays.tsx:409-425",
    "category": "overlays",
    "uses": [
     "MenuLabel"
@@ -5690,7 +5690,7 @@
    ]
   },
   "MenuSeparator": {
-   "src": "overlays.tsx:370-373",
+   "src": "overlays.tsx:381-384",
    "category": "overlays",
    "uses": [],
    "usedBy": [],
@@ -6458,7 +6458,7 @@
    "suites": []
   },
   "Popover": {
-   "src": "overlays.tsx:512-527",
+   "src": "overlays.tsx:523-538",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -7685,7 +7685,7 @@
    ]
   },
   "Sheet": {
-   "src": "overlays.tsx:104-199",
+   "src": "overlays.tsx:107-210",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -7725,6 +7725,7 @@
     "overlay-hooks:useSwipeRelease",
     "overlay-hooks:watchPanelScroll",
     "overlay-hooks:wayBack",
+    "overlays:wideScreen",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
@@ -8514,6 +8515,7 @@
     "prefersReducedMotion"
    ],
    "classes": [
+    "sg-sheet__close",
     "sg-splitview",
     "sg-splitview-side",
     "sg-splitview__gap",
@@ -8523,7 +8525,8 @@
    ],
    "stylesheets": [
     "layout.css",
-    "navigation.css"
+    "navigation.css",
+    "overlays.css"
    ],
    "pages": [
     "display",
@@ -10255,7 +10258,7 @@
    ]
   },
   "Toaster": {
-   "src": "overlays.tsx:989-1205",
+   "src": "overlays.tsx:1000-1216",
    "category": "overlays",
    "uses": [
     "Button",
@@ -11583,7 +11586,7 @@
    "suites": []
   },
   "useToast": {
-   "src": "overlays.tsx:893-896",
+   "src": "overlays.tsx:904-907",
    "category": "overlays",
    "uses": [],
    "usedBy": [],
@@ -17520,15 +17523,22 @@
     ]
    },
    {
+    "name": "wideScreen",
+    "lines": "104-105",
+    "owners": [
+     "Sheet"
+    ]
+   },
+   {
     "name": "Sheet",
-    "lines": "104-199",
+    "lines": "107-210",
     "owners": [
      "Sheet"
     ]
    },
    {
     "name": "MenuContext",
-    "lines": "203",
+    "lines": "214",
     "owners": [
      "Menu",
      "MenuItem"
@@ -17536,7 +17546,7 @@
    },
    {
     "name": "MenuRadioContext",
-    "lines": "207",
+    "lines": "218",
     "owners": [
      "Menu",
      "MenuItem",
@@ -17545,56 +17555,56 @@
    },
    {
     "name": "BeforeCommit",
-    "lines": "262-268",
+    "lines": "273-279",
     "owners": [
      "MenuItem"
     ]
    },
    {
     "name": "MenuItem",
-    "lines": "273-369",
+    "lines": "284-380",
     "owners": [
      "MenuItem"
     ]
    },
    {
     "name": "MenuSeparator",
-    "lines": "370-373",
+    "lines": "381-384",
     "owners": [
      "MenuSeparator"
     ]
    },
    {
     "name": "MenuLabel",
-    "lines": "379-381",
+    "lines": "390-392",
     "owners": [
      "MenuLabel"
     ]
    },
    {
     "name": "MenuRadioGroup",
-    "lines": "398-414",
+    "lines": "409-425",
     "owners": [
      "MenuRadioGroup"
     ]
    },
    {
     "name": "menuTyped",
-    "lines": "416-418",
+    "lines": "427-429",
     "owners": [
      "Menu"
     ]
    },
    {
     "name": "menuKeys",
-    "lines": "419-449",
+    "lines": "430-460",
     "owners": [
      "Menu"
     ]
    },
    {
     "name": "onTab",
-    "lines": "470-475",
+    "lines": "481-486",
     "owners": [
      "Menu",
      "Popover"
@@ -17602,70 +17612,70 @@
    },
    {
     "name": "Menu",
-    "lines": "477-501",
+    "lines": "488-512",
     "owners": [
      "Menu"
     ]
    },
    {
     "name": "Popover",
-    "lines": "512-527",
+    "lines": "523-538",
     "owners": [
      "Popover"
     ]
    },
    {
     "name": "ActionSheet",
-    "lines": "558-622",
+    "lines": "569-633",
     "owners": [
      "ActionSheet"
     ]
    },
    {
     "name": "lifts",
-    "lines": "640",
+    "lines": "651",
     "owners": [
      "ContextMenu"
     ]
    },
    {
     "name": "liftCopy",
-    "lines": "641-704",
+    "lines": "652-715",
     "owners": [
      "ContextMenu"
     ]
    },
    {
     "name": "ContextMenu",
-    "lines": "721-846",
+    "lines": "732-857",
     "owners": [
      "ContextMenu"
     ]
    },
    {
     "name": "SHOWN",
-    "lines": "874",
+    "lines": "885",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "stays",
-    "lines": "875-876",
+    "lines": "886-887",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "seat",
-    "lines": "877-891",
+    "lines": "888-902",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "ToastCtx",
-    "lines": "892",
+    "lines": "903",
     "owners": [
      "Toaster",
      "useToast"
@@ -17673,84 +17683,84 @@
    },
    {
     "name": "useToast",
-    "lines": "893-896",
+    "lines": "904-907",
     "owners": [
      "useToast"
     ]
    },
    {
     "name": "lastLeft,leftHeard",
-    "lines": "901-903",
+    "lines": "912-914",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "onLeft",
-    "lines": "904",
+    "lines": "915",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "hearLeft",
-    "lines": "905-908",
+    "lines": "916-919",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "KEEP_CLEAR",
-    "lines": "909-916",
+    "lines": "920-927",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "layoutBox",
-    "lines": "918-929",
+    "lines": "929-940",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "topModal",
-    "lines": "930-935",
+    "lines": "941-946",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "clearance",
-    "lines": "936-980",
+    "lines": "947-991",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "sameStyle",
-    "lines": "981-987",
+    "lines": "992-998",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "Toaster",
-    "lines": "989-1205",
+    "lines": "1000-1216",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "spoken",
-    "lines": "1207-1220",
+    "lines": "1218-1231",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "ToastView",
-    "lines": "1222-1300",
+    "lines": "1233-1311",
     "owners": [
      "Toaster"
     ]

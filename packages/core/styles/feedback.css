@@ -22,7 +22,7 @@
    (small buttons, 32 px) all centre on it — a one-line banner is centred throughout, a longer one keeps its buttons
    level with the title instead of floating to the middle of the text */
 .sg-banner__actions { flex: none; display: flex; align-items: center; gap: 8px; margin-block: calc((24px - var(--sg-size-control-sm)) / 2); }
-.sg-button.sg-banner__close { flex: none; margin-block: -4px; margin-inline: 0 -4px; }   /* .sg-button.: beats the button's own margin in any load order */
+.sg-button.sg-banner__close { flex: none; margin-block: -4px; margin-inline: 0 -4px; color: var(--sg-label-secondary); }   /* .sg-button.: beats the button's own margin in any load order */
 /* a tinted action in a toned banner takes the banner's tone (#600): its accent fill is translucent and mixed with the
    tone under it, grey-beige on warning and mauve on danger. Its fill is 14 % of the tone and its text the label
    colour, in every theme (the tone as text on its own fill fell to 3.5:1 on danger in light); under the pointer the
@@ -94,11 +94,12 @@
 .sg-tag__icon { display: inline-flex; flex: none; }
 .sg-tag__icon > :where(span) > svg:where(:only-of-type) { width: var(--_tag-icon); height: var(--_tag-icon); flex: none; }
 /* the cue after the label, there at rest so that a touch screen, which has no hover, shows the tag is a link too
-   (design language §8.6), fixed in size whatever the icon's size: a chevron (12 px), or the up-right arrow (11 px) for
-   a new tab or window (as a Link's). Each glyph's own margin inside its box is taken back, so it sits as close to the
+   (design language §8.6), fixed in size whatever the icon's size: a chevron (12 px), or the up-right arrow for
+   a new tab or window (as a Link's), in a 14 px box with
+   its stroke set to the chevron's weight: it fills less of its box (#611). Each glyph's own margin inside its box is taken back, so it sits as close to the
    label and the edge as the text does */
 .sg-tag > .sg-tag__chevron, .sg-tag > .sg-tag__arrow { width: 12px; height: 12px; flex: none; }
-.sg-tag > .sg-tag__arrow { width: 11px; height: 11px; margin-inline: -2px -1px; }
+.sg-tag > .sg-tag__arrow { width: 14px; height: 14px; margin-inline: -3px -2px; stroke-width: 2.2; }
 .sg-tag > .sg-tag__chevron { margin-inline: -3px -3px; transform: scaleX(var(--_sg-flip, 1)); }
 /* hover, keyboard focus and press underline the label, 2 px in the text's colour (the weight a Link's underline takes
    then). The label's 16 px line height keeps the underline inside its clip (overflow: hidden, for the ellipsis) */

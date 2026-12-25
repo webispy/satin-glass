@@ -220,7 +220,8 @@
 @media (hover: hover) { .sg-accordion__trigger:hover:not(:disabled) { background: var(--sg-fill); } }
 .sg-accordion__trigger:active:not(:disabled) { background: var(--sg-fill-strong); }
 .sg-accordion__trigger:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }   /* inside the row, as on list and sidebar rows: a ring outside it went past the accordion's sides */
-.sg-accordion__trigger:disabled { color: var(--sg-label-disabled); cursor: default; }
+.sg-accordion__trigger:disabled, .sg-accordion__trigger:disabled > :is(.sg-accordion__meta, .sg-accordion__chevron) { color: var(--sg-label-disabled); }
+.sg-accordion__trigger:disabled { cursor: default; }
 /* inset (#221): the row stands 4 px off each separator, rounded with the control radius (design language 9, rule 4), as
    Thinking's row. 4 + 6 above and below the text is flush's 10, and 40 + 2 × 4 its 48, so a heading of any number of
    lines sits where it does in flush. Only the root's own items: a nested accordion keeps its own look */
@@ -353,29 +354,29 @@
   --sg-frame-radius: 0px; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible;
 }
 .sg-splitview__gap { flex: none; inline-size: 12px; block-size: 12px; }
-/* the handle: a capsule in the gap (on the hairline when attached) in the scrollbar's colour (3:1 or more on the
-   page and the surface), with a 24 px target across the split; drag it, press it, or use the arrow keys. The target
+/* the handle: three dots in the gap (on the hairline when attached; a capsule read as a scrollbar, #611), 3:1 or more on the
+   page and the surface, with a 24 px target across the split; drag it, press it, or use the arrow keys. The target
    reaches into the pane after the seam (inline end, block end), never the one before it: a pane's scrollbar sits on
    its inline end (left, right to left) and its block end, so the one at the seam stays the scrollbar's */
 .sg-splitview__handle { flex: none; position: relative; z-index: 1; inline-size: 12px; display: grid; place-items: center; cursor: col-resize; touch-action: none; border-radius: var(--sg-radius-full); }
 .sg-splitview__handle::after { content: ""; position: absolute; inset-block: 0; inset-inline: 0 -12px; }
-.sg-splitview__handle::before { content: ""; pointer-events: none; inline-size: 5px; block-size: 38px; border-radius: var(--sg-radius-full); background: var(--_sg-thumb); transition: background-color var(--sg-duration-fast) ease; }
+.sg-splitview__handle::before { content: ""; pointer-events: none; inline-size: 4px; block-size: 20px; -webkit-mask: var(--_grip); mask: var(--_grip); --_grip: radial-gradient(circle at center, #000 1.75px, transparent 2.1px) center / 4px 8px round; background: var(--_sg-thumb); transition: background-color var(--sg-duration-fast) ease; }
 @media (hover: hover) { .sg-splitview__handle:hover::before { background: var(--sg-label-secondary); } }
 .sg-splitview[data-resizing] { cursor: col-resize; user-select: none; }
 .sg-splitview[data-resizing] > .sg-splitview__handle::before { background: var(--sg-label-secondary); }
 .sg-splitview__handle:focus-visible { outline: var(--sg-focus-outline); outline-offset: -2px; }
 .sg-splitview[data-variant="attached"] > .sg-splitview__handle { inline-size: 0; }
 .sg-splitview[data-variant="attached"] > .sg-splitview__handle::after { inset-inline: 0 -24px; }
-.sg-splitview[data-variant="attached"] > .sg-splitview__handle::before { position: absolute; inset-inline-start: -2.5px; inset-block-start: 50%; margin-block-start: -19px; }
+.sg-splitview[data-variant="attached"] > .sg-splitview__handle::before { position: absolute; inset-inline-start: -2px; inset-block-start: 50%; margin-block-start: -10px; }
 .sg-splitview[data-variant="attached"] > .sg-splitview__handle:focus-visible { outline-offset: 2px; }
-/* across a stacked split: the capsule lies flat and the handle moves up and down */
+/* across a stacked split: the dots lie side by side and the handle moves up and down */
 .sg-splitview:is([data-side="top"], [data-side="bottom"]) > .sg-splitview__handle { inline-size: auto; block-size: 12px; cursor: row-resize; }
 .sg-splitview:is([data-side="top"], [data-side="bottom"]) > .sg-splitview__handle::after { inset-inline: 0; inset-block: 0 -12px; }
-.sg-splitview:is([data-side="top"], [data-side="bottom"]) > .sg-splitview__handle::before { inline-size: 38px; block-size: 5px; }
+.sg-splitview:is([data-side="top"], [data-side="bottom"]) > .sg-splitview__handle::before { inline-size: 20px; block-size: 4px; --_grip: radial-gradient(circle at center, #000 1.75px, transparent 2.1px) center / 8px 4px round; }
 .sg-splitview:is([data-side="top"], [data-side="bottom"])[data-resizing] { cursor: row-resize; }
 .sg-splitview[data-variant="attached"]:is([data-side="top"], [data-side="bottom"]) > .sg-splitview__handle { block-size: 0; }
 .sg-splitview[data-variant="attached"]:is([data-side="top"], [data-side="bottom"]) > .sg-splitview__handle::after { inset-block: 0 -24px; }
-.sg-splitview[data-variant="attached"]:is([data-side="top"], [data-side="bottom"]) > .sg-splitview__handle::before { inset-block-start: -2.5px; margin-block-start: 0; inset-inline-start: 50%; margin-inline-start: -19px; }
+.sg-splitview[data-variant="attached"]:is([data-side="top"], [data-side="bottom"]) > .sg-splitview__handle::before { inset-block-start: -2px; margin-block-start: 0; inset-inline-start: 50%; margin-inline-start: -10px; }
 @media (forced-colors: active) {
   .sg-splitview { --_sep: CanvasText; }
   .sg-splitview[data-variant="panels"] > :is(.sg-splitview__main, .sg-splitview__side) { border: 1px solid CanvasText; }

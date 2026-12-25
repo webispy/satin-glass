@@ -465,7 +465,7 @@ export const SplitView = /* @__PURE__ */ forwardRef<HTMLDivElement, SplitViewPro
           ? <Drawer ref={panel} {...own('sheet')} open={open} onClose={close} title={sideLabel} side={drawerSide as 'top' | 'bottom'} height={sideSize}>{side}</Drawer>
           : <Drawer ref={panel} {...own('sheet')} open={open} onClose={close} title={sideLabel} side={drawerSide as 'start' | 'end'} width={sideSize}>{side}</Drawer>)
         : <Sheet ref={panel} {...own('sheet')} open={open} onClose={close} title={sideLabel} height="full" adaptive={false}
-            trailing={<IconButton icon={<CloseIcon />} label={m.close} onClick={close} />}>{side}</Sheet>)}
+            trailing={<IconButton className="sg-sheet__close" icon={<CloseIcon />} label={m.close} onClick={close} />}>{side}</Sheet>)}
     </SplitCtx.Provider>
   );
 });
