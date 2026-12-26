@@ -1,7 +1,7 @@
 /* Charts and figures: KPI stats, line / area, bars, donut, sparklines and the small marks that live in table cells. */
 import { useEffect, useMemo, useState } from 'react';
 import {
-  BarChart, BarMeter, Button, Checkbox, Code, DonutChart, Heatmap, IntervalPlot, LineChart, Meter, ScatterChart, SegmentedControl, Slider, SpanChart, Sparkline, Stack, Stat, Text, TransitionGraph, SequenceChart, type SequenceLifeline, type SequenceMessage,
+  BarChart, BarMeter, Button, CalendarHeatmap, Checkbox, Code, DonutChart, Heatmap, IntervalPlot, LineChart, Meter, ScatterChart, SegmentedControl, Slider, SpanChart, Sparkline, Stack, Stat, Text, TransitionGraph, SequenceChart, type SequenceLifeline, type SequenceMessage,
   type SpanItem, type TransitionEdge, type TransitionNode,
 } from '@satin-glass/react';
 import { Banknote, MousePointerClick, RotateCcw, ShoppingBag } from 'lucide-react';
@@ -19,6 +19,8 @@ import ChartsSpan from '../examples/charts-span';
 import ChartsSpanValue from '../examples/charts-span-value';
 import chartsSpanSrc from '../examples/charts-span?raw';
 import chartsSpanValueSrc from '../examples/charts-span-value?raw';
+import ChartsCalendarHeatmap from '../examples/charts-calendar-heatmap';
+import chartsCalendarHeatmapSrc from '../examples/charts-calendar-heatmap?raw';
 import ChartsHeatmap from '../examples/charts-heatmap';
 import chartsHeatmapSrc from '../examples/charts-heatmap?raw';
 import ChartsTransition from '../examples/charts-transition';
@@ -37,7 +39,7 @@ export function ChartsPage() {
   return (
     <Page title={t({ en: 'Charts and measures', ko: '차트와 지표' })}
       intro={<L
-      en="Charts drawn in SVG (the heatmap in HTML), with series colours from theme tokens (--sg-chart-1…6). Moving between points with the keyboard reads each value aloud, and line, bar, scatter and span charts, the heatmap and the transition graph also give the full data as a table hidden from view."
+      en="Charts drawn in SVG (the heatmaps in HTML), with series colours from theme tokens (--sg-chart-1…6). Moving between points with the keyboard reads each value aloud, and line, bar, scatter and span charts, the heatmap and the transition graph also give the full data as a table hidden from view."
       ko="SVG로 그린 차트(히트맵은 HTML)로, 계열 색은 테마 토큰(--sg-chart-1…6)을 씁니다. 키보드로 점 사이를 옮겨 다니면 값을 읽어 주고, 선·막대·산점도·구간 차트와 히트맵, 전이 그래프는 전체 데이터를 화면에 보이지 않는 표로도 제공합니다." />}>
       <Stats />
       <Meters />
@@ -46,6 +48,7 @@ export function ChartsPage() {
       <Scatter />
       <Spans />
       <Heatmaps />
+      <CalendarHeatmaps />
       <Transitions />
       <Sequences />
       <Donut />
@@ -381,6 +384,41 @@ function Heatmaps() {
           ]} />}
       </Demo>
       <Usage example={ChartsHeatmap} code={chartsHeatmapSrc} />
+    </Section>
+  );
+}
+
+/* orders a day through 2026 to 26 December (fixed, for the same picture on every build): a weekly rhythm, a quiet summer,
+   a busy autumn, a few days the shop's counter was down */
+const DAILY = Array.from({ length: 360 }, (_, i) => {
+  const d = new Date(Date.UTC(2026, 0, 1 + i)), wd = d.getUTCDay();
+  const season = 0.55 + 0.45 * Math.cos(((i - 330) / 365) * 2 * Math.PI) + (i > 300 ? 0.35 : 0);
+  const noise = ((i * 7919) % 97) / 97;
+  return { date: d.toISOString().slice(0, 10), value: [47, 133, 134, 228, 311].includes(i) ? null : Math.round((wd === 0 || wd === 6 ? 62 : 34) * season * (0.55 + 0.9 * noise)) };
+});
+const DAILY_CHANGE = DAILY.slice(7).map((d, i) => { const was = DAILY[i].value; return { date: d.date, value: d.value === null || was === null ? null : d.value - was }; });
+
+function CalendarHeatmaps() {
+  const t = useT(), locale = useLocale();
+  const [view, setView] = useState<'year' | 'quarter' | 'change'>('year');
+  return (
+    <Section id="calendar-heatmap" refs={['CalendarHeatmap']} title={t({ en: 'Calendar heatmap', ko: '달력 히트맵 (CalendarHeatmap)' })} intro={<L
+      en={<>One value per day over months, with a row for each weekday and a column for each week. Pass dates and values, and each day is placed automatically. A day without a value shows a dot. In narrow spaces the plot opens at the latest week and scrolls sideways. Tab into it once, then use ↑ and ↓ to move by day and ← and → by week.</>}
+      ko={<>여러 달에 걸친 하루 단위 값을 요일은 행에, 주는 열에 배치해 보여 줍니다. 날짜와 값만 넘기면 각 날짜가 알맞은 자리에 자동으로 배치됩니다. 값이 없는 날에는 점이 표시됩니다. 폭이 좁으면 가장 최근 주부터 보이고 가로로 스크롤됩니다. Tab으로 포커스를 옮긴 뒤 ↑·↓로 하루씩, ←·→로 한 주씩 이동할 수 있습니다.</>} />}>
+      <Demo col data-demo="calendar-heatmap">
+        <SegmentedControl size="sm" data-case="calendar-view" aria-label={t({ en: 'Data', ko: '데이터' })} value={view} onChange={setView} options={[
+          { value: 'year', label: t({ en: 'Year', ko: '1년' }), dataAttributes: { 'data-case': 'year' } },
+          { value: 'quarter', label: t({ en: 'Quarter', ko: '분기' }), dataAttributes: { 'data-case': 'quarter' } },
+          { value: 'change', label: t({ en: 'Change', ko: '변화' }), dataAttributes: { 'data-case': 'change' } },
+        ]} />
+        {view === 'year' && <CalendarHeatmap aria-label={t({ en: 'Orders per day', ko: '일별 주문' })} locale={locale} data={DAILY}
+          caption={<bdi>{t({ en: 'Orders per day in 2026.', ko: '2026년 일별 주문 수입니다.' })}</bdi>} />}
+        {view === 'quarter' && <CalendarHeatmap aria-label={t({ en: 'Orders per day, fourth quarter', ko: '4분기 일별 주문' })} locale={locale} data={DAILY} start="2026-10-01" end="2026-12-31" weekStartsOn={1}
+          caption={<bdi>{t({ en: 'Weeks start on Monday; the last few days have no value yet.', ko: '한 주가 월요일부터 시작하며, 마지막 며칠은 아직 값이 없습니다.' })}</bdi>} />}
+        {view === 'change' && <CalendarHeatmap aria-label={t({ en: 'Change in orders', ko: '주문 수 변화' })} locale={locale} data={DAILY_CHANGE} scale="diverging" format={(v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}`}
+          caption={<bdi>{t({ en: 'Change against the same weekday a week before.', ko: '전주 같은 요일 대비 변화입니다.' })}</bdi>} />}
+      </Demo>
+      <Usage example={ChartsCalendarHeatmap} code={chartsCalendarHeatmapSrc} />
     </Section>
   );
 }

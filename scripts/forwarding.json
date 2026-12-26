@@ -543,6 +543,9 @@
  "Heatmap": {
   "target": "figure.sg-chart.sg-heatmap"
  },
+ "CalendarHeatmap": {
+  "target": "figure.sg-chart.sg-heatmap.sg-heatmap--calendar"
+ },
  "TransitionGraph": {
   "target": "figure.sg-chart.sg-transitiongraph"
  },

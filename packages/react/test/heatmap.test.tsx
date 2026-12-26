@@ -7,6 +7,7 @@ import { render, cleanup, act, fireEvent } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { hydrateRoot } from 'react-dom/client';
 import { Heatmap, ThemeProvider, createTheme, type HeatmapProps } from '../src';
+import { bandsFor, classOf } from '../src/heat-scale';
 
 /* every column header is reported `W` px wide by a ResizeObserver that answers at once */
 let RO: unknown, W = 80;
@@ -267,5 +268,37 @@ describe('Heatmap on the server and in Korean', () => {
     expect(live(c)).toBe('C, Maths: 40');
     fireEvent.keyDown(p, { key: 'ArrowUp' });
     expect(live(c)).toBe('B, Maths: 값 없음');
+  });
+});
+
+describe('the scale at the ends of what a number holds (heat-scale)', () => {
+  it('classes a few units wide at a large offset stay apart', () => {
+    for (const scale of ['sequential', 'diverging'] as const) {
+      const b = bandsFor([1e12, 1e12 + 5], scale, 1e12 + 2.5, [1e12, 1e12 + 5])!;
+      expect([classOf(1e12, b), classOf(1e12 + 2.5, b), classOf(1e12 + 5, b)]).toEqual([0, 2, 4]);
+    }
+  });
+  it('a bound on a value classes it by that bound; round bounds have no float noise', () => {
+    expect(classOf(1e12 + 3, bandsFor([1e12 + 3], 'sequential', 0, [1e12 + 2, 1e12 + 7])!)).toBe(1);
+    expect(bandsFor([0, 3, 6], 'diverging', 3, null)).toEqual({ b: [-2, 0, 2, 4, 6, 8] });
+    expect(bandsFor([0], 'sequential', 0, [-0.3, 1.2])).toEqual({ b: [-0.3, 0, 0.3, 0.6, 0.9, 1.2] });
+    expect(bandsFor([0], 'sequential', 0, [-10, 2.5])).toEqual({ b: [-10, -7.5, -5, -2.5, 0, 2.5] });
+    const b = bandsFor([1], 'sequential', 0, [1e12 + 0.0001, 1e12 + 0.0002])!;
+    expect('b' in b && b.b.every((v, i) => !i || v >= b.b[i - 1])).toBe(true);
+  });
+  it('the centre is neutral however uneven the two sides', () => {
+    for (const d of [[-1e10, 1], [-1, 1e10], [-1e12, 1]] as [number, number][]) expect(classOf(0, bandsFor([0], 'diverging', 0, d)!)).toBe(2);
+  });
+  it('a centre near the largest number: finite bounds, not one class for all', () => {
+    for (const v of [[0, 1e308], [-1e308, 1e308], [0, 1.1e308]]) {
+      const b = bandsFor(v, 'diverging', 1e308, null)!;
+      expect('b' in b && b.b.every(Number.isFinite)).toBe(true);
+      expect([classOf(v[0], b), classOf(1e308, b)]).toEqual([0, 2]);
+    }
+  });
+  it('the largest numbers about a centre: finite bounds, a class each', () => {
+    const M = Number.MAX_VALUE, b = bandsFor([-M, 0, M], 'diverging', 0, null)!;
+    expect('b' in b && b.b.every(Number.isFinite)).toBe(true);
+    expect([-M, 0, M].map((v) => classOf(v, b))).toEqual([0, 2, 4]);
   });
 });
