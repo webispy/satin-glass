@@ -447,7 +447,7 @@ test('reference entries opened directly: a hook, a type alias, a declarative chi
   check('reference #/CloseReason: a type alias — its definition, no table', alias.opened && alias.title === 'CloseReason' && alias.kind === '타입' && alias.code.length === 1 && alias.code[0].startsWith("type CloseReason = 'escape' | ") && alias.options.length === 0 && alias.rail === 'CloseReason', JSON.stringify(alias));
   await p.goto(`${pw.REFERENCE}/${withQ('lang=ko')}#/Tab`);
   const tab = { opened: await entry(p, 'Tab'), ...await read() };
-  check('reference #/Tab: a declarative child — its options, and a link to TabBar, which reads them', tab.opened && tab.title === 'Tab' && tab.kind === '컴포넌트' && ['value', 'label', 'icon', 'badge', 'disabled'].every((n) => tab.options.includes(n)) && tab.parent === '#/TabBar' && tab.rail === 'Tab', JSON.stringify(tab));
+  check('reference #/Tab: a declarative child — its options, and a link to TabBar, which reads them', tab.opened && tab.title === 'Tab' && tab.kind === '컴포넌트' && ['dataAttributes', 'value', 'label', 'icon', 'badge', 'disabled'].every((n) => tab.options.includes(n)) && tab.parent === '#/TabBar' && tab.rail === 'Tab', JSON.stringify(tab));
 });
 
 /* ---- the gallery's sections link to the reference's entries ---- */

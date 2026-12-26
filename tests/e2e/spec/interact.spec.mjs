@@ -77,7 +77,7 @@ test('tab bar', async ({ newPage }) => {
     };
     requestAnimationFrame(f);
   });
-  await tabs.nth(2).click();
+  await hook(bar, 'tab', 'saved').click();   /* the third */
   await pw.until(p, () => window.__drop.done, null, { max: 10000 });
   const drop = await p.evaluate(() => window.__drop), widths = drop.w.length ? drop.w : [w0];
   await settle(p, 500);

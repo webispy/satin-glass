@@ -955,6 +955,9 @@ export const SegmentedControl = /* @__PURE__ */ forwardRef(function SegmentedCon
 
 /* ================================================================================================ TabBar */
 export type TabProps = {
+  /** `data-*` attributes for the tab's button (role tab), such as a test's hook. A `data-*` prop written straight on
+      the Tab (`<Tab data-case="x" />`) is ignored */
+  dataAttributes?: DataAttributes;
   /** the value this tab stands for: what TabBar's `value` and `onChange` carry when it is selected */
   value: string;
   /** the tab's text, under its icon; with TabBar's `showLabels={false}` it still names the tab for screen readers */
@@ -1005,7 +1008,7 @@ export const TabBar = /* @__PURE__ */ forwardRef<HTMLElement, TabBarProps>(funct
         <div ref={bar} role="tablist" data-sg-nodrag={draggable ? '' : undefined} className="sg-tabbar__track" onKeyDown={(e) => rovingKeys(e, tabs.length, index, (i) => setV(tabs[i].value), (i) => !!tabs[i].disabled, false)}>
           <span ref={ind} className="sg-tabbar__indicator" aria-hidden="true" />
           {tabs.map((t, i) => (
-            <button key={t.value} type="button" role="tab" data-sg-item aria-selected={i === index} tabIndex={i === stop ? 0 : -1} disabled={t.disabled} className={cx('sg-tabbar__item', !t.icon && 'sg-tabbar__item--text')} onClick={() => setV(t.value)}>
+            <button {...dataAttrs(t.dataAttributes)} key={t.value} type="button" role="tab" data-sg-item aria-selected={i === index} tabIndex={i === stop ? 0 : -1} disabled={t.disabled} className={cx('sg-tabbar__item', !t.icon && 'sg-tabbar__item--text')} onClick={() => setV(t.value)}>
               {/* the label comes first, so the name is "Saved 3" (as in Tabs and Sidebar), not "3 Saved"; the
                   stylesheet draws the icon above it */}
               <span className="sg-tabbar__label">{t.label}</span>
