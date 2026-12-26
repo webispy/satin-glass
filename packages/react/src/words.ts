@@ -209,6 +209,8 @@ const en = {
     limitFilesOf: (used: string, max: string, n: number) => `${used} of ${max} ${new Intl.PluralRules('en').select(n) === 'one' ? 'file' : 'files'}`,
     limitReached: 'limit reached', limitOver: 'over the limit',
     limitOverShort: 'Over the limit', limitOverNotice: 'Over the attachment limit',
+    suggestionsHint: (char: string, label: string) => `Type ${char} for ${label}.`,
+    suggestionsEmpty: 'No results', suggestionsLoading: 'Loading…', suggestionsFailed: 'Could not load the list',
   },
   /** MessageList: the scroller's name, the jump button and its count (`num` is the count in the locale's digits; the
       plural is English's), the older-history button, its loading text and failure, the button that renders every
@@ -398,6 +400,8 @@ const ko: Messages = {
     limitFilesOf: (used, max) => `${max}개 중 ${used}개`,
     limitReached: '한도 도달', limitOver: '한도 초과',
     limitOverShort: '한도 초과', limitOverNotice: '첨부 파일이 한도를 넘었습니다',
+    suggestionsHint: (char, label) => `${char} 입력으로 ${label} 목록을 엽니다.`,
+    suggestionsEmpty: '결과 없음', suggestionsLoading: '불러오는 중…', suggestionsFailed: '목록을 불러오지 못했습니다',
   },
   messageList: {
     conversation: '대화', jumpToLatest: '최신 메시지로 이동', newMessages: (_n, num) => `새 메시지 ${num}개`,

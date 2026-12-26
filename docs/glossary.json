@@ -10,6 +10,8 @@
     { "en": "sheet", "ko": "시트" },
     { "en": "popover", "ko": "팝오버" },
     { "en": "tooltip", "ko": "툴팁" },
+    { "en": "mention", "ko": "멘션", "not": ["언급하기"], "note": "naming a person or a file in a message with @ (ComposerSuggestions)" },
+    { "en": "token", "ko": "토큰", "note": "ComposerSuggestions: a picked item as it stands in the draft; also a design token" },
     { "en": "toast", "ko": "토스트" },
     { "en": "badge", "ko": "배지", "not": ["뱃지"] },
     { "en": "checkbox", "ko": "체크박스", "not": ["체크 상자"] },

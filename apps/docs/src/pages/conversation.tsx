@@ -1,6 +1,6 @@
 /* Conversation parts: messages, the list that holds them, and the composer they are written in. */
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
-import { ApprovalRequest, AttachmentCard, Avatar, Banner, Button, Chip, Citation, Code, CodeBlock, Composer, ComposerDock, IconButton, Link, Menu, MenuItem, MenuRadioGroup, Message, MessageCopyButton, MessageList, VariantPager, Popover, Prose, QuestionRequest, SourceList, Stack, Switch, Tag, TaskItem, TaskList, Text, ToolCall, summarizeToolCallStatuses, type ApprovalDecision, type TaskChange, type TaskStatus, type ToolCallStatus, type QuestionResponse, type Source } from '@satin-glass/react';
+import { ApprovalRequest, AttachmentCard, Avatar, Banner, Button, Chip, Citation, Code, CodeBlock, Composer, ComposerDock, ComposerSuggestions, IconButton, Link, Menu, MenuItem, MenuRadioGroup, Message, MessageCopyButton, MessageList, VariantPager, Popover, Prose, QuestionRequest, SourceList, Stack, Switch, Tag, TaskItem, TaskList, Text, ToolCall, summarizeToolCallStatuses, type ApprovalDecision, type ComposerToken, type ComposerTrigger, type TaskChange, type TaskStatus, type ToolCallStatus, type QuestionResponse, type Source } from '@satin-glass/react';
 import { Cpu, FileText, FolderOpen, ListChecks, ListTree, Pencil, RotateCcw, Search, MousePointerClick, Terminal, ThumbsDown, ThumbsUp, Wrench } from 'lucide-react';
 import { Demo, Page, Section, Usage } from '../shared';
 import { L, useLocale, useT } from '../i18n';
@@ -10,6 +10,8 @@ import ConversationVersions from '../examples/conversation-versions';
 import conversationVersionsSrc from '../examples/conversation-versions?raw';
 import ConversationComposer from '../examples/conversation-composer';
 import conversationComposerSrc from '../examples/conversation-composer?raw';
+import ConversationComposerSuggestions from '../examples/conversation-composer-suggestions';
+import conversationComposerSuggestionsSrc from '../examples/conversation-composer-suggestions?raw';
 import ConversationMessageList from '../examples/conversation-message-list';
 import conversationMessageListSrc from '../examples/conversation-message-list?raw';
 import ConversationComposerDock from '../examples/conversation-composer-dock';
@@ -612,6 +614,54 @@ function InlineComposers() {
   </>);
 }
 
+/* ---- ComposerSuggestions: people and files from a list, commands from a slow search */
+function Suggestions() {
+  const t = useT();
+  const [sent, setSent] = useState<{ text: string; tokens: ComposerToken[] } | null>(null);
+  const start = t({ en: '@Dana Kim, please add the results to @release-notes.md.', ko: '@김다나 님, 결과를 @release-notes.md에 정리해 주세요.' });
+  const { triggers, tokens } = useMemo(() => {
+    const people = t({ en: 'People', ko: '사람' }), files = t({ en: 'Files', ko: '파일' });
+    const items = [
+      { id: 'dana', label: t({ en: 'Dana Kim', ko: '김다나' }), description: t({ en: 'Design', ko: '디자인' }), group: people },
+      { id: 'jun', label: t({ en: 'Jun Park', ko: '박이준' }), description: t({ en: 'Platform', ko: '플랫폼' }), group: people },
+      { id: 'seoyeon', label: t({ en: 'Seoyeon Lee', ko: '이서연' }), description: t({ en: 'Data', ko: '데이터' }), group: people },
+      { id: 'notes', label: 'release-notes.md', description: t({ en: 'Edited today', ko: '오늘 수정됨' }), group: files, keywords: ['changelog'] },
+      { id: 'plan', label: 'plan.pdf', description: t({ en: 'Read only', ko: '읽기 전용' }), group: files, disabled: true },
+    ];
+    const commands = [
+      { id: 'summarise', label: t({ en: 'summarise', ko: '요약' }), description: t({ en: 'Shorten a text', ko: '글을 짧게 줄입니다' }) },
+      { id: 'translate', label: t({ en: 'translate', ko: '번역' }), description: t({ en: 'Put it in another language', ko: '다른 언어로 옮깁니다' }) },
+    ];
+    const triggers: ComposerTrigger[] = [
+      { char: '@', label: t({ en: 'People and files', ko: '사람과 파일' }), items },
+      { char: '/', label: t({ en: 'Commands', ko: '명령' }), at: 'start', items: (query, signal) => new Promise((done, stop) => {
+        const wait = setTimeout(() => done(commands.filter((c) => c.label.startsWith(query))), 400);
+        signal.addEventListener('abort', () => { clearTimeout(wait); stop(signal.reason); });
+      }) },
+    ];
+    const tokens = items.flatMap(({ id, label }) => { const text = `@${label}`, at = start.indexOf(text); return at < 0 ? [] : [{ char: '@', id, text, start: at, end: at + text.length }]; });
+    return { triggers, tokens };
+  }, [start, t]);
+  return (
+    <Section id="composer-suggestions" refs={['ComposerSuggestions']} title={t({ en: 'Commands and mentions', ko: '명령과 멘션' })} intro={<L
+      en={<>Type <Code>@</Code> for people and files, or <Code>/</Code> at the start for commands. What is picked is sent with its id, and Backspace right after it removes it whole. <Code>ComposerSuggestions</Code> goes in the Composer’s <Code>suggestions</Code>, so an app without it does not load the list.</>}
+      ko={<><Code>@</Code>를 입력하면 사람과 파일을, 맨 앞에 <Code>/</Code>를 입력하면 명령을 고를 수 있습니다. 고른 항목은 id와 함께 전송되고, 바로 뒤에서 Backspace를 누르면 통째로 지워집니다. <Code>ComposerSuggestions</Code>는 Composer의 <Code>suggestions</Code>에 넣으므로, 쓰지 않는 앱은 목록 코드를 불러오지 않습니다.</>} />}>
+      <Demo col data-demo="composer-suggestions" caption={<L
+        en="The commands take 400 ms to load, as a search on a server would."
+        ko="명령 목록은 서버에서 검색할 때처럼 400ms 뒤에 나타납니다." />}>
+        <Stack gap={2} style={{ width: '100%' }}>
+          <Composer key={start} defaultValue={start} onSend={(text, tokens) => setSent({ text, tokens })}
+            suggestions={<ComposerSuggestions triggers={triggers} defaultTokens={tokens} />} />
+          <Text variant="footnote" tone="secondary" data-sent={sent ? JSON.stringify(sent) : ''}>{!sent ? t({ en: 'Nothing sent yet.', ko: '아직 보낸 메시지가 없습니다.' })
+            : sent.tokens.length === 0 ? t({ en: 'Sent with nothing picked.', ko: '고른 항목 없이 보냈습니다.' })
+              : t({ en: `Sent with these ids: ${sent.tokens.map((x) => x.id).join(', ')}`, ko: `함께 보낸 id: ${sent.tokens.map((x) => x.id).join(', ')}` })}</Text>
+        </Stack>
+      </Demo>
+      <Usage example={ConversationComposerSuggestions} code={conversationComposerSuggestionsSrc} />
+    </Section>
+  );
+}
+
 /* ---- MessageList: a live conversation, and a long history */
 type Turn = { id: string; speaker: 'user' | 'assistant' | 'system'; text: string; at: number };
 const MIN = 60_000;
@@ -893,6 +943,7 @@ export function Conversation() {
       <Requests />
       <MessageLists />
       <Composers />
+      <Suggestions />
       <ComposerDocks />
     </Page>
   );

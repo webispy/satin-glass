@@ -14,9 +14,11 @@
    in it). */
 import {
   Children, Component, Fragment, forwardRef, isValidElement, memo, useEffect, useMemo, useRef, useState,
-  type ChangeEvent, type ClipboardEvent, type CompositionEvent, type CSSProperties, type DragEvent, type FocusEvent, type KeyboardEvent, type ReactNode, type TextareaHTMLAttributes,
+  type AriaAttributes, type ChangeEvent, type ClipboardEvent, type CompositionEvent, type CSSProperties, type DragEvent, type FocusEvent, type KeyboardEvent, type ReactNode, type TextareaHTMLAttributes,
 } from 'react';
 import { createOverflowStrip, easing, glide, motionFor, prefersReducedMotion, springTiming, timing, type OverflowStrip, activeIn } from '@satin-glass/core';
+import { ComposerSlot, type ComposerPlug } from './composer-slot';
+import type { ComposerToken } from './composer-tokens';
 import { cx, mergeRefs, useIsoLayoutEffect, useLatest, useStableId } from './utils';
 import { Button, IconButton, Spinner, TextField, type TextAreaFieldProps } from './controls';
 import { isSupplied, useLocaleOf, useMessages } from './messages';
@@ -41,8 +43,12 @@ export type ComposerProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'v
   /** called when the person asks to send (the send key, or the Send button) with the draft exactly as typed, spaces and
       line breaks included. Only when there is something to send: text that is not only spaces, or
       `hasSendableAttachments`. An uncontrolled draft is emptied once it returns (not if it throws); its return value
-      means nothing, and a promise is not waited for */
-  onSend: (text: string) => void;
+      means nothing, and a promise is not waited for. `tokens` are the items picked from `suggestions` that
+      remain in the draft, with their ids and positions in the text (`[]` when there are none) */
+  onSend: (text: string, tokens: ComposerToken[]) => void;
+  /** commands and mentions: a `<ComposerSuggestions>`, which opens a list when a character such as "/" or "@" is typed.
+      An export of its own, so an app without it does not load the list */
+  suggestions?: ReactNode;
   /** which key sends from the field: 'enter' (default), Enter sends and Shift+Enter adds a line; 'mod+enter', Ctrl+Enter
       or Command+Enter sends and Enter adds a line. Never while an IME is composing, and the same on touch screens */
   sendKey?: 'enter' | 'mod+enter';
@@ -211,7 +217,7 @@ class BeforeCommit extends Component<{ run: { current: (() => void) | undefined 
     one button that sends, or stops the answer while it streams. */
 export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, ComposerProps>(function Composer(
   {
-    value, defaultValue, onChange, onSend, sendKey = 'enter', status: statusProp = 'idle', onStop, blockedReason,
+    value, defaultValue, onChange, onSend, suggestions, sendKey = 'enter', status: statusProp = 'idle', onStop, blockedReason,
     attachments, attachmentsSummary, attachmentsLimit, hasSendableAttachments = false,
     onAttach, onFiles, leading, trailing, layout: layoutProp, controlsOverflow: controlsOverflowProp, label, placeholder, minRows = 1, maxRows = 8, labels = {}, locale: localeProp, className, style,
     disabled = false, readOnly = false, onKeyDown, onKeyUp, onBlur, onPaste, onCompositionStart, onCompositionEnd,
@@ -233,6 +239,8 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
      uncontrolled (so a form reset works). A send empties it by assignment, so a send is an undo boundary: Undo does not
      bring the sent draft back */
   const area = useRef<HTMLTextAreaElement>(null);
+  const plug = useRef<ComposerPlug | null>(null);
+  const [listAria, setListAria] = useState<AriaAttributes | null>(null);
   const [draft, setDraft] = useState(defaultValue ?? '');
   const text = value ?? draft;
   const hasContent = (t: string) => t.trim().length > 0 || hasSendableAttachments;
@@ -259,7 +267,8 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
     cancelPending();
     const now = el.value;
     if (!canSend(now)) return;
-    onSend(now);
+    /* a form reset not followed yet: the text may read the same and mean another person */
+    onSend(now, (value === undefined && resetDone() ? null : plug.current?.tokens()) ?? []);
     /* after a normal return only: a throw keeps the draft */
     if (value === undefined) { el.value = ''; setDraft(''); }
   };
@@ -296,6 +305,7 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
         if (area.current !== el || controlled.current) return;
         const now = el.value;
         el.value = now;
+        plug.current?.reset();
         setDraft(now);
       });
     };
@@ -321,9 +331,11 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
     latest.current.afterKeyDown(e);
   };
   const afterKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    const ime = composing.current || e.nativeEvent.isComposing || e.keyCode === 229;
+    if (!ime && !e.defaultPrevented && plug.current?.keyDown(e)) { if (isEnter(e)) held.current = 'none'; return; }
     if (!isEnter(e)) return;
     /* the IME's Enter (it commits; its key may be "Process"): its event is left to the IME, the press remembered */
-    if (composing.current || e.nativeEvent.isComposing || e.keyCode === 229) { if (!e.repeat || held.current === null) held.current = 'ime'; return; }
+    if (ime) { if (!e.repeat || held.current === null) held.current = 'ime'; return; }
     if (e.key !== 'Enter') return;
     if (e.repeat) {
       /* never a send; lines go on only after a press that added one */
@@ -1043,12 +1055,12 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
   const ids = {
     name: useStableId('sg-composer-name'), group: useStableId('sg-composer-group'), tray: useStableId('sg-composer-tray'),
     summary: useStableId('sg-composer-summary'), limit: useStableId('sg-composer-limit'),
-    hint: useStableId('sg-composer-hint'), reason: useStableId('sg-composer-reason'), empty: useStableId('sg-composer-empty'),
+    hint: useStableId('sg-composer-hint'), suggest: useStableId('sg-composer-suggest'), reason: useStableId('sg-composer-reason'), empty: useStableId('sg-composer-empty'),
   };
   /* an idle button with nothing to send says why, briefly; a blocked one reads the reason */
   const emptyNote = kind === 'send' && !disabled && !readOnly && !reason && !hasContent(text);
   const hintKey = sendKey === 'mod+enter' ? 'hintMod' : 'hintEnter';
-  const fieldDescribed = [describedBy, ids.hint, reason && ids.reason].filter(Boolean).join(' ');
+  const fieldDescribed = [describedBy, ids.hint, suggestions && ids.suggest, reason && ids.reason].filter(Boolean).join(' ');
   /* the app's names when they say something (both passed on: the browser takes aria-labelledby when it resolves, else
      aria-label), a visible label (a number is text; a blank string or a boolean is none); else the built-in "Message",
      as text marked with its language */
@@ -1059,7 +1071,7 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
 
   /* the field's callbacks: stable, each calling this render's own */
   const own = {
-    onChange: (e: ChangeEvent<HTMLTextAreaElement>) => { if (value === undefined) setDraft(e.currentTarget.value); onChange?.(e); },
+    onChange: (e: ChangeEvent<HTMLTextAreaElement>) => { if (value === undefined) setDraft(e.currentTarget.value); onChange?.(e); plug.current?.changed(); },
     onKeyDown: keyDown, afterKeyDown, onKeyUp: keyUp,
     onBlur: (e: FocusEvent<HTMLTextAreaElement>) => { held.current = null; onBlur?.(e); },
     onPaste: paste,
@@ -1096,6 +1108,8 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
      change */
   const cardKey = `${className ?? ''}\u0000${style ? JSON.stringify(style) : ''}`;
   const name = word(kind);
+  const editable = !disabled && !readOnly;
+  const slot = useMemo(() => ({ area, plug, text, editable, setAria: setListAria, hintId: ids.suggest, locale }), [text, editable, ids.suggest, locale]);
 
   const fieldEl = (
     <ComposerField
@@ -1103,7 +1117,7 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
       draft={draft}
       card={cardKey}
       label={shownLabel}
-      fieldClassName="sg-composer__field"
+      fieldClassName={suggestions ? 'sg-composer__field sg-composer__field--marked' : 'sg-composer__field'}
       minRows={minRows}
       maxRows={maxRows}
       placeholder={placeholder ?? (shownLabel == null ? w.placeholder : undefined)}
@@ -1115,6 +1129,7 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
       aria-label={appLabel ?? (builtInName ? word('field') : undefined)}
       aria-labelledby={appLabelledBy ?? (builtInName ? ids.name : undefined)}
       aria-describedby={fieldDescribed}
+      {...listAria}
       value={value}
       defaultValue={value === undefined ? defaultValue : undefined}
       disabled={disabled}
@@ -1321,6 +1336,7 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
       {hasTray && <span id={ids.tray} className="sg-visually-hidden" aria-hidden="true" lang={langOf('attachments')}>{word('attachments')}</span>}
       {limitShown && <span id={ids.limit} className="sg-visually-hidden" aria-hidden="true" lang={labels.limit?.trim() || isSupplied(w, 'limit') ? undefined : wordsLang}>{labels.limit?.trim() ? labels.limit : w.limit}</span>}
       <span id={ids.hint} hidden lang={langOf(hintKey)}>{word(hintKey)}</span>
+      {suggestions && <ComposerSlot.Provider value={slot}>{suggestions}</ComposerSlot.Provider>}
       {emptyNote && <span id={ids.empty} hidden lang={langOf('empty')}>{word('empty')}</span>}
     </div>
   );

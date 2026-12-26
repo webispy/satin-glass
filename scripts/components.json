@@ -2540,7 +2540,7 @@
    ]
   },
   "Composer": {
-   "src": "composer.tsx:210-1327",
+   "src": "composer.tsx:216-1343",
    "category": "data",
    "uses": [
     "Button",
@@ -2551,8 +2551,11 @@
     "useTheme"
    ],
    "usedBy": [],
-   "consumers": [],
+   "consumers": [
+    "ComposerSuggestions"
+   ],
    "internals": [
+    "composer-slot:ComposerSlot",
     "composer:AttachGlyph",
     "composer:BeforeCommit",
     "composer:ComposerField",
@@ -2624,6 +2627,7 @@
     "sg-composer-name",
     "sg-composer-reason",
     "sg-composer-room",
+    "sg-composer-suggest",
     "sg-composer-summary",
     "sg-composer-tray",
     "sg-composer__attach",
@@ -2635,6 +2639,7 @@
     "sg-composer__controls-list",
     "sg-composer__facts",
     "sg-composer__field",
+    "sg-composer__field--marked",
     "sg-composer__ledge",
     "sg-composer__limit",
     "sg-composer__limit-fill",
@@ -2671,6 +2676,7 @@
     "spec/axe.spec.mjs",
     "spec/composer-dock.spec.mjs",
     "spec/composer-motion.spec.mjs",
+    "spec/composer-suggestions.spec.mjs",
     "spec/composer.spec.mjs",
     "spec/conversation-example.spec.mjs",
     "spec/corners.spec.mjs",
@@ -2735,6 +2741,199 @@
     "spec/workspace.spec.mjs"
    ]
   },
+  "ComposerSuggestions": {
+   "src": "composer-suggestions.tsx:88-404",
+   "category": "data",
+   "uses": [
+    "Portal",
+    "useGlassLight",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "composer-slot:ComposerSlot",
+    "composer-suggestions:BLEED",
+    "composer-suggestions:COPIED",
+    "composer-suggestions:KINDS",
+    "composer-suggestions:LIST",
+    "composer-suggestions:NARROW",
+    "composer-suggestions:copy",
+    "composer-suggestions:focused",
+    "composer-suggestions:kindOf",
+    "composer-suggestions:sameTokens",
+    "composer-tokens:createTokenHistory",
+    "composer-tokens:findTrigger",
+    "composer-tokens:followEdit",
+    "composer-tokens:hash",
+    "composer-tokens:matchItems",
+    "composer-tokens:norm",
+    "composer-tokens:once",
+    "composer-tokens:same",
+    "composer-tokens:spliceOf",
+    "composer-tokens:tokenAt",
+    "composer-tokens:validTokens",
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
+    "elapsed:wordsLocale",
+    "glass-class:glassClass",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "messages:useWordLang",
+    "overlay-hooks:AnchorSource",
+    "overlay-hooks:CONTROL",
+    "overlay-hooks:OTHER_ROLES",
+    "overlay-hooks:WIDGET_ROLES",
+    "overlay-hooks:anchorOf",
+    "overlay-hooks:boxOf",
+    "overlay-hooks:classify",
+    "overlay-hooks:counted",
+    "overlay-hooks:depthOf",
+    "overlay-hooks:done",
+    "overlay-hooks:dropFrames",
+    "overlay-hooks:fitIn",
+    "overlay-hooks:focusedOrPressed",
+    "overlay-hooks:followers",
+    "overlay-hooks:framed",
+    "overlay-hooks:gen",
+    "overlay-hooks:gutterOf",
+    "overlay-hooks:hiddenOnWay",
+    "overlay-hooks:inFrame",
+    "overlay-hooks:inOrder",
+    "overlay-hooks:isWidget",
+    "overlay-hooks:leaving",
+    "overlay-hooks:left",
+    "overlay-hooks:midView",
+    "overlay-hooks:onFollow",
+    "overlay-hooks:onWindowResize",
+    "overlay-hooks:openPanels",
+    "overlay-hooks:placeTree",
+    "overlay-hooks:recorded",
+    "overlay-hooks:rectOf",
+    "overlay-hooks:replaceOnReveal",
+    "overlay-hooks:replacing",
+    "overlay-hooks:sameRect",
+    "overlay-hooks:sameView",
+    "overlay-hooks:sampleView",
+    "overlay-hooks:settle",
+    "overlay-hooks:stale",
+    "overlay-hooks:stamp",
+    "overlay-hooks:tabbing",
+    "overlay-hooks:tick",
+    "overlay-hooks:toFrame",
+    "overlay-hooks:useAnchored",
+    "overlay-hooks:useOverlayLifecycle",
+    "overlay-hooks:useRelease",
+    "overlay-hooks:viewChanged",
+    "overlay-hooks:visibleFocus",
+    "overlay-hooks:vvState",
+    "overlay-hooks:wayBack",
+    "utils:DATA_NAME",
+    "utils:LIBRARY_DATA",
+    "utils:MessagesCtx",
+    "utils:cx",
+    "utils:dataAttrs",
+    "utils:idSafe",
+    "utils:mergeRefs",
+    "utils:noSubscribe",
+    "utils:refInProps",
+    "utils:useClient",
+    "utils:useIsoLayoutEffect",
+    "utils:useLatest",
+    "utils:usePresence",
+    "utils:useStableId",
+    "words:cached",
+    "words:en",
+    "words:isSupplied",
+    "words:ko",
+    "words:languageOf",
+    "words:messagesFor",
+    "words:objectParticle",
+    "words:plural",
+    "words:supplied",
+    "words:wordsScope"
+   ],
+   "core": [
+    "bloomIn",
+    "bloomOut",
+    "canFocus",
+    "closeHidden",
+    "closestComposed",
+    "closestDeep",
+    "composedParent",
+    "containsDeep",
+    "deepActive",
+    "dirOf",
+    "eventWithin",
+    "focusables",
+    "hearFocusIn",
+    "heldAbove",
+    "holdScrollLock",
+    "holdsFocus",
+    "inLayerAbove",
+    "isFocused",
+    "modalCover",
+    "openedIn",
+    "openedInside",
+    "overlayAround",
+    "pastClosed",
+    "place",
+    "pressedNow",
+    "pushLayer",
+    "retireHidden",
+    "shadowRootsOf",
+    "tabFrom",
+    "viewRect",
+    "wayBackIn",
+    "withPress"
+   ],
+   "classes": [
+    "sg-anchor-out",
+    "sg-at",
+    "sg-closes-anchored",
+    "sg-combobox__panel",
+    "sg-combobox__status",
+    "sg-composer-list",
+    "sg-composer__at",
+    "sg-composer__marks",
+    "sg-composer__suggestions",
+    "sg-composer__token",
+    "sg-content",
+    "sg-glass",
+    "sg-glass--*",
+    "sg-glass--overlay",
+    "sg-listbox",
+    "sg-listbox__group",
+    "sg-option",
+    "sg-option__desc",
+    "sg-option__label",
+    "sg-option__text",
+    "sg-portal--anchored",
+    "sg-portal--passthrough",
+    "sg-pressable"
+   ],
+   "stylesheets": [
+    "controls.css",
+    "data.css",
+    "foundation.css",
+    "navigation.css",
+    "overlays.css",
+    "selection.css"
+   ],
+   "pages": [
+    "conversation"
+   ],
+   "suites": [
+    "spec/axe.spec.mjs",
+    "spec/blur-budget.spec.mjs",
+    "spec/composer-suggestions.spec.mjs",
+    "spec/edge.spec.mjs",
+    "spec/matrix.spec.mjs",
+    "spec/messagelist.spec.mjs"
+   ]
+  },
   "Container": {
    "src": "grid.tsx:65-78",
    "category": "foundation",
@@ -2779,6 +2978,7 @@
    "usedBy": [],
    "consumers": [
     "Combobox",
+    "ComposerSuggestions",
     "DatePicker",
     "DateRangePicker",
     "DateTimePicker",
@@ -6845,6 +7045,7 @@
    "usedBy": [
     "ActionSheet",
     "Combobox",
+    "ComposerSuggestions",
     "ContextMenu",
     "DatePicker",
     "DateRangePicker",
@@ -9898,6 +10099,7 @@
     "ColumnChooser",
     "Combobox",
     "Composer",
+    "ComposerSuggestions",
     "DataTable",
     "DatePicker",
     "DateRangePicker",
@@ -11614,6 +11816,7 @@
     "Button",
     "ButtonGroup",
     "Combobox",
+    "ComposerSuggestions",
     "DatePicker",
     "DateRangePicker",
     "DateTimePicker",
@@ -11682,6 +11885,7 @@
     "ColumnChooser",
     "Combobox",
     "Composer",
+    "ComposerSuggestions",
     "DataTable",
     "DatePicker",
     "DateRangePicker",
@@ -13301,94 +13505,255 @@
     ]
    }
   ],
+  "composer-slot.ts": [
+   {
+    "name": "ComposerSlot",
+    "lines": "30",
+    "owners": [
+     "Composer",
+     "ComposerSuggestions"
+    ]
+   }
+  ],
+  "composer-suggestions.tsx": [
+   {
+    "name": "copy",
+    "lines": "73",
+    "owners": [
+     "ComposerSuggestions"
+    ]
+   },
+   {
+    "name": "KINDS",
+    "lines": "74-76",
+    "owners": [
+     "ComposerSuggestions"
+    ]
+   },
+   {
+    "name": "kindOf",
+    "lines": "77",
+    "owners": [
+     "ComposerSuggestions"
+    ]
+   },
+   {
+    "name": "sameTokens",
+    "lines": "78",
+    "owners": [
+     "ComposerSuggestions"
+    ]
+   },
+   {
+    "name": "focused",
+    "lines": "79-80",
+    "owners": [
+     "ComposerSuggestions"
+    ]
+   },
+   {
+    "name": "BLEED",
+    "lines": "81",
+    "owners": [
+     "ComposerSuggestions"
+    ]
+   },
+   {
+    "name": "COPIED",
+    "lines": "82",
+    "owners": [
+     "ComposerSuggestions"
+    ]
+   },
+   {
+    "name": "NARROW",
+    "lines": "83-84",
+    "owners": [
+     "ComposerSuggestions"
+    ]
+   },
+   {
+    "name": "LIST",
+    "lines": "85-86",
+    "owners": [
+     "ComposerSuggestions"
+    ]
+   },
+   {
+    "name": "ComposerSuggestions",
+    "lines": "88-404",
+    "owners": [
+     "ComposerSuggestions"
+    ]
+   }
+  ],
+  "composer-tokens.ts": [
+   {
+    "name": "norm",
+    "lines": "21",
+    "owners": [
+     "ComposerSuggestions"
+    ]
+   },
+   {
+    "name": "validTokens",
+    "lines": "23-31",
+    "owners": [
+     "ComposerSuggestions"
+    ]
+   },
+   {
+    "name": "findTrigger",
+    "lines": "33-46",
+    "owners": [
+     "ComposerSuggestions"
+    ]
+   },
+   {
+    "name": "spliceOf",
+    "lines": "55-66",
+    "owners": [
+     "ComposerSuggestions"
+    ]
+   },
+   {
+    "name": "once",
+    "lines": "68",
+    "owners": [
+     "ComposerSuggestions"
+    ]
+   },
+   {
+    "name": "followEdit",
+    "lines": "70-89",
+    "owners": [
+     "ComposerSuggestions"
+    ]
+   },
+   {
+    "name": "tokenAt",
+    "lines": "91-93",
+    "owners": [
+     "ComposerSuggestions"
+    ]
+   },
+   {
+    "name": "same",
+    "lines": "96-97",
+    "owners": [
+     "ComposerSuggestions"
+    ]
+   },
+   {
+    "name": "hash",
+    "lines": "98",
+    "owners": [
+     "ComposerSuggestions"
+    ]
+   },
+   {
+    "name": "createTokenHistory",
+    "lines": "100-130",
+    "owners": [
+     "ComposerSuggestions"
+    ]
+   },
+   {
+    "name": "matchItems",
+    "lines": "132-139",
+    "owners": [
+     "ComposerSuggestions"
+    ]
+   }
+  ],
   "composer.tsx": [
    {
     "name": "SendGlyph",
-    "lines": "157-162",
+    "lines": "163-168",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "StopGlyph",
-    "lines": "163-165",
+    "lines": "169-171",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "AttachGlyph",
-    "lines": "166-170",
+    "lines": "172-176",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "ComposerField",
-    "lines": "172-178",
+    "lines": "178-184",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "MIN_FIELD",
-    "lines": "180-181",
+    "lines": "186-187",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "isPart",
-    "lines": "182-184",
+    "lines": "188-190",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "summaryList",
-    "lines": "185",
+    "lines": "191",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "summaryParts",
-    "lines": "186-188",
+    "lines": "192-194",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "isEnter",
-    "lines": "190-191",
+    "lines": "196-197",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "carriesFiles",
-    "lines": "193-194",
+    "lines": "199-200",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "keysOf",
-    "lines": "196-200",
+    "lines": "202-206",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "BeforeCommit",
-    "lines": "201-208",
+    "lines": "207-214",
     "owners": [
      "Composer"
     ]
    },
    {
     "name": "Composer",
-    "lines": "210-1327",
+    "lines": "216-1343",
     "owners": [
      "Composer"
     ]
@@ -13450,6 +13815,7 @@
      "ColumnChooser",
      "Combobox",
      "Composer",
+     "ComposerSuggestions",
      "ContextMenu",
      "DataTable",
      "DatePicker",
@@ -13554,6 +13920,7 @@
      "ColumnChooser",
      "Combobox",
      "Composer",
+     "ComposerSuggestions",
      "ContextMenu",
      "DataTable",
      "DatePicker",
@@ -13658,6 +14025,7 @@
      "ColumnChooser",
      "Combobox",
      "Composer",
+     "ComposerSuggestions",
      "ContextMenu",
      "DataTable",
      "DatePicker",
@@ -13762,6 +14130,7 @@
      "ColumnChooser",
      "Combobox",
      "Composer",
+     "ComposerSuggestions",
      "ContextMenu",
      "DataTable",
      "DatePicker",
@@ -14809,6 +15178,7 @@
      "ApprovalRequest",
      "Calendar",
      "Citation",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -15449,6 +15819,7 @@
      "Button",
      "ButtonGroup",
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -16614,6 +16985,7 @@
      "ColumnChooser",
      "Combobox",
      "Composer",
+     "ComposerSuggestions",
      "DataTable",
      "DatePicker",
      "DateRangePicker",
@@ -16689,6 +17061,7 @@
      "ColumnChooser",
      "Combobox",
      "Composer",
+     "ComposerSuggestions",
      "DataTable",
      "DatePicker",
      "DateRangePicker",
@@ -16763,6 +17136,7 @@
     "name": "useWordLang",
     "lines": "35-42",
     "owners": [
+     "ComposerSuggestions",
      "Meter",
      "Pagination",
      "Stat",
@@ -17057,6 +17431,7 @@
     "owners": [
      "ActionSheet",
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17154,6 +17529,7 @@
     "owners": [
      "ActionSheet",
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17256,6 +17632,7 @@
     "lines": "345",
     "owners": [
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17274,6 +17651,7 @@
     "lines": "346",
     "owners": [
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17289,6 +17667,7 @@
     "lines": "347-350",
     "owners": [
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17304,6 +17683,7 @@
     "lines": "351-354",
     "owners": [
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17319,6 +17699,7 @@
     "lines": "355-359",
     "owners": [
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17334,6 +17715,7 @@
     "lines": "360-366",
     "owners": [
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17359,6 +17741,7 @@
     "owners": [
      "ActionSheet",
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17378,6 +17761,7 @@
     "lines": "405-406",
     "owners": [
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17394,6 +17778,7 @@
     "owners": [
      "ActionSheet",
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17414,6 +17799,7 @@
     "owners": [
      "ActionSheet",
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17433,6 +17819,7 @@
     "lines": "425",
     "owners": [
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17449,6 +17836,7 @@
     "owners": [
      "ActionSheet",
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17469,6 +17857,7 @@
     "owners": [
      "ActionSheet",
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17489,6 +17878,7 @@
     "owners": [
      "ActionSheet",
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17508,6 +17898,7 @@
     "lines": "607-619",
     "owners": [
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17523,6 +17914,7 @@
     "lines": "620-624",
     "owners": [
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17538,6 +17930,7 @@
     "lines": "625",
     "owners": [
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17553,6 +17946,7 @@
     "lines": "626-627",
     "owners": [
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17568,6 +17962,7 @@
     "lines": "628-632",
     "owners": [
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17583,6 +17978,7 @@
     "lines": "633",
     "owners": [
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17599,6 +17995,7 @@
     "owners": [
      "Combobox",
      "Composer",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17616,6 +18013,7 @@
     "owners": [
      "Combobox",
      "Composer",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17632,6 +18030,7 @@
     "lines": "641-643",
     "owners": [
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17655,6 +18054,7 @@
     "lines": "650-659",
     "owners": [
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17670,6 +18070,7 @@
     "lines": "660-668",
     "owners": [
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17685,6 +18086,7 @@
     "lines": "669",
     "owners": [
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17700,6 +18102,7 @@
     "lines": "670-673",
     "owners": [
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17715,6 +18118,7 @@
     "lines": "688",
     "owners": [
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17731,6 +18135,7 @@
     "owners": [
      "ActionSheet",
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17750,6 +18155,7 @@
     "lines": "691",
     "owners": [
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17766,6 +18172,7 @@
     "owners": [
      "ActionSheet",
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17785,6 +18192,7 @@
     "lines": "693-722",
     "owners": [
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17800,6 +18208,7 @@
     "lines": "723-725",
     "owners": [
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17815,6 +18224,7 @@
     "lines": "726-729",
     "owners": [
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17830,6 +18240,7 @@
     "lines": "730-733",
     "owners": [
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17845,6 +18256,7 @@
     "lines": "734-748",
     "owners": [
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17860,6 +18272,7 @@
     "lines": "749-752",
     "owners": [
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17875,6 +18288,7 @@
     "lines": "753",
     "owners": [
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17890,6 +18304,7 @@
     "lines": "754-768",
     "owners": [
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17905,6 +18320,7 @@
     "lines": "769-776",
     "owners": [
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17920,6 +18336,7 @@
     "lines": "777-778",
     "owners": [
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17935,6 +18352,7 @@
     "lines": "779-783",
     "owners": [
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17950,6 +18368,7 @@
     "lines": "784",
     "owners": [
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17965,6 +18384,7 @@
     "lines": "785-793",
     "owners": [
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -17991,6 +18411,7 @@
     "lines": "815-817",
     "owners": [
      "Combobox",
+     "ComposerSuggestions",
      "ContextMenu",
      "DatePicker",
      "DateRangePicker",
@@ -18007,6 +18428,7 @@
     "lines": "819-1626",
     "owners": [
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -20220,6 +20642,7 @@
      "ChipGroup",
      "ColumnChooser",
      "Combobox",
+     "ComposerSuggestions",
      "KeyValueList",
      "SegmentedControl",
      "Select",
@@ -20235,6 +20658,7 @@
      "ChipGroup",
      "ColumnChooser",
      "Combobox",
+     "ComposerSuggestions",
      "KeyValueList",
      "SegmentedControl",
      "Select",
@@ -20250,6 +20674,7 @@
      "ChipGroup",
      "ColumnChooser",
      "Combobox",
+     "ComposerSuggestions",
      "KeyValueList",
      "SegmentedControl",
      "Select",
@@ -20296,6 +20721,7 @@
      "ColumnChooser",
      "Combobox",
      "Composer",
+     "ComposerSuggestions",
      "DataTable",
      "DatePicker",
      "DateRangePicker",
@@ -20373,6 +20799,7 @@
      "Combobox",
      "Composer",
      "ComposerDock",
+     "ComposerSuggestions",
      "ContextMenu",
      "DataTable",
      "DatePicker",
@@ -20502,6 +20929,7 @@
      "Combobox",
      "Composer",
      "ComposerDock",
+     "ComposerSuggestions",
      "Container",
      "DataTable",
      "DatePicker",
@@ -20645,6 +21073,7 @@
      "ChipGroup",
      "Combobox",
      "Composer",
+     "ComposerSuggestions",
      "ContextMenu",
      "DataTable",
      "DatePicker",
@@ -20748,6 +21177,7 @@
      "Combobox",
      "Composer",
      "ComposerDock",
+     "ComposerSuggestions",
      "ContextMenu",
      "DataTable",
      "DatePicker",
@@ -20823,6 +21253,7 @@
      "Combobox",
      "Composer",
      "ComposerDock",
+     "ComposerSuggestions",
      "ContextMenu",
      "DataTable",
      "DatePicker",
@@ -20922,6 +21353,7 @@
      "ColumnChooser",
      "Combobox",
      "Composer",
+     "ComposerSuggestions",
      "DataTable",
      "DatePicker",
      "DateRangePicker",
@@ -20983,6 +21415,7 @@
      "ColumnChooser",
      "Combobox",
      "Composer",
+     "ComposerSuggestions",
      "DataTable",
      "DatePicker",
      "DateRangePicker",
@@ -21034,6 +21467,7 @@
      "Badge",
      "Button",
      "Combobox",
+     "ComposerSuggestions",
      "DataTable",
      "DatePicker",
      "DateRangePicker",
@@ -21061,6 +21495,7 @@
      "Badge",
      "Button",
      "Combobox",
+     "ComposerSuggestions",
      "DataTable",
      "DatePicker",
      "DateRangePicker",
@@ -21086,6 +21521,7 @@
     "owners": [
      "ActionSheet",
      "Combobox",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -21491,6 +21927,7 @@
      "ColumnChooser",
      "Combobox",
      "Composer",
+     "ComposerSuggestions",
      "DataTable",
      "DatePicker",
      "DateRangePicker",
@@ -21567,6 +22004,7 @@
      "ColumnChooser",
      "Combobox",
      "Composer",
+     "ComposerSuggestions",
      "DataTable",
      "DatePicker",
      "DateRangePicker",
@@ -21624,7 +22062,7 @@
    },
    {
     "name": "en",
-    "lines": "10-305",
+    "lines": "10-307",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -21643,6 +22081,7 @@
      "ColumnChooser",
      "Combobox",
      "Composer",
+     "ComposerSuggestions",
      "DataTable",
      "DatePicker",
      "DateRangePicker",
@@ -21700,7 +22139,7 @@
    },
    {
     "name": "ko",
-    "lines": "310-458",
+    "lines": "312-462",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -21719,6 +22158,7 @@
      "ColumnChooser",
      "Combobox",
      "Composer",
+     "ComposerSuggestions",
      "DataTable",
      "DatePicker",
      "DateRangePicker",
@@ -21776,7 +22216,7 @@
    },
    {
     "name": "cached",
-    "lines": "460-472",
+    "lines": "464-476",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -21795,6 +22235,7 @@
      "ColumnChooser",
      "Combobox",
      "Composer",
+     "ComposerSuggestions",
      "DataTable",
      "DatePicker",
      "DateRangePicker",
@@ -21852,7 +22293,7 @@
    },
    {
     "name": "languageOf",
-    "lines": "473-477",
+    "lines": "477-481",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -21871,6 +22312,7 @@
      "ColumnChooser",
      "Combobox",
      "Composer",
+     "ComposerSuggestions",
      "DataTable",
      "DatePicker",
      "DateRangePicker",
@@ -21928,12 +22370,12 @@
    },
    {
     "name": "freeze",
-    "lines": "479-480",
+    "lines": "483-484",
     "owners": []
    },
    {
     "name": "messagesFor",
-    "lines": "483-484",
+    "lines": "487-488",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -21952,6 +22394,7 @@
      "ColumnChooser",
      "Combobox",
      "Composer",
+     "ComposerSuggestions",
      "DataTable",
      "DatePicker",
      "DateRangePicker",
@@ -22009,7 +22452,7 @@
    },
    {
     "name": "wordsScope",
-    "lines": "486-490",
+    "lines": "490-494",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -22028,6 +22471,7 @@
      "ColumnChooser",
      "Combobox",
      "Composer",
+     "ComposerSuggestions",
      "DataTable",
      "DatePicker",
      "DateRangePicker",
@@ -22084,7 +22528,7 @@
    },
    {
     "name": "clean",
-    "lines": "500-515",
+    "lines": "504-519",
     "owners": [
      "ThemeProvider",
      "describeWeekdays"
@@ -22092,26 +22536,27 @@
    },
    {
     "name": "deepMerge",
-    "lines": "516-520",
+    "lines": "520-524",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "addMessages",
-    "lines": "521-527",
+    "lines": "525-531",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "supplied",
-    "lines": "529-530",
+    "lines": "533-534",
     "owners": [
      "ApprovalRequest",
      "Calendar",
      "Citation",
      "Composer",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -22140,12 +22585,13 @@
    },
    {
     "name": "isSupplied",
-    "lines": "531-532",
+    "lines": "535-536",
     "owners": [
      "ApprovalRequest",
      "Calendar",
      "Citation",
      "Composer",
+     "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -22172,7 +22618,7 @@
    },
    {
     "name": "mergeMessages",
-    "lines": "534-555",
+    "lines": "538-559",
     "owners": [
      "ThemeProvider",
      "describeWeekdays"
@@ -22180,7 +22626,7 @@
    },
    {
     "name": "<module>",
-    "lines": "481,481",
+    "lines": "485,485",
     "owners": []
    }
   ]
