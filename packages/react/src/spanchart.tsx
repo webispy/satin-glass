@@ -32,7 +32,9 @@
    - Motion: the first draw grows each bar from its start, lane by lane, then fades in "Running" and the now line; a
      change to the items (other than appending), to the domain or to the hidden kinds moves the axis and every mark on
      one progress, painted from a frame callback (#85), unless the move would paint more than 200 marks' worth each frame
-     (a bar with parts counting more; drawn at once then). Hiding or showing a kind that only parts have changes their
+     (a bar with parts counting more; drawn at once then).
+     Every mark drawn before or after the move is mounted throughout, hidden while outside the domain (#592), and a move
+     to an empty domain keeps the plot until its marks have faded. Hiding or showing a kind that only parts have changes their
      fills on that progress, nothing moving. A change of `now`, items appended or a change of parts alone is drawn at
      once: content arriving, not an answer to the hand.
    - A value axis (#35, `axis="value"`): ranges of numbers in place of times. Its items are read once into the same
@@ -706,9 +708,11 @@ function useFonts(root: RefObject<HTMLElement | null>, ready: boolean): Fonts {
 /* ---- one drawing of the chart: what React renders and what a move's frame paints */
 /* `segs`: its segments (null: one fill, its body's); `n`: the segment nodes React draws for it, its segments' count when
    settled, and while a move runs room for any split its parts can make (2 × parts + 1), so the painter never needs
-   React mid-move */
-type FMark = { id: string; e: Entry; op: number; s: Shape; y: number; d: string; segs: Seg[] | null; n: number; hit: [number, number, number]; cap: { x: number; anchor: 'start' | 'end'; y: number } | null };
-type Frame = { marks: FMark[]; byId: Map<string, FMark>; ticks: { t: number; label: string; o: number; x: number; tx: number }[]; lanes: LanePos[]; nowX: number | null; nowTx: number; h: number; byLane?: FMark[][] };
+   React mid-move; `gn`: in a move, a failed bar's glyph has its nodes though the bar is cut (hidden then) */
+type FMark = { id: string; e: Entry; op: number; s: Shape; y: number; d: string; segs: Seg[] | null; n: number; hit: [number, number, number]; cap: { x: number; anchor: 'start' | 'end'; y: number } | null; off?: boolean; gn?: boolean };
+/* `marks`: those that show. `all` (a move's frames): with them, in their places, the marks of the move outside the domain
+   in this frame (`off`), which React draws hidden so that the painter has nodes for them once they come in */
+type Frame = { marks: FMark[]; all?: FMark[]; byId: Map<string, FMark>; ticks: { t: number; label: string; o: number; x: number; tx: number }[]; lanes: LanePos[]; nowX: number | null; nowTx: number; h: number; byLane?: FMark[][] };
 /* `parts`: a closed item's parts, each "kind: duration, started at …" (the table's lines), and `partsDesc` them in its
    description (a running item's are written afresh, from now) */
 type Said = { name: string; start: string; startTip: string; end: string; endTip: string; dur: string; durTip: string; durCell: string; base: string[]; parts: string[]; partsDesc: string };
@@ -752,7 +756,7 @@ const Mark = /* @__PURE__ */ memo(function Mark({ fm, chosen, gid }: { fm: FMark
       x={sg ? +sg.x0.toFixed(2) : 0} y={fm.y} width={sg ? +Math.max(0, sg.x1 - sg.x0).toFixed(2) : 0} height={BAR} display={sg ? undefined : 'none'} />;
   });
   return (
-    <g data-sid={fm.id} data-lane={e.lane} className="sg-spanchart__mark" data-form={e.form ?? undefined} data-status={e.status} data-chosen={chosen || undefined} data-split={fm.segs ? '' : undefined} opacity={fm.op < 1 ? fm.op.toFixed(3) : undefined} style={{ '--_c': e.color } as CSSProperties}>
+    <g data-sid={fm.id} data-lane={e.lane} className="sg-spanchart__mark" data-form={e.form ?? undefined} data-status={e.status} data-chosen={chosen || undefined} data-split={fm.segs ? '' : undefined} display={fm.off ? 'none' : undefined} opacity={fm.op < 1 ? fm.op.toFixed(3) : undefined} style={{ '--_c': e.color } as CSSProperties}>
       {chosen && <path data-part="ring" className="sg-spanchart__chosen" d={chosenPath(e, fm.s, fm.y)} />}
       {fm.n > 0 && <>
         <clipPath id={clip}><path data-part="clip" d={fm.d} /></clipPath>
@@ -760,8 +764,8 @@ const Mark = /* @__PURE__ */ memo(function Mark({ fm, chosen, gid }: { fm: FMark
       </>}
       <path data-part="body" className="sg-spanchart__body" d={fm.d} />
       {sheen && fm.n === 0 && <path data-part="sheen" className="sg-spanchart__sheen" d={fm.d} fill={`url(#${gid}-sheen)`} />}
-      {fm.s.glyph !== null && (
-        <g data-part="glyph" className="sg-spanchart__fail" transform={`translate(${fm.s.glyph} ${fm.y + BAR / 2})`}>
+      {(fm.s.glyph !== null || fm.gn) && (
+        <g data-part="glyph" className="sg-spanchart__fail" display={fm.s.glyph === null ? 'none' : undefined} transform={`translate(${fm.s.glyph ?? 0} ${fm.y + BAR / 2})`}>
           <circle className="sg-spanchart__fail-disc" r={GLYPH / 2} />
           <path className="sg-spanchart__fail-mark" d="M0,-4V0.6" />
           <circle className="sg-spanchart__fail-dot" cy={3.6} r={1.15} />
@@ -771,8 +775,8 @@ const Mark = /* @__PURE__ */ memo(function Mark({ fm, chosen, gid }: { fm: FMark
   );
 });
 /* a bar's button: its hit area, placed by a transform (a move moves it without layout); events are the plot's */
-const Hit = /* @__PURE__ */ memo(function Hit({ id, left, top, width, tab, name, desc, current }: { id: string; left: number; top: number; width: number; tab: boolean; name: string; desc: string; current: boolean }) {
-  return <button type="button" className="sg-spanchart__hit" data-id={id} style={{ width, transform: `translate(${left}px, ${top}px)` }} tabIndex={tab ? 0 : -1} aria-label={name} aria-describedby={desc} aria-current={current ? 'true' : undefined} />;
+const Hit = /* @__PURE__ */ memo(function Hit({ id, left, top, width, tab, name, desc, off, current }: { id: string; left: number; top: number; width: number; off?: boolean; tab: boolean; name: string; desc: string; current: boolean }) {
+  return <button type="button" className="sg-spanchart__hit" data-id={id} style={{ width, transform: `translate(${left}px, ${top}px)`, visibility: off ? 'hidden' : undefined }} tabIndex={tab ? 0 : -1} aria-label={name} aria-describedby={desc} aria-current={current ? 'true' : undefined} />;
 });
 const Desc = /* @__PURE__ */ memo(function Desc({ id, text }: { id: string; text: string }) { return <span id={id}>{text}</span>; });
 /* a cell's words: one line, or several (an item's parts, each on a line of its own) */
@@ -781,7 +785,7 @@ const Row = /* @__PURE__ */ memo(function Row({ head, cells }: { head: string; c
   return <tr><th scope="row">{head}</th>{cells.map((c, j) => <td key={j}>{typeof c === 'string' ? c : c.map((l, i) => <div key={i}>{l}</div>)}</td>)}</tr>;
 });
 /* a lane's worth of each: a tick of now re-renders only the lanes it changes (the rest keep their lists) */
-type HitProps = { id: string; left: number; top: number; width: number; name: string; desc: string };
+type HitProps = { id: string; left: number; top: number; width: number; name: string; desc: string; off?: boolean };
 type RowProps = { key: number; head: string; cells: Cell[] };
 const LaneMarks = /* @__PURE__ */ memo(function LaneMarks({ fms, chosen, gid }: { fms: FMark[]; chosen: string | null; gid: string }) {
   return <>{fms.map((fm) => <Mark key={fm.id} fm={fm} chosen={chosen === fm.id} gid={gid} />)}</>;
@@ -1094,7 +1098,7 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps 
         else cap = { x: Math.min(sh.x1 + 1 + GAP, Math.max(0, W - capW)), anchor: 'start', y };
       }
       const segs = segsOf(p.e, sh, p.t0, t1, now, U, W, vis);
-      const fm: FMark = { id, e: p.e, op: p.op, s: sh, y: p.bar, d: bodyPath(p.e, sh, p.bar), segs, n: cache ? segs?.length ?? 0 : reserveOf(partsN(p)), hit: [hx0, hx1 - hx0, onGrid(p.top)], cap };
+      const fm: FMark = { id, e: p.e, op: p.op, s: sh, y: p.bar, d: bodyPath(p.e, sh, p.bar), segs, n: cache ? segs?.length ?? 0 : reserveOf(partsN(p)), hit: [hx0, hx1 - hx0, onGrid(p.top)], cap, ...(!cache && p.e.form === 'span' && p.e.status === 'failed' ? { gn: true } : null) };
       next?.set(id, { k, fm, out: fm });
       return fm;
     };
@@ -1197,6 +1201,12 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps 
         return out;
       });
     };
+    /* a mark of a move outside the domain in this frame: no shape, its nodes kept for when it comes in */
+    const offMark = (id: string, p: Pos): FMark => ({
+      id, e: p.e, op: p.op, s: { x0: 0, x1: 0, r0: 0, r1: 0, glyph: null, e0: 0, e1: 0, cut: false }, y: p.bar, d: 'M0,0', segs: null, n: reserveOf(partsN(p)),
+      hit: [0, LEVEL, onGrid(p.top)], cap: p.e.form === 'open' ? { x: 0, anchor: 'end', y: p.bar - GAP - CAP / 2 } : null, off: true, gn: p.e.form === 'span' && p.e.status === 'failed',
+    });
+    let all: FMark[] | undefined;
     let byLane: FMark[][] | undefined;
     if (cache && s.byLane) {
       /* the target, lane by lane: a lane with the same positions at the same scale and nothing running keeps its
@@ -1212,24 +1222,25 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps 
       for (const k of laneFm.current.keys()) if (k >= s.byLane.length) laneFm.current.delete(k);
       for (const fms of byLane) for (const fm of fms) { marks.push(fm); byIdF.set(fm.id, fm); }
     } else {
-      for (const fm of drawSet([...s.marks])) if (fm) { marks.push(fm); byIdF.set(fm.id, fm); }
+      const list = [...s.marks];
+      all = drawSet(list).map((fm, i) => { if (!fm) return offMark(...list[i]); marks.push(fm); byIdF.set(fm.id, fm); return fm; });
     }
     const ticks = s.ticks.map((t) => { const x = U(t.t), w = textW(t.label, 'tick'); return { ...t, x, tx: Math.max(w / 2, Math.min(W - w / 2, x)) }; });
     const un = U(now), showNow = running && un >= -0.5 && un <= W + 0.5;
     const nowX = showNow ? Math.round(Math.min(W, Math.max(0, un))) + 0.5 : null;
     const nw = textW(S.now, 'now');
     const mx = nowX === null ? 0 : rtl ? W - nowX : nowX;
-    return { marks, byId: byIdF, ticks, lanes: s.lanes, nowX, nowTx: Math.max(INSET + nw / 2, Math.min(W - INSET - nw / 2, mx)), h: s.h, byLane };
+    return { marks, all, byId: byIdF, ticks, lanes: s.lanes, nowX, nowTx: Math.max(INSET + nw / 2, Math.min(W - INSET - nw / 2, mx)), h: s.h, byLane };
   };
   const T = useMemo(() => (target ? frameOf(target, true) : null), [target, now, rtl, capW, running]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const groupBy = (f: Frame) => { const out: FMark[][] = lanes.map(() => []); for (const fm of f.marks) (out[fm.e.lane] ??= []).push(fm); return out; };
+  const groupBy = (f: Frame) => { const out: FMark[][] = lanes.map(() => []); for (const fm of f.all ?? f.marks) (out[fm.e.lane] ??= []).push(fm); return out; };
 
   /* ---- the move: one progress for the axis and every mark; at once for now, appends, a resize and reduced motion */
   /* `hidden` and `keys`: the hidden kinds and the legend's keys; only a kind that is a key before and after and changed
    whether it shows is a change to answer with a move (a kind leaving with the items, or arriving, is content) */
   type Meta = { valued: boolean; sigs: string[]; hidden: Set<string>; keys: Set<string>; domain: string; W: number; rtl: boolean; lanes: string; fonts: Fonts };
   const shownChanged = (a: Meta, b: Meta) => [...new Set([...a.hidden, ...b.hidden])].some((k) => a.keys.has(k) && b.keys.has(k) && a.hidden.has(k) !== b.hidden.has(k));
-  const st = useRef<{ from: Snap | null; to: Snap | null; P: Spring | null; stop: (() => void) | null; meta: Meta | null; settle: boolean }>({ from: null, to: null, P: null, stop: null, meta: null, settle: false });
+  const st = useRef<{ from: Snap | null; to: Snap | null; P: Spring | null; stop: (() => void) | null; meta: Meta | null; settle: boolean; fresh: boolean }>({ from: null, to: null, P: null, stop: null, meta: null, settle: false, fresh: false });
   const [, rerender] = useState(0);
   const painter = useRef<((s: Snap, final?: boolean) => boolean) | null>(null);
   const m = st.current;
@@ -1261,13 +1272,25 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps 
       if (was) { m.settle = true; rerender((n) => n + 1); }
       return;
     }
+    /* a move's source: its marks take their items as they are now (new parts, words or colours, a running one that has
+       ended), those leaving too, which the target does not hold; where they are in the move stays, but for a running one
+       that ended: it was drawn to now, and moves from there; leaving, it has no end to move to, and stops at its own */
+    const renew = (marks: Map<string, Pos>) => {
+      const out = new Map(marks);
+      for (const [id, p] of marks) {
+        const e = byId.get(id);
+        if (!e || e === p.e || e.lane !== p.e.lane || e.form === null) continue;
+        out.set(id, { ...p, e, t1: p.e.form !== 'open' || e.form !== 'span' ? p.t1 : target.marks.has(id) ? Math.max(p.t0, now) : e.end!, pn: Math.max(partsN(p), e.parts?.length ?? 0) });
+      }
+      return out;
+    };
     const appended = sigs.length >= prev.sigs.length && prev.sigs.every((s, i) => s === sigs[i]);
     if (!shownChanged(prev, meta) && prev.domain === meta.domain && appended) {
       /* content arriving: drawn at once. A move under way carries on to the new target; what it did not have appears
          where it goes, and a mark the new content moves to another level (or a lane that grows) gets there at once,
          so a running bar never slides into another's place */
       if (m.P && m.from && m.to) {
-        const from = new Map(m.from.marks), old = m.to.marks;
+        const from = renew(m.from.marks), old = m.to.marks;
         for (const [id, p] of target.marks) {
           const f = from.get(id), o = old.get(id);
           if (!f) from.set(id, p);
@@ -1282,7 +1305,7 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps 
       return;
     }
     const p0 = m.P ? Math.min(1, Math.max(0, m.P.value)) : 1;
-    const from = m.P && m.from ? mix(m.from, m.to, p0) : m.to;
+    const at = m.P && m.from ? mix(m.from, m.to, p0) : m.to, from = { ...at, marks: renew(at.marks) };
     /* too many marks to paint each frame (those drawn before and after, each once): drawn at once, as for reduced motion */
     if (cost3(from.marks, target.marks) > 3 * MOVE_MAX) { settleNow(); return; }
     m.from = from;
@@ -1290,6 +1313,7 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps 
     /* the personality's smooth pace, never past the end (a scale swinging past would misread the times mid-way) */
     m.P = new Spring(0, { response: motionFor(el).smooth.response, damping: 1 });
     m.P.target = 1;
+    m.fresh = true;
     rerender((n) => n + 1);
     m.stop ??= loop((dt) => {
       const P = m.P;
@@ -1343,14 +1367,16 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps 
   /* focus inside: the focused bar holds the stop; else the chosen one, the last focused, its nearest neighbour, the first */
   const tabStop = isShown(focused) ? focused : isShown(chosen) ? chosen : isShown(last) ? last : nearestTo(focusInfo.current) ?? firstShown();
   const hitEl = (id: string) => { for (const b of box.current?.querySelectorAll<HTMLButtonElement>('button[data-id]') ?? []) if (b.dataset.id === id) return b; return null; };
+  /* its button drawn and showing (in a move, one outside the domain is there but hidden, and takes no focus) */
+  const canFocus = (id: string) => { const b = hitEl(id); return !!b && b.style.visibility !== 'hidden'; };
   const focusItem = (id: string) => { const el = hitEl(id); if (!el) return; el.focus(); el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); };
   /* the focus a commit takes away. Given back only when three things hold: the chart owned the focus going into the
      commit (a bar was focused, and no blur has handed it on); this commit removed that bar's button or an element
      holding it, as the DOM records it (a move is a removal and an insertion; a mutation observer on the plot, read in
      the commit, is the record); and the focus is now on the page (nothing, the body, or the host of the shadow root the
      chart is in). It goes back to the same bar if it still shows, else to the nearest bar in its lane, else to the
-     first; in a move whose frame does not draw that bar's button yet, it waits for the move's next commit (unless the
-     focus goes elsewhere first). The bars turned into a picture, the focus goes to the picture. Otherwise the focused
+     first; in a move whose frame does not show that bar's button yet, it waits until one does (unless the focus goes
+     elsewhere first). The bars turned into a picture, the focus goes to the picture. Otherwise the focused
      bar and its ring are forgotten (and the picture's keyboard item with them), so no stale ring or tooltip is left */
   const focusedId = useRef<string | null>(null);
   /* the button that was focused (after a replacement, the bar's new button is another element) */
@@ -1384,10 +1410,16 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps 
       setFocused(null); setRingId(null);
       if (!actionable) { setKbd(false); setActive(null); }
     };
+    /* a move started or turned in this commit (the effect above), which drew what was before it: the move's own first
+       frame is drawn at once after, and a button may be hidden in it, so the focus waits for that one */
+    const starting = m.fresh;
+    m.fresh = false;
     if (pending.current !== null) {
+      /* the move turned to a target without that bar: the nearest one there instead */
+      if (T && !T.byId.has(pending.current)) pending.current = nearestTo(focusInfo.current) ?? firstShown() ?? pending.current;
       const id = pending.current;
-      if (hitEl(id) && onPage()) { pending.current = null; focusItem(id); return; }
-      if (moving && onPage()) { watchPlot(); return; }
+      if (!starting && canFocus(id) && onPage()) { pending.current = null; focusItem(id); return; }
+      if ((moving || starting) && onPage()) { watchPlot(); return; }
       /* the focus went elsewhere, or the move ended without that button: dropped, its ring with it */
       pending.current = null;
       if (!f) { forget(); return; }
@@ -1408,8 +1440,8 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps 
         return;
       }
       const to = T?.byId.has(f!) ? f! : nearestTo(focusInfo.current) ?? firstShown();
-      if (to && hitEl(to)) { focusItem(to); return; }
-      if (to && moving) { focusedId.current = null; focusedAt.current = null; pending.current = to; watchPlot(); setFocused(null); return; }
+      if (to && !starting && canFocus(to)) { focusItem(to); return; }
+      if (to && (moving || starting)) { focusedId.current = null; focusedAt.current = null; pending.current = to; watchPlot(); setFocused(null); return; }
     }
     forget();
   });
@@ -1557,6 +1589,9 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps 
     nodes.current = null;
     /* a move over: its last painted values give way to the target as React drew it (see the painter's `final`) */
     if (m.settle) { if (m.P) m.settle = false; else if (F === T && target) { m.settle = false; painter.current?.(target, true); } }
+    /* a commit during a move (a focus, a tick of now): painted over at once, so no attribute React left alone (a button's
+       scale) stands beside one it wrote (its width) */
+    else if (moving && m.P && m.from && m.to) painter.current?.(mix(m.from, m.to, Math.min(1, Math.max(0, m.P.value))));
   });
   const collect = (root: HTMLElement): Nodes => {
     const marks = new Map<string, MarkNodes>(), caps = new Map<string, Element>(), hits: Nodes['hits'] = new Map(), grid = new Map<string, Element[]>(), seps = new Map<number, Element>();
@@ -1601,8 +1636,10 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps 
           setAttrs(mk.sheens[k], at((fm.segs ?? whole)[k]));
         });
       } else if (fm.segs) return false;
-      if ((fm.s.glyph !== null) !== !!mk.glyph) return false;
-      if (mk.glyph && fm.s.glyph !== null) setAttrs(mk.glyph, { transform: `translate(${fm.s.glyph} ${fm.y + BAR / 2})` });
+      /* its reserved nodes gone with the move, cut short while it was split */
+      else if (final) setAttrs(mk.g, { 'data-split': null });
+      if (fm.s.glyph !== null && !mk.glyph) return false;
+      if (mk.glyph) setAttrs(mk.glyph, fm.s.glyph !== null ? { transform: `translate(${fm.s.glyph} ${fm.y + BAR / 2})`, display: null } : { display: 'none' });
       const cap = n.caps.get(fm.id);
       if (!!cap !== !!fm.cap) return false;
       if (cap && fm.cap) setAttrs(cap, { x: X(fm.cap.x), y: fm.cap.y, 'text-anchor': flip(fm.cap.anchor), opacity: fm.op < 1 ? fm.op.toFixed(3) : null, display: null });
@@ -1613,6 +1650,8 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps 
         if (final) { hit.el.style.width = `${b.width}px`; hit.el.style.transform = `translate(${b.left}px, ${b.top}px)`; }
         else hit.el.style.transform = `translate(${b.left}px, ${b.top}px) scaleX(${(b.width / hit.w0).toFixed(6)})`;
         hit.el.style.visibility = '';
+        /* the focus waits for this button (see the recovery above): a commit gives it */
+        if (!final && pending.current === fm.id) rerender((n) => n + 1);
       }
     }
     /* marks that do not show in this frame (outside the domain as it moves): their captions and buttons with them */
@@ -1626,7 +1665,8 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps 
     if (n.focus && ring !== null) { const fm = f.byId.get(ring); setAttrs(n.focus, fm ? { d: focusPath(fm.e, fm.s, fm.y), display: null } : { display: 'none' }); }
     for (const t of f.ticks) {
       const g = n.grid.get(String(t.t));
-      if (!g) return false;
+      /* (an empty target draws no axis; the rest is still set) */
+      if (!g) { if (final) continue; return false; }
       for (const el of g) {
         setAttrs(el, { opacity: t.o < 1 ? t.o.toFixed(3) : null });
         const line = el.querySelector('line'), text = el.querySelector('text');
@@ -1716,6 +1756,8 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps 
 
   /* nothing to draw: no item on a lane, or none in the domain */
   const nothing = drawable.length === 0 || (T !== null && T.marks.length === 0);
+  /* shown as empty only once no move runs: the marks leaving for an empty target fade out first */
+  const empty = nothing && !moving;
   /* the marks by lane: the target's lists kept while a lane does not change; a move's drawn afresh */
   const laneMarks = F ? (F === T && T.byLane ? T.byLane : groupBy(F)) : [];
   /* the buttons' and descriptions' lists kept only while there are buttons, and only for the lanes there are; with no
@@ -1746,7 +1788,7 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps 
   /* a lane's buttons: a mark leaving in a move has none; the words come from the items as they are now */
   const hitsOf = (fms: FMark[]) => {
     const list: HitProps[] = [];
-    for (const fm of fms) { const e = T!.byId.has(fm.id) ? byId.get(fm.id) : undefined; if (!e) continue; const b = hitBox(fm); list.push({ id: fm.id, left: b.left, top: b.top, width: b.width, name: saidOf(e).name, desc: descId(e) }); }
+    for (const fm of fms) { const e = T!.byId.has(fm.id) ? byId.get(fm.id) : undefined; if (!e) continue; const b = hitBox(fm); list.push({ id: fm.id, left: b.left, top: b.top, width: b.width, name: saidOf(e).name, desc: descId(e), off: fm.off }); }
     return list;
   };
   trimTo(rowLists.current, tableGroups.length);
@@ -1760,7 +1802,7 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps 
   );
   const chosenLane = chosen !== null ? byId.get(chosen)?.lane ?? -1 : -1;
   const tabLane = tabStop ? byId.get(tabStop)?.lane ?? -1 : -1;
-  const ringF = ring !== null ? F?.byId.get(ring) : undefined;
+  const ringF = ring !== null ? F?.byId.get(ring) ?? F?.all?.find((fm) => fm.id === ring) : undefined;
 
   const marksSvg = F && (
     <svg className="sg-spanchart__svg" width={W} height={H} aria-hidden="true">
@@ -1772,9 +1814,9 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps 
       {running && <line data-now="plot" className="sg-spanchart__now" x1={X(F.nowX ?? 0)} x2={X(F.nowX ?? 0)} y1={0} y2={H} visibility={F.nowX === null ? 'hidden' : undefined} />}
       <g transform={rtl ? `translate(${W} 0) scale(-1 1)` : undefined}>
         {laneMarks.map((fms, i) => <LaneMarks key={lanes[i]?.id ?? i} fms={fms} chosen={chosenLane === i ? chosen : null} gid={gid} />)}
-        {ringF && <path data-part="focus" className="sg-spanchart__focus" d={focusPath(ringF.e, ringF.s, ringF.y)} />}
+        {ringF && <path data-part="focus" className="sg-spanchart__focus" display={ringF.off ? 'none' : undefined} d={focusPath(ringF.e, ringF.s, ringF.y)} />}
       </g>
-      {F.marks.map((fm) => fm.cap && <text key={fm.id} data-cap={fm.id} className="sg-spanchart__caption" x={X(fm.cap.x)} y={fm.cap.y} textAnchor={flip(fm.cap.anchor)} dominantBaseline="central" opacity={fm.op < 1 ? fm.op.toFixed(3) : undefined}>{capWord}</text>)}
+      {(F.all ?? F.marks).map((fm) => fm.cap && <text key={fm.id} data-cap={fm.id} display={fm.off ? 'none' : undefined} className="sg-spanchart__caption" x={X(fm.cap.x)} y={fm.cap.y} textAnchor={flip(fm.cap.anchor)} dominantBaseline="central" opacity={fm.op < 1 ? fm.op.toFixed(3) : undefined}>{capWord}</text>)}
     </svg>
   );
 
@@ -1784,7 +1826,7 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps 
       <div ref={frameRef} className="sg-spanchart__frame" data-scroll={scroll || undefined} data-actionable={actionable || undefined} style={frameStyle}>
         <div className="sg-spanchart__corner" aria-hidden="true" />
         <div className="sg-spanchart__axis" aria-hidden="true">
-          {F && !nothing && (
+          {F && !empty && (
             <svg width={W} height={AXIS_H}>
               <text data-probe="tick" className="sg-chart__tick" visibility="hidden">0</text>
               <text data-probe="cap" className="sg-spanchart__caption" visibility="hidden">{capWord}</text>
@@ -1806,7 +1848,7 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps 
             onPointerLeave: (ev: ReactPointerEvent<HTMLDivElement>) => hold.leave(ev, () => { tips.left(); if (ev.pointerType !== 'touch') setActive(null); }),
             onPointerCancel: () => setActive(null),
           })}>
-          {nothing ? <div className="sg-spanchart__none">{S.noSpans}</div> : marksSvg}
+          {empty ? <div className="sg-spanchart__none">{S.noSpans}</div> : marksSvg}
           {buttons && laneMarks.map((fms, i) => (
             <LaneHits key={lanes[i]?.id ?? i} list={F === T ? perLane(hitLists.current, i, [fms, byId, saidCache.current.map, rtl], () => hitsOf(fms)) : hitsOf(fms)} tab={tabLane === i ? tabStop ?? null : null} current={chosenLane === i ? chosen : null} />
           ))}

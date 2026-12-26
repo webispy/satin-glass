@@ -8264,7 +8264,7 @@
    ]
   },
   "SpanChart": {
-   "src": "spanchart.tsx:815-1842",
+   "src": "spanchart.tsx:819-1884",
    "category": "data",
    "uses": [
     "niceTicks",
@@ -18418,497 +18418,497 @@
   "spanchart.tsx": [
    {
     "name": "LEVEL",
-    "lines": "229-230",
-    "owners": [
-     "SpanChart"
-    ]
-   },
-   {
-    "name": "BAR",
-    "lines": "230-231",
-    "owners": [
-     "SpanChart"
-    ]
-   },
-   {
-    "name": "BAR_IN",
     "lines": "231-232",
     "owners": [
      "SpanChart"
     ]
    },
    {
-    "name": "MIN",
-    "lines": "233",
+    "name": "BAR",
+    "lines": "232-233",
     "owners": [
      "SpanChart"
     ]
    },
    {
-    "name": "CAP",
+    "name": "BAR_IN",
     "lines": "233-234",
     "owners": [
      "SpanChart"
     ]
    },
    {
-    "name": "GAP",
-    "lines": "234-235",
+    "name": "MIN",
+    "lines": "235",
     "owners": [
      "SpanChart"
     ]
    },
    {
-    "name": "RING_K",
+    "name": "CAP",
     "lines": "235-236",
     "owners": [
      "SpanChart"
     ]
    },
    {
+    "name": "GAP",
+    "lines": "236-237",
+    "owners": [
+     "SpanChart"
+    ]
+   },
+   {
+    "name": "RING_K",
+    "lines": "237-238",
+    "owners": [
+     "SpanChart"
+    ]
+   },
+   {
     "name": "GLYPH",
-    "lines": "236-238",
+    "lines": "238-240",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "R_END",
-    "lines": "238-239",
-    "owners": [
-     "SpanChart"
-    ]
-   },
-   {
-    "name": "PAD",
-    "lines": "239-240",
-    "owners": [
-     "SpanChart"
-    ]
-   },
-   {
-    "name": "AXIS_H",
     "lines": "240-241",
     "owners": [
      "SpanChart"
     ]
    },
    {
-    "name": "FOOT_H",
+    "name": "PAD",
     "lines": "241-242",
     "owners": [
      "SpanChart"
     ]
    },
    {
-    "name": "INSET",
+    "name": "AXIS_H",
     "lines": "242-243",
     "owners": [
      "SpanChart"
     ]
    },
    {
-    "name": "SEP",
+    "name": "FOOT_H",
     "lines": "243-244",
     "owners": [
      "SpanChart"
     ]
    },
    {
-    "name": "THIN",
+    "name": "INSET",
     "lines": "244-245",
     "owners": [
      "SpanChart"
     ]
    },
    {
+    "name": "SEP",
+    "lines": "245-246",
+    "owners": [
+     "SpanChart"
+    ]
+   },
+   {
+    "name": "THIN",
+    "lines": "246-247",
+    "owners": [
+     "SpanChart"
+    ]
+   },
+   {
     "name": "onGrid",
-    "lines": "245-249",
+    "lines": "247-251",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "finite",
-    "lines": "251",
+    "lines": "253",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "VALUE_MAX",
-    "lines": "252-253",
+    "lines": "254-255",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "usable",
-    "lines": "254",
+    "lines": "256",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "asSpans",
-    "lines": "255-259",
+    "lines": "257-261",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "headroomStep",
-    "lines": "260-268",
+    "lines": "262-270",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "HEADROOM_MIN",
-    "lines": "269",
+    "lines": "271",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "MOVE_MAX",
-    "lines": "270-272",
+    "lines": "272-274",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "reserveOf",
-    "lines": "273-277",
+    "lines": "275-279",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "markCost3",
-    "lines": "278",
+    "lines": "280",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "cost3",
-    "lines": "279-286",
+    "lines": "281-288",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "nfs",
-    "lines": "288-289",
+    "lines": "290-291",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "unitNf",
-    "lines": "290-295",
+    "lines": "292-297",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "offsetText",
-    "lines": "296-310",
+    "lines": "298-312",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "readDigits",
-    "lines": "311-312",
+    "lines": "313-314",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "dtfs",
-    "lines": "313",
+    "lines": "315",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "clockFmt",
-    "lines": "314-324",
+    "lines": "316-326",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "readLanes",
-    "lines": "346-354",
+    "lines": "348-356",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "readItems",
-    "lines": "355-381",
+    "lines": "357-383",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "sigOf",
-    "lines": "382-385",
+    "lines": "384-387",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "readParts",
-    "lines": "389-423",
+    "lines": "391-425",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "partsNow",
-    "lines": "424-434",
+    "lines": "426-436",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "SEG_MIN,SEG_GAP,EPS",
-    "lines": "436-446",
+    "lines": "438-448",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "keptParts",
-    "lines": "449-473",
+    "lines": "451-475",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "segsOf",
-    "lines": "474-506",
+    "lines": "476-508",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "shapeOf",
-    "lines": "510-549",
+    "lines": "512-551",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "hitOf",
-    "lines": "550-557",
+    "lines": "552-559",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "barPath",
-    "lines": "558-564",
+    "lines": "560-566",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "bodyPath",
-    "lines": "565-573",
+    "lines": "567-575",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "ringPath",
-    "lines": "574-582",
+    "lines": "576-584",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "chosenPath",
-    "lines": "583",
+    "lines": "585",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "focusPath",
-    "lines": "584-585",
+    "lines": "586-587",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "partsN",
-    "lines": "592",
+    "lines": "594",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "mixN",
-    "lines": "597",
+    "lines": "599",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "mix",
-    "lines": "598-615",
+    "lines": "600-617",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "STEPS",
-    "lines": "617-618",
+    "lines": "619-620",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "fracDigits",
-    "lines": "619",
+    "lines": "621",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "pickTicks",
-    "lines": "620-644",
+    "lines": "622-646",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "pickValueTicks",
-    "lines": "646-667",
+    "lines": "648-669",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "useFonts",
-    "lines": "670-704",
+    "lines": "672-706",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "EMPTY",
-    "lines": "720",
+    "lines": "724",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "useNodeWidth",
-    "lines": "722-737",
+    "lines": "726-741",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "Mark",
-    "lines": "739-772",
+    "lines": "743-776",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "Hit",
-    "lines": "773-776",
+    "lines": "777-780",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "Desc",
-    "lines": "777",
+    "lines": "781",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "Row",
-    "lines": "780-782",
+    "lines": "784-786",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "LaneMarks",
-    "lines": "786-788",
+    "lines": "790-792",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "LaneHits",
-    "lines": "789-791",
+    "lines": "793-795",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "LaneDescs",
-    "lines": "792-794",
+    "lines": "796-798",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "LaneRows",
-    "lines": "795-797",
+    "lines": "799-801",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "PROBE",
-    "lines": "798-800",
-    "owners": [
-     "SpanChart"
-    ]
-   },
-   {
-    "name": "trimTo",
     "lines": "802-804",
     "owners": [
      "SpanChart"
     ]
    },
    {
+    "name": "trimTo",
+    "lines": "806-808",
+    "owners": [
+     "SpanChart"
+    ]
+   },
+   {
     "name": "perLane",
-    "lines": "805-813",
+    "lines": "809-817",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "SpanChart",
-    "lines": "815-1842",
+    "lines": "819-1884",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "NO_KINDS",
-    "lines": "1844",
+    "lines": "1886",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "useRoughLanes",
-    "lines": "1846-1859",
+    "lines": "1888-1901",
     "owners": [
      "SpanChart"
     ]
