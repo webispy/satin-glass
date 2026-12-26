@@ -712,6 +712,32 @@
 /* the field over the row of controls, Send at the end of the row's last line */
 .sg-composer__body { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--_nest); min-width: 0; }
 .sg-composer__body > .sg-composer__field { grid-column: 1 / -1; }
+/* ComposerSuggestions (#23): the marks of picked items, on a copy of the field's text behind it (its glyphs are the
+   field's, so a mark cannot take room of its own: it spreads 1 px to the sides and 1.5 px up and down, into the space
+   there is, and the copy is 2 px wider each side for it (ComposerSuggestions). No edge, which crowds the letters: the
+   fill is stronger than --sg-accent-soft instead; high contrast has the soft fill and an edge. A token over two lines
+   is cut, not closed, at the line's end. Two that touch each give up their spread and half a pixel, whichever is on
+   the left; with an edge, both edges show inside */
+:where(:root, [data-sg-theme]) { --_sg-token: 22%; }
+:where([data-sg-theme="dark"]) { --_sg-token: 48%; }
+@media (prefers-color-scheme: dark) { :where(:root:not([data-sg-theme])) { --_sg-token: 48%; } }
+.sg-composer__field--marked textarea.sg-field__input { position: relative; z-index: 1; background: none; }
+.sg-composer__marks { position: absolute; z-index: 0; box-sizing: border-box; overflow: hidden; white-space: pre-wrap; overflow-wrap: break-word; color: transparent; pointer-events: none; user-select: none; }
+.sg-composer__token {
+  --_fill: var(--_hc, color-mix(in srgb, var(--sg-accent) var(--_sg-token), transparent))var(--_std, var(--sg-accent-soft));
+  color: inherit; padding-block: 1.5px; border-radius: var(--sg-radius-mark); background: var(--_fill);
+  box-shadow: var(--_hc, 1px 0 0 var(--_fill), -1px 0 0 var(--_fill))var(--_std, 0 0 0 1px var(--sg-label));
+}
+.sg-composer__token[data-sg-touches] { clip-path: var(--_hc, inset(-2px 0.5px round var(--sg-radius-mark)))var(--_std, none); box-shadow: var(--_hc, none)var(--_std, inset 0 0 0 1px var(--sg-label)); }
+.sg-composer__at { position: absolute; top: 0; bottom: 0; visibility: hidden; pointer-events: none; }
+@media (forced-colors: active) {
+  .sg-composer__field--marked textarea.sg-field__input { forced-color-adjust: none; color: CanvasText; caret-color: CanvasText; }
+  .sg-composer__field--marked textarea.sg-field__input::selection { background: Highlight; color: HighlightText; }
+  .sg-composer__field--marked textarea.sg-field__input::placeholder { color: GrayText; }
+  .sg-composer__marks { forced-color-adjust: none; }
+  .sg-composer__token { background: none; box-shadow: 0 0 0 1px CanvasText; }
+  .sg-composer__token[data-sg-touches] { clip-path: none; box-shadow: inset 0 0 0 1px CanvasText; }
+}
 .sg-composer__body > .sg-composer__bar { grid-column: 1; }
 .sg-composer__body > .sg-composer__send { grid-column: 2; align-self: end; }
 .sg-composer__bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--_nest); min-width: 0; }

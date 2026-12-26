@@ -3,7 +3,8 @@
 //   1. flush (gap 0): the outer must clip it (overflow hidden / clip) or share its curve
 //   2. equal gaps (±2 px) under the outer radius R: radius R − g, at least 4 px (±2 px)
 //   3. a gap at or over R, or unequal gaps (one side only, centred): its own role radius — not checked here
-//   2's exception: a round button inside a field (clear, open) stays round
+//   2's exceptions: a round button inside a field (clear, open) stays round; a mark in a run of text (a mention in the
+//   composer) keeps its own radius
 // Controls with no background at rest (plain icon buttons) in a corner are hovered one by one and checked under the
 // pointer (light only; the shapes do not change with the theme).
 // Radii are read as the browser draws them: % and elliptical values resolved, and scaled down when adjacent radii

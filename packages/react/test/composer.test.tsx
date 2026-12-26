@@ -10,6 +10,9 @@ import { createRef, startTransition, Suspense, use, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Composer, ThemeProvider, createTheme, type ComposerProps } from '../src';
 
+/* what was sent, each with no tokens (the composer has no suggestions here) */
+const sent = (f: { mock: { calls: unknown[][] } }) => f.mock.calls.map(([text, tokens, ...rest]) => { expect([tokens, rest]).toEqual([[], []]); return [text]; });
+
 afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 const field = () => screen.getByRole('textbox') as HTMLTextAreaElement;
@@ -45,7 +48,7 @@ describe('Composer: what is sent', () => {
     type('  two\nlines \n');
     expect([button().getAttribute('aria-disabled'), described(button())]).toEqual([null, []]);
     fireEvent.click(button());
-    expect([onSend.mock.calls, field().value, button().getAttribute('aria-disabled')]).toEqual([[['  two\nlines \n']], '', 'true']);
+    expect([sent(onSend), field().value, button().getAttribute('aria-disabled')]).toEqual([[['  two\nlines \n']], '', 'true']);
   });
   it('spaces only are nothing to send; a ready attachment makes an empty draft sendable (sent as it is)', () => {
     const onSend = vi.fn();
@@ -55,7 +58,7 @@ describe('Composer: what is sent', () => {
     expect(onSend).not.toHaveBeenCalled();
     rerender(<Composer onSend={onSend} hasSendableAttachments />);
     fireEvent.click(button());
-    expect(onSend.mock.calls).toEqual([[' \n\t ']]);
+    expect(sent(onSend)).toEqual([[' \n\t ']]);
   });
   it('a throw from onSend keeps the draft', () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -74,18 +77,18 @@ describe('Composer: what is sent', () => {
     const onSend = vi.fn(), seen: string[] = [];
     function App() {
       const [v, setV] = useState('hello');
-      return <Composer value={v} onChange={(e) => { seen.push(e.currentTarget.value); setV(e.currentTarget.value); }} onSend={(t) => { onSend(t); setV(''); }} />;
+      return <Composer value={v} onChange={(e) => { seen.push(e.currentTarget.value); setV(e.currentTarget.value); }} onSend={(...a) => { onSend(...a); setV(''); }} />;
     }
     render(<App />);
     type('hello there');
     enter();
-    expect([seen, onSend.mock.calls, field().value]).toEqual([['hello there'], [['hello there']], '']);
+    expect([seen, sent(onSend), field().value]).toEqual([['hello there'], [['hello there']], '']);
   });
   it('controlled and not cleared by the app: the value stays', () => {
     const onSend = vi.fn();
     render(<Composer value="fixed" onChange={() => {}} onSend={onSend} />);
     fireEvent.click(button());
-    expect([onSend.mock.calls, field().value]).toEqual([[['fixed']], 'fixed']);
+    expect([sent(onSend), field().value]).toEqual([[['fixed']], 'fixed']);
   });
   it('form.reset(): the default comes back with no event dispatched, and retyping the same text is a change again', async () => {
     vi.useFakeTimers();
@@ -134,7 +137,7 @@ describe('Composer: the send keys', () => {
     }
     expect(onSend).not.toHaveBeenCalled();
     expect(enter()).toBe(false);   /* prevented: no line added */
-    expect(onSend.mock.calls).toEqual([['hi']]);
+    expect(sent(onSend)).toEqual([['hi']]);
   });
   it("'mod+enter': Ctrl+Enter or Command+Enter sends (no other modifier); Enter adds a line; enterkeyhint follows", () => {
     const onSend = setup({ sendKey: 'mod+enter' });
@@ -144,7 +147,7 @@ describe('Composer: the send keys', () => {
     expect(onSend).not.toHaveBeenCalled();
     enter({ ctrlKey: true });
     type('again'); enter({ metaKey: true });
-    expect(onSend.mock.calls).toEqual([['hi'], ['again']]);
+    expect(sent(onSend)).toEqual([['hi'], ['again']]);
   });
   it('a key the app prevented first is left alone', () => {
     const onSend = vi.fn();
@@ -173,7 +176,7 @@ describe('Composer: the send keys', () => {
     expect(onSend).not.toHaveBeenCalled();
     enter();
     enter({ repeat: true });
-    expect([onSend.mock.calls, field().value]).toEqual([[['안녕하세요']], '']);
+    expect([sent(onSend), field().value]).toEqual([[['안녕하세요']], '']);
   });
   it('Send pressed while a syllable is open waits for the commit and sends the whole text', async () => {
     vi.useFakeTimers();
@@ -186,7 +189,7 @@ describe('Composer: the send keys', () => {
     type('안녕하');
     fireEvent.compositionEnd(field());
     await act(async () => { vi.runAllTimers(); });
-    expect(onSend.mock.calls).toEqual([['안녕하']]);
+    expect(sent(onSend)).toEqual([['안녕하']]);
   });
   it('a send asked for while composing is dropped when a new composition starts instead', async () => {
     vi.useFakeTimers();
@@ -206,7 +209,7 @@ describe('Composer: the send keys', () => {
     expect([onSend.mock.calls.length, field().value]).toEqual([1, '']);
     fireEvent.keyUp(field(), { key: 'Enter' });
     type('next'); enter();
-    expect(onSend.mock.calls).toEqual([['hi'], ['next']]);
+    expect(sent(onSend)).toEqual([['hi'], ['next']]);
   });
   it('when it cannot send, Enter adds a line to a draft with text and nothing to a blank one; it never stops', () => {
     const onStop = vi.fn(), onSend = vi.fn();
@@ -256,7 +259,7 @@ describe('Composer: a send asked for while composing', () => {
     fireEvent.compositionEnd(field());
     rerender(<Composer onSend={second} />);
     await act(async () => { vi.runAllTimers(); });
-    expect([first.mock.calls, second.mock.calls]).toEqual([[], [['한']]]);
+    expect([first.mock.calls, sent(second)]).toEqual([[], [['한']]]);
   });
   it('an Enter that sends before it runs consumes it: one send (text, and an attachment-only draft)', async () => {
     vi.useFakeTimers();
@@ -268,7 +271,7 @@ describe('Composer: a send asked for while composing', () => {
       fireEvent.compositionEnd(field());
       enter();
       await act(async () => { vi.runAllTimers(); });
-      expect(onSend.mock.calls, JSON.stringify(props)).toEqual([[typed]]);
+      expect(sent(onSend), JSON.stringify(props)).toEqual([[typed]]);
       unmount();
     }
   });
@@ -302,7 +305,7 @@ describe('Composer: held keys and AltGr', () => {
     expect([enter({ repeat: true }), enter({ repeat: true }), onSend.mock.calls.length]).toEqual([false, false, 0]);
     fireEvent.keyUp(field(), { key: 'Enter' });
     expect(enter()).toBe(false);
-    expect(onSend.mock.calls).toEqual([['한']]);
+    expect(sent(onSend)).toEqual([['한']]);
   });
   it('an IME that reports its Enter as "Process" (code Enter, keyCode 229): the held key\'s repeats after the commit do not send', () => {
     const onSend = vi.fn();
@@ -317,7 +320,7 @@ describe('Composer: held keys and AltGr', () => {
     }
     fireEvent.compositionEnd(field());
     enter();
-    expect(onSend.mock.calls).toEqual([['한']]);
+    expect(sent(onSend)).toEqual([['한']]);
   });
   it('only a fresh press sends: Enter that began on a blocked draft (a line) keeps adding lines when the block clears', () => {
     const onSend = vi.fn();
@@ -345,7 +348,7 @@ describe('Composer: held keys and AltGr', () => {
     const onSend = vi.fn();
     render(<Composer onSend={onSend} sendKey="mod+enter" defaultValue="hi" />);
     expect(enter({ ctrlKey: true })).toBe(false);
-    expect([enter({ repeat: true }), enter({ repeat: true, ctrlKey: true }), onSend.mock.calls]).toEqual([false, false, [['hi']]]);
+    expect([enter({ repeat: true }), enter({ repeat: true, ctrlKey: true }), sent(onSend)]).toEqual([false, false, [['hi']]]);
     fireEvent.keyUp(field(), { key: 'Enter' });
     expect(enter()).toBe(true);   /* a fresh Enter: a line, as mod+enter wants */
   });
@@ -363,7 +366,7 @@ describe('Composer: held keys and AltGr', () => {
     enter({ metaKey: true, modifierAltGraph: true } as KeyboardEventInit);
     expect(onSend).not.toHaveBeenCalled();
     enter({ ctrlKey: true });
-    expect(onSend.mock.calls).toEqual([['hi']]);
+    expect(sent(onSend)).toEqual([['hi']]);
   });
   it('the button: a held Enter acts once; Space acts on release only on the action pressed, if it could be used then and now', () => {
     const onSend = vi.fn(), onStop = vi.fn();
@@ -458,7 +461,7 @@ describe('Composer: the one button', () => {
     rerender(<Composer {...props} />);
     expect([button(), document.activeElement, b.getAttribute('aria-label'), b.getAttribute('aria-busy'), b.getAttribute('aria-disabled')]).toEqual([b, b, 'Send', null, null]);
     fireEvent.click(b, { detail: 0 });
-    expect(onSend.mock.calls).toEqual([['next one']]);
+    expect(sent(onSend)).toEqual([['next one']]);
   });
   it('a press begun while stopping and released once the request settled (Send, the draft sendable) sends nothing', async () => {
     const onSend = vi.fn(), onStop = vi.fn();
@@ -479,7 +482,7 @@ describe('Composer: the one button', () => {
     expect([onSend.mock.calls.length, onStop.mock.calls.length, field().value]).toEqual([0, 0, 'next']);
     /* a fresh press on Send sends */
     fireEvent.click(b, { detail: 0 });
-    expect(onSend.mock.calls).toEqual([['next']]);
+    expect(sent(onSend)).toEqual([['next']]);
   });
   it('a second finger, or Enter, on Stopping does not let a press reach Send once the request settles', async () => {
     const onSend = vi.fn(), onStop = vi.fn();
@@ -984,7 +987,7 @@ describe('Composer: what has not been committed, resets, pointer presses, the ca
     expect([before.mock.calls.length, after.mock.calls.length, field().value]).toEqual([0, 0, 'hi']);
     await act(async () => { release(); await wait; });
     enter();
-    expect(after.mock.calls).toEqual([['hi']]);
+    expect(sent(after)).toEqual([['hi']]);
   });
   it('a pointer pressed on Stop and released once the answer ended (the button now Send) does nothing; the keyboard and assistive technology still activate', () => {
     const onSend = vi.fn(), onStop = vi.fn();
@@ -1011,7 +1014,7 @@ describe('Composer: what has not been committed, resets, pointer presses, the ca
     /* a click with no press before it (keyboard, assistive technology) acts */
     rerender(<Composer {...props} />);
     fireEvent.click(b, { detail: 0 });
-    expect(onSend.mock.calls).toEqual([['next']]);
+    expect(sent(onSend)).toEqual([['next']]);
   });
   it('a reset whose propagation the app stops is still heard: the draft and React follow, retyping counts', async () => {
     vi.useFakeTimers();
@@ -1033,7 +1036,7 @@ describe('Composer: what has not been committed, resets, pointer presses, the ca
       fireEvent.click(button());
       fireEvent.compositionEnd(field());
       await act(async () => { field().form!.reset(); vi.runAllTimers(); });
-      expect(onSend.mock.calls).toEqual(expected);
+      expect(sent(onSend)).toEqual(expected);
       unmount();
     }
   });
@@ -1042,11 +1045,11 @@ describe('Composer: what has not been committed, resets, pointer presses, the ca
     const onSend = vi.fn();
     render(<form><Composer onSend={onSend} defaultValue="template" /></form>);
     fireEvent.click(button());
-    expect([onSend.mock.calls, field().value, button().getAttribute('aria-disabled')]).toEqual([[['template']], '', 'true']);
+    expect([sent(onSend), field().value, button().getAttribute('aria-disabled')]).toEqual([[['template']], '', 'true']);
     await act(async () => { field().form!.reset(); field().form!.reset(); vi.runAllTimers(); });
     expect([field().value, button().getAttribute('aria-disabled')]).toEqual(['template', null]);
     fireEvent.click(button());
-    expect(onSend.mock.calls).toEqual([['template'], ['template']]);
+    expect(sent(onSend)).toEqual([['template'], ['template']]);
   });
   it('the card\'s class or style changing (a line height) sizes the field again; the same style in a new object does not', () => {
     vi.stubGlobal('CSS', { supports: (p: string) => (p === 'field-sizing' ? false : true) });
@@ -1071,7 +1074,7 @@ describe('Composer: shadow roots, a held pointer, an app that blocks in its own 
     fireEvent.click(b);
     fireEvent.compositionEnd(t);
     await act(async () => { t.form!.reset(); vi.runAllTimers(); });
-    expect([onSend.mock.calls, t.value, b.getAttribute('aria-disabled')]).toEqual([[], 'template', null]);
+    expect([sent(onSend), t.value, b.getAttribute('aria-disabled')]).toEqual([[], 'template', null]);
     unmount(); host.remove();
   });
   it('the reset listener moves with the field when its root changes (the app moves the composer into a shadow root)', async () => {
@@ -1107,7 +1110,7 @@ describe('Composer: shadow roots, a held pointer, an app that blocks in its own 
     fireEvent.pointerUp(document.body);
     rerender(<Composer {...props} />);
     fireEvent.click(b, { detail: 1 });
-    expect(onSend.mock.calls).toEqual([['next']]);
+    expect(sent(onSend)).toEqual([['next']]);
   });
   it('the app blocks in its own onKeyDown (flushSync): that Enter sends nothing, by the block it committed', () => {
     const first = vi.fn(), second = vi.fn();
@@ -1158,7 +1161,7 @@ describe('Composer: a held pointer in shadow roots and with other pointers; the 
     fireEvent.pointerUp(document.body, { pointerId: 1 });
     rerender(<Composer {...props} />);
     fireEvent.click(b, { detail: 1 });
-    expect(onSend.mock.calls).toEqual([['next']]);
+    expect(sent(onSend)).toEqual([['next']]);
   });
   it('the built-in field name: a visually hidden, language-marked node by reference, and the same word as aria-label', () => {
     render(<Composer onSend={() => {}} locale="ko-KR" />);

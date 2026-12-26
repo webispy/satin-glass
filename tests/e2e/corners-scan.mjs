@@ -66,6 +66,8 @@ export const scan = ({ TOL, MIN, root, only, mark }) => {
       }
       /* the exception to rule 2: a round button inside a field (clear, open) stays round */
       if (p.classList.contains('sg-field__control') && el.matches('button:not([role]), [role=button]') && Math.abs(r.width - r.height) <= 1 && NAMES.every((n) => CR[n] >= r.width / 2 - 0.5)) continue;
+      /* and a mark in a run of text: it moves with its letters, and every mark of the text is alike */
+      if (el.matches('.sg-composer__token')) continue;
       const want = Math.max(MIN, R - g);   /* rule 2 */
       if (Math.abs(have - want) > TOL && !(have >= r.height / 2 - 0.5 && want >= r.height / 2 - 0.5)) {
         out.push(`${label(el)} in ${label(p)} @${c}: r ${have.toFixed(1)} (want ${want.toFixed(1)} = ${R.toFixed(1)} − ${g.toFixed(1)})`);

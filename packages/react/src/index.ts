@@ -50,6 +50,8 @@ export * from './variant-pager';
 export * from './messagelist';
 export * from './attachment';
 export * from './composer';
+export * from './composer-suggestions';
+export type { ComposerToken } from './composer-tokens';
 export * from './composerdock';
 export * from './wheel';
 export * from './datetime';
