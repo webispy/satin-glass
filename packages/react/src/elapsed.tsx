@@ -81,13 +81,54 @@ export function ElapsedClock({ startedAt, offset = 0, locale, className }: { sta
   );
 }
 
-type Run = { s: Spring; P: Spring; stop: (() => void) | null; open: boolean; rest: (() => void) | null };
+export type FoldRun = { s: Spring; P: Spring; stop: (() => void) | null; rest: (() => void) | null };
+export const newFold = (el: HTMLElement, open: boolean): FoldRun => ({ s: new Spring(0, 'smooth', el), P: new Spring(open ? 1 : 0, 'pop', el), stop: null, rest: null });
 
 /* a motion stopped where it was going: the springs at their targets, the loop gone, the styles back to the sheet */
-function settle(r: Run) {
+export function settleFold(r: FoldRun) {
   r.stop?.(); r.stop = null;
   r.s.jump(r.s.target); r.P.jump(r.P.target);
   r.rest?.(); r.rest = null;
+}
+
+/* the motion itself, for useFold and for a DataTable's row details (#31), whose chevron is in another row: `region`'s
+   height from where it is to `con`'s (or to nothing), `con` unfolding from its top edge, and `turn` told how far open it
+   is (0 to 1, past 1 with the spring's overshoot; null: at rest, the stylesheet's). `onEnd` once at rest, at once under
+   reduced motion */
+export function moveFold(r: FoldRun, item: HTMLElement, region: HTMLElement, con: HTMLElement, open: boolean, turn?: (share: number | null) => void, onEnd?: () => void) {
+  let full = con.offsetHeight || 1;
+  const sq = motionFor(item).squash;
+  const sx0 = 0.98 - sq * 0.15, sy0 = 0.92 - sq * 2.6;
+  /* the styles the motion owns, given back to the stylesheet */
+  r.rest = () => { region.style.height = ''; turn?.(null); con.style.transform = ''; con.style.transformOrigin = ''; onEnd?.(); };
+  if (prefersReducedMotion(item)) { settleFold(r); return; }
+  if (!r.stop) { r.s.set('smooth', item); r.s.jump(open ? 0 : full); r.P.set('pop', item); r.P.jump(open ? 0 : 1); }
+  r.s.target = open ? full : 0;
+  r.P.target = open ? 1 : 0;
+  const paint = () => {
+    region.style.height = `${Math.max(0, r.s.value).toFixed(2)}px`;
+    /* the chevron turns with the height, overshooting with it, as the accordion's */
+    turn?.(r.s.value / full);
+    const q = 1 - r.P.value;
+    con.style.transformOrigin = '50% 0';
+    con.style.transform = `scale(${(1 - q * (1 - sx0)).toFixed(4)}, ${(1 - q * (1 - sy0)).toFixed(4)})`;
+  };
+  paint();
+  r.stop?.();
+  r.stop = loop((dt) => {
+    /* motion reduced while it runs: it lands at once */
+    if (prefersReducedMotion(item)) { settleFold(r); return false; }
+    /* read before this frame writes: the details' height, which streaming text can grow while the panel opens */
+    if (r.s.target !== 0) { const h = con.offsetHeight; if (h > 0 && h !== full) { full = h; r.s.target = h; } }
+    r.s.step(dt); r.P.step(dt);
+    const landed = r.s.target === 0 && r.s.value <= 0.5;
+    if (landed) r.s.jump(0);
+    paint();
+    if (!landed && !(r.s.settled && r.P.settled)) return;
+    /* at rest the stylesheet holds it: auto height when open, none when closed */
+    settleFold(r);
+    return false;
+  });
 }
 
 /** The disclosure motion of a block `${b}` whose parts are `${b}__head` (holding `${b}__chevron`), `${b}__panel` and
@@ -100,7 +141,7 @@ function settle(r: Run) {
     it first; from the first render when it starts closed, server markup included. */
 export function useFold(root: RefObject<HTMLElement | null>, trigger: RefObject<HTMLElement | null>, open: boolean, b: string): boolean {
   const [shut, setShut] = useState(!open);
-  const run = useRef<Run | null>(null);
+  const run = useRef<(FoldRun & { open: boolean }) | null>(null);
   useIsoLayoutEffect(() => {
     const item = root.current;
     if (!item) return;
@@ -111,47 +152,16 @@ export function useFold(root: RefObject<HTMLElement | null>, trigger: RefObject<
     }
     setShut(!open);
     const r = run.current;
-    if (!r) { run.current = { s: new Spring(0, 'smooth', item), P: new Spring(open ? 1 : 0, 'pop', item), stop: null, open, rest: null }; return; }
+    if (!r) { run.current = { ...newFold(item, open), open }; return; }
     if (r.open === open) return;
     r.open = open;
     const chev = item.querySelector<HTMLElement>(`:scope > .${b}__head .${b}__chevron`);
     const con = region?.querySelector<HTMLElement>(`:scope > .${b}__content`);
-    if (!region || !con) { settle(r); return; }
-    let full = con.offsetHeight || 1;
-    const sq = motionFor(item).squash;
-    const sx0 = 0.98 - sq * 0.15, sy0 = 0.92 - sq * 2.6;
-    /* the styles the motion owns, given back to the stylesheet */
-    r.rest = () => { region.style.height = ''; if (chev) chev.style.transform = ''; con.style.transform = ''; con.style.transformOrigin = ''; };
-    if (prefersReducedMotion(item)) { settle(r); return; }
-    if (!r.stop) { r.s.set('smooth', item); r.s.jump(open ? 0 : full); r.P.set('pop', item); r.P.jump(open ? 0 : 1); }
-    r.s.target = open ? full : 0;
-    r.P.target = open ? 1 : 0;
-    const paint = () => {
-      region.style.height = `${Math.max(0, r.s.value).toFixed(2)}px`;
-      /* the chevron turns with the height, overshooting with it, as the accordion's */
-      if (chev) chev.style.transform = `rotate(${((r.s.value / full) * 180).toFixed(2)}deg)`;
-      const q = 1 - r.P.value;
-      con.style.transformOrigin = '50% 0';
-      con.style.transform = `scale(${(1 - q * (1 - sx0)).toFixed(4)}, ${(1 - q * (1 - sy0)).toFixed(4)})`;
-    };
-    paint();
-    r.stop ??= loop((dt) => {
-      /* motion reduced while it runs: it lands at once */
-      if (prefersReducedMotion(item)) { settle(r); return false; }
-      /* read before this frame writes: the details' height, which streaming text can grow while the panel opens */
-      if (r.s.target !== 0) { const h = con.offsetHeight; if (h > 0 && h !== full) { full = h; r.s.target = h; } }
-      r.s.step(dt); r.P.step(dt);
-      const landed = r.s.target === 0 && r.s.value <= 0.5;
-      if (landed) r.s.jump(0);
-      paint();
-      if (!landed && !(r.s.settled && r.P.settled)) return;
-      /* at rest the stylesheet holds it: auto height when open, none when closed */
-      settle(r);
-      return false;
-    });
+    if (!region || !con) { settleFold(r); return; }
+    moveFold(r, item, region, con, open, chev ? (share) => { chev.style.transform = share === null ? '' : `rotate(${(share * 180).toFixed(2)}deg)`; } : undefined);
   }, [open]);
   /* unmounted, or hidden by Suspense or Activity: a motion under way lands where it was going and gives its styles
      back, so the part shown again is at rest in the state it has */
-  useIsoLayoutEffect(() => () => { if (run.current) settle(run.current); }, []);
+  useIsoLayoutEffect(() => () => { if (run.current) settleFold(run.current); }, []);
   return shut;
 }

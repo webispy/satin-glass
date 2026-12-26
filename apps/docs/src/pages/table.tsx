@@ -1,7 +1,7 @@
 /* Data table: one table component from a plain sortable list up to thousands of rows or server paging. */
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import {
-  BarMeter, Button, Chip, Code, ColumnChooser, DataTable, FilterBar, EmptyState, Pagination, SearchField, SegmentedControl, Select, Stack, Switch, Tag, Text, tableToCSV, type Column, type SortState,
+  Link, BarMeter, Button, Chip, Code, ColumnChooser, DataTable, FilterBar, EmptyState, Pagination, SearchField, SegmentedControl, Select, Stack, Switch, Tag, Text, tableToCSV, type Column, type SortState,
 } from '@satin-glass/react';
 import { CirclePause, Columns3, PackageSearch } from 'lucide-react';
 import { Demo, Page, Section, Usage } from '../shared';
@@ -12,6 +12,8 @@ import TableBasic from '../examples/table-basic';
 import tableBasicSrc from '../examples/table-basic?raw';
 import TableColumns from '../examples/table-columns';
 import tableColumnsSrc from '../examples/table-columns?raw';
+import TableDetails from '../examples/table-details';
+import tableDetailsSrc from '../examples/table-details?raw';
 import TableWidths from '../examples/table-widths';
 import tableWidthsSrc from '../examples/table-widths?raw';
 import FilterBarExample from '../examples/filter-bar';
@@ -30,6 +32,10 @@ function useTableLabels() {
    and grouped columns, checkboxes, 'auto' widths and thousands of rows */
 const RESIZABLE = typeof location !== 'undefined' && new URLSearchParams(location.search).has('resizable');
 /* `&frozen=1` with it: the first column of the 'auto' table frozen as well */
+/* `?details=1`: rows open in these demos too, for spec/table-details.spec.mjs: checkboxes, frozen and grouped columns, summary
+   rows, 'auto' widths and thousands of rows; `?details=open`: of the 5,000, every seventh after the first screens is open from the start */
+const DETAILS_OPEN = typeof location !== 'undefined' && new URLSearchParams(location.search).get('details') === 'open';
+const DETAILS = typeof location !== 'undefined' && new URLSearchParams(location.search).has('details');
 const FROZEN = RESIZABLE && new URLSearchParams(location.search).has('frozen');
 const maybe = <T,>(cols: Column<T>[]): Column<T>[] => (RESIZABLE ? cols.map((c) => ({ ...c, resizable: true })) : cols);
 
@@ -58,6 +64,7 @@ export function TablePage() {
       <Filters />
       <Groups />
       <Widths />
+      <Details />
       <Cells />
       <Meters />
       <Compare />
@@ -116,7 +123,7 @@ function Selection() {
             }}>{sel.length ? t({ en: 'Export selected as CSV', ko: '선택한 행 CSV로 내보내기' }) : t({ en: 'Export all as CSV', ko: '전체 CSV로 내보내기' })}</Button>
           </span>
         </div>
-        <DataTable<Product> aria-label={t({ en: 'Products to select from', ko: '선택할 수 있는 상품 목록' })} rows={rows} rowKey={(p) => p.id} rowState={(p) => (off.includes(p.id) ? { muted: true } : undefined)} columns={maybe([name, c.category, c.price, c.stock])}
+        <DataTable<Product> aria-label={t({ en: 'Products to select from', ko: '선택할 수 있는 상품 목록' })} rows={rows} rowKey={(p) => p.id} rowState={(p) => (off.includes(p.id) ? { muted: true } : undefined)} {...(DETAILS && { renderDetail: (p: Product) => <ProductDetail p={p} /> })} columns={maybe([name, c.category, c.price, c.stock])}
           sort={sort} onSortChange={setSort} selectable copyable selected={sel} onSelectedChange={setSel} labels={{ ...labels, selectRow: (p) => t({ en: `Select ${p.name}`, ko: `${p.name} 선택` }) }} />
       </Demo>
     </Section>
@@ -193,7 +200,7 @@ function Groups() {
           {/* at the toolbar's end: its panel opens from the button's end edge, back over the table */}
           <span style={{ marginInlineStart: 'auto' }}><ColumnChooser columns={cols} hidden={hidden} onHiddenChange={setHidden} label={t({ en: 'Columns', ko: '열' })} icon={<Columns3 />} labels={{ panel: t({ en: 'Columns to show', ko: '표시할 열' }), showAll: t({ en: 'Show all', ko: '모두 보기' }) }} /></span>
         </Stack>
-        <DataTable<Product> aria-label={t({ en: 'Product sales and stock', ko: '상품 판매와 재고' })} rows={rows} rowKey={(p) => p.id} columns={maybe(cols)} hiddenColumns={hidden} columnLines={lines} pinnedRows={pinned} maxHeight={420} labels={labels} />
+        <DataTable<Product> aria-label={t({ en: 'Product sales and stock', ko: '상품 판매와 재고' })} rows={rows} rowKey={(p) => p.id} {...(DETAILS && { renderDetail: (p: Product) => <ProductDetail p={p} /> })} columns={maybe(cols)} hiddenColumns={hidden} columnLines={lines} pinnedRows={pinned} maxHeight={420} labels={labels} />
       </Demo>
       <Usage example={TableColumns} code={tableColumnsSrc} />
     </Section>
@@ -211,6 +218,39 @@ function Widths() {
         <DataTable<Product> aria-label={t({ en: 'Products with resizable columns', ko: '열 너비를 바꿀 수 있는 상품 목록' })} rows={d.PRODUCTS.slice(0, 6)} rowKey={(p) => p.id} columns={cols} labels={labels} />
       </Demo>
       <Usage example={TableWidths} code={tableWidthsSrc} />
+    </Section>
+  );
+}
+
+/* what a product's row opens to show */
+function ProductDetail({ p }: { p: Product }) {
+  const t = useT(), d = useData();
+  return (
+    <Stack gap={2}>
+      <Text variant="callout" tone="secondary" style={{ maxWidth: '60ch' }}>{t({
+        en: `${d.num(p.sold)} sold in the last 30 days, about twice as many on weekend days as on weekdays. Most returns were due to size.`,
+        ko: `최근 30일 동안 ${d.num(p.sold)}개가 팔렸고, 주말에는 평일보다 두 배쯤 많았습니다. 반품은 대부분 크기가 맞지 않아서였습니다.`,
+      })}</Text>
+      <dl style={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '4px 16px', margin: 0 }}>
+        {[
+          [t({ en: 'In stock', ko: '재고' }), d.num(p.stock)], [t({ en: 'Returns', ko: '반품률' }), `${p.returnRate.toFixed(1)}%`], [t({ en: 'Reviews', ko: '후기 수' }), d.num(p.reviews)],
+        ].map(([k, v]) => <Fragment key={k}><dt style={{ color: 'var(--sg-label-secondary)' }}>{k}</dt><dd style={{ margin: 0 }}>{v}</dd></Fragment>)}
+      </dl>
+      <span><Link href="#/table">{t({ en: 'See the sales record', ko: '판매 기록 보기' })}</Link></span>
+    </Stack>
+  );
+}
+function Details() {
+  const t = useT(), d = useData(), labels = useTableLabels(), c = useProductColumns();
+  return (
+    <Section id="row-details" title={t({ en: 'Rows that open', ko: '행 펼치기' })} intro={<L
+      en={<>Pass <Code>renderDetail</Code> to let readers open a row and see more under it. Several rows can be open at once. The content stays in view as the columns scroll, and copying and CSV leave it out. From the keyboard, F2 or Enter moves into its links and buttons, and Escape or F2 comes back out.</>}
+      ko={<><Code>renderDetail</Code>을 지정하면 행을 펼쳐 그 아래에서 상세 정보를 볼 수 있습니다. 여러 행을 함께 펼칠 수 있습니다. 열을 가로로 스크롤해도 펼친 내용은 그대로 보이며, 복사와 CSV에는 들어가지 않습니다. 키보드로는 F2나 Enter를 눌러 안의 링크와 버튼으로 이동하고, Escape나 F2로 나옵니다.</>} />}>
+      <Demo col data-demo="table-details">
+        <DataTable<Product> aria-label={t({ en: 'Products with details', ko: '상세 정보가 있는 상품 목록' })} rows={d.PRODUCTS.slice(0, 8)} rowKey={(p) => p.id} columns={[c.name, c.category, c.price, c.stock, c.sold]} labels={labels}
+          renderDetail={(p) => <ProductDetail p={p} />} />
+      </Demo>
+      <Usage example={TableDetails} code={tableDetailsSrc} />
     </Section>
   );
 }
@@ -386,7 +426,7 @@ function StepTotals() {
         ko: "width: 'auto'를 지정하면 각 열의 폭이 가장 넓은 내용을 한 줄에 담을 만큼으로 맞춰져, 짧은 숫자 열 몇 개는 좁은 패널에도 들어갑니다. 남는 폭은 grow를 지정한 단계 열이 차지합니다. 패널이 내용보다 좁으면 표가 가로로 스크롤됩니다.",
       })}</Text>
       <div style={{ maxWidth: 480 }}>
-        <DataTable<Step> aria-label={t({ en: 'Totals per step', ko: '단계별 합계' })} rows={STEPS} rowKey={(r) => r.id} columns={maybe(cols).map((c, i) => (FROZEN && i === 0 ? { ...c, sticky: true } : c))} pinnedRows={[total]} density="compact" />
+        <DataTable<Step> aria-label={t({ en: 'Totals per step', ko: '단계별 합계' })} rows={STEPS} rowKey={(r) => r.id} {...(DETAILS && { renderDetail: (r: Step) => <Text variant="callout">{`${r.id} `.repeat(60)}</Text> })} columns={maybe(cols).map((c, i) => (FROZEN && i === 0 ? { ...c, sticky: true } : c))} pinnedRows={[total]} density="compact" />
       </div>
     </Demo>
   );
@@ -429,16 +469,25 @@ function Server() {
   );
 }
 
+/* (?details=1) a detail of a height of its own, some higher than the table's box, with controls */
+function OrderDetail({ o }: { o: Order }) {
+  const lines = 2 + (Number(o.id.replace(/\D/g, '')) % 5) * 5;
+  return <Stack gap={1}>{Array.from({ length: lines }, (_, i) => <Text key={i} variant="footnote">{`${o.id} · ${i + 1}`}</Text>)}<span><Link href="#/table">{`${o.id} →`}</Link>{' '}<Button size="sm" variant="neutral">{o.id}</Button></span></Stack>;
+}
 function Virtual() {
   const t = useT(), d = useData(), labels = useTableLabels(), orderColumns = useOrderColumns();
   const [sel, setSel] = useState<string[]>([]);
+  /* (?details=1) opened and closed by the app too, for the suite: the second row, wherever the table is scrolled */
+  const [openRows, setOpenRows] = useState<string[]>(() => (DETAILS_OPEN ? d.ORDERS.filter((_, i) => i > 40 && i % 7 === 0).map((o) => o.id) : []));
+  const second = useMemo(() => [...d.ORDERS].sort((a, z) => z.at - a.at)[1].id, [d.ORDERS]);
   const cols = useMemo(() => maybe(orderColumns.map((c, i) => (i === 0 ? { ...c, sticky: true } : c))), [orderColumns]);
   return (
     <Section id="thousands-of-rows" title={t({ en: 'Thousands of rows', ko: '수천 행' })} intro={<L
       en="A table given a maxHeight draws only the rows in view once it has more than 80, showing still placeholders during a fast fling. A key that jumps far (such as Ctrl+End) draws that row first, then moves focus to it."
       ko="maxHeight로 높이를 정한 표는 80행이 넘으면 화면에 보이는 행만 그리고, 빠르게 스크롤하는 동안에는 움직이지 않는 플레이스홀더를 보여 줍니다. Ctrl+End처럼 키보드로 먼 행까지 가면 그 행을 그린 뒤 포커스를 옮깁니다." />}>
       <Demo col data-demo="table-virtual">
-        <DataTable<Order> aria-label={t({ en: '5,000 orders', ko: '주문 5,000건' })} rows={d.ORDERS} columns={cols} rowKey={(r) => r.id} defaultSort={{ key: 'time', dir: 'desc' }} density="compact" maxHeight={420}
+        {DETAILS && <div><Button size="sm" variant="neutral" data-case="by-app" onClick={() => setOpenRows((k) => (k.includes(second) ? k.filter((x) => x !== second) : [...k, second]))}>{second}</Button><Button size="sm" variant="neutral" data-case="close-all" onClick={() => setOpenRows([])}>0</Button></div>}
+        <DataTable<Order> aria-label={t({ en: '5,000 orders', ko: '주문 5,000건' })} rows={d.ORDERS} columns={cols} rowKey={(r) => r.id} {...(DETAILS && { renderDetail: (o: Order) => <OrderDetail o={o} />, canExpand: (o: Order) => o.id !== d.ORDERS[3].id, expanded: openRows, onExpandedChange: setOpenRows })} defaultSort={{ key: 'time', dir: 'desc' }} density="compact" maxHeight={420}
           selectable selected={sel} onSelectedChange={setSel} labels={{ ...labels, selectRow: (o) => t({ en: `Select order ${o.id}`, ko: `주문 ${o.id} 선택` }) }} />
         <Text variant="footnote" tone="secondary">{sel.length ? t({ en: `${d.num(sel.length)} selected`, ko: `${d.num(sel.length)}건 선택됨` }) : t({ en: `${d.num(d.ORDERS.length)} orders`, ko: `${d.num(d.ORDERS.length)}건` })}</Text>
       </Demo>
