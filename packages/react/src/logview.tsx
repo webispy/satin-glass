@@ -156,7 +156,14 @@ type Index = {
   run: number; lines: readonly string[]; first: number; last: number;
   base: number; cols: number[]; lastCols: number; maxCols: number;
   counts: Map<number, number>; keys: number[]; delta: Map<number, number> | null;
+  /* the lines the kept ones were last compared with, one by one; null when that was done for these. `broken`: the
+     comparison found a rewritten line, so the next index is another run. `drawn`: from the first to the
+     last line mounted by the last commit, and by those before it since `since` */
+  since: Held | null; broken: boolean; drawn: { s: number; e: number } | null;
 };
+type Held = Pick<Index, 'lines' | 'first' | 'last'>;
+/* a longer log than this is not compared line by line at every batch of a stream, but this long after one (ms) */
+const WALK = 10_000, WALK_MS = 200;
 let runs = 0;
 const colOf = (L: Index, a: number) => (a === L.last ? L.lastCols : L.cols[a - L.base]);
 function rebuild(lines: readonly string[], first: number): Index {
@@ -168,28 +175,48 @@ function rebuild(lines: readonly string[], first: number): Index {
     counts.set(c, (counts.get(c) ?? 0) + 1);
     if (c > maxCols) maxCols = c;
   }
-  return { run: ++runs, lines, first, last: first + n - 1, base: first, cols, lastCols, maxCols, counts, keys: [...counts.keys()].sort((x, y) => x - y), delta: null };
+  return { run: ++runs, lines, first, last: first + n - 1, base: first, cols, lastCols, maxCols, counts, keys: [...counts.keys()].sort((x, y) => x - y), delta: null, since: null, broken: false, drawn: null };
 }
+/* whether the lines from number `from` up to `to`, `to` left out, are the ones `was` has. Lines appended or trimmed
+   keep their strings, so each line kept compares as the same string at once */
+function kept(was: Held, lines: readonly string[], first: number, from: number, to: number): boolean {
+  const old = was.lines;
+  for (let i = from - first, j = from - was.first, end = to - first; i < end; i++, j++) if (lines[i] !== old[j]) return false;
+  return true;
+}
+/* every line shared with `was`, but its last (which may be rewritten) */
+const keptSince = (was: Held, lines: readonly string[], first: number) => kept(was, lines, first, Math.max(first, was.first), was.last);
 /* the same lines as before: every line they share is the one it was (a line rewritten in the middle is a new run, so
-   the search, its counts and its marks are made again). Lines appended or trimmed keep their strings, so each line
-   kept compares as the same string at once */
-function sameRun(prev: Index, lines: readonly string[], first: number): boolean {
-  if (first < prev.first) return false;
+   the search, its counts and its marks are made again). In a long log that lines are added to, that walk is put off
+   ('later') unless `exact`: at CPU ×4 it took over a millisecond of every frame of a stream (#717) */
+function sameRun(prev: Index, lines: readonly string[], first: number, exact: boolean): boolean | 'later' {
+  if (prev.broken || first < prev.first) return false;
   /* lines taken away at the end (a filter): not a stream going on */
-  if (first + lines.length - 1 < prev.last) return false;
+  const last = first + lines.length - 1;
+  if (last < prev.last) return false;
   const shared = prev.last - first;   /* lines kept, the old last one (perhaps rewritten) left out */
   if (shared < 0) return first <= prev.last + 1;
   if (lines.length < shared) return false;
-  const at = first - prev.first;
+  const at = first - prev.first, since = prev.since;
   /* both ends and the middle first: the usual change of stream is caught without a walk */
-  if (lines[0] !== prev.lines[at] || lines[shared - 1] !== prev.lines[at + shared - 1] || lines[shared >> 1] !== prev.lines[at + (shared >> 1)]) return false;
-  if (prev.lines === lines && at === 0) return true;
-  for (let i = 1; i < shared - 1; i++) if (lines[i] !== prev.lines[at + i]) return false;
-  return true;
+  if (shared && (lines[0] !== prev.lines[at] || lines[shared - 1] !== prev.lines[at + shared - 1] || lines[shared >> 1] !== prev.lines[at + (shared >> 1)])) return false;
+  const later = !exact && shared > WALK && last > prev.last;
+  /* the lines `since` does not have, or has as its last, are compared at once */
+  if (since && !kept(prev, lines, first, Math.max(first, since.last), prev.last)) return false;
+  if (later) {
+    /* and so are the mounted ones: a width or a height measured of a line is of the text it was last compared with,
+       even when the line is rewritten and put back before the walk */
+    const d = prev.drawn;
+    return !d || kept(prev, lines, first, Math.max(first, d.s), Math.min(prev.last, d.e + 1)) ? 'later' : false;
+  }
+  if (!since && prev.lines === lines && at === 0) return true;
+  return keptSince(since ?? prev, lines, first);
 }
-function update(prev: Index | null, lines: readonly string[], first: number): Index {
-  if (!prev || !sameRun(prev, lines, first)) return rebuild(lines, first);
-  if (prev.lines === lines && prev.first === first) return prev;
+function update(prev: Index | null, lines: readonly string[], first: number, exact: boolean): Index {
+  const same = prev && sameRun(prev, lines, first, exact);
+  if (!prev || !same) return rebuild(lines, first);
+  const since = same === 'later' ? prev.since ?? { lines: prev.lines, first: prev.first, last: prev.last } : null;
+  if (prev.lines === lines && prev.first === first) return prev.since === since ? prev : { ...prev, since };
   const last = first + lines.length - 1;
   const delta = new Map<number, number>();
   const add = (c: number, d: number) => delta.set(c, (delta.get(c) ?? 0) + d);
@@ -212,7 +239,7 @@ function update(prev: Index | null, lines: readonly string[], first: number): In
      widths passed over are only those this change emptied (no more than the lines it dropped or rewrote) */
   let maxCols = newMax;
   for (let k = prev.keys.length - 1; k >= 0 && prev.keys[k] > newMax; k--) if (count(prev.keys[k]) > 0) { maxCols = prev.keys[k]; break; }
-  return { run: prev.run, lines, first, last, base, cols, lastCols, maxCols, counts: prev.counts, keys: prev.keys, delta };
+  return { run: prev.run, lines, first, last, base, cols, lastCols, maxCols, counts: prev.counts, keys: prev.keys, delta, since, broken: false, drawn: null };
 }
 function keyAt(keys: number[], c: number): number {
   let lo = 0, hi = keys.length;
@@ -375,7 +402,27 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
 
   /* ---- the index: this render's, from the committed one (committed with the render) */
   const ixRef = useRef<Index | null>(null);
-  const ix = useMemo(() => update(ixRef.current, lines, first), [lines, first]);
+  const [searchOpen, setSearchOpen] = useState(false);
+  /* an open search shows its marks by the lines' text: compared at every change */
+  const [walked, setWalked] = useState(0);
+  const ix = useMemo(() => update(ixRef.current, lines, first, searchOpen), [lines, first, searchOpen, walked]);   // eslint-disable-line react-hooks/exhaustive-deps
+  /* the walk a stream put off, over the committed lines: one that finds a rewritten line has the index made again */
+  const walk = useRef<ReturnType<typeof setTimeout> | undefined>(undefined), walkDue = useRef(0);
+  const walkNow = () => {
+    walk.current = undefined; walkDue.current = 0;
+    const L = ixRef.current;
+    if (!L?.since) return;
+    if (keptSince(L.since, L.lines, L.first)) L.since = null;
+    else { L.broken = true; setWalked((v) => v + 1); }
+  };
+  const walkLater = () => {
+    if (walk.current !== undefined || !ixRef.current?.since) return;
+    walkDue.current ||= now() + WALK_MS;
+    const left = walkDue.current - now();
+    /* overdue: the log was hidden in the meantime (Activity), and its timer with it */
+    if (left <= 0) walkNow(); else walk.current = setTimeout(walkNow, left);
+  };
+  useIsoLayoutEffect(() => () => { clearTimeout(walk.current); walk.current = undefined; }, []);
 
   /* ---- what is mounted */
   const [all, setAll] = useState(false);
@@ -458,7 +505,6 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
   const holdUntil = useRef(0), gestureAt = useRef(-Infinity), dragging = useRef(false), toTail = useRef(false);
   const held = () => dragging.current || now() < holdUntil.current;
   const readerMoving = () => dragging.current || now() - gestureAt.current < GESTURE_MS;
-  const [searchOpen, setSearchOpen] = useState(false);
   const tail = () => following && !searchOpen;
   const windowFor = (atEnd: boolean): { s: number; e: number } => {
     const vh = geo.current.h || HEIGHT;
@@ -692,7 +738,7 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
   /* ---- the sideways extent (not wrapped): the widest retained line's columns, or wider where a mounted row measured
      wider (a fallback glyph). It grows at once and shrinks only at the next idle frame after its widest line is
      dropped, so the view is not moved under a reader */
-  const [grown, setGrown] = useState({ w: 0, at: 0 });
+  const [grown, setGrown] = useState({ w: 0, at: 0, text: '' });
   /* the drawn width of each line's text measured so far, by line number, with the text it was measured for */
   const textWidth = useRef(new Map<number, { text: string; w: number }>());
   /* the loaded web fonts among those the log is written in (its computed font-family, name by name), and those that
@@ -704,8 +750,10 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
   };
   const hadFaces = useRef<FontFace[] | null>(null);
   /* other glyphs (a font arrived, or its size changed): every width is measured again */
-  const remeasure = () => { textWidth.current.clear(); setGrown((g) => (g.w ? { w: 0, at: 0 } : g)); };
-  const want = Math.max(ix.maxCols * geo.current.ch, grown.at >= first && grown.at <= last ? grown.w : 0);
+  const remeasure = () => { textWidth.current.clear(); setGrown((g) => (g.w ? { w: 0, at: 0, text: '' } : g)); };
+  /* while its widest line is there, with the text it was measured for */
+  const grownHolds = grown.at >= first && grown.at <= last && lines[grown.at - first] === grown.text;
+  const want = Math.max(ix.maxCols * geo.current.ch, grownHolds ? grown.w : 0);
   const [extent, setExtent] = useState(0);
   useEffect(() => {
     if (wrap) return;
@@ -836,6 +884,11 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
     const prevIx = ixRef.current;
     commitIndex(ix);
     ixRef.current = ix;
+    let was = ix.since && prevIx?.run === ix.run ? prevIx.drawn : null;
+    /* the view went far: walked now, once, rather than all the lines between compared at every batch until then */
+    if (was && (range.s - was.e > WALK || was.s - range.e > WALK)) { clearTimeout(walk.current); walkNow(); was = null; }
+    ix.drawn = { s: Math.min(range.s, was?.s ?? range.s), e: Math.max(range.e, was?.e ?? range.e) };
+    walkLater();
     followRef.current = following;
     if (view && !view.applied && stale) {
       /* lines arrived while a new query settles: the new query, at once, rather than marks of the old one */
@@ -864,7 +917,10 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
     /* another run (a line rewritten in the middle, another stream): what was measured of a line holds while its text does,
        drawn now or not */
     if (prevIx && prevIx.run !== ix.run) {
-      const same = (a: number) => a >= first && a <= last && prevIx.lines[a - prevIx.first] === lines[a - first];
+      const held = (was: Held, a: number) => was.lines[a - was.first] === lines[a - first];
+      /* rewritten in a batch whose walk was put off: the height may be from before it */
+      const since = prevIx.since;
+      const same = (a: number) => a >= first && a <= last && held(prevIx, a) && (!since || a < since.first || a >= since.last || held(since, a));
       let from = Infinity;
       for (const a of tall.current.keys()) if (!same(a)) { tall.current.delete(a); from = Math.min(from, a); }
       if (from < Infinity) { invalidate(Math.max(first, from)); rewrote = true; }
@@ -920,7 +976,7 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
         }
         if (tw.w > w) { w = tw.w; at = a; }
       }
-      if (w > want + 0.5 && (w > grown.w + 0.5 || grown.at < first)) setGrown({ w, at });
+      if (w > want + 0.5 && (w > grown.w + 0.5 || !grownHolds)) setGrown({ w, at, text: lines[at - first] });
     }
     if (refocus.current) {
       refocus.current = false;
