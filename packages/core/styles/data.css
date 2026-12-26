@@ -1941,6 +1941,11 @@ button.sg-sequencechart__item { cursor: pointer; }
 .sg-table--auto :is(th, td)[data-auto][data-align="center"] { padding-inline: calc(12px + var(--_tbl-gx, 0px) / 2); }
 .sg-table--auto > table > thead .sg-table__group > span { width: 0; min-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .sg-table--auto > table > tbody > tr > td.sg-table__empty { max-width: 0; }
+/* (#32) resizable columns and widths set by the reader. The last column's cells end with the empty room left after it
+   (--_tbl-rest) as padding, so the row lines and tints run on across it; its grip has no next cell to reach into, so
+   they end 24 px in, not 12 (--_tbl-last). Both are the DataTable's, on its <table>; put back here, so that a table in
+   a cell of another does not take the outer one's */
+.sg-table { --_tbl-rest: 0px; --_tbl-last: 12px; }
 .sg-table th, .sg-table td { padding: 0 12px; text-align: start; vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; outline: none;
   /* lines are background layers (row line at the bottom, column line on the right), not inset shadows: shadows on
      cells of fractional width leave hairline seams between cells in Firefox, and box-shadow stays free for focus */
@@ -2023,6 +2028,36 @@ button.sg-sequencechart__item { cursor: pointer; }
 /* columnLines (0.6): a line at a column's end, through the header rows, summary rows and body, in the row lines'
    colour, so the grid reads as one weight */
 .sg-table .sg-table__vline { --_vline: var(--_hc, var(--sg-separator))var(--_std, var(--sg-separator-strong)); }
+.sg-table.sg-table > table > * > tr > .sg-table__last { padding-inline-end: calc(var(--_tbl-last) + var(--_tbl-rest)); }
+.sg-table--auto.sg-table--auto > table > * > tr > .sg-table__last[data-auto] { padding-inline-end: calc(var(--_tbl-last) + var(--_tbl-rest) + var(--_tbl-gx, 0px)); }
+.sg-table--auto.sg-table--auto > table > * > tr > .sg-table__last[data-auto][data-align="end"] { padding-inline-end: calc(var(--_tbl-last) + var(--_tbl-rest)); }
+.sg-table--auto.sg-table--auto > table > * > tr > .sg-table__last[data-auto][data-align="center"] { padding-inline-end: calc(var(--_tbl-last) + var(--_tbl-rest) + var(--_tbl-gx, 0px) / 2); }
+/* the grip: 24 px across the column's edge, in the 12 px of padding on either side of it, so it covers no header's words
+   and moves none; the last column's is inside its own 24. The sort buttons keep out of it (no -4 px margins). The dots
+   are SplitView's handle's, shown while the pointer or the focus is in the header, and always where nothing hovers */
+.sg-table--resizable > table > thead > tr > th[data-c] { overflow: visible; }
+.sg-table--resizable > table > thead .sg-table__busy td { z-index: 1000; }
+.sg-table--resizable > table > thead .sg-table__sortbtn { margin-inline: 0; padding-inline: 0; max-width: 100%; }
+.sg-table--resizable > table > thead .sg-table__sub { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }   /* the header itself no longer clips */
+.sg-table__resize { appearance: none; border: 0; margin: 0; padding: 0; background: none; position: absolute; inset-block: 0; inset-inline-end: -12px; inline-size: 24px; display: grid; place-items: center; cursor: col-resize; touch-action: pan-y; }
+.sg-table__last > .sg-table__resize { inset-inline-end: var(--_tbl-rest); justify-items: end; }
+.sg-table__resize::before { content: ""; pointer-events: none; inline-size: 4px; block-size: 20px; margin-inline-end: 0; -webkit-mask: var(--_grip); mask: var(--_grip); --_grip: radial-gradient(circle at center, #000 1.75px, transparent 2.1px) center / 4px 8px round; background: var(--_sg-thumb); opacity: 0; transition: opacity var(--sg-duration-fast) ease, background-color var(--sg-duration-fast) ease; }
+.sg-table__last > .sg-table__resize::before { margin-inline-end: 4px; }
+.sg-table > table > thead:focus-within .sg-table__resize::before, .sg-table__resize[aria-expanded="true"]::before { opacity: 1; }
+@media (hover: hover) { .sg-table > table > thead:hover .sg-table__resize::before { opacity: 1; } .sg-table__resize:hover::before { background: var(--sg-label-secondary); } }
+@media (hover: none) { .sg-table__resize::before { opacity: 1; } }
+.sg-table .sg-table__resize.sg-table__resize:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); border-radius: var(--sg-radius-xs); }
+.sg-table__keep { position: absolute; top: 0; inset-inline-start: 0; height: 1px; pointer-events: none; }
+/* the line down the table at the edge being dragged; it follows the hand, with no motion of its own */
+.sg-table__guide { position: absolute; top: 0; z-index: 1001; width: 2px; margin-left: -1px; background: var(--sg-accent); pointer-events: none; }
+.sg-popover .sg-table__width { display: flex; flex-direction: column; gap: 10px; }
+.sg-table__width-name { font-size: var(--sg-text-subhead-size); font-weight: 600; }
+.sg-table__width-row { display: flex; align-items: center; gap: 8px; }
+.sg-table__width-field { flex: 1; min-width: 0; }
+@media (forced-colors: active) {
+  .sg-table__resize::before { background: CanvasText; }
+  .sg-table__guide { background: Highlight; forced-color-adjust: none; }
+}
 .sg-table .sg-table__check { padding: 0; text-align: center; }
 .sg-table__checkbox { vertical-align: middle; }
 .sg-table thead .sg-table__check { padding-bottom: 8px; }   /* on the header text's line, like the other header cells */
@@ -2052,6 +2087,9 @@ button.sg-sequencechart__item { cursor: pointer; }
   background: linear-gradient(transparent calc(50% - 5px), var(--sg-fill) calc(50% - 5px) calc(50% + 5px), transparent calc(50% + 5px)) var(--_tbl-start) 12px top 0 / calc((100% - 24px) * 0.6) var(--_rh) repeat-y,
     var(--_fl-line), linear-gradient(var(--_vline), var(--_vline)) var(--_tbl-end) top / 1px 100% no-repeat, var(--_bg); }
 .sg-table .sg-table__fling > td[data-bar="end"] { background-position: var(--_tbl-end) 12px top 0, 0 0, var(--_tbl-end) top, 0 0; }
+/* the last column's bar is in the column, not in the empty room after it (centred: at its end) */
+.sg-table .sg-table__fling > .sg-table__last[data-bar] { background-size: calc((100% - 12px - var(--_tbl-last) - var(--_tbl-rest)) * 0.6) var(--_rh), 100% 100%, 1px 100%, 100% 100%; }
+.sg-table .sg-table__fling > .sg-table__last[data-bar="center"], .sg-table .sg-table__fling > .sg-table__last[data-bar="end"] { background-position: var(--_tbl-end) calc(var(--_tbl-last) + var(--_tbl-rest)) top 0, 0 0, var(--_tbl-end) top, 0 0; }
 .sg-table .sg-table__fling > td[data-bar="center"] { background-position: center top, 0 0, var(--_tbl-end) top, 0 0; }
 /* virtualised rows are one fixed height (the spacers assume it): taller cell content is cut, not allowed to grow the row */
 .sg-table--virtual tbody td > *, .sg-table--virtual tbody th > * { max-height: var(--_rh); overflow: hidden; }
@@ -2120,6 +2158,11 @@ button.sg-sequencechart__item { cursor: pointer; }
 .sg-table [data-auto] > .sg-table__meter[data-secondary] { grid-template-columns: calc(var(--_mt-b) + var(--_mt-gap)) minmax(0, 1fr) minmax(0, 1fr); }
 .sg-table [data-auto] > .sg-table__meter > * { width: auto; container: none; }
 /* the space read and copied between the number and the secondary text (the slots' gap is not text) */
+/* (#32) an 'auto' column with a width set over it is as narrow as the reader makes it: the bar gives way first, to leave
+   the number 4em */
+.sg-table [data-auto][data-held] > .sg-table__meter { grid-template-columns: min(var(--_mt-b) + var(--_mt-gap), max(0px, 100% - var(--_mt-n))) minmax(0, 1fr); }
+.sg-table [data-auto][data-held] > .sg-table__meter[data-secondary] { grid-template-columns: min(var(--_mt-b) + var(--_mt-gap), max(0px, 100% - 2 * var(--_mt-n))) minmax(min(var(--_mt-n), 100%), 1fr) minmax(0, 1fr); }
+.sg-table [data-auto][data-held] > .sg-table__meter > .sg-table__meter-bar { container: sg-meter-bar / inline-size; }
 .sg-table__meter-sp { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: pre; }
 @media (forced-colors: active) {   /* the groove's shadow and the tone are dropped: an outlined track, a filled share */
   .sg-table__meter-track { outline: 1px solid CanvasText; outline-offset: -1px; }

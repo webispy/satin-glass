@@ -12,6 +12,8 @@ import TableBasic from '../examples/table-basic';
 import tableBasicSrc from '../examples/table-basic?raw';
 import TableColumns from '../examples/table-columns';
 import tableColumnsSrc from '../examples/table-columns?raw';
+import TableWidths from '../examples/table-widths';
+import tableWidthsSrc from '../examples/table-widths?raw';
 import FilterBarExample from '../examples/filter-bar';
 import filterBarSrc from '../examples/filter-bar?raw';
 
@@ -23,6 +25,13 @@ function useTableLabels() {
     sortedDesc: t({ en: 'Sorted descending', ko: '내림차순 정렬' }), empty: t({ en: 'No data', ko: '데이터 없음' }),
   };
 }
+
+/* `?resizable=1`: every column of these demos can be resized, for the e2e suites (spec/table-widths.spec.mjs): frozen
+   and grouped columns, checkboxes, 'auto' widths and thousands of rows */
+const RESIZABLE = typeof location !== 'undefined' && new URLSearchParams(location.search).has('resizable');
+/* `&frozen=1` with it: the first column of the 'auto' table frozen as well */
+const FROZEN = RESIZABLE && new URLSearchParams(location.search).has('frozen');
+const maybe = <T,>(cols: Column<T>[]): Column<T>[] => (RESIZABLE ? cols.map((c) => ({ ...c, resizable: true })) : cols);
 
 /* columns shared by the product demos */
 function useProductColumns() {
@@ -48,6 +57,7 @@ export function TablePage() {
       <Selection />
       <Filters />
       <Groups />
+      <Widths />
       <Cells />
       <Meters />
       <Compare />
@@ -106,7 +116,7 @@ function Selection() {
             }}>{sel.length ? t({ en: 'Export selected as CSV', ko: '선택한 행 CSV로 내보내기' }) : t({ en: 'Export all as CSV', ko: '전체 CSV로 내보내기' })}</Button>
           </span>
         </div>
-        <DataTable<Product> aria-label={t({ en: 'Products to select from', ko: '선택할 수 있는 상품 목록' })} rows={rows} rowKey={(p) => p.id} rowState={(p) => (off.includes(p.id) ? { muted: true } : undefined)} columns={[name, c.category, c.price, c.stock]}
+        <DataTable<Product> aria-label={t({ en: 'Products to select from', ko: '선택할 수 있는 상품 목록' })} rows={rows} rowKey={(p) => p.id} rowState={(p) => (off.includes(p.id) ? { muted: true } : undefined)} columns={maybe([name, c.category, c.price, c.stock])}
           sort={sort} onSortChange={setSort} selectable copyable selected={sel} onSelectedChange={setSel} labels={{ ...labels, selectRow: (p) => t({ en: `Select ${p.name}`, ko: `${p.name} 선택` }) }} />
       </Demo>
     </Section>
@@ -183,9 +193,24 @@ function Groups() {
           {/* at the toolbar's end: its panel opens from the button's end edge, back over the table */}
           <span style={{ marginInlineStart: 'auto' }}><ColumnChooser columns={cols} hidden={hidden} onHiddenChange={setHidden} label={t({ en: 'Columns', ko: '열' })} icon={<Columns3 />} labels={{ panel: t({ en: 'Columns to show', ko: '표시할 열' }), showAll: t({ en: 'Show all', ko: '모두 보기' }) }} /></span>
         </Stack>
-        <DataTable<Product> aria-label={t({ en: 'Product sales and stock', ko: '상품 판매와 재고' })} rows={rows} rowKey={(p) => p.id} columns={cols} hiddenColumns={hidden} columnLines={lines} pinnedRows={pinned} maxHeight={420} labels={labels} />
+        <DataTable<Product> aria-label={t({ en: 'Product sales and stock', ko: '상품 판매와 재고' })} rows={rows} rowKey={(p) => p.id} columns={maybe(cols)} hiddenColumns={hidden} columnLines={lines} pinnedRows={pinned} maxHeight={420} labels={labels} />
       </Demo>
       <Usage example={TableColumns} code={tableColumnsSrc} />
+    </Section>
+  );
+}
+
+function Widths() {
+  const t = useT(), d = useData(), labels = useTableLabels(), c = useProductColumns();
+  const cols: Column<Product>[] = [c.name, c.category, c.price, c.stock, c.sold].map((x) => ({ ...x, resizable: true }));
+  return (
+    <Section id="column-widths" title={t({ en: 'Column widths', ko: '열 너비 조절' })} intro={<L
+      en={<>Set <Code>resizable</Code> on a column to let readers drag its edge in the header. Pressing the grip opens a panel for typing the width. To keep the widths, store what <Code>onColumnWidthsChange</Code> receives and pass it back as <Code>columnWidths</Code>.</>}
+      ko={<>열에 <Code>resizable</Code>을 지정하면 헤더에서 열 경계를 끌어 너비를 바꿀 수 있습니다. 손잡이를 누르면 너비를 직접 입력하는 패널이 열립니다. 바꾼 너비를 유지하려면 <Code>onColumnWidthsChange</Code>로 받은 값을 저장해 두었다가 <Code>columnWidths</Code>로 넘기세요.</>} />}>
+      <Demo col data-demo="table-widths">
+        <DataTable<Product> aria-label={t({ en: 'Products with resizable columns', ko: '열 너비를 바꿀 수 있는 상품 목록' })} rows={d.PRODUCTS.slice(0, 6)} rowKey={(p) => p.id} columns={cols} labels={labels} />
+      </Demo>
+      <Usage example={TableWidths} code={tableWidthsSrc} />
     </Section>
   );
 }
@@ -332,7 +357,7 @@ function Meters() {
       <Demo col data-demo="table-meter">
         <SegmentedControl size="sm" style={{ alignSelf: 'flex-start' }} aria-label={t({ en: 'Width of the time column', ko: '걸린 시간 열의 폭' })} value={sizing} onChange={setSizing}
           options={[{ value: 'auto', label: t({ en: "Width 'auto'", ko: "폭 'auto'" }), dataAttributes: { 'data-case': 'width-auto' } }, { value: 'px', label: t({ en: 'Width 150 px', ko: '폭 150px' }), dataAttributes: { 'data-case': 'width-px' } }]} />
-        <DataTable<Run> aria-label={t({ en: 'Time and tokens per configuration', ko: '설정별 걸린 시간과 토큰' })} rows={RUNS} rowKey={(r) => r.id} columns={cols} pinnedRows={[RUN_MEDIAN]} copyable labels={labels} />
+        <DataTable<Run> aria-label={t({ en: 'Time and tokens per configuration', ko: '설정별 걸린 시간과 토큰' })} rows={RUNS} rowKey={(r) => r.id} columns={maybe(cols)} pinnedRows={[RUN_MEDIAN]} copyable labels={labels} />
       </Demo>
     </Section>
   );
@@ -361,7 +386,7 @@ function StepTotals() {
         ko: "width: 'auto'를 지정하면 각 열의 폭이 가장 넓은 내용을 한 줄에 담을 만큼으로 맞춰져, 짧은 숫자 열 몇 개는 좁은 패널에도 들어갑니다. 남는 폭은 grow를 지정한 단계 열이 차지합니다. 패널이 내용보다 좁으면 표가 가로로 스크롤됩니다.",
       })}</Text>
       <div style={{ maxWidth: 480 }}>
-        <DataTable<Step> aria-label={t({ en: 'Totals per step', ko: '단계별 합계' })} rows={STEPS} rowKey={(r) => r.id} columns={cols} pinnedRows={[total]} density="compact" />
+        <DataTable<Step> aria-label={t({ en: 'Totals per step', ko: '단계별 합계' })} rows={STEPS} rowKey={(r) => r.id} columns={maybe(cols).map((c, i) => (FROZEN && i === 0 ? { ...c, sticky: true } : c))} pinnedRows={[total]} density="compact" />
       </div>
     </Demo>
   );
@@ -407,7 +432,7 @@ function Server() {
 function Virtual() {
   const t = useT(), d = useData(), labels = useTableLabels(), orderColumns = useOrderColumns();
   const [sel, setSel] = useState<string[]>([]);
-  const cols = useMemo(() => orderColumns.map((c, i) => (i === 0 ? { ...c, sticky: true } : c)), [orderColumns]);
+  const cols = useMemo(() => maybe(orderColumns.map((c, i) => (i === 0 ? { ...c, sticky: true } : c))), [orderColumns]);
   return (
     <Section id="thousands-of-rows" title={t({ en: 'Thousands of rows', ko: '수천 행' })} intro={<L
       en="A table given a maxHeight draws only the rows in view once it has more than 80, showing still placeholders during a fast fling. A key that jumps far (such as Ctrl+End) draws that row first, then moves focus to it."

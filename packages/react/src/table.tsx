@@ -21,14 +21,16 @@ import { chain, cx, dataAttrs, type DataAttributes, mergeRefs, useClient, useCon
 import { Tooltip } from './feedback';
 import { Skeleton } from './skeleton';
 import { Checkbox } from './selection';
-import { Button, type ButtonVariant } from './controls';
+import { Button, IconButton, type ButtonVariant } from './controls';
+import { NumberField } from './number';
+import { MinusIcon, PlusIcon } from './icons';
 import { Popover } from './overlays';
 import type { Placement } from '@satin-glass/core';
 import { useLocaleOf, useMessages } from './messages';
 import { languageOf } from './words';
 import { CopyStatus, focusIn, type CopyState } from './copy';
 import { cellText, field, headerTextOf, isEmpty, meterAmount, meterNumber, meterShare, record, shownColumns, shownValue, sortRows, valueText } from './table-text';
-import { dirOf, holdsFocus, isFocused } from '@satin-glass/core';
+import { dirOf, drag, holdsFocus, isFocused } from '@satin-glass/core';
 export { tableToCSV, type TableCSVOptions } from './table-text';
 
 /** a sort's direction: ascending or descending */
@@ -48,7 +50,7 @@ export type Column<T> = {
   description?: ReactNode;
   /** consecutive columns with the same group share a header above them */
   group?: string;
-  /** the column's starting width: px (default 120), or 'auto' to fit its widest content on one line plus the cell's
+  /** the column's starting width, unless the table's `columnWidths` has one for it: px (default 120), or 'auto' to fit its widest content on one line plus the cell's
       padding. 'auto' measures the header (title, second line and sort arrow), every row passed in and the summary
       rows; group headings, the empty state and loading placeholders are left out. An 'auto' column follows its
       content as rows change, narrowing when the widest cell is removed or shortened. Any shown 'auto' column turns
@@ -62,6 +64,14 @@ export type Column<T> = {
       a positive, finite `grow`, only those columns widen, in proportion to their `grow` values; the others keep
       their widths (default 0). An 'auto' column grows from its content width */
   grow?: number;
+  /** lets the reader resize this column by dragging its end edge in the header (default false). Pressing the grip there
+      opens a panel with the width in px, step buttons and a button that resets every width. From the keyboard, the
+      grip takes the focus itself when it is the header's only control; otherwise F2 on the header goes in to its
+      controls, and Tab to the grip. The changed widths are the table's `columnWidths` */
+  resizable?: boolean;
+  /** the narrowest a `resizable` column can be made, in px (default 64, never below 60). It limits the
+      reader only: the column's own `width`, or one given in `columnWidths`, may be narrower */
+  minWidth?: number;
   /** the cell's text wraps onto more lines (breaking long IDs and JSON too) and the row grows to fit; any shown
       column that wraps turns off row virtualisation, so every row is drawn (default false: one line, cut with an
       ellipsis). Summary rows stay on one line. An 'auto' column widens to fit its content on one line, so `wrap` has
@@ -168,6 +178,20 @@ export type DataTableProps<T> = Omit<HTMLAttributes<HTMLDivElement>, 'children' 
   /** the ids of elements that describe the table, read after its name: set on the grid itself, not on the box that
       scrolls around it */
   'aria-describedby'?: string;
+  /** widths over the columns' own, in px by column `key` (controlled; use with `onColumnWidthsChange`). Store the map
+      to restore a reader's widths. A width here wins over the column's `width`, 'auto' included. While any shown
+      column has one, no column takes a share of the room left over, `grow` or not: the other columns keep their own
+      widths, and a wider table leaves empty space at the end. A hidden column's width is kept until it is shown.
+      Leave a key out to give the column its own width back. While they leave less than 64 px of the table beside them,
+      frozen (`sticky`) columns scroll with the others. A value that is not a positive, finite number is
+      ignored */
+  columnWidths?: Record<string, number>;
+  /** the widths set at first when uncontrolled (default none) */
+  defaultColumnWidths?: Record<string, number>;
+  /** called with the whole map when a drag of a `resizable` column ends, and on each change in its panel. The first
+      resize also records the columns that had a share of the room left over, at their drawn widths, so that no other
+      column moves. Resetting gives an empty map */
+  onColumnWidthsChange?: (widths: Record<string, number>) => void;
   /** the sorted column and direction, or null (controlled; use with `onSortChange`) */
   sort?: SortState;
   /** the starting sort when uncontrolled */
@@ -222,7 +246,7 @@ export type DataTableProps<T> = Omit<HTMLAttributes<HTMLDivElement>, 'children' 
 };
 
 const ROW_H = { compact: 36, regular: 44 };
-const SEL_W = 44, DEFAULT_W = 120, OVERSCAN = 8, VIRTUAL_FROM = 80, FLING_SETTLE = 120;
+const SEL_W = 44, DEFAULT_W = 120, MIN_W = 64, FLOOR_W = 60, WIDTH_STEP = 16, OVERSCAN = 8, VIRTUAL_FROM = 80, FLING_SETTLE = 120;
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex], [contenteditable]:not([contenteditable="false"])';
 /* (#600) what keeps the arrow keys (and typing) for itself: a field, a slider or spin button, an editor, or a group
    that moves its own focus; a cell holding one is gone into rather than handing it the focus. The groups' items count
@@ -244,8 +268,8 @@ const INNER_TABBABLE = ['a[href]', 'button', 'input', 'select', 'textarea', '[ta
    columns. Per column of the colgroup (the checkbox column too): `auto` (sized by its content), `base` (px, for the
    others), `weight` (its share of the room: a grow share, or null to share in proportion to its width), `sticky` (a
    leading frozen column) */
-type AutoSpec = { auto: boolean[]; base: number[]; weight: (number | null)[]; sticky: boolean[] };
-const NO_SPEC: AutoSpec = { auto: [], base: [], weight: [], sticky: [] };
+type AutoSpec = { auto: boolean[]; base: number[]; weight: (number | null)[]; sticky: boolean[]; held: boolean };
+const NO_SPEC: AutoSpec = { auto: [], base: [], weight: [], sticky: [], held: false };
 /* ResizeObservers on the box (the room: its content width) and on the leaf header cells (their border boxes:
    fractional, and changed by the padding written below), and no layout read of their own. An 'auto' column's header
    cell is observed by its content box as well: a change of content and a change of share that leave the border box as
@@ -345,7 +369,8 @@ function useAutoWidths(on: boolean, observed: string, spec: AutoSpec, box: RefOb
        loses its <col> width, a px one gains it): their shares are written before this paint, from the widths last
        measured. Anything else (grow, other px widths) moves only the shares, in the next frame like the observer's: a
        px width can change with the box in one commit, and shares from the old box's width would overflow the new */
-    const shape = (s: AutoSpec) => JSON.stringify(s.auto);
+    /* (#32) nor may widths set by the reader wait a frame: the edge is under the hand, and the box has not changed */
+    const shape = (s: AutoSpec) => JSON.stringify([s.auto, s.held && s.base]);
     let laid = shape(specRef.current);
     run.current = () => {
       watch();
@@ -367,10 +392,87 @@ function useAutoWidths(on: boolean, observed: string, spec: AutoSpec, box: RefOb
   useIsoLayoutEffect(() => { run.current?.(); }, [sig]);
 }
 
+/* ---- (#32) resizing a column */
+const NO_WIDTHS: Record<string, number> = {};
+const widthIn = (w: Record<string, number>, k: string) => {
+  const v = Object.prototype.hasOwnProperty.call(w, k) ? w[k] : undefined;
+  return typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : undefined;
+};
+/* a resize in progress: every shown column's width as drawn when it began, in whole px (the table is laid out by them
+   until it ends, so nothing but the dragged edge moves), the column dragged, and the room in the box */
+type Live = { pins: Record<string, number>; key: string; room: number; edge: number; sign: number; shape: string };
+/* `start` says whether the table takes the drag (one at a time); `drop` is for a grip taken away or hidden mid-drag. `by`
+   is the drag itself: one the table has ended meanwhile (its columns changed) moves and reports nothing more, whatever
+   other drag has begun */
+type GripDrag = { start: (by: object) => boolean; move: (by: object, dx: number) => void; end: (by: object, cancelled: boolean) => void; drop: (by: object) => void; holds: (by: object) => boolean };
+/* a header's grip: 24 px across the column's end edge (data.css), dragged by the shared gesture. A press that did not
+   drag opens the width panel (WCAG 2.5.7: every width without dragging) */
+function ResizeGrip({ label, open, on, onPress }: { label: string; open: boolean; on: GripDrag; onPress: (grip: HTMLButtonElement) => void }) {
+  const el = useRef<HTMLButtonElement>(null), h = useLatest(on), dragged = useRef(false);
+  /* a layout effect: Suspense hiding the table takes it down, and with it a drag whose release would report a width of
+     a table no longer in sight */
+  useIsoLayoutEffect(() => {
+    const g = el.current;
+    if (!g) return;
+    let live = false, by = {};
+    const stop = () => { live = false; removeEventListener('keydown', esc, true); };
+    const off = drag(g, {
+      axis: 'x', threshold: 2,
+      start: () => { dragged.current = false; },
+      move: ({ dx, event }) => {
+        if (!live) {
+          /* a finger's press wanders more than a mouse's */
+          if (event.pointerType === 'touch' && Math.abs(dx) < 6) return;
+          dragged.current = true;
+          if (!h.current.start(by = {})) return;
+          live = true;
+          addEventListener('keydown', esc, true);
+        }
+        h.current.move(by, dx);
+      },
+      /* let go where the last move did not reach: there */
+      end: ({ dx }, cancelled) => { if (!live) return; if (!cancelled) h.current.move(by, dx); stop(); h.current.end(by, cancelled); },
+    });
+    const esc = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape' && h.current.holds(by)) { e.preventDefault(); e.stopPropagation(); off.cancel(); } };
+    return () => { off(); if (live) { stop(); h.current.drop(by); } };
+  }, []);
+  return <button ref={el} type="button" className="sg-table__resize" tabIndex={-1} aria-label={label} aria-haspopup="dialog" aria-expanded={open} data-sg-nodrag=""
+    onClick={(e) => { if (dragged.current && e.detail > 0) { dragged.current = false; return; } onPress(e.currentTarget); }} />;
+}
+
+/* the panel a press on a grip opens: the width as a number, a step narrower or wider, and every column back to its own.
+   `value` is the width set, or null while the column has none (shown as drawn: read once laid out) */
+function WidthPanel({ name, locale, value, cell, read, min, words, onWidth, onReset }: {
+  name: string; locale: string; value: number | null; cell: HTMLElement; read: () => number; min: number; words: { narrower: string; wider: string; resetWidths: string }; onWidth: (w: number) => void; onReset?: () => void;
+}) {
+  const [drawn, setDrawn] = useState(() => read());
+  /* drawn with a share of the room, the column changes with the box: read again as it does, and as a step is taken */
+  const readNow = useLatest(read);
+  useIsoLayoutEffect(() => {
+    setDrawn(readNow.current());
+    if (value !== null || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => setDrawn(readNow.current())); ro.observe(cell);
+    return () => ro.disconnect();
+  }, [value, cell]);
+  const w = value ?? drawn, step = (by: number) => onWidth(Math.max(min, (value ?? read()) + by));
+  /* (aria-disabled, not disabled: a step or a reset that ends its own button's use keeps the focus on it) */
+  return (
+    <div className="sg-table__width">
+      <span className="sg-table__width-name" aria-hidden="true">{name}</span>
+      <div className="sg-table__width-row">
+        <IconButton size="sm" variant="neutral" icon={<MinusIcon />} label={words.narrower} aria-disabled={w <= min || undefined} onClick={() => { if (w > min) step(-WIDTH_STEP); }} />
+        <NumberField aria-label={name} locale={locale} value={w} min={min} step={WIDTH_STEP} unit="px" fieldClassName="sg-table__width-field" onChange={(v) => { if (v !== null) onWidth(v); }} />
+        <IconButton size="sm" variant="neutral" icon={<PlusIcon />} label={words.wider} onClick={() => step(WIDTH_STEP)} />
+      </div>
+      <Button size="sm" variant="neutral" aria-disabled={!onReset || undefined} onClick={onReset}>{words.resetWidths}</Button>
+    </div>
+  );
+}
+
 export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   rows, columns: allColumns, hiddenColumns, rowKey, 'aria-label': label, 'aria-describedby': describedBy, sort, defaultSort = null, onSortChange, manualSort, selectable,
   selected, defaultSelected = [], onSelectedChange, pinnedRows = [], columnLines = 'none', density = 'regular', maxHeight, loading, empty,
-  onRowClick, rowCount, rowState, locale: localeProp, copyable, labels = {}, className, style, onScroll: appScroll, onPointerDown: appPointerDown, ...rest
+  onRowClick, rowCount, rowState, locale: localeProp, copyable, labels = {}, columnWidths, defaultColumnWidths = NO_WIDTHS, onColumnWidthsChange, className, style, onScroll: appScroll, onPointerDown: appPointerDown, ...rest
 }: DataTableProps<T>, ref: Ref<HTMLDivElement>) {
   const locale = useLocaleOf(localeProp), words = useMessages(locale), t = words.table, none = words.keyValue.empty;
   const client = useClient();
@@ -438,21 +540,41 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   const C = cols.length + (selectable ? 1 : 0);
   /* the column at an index of the colgroup (null: the checkbox column) */
   const colAt = (i: number) => (selectable ? (i === 0 ? null : cols[i - 1]) : cols[i]);
-  /* (#378) a shown 'auto' column lays the table out by its content (useAutoWidths); without one, the px widths */
-  const auto = cols.some((c) => c.width === 'auto');
-  const bases = [...(selectable ? [SEL_W] : []), ...cols.map((c) => (typeof c.width === 'number' ? c.width : DEFAULT_W))];
+  /* (#32) the widths set over the columns' own, and a resize in progress. With any (`fixed`), the columns are as wide as
+     they are told, none has a share of the room left over, and that room stays empty after the last one */
+  const [set, setWidths] = useControllable<Record<string, number>>(columnWidths, defaultColumnWidths, onColumnWidthsChange);
+  const [live, setLive] = useState<Live | null>(null);
+  /* (60 leaves 24 px for the header's own button in the last column, which ends 12 px further in for its grip; any
+     column is the last once those after it are hidden) */
+  const minOf = (c: Column<T>) => (typeof c.minWidth === 'number' && Number.isFinite(c.minWidth) ? Math.max(FLOOR_W, Math.ceil(c.minWidth)) : MIN_W);
+  const setOf = (c: Column<T>) => widthIn(set, c.key);
+  const fixed = !!live || cols.some((c) => setOf(c) !== undefined);
+  const widthOf = (c: Column<T>): number | 'auto' => live?.pins[c.key] ?? setOf(c) ?? (c.width === 'auto' ? 'auto' : typeof c.width === 'number' ? c.width : DEFAULT_W);
+  const resizable = cols.some((c) => c.resizable), last = C - 1;
+  /* (#378) a shown 'auto' column lays the table out by its content (useAutoWidths); without one, the px widths. A
+     resize in progress keeps the layout it began in */
+  const auto = cols.some((c) => c.width === 'auto' && setOf(c) === undefined);
+  const bases = [...(selectable ? [SEL_W] : []), ...cols.map((c) => { const w = widthOf(c); return w === 'auto' ? DEFAULT_W : w; })];
+  const isAuto = (i: number) => { const c = colAt(i); return !!c && widthOf(c) === 'auto'; };
   /* (#128) growing columns share the room left over; the rest keep their widths, the checkbox column its 44 px. The
      server and the first render use the widths (the browser spreads the room over every column then); the room is
      measured before the first paint on the client */
-  const growRaw = (c: Column<T>) => (typeof c.grow === 'number' && Number.isFinite(c.grow) && c.grow > 0 ? c.grow : 0);
+  const growRaw = (c: Column<T>) => (fixed ? 0 : typeof c.grow === 'number' && Number.isFinite(c.grow) && c.grow > 0 ? c.grow : 0);
   /* shares against the largest, so huge weights cannot overflow to Infinity */
   const growMax = cols.reduce((a, c) => Math.max(a, growRaw(c)), 0);
   const growOf = (c: Column<T>) => (growMax ? growRaw(c) / growMax : 0);
   const G = cols.reduce((a, c) => a + growOf(c), 0);
+  /* (#32) the checkbox column keeps its 44 px in a table that can be resized, as in one with widths set: it would lose
+     its share of the room at the first resize, and every column would move */
+  const even = !G && !fixed && resizable && !!selectable;
+  const baseSum = bases.reduce((a, b) => a + b, 0), shareOf = (c: Column<T>, i: number) => (even ? bases[i] / (baseSum - SEL_W) : G ? growOf(c) / G : 0);
+  const shared = even || G > 0;
   const [boxW, setBoxW] = useState(0);
+  /* also for the frozen columns of a table that can be resized (`crowded`, below) */
+  const free = fixed || resizable, needBox = free || (shared && !auto);
   useIsoLayoutEffect(() => {
     const b = box.current;
-    if (!G || !b || auto) return;
+    if (!needBox || !b) return;
     /* the content box, rounded down so the columns never overflow by a fraction */
     const cs = getComputedStyle(b);
     /* the unrounded width, less the borders and a classic scrollbar (offsetWidth − clientWidth) and the padding */
@@ -461,25 +583,56 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
     const ro = new ResizeObserver(([e]) => setBoxW(Math.floor(e.contentRect.width)));
     ro.observe(b);
     return () => ro.disconnect();
-  }, [G > 0 && !auto]);
-  const baseSum = bases.reduce((a, b) => a + b, 0);
-  const widths = !auto && G && boxW > baseSum ? bases.map((w, i) => { const col = selectable ? (i === 0 ? null : cols[i - 1]) : cols[i]; return col ? w + ((boxW - baseSum) * growOf(col)) / G : w; }) : bases;
+  }, [needBox]);
+  const widths = !auto && shared && boxW > baseSum ? bases.map((w, i) => { const col = colAt(i); return col ? w + (boxW - baseSum) * shareOf(col, i) : w; }) : bases;
+  /* what a resize in progress has added to its column (--_tbl-dx, written on the box by the gesture alone: a move
+     renders nothing), and the room left over after the last column, which its cells take as padding at the end */
+  const liveAt = live ? cols.findIndex((c) => c.key === live.key) + (selectable ? 1 : 0) : -1;
+  const dx = (i: number) => (i === liveAt ? ' + var(--_tbl-dx, 0px)' : '');
+  const spare = live ? `max(0px, ${live.room - baseSum}px + var(--_tbl-far, 0px) - var(--_tbl-dx, 0px))` : auto ? `var(--_tbl-g${last})` : `${Math.max(0, boxW - baseSum)}px`;
+  const endPad = { ...(fixed && { ['--_tbl-rest' as string]: spare }), ...(cols[cols.length - 1]?.resizable && { ['--_tbl-last' as string]: '24px' }) };
   /* a meter column stays on one line whatever its `wrap` */
   const wraps = cols.some((c) => c.wrap && !c.meter);
   const stickyLeft: (number | undefined)[] = [];
-  { let acc = 0, on = true; widths.forEach((w, i) => { const col = selectable ? (i === 0 ? null : cols[i - 1]) : cols[i]; const st = on && (col === null || col.sticky); stickyLeft.push(st ? acc : undefined); if (st) acc += w; else on = false; }); }
+  /* (#32) frozen columns as wide as the box, made so by a reader or by a narrower screen, would cover every other column
+     however far the table is scrolled, their own grips out of reach: with less than 64 px left beside them, they
+     scroll with the rest until there is room again */
+  const run = cols.findIndex((c) => !c.sticky), frozen = run < 0 ? cols.length : run;
+  const lead = frozen + (selectable ? 1 : 0);
+  /* those sized by their content count as wide as they are drawn, the others as wide as they are told: a width just set
+     counts in the render that sets it */
+  const byContent = free && auto && bases.slice(0, lead).some((_, i) => isAuto(i));
+  const [drawnW, setDrawnW] = useState<Record<number, number>>({});
+  useIsoLayoutEffect(() => {
+    const h = head.current;
+    if (!byContent || !h || typeof ResizeObserver === 'undefined') return;
+    const cells = [...h.querySelectorAll<HTMLElement>('th[data-c]')].filter((x) => +x.dataset.c! < lead);
+    const ro = new ResizeObserver(() => setDrawnW((was) => { const now = Object.fromEntries(cells.map((x) => [x.dataset.c!, x.offsetWidth])); return JSON.stringify(now) === JSON.stringify(was) ? was : now; }));
+    cells.forEach((x) => ro.observe(x, { box: 'border-box' }));
+    return () => ro.disconnect();
+  }, [byContent, lead, JSON.stringify(cols.map((c) => [c.key, c.group ?? null]))]);
+  const crowded = free && boxW > 0 && (auto || baseSum > boxW) && widths.slice(0, lead).reduce((a, w, i) => a + (isAuto(i) ? drawnW[i] ?? 0 : w), 0) > boxW - MIN_W;
+  /* the drag in progress (see gripDrag) */
+  const gesture = useRef<{ by: object; m: ReturnType<typeof readWidths>; from: number; min: number; sign: number; frozen: boolean; at: number; far: number; px: number; dx: number } | null>(null);
+  /* let go once, they are frozen again only when the table is back at its start: scrolled, they would jump out over the
+     others, and an edge just narrowed would leave the place it was let go at */
+  const [loose, setLoose] = useState(false);
+  if (crowded && !loose) setLoose(true);
+  const refreeze = () => { if (loose && !crowded && !gesture.current && Math.abs(box.current?.scrollLeft ?? 0) < 1) setLoose(false); };
+  useIsoLayoutEffect(refreeze);
+  { let acc = 0, on = true; widths.forEach((w, i) => { const col = selectable ? (i === 0 ? null : cols[i - 1]) : cols[i]; const st = on && (col === null || (col.sticky && !crowded && !loose)); stickyLeft.push(st ? acc : undefined); if (st) acc += w; else on = false; }); }
   /* an 'auto' table's sticky offsets are measured (--_tbl-l<n>); until then, those that only px columns come before */
   const knownLeft: (number | undefined)[] = [];
-  { let acc: number | undefined = 0; bases.forEach((w, i) => { knownLeft.push(acc); acc = acc === undefined || colAt(i)?.width === 'auto' ? undefined : acc + w; }); }
+  { let acc: number | undefined = 0; bases.forEach((w, i) => { knownLeft.push(acc); acc = acc === undefined || isAuto(i) ? undefined : acc + w; }); }
   /* frozen columns hold the inline start: the right edge right to left (#580) */
   const stickAt = (i: number): CSSProperties | undefined => (stickyLeft[i] === undefined ? undefined
-    : { insetInlineStart: auto ? `var(--_tbl-l${i}${knownLeft[i] === undefined ? '' : `, ${knownLeft[i]}px`})` : stickyLeft[i] });
+    : { insetInlineStart: auto ? `var(--_tbl-l${i}${knownLeft[i] === undefined ? '' : `, ${knownLeft[i]}px`})` : live && i > liveAt ? `calc(${stickyLeft[i]}px + var(--_tbl-dx, 0px))` : stickyLeft[i] });
   const checkStyle: CSSProperties = { insetInlineStart: 0 };
   /* in an 'auto' table, an 'auto' column's cells take its share of the room as padding, and a px column's cells are
      no wider than the column (its own width and share): their content, the header's too, cannot widen it (data.css) */
   const cellStyle = (i: number, c: Column<T> | null): CSSProperties | undefined => {
     if (!auto || !c) return stickAt(i);
-    return { ...stickAt(i), ...(c.width === 'auto' ? { ['--_tbl-gx' as string]: `var(--_tbl-g${i})` } : { maxWidth: `calc(${bases[i]}px + var(--_tbl-g${i}, 0px))` }) };
+    return { ...stickAt(i), ...(isAuto(i) ? { ['--_tbl-gx' as string]: fixed ? '0px' : `var(--_tbl-g${i})` } : { maxWidth: `calc(${bases[i]}px + var(--_tbl-g${i}, 0px)${dx(i)}${live && i === last ? ' + var(--_tbl-rest)' : ''})` }) };
   };
   /* the starting values of what useAutoWidths writes on the table (an 'auto' table inside a cell of another must not
      take the outer one's) */
@@ -493,8 +646,9 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
      whether it is 'auto': the same cells, observed by their content boxes as well from then on, and shared again
      before the paint (a new setup would paint a frame with no shares) */
   useAutoWidths(auto, JSON.stringify([selectable, cols.map((c, ci) => [c.key, c.group ?? null, stickyLeft[ci + (selectable ? 1 : 0)] !== undefined])]), auto ? {
-    auto: bases.map((_, i) => colAt(i)?.width === 'auto'), base: bases,
-    weight: bases.map((_, i) => { const c = colAt(i); return c ? (G ? growOf(c) : null) : 0; }), sticky: stickyLeft.map((x) => x !== undefined),
+    auto: bases.map((_, i) => isAuto(i)), base: bases, held: fixed,
+    /* with widths set, all of the room is the last column's, as empty room after it (--_tbl-rest) */
+    weight: bases.map((_, i) => { const c = colAt(i); return !c || live ? 0 : fixed ? (i === last ? 1 : 0) : G ? growOf(c) : null; }), sticky: stickyLeft.map((x) => x !== undefined),
   } : NO_SPEC, box, head);
   const anySub = cols.some((c) => c.subheader);
   const stickyW = widths.reduce((a, w, i) => a + (stickyLeft[i] !== undefined ? w : 0), 0);
@@ -502,7 +656,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   /* where a column's content sits: its own `align`, else the end for a meter column (#563), else the start */
   const alignOf = (c: Column<T>) => c.align ?? (c.meter ? 'end' : 'start');
   const lineAfter = (ci: number) => ci < cols.length - 1 && (columnLines === 'all' || (columnLines === 'groups' && (cols[ci].group || '') !== (cols[ci + 1].group || '')));
-  const colClass = (colIdx: number, ci: number) => cx(stickyLeft[colIdx] !== undefined && 'sg-table__sticky', colIdx === lastSticky && 'sg-table__sticky--last', lineAfter(ci) && 'sg-table__vline');
+  const colClass = (colIdx: number, ci: number) => cx(stickyLeft[colIdx] !== undefined && 'sg-table__sticky', colIdx === lastSticky && 'sg-table__sticky--last', lineAfter(ci) && 'sg-table__vline', colIdx === last && (fixed || cols[ci].resizable) && 'sg-table__last');
 
   /* ---- virtual window */
   /* rows of one height only: a column that wraps draws every row; so does an 'auto' column (its width is its widest
@@ -715,6 +869,8 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
     ro.observe(h);
     return () => ro.disconnect();
   }, [groups, headCells]);
+  /* the scroll range read again, for a change neither the box nor the table resizes with (#32: the held scroll let go) */
+  const remeasure = useRef(() => {});
   /* (#303) more columns past the inline end: that edge fades (data.css; its direction is CSS's). Sticky columns hold
      the start, so only the end. The scroll range and the scrollbars' gutters are read when the box or
      the table changes size (first when the observer reports them, so a mount forces no layout); a scroll reads only
@@ -738,6 +894,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
       b.style.setProperty('--_sb-w', `${sw}px`); b.style.setProperty('--_sb-h', `${sh}px`);
       mark();
     };
+    remeasure.current = size;
     b.addEventListener('scroll', mark, { passive: true });
     const ro = new ResizeObserver(size); ro.observe(b); if (tbl) ro.observe(tbl);
     return () => { b.removeEventListener('scroll', mark); ro.disconnect(); };
@@ -830,7 +987,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
     const path = e.nativeEvent.composedPath().filter((n): n is Element => n instanceof Element);
     const inner = path.slice(0, Math.max(0, path.indexOf(grid)));
     const focused = focusIn(grid);
-    if (!copyable || e.defaultPrevented || (sel && !sel.isCollapsed && sel.toString() !== '') || editing(focused)
+    if (!copyable || e.defaultPrevented || !path.includes(grid) || (sel && !sel.isCollapsed && sel.toString() !== '') || editing(focused)
       || inner.some((n) => editing(n) || n.getAttribute('role') === 'grid')) return;
     const got = rowsText(ownCell(grid, focused) ?? ownCell(grid, inner[0] ?? null));
     if (!got) return;
@@ -901,10 +1058,140 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   };
 
   const onRowClickCapture = (row: T) => (e: MouseEvent) => {
-    if (!onRowClick) return;
+    /* (nor a press in a popover opened from the row, which React sends here from its portal) */
+    if (!onRowClick || !e.currentTarget.contains(e.target as Node)) return;
     if ((e.target as HTMLElement).closest('a, button, input, label, select, textarea, [contenteditable]:not([contenteditable="false"]), [role=button]')) return;
     onRowClick(row);
   };
+
+  /* ---- (#32) resizing a column */
+  const [editor, setEditor] = useState<{ key: string; el: HTMLElement } | null>(null);
+  /* the shown columns as drawn: each edge in whole px, so that the widths are whole and no edge is more than half a px
+     from where it was; less the empty room after the last. `took`: the columns with a share of the room left over */
+  const readWidths = () => {
+    const tbl = head.current!.parentElement as HTMLTableElement, b = box.current!;
+    const scale = tbl.offsetWidth ? tbl.getBoundingClientRect().width / tbl.offsetWidth || 1 : 1;
+    /* (no prototype: a column may be called "__proto__") */
+    const pins: Record<string, number> = Object.create(null), took: string[] = [], empty = fixed ? parseFloat(getComputedStyle(tbl.querySelector<HTMLElement>(':scope > thead .sg-table__last') ?? tbl).paddingInlineEnd) - (cols[cols.length - 1]?.resizable ? 24 : 12) || 0 : 0;
+    let at = 0, was = 0;
+    cols.forEach((c, ci) => {
+      const i = ci + (selectable ? 1 : 0), w = cellEl(-1, i)!.getBoundingClientRect().width / scale - (i === last ? empty : 0);
+      at += w;
+      pins[c.key] = Math.round(at) - was; was = Math.round(at);
+      if (!fixed && (auto ? parseFloat(tbl.style.getPropertyValue(`--_tbl-g${i}`)) > 0 : w - bases[i] > 0.05)) took.push(c.key);
+    });
+    const cs = getComputedStyle(b);
+    return { pins, took, scale, room: Math.floor(b.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0)) };
+  };
+  /* the map with this column's new width: the widths already there as they are (a hidden column's too), and with the
+     first one, those of the columns that had a share of the room left over, as drawn: they would lose it and move */
+  const withWidth = (key: string, w: number, { pins, took }: { pins: Record<string, number>; took: string[] }) =>
+    ({ ...set, ...Object.fromEntries(took.map((k) => [k, pins[k]])), [key]: w });
+  const resizeTo = (c: Column<T>, w: number) => {
+    const m = readWidths(), v = Math.max(minOf(c), Math.round(w));
+    if (v !== m.pins[c.key]) inPlace(() => setWidths(withWidth(c.key, v, m)), cols.indexOf(c) + (selectable ? 1 : 0), 'start');
+  };
+  /* what a gesture in progress stands on: other columns or widths under it end it */
+  const shape = JSON.stringify([cols.map((c) => [c.key, c.width, c.grow, c.sticky, c.group, c.resizable, c.minWidth]), selectable, set]);
+  /* the column's change, from how far the pointer has gone, and how far the box has scrolled under it since: a column
+     that scrolls has gone with it, and a frozen one has not, but the guide has */
+  const follow = () => {
+    const d = gesture.current, b = box.current;
+    if (!d || !b) return;
+    const by = b.scrollLeft - d.at;
+    /* no narrower than its minimum; a column drawn narrower than that to begin with stays as it is until the pointer has
+       gone as far as the minimum */
+    const to = (d.px / d.m.scale + (d.frozen ? 0 : by)) * d.sign;
+    d.dx = d.from + to < d.min ? Math.min(0, d.min - d.from) : Math.round(to * 100) / 100;
+    b.style.setProperty('--_tbl-dx', `${d.dx}px`);
+    b.style.setProperty('--_tbl-ds', `${d.frozen ? by : 0}px`);
+    /* the farthest it has been scrolled meanwhile: kept wide enough for that as well */
+    const far = Math.max(0, Math.abs(b.scrollLeft) - Math.abs(d.at));
+    if (far > d.far) { d.far = far; b.style.setProperty('--_tbl-far', `${far}px`); }
+  };
+  /* widths changed while scrolled sideways: a table now too narrow for that would be scrolled back, and the edge let go
+     would leave its place. An empty box over nothing (.sg-table__keep) holds the scroll range as it was. It is no part of
+     the table's layout, and goes once the table reaches as far as is scrolled, or the box or the table changes size */
+  const spacer = useRef<HTMLDivElement>(null), kept = useRef<string | null>(null);
+  const sizes = () => { const b = box.current, tbl = head.current?.parentElement; return `${b?.clientWidth} ${tbl?.offsetWidth}`; };
+  const inPlace = (change: () => void, i: number, side: 'start' | 'end') => {
+    const b = box.current, x = spacer.current, was = b?.scrollLeft ?? 0;
+    const at = () => { const th = cellEl(-1, i), r = th?.getBoundingClientRect(); return { frozen: !!th?.classList.contains('sg-table__sticky'), x: r ? ((dirOf(b!) === 'ltr') === (side === 'end') ? r.right : r.left) : 0 }; };
+    if (!b || !x || !was) { flushSync(change); return; }
+    /* only for an edge let go by hand, which is in sight; a width typed may leave the whole table short of the scroll */
+    if (side === 'end') x.style.width = `${Math.ceil(Math.abs(was) + b.clientWidth)}px`;
+    const from = at();
+    flushSync(change);
+    if (b.scrollLeft !== was) b.scrollLeft = was;
+    /* a frozen column now too wide to stay so (`crowded`) has gone back under the scroll: scrolled to where it was, by
+       the edge let go, or by the start its panel is opened from */
+    const to = at(), tbl = head.current?.parentElement;
+    if (from.frozen && !to.frozen && tbl) b.scrollLeft = was + (to.x - from.x) / (tbl.offsetWidth ? tbl.getBoundingClientRect().width / tbl.offsetWidth || 1 : 1);
+    if (side === 'end') { kept.current = sizes(); unkeep(); }
+  };
+  const unkeep = () => {
+    const b = box.current, tbl = head.current?.parentElement;
+    /* (a gesture's own layout is not the one it is to be measured against) */
+    if (kept.current === null || gesture.current || !b || !tbl || (kept.current === sizes() && Math.abs(b.scrollLeft) + b.clientWidth > tbl.offsetWidth + 1)) return;
+    kept.current = null;
+    spacer.current?.style.removeProperty('width');
+    remeasure.current();
+  };
+  const unkeepNow = useLatest(unkeep);
+  useEffect(() => {
+    const b = box.current, tbl = head.current?.parentElement;
+    if (!resizable || !b || !tbl || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => unkeepNow.current()); ro.observe(b); ro.observe(tbl);
+    return () => ro.disconnect();
+  }, [resizable]);
+  const letGo = () => { gesture.current = null; box.current?.style.removeProperty('--_tbl-dx'); for (const v of ['--_tbl-ds', '--_tbl-far']) box.current?.style.removeProperty(v); };
+  const gripDrag = (c: Column<T>, i: number): GripDrag => ({
+    start: (by) => {
+      if (gesture.current) return false;
+      if (flinging) endFling();
+      setEditor(null);
+      const m = readWidths(), b = box.current!, r = cellEl(-1, i)!.getBoundingClientRect(), br = b.getBoundingClientRect(), ltr = dirOf(b) === 'ltr';
+      /* the column's end edge as drawn, from the box's own left edge, where the guide is placed */
+      const empty = i === last ? r.width / m.scale - m.pins[c.key] : 0;
+      const edge = ((ltr ? r.right : r.left) - br.left) / m.scale - b.clientLeft + b.scrollLeft - (empty > 1 ? (ltr ? empty : -empty) : 0);
+      const sign = ltr ? 1 : -1;
+      gesture.current = { by, m, from: m.pins[c.key], min: minOf(c), sign, frozen: stickyLeft[i] !== undefined, at: b.scrollLeft, far: 0, px: 0, dx: 0 };
+      /* scrolled sideways, the table is kept wide enough for that until it is let go: a narrower one would be scrolled
+         back, and the edge taken from under the pointer */
+      flushSync(() => setLive({ pins: m.pins, key: c.key, room: m.room + Math.abs(b.scrollLeft), edge, sign, shape }));
+      return true;
+    },
+    move: (by, px) => { if (gesture.current?.by === by) { gesture.current.px = px; follow(); } },
+    end: (by, cancelled) => {
+      const d = gesture.current;
+      if (d?.by !== by) return;
+      const w = Math.round(d.from + d.dx);
+      /* back to the widths the table has, and the new ones over them, in one paint: an app that does not take them
+         sees the column go back */
+      const same = cancelled || w === d.from, change = () => { letGo(); setLive(null); if (!same) setWidths(withWidth(c.key, w, d.m)); };
+      if (!same) inPlace(change, i, 'end');
+      /* as it was, a scroll already held with it */
+      else { flushSync(change); if (kept.current !== null) { kept.current = sizes(); unkeep(); } }
+    },
+    holds: (by) => gesture.current?.by === by,
+    drop: (by) => { if (gesture.current?.by === by) { letGo(); setLive(null); } },
+  });
+  /* columns or widths changed by the app during a gesture: it ends as cancelled, and the rest of it moves nothing */
+  useIsoLayoutEffect(() => { if (live && live.shape !== shape) { letGo(); setLive(null); } }, [shape]);
+  /* the guide is as tall as the table, which a column that wraps changes as it is dragged */
+  const guide = useRef<HTMLDivElement>(null);
+  useIsoLayoutEffect(() => {
+    const tbl = head.current?.parentElement, g = guide.current;
+    if (!live || !tbl || !g) return;
+    const fit = () => { g.style.height = `${tbl.offsetHeight}px`; };
+    fit();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(fit); ro.observe(tbl);
+    return () => ro.disconnect();
+  }, [live]);
+  /* the panel goes with its column */
+  const edited = editor && cols.find((c) => c.key === editor.key && c.resizable);
+  useEffect(() => { if (editor && !edited) setEditor(null); }, [editor, edited]);
 
   /* ---- header */
   const sortIcon = (c: Column<T>) => {
@@ -920,12 +1207,18 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   };
   /* a meter's own bar width, when it is one (else the stylesheet's 40 px) */
   const barWidth = (w: unknown) => (typeof w === 'number' && Number.isFinite(w) && w > 0 ? w : undefined);
+  /* a grip reaches 12 px into the next header, which is drawn over this one: a resizable table's headers stack the
+     other way, the frozen ones still over the rest */
+  const headZ = (i: number) => (stickyLeft[i] !== undefined ? 2 : 1) * (C + 7) - i;
   const th = (c: Column<T>, ci: number, rowSpan?: number) => {
     const colIdx = ci + (selectable ? 1 : 0);
     const aria = sortState?.key === c.key ? (sortState.dir === 'asc' ? 'ascending' : 'descending') : c.sortable ? 'none' : undefined;
     const title = <span className={cx('sg-table__title', !!c.description && 'sg-table__title--term')}>{c.header}</span>;
+    /* (#32) a header with a grip is named by its words alone, and says how its controls are reached when it holds more
+       than one */
+    const words = c.resizable ? `${id}-c${colIdx}` : undefined;
     const inner = (
-      <span className="sg-table__head">
+      <span className="sg-table__head" id={words}>
         {/* the arrow sits on the title's line, beside the title: beside the whole head it stood off by as much as a
             second line was longer than the title */}
         {c.sortable ? <span className="sg-table__titleline">{title}{sortIcon(c)}</span> : title}
@@ -940,17 +1233,19 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
     const placed = c.description ? <Tooltip content={c.description} placement="top">{body}</Tooltip> : body;
     const w = barWidth(c.meter?.width);
     return (
-      <th key={c.key} scope="col" rowSpan={rowSpan} aria-sort={aria} data-r={-1} data-c={colIdx} tabIndex={-1} data-align={alignOf(c)} data-auto={c.width === 'auto' || undefined}
+      <th key={c.key} scope="col" rowSpan={rowSpan} aria-sort={aria} data-r={-1} data-c={colIdx} tabIndex={-1} data-align={alignOf(c)} data-auto={c.width === 'auto' || undefined} data-held={(c.width === 'auto' && widthOf(c) !== 'auto') || undefined}
         className={colClass(colIdx, ci)}
-        style={cellStyle(colIdx, c)}>
+        aria-labelledby={words} aria-describedby={c.resizable && (c.sortable || c.description) ? `${id}-keys` : undefined}
+        style={resizable ? { ...cellStyle(colIdx, c), zIndex: headZ(colIdx) } : cellStyle(colIdx, c)}>
         {c.meter?.secondary && alignOf(c) === 'end'
           ? <span className="sg-table__meter-head" style={w === undefined ? undefined : ({ '--_mt-b': `${w}px` } as CSSProperties)}>{placed}</span> : placed}
+        {c.resizable && <ResizeGrip label={t.resizeColumn(headerTextOf(c, c.key))} open={editor?.key === c.key} on={gripDrag(c, colIdx)} onPress={(el) => setEditor((was) => (was?.key === c.key ? null : { key: c.key, el: el.closest('th')! }))} />}
       </th>
     );
   };
   const groupRow = () => {
     const out: ReactNode[] = [];
-    if (selectable) out.push(<th key="sel" rowSpan={2} className="sg-table__sticky sg-table__check" style={checkStyle} data-r={-1} data-c={0} tabIndex={-1}>{selectAllBox}</th>);
+    if (selectable) out.push(<th key="sel" rowSpan={2} className="sg-table__sticky sg-table__check" style={resizable ? { ...checkStyle, zIndex: headZ(0) } : checkStyle} data-r={-1} data-c={0} tabIndex={-1}>{selectAllBox}</th>);
     let i = 0;
     while (i < cols.length) {
       const g = cols[i].group;
@@ -958,7 +1253,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
       let j = i; while (j < cols.length && cols[j].group === g) j++;
       /* a group made only of frozen columns stays with them */
       const first = i + (selectable ? 1 : 0), frozen = cols.slice(i, j).every((_, k) => stickyLeft[first + k] !== undefined);
-      out.push(<th key={`g-${g}-${i}`} scope="colgroup" colSpan={j - i} className={cx('sg-table__group', frozen && 'sg-table__sticky', frozen && first + (j - i) - 1 === lastSticky && 'sg-table__sticky--last', lineAfter(j - 1) && 'sg-table__vline')} style={frozen ? stickAt(first) : undefined}><span>{g}</span></th>);
+      out.push(<th key={`g-${g}-${i}`} scope="colgroup" colSpan={j - i} className={cx('sg-table__group', frozen && 'sg-table__sticky', frozen && first + (j - i) - 1 === lastSticky && 'sg-table__sticky--last', lineAfter(j - 1) && 'sg-table__vline', j === cols.length && (fixed || cols[j - 1].resizable) && 'sg-table__last')} style={frozen ? { ...stickAt(first), ...(resizable && { zIndex: headZ(first) }) } : undefined}><span>{g}</span></th>);
       i = j;
     }
     return out;
@@ -1049,7 +1344,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
         }
         const Tag = colIdx === (selectable ? 1 : 0) ? 'th' : 'td';
         return (
-          <Tag key={c.key} {...(Tag === 'th' ? { scope: 'row', id: pinned ? undefined : `${id}-h${ri}` } : {})} data-r={gridRow} data-c={colIdx} tabIndex={-1} data-align={alignOf(c)} data-wrap={(c.wrap && !pinned && !c.meter) || undefined} data-auto={c.width === 'auto' || undefined}
+          <Tag key={c.key} {...(Tag === 'th' ? { scope: 'row', id: pinned ? undefined : `${id}-h${ri}` } : {})} data-r={gridRow} data-c={colIdx} tabIndex={-1} data-align={alignOf(c)} data-wrap={(c.wrap && !pinned && !c.meter) || undefined} data-auto={c.width === 'auto' || undefined} data-held={(c.width === 'auto' && widthOf(c) !== 'auto') || undefined}
             className={colClass(colIdx, ci)}
             style={cellStyle(colIdx, c)}>
             {wait ? null : isEmpty(v) ? noneMark(pinned) : (v as ReactNode)}
@@ -1062,13 +1357,14 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   const minWidth = baseSum;
   const showSkeleton = loading && N === 0;
   const total = (rowCount ?? N) + P + (groups ? 2 : 1);
-  return (
+  const table = (
     /* tabIndex -1: Firefox makes a scrolling box a tab stop of its own; here the grid's single tab stop scrolls it */
-    <div ref={boxRef} {...rest} tabIndex={-1} className={cx('sg-table', `sg-table--${density}`, loading && 'sg-table--loading', virtual && 'sg-table--virtual', maxHeight !== undefined && 'sg-table--scroll-y', auto && 'sg-table--auto', className)} style={{ maxHeight, ...style, ['--_rh' as string]: `${rowH}px`, ['--_pin-h' as string]: `${P * rowH}px`, ['--_stick-w' as string]: auto ? '0' : `${stickyW}px` } as CSSProperties}
+    <div ref={boxRef} {...rest} tabIndex={-1} className={cx('sg-table', `sg-table--${density}`, loading && 'sg-table--loading', resizable && 'sg-table--resizable', virtual && 'sg-table--virtual', maxHeight !== undefined && 'sg-table--scroll-y', auto && 'sg-table--auto', className)} style={{ maxHeight, ...style, ['--_rh' as string]: `${rowH}px`, ['--_pin-h' as string]: `${P * rowH}px`, ['--_stick-w' as string]: auto ? '0' : live && stickyLeft[liveAt] !== undefined ? `calc(${stickyW}px + var(--_tbl-dx, 0px))` : `${stickyW}px` } as CSSProperties}
       /* the table's own scroll and fling bookkeeping always runs, followed by the app's handlers */
-      onScroll={(e) => { onScroll?.(); appScroll?.(e); }} onPointerDown={(e) => { if (flinging) endFling(); appPointerDown?.(e); }} aria-busy={loading || undefined}>
+      onScroll={(e) => { onScroll?.(); if (gesture.current) follow(); else unkeep(); refreeze(); appScroll?.(e); }} onPointerDown={(e) => { if (flinging) endFling(); appPointerDown?.(e); }} aria-busy={loading || undefined}>
+      {resizable && <span id={`${id}-keys`} hidden>{t.headerKeys}</span>}
       {selectable && cols.length > 0 && <span id={`${id}-sel`} hidden>{t.selectRow}</span>}
-      <table role="grid" aria-label={label} aria-describedby={describedBy} aria-rowcount={total} aria-colcount={C} aria-multiselectable={selectable || undefined} style={auto ? autoStart : { minWidth }} onKeyDown={onKey} onCopy={onCopy}
+      <table role="grid" aria-label={label} aria-describedby={describedBy} aria-rowcount={total} aria-colcount={C} aria-multiselectable={selectable || undefined} style={{ ...(auto ? autoStart : fixed ? { minWidth: 0, width: `calc(${baseSum}px${live ? ' + var(--_tbl-dx, 0px)' : ''} + var(--_tbl-rest))` } : { minWidth }), ...endPad } as CSSProperties} onKeyDown={onKey} onCopy={onCopy}
         onBlur={(e) => {
           /* focus left the grid (a click elsewhere, Tab away): the grid no longer holds it, and must not take it
              back when that cell scrolls out of the window later. A cell taken out of the document loses focus
@@ -1089,8 +1385,8 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
         }}>
         {/* an 'auto' table: no width on an 'auto' column; a px column's is its own plus its share of the room */}
         <colgroup>{auto
-          ? bases.map((w, i) => { const c = colAt(i); return <col key={i} style={c?.width === 'auto' ? undefined : { width: c ? `calc(${w}px + var(--_tbl-g${i}, 0px))` : w }} />; })
-          : widths.map((w, i) => <col key={i} style={{ width: w }} />)}</colgroup>
+          ? bases.map((w, i) => { const c = colAt(i); return <col key={i} style={isAuto(i) ? undefined : { width: c ? `calc(${w}px + var(--_tbl-g${i}, 0px)${dx(i)}${live && i === last ? ' + var(--_tbl-rest)' : ''})` : w }} />; })
+          : widths.map((w, i) => <col key={i} style={{ width: fixed && (i === last || i === liveAt) ? `calc(${w}px${dx(i)}${i === last ? ' + var(--_tbl-rest)' : ''})` : w }} />)}</colgroup>
         <thead ref={head}>
           {groups ? (
             <>
@@ -1099,7 +1395,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
             </>
           ) : (
             <tr aria-rowindex={1}>
-              {selectable && <th className="sg-table__sticky sg-table__check" style={checkStyle} data-r={-1} data-c={0} tabIndex={-1}>{selectAllBox}</th>}
+              {selectable && <th className="sg-table__sticky sg-table__check" style={resizable ? { ...checkStyle, zIndex: headZ(0) } : checkStyle} data-r={-1} data-c={0} tabIndex={-1}>{selectAllBox}</th>}
               {cols.map((c, ci) => th(c, ci))}
             </tr>
           )}
@@ -1116,7 +1412,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
               /* placed like the cells they stand in for: same alignment, same frozen columns */
               const col = selectable ? (j === 0 ? null : cols[j - 1]) : cols[j];
               return (
-                <td key={j} data-align={col ? alignOf(col) : 'center'} data-auto={col?.width === 'auto' || undefined} className={cx(col ? colClass(j, j - (selectable ? 1 : 0)) : 'sg-table__sticky sg-table__check')}
+                <td key={j} data-align={col ? alignOf(col) : 'center'} data-auto={col?.width === 'auto' || undefined} data-held={(col?.width === 'auto' && widthOf(col) !== 'auto') || undefined} className={cx(col ? colClass(j, j - (selectable ? 1 : 0)) : 'sg-table__sticky sg-table__check')}
                   style={cellStyle(j, col)}>
                   <Skeleton width={col ? `${50 + ((i * 7 + j * 13) % 40)}%` : 22} height={col ? undefined : 22} radius={col ? undefined : 7} />
                 </td>
@@ -1151,7 +1447,23 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
       </table>
       {copyable && <CopyStatus state={copied} done={copied ? (labels.copied ?? t.copied)(+copied.key) : ''} failed="" />}
       <span className="sg-visually-hidden" aria-live="polite">{sortState ? `${headerText(sortState.key)} ${sortState.dir === 'asc' ? labels.sortedAsc ?? t.sortedAsc : labels.sortedDesc ?? t.sortedDesc}` : wasSorted.current !== null ? `${headerText(wasSorted.current)} ${t.sortCleared}` : ''}</span>
+      {resizable && <div ref={spacer} className="sg-table__keep" aria-hidden="true" />}
+      {live && <div ref={guide} className="sg-table__guide" aria-hidden="true" style={{ left: `calc(${live.edge}px + ${live.sign} * var(--_tbl-dx, 0px) + var(--_tbl-ds, 0px))` }} />}
     </div>
+  );
+  if (!resizable) return table;
+  const editedW = edited && typeof widthOf(edited) === 'number' && fixed ? (widthOf(edited) as number) : null;
+  const name = edited ? t.columnWidth(headerTextOf(edited, edited.key)) : '';
+  return (
+    <>
+      {table}
+      {/* from the header's start, which a change of its width leaves where it is: at its end, the buttons would leave the
+          pointer at every step */}
+      <Popover open={!!edited} onClose={() => setEditor(null)} anchor={editor?.el ?? null} placement="bottom-start" aria-label={name} width={248} className="sg-table__widths">
+        {edited && <WidthPanel name={name} locale={locale} value={editedW} cell={editor!.el} read={() => readWidths().pins[edited.key]} min={minOf(edited)} words={t}
+          onWidth={(w) => resizeTo(edited, w)} onReset={Object.keys(set).length ? () => setWidths({}) : undefined} />}
+      </Popover>
+    </>
   );
 }) as <T>(p: DataTableProps<T> & { ref?: Ref<HTMLDivElement> }) => ReactElement;
 

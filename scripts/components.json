@@ -1008,6 +1008,7 @@
     "ApprovalRequest",
     "ColumnChooser",
     "Composer",
+    "DataTable",
     "DatePicker",
     "DateRangePicker",
     "DateTimePicker",
@@ -2144,7 +2145,7 @@
    ]
   },
   "ColumnChooser": {
-   "src": "table.tsx:1184-1242",
+   "src": "table.tsx:1496-1554",
    "category": "data",
    "uses": [
     "Button",
@@ -2769,10 +2770,16 @@
    "suites": []
   },
   "DataTable": {
-   "src": "table.tsx:370-1156",
+   "src": "table.tsx:472-1468",
    "category": "data",
    "uses": [
+    "Button",
     "Checkbox",
+    "IconButton",
+    "MinusIcon",
+    "NumberField",
+    "PlusIcon",
+    "Popover",
     "Skeleton",
     "Tooltip",
     "useControllable",
@@ -2814,10 +2821,14 @@
     "table:INNER_TABBABLE",
     "table:KEEPS_KEYS",
     "table:NO_SPEC",
+    "table:NO_WIDTHS",
     "table:ROW_H",
+    "table:ResizeGrip",
     "table:SEL_W",
     "table:UNSTOPPED",
+    "table:WidthPanel",
     "table:useAutoWidths",
+    "table:widthIn",
     "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
@@ -2839,6 +2850,7 @@
    ],
    "core": [
     "dirOf",
+    "drag",
     "holdsFocus",
     "isFocused"
    ],
@@ -2853,6 +2865,7 @@
     "sg-table--*",
     "sg-table--auto",
     "sg-table--loading",
+    "sg-table--resizable",
     "sg-table--scroll-y",
     "sg-table--virtual",
     "sg-table-unstopped",
@@ -2862,8 +2875,11 @@
     "sg-table__empty",
     "sg-table__fling",
     "sg-table__group",
+    "sg-table__guide",
     "sg-table__head",
     "sg-table__headtxt",
+    "sg-table__keep",
+    "sg-table__last",
     "sg-table__meter",
     "sg-table__meter-bar",
     "sg-table__meter-fill",
@@ -2876,6 +2892,7 @@
     "sg-table__meter-val",
     "sg-table__none",
     "sg-table__pinned",
+    "sg-table__resize",
     "sg-table__row--action",
     "sg-table__sort",
     "sg-table__sort-down",
@@ -2888,6 +2905,11 @@
     "sg-table__title--term",
     "sg-table__titleline",
     "sg-table__vline",
+    "sg-table__width",
+    "sg-table__width-field",
+    "sg-table__width-name",
+    "sg-table__width-row",
+    "sg-table__widths",
     "sg-visually-hidden"
    ],
    "stylesheets": [
@@ -2915,6 +2937,7 @@
     "spec/rtl.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/settings.spec.mjs",
+    "spec/table-widths.spec.mjs",
     "spec/v06.spec.mjs"
    ]
   },
@@ -4588,6 +4611,7 @@
     "Calendar",
     "CodeBlock",
     "Composer",
+    "DataTable",
     "DiffView",
     "Drawer",
     "KeyValueList",
@@ -6072,6 +6096,7 @@
    "category": "foundation",
    "uses": [],
    "usedBy": [
+    "DataTable",
     "Stepper"
    ],
    "consumers": [],
@@ -6082,10 +6107,14 @@
    "classes": [],
    "stylesheets": [],
    "pages": [
+    "a2ui",
+    "dashboard",
+    "evaluation",
     "inputs",
     "lab",
     "material",
-    "motion"
+    "motion",
+    "table"
    ],
    "suites": []
   },
@@ -6244,7 +6273,9 @@
    "uses": [
     "useLocale"
    ],
-   "usedBy": [],
+   "usedBy": [
+    "DataTable"
+   ],
    "consumers": [],
    "internals": [
     "context:COPY",
@@ -6310,11 +6341,17 @@
     "selection.css"
    ],
    "pages": [
+    "a2ui",
+    "dashboard",
+    "evaluation",
     "form",
     "inputs",
-    "lab"
+    "lab",
+    "table"
    ],
    "suites": [
+    "spec/a2ui-agent.spec.mjs",
+    "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/forced-colours.spec.mjs",
@@ -6466,6 +6503,7 @@
    "category": "foundation",
    "uses": [],
    "usedBy": [
+    "DataTable",
     "Stepper"
    ],
    "consumers": [],
@@ -6476,10 +6514,14 @@
    "classes": [],
    "stylesheets": [],
    "pages": [
+    "a2ui",
+    "dashboard",
+    "evaluation",
     "inputs",
     "lab",
     "material",
-    "motion"
+    "motion",
+    "table"
    ],
    "suites": []
   },
@@ -6491,7 +6533,8 @@
     "useGlassLight"
    ],
    "usedBy": [
-    "ColumnChooser"
+    "ColumnChooser",
+    "DataTable"
    ],
    "consumers": [],
    "internals": [
@@ -7907,6 +7950,7 @@
     "spec/sidebar.spec.mjs",
     "spec/site.spec.mjs",
     "spec/statusbar.spec.mjs",
+    "spec/table-widths.spec.mjs",
     "spec/treeview.spec.mjs",
     "spec/visual.spec.mjs",
     "spec/workspace.spec.mjs"
@@ -18982,91 +19026,119 @@
   "table.tsx": [
    {
     "name": "ROW_H",
-    "lines": "224",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "SEL_W,DEFAULT_W,OVERSCAN,VIRTUAL_FROM,FLING_SETTLE",
-    "lines": "225",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "FOCUSABLE",
-    "lines": "226",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "COMPOSITE",
-    "lines": "227-230",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "KEEPS_KEYS",
-    "lines": "231-232",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "UNSTOPPED",
-    "lines": "233-235",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "CELL",
-    "lines": "236-237",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "GROUP_BOXES",
-    "lines": "238",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "INNER_TABBABLE",
-    "lines": "239",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "NO_SPEC",
     "lines": "248",
     "owners": [
      "DataTable"
     ]
    },
    {
+    "name": "SEL_W,DEFAULT_W,MIN_W,FLOOR_W,WIDTH_STEP,OVERSCAN,VIRTUAL_FROM,FLING_SETTLE",
+    "lines": "249",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "FOCUSABLE",
+    "lines": "250",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "COMPOSITE",
+    "lines": "251-254",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "KEEPS_KEYS",
+    "lines": "255-256",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "UNSTOPPED",
+    "lines": "257-259",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "CELL",
+    "lines": "260-261",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "GROUP_BOXES",
+    "lines": "262",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "INNER_TABBABLE",
+    "lines": "263",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "NO_SPEC",
+    "lines": "272",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
     "name": "useAutoWidths",
-    "lines": "249-368",
+    "lines": "273-393",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "NO_WIDTHS",
+    "lines": "395-396",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "widthIn",
+    "lines": "397-400",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "ResizeGrip",
+    "lines": "408-441",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "WidthPanel",
+    "lines": "443-470",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "DataTable",
-    "lines": "370-1156",
+    "lines": "472-1468",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "ColumnChooser",
-    "lines": "1184-1242",
+    "lines": "1496-1554",
     "owners": [
      "ColumnChooser"
     ]
@@ -21081,7 +21153,7 @@
    },
    {
     "name": "en",
-    "lines": "10-286",
+    "lines": "10-293",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -21156,7 +21228,7 @@
    },
    {
     "name": "ko",
-    "lines": "291-431",
+    "lines": "298-440",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -21231,7 +21303,7 @@
    },
    {
     "name": "cached",
-    "lines": "433-445",
+    "lines": "442-454",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -21306,7 +21378,7 @@
    },
    {
     "name": "languageOf",
-    "lines": "446-450",
+    "lines": "455-459",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -21381,12 +21453,12 @@
    },
    {
     "name": "freeze",
-    "lines": "452-453",
+    "lines": "461-462",
     "owners": []
    },
    {
     "name": "messagesFor",
-    "lines": "456-457",
+    "lines": "465-466",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -21461,7 +21533,7 @@
    },
    {
     "name": "wordsScope",
-    "lines": "459-463",
+    "lines": "468-472",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -21535,7 +21607,7 @@
    },
    {
     "name": "clean",
-    "lines": "473-488",
+    "lines": "482-497",
     "owners": [
      "ThemeProvider",
      "describeWeekdays"
@@ -21543,21 +21615,21 @@
    },
    {
     "name": "deepMerge",
-    "lines": "489-493",
+    "lines": "498-502",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "addMessages",
-    "lines": "494-500",
+    "lines": "503-509",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "supplied",
-    "lines": "502-503",
+    "lines": "511-512",
     "owners": [
      "ApprovalRequest",
      "Calendar",
@@ -21591,7 +21663,7 @@
    },
    {
     "name": "isSupplied",
-    "lines": "504-505",
+    "lines": "513-514",
     "owners": [
      "ApprovalRequest",
      "Calendar",
@@ -21623,7 +21695,7 @@
    },
    {
     "name": "mergeMessages",
-    "lines": "507-528",
+    "lines": "516-537",
     "owners": [
      "ThemeProvider",
      "describeWeekdays"
@@ -21631,7 +21703,7 @@
    },
    {
     "name": "<module>",
-    "lines": "454,454",
+    "lines": "463,463",
     "owners": []
    }
   ]
