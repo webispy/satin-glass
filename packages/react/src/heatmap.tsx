@@ -6,11 +6,14 @@
    tooltip shows and the live region speaks each), and the full data is the table for screen readers, as in the
    other charts. No motion: a cell's fill and ink change class together, and an in-between frame would put text on a
    fill it was not tested on (design language 5). */
-import { Fragment, forwardRef, useEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
-import { cx, useIsoLayoutEffect, useStableId } from './utils';
+import { Fragment, forwardRef, useEffect, useMemo, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
+import { cx, useStableId } from './utils';
 import { useLocaleOf, useMessages } from './messages';
-import { onHoverEscape, srTable, tickTextW, type TickFont } from './chart-kit';
+import { srTable, tickTextW, type TickFont } from './chart-kit';
 import { boundsFormat, defaultFmt, type Fmt } from './chart-format';
+import { bandsFor, classOf, finite } from './heat-scale';
+import { HeatLegend, heatSwatch } from './heat-legend';
+import { useHeatCells } from './heat-cells';
 import type { ChartDatum } from './charts';
 
 /** one column of a Heatmap (its `columns`): a measure */
@@ -69,73 +72,6 @@ export type HeatmapProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
   className?: string; style?: CSSProperties;
 };
 
-/* ---- the scale */
-/** a scale's six class bounds, low to high; or one value, when every value is the same (the middle class) */
-type Bands = { b: number[] } | { constant: number };
-const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
-/** the least of 1, 2, 2.5 and 5 × 10ⁿ at or above x (x > 0); 0 when x is not a positive finite number */
-function niceAtLeast(x: number): number {
-  if (!(x > 0) || !Number.isFinite(x)) return 0;
-  const e = Math.floor(Math.log10(x));
-  for (const m of [1, 2, 2.5, 5, 10]) { const v = m * 10 ** e; if (v >= x * (1 - 1e-12)) return v; }
-  return 10 ** (e + 1);
-}
-/** a bound without float noise (0.30000000000000004 reads 0.3), to 12 significant digits whatever its size */
-const clean = (v: number) => (v === 0 || !Number.isFinite(v) ? v : +v.toPrecision(12));
-/** six bounds evenly from lo to hi, the ends exactly as given (lo·(1 − t) + hi·t does not overflow) */
-const evenly = (lo: number, hi: number) => [0, 1, 2, 3, 4, 5].map((k) => (k === 0 ? lo : k === 5 ? hi : clean(lo * (1 - k / 5) + hi * (k / 5))));
-
-function bandsFor(vals: number[], scale: 'sequential' | 'diverging', center: number, domain: [number, number] | null): Bands | null {
-  if (!vals.length) return null;
-  if (scale === 'diverging') {
-    let lo: number, hi: number;
-    if (domain && domain[0] < center && center < domain[1]) [lo, hi] = domain;
-    else {
-      let far = 0;
-      for (const v of vals) far = Math.max(far, Math.abs(v - center));
-      if (!(far > 0) || !Number.isFinite(far)) return { constant: center };
-      /* bounds at ±1, ±3 and ±5 round steps from the centre (as far as 8 reads ±2, ±6, ±10); a step too small to
-         write falls back to the farther value itself */
-      const s = niceAtLeast(far / 5);
-      [lo, hi] = s > 0 && center - 5 * s < center && center + 5 * s > center ? [clean(center - 5 * s), clean(center + 5 * s)] : [center - far, center + far];
-    }
-    /* each arm is classed on its own side, so the centre is always in the neutral class; the ends stay as given */
-    const below = center - lo, above = hi - center;
-    return { b: [lo, clean(center - below * 0.6), clean(center - below * 0.2), clean(center + above * 0.2), clean(center + above * 0.6), hi] };
-  }
-  if (domain) return { b: evenly(domain[0], domain[1]) };
-  let lo = Infinity, hi = -Infinity;
-  for (const v of vals) { if (v < lo) lo = v; if (v > hi) hi = v; }
-  if (lo === hi) return { constant: lo };
-  /* from the data: five classes of a round width, from a multiple of it (10 to 88 reads 0, 20 … 100, not 10, 25.6 …);
-     a quotient within float error of a whole number counts as whole (0.3 / 0.1 is 2.9999999999999996) */
-  for (let s = niceAtLeast((hi - lo) / 5), tries = 0; s > 0 && tries < 8; s = niceAtLeast(s * 1.0001), tries++) {
-    const q = lo / s, n = Math.abs(q - Math.round(q)) < 1e-9 ? Math.round(q) : Math.floor(q);
-    const from = n * s;
-    if (!Number.isFinite(from + 5 * s) || from + s === from) break;
-    if (from + 5 * s >= hi - s * 1e-9) return { b: [0, 1, 2, 3, 4, 5].map((k) => clean(from + k * s)) };
-  }
-  /* a range no round width can write (too small or too large for a float): even classes from the data's ends */
-  return { b: evenly(lo, hi) };
-}
-/** a value's class, 0 to 4: each class holds its lower bound, the last one its upper bound too; values past the ends
-    take the end classes. A value within float error below a bound counts as on it */
-function classOf(v: number, bands: Bands): number {
-  if ('constant' in bands) return 2;
-  const b = bands.b;
-  for (let k = 4; k > 0; k--) if (v >= b[k] - Math.abs(b[k] - b[k - 1]) * 1e-9) return k;
-  return 0;
-}
-
-/* ---- the plot */
-type Cell = { r: number; c: number };
-const cellAt = (t: EventTarget | null): Cell | null => {
-  const el = (t as Element | null)?.closest?.('[data-c]');
-  if (!el) return null;
-  const r = Number(el.getAttribute('data-r')), c = Number(el.getAttribute('data-c'));
-  return Number.isInteger(r) && Number.isInteger(c) ? { r, c } : null;
-};
-
 export const Heatmap = /* @__PURE__ */ forwardRef<HTMLElement, HeatmapProps>(function Heatmap({
   data, y, columns: columnsProp, scale = 'sequential', center: centerProp, domain: domainProp, scaleBy = 'all',
   valueLabels = 'auto', format, yFormat, cellHeight, labelWidth, legend = true, locale: localeProp,
@@ -179,142 +115,20 @@ export const Heatmap = /* @__PURE__ */ forwardRef<HTMLElement, HeatmapProps>(fun
   const nr = rows.length, nc = columns.length;
 
   /* ---- the active cell: pointer, keys or a tap */
-  const [activeState, setActive] = useState<Cell | null>(null);
-  const active = activeState && activeState.r < nr && activeState.c < nc ? activeState : null;
-  if (activeState && !active) setActive(null);   /* a cell the data no longer has is let go */
-  const [kbd, setKbd] = useState(false);
-  /* each handled key, so a key that lands on the same cell (at an edge) still brings it back into view, and the
-     announcement it makes (only keys speak; a data change does not) */
-  const [nav, setNav] = useState<{ n: number; say: string }>({ n: 0, say: '' });
-  const plot = useRef<HTMLDivElement>(null), frame = useRef<HTMLDivElement>(null), tip = useRef<HTMLDivElement>(null);
-  /* the pointer that started the gesture under way (a stationary tap sends no pointermove), and a cell whose hover
-     details Escape put away: they stay away until the pointer moves to another cell or leaves */
-  const pointerType = useRef('');
-  const dismissed = useRef<Cell | null>(null);
-  /* the pointer type of the gesture now under way, from its pointerdown until its click or pointercancel: WebKit
-     sends a tap's click as a "mouse" PointerEvent after a "touch" pointerdown */
-  const downType = useRef('');
-  /* a key the plot handled since it took the focus: the plot's ring shows as :focus-visible would in Chromium and
-     WebKit, which Firefox keeps off after a click however the keys are then used */
-  const [keyed, setKeyed] = useState(false);
-
-  const rtl = () => { const el = plot.current; return !!el && (getComputedStyle(el).direction || el.closest('[dir]')?.getAttribute('dir')) === 'rtl'; };
-  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (!nr || !nc) return;
-    let k = e.key;
-    if (rtl()) k = k === 'ArrowLeft' ? 'ArrowRight' : k === 'ArrowRight' ? 'ArrowLeft' : k;
-    const mod = e.ctrlKey || e.metaKey;
-    let n: Cell | null | undefined;
-    const a = active;
-    if (k === 'ArrowRight') n = a ? { r: a.r, c: Math.min(nc - 1, a.c + 1) } : { r: 0, c: 0 };
-    else if (k === 'ArrowDown') n = a ? { r: Math.min(nr - 1, a.r + 1), c: a.c } : { r: 0, c: 0 };
-    else if (k === 'ArrowLeft') n = a ? { r: a.r, c: Math.max(0, a.c - 1) } : { r: nr - 1, c: nc - 1 };
-    else if (k === 'ArrowUp') n = a ? { r: Math.max(0, a.r - 1), c: a.c } : { r: nr - 1, c: nc - 1 };
-    else if (k === 'Home') n = mod ? { r: 0, c: 0 } : { r: a?.r ?? 0, c: 0 };
-    else if (k === 'End') n = mod ? { r: nr - 1, c: nc - 1 } : { r: a?.r ?? nr - 1, c: nc - 1 };
-    else if (k === 'Escape' && a) n = null;
-    if (n === undefined) return;
-    e.preventDefault();
-    setKeyed(true);
-    /* Escape on hover details keeps them away from the cell under the pointer, as it does with the focus elsewhere */
-    dismissed.current = n === null && !kbd ? a : null;
-    setKbd(true);
-    setActive(n);
-    /* the same words twice in a row (a key at an edge, two cells that read alike) end in a no-break space the second
-       time, so the live region still speaks */
-    const say = n ? W.cell(rows[n.r], columns[n.c].label, texts[n.r][n.c] ?? W.noValue) : '';
-    setNav((o) => ({ n: o.n + 1, say: say && say === o.say ? `${say}\u00a0` : say }));
-  };
-  const same = (x: Cell | null, z: Cell | null) => !!x && !!z && x.r === z.r && x.c === z.c;
-  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => { pointerType.current = downType.current = e.pointerType; };
-  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (e.pointerType === 'touch') return;
-    pointerType.current = e.pointerType;
-    const c = cellAt(e.target);
-    if (dismissed.current) { if (same(c, dismissed.current)) return; dismissed.current = null; }
-    setKbd(false);
-    setActive((a) => (same(c, a) ? a : c));
-  };
-  /* the hover details stay while the pointer crosses to them and rests on them (WCAG 1.4.13), and go when it leaves both */
-  const isNode = (to: EventTarget | null): to is Node => !!to && typeof (to as Node).nodeType === 'number';
-  const intoTip = (to: EventTarget | null) => isNode(to) && !!tip.current?.contains(to);
-  const intoPlot = (to: EventTarget | null) => isNode(to) && !!plot.current?.contains(to);
-  const onPointerLeave = (e: ReactPointerEvent<HTMLElement>, into: (t: EventTarget | null) => boolean) => {
-    if (e.pointerType === 'touch' || kbd || into(e.relatedTarget)) return;
-    dismissed.current = null;
-    setActive(null);
-  };
-  /* a tap shows a cell's details (a second tap on it hides them); it never stops the matrix from panning. The
-     gesture's pointerdown says what made the click; the click's own type only where none came */
-  const onClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    const type = downType.current || (e.nativeEvent as PointerEvent).pointerType;
-    downType.current = '';
-    if (type !== 'touch') return;
-    const c = cellAt(e.target);
-    setKbd(false);
-    setActive((a) => (same(c, a) ? null : c));
-  };
-  /* Escape puts hover details away wherever the focus is (WCAG 1.4.13); on the plot its own key handler does it */
-  const hoverOpen = !!active && !kbd && pointerType.current !== 'touch';
-  useIsoLayoutEffect(() => {
-    if (!hoverOpen) return;
-    return onHoverEscape(plot.current, () => { dismissed.current = active; setActive(null); });
-  }, [hoverOpen, active?.r, active?.c]);   // eslint-disable-line react-hooks/exhaustive-deps
-
-  /* the active cell in view (clear of the sticky row names), and the tooltip beside it, inside the chart. When the
-     cell is scrolled out of the plot's view by hand, the tooltip hides and the plot's own focus ring comes back
-     (data-out), so focus never goes unseen */
-  const place = (reveal: boolean) => {
-    const el = plot.current, box = frame.current, t = tip.current;
-    if (!active) el?.removeAttribute('data-out');
-    if (!el || !box || !active) return;
-    const cell = el.querySelector<HTMLElement>(`[data-r="${active.r}"][data-c="${active.c}"]`);
-    if (!cell) return;
-    const corner = el.querySelector<HTMLElement>('.sg-heatmap__corner');
-    const isRtl = rtl(), lw = corner ? corner.getBoundingClientRect().width : 0;
-    const view = () => { const pr = el.getBoundingClientRect(); return { left: pr.left + (isRtl ? 0 : lw), right: pr.right - (isRtl ? lw : 0) }; };
-    if (reveal) {
-      const v = view(), cr = cell.getBoundingClientRect();
-      if (cr.right > v.right) el.scrollLeft += cr.right - v.right;
-      else if (cr.left < v.left) el.scrollLeft -= v.left - cr.left;
-      cell.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-    }
-    const v = view(), cr = cell.getBoundingClientRect();
-    const out = cr.right - 1 <= v.left || cr.left + 1 >= v.right;
-    el.toggleAttribute('data-out', out);
-    if (!t) return;
-    t.hidden = out;
-    if (out) return;
-    t.style.left = '0px';   /* its own width, not one squeezed by an earlier place near the far edge */
-    const fr = box.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight;
-    const x = Math.min(Math.max(cr.left + cr.width / 2 - fr.left - w / 2, 0), Math.max(0, fr.width - w));
-    /* above the cell where the chart and the window leave room, else below it */
-    const below = cr.top - fr.top < h + 8 || cr.top < h + 8;
-    t.style.left = `${x}px`;
-    t.style.top = `${below ? cr.bottom - fr.top : cr.top - fr.top}px`;
-    t.style.transform = below ? 'translateY(6px)' : 'translateY(calc(-100% - 6px))';
-    t.setAttribute('data-side', below ? 'below' : 'above');
-  };
-  useIsoLayoutEffect(() => { place(kbd); }, [active?.r, active?.c, kbd, nav.n, model]);   // eslint-disable-line react-hooks/exhaustive-deps
-  /* the plot or the tooltip resized (a narrower chart, longer words): the cell may have moved */
-  useEffect(() => {
-    const el = plot.current, t = tip.current;
-    if (!active || !el || typeof ResizeObserver === 'undefined') return;
-    /* only a size that changed since it was observed counts (the first report may only say the size each already
-       had, or may already carry a resize made before it came); only the plot's own resize brings a key's cell back
-       into view (the tooltip's size changes as it is placed, and must not undo a scroll by hand) */
-    const sizes = new Map<Element, string>();
-    const size = (e: Element) => { const r = e.getBoundingClientRect(); return `${Math.round(r.width)}x${Math.round(r.height)}`; };
-    sizes.set(el, size(el));
-    if (t) sizes.set(t, size(t));
-    const ro = new ResizeObserver((es) => {
-      const moved = es.filter((e) => { const now = size(e.target); if (sizes.get(e.target) === now) return false; sizes.set(e.target, now); return true; });
-      if (moved.length) place(kbd && moved.some((e) => e.target === el));
-    });
-    ro.observe(el);
-    if (t) ro.observe(t);
-    return () => ro.disconnect();
-  }, [active?.r, active?.c, kbd]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const { active, keyed, say, plot, frame, tip, plotEvents, tipLeave } = useHeatCells({
+    has: (c) => c.r < nr && c.c < nc, model,
+    move: (k, a, { mod }) => {
+      if (!nr || !nc) return undefined;
+      if (k === 'ArrowRight') return a ? { r: a.r, c: Math.min(nc - 1, a.c + 1) } : { r: 0, c: 0 };
+      if (k === 'ArrowDown') return a ? { r: Math.min(nr - 1, a.r + 1), c: a.c } : { r: 0, c: 0 };
+      if (k === 'ArrowLeft') return a ? { r: a.r, c: Math.max(0, a.c - 1) } : { r: nr - 1, c: nc - 1 };
+      if (k === 'ArrowUp') return a ? { r: Math.max(0, a.r - 1), c: a.c } : { r: nr - 1, c: nc - 1 };
+      if (k === 'Home') return mod ? { r: 0, c: 0 } : { r: a?.r ?? 0, c: 0 };
+      if (k === 'End') return mod ? { r: nr - 1, c: nc - 1 } : { r: a?.r ?? nr - 1, c: nc - 1 };
+      return undefined;
+    },
+    words: (n) => W.cell(rows[n.r], columns[n.c].label, texts[n.r][n.c] ?? W.noValue),
+  });
 
   /* ---- which columns have room for their values (valueLabels="auto"): their tracks' widths from a ResizeObserver,
      the text measured in the cells' own font; again when a web font arrives */
@@ -351,7 +165,6 @@ export const Heatmap = /* @__PURE__ */ forwardRef<HTMLElement, HeatmapProps>(fun
 
   /* ---- words */
   const valueText = (r: number, c: number) => texts[r][c] ?? W.noValue;
-  const announce = kbd && active ? nav.say : '';
   const table = useMemo(() => srTable(label, columns.map((c, j) => (ranges[j] ? `${c.label} (${ranges[j]})` : c.label)),
     rows.map((h, i) => ({ head: h, cells: columns.map((_, j) => texts[i][j] ?? W.noValue) }))), [label, model, W]);   // eslint-disable-line react-hooks/exhaustive-deps
   const named = model.empty ? words.chartEmpty(label) : label;
@@ -360,32 +173,15 @@ export const Heatmap = /* @__PURE__ */ forwardRef<HTMLElement, HeatmapProps>(fun
   /* ---- legend */
   let legendEl: ReactNode = null;
   if (legend && !model.empty) {
-    const sw = (k: number) => <span key={k} className="sg-heatmap__swatch" data-step={k + 1} />;
     if (scaleBy === 'column') {
       legendEl = (
         <div className="sg-heatmap__legend">
-          <div className="sg-heatmap__swatches" aria-hidden="true">{[0, 1, 2, 3, 4].map(sw)}</div>
+          <div className="sg-heatmap__swatches" aria-hidden="true">{[0, 1, 2, 3, 4].map(heatSwatch)}</div>
           <div className="sg-heatmap__bounds"><span>{W.low}</span><span>{W.high}</span></div>
           <div className="sg-heatmap__note">{W.perColumn}</div>
         </div>
       );
-    } else if (shared && 'constant' in shared) {
-      legendEl = (
-        <div className="sg-heatmap__legend" data-constant="">
-          <div className="sg-heatmap__swatches" aria-hidden="true">{sw(2)}</div>
-          <div className="sg-heatmap__bounds"><span>{(format ?? defaultFmt(locale))(shared.constant)}</span></div>
-        </div>
-      );
-    } else if (shared) {
-      const f = format ?? boundsFormat(shared.b, locale, true);
-      legendEl = (
-        <div className="sg-heatmap__legend">
-          {scale === 'diverging' && <div className="sg-heatmap__center"><span>{f(center)}</span></div>}
-          <div className="sg-heatmap__swatches" aria-hidden="true">{[0, 1, 2, 3, 4].map(sw)}</div>
-          <div className="sg-heatmap__bounds">{shared.b.map((v, i) => <span key={i}>{f(v)}</span>)}</div>
-        </div>
-      );
-    }
+    } else if (shared) legendEl = <HeatLegend bands={shared} center={scale === 'diverging' ? center : null} format={'constant' in shared ? format ?? defaultFmt(locale) : format ?? boundsFormat(shared.b, locale, true)} />;
   }
 
   const a = active;
@@ -395,8 +191,7 @@ export const Heatmap = /* @__PURE__ */ forwardRef<HTMLElement, HeatmapProps>(fun
         <div ref={plot} className="sg-heatmap__plot" role="img" aria-label={named} aria-describedby={nr && nc ? hintId : undefined}
           tabIndex={nr && nc ? 0 : undefined} data-active={a ? '' : undefined} data-keys={keyed ? '' : undefined}
           style={{ '--_sg-heat-label': labelCol, '--_sg-heat-cols': Math.max(1, nc), '--_sg-heat-h': `${height}px` } as CSSProperties}
-          onKeyDown={onKeyDown} onPointerDown={onPointerDown} onPointerCancel={() => { downType.current = ''; }} onPointerMove={onPointerMove} onPointerLeave={(e) => onPointerLeave(e, intoTip)} onClick={onClick}
-          onBlur={() => { setActive(null); setKeyed(false); }} onScroll={() => place(false)}>
+          {...plotEvents}>
           {nr && nc ? (
             <div className="sg-heatmap__grid" aria-hidden="true">
               <div className="sg-heatmap__corner" />
@@ -419,7 +214,7 @@ export const Heatmap = /* @__PURE__ */ forwardRef<HTMLElement, HeatmapProps>(fun
           ) : <div className="sg-heatmap__none">{W.noData}</div>}
         </div>
         {a && (
-          <div ref={tip} className="sg-chart__tip sg-heatmap__tip" aria-hidden="true" onPointerLeave={(e) => onPointerLeave(e, intoPlot)}>
+          <div ref={tip} className="sg-chart__tip sg-heatmap__tip" aria-hidden="true" onPointerLeave={tipLeave}>
             <div className="sg-chart__tip-title">{rows[a.r]}</div>
             <div className="sg-chart__tip-row">
               <span className="sg-chart__swatch sg-heatmap__swatch" data-step={step(steps[a.r][a.c])} data-gap={texts[a.r][a.c] === null ? '' : undefined} />
@@ -432,7 +227,7 @@ export const Heatmap = /* @__PURE__ */ forwardRef<HTMLElement, HeatmapProps>(fun
       {legendEl}
       {caption && <figcaption className="sg-chart__caption">{caption}</figcaption>}
       <span id={hintId} className="sg-visually-hidden">{W.hint}</span>
-      <div className="sg-visually-hidden" aria-live="polite">{announce}</div>
+      <div className="sg-visually-hidden" aria-live="polite">{say}</div>
       {table}
     </figure>
   );

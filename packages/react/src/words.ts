@@ -251,6 +251,12 @@ const en = {
     hint: 'Arrow keys read the cells', low: 'Low', high: 'High', perColumn: 'Scaled within each column',
     range: (lo: string, hi: string) => `${lo}–${hi}`,
   },
+  /** CalendarHeatmap (#591): a day's keyboard announcement and table cell; a week's row heading in the table (by its
+      first day); the hint read with the plot. Days without a value and an empty chart use `heatmap`'s words */
+  calendarHeatmap: {
+    cell: (date: string, value: string) => `${date}: ${value}`, weekOf: (date: string) => `Week of ${date}`,
+    hint: 'Arrow keys read the days: up and down by day, left and right by week',
+  },
   /** TransitionGraph (#546): its two tables' headings, and the name of the nodes' table from the graph's; the edge
       states and the mark of an edge it could not draw (a missing node, a repeated pair); what a node is read with (its
       edges out and in as lists of links, a link to itself, no edges at all) and a node read with the arrow keys; the
@@ -415,6 +421,10 @@ const ko: Messages = {
     noValue: '값 없음', noData: '데이터 없음', cell: (row, column, value) => `${row}, ${column}: ${value}`,
     hint: '방향키로 칸을 읽습니다', low: '낮음', high: '높음', perColumn: '열마다 따로 매긴 단계',
     range: (lo, hi) => `${lo}–${hi}`,
+  },
+  calendarHeatmap: {
+    cell: (date, value) => `${date}: ${value}`, weekOf: (date) => `${date}부터 한 주`,
+    hint: '방향키로 날짜를 읽습니다. 위아래는 하루, 좌우는 한 주씩 이동합니다',
   },
   transitionGraph: {
     from: '출발', to: '도착', node: '노드', value: '값', state: '상태', description: '설명', kind: '종류',
