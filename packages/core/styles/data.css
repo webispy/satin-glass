@@ -2060,6 +2060,31 @@ button.sg-sequencechart__item { cursor: pointer; }
 }
 .sg-table .sg-table__check { padding: 0; text-align: center; }
 .sg-table__checkbox { vertical-align: middle; }
+/* (#31) rows that open. The button is the whole of its 44 px cell; its chevron points to the row's end and turns down with
+   the detail's height (script; at rest the open state holds it). An open row has no line under it: the two are one, and
+   the line comes after the detail. The detail's cell spans the table, and what is in it is as wide as the box and sticks
+   to its start (--_tbl-view, measured), so it stays in view as the columns scroll and wraps there; it gives an 'auto'
+   table no width. Its text starts on the first column's line and ends clear of the end fade */
+.sg-table .sg-table__toggle { padding: 0; text-align: center; }
+.sg-table__open { appearance: none; border: 0; margin: 0; padding: 0; background: none; display: inline-grid; place-items: center; inline-size: 100%; block-size: calc(var(--_rh) - 1px); vertical-align: middle; color: var(--sg-label-secondary); cursor: pointer; }
+.sg-table__open svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transform: scaleX(var(--_sg-flip, 1)); }
+.sg-table__open[aria-expanded="true"] svg { transform: scaleX(var(--_sg-flip, 1)) rotate(90deg); }
+@media (hover: hover) { .sg-table__open:hover { color: var(--sg-label); } }
+.sg-table .sg-table__toggle > .sg-table__open:focus-visible { outline-offset: calc(-1 * var(--sg-focus-width)); }
+.sg-table > table > tbody > tr.sg-table__row--open > * { --_hline: transparent; }
+.sg-table tbody tr.sg-table__detail { height: auto; }
+.sg-table tbody tr.sg-table__detail > td { --_row-bg: var(--sg-surface); padding: 0; white-space: normal; overflow: visible; text-align: start; vertical-align: top; }
+.sg-table--auto tbody tr.sg-table__detail > td { max-width: 0; }
+.sg-table .sg-table__detail > td > .sg-table__detail-view { position: sticky; inset-inline-start: 0; box-sizing: border-box; inline-size: var(--_tbl-view, 100%); max-height: none; overflow: visible; }
+/* the focus ring round what is in view, not round a cell as wide as the columns */
+.sg-table > table > tbody > .sg-table__detail > td:is(:focus, :focus-visible) { outline: none; }
+.sg-table > table > tbody > .sg-table__detail > td:focus-visible > .sg-table__detail-view { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); border-radius: var(--sg-radius-xs); }
+.sg-table__detail-fold { overflow: hidden; }
+.sg-table__detail[aria-hidden] > td > .sg-table__detail-view > .sg-table__detail-fold { height: 0; }   /* closed: the motion's own height while it runs, then none until the row is gone */
+.sg-table__detail-content { box-sizing: border-box; padding-block: 4px 16px; padding-inline: calc(var(--_tbl-own, 1) * 44px + 12px) 24px; overflow-wrap: anywhere; }
+.sg-table__detail[data-enter] .sg-table__detail-content { --_rm-fade-in: var(--_rm) sg-fade-in-plain var(--sg-duration-fast) ease backwards; animation: var(--_rm-fade-in, none); }
+/* a virtual window with rows open holds its own place as their heights become known (DataTable, hold) */
+.sg-table--anchored { overflow-anchor: none; }
 .sg-table thead .sg-table__check { padding-bottom: 8px; }   /* on the header text's line, like the other header cells */
 .sg-table thead .sg-table__checkbox { margin-bottom: -1px; }   /* the 22 px box centred on the 20 px header line */
 .sg-table > table > thead:has(.sg-table__sub) > tr > .sg-table__check .sg-table__checkbox { margin-bottom: 19px; }   /* second lines: on the titles' line, 20 px up (#609 R-109) */
@@ -2092,7 +2117,7 @@ button.sg-sequencechart__item { cursor: pointer; }
 .sg-table .sg-table__fling > .sg-table__last[data-bar="center"], .sg-table .sg-table__fling > .sg-table__last[data-bar="end"] { background-position: var(--_tbl-end) calc(var(--_tbl-last) + var(--_tbl-rest)) top 0, 0 0, var(--_tbl-end) top, 0 0; }
 .sg-table .sg-table__fling > td[data-bar="center"] { background-position: center top, 0 0, var(--_tbl-end) top, 0 0; }
 /* virtualised rows are one fixed height (the spacers assume it): taller cell content is cut, not allowed to grow the row */
-.sg-table--virtual tbody td > *, .sg-table--virtual tbody th > * { max-height: var(--_rh); overflow: hidden; }
+.sg-table--virtual > table > tbody > tr > :is(td, th) > * { max-height: var(--_rh); overflow: hidden; }
 /* except a linked Tag (#547): 24 px, its label clipped on its own, and its focus ring drawn outside its box */
 .sg-table--virtual tbody :is(td, th) > a.sg-tag--link { overflow: visible; }
 /* …and a meter whose number is the app's markup (#563): a link or button there keeps its focus ring */

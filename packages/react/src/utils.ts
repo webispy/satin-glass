@@ -18,7 +18,7 @@ export type DataAttributes = { [key: `data-${string}`]: string | number | boolea
    stylesheets and the code (a selector, a dataset property, an attribute read or set by name) */
 const LIBRARY_DATA = new Set((
   'active align arriving at-top auto axis band bar bare c cancel cap change chosen chrome clock col ' +
-  'collapsed constant cramped current date depth digits dir disabled done drag draw dropping fade fit ' +
+  'collapsed constant cramped current date depth digits dir disabled done drag draw dropping enter fade fit ' +
   'footnotes form gap good grad grid has-leading held hidden highlighted hold hover i icon id indeterminate ' +
   'invalid jump k key keys kind label landing lane large large-shown layout leave leaving line lines ' +
   'loading look mono more-bottom more-top moving muted n name now on open orientation out outside pair part ' +
