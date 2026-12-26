@@ -1505,18 +1505,20 @@ test('#610: bars never pass their values, stay in their places, and swing in wid
     Element.prototype.animate = function (...a) { const x = o.apply(this, a); if (this.matches?.('g[data-col], .sg-chart__bar')) { x.pause(); window.__rise.push(x); } return x; };
   });
   await p.goto(`${pw.GALLERY}/?${LIVELY}#/charts`);
-  await pw.until(p, () => window.__rise.length > 30 && document.querySelector('[data-demo="bar-horizontal"] .sg-chart__bar'), null, { max: 10000 });
+  /* each of the three drawn and rising: a count of the page's animations was reached by its other charts alone */
+  const drawn = await pw.until(p, () => ['bar', 'bar-signed', 'bar-horizontal'].every((id) => { const root = document.querySelector(`[data-demo="${id}"]`); return root?.querySelectorAll('.sg-chart__bar').length > 5 && window.__rise.some((a) => root.contains(a.effect.target)); }), null, { max: 10000 });
+  if (!drawn) throw new Error('a bar chart was not drawn');
   const r = await p.evaluate(() => {
     const out = {};
     for (const [id, x, y, w, h] of [['bar', 'left', 'top', 'width', 'height'], ['bar-signed', 'left', 'top', 'width', 'height'], ['bar-horizontal', 'top', 'left', 'height', 'width']]) {
       const root = document.querySelector(`[data-demo="${id}"]`), bars = [...root.querySelectorAll('.sg-chart__bar')], as = window.__rise.filter((a) => root.contains(a.effect.target));
       const read = () => bars.map((b) => { const q = b.getBoundingClientRect(); return { mid: q[x] + q[w] / 2, across: q[w], long: q[h] }; });
       as.forEach((a) => { a.currentTime = a.effect.getComputedTiming().endTime - 0.01; }); const end = read();
-      let past = 0, off = 0, wide = 0, thin = 1;
-      for (let t = 0; t <= 1200; t += 16) { as.forEach((a) => { a.currentTime = Math.min(t, a.effect.getComputedTiming().endTime - 0.01); }); read().forEach((b, k) => { if (end[k].long < 2) return; past = Math.max(past, b.long - end[k].long); if (b.long > 0) { off = Math.max(off, Math.abs(b.mid - end[k].mid)); wide = Math.max(wide, b.across / end[k].across); thin = Math.min(thin, b.across / end[k].across); } }); }
-      out[id] = { n: bars.length, anims: as.length, past, off, wide, thin };
+      let past = 0, off = 0, wide = 0, thin = 1; const low = end.map(() => 1), swing = end.map(() => 0);
+      for (let t = 0; t <= 1200; t += 16) { as.forEach((a) => { a.currentTime = Math.min(t, a.effect.getComputedTiming().endTime - 0.01); }); read().forEach((b, k) => { if (end[k].long < 2) return; past = Math.max(past, b.long - end[k].long); low[k] = Math.min(low[k], b.long / end[k].long); if (b.long > 0) swing[k] = Math.max(swing[k], b.across / end[k].across); if (b.long > 0) { off = Math.max(off, Math.abs(b.mid - end[k].mid)); wide = Math.max(wide, b.across / end[k].across); thin = Math.min(thin, b.across / end[k].across); } }); }
+      out[id] = { n: bars.length, anims: as.length, past, off, wide, thin, from: Math.max(...low.filter((_, k) => end[k].long >= 2)), least: Math.min(...swing.filter((_, k) => end[k].long >= 2)) };
     }
     return out;
   });
-  for (const [id, b] of Object.entries(r)) check(`${id}: every bar grows to its value and no further, about its own middle, drawn thin and swinging past its width once`, b.n > 5 && b.past < 0.6 && b.off < 0.6 && b.thin < 0.8 && b.wide > 1.01 && b.wide < 1.1, JSON.stringify(b));
+  for (const [id, b] of Object.entries(r)) check(`${id}: every bar grows from nothing to its value and no further, about its own middle, drawn thin and swinging past its width once`, b.n > 5 && b.past < 0.6 && b.off < 0.6 && b.thin < 0.8 && b.wide > 1.01 && b.wide < 1.1 && b.from < 0.1 && b.least > 1.01, JSON.stringify(b));
 });
