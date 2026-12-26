@@ -25,6 +25,7 @@
     { "en": "split view", "ko": "분할 뷰", "not": ["스플릿 뷰", "스플릿뷰", "분할뷰"] },
     { "en": "span chart", "ko": "구간 차트", "not": ["스팬 차트", "스팬차트"], "note": "SpanChart: spans of time on lanes" },
     { "en": "heatmap", "ko": "히트맵", "not": ["히트 맵", "열지도"], "note": "Heatmap: values by two categories, coloured by class" },
+    { "en": "calendar heatmap", "ko": "달력 히트맵", "not": ["캘린더 히트맵", "잔디"], "note": "CalendarHeatmap: one value per day, weekdays down and weeks across" },
     { "en": "transition graph", "ko": "전이 그래프", "avoid": ["상태 그래프"], "note": "TransitionGraph: counted transitions between steps" },
     { "en": "node", "ko": "노드", "avoid": ["정점"], "note": "a step of a TransitionGraph; 정점 stays right in a maths text" },
     { "en": "edge", "ko": "엣지", "avoid": ["에지", "간선", "연결선"], "note": "a transition of a TransitionGraph, from one node to another" },

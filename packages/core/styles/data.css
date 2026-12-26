@@ -1704,6 +1704,7 @@
 /* the tooltip can be reached and rested on (WCAG 1.4.13): a clear strip over the 6 px between it and its cell keeps
    the pointer on it while crossing */
 .sg-heatmap__tip::before { content: ""; position: absolute; inset-inline: 0; block-size: 8px; }
+.sg-heatmap__tip[data-sg-touch]::before { pointer-events: none; }   /* a second tap on the cell's edge is the cell's */
 .sg-heatmap__tip[data-side="above"]::before { inset-block-start: 100%; }
 .sg-heatmap__tip[data-side="below"]::before { inset-block-end: 100%; }
 .sg-heatmap__tip :is(.sg-chart__tip-title, .sg-chart__tip-row) { word-break: keep-all; overflow-wrap: anywhere; }
@@ -1724,6 +1725,56 @@
   .sg-heatmap__cell[data-bare] > .sg-heatmap__value { visibility: visible; }
   .sg-heatmap__cell[data-active] { outline: 2px solid Highlight; outline-offset: -4px; }
   .sg-heatmap__corner, .sg-heatmap__row { background: Canvas; }
+}
+
+/* ---- CalendarHeatmap (#591): a row per weekday, a column per week. A day (--_d) is 12 to 16 px as the whole range fits
+   the plot; where it does not fit at 12, it is 16 px and the plot scrolls: --_w is the day the width allows, --_fit
+   either 0 (under 12) or far more than the 4 px it can take away. The plot is a reversed row, whose scroll starts at the
+   end: the latest week shows first with no script, in either direction of writing */
+.sg-heatmap--calendar .sg-heatmap__plot { display: flex; flex-direction: row-reverse; }
+.sg-heatmap--calendar .sg-heatmap__none { flex: 1; }
+.sg-heatmap--calendar .sg-heatmap__grid {
+  --_w: calc((100cqi - var(--_sg-cal-names) - var(--_sg-cal-pad) - 16px) / var(--_sg-cal-weeks) - 2px);
+  --_fit: clamp(0px, (var(--_w) - 11.999px) * 1000000, 99px);
+  --_d: calc(16px - min(max(0px, 16px - var(--_w)), var(--_fit)));
+  flex: none; min-width: 0; margin-inline-end: auto; padding-block: 4px 6px; padding-inline: 0 calc(4px + var(--_sg-cal-pad));   /* 6: clear of the plot's corners, whose edge lets a day under the names show */
+  grid-template-columns: calc(var(--_sg-cal-names) + 12px) repeat(var(--_sg-cal-weeks), var(--_d));
+  grid-template-rows: auto repeat(7, var(--_d)); font-size: 11px; line-height: 14px;
+}
+.sg-heatmap--calendar .sg-heatmap__cell { position: relative; height: auto; padding: 0; }
+.sg-heatmap__month { grid-row: 1; min-width: 0; contain: inline-size; padding-block-end: 2px; white-space: nowrap; color: var(--sg-label-secondary); }
+/* a name keeps to its own weeks, the last also to the space after them, in a font wider than the estimate too */
+.sg-heatmap__month { overflow: hidden; text-overflow: ellipsis; }
+.sg-heatmap__month[data-sg-end] { margin-inline-end: calc(var(--_sg-cal-pad) * -1); }
+/* the names' box covers the gaps above and below it too; beside it, while earlier weeks are out of view, the days fade */
+.sg-heatmap--calendar :is(.sg-heatmap__corner, .sg-heatmap__row) { grid-column: 1; z-index: 2; margin-block: -2px; margin-inline: 0 2px; padding-block: 2px; padding-inline-end: 8px; white-space: nowrap; }
+.sg-heatmap--calendar .sg-heatmap__corner { grid-row: 1; }
+.sg-heatmap__plot[data-sg-more] :is(.sg-heatmap__corner, .sg-heatmap__row)::after { content: ""; position: absolute; inset-block: 0; inset-inline-start: 100%; width: 16px; background: linear-gradient(to var(--_sg-end, right), var(--sg-surface), transparent); pointer-events: none; }
+/* a day with no value: a dot, so it is not told from the lowest class by colour alone */
+.sg-heatmap--calendar :is(.sg-heatmap__cell, .sg-heatmap__swatch)[data-gap]::after { content: ""; position: absolute; inset: 0; margin: auto; width: 3px; height: 3px; border-radius: 50%; background: var(--sg-label-secondary); }
+/* the active day's ring is outside it, between two bands of the card, over its neighbours */
+.sg-heatmap--calendar .sg-heatmap__cell[data-active] { z-index: 1; box-shadow: 0 0 0 1px var(--sg-surface), 0 0 0 3px var(--sg-focus-ring), 0 0 0 4px var(--sg-surface); }
+.sg-heatmap__legends { display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: 20px; }
+.sg-heatmap__legends > .sg-heatmap__legend { width: min(100%, 280px); }
+.sg-heatmap__legends > .sg-heatmap__legend[data-constant] { width: auto; }
+.sg-heatmap__key { display: flex; align-items: center; gap: 6px; margin-block-start: 10px; font-size: 11.5px; line-height: 10px; color: var(--sg-label-secondary); }
+.sg-heatmap--calendar .sg-heatmap__swatch { position: relative; }
+.sg-heatmap__key > .sg-heatmap__swatch { width: 10px; }
+/* the colours are gone: a class is a mark's size, from none to the whole day; on a diverging scale hollow below the
+   centre and filled above it. No border on a day without a value, only its dot */
+@media (forced-colors: active) {
+  .sg-heatmap--calendar .sg-heatmap__cell[data-gap], .sg-heatmap--calendar .sg-heatmap__swatch[data-gap] { border: 0; background: none; }
+  .sg-heatmap--calendar :is(.sg-heatmap__cell, .sg-heatmap__swatch)[data-gap]::after { forced-color-adjust: none; background: CanvasText; }
+  .sg-heatmap--calendar :is(.sg-heatmap__cell, .sg-heatmap__swatch)[data-step]::before { content: ""; position: absolute; inset: 0; margin: auto; width: var(--_m, 0); height: var(--_m, 0); box-sizing: border-box; forced-color-adjust: none; background: CanvasText; }
+  .sg-heatmap--calendar[data-scale="sequential"] [data-step="2"] { --_m: 3px; }
+  .sg-heatmap--calendar[data-scale="sequential"] [data-step="3"] { --_m: 5px; }
+  .sg-heatmap--calendar[data-scale="sequential"] [data-step="4"] { --_m: 7px; }
+  .sg-heatmap--calendar[data-scale="sequential"] [data-step="5"] { --_m: 100%; }
+  .sg-heatmap--calendar[data-scale="diverging"] :is([data-step="1"], [data-step="5"]) { --_m: 100%; }
+  .sg-heatmap--calendar[data-scale="diverging"] :is([data-step="2"], [data-step="4"]) { --_m: 5px; }
+  .sg-heatmap--calendar[data-scale="diverging"] :is([data-step="1"], [data-step="2"])::before { background: none; border: 1.5px solid CanvasText; }
+  .sg-heatmap--calendar .sg-heatmap__cell[data-active] { outline: 2px solid Highlight; outline-offset: 1px; }
+  .sg-heatmap__plot[data-sg-more] :is(.sg-heatmap__corner, .sg-heatmap__row)::after { content: none; }
 }
 
 /* ---------------------------------------------------------------- TransitionGraph (#546) */
