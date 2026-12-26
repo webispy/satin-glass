@@ -94,6 +94,13 @@ const en = {
     columnsShown: (shown: number, total: number) => `${shown} of ${total} shown`,
     /** said after a copy from a copyable DataTable */
     copied: (count: number) => (count === 1 ? '1 row copied' : `${count} rows copied`),
+    /** a resizable column's grip, by the column's name */
+    resizeColumn: (label: string) => `Resize ${label}`,
+    /** the width panel a grip opens, and its field; its two step buttons; and the button that puts every column back to
+        its own width */
+    columnWidth: (label: string) => `${label} width`, narrower: 'Narrower', wider: 'Wider', resetWidths: 'Reset all widths',
+    /** read with a header that holds more than one control: how the keyboard gets to them */
+    headerKeys: 'Press F2 to reach the controls',
   },
   /** Timeline: the state of each step, said with it */
   timeline: { done: 'Completed', current: 'Current', upcoming: 'Upcoming' },
@@ -314,6 +321,8 @@ const ko: Messages = {
     selectAll: '모든 행 선택', selectRow: '행 선택', empty: '데이터 없음', sortedAsc: '오름차순 정렬', sortedDesc: '내림차순 정렬',
     sortCleared: '정렬 해제', columns: '열', showAll: '모두 보기', columnsShown: (shown, total) => `${total}개 중 ${shown}개 표시`,
     copied: (count) => `행 ${count}개를 복사했습니다`,
+    resizeColumn: (label) => `${label} 열 너비 조절`, columnWidth: (label) => `${label} 열 너비`, narrower: '좁히기', wider: '넓히기', resetWidths: '모든 열을 원래 너비로',
+    headerKeys: 'F2를 누르면 헤더 안의 컨트롤로 이동합니다',
   },
   timeline: { done: '완료', current: '진행 중', upcoming: '예정' },
   copy: { action: (label) => `${label} 복사`, done: '복사했습니다', failed: '복사하지 못했습니다. 값 아래 입력란에서 직접 복사하세요.', field: (label) => `복사할 ${label}` },
