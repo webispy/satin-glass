@@ -229,13 +229,16 @@ const en = {
       chart with no lanes, and lanes with nothing to draw; a span's start and end ("started at 2 seconds"), and how long
       a running one has run so far ("3.4 seconds so far"); an item's parts (the table's column, and the start of their
       list in a bar's description) and one part, its kind's name and how long it took ("Waiting: 1.2 seconds"; its start
-      follows, in `startedAt`'s words). Its statuses are `agent.status`'s */
+      follows, in `startedAt`'s words); on a value axis (#35), the headings of a range's start, end and width, and
+      the three read together ("from 1,200 to 5,400, width 4,200"). Its statuses are `agent.status`'s */
   spanChart: {
     lane: 'Lane', start: 'Start', end: 'End', duration: 'Duration', status: 'Status',
     durationUnknown: 'duration unknown', unknown: 'Unknown', now: 'Now', noData: 'No data', noSpans: 'No spans',
     startedAt: (time: string) => `started at ${time}`, endedAt: (time: string) => `ended at ${time}`,
     soFar: (duration: string) => `${duration} so far`,
     parts: 'Parts', part: (label: string, duration: string) => `${label}: ${duration}`,
+    valueStart: 'Start', valueEnd: 'End', width: 'Width',
+    range: (start: string, end: string, width: string) => `from ${start} to ${end}, width ${width}`,
   },
   /** Heatmap (#34): a cell without a value (tooltip, announcement, table); a heatmap with no rows or no columns; a
       keyboard move's announcement; the hint read with the plot; the legend's ends and note when each column has its
@@ -402,6 +405,8 @@ const ko: Messages = {
     startedAt: (time) => `${time}에 시작`, endedAt: (time) => `${time}에 종료`,
     soFar: (duration) => `지금까지 ${duration}`,
     parts: '세부 구간', part: (label, duration) => `${label}: ${duration}`,
+    valueStart: '시작', valueEnd: '끝', width: '폭',
+    range: (start, end, width) => `${start}부터 ${end}까지, 폭 ${width}`,
   },
   heatmap: {
     noValue: '값 없음', noData: '데이터 없음', cell: (row, column, value) => `${row}, ${column}: ${value}`,

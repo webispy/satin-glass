@@ -8,6 +8,7 @@
 // left mirrors the drawing and the arrow keys; forced colours draw every mark form in the system colours. Parts (#527):
 // each model call's wait for its first response is a segment of its bar, 2 px from the rest, at 1280 and 390 px; hiding
 // the waiting kind in the legend draws the waits in the call's colour, the gaps gone, and showing it again splits them.
+// A value axis (#35): bars and ticks at their numbers, the table's and tooltip's words, the keys and the legend.
 // usage: node tests/e2e/run.mjs with E2E_FILES=spec/spanchart.spec.mjs; or by hand on a served docs build, one case:
 //   BROWSER=webkit npx playwright test --config tests/e2e/playwright.config.mjs spec/spanchart -g 'en dark' --trace on
 //   (Q for settings: Q='?mode=dark&hc=1&rt=1'; every test sets its own motion and language, as the suite did, the
@@ -551,6 +552,48 @@ for (const width of [1280, 390]) {
     await p.waitForFunction((DEMO) => !!document.querySelector(`${DEMO} g[data-split]`) && !document.querySelector(`${DEMO} rect[data-seg][display="none"]`), DEMO, { timeout: 5000 }).catch(() => {});
     const s3 = await splits(p);
     check(`${width}: shown again, the same bars are split`, s3.map((s) => s.id).join() === s1.map((s) => s.id).join(), `${s3.map((s) => s.id)} vs ${s1.map((s) => s.id)}`);
+  });
+}
+
+/* ---- a value axis (#35): the bars at their numbers against the ticks, the tooltip's words, the keys, a kind hidden */
+const VALUE = '[data-demo="span-chart-value"]';
+for (const width of [1280, 390]) {
+  test(`ko ${width}, a value axis: bars at their values, no status or now line, the keys and the legend`, async ({ newPage }) => {
+    const p = await open(newPage, 'lang=ko&rm=1', width);
+    await p.locator(VALUE).scrollIntoViewIfNeeded();
+    await p.locator(`${VALUE} g[data-sid]`).first().waitFor();
+    const m = await p.evaluate((V) => {
+      const root = document.querySelector(V), pl = root.querySelector('.sg-spanchart__plot').getBoundingClientRect();
+      const num = (t) => +t.replace(/[^\d.]/g, '');
+      const ticks = [...root.querySelectorAll('.sg-spanchart__plot g[data-t]')].map((g) => { const r = g.querySelector('line').getBoundingClientRect(); return { v: +g.dataset.t, x: (r.left + r.right) / 2 - pl.left }; });   /* the middle: Firefox counts the stroke in the box */
+      const rows = [...root.querySelectorAll('.sg-spanchart__table tbody tr')].map((r) => [...r.children].slice(2, 5).map((c) => num(c.textContent)));
+      const bars = [...root.querySelectorAll('g[data-sid] [data-part="body"]')].map((b) => { const r = b.getBoundingClientRect(); return [r.left - pl.left, r.right - pl.left]; });
+      const lo = Math.min(...rows.map((r) => r[0])), hi = Math.max(...rows.map((r) => r[1])), at = (v) => ((v - lo) / (hi - lo)) * Math.round(pl.width);   /* the chart draws in whole pixels of width */
+      const hits = [...root.querySelectorAll('button[data-id]')].map((b) => b.getBoundingClientRect());
+      return { ticks: ticks.map((t) => t.x - 0.5 - at(t.v)),   /* a tick's line is drawn in the middle of the pixel nearest its value */
+        widths: rows.every((r) => r[2] === r[1] - r[0]),
+        bars: rows.filter((r) => r[1] > r[0]).map((r) => Math.min(...bars.map((b) => Math.max(Math.abs(b[0] - at(r[0])), Math.abs(b[1] - at(r[1])))))),
+        heads: [...root.querySelectorAll('.sg-spanchart__table thead th')].map((h) => h.textContent), now: root.querySelectorAll('.sg-spanchart__now, text[data-cap]').length,
+        hit: Math.min(...hits.map((h) => h.width)), over: document.documentElement.scrollWidth - innerWidth };
+    }, VALUE);
+    check(`${width}: ticks on the pixel nearest their values`, m.ticks.length > 0 && m.ticks.every((d) => Math.abs(d) <= 0.51), m.ticks.map((d) => d.toFixed(2)).join());
+    check(`${width}: every bar from its start to its end (1 px)`, m.bars.length > 0 && m.bars.every((d) => d <= 1), m.bars.map((d) => d.toFixed(2)).join());
+    check(`${width}: the table reads start, end and width, no status`, m.widths && m.heads.slice(0, 4).join() === [KO.spanChart.lane, KO.spanChart.valueStart, KO.spanChart.valueEnd, KO.spanChart.width].join() && !m.heads.includes(KO.spanChart.status), m.heads.join());
+    check(`${width}: nothing running, targets 24 px, no sideways scroll`, m.now === 0 && m.hit >= 24 && m.over <= 0, JSON.stringify([m.now, m.hit, m.over]));
+    const at = () => p.evaluate((V) => document.activeElement?.closest(V) && document.activeElement.dataset.id, VALUE);
+    await p.locator(`${VALUE} button[data-id][tabindex="0"]`).focus();
+    const first = await at();
+    await p.keyboard.press('ArrowRight');
+    const second = await at();
+    await p.keyboard.press('ArrowDown');
+    const third = await at();
+    await p.keyboard.press('Enter');
+    check(`${width}: → to the next in the lane, ↓ to the lane below, Enter chooses`, !!second && second !== first && !!third && third !== second && (await p.locator(`${VALUE} button[aria-current="true"]`).getAttribute('data-id')) === third, [first, second, third].join());
+    const tip = await p.locator(`${VALUE} .sg-spanchart__tip`).innerText();
+    check(`${width}: the tooltip reads the width, no status`, tip.includes(KO.spanChart.width) && !tip.includes(KO.spanChart.status), tip.replace(/\n/g, ' '));
+    const key = p.locator(VALUE).locator('button[aria-pressed]').first(), n = await p.locator(`${VALUE} g[data-sid]`).count();
+    await key.click();
+    await expect.poll(() => p.locator(`${VALUE} g[data-sid]`).count(), { message: 'hiding a kind takes its bars out' }).toBeLessThan(n);
   });
 }
 

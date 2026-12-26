@@ -630,6 +630,30 @@ describe('SpanChart: lanes and data that come and go', () => {
     expect(c.querySelector('[tabindex]')).toBeNull();
     expect(c.querySelectorAll('tbody tr')).toHaveLength(4);
   });
+  it("a running item's announcement: a tick of now leaves it, a part's new name drops it, and its old name does not bring it back", async () => {
+    const run: SpanItem = { id: 'r', laneId: 'main', startedAt: s(0), label: 'Call', parts: [{ startedAt: s(0.5), endedAt: s(1), kind: 'k' }] };
+    const el = (label: string, now: number) => <div data-sg-reduce-motion="true"><SpanChart {...base} items={[run]} kinds={[{ key: 'k', label }]} now={s(now)} /></div>;
+    const r = render(el('Cached', 2)); await act(async () => {}); await act(async () => {});
+    const live = () => r.container.querySelector('[aria-live]')!.textContent!;
+    fireEvent.keyDown(r.container.querySelector('.sg-spanchart__plot')!, { key: 'Home' });
+    const first = live();
+    expect(first).toContain('2 seconds so far');
+    expect(first).toContain('Cached');
+    r.rerender(el('Cached', 3)); await act(async () => {});
+    expect(live()).toBe(first);
+    r.rerender(el('Fetched', 3)); await act(async () => {});
+    expect(live()).toBe('');
+    r.rerender(el('Cached', 3)); await act(async () => {});
+    expect(live()).toBe('');
+  });
+  it("a bar that only touches the domain's edge, done or running, has no mark, caption or button; an instant there has", async () => {
+    const at = (id: string, a: number, b?: number): SpanItem => ({ id, laneId: 'main', startedAt: s(a), endedAt: b === undefined ? undefined : s(b), label: id });
+    const ids = (c: HTMLElement) => [...c.querySelectorAll('button[data-id]')].map((b) => b.getAttribute('data-id'));
+    const c = await mount({ selectable: true, now: s(2), domain: [s(2), s(4)], items: [at('before', 0, 2), at('running', 1), at('in', 2.5, 3), at('after', 4, 5), at('instant', 4, 4)] });
+    expect(ids(c)).toEqual(['in', 'instant']);
+    expect(c.querySelectorAll('g[data-sid]')).toHaveLength(2);
+    expect(c.querySelector('text[data-cap]')).toBeNull();
+  });
   it('a marker whose time is outside the domain is not drawn, though its edge would reach in', async () => {
     const c = await mount({ domain: [s(1), s(7)], items: [{ id: 'k', laneId: 'main', startedAt: s(0.98), label: 'lint', status: 'skipped' }, ...items.slice(2)] });
     expect(c.querySelector('g[data-sid="k"]')).toBeNull();

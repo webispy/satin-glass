@@ -35,6 +35,9 @@
      (a bar with parts counting more; drawn at once then). Hiding or showing a kind that only parts have changes their
      fills on that progress, nothing moving. A change of `now`, items appended or a change of parts alone is drawn at
      once: content arriving, not an answer to the hand.
+   - A value axis (#35, `axis="value"`): ranges of numbers in place of times. Its items are read once into the same
+     inner items as finished spans (asSpans), so the marks, levels, hit areas, parts, keys and motion are one code; the
+     ticks (pickValueTicks), the words and the missing status are its own. A change of axis is drawn at once.
    - A live run's default axis ends past now by steps of a tenth of the run (1, 2 or 5 × 10ⁿ s, from 2 s), so a tick
      of now redraws only the running bars and the lanes they are on until now reaches the end. */
 import { forwardRef, memo, startTransition, useCallback, useEffect, useInsertionEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent as ReactFocusEvent, type HTMLAttributes, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
@@ -43,6 +46,8 @@ import { cx, useClient, useControllable, useIsoLayoutEffect, useStableId } from 
 import { useLocaleOf, useMessages } from './messages';
 import { COLOR, ChartChrome, setAttrs, tickTextW, useHoverEscape, useTipHold, type TickFont } from './chart-kit';
 import { formatSpan } from './elapsed';
+import { difference, fullFmt, tickFormat } from './chart-format';
+import { niceTicks } from './ticks';
 import type { ChartSeries } from './charts';
 import type { ToolCallStatus } from './toolcall';
 
@@ -98,29 +103,49 @@ export type SpanPart = {
   kind: string;
 };
 
-export type SpanChartProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
+/** one range of a SpanChart on a value axis (its `items` with `axis="value"`): a price band, the tokens a message
+    takes. Its width is `end` minus `start`: for whole things counted inclusively (lines 10 to 12 are three), give the
+    number after the last as `end` (13) */
+export type SpanValueItem = {
+  /** unique among the items: keeps focus, selection and its place across changes */
+  id: string;
+  /** the `id` of the lane it is drawn on; an item whose `laneId` matches no lane is left out of the plot and kept in the
+      table */
+  laneId: string;
+  /** where it starts, in the app's own unit (negative values too). An item with a start or end that is not a number, is
+      past ±1e300, or that ends before it starts is listed in the table, not drawn */
+  start: number;
+  /** where it ends, at or after its start; if equal to `start`, it is a single point */
+  end: number;
+  /** its name: first in its accessible name, the tooltip's title and its row in the table */
+  label: string;
+  /** the `key` of one of the chart's `kinds`: its colour, and its kind's name in the tooltip and the table */
+  kind?: string;
+  /** stretches of the range that are of another kind, each filled in its kind's colour, the rest of the bar keeping the
+      item's; the rules are those of SpanItem's `parts`. A single point has none */
+  parts?: readonly SpanValuePart[];
+};
+/** a part of a SpanValueItem's bar (its `parts`) */
+export type SpanValuePart = {
+  /** where it starts, at or after its item's start */
+  start: number;
+  /** where it ends: greater than its start, and at most its item's end */
+  end: number;
+  /** the `key` of one of the chart's `kinds`, other than its item's own: its colour, and its name in the legend, the
+      tooltip and the table */
+  kind: string;
+};
+
+/* what both axes take */
+type SpanChartShared = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
   /** the rows, in order, each named by its `label` */
   lanes: SpanLane[];
-  /** the spans, each on the lane its `laneId` names */
-  items: SpanItem[];
-  /** the current time on the items' clock (epoch ms): a running item's bar ends here and the axis reaches it. A live app
-      passes it from its own timer, already on the items' clock (`Date.now() + clockOffset`); the chart keeps no clock.
-      Default: the latest start or end among the items, so the server and the browser draw the same */
-  now?: number;
-  /** the span of time the axis shows, [from, to] in epoch ms (default: from the earliest start to the latest end or
-      `now`, whichever is later; one second wide when these are the same instant. During a live run the axis extends
-      in steps; the Now line shows the current time). Spans crossing it are cut at its edges; items wholly outside
-      it are neither drawn nor reached by the keyboard, but still appear in the table. Ignored unless finite and
-      increasing */
+  /** the stretch the axis shows, [from, to]: epoch ms on a time axis, the items' unit on a value axis. Default: from the
+      lowest start to the highest end, or to `now` on a time axis when that is later; when these are the same, one second
+      or one unit wide. During a live run a time axis extends in steps; the Now line shows the current time. Items
+      crossing the domain are cut at its edges; items wholly outside it are neither drawn nor reached by the keyboard, but still
+      appear in the table. Ignored unless finite and increasing (and, on a value axis, within ±1e300) */
   domain?: [number, number];
-  /** 'elapsed' (default): times read from the domain's start ("0s", "1.5s"); 'clock': times of day */
-  time?: 'elapsed' | 'clock';
-  /** with `time="clock"`, the IANA time zone to write times in (default: the device's; the server's table then leaves
-      them out until the page is hydrated, so the two match; a zone the browser does not know is read as left out) */
-  timeZone?: string;
-  /** writes the ticks and every start and end (given the epoch ms), in place of the elapsed or clock times; durations
-      keep the agent components' words ("380 ms", "1.2 sec") */
-  timeFormat?: (t: number) => string;
   /** what the items' and their parts' `kind`s are: each `key` with its `label` (legend, tooltip, table) and `color`
       (default: the chart palette in this order). Without kinds every bar takes the first chart colour and parts are
       left out */
@@ -136,22 +161,69 @@ export type SpanChartProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
   selected?: string | null;
   /** the item chosen at first, uncontrolled (default: none) */
   defaultSelected?: string | null;
-  /** called when the choice changes (a click, Enter or Space on another bar), never on a focus move */
-  onSelectedChange?: (id: string, item: SpanItem) => void;
-  /** called on every click, Enter or Space on a bar, the chosen one included (to open an item's details again).
-      When given, the bars become buttons even without `selectable` */
-  onItemActivate?: (item: SpanItem) => void;
   /** the lane names' column: a length in px, or any CSS width (default: the longest name, up to 30% of the chart; a
       longer one ends in an ellipsis and is read in full in the tooltip, the table and each item's accessible name) */
   laneWidth?: number | string;
   /** past this height the lanes scroll under a sticky axis (px, or any CSS length; default: no limit) */
   maxHeight?: number | string;
-  /** BCP 47 locale for the times and the words the chart writes (default: the ThemeProvider's `locale`, else 'en-US') */
+  /** BCP 47 locale for the times, the numbers and the words the chart writes (default: the ThemeProvider's `locale`, else
+      'en-US') */
   locale?: string;
   'aria-label': string;
   /** a note under the chart (source, what it shows), its figcaption */
   caption?: ReactNode;
   className?: string; style?: CSSProperties;
+};
+/** a SpanChart's options on a time axis (the default); on a value axis they are SpanValueChartProps */
+export type SpanChartProps = SpanChartShared & {
+  /** what the axis measures: 'time' (default), `items` being SpanItems with `startedAt` and `endedAt`; 'value', `items`
+      being SpanValueItems with a numeric `start` and `end` */
+  axis?: 'time';
+  /** the bars, each on the lane its `laneId` names: SpanItems on a time axis, SpanValueItems with `axis="value"` */
+  items: SpanItem[];
+  /** the current time on the items' clock (epoch ms): a running item's bar ends here and the axis reaches it. A live app
+      passes it from its own timer, already on the items' clock (`Date.now() + clockOffset`); the chart keeps no clock.
+      Default: the latest start or end among the items, so the server and the browser draw the same */
+  now?: number;
+  /** 'elapsed' (default): times read from the domain's start ("0s", "1.5s"); 'clock': times of day */
+  time?: 'elapsed' | 'clock';
+  /** with `time="clock"`, the IANA time zone to write times in (default: the device's; the server's table then leaves
+      them out until the page is hydrated, so the two match; a zone the browser does not know is read as left out) */
+  timeZone?: string;
+  /** writes the ticks and every start and end (given the epoch ms), in place of the elapsed or clock times; durations
+      keep the agent components' words ("380 ms", "1.2 sec") */
+  timeFormat?: (t: number) => string;
+  /** called when the choice changes (a click, Enter or Space on another bar), never on a focus move; `item` is the one
+      given in `items` */
+  onSelectedChange?: (id: string, item: SpanItem) => void;
+  /** called on every click, Enter or Space on a bar, the chosen one included (to open an item's details again), with the
+      item given in `items`. When given, the bars become buttons even without `selectable` */
+  onItemActivate?: (item: SpanItem) => void;
+};
+/** a SpanChart's options on a value axis (`axis="value"`): ranges of numbers, with no status, no `now` and no times */
+export type SpanValueChartProps = SpanChartShared & {
+  /** what the axis measures: 'time' (default), `items` being SpanItems with `startedAt` and `endedAt`; 'value', `items`
+      being SpanValueItems with a numeric `start` and `end` */
+  axis: 'value';
+  /** the bars, each on the lane its `laneId` names: SpanItems on a time axis, SpanValueItems with `axis="value"` */
+  items: SpanValueItem[];
+  /** writes every number: the ticks, and each start, end and width. It must write the same on the server and in
+      the browser.
+      Default: the locale's numbers, the ticks compact from 10,000 and the rest in full */
+  valueFormat?: (v: number) => string;
+  /** called when the choice changes (a click, Enter or Space on another bar), never on a focus move; `item` is the one
+      given in `items` */
+  onSelectedChange?: (id: string, item: SpanValueItem) => void;
+  /** called on every click, Enter or Space on a bar, the chosen one included (to open an item's details again), with the
+      item given in `items`. When given, the bars become buttons even without `selectable` */
+  onItemActivate?: (item: SpanValueItem) => void;
+};
+/* both, as the component reads them */
+type AnySpanProps = SpanChartShared & Pick<SpanChartProps, 'now' | 'time' | 'timeZone' | 'timeFormat'> & Pick<SpanValueChartProps, 'valueFormat'> & {
+  axis?: 'time' | 'value';
+  items: SpanItem[] | SpanValueItem[];
+  onSelectedChange?: (id: string, item: never) => void;
+  onItemActivate?: (item: never) => void;
 };
 
 /* ---- measurements (the study chosen in #416) */
@@ -177,6 +249,14 @@ const THIN = 1;        /* the least width of a capsule pressed between neighbour
 const onGrid = (y: number) => Math.round(y * 100 + 1e-6) / 100;
 
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+/* the largest number a value axis takes: any two of them have a finite difference */
+const VALUE_MAX = 1e300;
+const usable = (v: unknown): v is number => finite(v) && Math.abs(v) <= VALUE_MAX;
+/** a value axis's items as the chart's inner ones: finished spans (a missing end is a bad one, never a running item) */
+const asSpans = (items: SpanValueItem[]): SpanItem[] => items.map((v) => ({
+  id: v.id, laneId: v.laneId, label: v.label, kind: v.kind, status: 'done', startedAt: usable(v.start) ? v.start : NaN, endedAt: usable(v.end) ? v.end : NaN,
+  parts: v.parts?.map((p) => (p && typeof p === 'object' ? { startedAt: p.start, endedAt: usable(p.end) ? p.end : NaN, kind: p.kind } : p)),
+}));
 /** a live run's headroom step: the largest of 1, 2 or 5 × 10ⁿ seconds within a tenth of the time it has run; in use from
     2 s (a run of 20 s), so a short one keeps its exact end */
 function headroomStep(elapsed: number): number {
@@ -272,7 +352,7 @@ function readLanes(lanesIn: SpanLane[], warn: (msg: string) => void) {
   }
   return lanes;
 }
-function readItems(lanes: SpanLane[], items: SpanItem[], kinds: ChartSeries[], warn: (msg: string) => void) {
+function readItems(lanes: SpanLane[], items: SpanItem[], kinds: ChartSeries[], warn: (msg: string) => void, what = 'a time') {
   const laneIx = new Map(lanes.map((l, i) => [l.id, i]));
   const kindIx = new Map(kinds.map((k, i) => [k.key, i]));
   const seen = new Set<string>(), byId = new Map<string, Entry>();
@@ -284,14 +364,14 @@ function readItems(lanes: SpanLane[], items: SpanItem[], kinds: ChartSeries[], w
     if (status === 'running' && e0 !== undefined) { warn(`item "${item.id}" is running and has an end: it is read as done`); status = 'done'; }
     const dup = seen.has(item.id);
     seen.add(item.id);
-    if (!ok) warn(`item "${item.id}" has a start or end that is not a time, or ends before it starts: it is listed in the table, not drawn`);
+    if (!ok) warn(`item "${item.id}" has a start or end that is not ${what}, or ends before it starts: it is listed in the table, not drawn`);
     else if (lane < 0) warn(`item "${item.id}" is on lane "${item.laneId}", which is not among the lanes: it is listed in the table, not drawn`);
     if (dup) warn(`item id "${item.id}" is given twice: the later one is listed in the table, not drawn`);
     const form: Form | null = !ok || lane < 0 || dup ? null : status === 'skipped' ? 'skip' : status === 'running' ? 'open' : e0 === undefined ? 'unknown' : 'span';
     const ki = item.kind === undefined ? undefined : kindIx.get(item.kind);
     const color = ki === undefined ? COLOR(0) : kinds[ki].color ?? COLOR(ki);
     /* a bar has parts: a running one, or one with a length */
-    const parts = form === 'open' || (form === 'span' && e0! > s) ? readParts(item, form === 'span' ? e0 : undefined, kinds, kindIx, warn) : undefined;
+    const parts = form === 'open' || (form === 'span' && e0! > s) ? readParts(item, form === 'span' ? e0 : undefined, kinds, kindIx, warn, what) : undefined;
     const pk = parts ? JSON.stringify(parts.map((p) => [p.startedAt, p.endedAt ?? null, p.kind.key, p.kind.label, p.color])) : '';
     const en: Entry = { item, i, lane, status, end: ok ? e0 : undefined, form, color, kind: ki === undefined ? undefined : kinds[ki], parts, pk, sig: sigOf(item) };
     if (!dup) byId.set(item.id, en);
@@ -311,7 +391,7 @@ type Part = { startedAt: number; endedAt: number | undefined; kind: ChartSeries;
     the item's own, within the item (`end`: its end; undefined while it runs); in order of start (the order given for
     equal starts), half-open, so parts may touch; a part overlapping one taken is left out whole, and one without an
     end takes the rest of the item, so it must come last. Undefined when none is taken */
-function readParts(item: SpanItem, end: number | undefined, kinds: ChartSeries[], kindIx: Map<string, number>, warn: (msg: string) => void): Part[] | undefined {
+function readParts(item: SpanItem, end: number | undefined, kinds: ChartSeries[], kindIx: Map<string, number>, warn: (msg: string) => void, what: string): Part[] | undefined {
   const list = item.parts;
   if (!list || list.length === 0) return undefined;
   if (kinds.length === 0) return undefined;
@@ -320,7 +400,7 @@ function readParts(item: SpanItem, end: number | undefined, kinds: ChartSeries[]
     const bad = (why: string) => warn(`item "${item.id}": part ${i} ${why}: it is left out`);
     if (!p || typeof p !== 'object') return bad('is not a part');
     const a = p.startedAt, b = p.endedAt;
-    if (!finite(a) || (b !== undefined && !finite(b))) return bad('has a start or end that is not a time');
+    if (!finite(a) || (b !== undefined && !finite(b))) return bad(`has a start or end that is not ${what}`);
     if (b !== undefined && b < a) return bad('ends before it starts');
     if (b === a) return bad('has no length');
     if (a < s0) return bad("starts before its item's start");
@@ -430,7 +510,7 @@ type Shape = { x0: number; x1: number; r0: number; r1: number; glyph: number | n
 /** a mark's extent at the scale U on a plot W px wide, null when none of it shows. t1 is its end as drawn (a running
     one's: now). `lo` and `hi`: the boundaries with its neighbours on its level, as times (the moments halfway between),
     which a capsule stops short of */
-function shapeOf(e: Entry, t0: number, t1: number, U: (t: number) => number, W: number, lo?: number, hi?: number): Shape | null {
+function shapeOf(e: Entry, t0: number, t1: number, U: (t: number) => number, W: number, d0: number, d1: number, lo?: number, hi?: number): Shape | null {
   const a = U(t0);
   const L = lo === undefined ? -Infinity : U(lo) + SEP / 2, R = hi === undefined ? Infinity : U(hi) - SEP / 2;
   if (e.form === 'skip' || e.form === 'unknown') {
@@ -441,6 +521,9 @@ function shapeOf(e: Entry, t0: number, t1: number, U: (t: number) => number, W: 
   }
   let b = U(t1);
   if (b < 0 || a > W) return null;
+  /* one that only touches the domain's edge has no width in it: no mark, nor a target with nothing under it (an instant
+     there is in it); read from the values, as a start just inside can round onto the edge's pixel */
+  if ((e.form === 'span' || e.form === 'open') && t1 > t0 && (t1 <= d0 || t0 >= d1)) return null;
   if (e.form === 'open') {
     /* the running end on the now line's pixel (the line is drawn on the next one) */
     const cut = b > W;
@@ -459,7 +542,8 @@ function shapeOf(e: Entry, t0: number, t1: number, U: (t: number) => number, W: 
     /* a failed one's glyph, centred on its end, reaches past a narrowed capsule's start */
     return { x0, x1, r0: MIN / 2, r1: round ? MIN / 2 : 0, glyph: failed ? x1 : null, e0: failed ? Math.min(x0, x1 - GLYPH / 2) : x0, e1: failed ? x1 + GLYPH / 2 : x1, cut: false };
   }
-  const cut = b > W, x0 = Math.max(0, a), x1 = Math.min(W, b);
+  /* (one with less than a pixel of it inside the domain still shows 1 px, over its target) */
+  const cut = b > W, x0 = Math.min(W - THIN, Math.max(0, a)), x1 = Math.max(x0 + THIN, Math.min(W, b));
   const glyph = failed && !cut ? x1 : null;
   return { x0, x1, r0: 0, r1: round && !cut ? Math.min(R_END, 0.4 * (x1 - x0)) : 0, glyph, e0: x0, e1: glyph === null ? x1 : x1 + GLYPH / 2, cut };
 }
@@ -557,6 +641,29 @@ function pickTicks(d0: number, d1: number, W: number, clock: boolean, label: (t:
     if (fits || step > span) return ticks;
   }
   return last;
+}
+
+/** a value axis's ticks: round numbers inside the domain (steps of 1, 2, 2.5 or 5 × 10ⁿ), the finest whose labels keep
+    pickTicks' distances and all read differently; where no round one is inside or fits, the domain's start alone (none if
+    even that is wider than the plot) */
+function pickValueTicks(d0: number, d1: number, W: number, locale: string, own: ((v: number) => string) | undefined, textW: (s: string) => number): Tick[] {
+  const span = d1 - d0;
+  if (!(span > 0) || !(W > 0)) return [];
+  for (let n = Math.max(1, Math.floor(W / 72)); n >= 1; n--) {
+    const all = niceTicks(d0, d1, n), label = own ?? tickFormat(all, locale);
+    const ticks = all.filter((t) => t >= d0 && t <= d1).map((t) => ({ t, label: label(t), o: 1 }));
+    if (ticks.length === 0 || new Set(ticks.map((t) => t.label)).size < ticks.length) continue;
+    if (ticks.length > 1 && ((ticks[1].t - ticks[0].t) / span) * W < 72) continue;
+    let end = -Infinity;
+    if (ticks.every((tk) => {
+      const w = textW(tk.label), at = Math.max(0, Math.min(W - w, ((tk.t - d0) / span) * W - w / 2));
+      if (w > W || at < end + 8) return false;
+      end = at + w;
+      return true;
+    })) return ticks;
+  }
+  const label = (own ?? fullFmt(locale))(d0);
+  return textW(label) <= W ? [{ t: d0, label, o: 1 }] : [];
 }
 
 type Fonts = { tick?: TickFont; cap?: TickFont; now?: TickFont };
@@ -705,11 +812,13 @@ function perLane<T>(store: Map<number, { deps: unknown[]; v: T }>, lane: number,
   return v;
 }
 
-export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>(function SpanChart({
-  lanes: lanesIn, items, now: nowProp, domain: domainProp, time = 'elapsed', timeZone, timeFormat, kinds: kindsIn, legend = true,
+export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps | SpanValueChartProps>(function SpanChart({
+  axis = 'time', lanes: lanesIn, items: itemsIn, now: nowProp, domain: domainProp, time = 'elapsed', timeZone, timeFormat, valueFormat, kinds: kindsIn, legend = true,
   selectable = false, selected: selectedProp, defaultSelected, onSelectedChange, onItemActivate, laneWidth, maxHeight,
   locale: localeProp, 'aria-label': label, caption, className, style, ...rest
-}, fref) {
+}: AnySpanProps, fref) {
+  const valued = axis === 'value';
+  const items = useMemo(() => (valued ? asSpans(itemsIn as SpanValueItem[]) : itemsIn as SpanItem[]), [itemsIn, valued]);
   const locale = useLocaleOf(localeProp), words = useMessages(locale);
   const client = useClient();
   const kinds = kindsIn ?? NO_KINDS;
@@ -736,7 +845,7 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
      lanes (or items) with each tick of a live run keeps its words and drawing */
   const lanesKeyIn = lanesIn.map((l) => `${l.id}\u0001${l.label}`).join('\u0000');
   const lanes = useMemo(() => readLanes(lanesIn, warn), [lanesKeyIn]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const { entries, byId } = useMemo(() => readItems(lanes, items, kindsRes, warn), [lanes, items, kindsRes]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const { entries, byId } = useMemo(() => readItems(lanes, items, kindsRes, warn, valued ? 'a number within ±1e300' : 'a time'), [lanes, items, kindsRes]);   // eslint-disable-line react-hooks/exhaustive-deps
   const sigs = useMemo(() => entries.map((e) => e.sig), [entries]);
   /* the kinds among the items and their accepted parts (drawn or not at the scale): the legend's keys, in the order of
      `kinds`; `own`: the kinds of items themselves */
@@ -773,10 +882,10 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
   const drawable = useMemo(() => entries.filter((e) => e.form !== null), [entries]);
   const latest = useMemo(() => { let m = -Infinity; for (const e of drawable) m = Math.max(m, e.item.startedAt, e.end ?? -Infinity); return m; }, [drawable]);
   const earliest = useMemo(() => { let m = Infinity; for (const e of drawable) m = Math.min(m, e.item.startedAt); return m; }, [drawable]);
-  const now = finite(nowProp) ? nowProp : finite(latest) ? latest : 0;
+  const now = !valued && finite(nowProp) ? nowProp : finite(latest) ? latest : 0;
   const anyOpen = useMemo(() => drawable.some((e) => e.form === 'open'), [drawable]);
-  const explicit = Array.isArray(domainProp) && finite(domainProp[0]) && finite(domainProp[1]) && domainProp[1] > domainProp[0];
-  if (domainProp !== undefined && !explicit) warn('`domain` must be two finite times, the first earlier: it is ignored');
+  const explicit = Array.isArray(domainProp) && (valued ? usable : finite)(domainProp[0]) && (valued ? usable : finite)(domainProp[1]) && domainProp[1] > domainProp[0];
+  if (domainProp !== undefined && !explicit) warn(`\`domain\` must be two finite ${valued ? 'numbers within ±1e300, the first smaller' : 'times, the first earlier'}: it is ignored`);
   let d0: number, d1: number;
   if (explicit) [d0, d1] = domainProp!;
   else {
@@ -787,27 +896,31 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
        bar) stays put between steps, rather than moving on every tick. The step and the end come from now (an item
        ending later is reached exactly) */
     if (anyOpen) { const step = headroomStep(now - d0); if (step >= HEADROOM_MIN) d1 = Math.max(last, d0 + (Math.floor((now - d0) / step) + 1) * step); }
-    if (!(d1 > d0)) d1 = d0 + 1000;
+    /* one instant: a second; one value: one unit, or where a unit is lost in so large a number, a few of its steps */
+    if (!(d1 > d0)) d1 = d0 + (valued ? Math.max(1, Math.abs(d0) * 2 ** -48) : 1000);
   }
   const origin = d0;
   const running = anyOpen && drawable.some((e) => e.form === 'open' && !(e.kind && hidden.has(e.kind.key)));
 
   /* ---- words: times, names and descriptions, formatted once per item (by what it is) and per way of writing times */
-  const zone = time === 'clock' ? timeZone : undefined;
+  const zone = !valued && time === 'clock' ? timeZone : undefined;
   const zoneOk = !zone || clockFmt(locale, zone, true, 0) !== null;
   if (!zoneOk) warn(`timeZone "${zone}" is not a time zone this browser knows: times are written in the device's`);
   const useZone = zoneOk ? zone : undefined;
   /* clock times on the server only in a zone that both sides read the same */
-  const clockReady = time !== 'clock' || !!useZone || client;
+  const clockReady = valued || time !== 'clock' || !!useZone || client;
   const clockText = (t: number) => (clockReady ? clockFmt(locale, useZone, true, 0)?.format(t) ?? '' : '');
-  const timeText = (t: number) => (timeFormat ? timeFormat(t) : time === 'clock' ? clockText(t) : offsetText(t - origin, locale, 'long', readDigits(t - origin)));
+  const num = useMemo(() => valueFormat ?? fullFmt(locale), [valueFormat, locale]);
+  const timeText = (t: number) => (valued ? num(t) : timeFormat ? timeFormat(t) : time === 'clock' ? clockText(t) : offsetText(t - origin, locale, 'long', readDigits(t - origin)));
   /* the tooltip's times in the short words its durations use ("6.5 sec"), as ToolCall's */
   const short = (ms: number) => (ms < 0 && Math.round(-ms) > 0 ? '−' : '') + formatSpan(Math.abs(ms), locale, 'short');
-  const tipText = (t: number) => (timeFormat ? timeFormat(t) : time === 'clock' ? clockText(t) : short(t - origin));
+  const tipText = (t: number) => (valued ? num(t) : timeFormat ? timeFormat(t) : time === 'clock' ? clockText(t) : short(t - origin));
+  /* how long an item or a part is: a duration, or on a value axis a width */
+  const sizeText = (a: number, b: number, display: 'long' | 'short') => (valued ? num(difference(a, b)) : formatSpan(b - a, locale, display));
   const statusWord = (s: ToolCallStatus) => words.agent.status[s];
   const S = words.spanChart;
   const saidCache = useRef<{ deps: unknown[]; map: Map<string, Said> }>({ deps: [], map: new Map() });
-  const saidDeps = [locale, time, useZone, clockReady, origin, timeFormat, words, lanes];
+  const saidDeps = [locale, valued, valued ? num : null, time, useZone, clockReady, valued ? 0 : origin, timeFormat, words, lanes];
   /* started afresh when the ways of writing change, or once it holds well more than the items (old readings of them) */
   if (saidDeps.some((d, i) => d !== saidCache.current.deps[i]) || saidCache.current.map.size > 2 * entries.length + 64) saidCache.current = { deps: saidDeps, map: new Map() };
   const saidOf = (e: Entry): Said => {
@@ -820,29 +933,30 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
     const end = e.end !== undefined ? timeText(e.end) : '—', endTip = e.end !== undefined ? tipText(e.end) : '';
     const ms = e.end !== undefined && okStart ? e.end - it.startedAt : null;
     const unknown = e.form === 'unknown';
-    const dur = ms !== null ? formatSpan(ms, locale, 'long') : unknown ? S.durationUnknown : '—';
-    const durTip = ms !== null ? formatSpan(ms, locale, 'short') : unknown ? S.unknown : '';
+    const dur = ms !== null ? sizeText(it.startedAt, e.end!, 'long') : unknown ? S.durationUnknown : '—';
+    const durTip = ms !== null ? sizeText(it.startedAt, e.end!, 'short') : unknown ? S.unknown : '';
     const durCell = ms !== null ? dur : unknown ? S.unknown : '—';
-    const base = [e.kind?.label, statusWord(e.status), okStart ? S.startedAt(start) : '', e.end !== undefined ? S.endedAt(end) : ''].filter((x): x is string => !!x);
+    const base = valued ? [e.kind?.label, ms !== null ? S.range(start, end, dur) : ''].filter((x): x is string => !!x) : [e.kind?.label, statusWord(e.status), okStart ? S.startedAt(start) : '', e.end !== undefined ? S.endedAt(end) : ''].filter((x): x is string => !!x);
     const parts = e.form === 'open' ? [] : partLines(e);
     w = { name: `${it.label}, ${laneName}`, start, startTip, end, endTip, dur, durTip, durCell, base, parts, partsDesc: partsSaid(parts) };
     c.set(k, w);
     return w;
   };
   /* a running item's time so far, from now */
-  const soFar = (e: Entry, display: 'long' | 'short') => formatSpan(Math.max(0, now - e.item.startedAt), locale, display);
+  const soFar = (e: Entry, display: 'long' | 'short', at = now) => formatSpan(Math.max(0, at - e.item.startedAt), locale, display);
   /* its parts as far as they have run, in order, each "kind: duration, started at …" (so far, while it runs); and all
      of them as said after its description */
-  const partLines = (e: Entry) => partsNow(e, now).map((q) => {
+  const partLines = (e: Entry, at = now) => partsNow(e, at).map((q) => {
+    if (valued) return S.part(q.p.kind.label, S.range(num(q.t0), num(q.t1), sizeText(q.t0, q.t1, 'long')));
     const d = formatSpan(q.t1 - q.t0, locale, 'long'), at = timeText(q.t0);
     /* (the start left out while clock times wait for hydration) */
     return [S.part(q.p.kind.label, q.soFar ? S.soFar(d) : d), at ? S.startedAt(at) : ''].filter(Boolean).join(', ');
   });
   const partsSaid = (lines: string[]) => (lines.length ? `${S.parts}: ${lines.join('; ')}` : '');
-  const describe = (e: Entry) => {
+  const describe = (e: Entry, at = now) => {
     const w = saidOf(e);
-    if (e.form === 'open') return [...w.base, S.soFar(soFar(e, 'long')), partsSaid(partLines(e))].filter(Boolean).join(', ');
-    return [...w.base, e.form === 'skip' ? '' : w.dur, w.partsDesc].filter(Boolean).join(', ');
+    if (e.form === 'open') return [...w.base, S.soFar(soFar(e, 'long', at)), partsSaid(partLines(e, at))].filter(Boolean).join(', ');
+    return [...w.base, e.form === 'skip' || valued ? '' : w.dur, w.partsDesc].filter(Boolean).join(', ');
   };
 
   /* ---- the table for screen readers: every item, in lane order, then by start (the server writes it too); a closed
@@ -863,7 +977,7 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
     if (e.form === 'open') return [lane, w.start, w.end, S.soFar(soFar(e, 'long')), statusWord(e.status), ...tail, ...(partsCol ? [partLines(e)] : [])];
     const c = rowCache.current.get(w);
     if (c && c.kindCol === kindCol && c.partsCol === partsCol) return c.cells;
-    const cells = [lane, w.start, w.end, w.durCell, statusWord(e.status), ...tail, ...(partsCol ? [w.parts] : [])];
+    const cells = [lane, w.start, w.end, w.durCell, ...(valued ? [] : [statusWord(e.status)]), ...tail, ...(partsCol ? [w.parts] : [])];
     rowCache.current.set(w, { kindCol, partsCol, cells });
     return cells;
   };
@@ -910,7 +1024,7 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
         for (const e of list) {
           const t0 = e.item.startedAt, open = e.form === 'open';
           const t1 = open ? Math.max(t0, now) : e.end ?? t0;
-          if (!shapeOf(e, t0, t1, U, W)) continue;
+          if (!shapeOf(e, t0, t1, U, W, d0, d1)) continue;
           const end = open ? Infinity : e.form === 'span' ? t1 : t0, inst = end === t0;
           let level = ends.findIndex((x, l) => x < t0 || (x === t0 && !inst && !instant[l]));
           if (level < 0) { level = ends.length; ends.push(end); instant.push(inst); runs.push(false); } else { ends[level] = end; instant[level] = inst; }
@@ -940,16 +1054,17 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
       top += pk.h;
     });
     for (const k of packCache.current.keys()) if (k >= laneLists.length) { packCache.current.delete(k); posCache.current.delete(k); }
-    const tickKey = `${scaleKey}|${time}|${useZone}|${locale}|${origin}|${fonts.tick?.font}`;
+    const tickKey = `${scaleKey}|${axis}|${time}|${useZone}|${locale}|${origin}|${fonts.tick?.font}`;
+    const ownFormat = valued ? valueFormat : timeFormat;
     /* default labels are kept while the scale holds; an app's formatter is asked again each time */
-    let ticks = !timeFormat && tickCache.current?.key === tickKey && tickCache.current.ticks;
+    let ticks = !ownFormat && tickCache.current?.key === tickKey && tickCache.current.ticks;
     if (!ticks) {
       const tickLabel = (t: number, step: number) => (timeFormat ? timeFormat(t) : time === 'clock' ? clockFmt(locale, useZone, step < 60000, fracDigits(step))?.format(t) ?? '' : offsetText(t - origin, locale, 'narrow', fracDigits(step)));
-      ticks = pickTicks(d0, d1, W, time === 'clock', tickLabel, (s) => textW(s, 'tick'));
-      tickCache.current = timeFormat ? null : { key: tickKey, ticks };
+      ticks = valued ? pickValueTicks(d0, d1, W, locale, valueFormat, (s) => textW(s, 'tick')) : pickTicks(d0, d1, W, time === 'clock', tickLabel, (s) => textW(s, 'tick'));
+      tickCache.current = ownFormat ? null : { key: tickKey, ticks };
     }
     return { d0, d1, h: top, marks, lanes: lanePos, ticks, vis: new Map([...hidden].map((k) => [k, 0])), byLane };
-  }, [measured, laneLists, d0, d1, now, timeFormat, time, useZone, locale, origin, fonts]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [measured, laneLists, d0, d1, now, valued, valueFormat, timeFormat, time, useZone, locale, origin, fonts]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ---- a snapshot drawn: marks with their shapes, hit areas and captions; ticks; the now line. Marks that did not
      change keep their drawing (`cache`, for the target; a move's frames are drawn afresh) */
@@ -966,7 +1081,7 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
       const k = `${p.e.sig}|${p.e.i}|${p.e.lane}|${p.e.color}|${p.t0}|${t1}|${p.top}|${p.bar}|${p.op}|${scale}|${open ? capW : ''}|${lo}|${hi}|${p.e.parts ? `${p.e.pk}|${hiddenKey}` : ''}`;
       const c = prev?.get(id);
       if (c && c.k === k) { next?.set(id, c); return c.fm; }
-      const sh = shapeOf(p.e, p.t0, t1, U, W, lo, hi);
+      const sh = shapeOf(p.e, p.t0, t1, U, W, s.d0, s.d1, lo, hi);
       if (!sh) return null;
       const [hx0, hx1] = hitOf(sh, W);
       let cap: FMark['cap'] = null;
@@ -1112,7 +1227,7 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
   /* ---- the move: one progress for the axis and every mark; at once for now, appends, a resize and reduced motion */
   /* `hidden` and `keys`: the hidden kinds and the legend's keys; only a kind that is a key before and after and changed
    whether it shows is a change to answer with a move (a kind leaving with the items, or arriving, is content) */
-  type Meta = { sigs: string[]; hidden: Set<string>; keys: Set<string>; domain: string; W: number; rtl: boolean; lanes: string; fonts: Fonts };
+  type Meta = { valued: boolean; sigs: string[]; hidden: Set<string>; keys: Set<string>; domain: string; W: number; rtl: boolean; lanes: string; fonts: Fonts };
   const shownChanged = (a: Meta, b: Meta) => [...new Set([...a.hidden, ...b.hidden])].some((k) => a.keys.has(k) && b.keys.has(k) && a.hidden.has(k) !== b.hidden.has(k));
   const st = useRef<{ from: Snap | null; to: Snap | null; P: Spring | null; stop: (() => void) | null; meta: Meta | null; settle: boolean }>({ from: null, to: null, P: null, stop: null, meta: null, settle: false });
   const [, rerender] = useState(0);
@@ -1121,7 +1236,7 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
   const laneKey = lanes.map((l) => l.id).join('\u0000');
   /* what this render draws: the move as it is, or the target. A change the move cannot carry (new lanes, a new width,
      direction or fonts) is drawn at once, here and in the effect below */
-  const carries = !!m.meta && m.meta.lanes === laneKey && m.meta.W === W && m.meta.rtl === rtl && m.meta.fonts === fonts;
+  const carries = !!m.meta && m.meta.valued === valued && m.meta.lanes === laneKey && m.meta.W === W && m.meta.rtl === rtl && m.meta.fonts === fonts;
   const moving = !!m.P && !!m.from && !!m.to && carries;
   const F = moving ? frameOf(mix(m.from!, m.to!, Math.min(1, Math.max(0, m.P!.value))), false) : T;
   /* the frame last drawn or painted: what the pointer is matched against */
@@ -1134,13 +1249,13 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
     /* no plot (no lanes, or its width not known yet): no move, and nothing kept to move from */
     if (!target) { m.stop?.(); m.stop = null; m.P = null; m.from = m.to = null; m.meta = null; return; }
     const el = box.current;
-    const meta: Meta = { sigs, hidden, keys: new Set(present.map((k) => k.key)), domain: explicit ? `${d0},${d1}` : '', W, rtl, lanes: laneKey, fonts };
+    const meta: Meta = { valued, sigs, hidden, keys: new Set(present.map((k) => k.key)), domain: explicit ? `${d0},${d1}` : '', W, rtl, lanes: laneKey, fonts };
     const prev = m.meta;
     m.meta = meta;
     const stop = () => { m.stop?.(); m.stop = null; m.P = null; };
     /* drawn at once at the target; a move under way ends there, through the painter's final paint */
     const settleNow = () => { const was = !!m.P; stop(); m.from = m.to = target; if (was) { m.settle = true; rerender((n) => n + 1); } };
-    if (!m.to || !prev || !el || prefersReducedMotion(el) || prev.W !== W || prev.rtl !== rtl || prev.lanes !== meta.lanes || prev.fonts !== fonts) {
+    if (!m.to || !prev || !el || prefersReducedMotion(el) || prev.valued !== valued || prev.W !== W || prev.rtl !== rtl || prev.lanes !== meta.lanes || prev.fonts !== fonts) {
       const was = !!m.P;
       stop(); m.from = m.to = target;
       if (was) { m.settle = true; rerender((n) => n + 1); }
@@ -1206,7 +1321,7 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
   const [focused, setFocused] = useState<string | null>(null);
   const [ringId, setRingId] = useState<string | null>(null);
   const [last, setLast] = useState<string | null>(null);
-  const [said, setSaid] = useState('');
+  const [said, setSaid] = useState({ text: '', at: 0 });
   if (active !== null && T && !T.byId.has(active)) setActive(null);
   /* Escape puts the pointer's details away wherever the focus is (WCAG 1.4.13, as the other charts): a hovering
      pointer's, not those of an item a touch tapped, which stay until a tap elsewhere */
@@ -1299,8 +1414,10 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
     forget();
   });
   const choose = (e: Entry) => {
-    onItemActivate?.(e.item);
-    if (selectable && chosen !== e.item.id) { setChosen(e.item.id); onSelectedChange?.(e.item.id, e.item); }
+    /* the item as the app gave it (on a value axis, not the inner one) */
+    const given = itemsIn[e.i] as never;
+    onItemActivate?.(given);
+    if (selectable && chosen !== e.item.id) { setChosen(e.item.id); onSelectedChange?.(e.item.id, given); }
   };
   const onBarKey = (ev: KeyboardEvent<HTMLElement>, id: string) => {
     /* the item as it is now (a drawing kept from before may hold an older reading of it) */
@@ -1332,6 +1449,8 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
     ev.preventDefault();
     if (next && next !== id) focusItem(next);
   };
+  /* an item as a key announces it, a running one as it stood at `at` */
+  const sayItem = (e: Entry, at: number) => `${saidOf(e).name}: ${describe(e, at)}`;
   /* the plot as a picture: → (↓) to the next item by start across lanes, ← (↑) back (mirrored right to left), Home/End,
      Escape clears (with none, it is left to what is around, a dialog); the active item announced */
   const onPlotKey = (ev: KeyboardEvent<HTMLDivElement>) => {
@@ -1349,7 +1468,7 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
     const id = nx !== null && nx >= 0 && nx < n ? order[nx] : null, e = id !== null ? byId.get(id) : undefined;
     setActive(id);
     /* said once, as the key moves there (a running item's time so far does not rewrite it every tick) */
-    setSaid(e ? `${saidOf(e).name}: ${describe(e)}` : '');
+    setSaid({ text: e ? sayItem(e, now) : '', at: now });
   };
   /* the mark under the pointer, by its hit area in the frame last drawn or painted */
   const markAt = (ev: ReactPointerEvent<HTMLDivElement>) => {
@@ -1578,7 +1697,10 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
 
   /* ---- words for the active item */
   const activeEntry = active !== null ? byId.get(active) : undefined;
-  const announce = !actionable && kbd && activeEntry ? said : '';
+  /* what a key moved to, as it was said (a running item's time so far does not rewrite it): dropped once the item has gone or it, the
+     axis, the language or the way of writing has changed since, so no old words stay */
+  if (said.text && (!activeEntry || said.text !== sayItem(activeEntry, said.at))) setSaid({ text: '', at: 0 });
+  const announce = !actionable && kbd && activeEntry ? said.text : '';
 
   /* the height held before the width is known (the server, the first render): one level a lane, and a caption line for
      a lane with a running item */
@@ -1632,8 +1754,8 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
     <div className="sg-visually-hidden"><table className="sg-spanchart__table">
       <caption>{label}</caption>
       {/* the corner, over the rows' own headers, is an empty data cell: a header with no name names nothing */}
-      <thead><tr><td />{[S.lane, S.start, S.end, S.duration, S.status, ...(kindCol ? [words.chartSeriesColumn] : []), ...(partsCol ? [S.parts] : [])].map((h, i) => <th key={i} scope="col">{h}</th>)}</tr></thead>
-      <tbody>{tableGroups.map((g, i) => <LaneRows key={i} rows={perLane(rowLists.current, i, [g, saidCache.current.map, kindCol, partsCol, g.some((e) => e.form === 'open') ? now : 0], () => g.map((e) => ({ key: e.i, head: e.item.label, cells: cellsOf(e) })))} />)}</tbody>
+      <thead><tr><td />{[S.lane, ...(valued ? [S.valueStart, S.valueEnd, S.width] : [S.start, S.end, S.duration, S.status]), ...(kindCol ? [words.chartSeriesColumn] : []), ...(partsCol ? [S.parts] : [])].map((h, i) => <th key={i} scope="col">{h}</th>)}</tr></thead>
+      <tbody>{tableGroups.map((g, i) => <LaneRows key={i} rows={perLane(rowLists.current, i, [g, saidCache.current.map, kindCol, partsCol, g.some((e) => e.form === 'open') ? now : 0, valued], () => g.map((e) => ({ key: e.i, head: e.item.label, cells: cellsOf(e) })))} />)}</tbody>
     </table></div>
   );
   const chosenLane = chosen !== null ? byId.get(chosen)?.lane ?? -1 : -1;
@@ -1694,12 +1816,12 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps>
               <div className="sg-chart__tip-title">{activeEntry.item.label}</div>
               <div className="sg-chart__tip-row">{S.lane}<b>{activeEntry.lane >= 0 ? lanes[activeEntry.lane].label : ''}</b></div>
               {activeEntry.kind && <div className="sg-chart__tip-row"><span className="sg-chart__swatch" style={{ background: activeEntry.color }} />{activeEntry.kind.label}</div>}
-              <div className="sg-chart__tip-row">{S.status}<b>{statusWord(activeEntry.status)}</b></div>
-              <div className="sg-chart__tip-row">{S.start}<b><bdi>{saidOf(activeEntry).startTip}</bdi></b></div>
-              {activeEntry.end !== undefined && <div className="sg-chart__tip-row">{S.end}<b><bdi>{saidOf(activeEntry).endTip}</bdi></b></div>}
-              {activeEntry.form !== 'skip' && <div className="sg-chart__tip-row">{S.duration}<b><bdi>{activeEntry.form === 'open' ? S.soFar(soFar(activeEntry, 'short')) : saidOf(activeEntry).durTip}</bdi></b></div>}
+              {!valued && <div className="sg-chart__tip-row">{S.status}<b>{statusWord(activeEntry.status)}</b></div>}
+              <div className="sg-chart__tip-row">{valued ? S.valueStart : S.start}<b><bdi>{saidOf(activeEntry).startTip}</bdi></b></div>
+              {activeEntry.end !== undefined && <div className="sg-chart__tip-row">{valued ? S.valueEnd : S.end}<b><bdi>{saidOf(activeEntry).endTip}</bdi></b></div>}
+              {activeEntry.form !== 'skip' && <div className="sg-chart__tip-row">{valued ? S.width : S.duration}<b><bdi>{activeEntry.form === 'open' ? S.soFar(soFar(activeEntry, 'short')) : saidOf(activeEntry).durTip}</bdi></b></div>}
               {/* its parts as far as they have run, in order: each kind's swatch (none while that kind is hidden) and name, and its time */}
-              {partsNow(activeEntry, now).map((q) => { const d = formatSpan(q.t1 - q.t0, locale, 'short'); return <div key={q.p.i} className="sg-chart__tip-row">{!hidden.has(q.p.kind.key) && <span className="sg-chart__swatch" style={{ background: q.p.color }} />}{q.p.kind.label}<b><bdi>{q.soFar ? S.soFar(d) : d}</bdi></b></div>; })}
+              {partsNow(activeEntry, now).map((q) => { const d = sizeText(q.t0, q.t1, 'short'); return <div key={q.p.i} className="sg-chart__tip-row">{!hidden.has(q.p.kind.key) && <span className="sg-chart__swatch" style={{ background: q.p.color }} />}{q.p.kind.label}<b><bdi>{q.soFar ? S.soFar(d) : d}</bdi></b></div>; })}
             </div>
           )}
         </div>

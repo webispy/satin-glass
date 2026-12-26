@@ -13,9 +13,9 @@ import { forwardRef, useEffect, useMemo, useRef, useState, type CSSProperties, t
 import { Spring, animate, fade, loop, motionFor, prefersReducedMotion, springTiming, timing, eventWithin } from '@satin-glass/core';
 import { cx, mergeRefs, useIsoLayoutEffect, useStableId, type Tone } from './utils';
 import { useLocaleOf, useMessages } from './messages';
-import { niceTicks, STEP } from './ticks';
+import { niceTicks } from './ticks';
 import { COLOR, ChartChrome, setAttrs, srTable, tickTextW, useHidden, useHoverEscape, useTipHold, useWidth, type TickFont } from './chart-kit';
-import { defaultFmt, nf } from './chart-format';
+import { defaultFmt, nf, tickFormat } from './chart-format';
 export { niceTicks };
 
 /* ------------------------------------------------------------------------------------------------ shared */
@@ -53,43 +53,6 @@ function riseIn(col: SVGGElement, axis: 'x' | 'y', delay: number, swing: boolean
 /* defaults shared by every chart, so a memo keyed on them holds while the option is unset */
 const asIs = (v: string) => v;
 const NO_GROUPS: ChartSeries[] = [];
-/** An axis's tick labels, written with the digits its step needs and no more: a step of 0.25 reads 0.25 and 0.75 (one
-    decimal read 0.3 and 0.8), one of 2 × 10⁻¹² reads 2E−12 (the value format read 0), 1,250,000 reads 1.25M. As values
-    are, a tick from 10,000 is compact and one below is written out (an axis reads 5,000 then 10K, so its labels keep
-    their width when its range grows past 10,000 and the plot does not jump sideways); the whole axis is scientific for
-    a step below 0.0001 or a tick from 10¹⁵ (compact notation spells those out in hundreds of digits). */
-function tickFormat(ticks: number[], locale: string): Fmt {
-  if (ticks.length < 2) return defaultFmt(locale);
-  const gap = STEP.get(ticks) ?? Math.abs(ticks[1] - ticks[0]);
-  const top = ticks.reduce((m, t) => Math.max(m, Math.abs(t)), 0);
-  if (!(gap > 0) || !Number.isFinite(gap) || !(top > 0)) return defaultFmt(locale);
-  /* the step niceTicks chose; else the nominal one read back from a gap that carries float error (0.0001 from
-     0.00009999999999999996). Steps are m × 10^e with m one of 1, 2, 2.5, 5, and 2.5 needs one digit more */
-  const step = +gap.toPrecision(3);
-  const e = Math.floor(Math.log10(step) + 1e-9), m = +(step / 10 ** e).toPrecision(3);
-  const extra = Number.isInteger(m) ? 0 : 1;
-  const zero = nf(locale, {}).format(0);
-  /* significant digits from a tick's magnitude down to the step's last digit; more if two ticks would still read the
-     same (a tick held at the largest number sits off the step) */
-  const digits = (v: number, more: number) => Math.min(21, Math.max(1, Math.floor(Math.log10(Math.abs(v)) + 1e-9) - e + 1 + extra + more));
-  const plain = nf(locale, { maximumFractionDigits: Math.min(20, Math.max(0, extra - e)) });
-  const sci = step < 1e-4 || top >= 1e15;
-  for (let more = 0; ; more++) {
-    const fn: Fmt = (v) => {
-      if (v === 0) return zero;
-      if (sci) return nf(locale, { notation: 'scientific', maximumSignificantDigits: digits(v, more) }).format(v);
-      return Math.abs(v) >= 10000 ? nf(locale, { notation: 'compact', maximumSignificantDigits: digits(v, more) }).format(v) : plain.format(v);
-    };
-    const labels = ticks.map(fn);
-    if (more >= 21 || new Set(labels).size === labels.length) {
-      /* made once: each tick's label is looked up, not formatted again on every frame of a move */
-      const known = new Map(ticks.map((t, i) => [t, labels[i]]));
-      return (v) => known.get(v) ?? fn(v);
-    }
-  }
-}
-
-
 /* An axis's tick labels, and the ticks it is leaving with the labels they were drawn with. The outgoing ticks are the
    ones on screen when the axis changed (rebuilt from the old endpoints, they could be ticks never shown: a 0.2 step
    rebuilt as 0.25). Labels are made once per set of ticks, not on every frame of the move. */
