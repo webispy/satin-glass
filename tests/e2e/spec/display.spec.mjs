@@ -279,13 +279,14 @@ test('skeleton', async ({ newPage }) => {
   const busy = await page.locator('[aria-busy=true]').count();
   /* the loading region's own placeholders, while it loads (the skeletons of the next demo stay) */
   const hidden = await page.locator('[data-demo=skeleton] [aria-busy=true]').locator('.sg-skeleton, .sg-skeleton-lines').evaluateAll((xs) => xs.length >= 6 && xs.every((x) => x.closest('[aria-hidden=true]')));
+  /* read before the trace below, which takes nearly all of the 1.8 s the demo loads for */
+  const anim = await page.locator('[data-demo=skeleton] [aria-busy=true] .sg-skeleton').first().evaluate((e) => getComputedStyle(e).animationName);
   /* the light band: position (relative to each element's width) of two skeletons of different widths, read every frame
      over a whole 1.6 s cycle on purpose (the band rests at the end of each pass). The demo
      loads for 1.8 s: a frame read after that has none */
   const sweep = (await frames(p, '() => {}', `() => [...document.querySelectorAll('[data-demo=skeleton] .sg-skeleton')].slice(0, 2).map((e) => { const m = new DOMMatrix(getComputedStyle(e, '::after').transform); return m.e / e.offsetWidth; })`, 1700)).filter((v) => v.length === 2);
   const xs = sweep.map((v) => v[0]), moving = new Set(xs.map((x) => x.toFixed(2))).size;
   const inStep = sweep.length > 10 && sweep.every(([a, c]) => Math.abs(a - c) < 0.02);
-  const anim = await page.locator('.sg-skeleton').first().evaluate((e) => getComputedStyle(e).animationName);
   if (reduced) check('skeleton (reduced motion): no moving band; the placeholders breathe instead', sweep.length > 10 && moving <= 1 && anim.includes('breathe'), `band positions ${moving}, animation ${anim}`);
   else check('skeleton: one band of light sweeps every placeholder in step', moving > 10 && inStep, `positions ${moving}, in step ${inStep}`);
   check('skeleton: placeholders are hidden from screen readers; the region is aria-busy', hidden && busy === 1);
@@ -373,6 +374,17 @@ test('media viewer', async ({ newPage }) => {
     check('viewer: its focus ring is its own theme\'s ring', !!r[0] && r[0] === r[1], JSON.stringify(r));
   }
   check('viewer: counter and caption', (await count()) === '2 / 6' && (await dlg.locator('.sg-media__caption').textContent()).includes(L('portrait', '세로')));
+  /* the bar's sides: Close at the start and the actions at the end, as far in, with the count and without it (one item
+     has none; taken out of the layout here), and the other way round from right to left */
+  const sides = await p.evaluate(() => {
+    const m = document.querySelector('.sg-media'), count = m.querySelector('.sg-media__count');
+    const read = () => { const b = m.querySelector('.sg-media__bar').getBoundingClientRect(), x = m.querySelector('.sg-media__bar > :first-child').getBoundingClientRect(), a = m.querySelector('.sg-media__actions').getBoundingClientRect(); return [x.left - b.left, b.right - a.right, a.left - b.left, b.right - x.right].map(Math.round); };
+    const many = read(); count.style.display = 'none'; const one = read(); m.dir = 'rtl'; const rtl = read();
+    m.removeAttribute('dir'); count.style.display = '';
+    return { many, one, rtl };
+  });
+  check('viewer: the actions are at the end of the bar, as far in as Close, with one item as with many, in either direction',
+    sides.many[0] === sides.many[1] && sides.one.join() === sides.many.join() && sides.rtl[2] === sides.many[0] && sides.rtl[3] === sides.many[0], JSON.stringify(sides));
   /* the side buttons stand as far from the screen's edges as the top bar's (12 px, a floating bar's inset) */
   {
     const g = await p.evaluate(() => { const r = (s) => document.querySelector(`.sg-media ${s}`).getBoundingClientRect(), w = document.documentElement.clientWidth;

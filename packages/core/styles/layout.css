@@ -161,7 +161,8 @@
 .sg-media__bar > * { pointer-events: auto; }
 .sg-media__bar > :first-child { justify-self: start; }
 .sg-media__count { font-size: var(--sg-text-subhead-size); font-weight: 600; font-variant-numeric: tabular-nums; padding: 4px 12px; border-radius: var(--sg-radius-full); background: rgba(0, 0, 0, 0.35); }
-.sg-media__actions { justify-self: end; display: flex; gap: 8px; }
+/* its own column: with one item there is no count, and the actions would take the count's place in the middle */
+.sg-media__actions { grid-column: 3; justify-self: end; display: flex; gap: 8px; }
 .sg-media__caption {
   position: absolute; left: 0; right: 0; bottom: 0; padding: 32px 20px max(20px, env(safe-area-inset-bottom)); text-align: center;
   font-size: var(--sg-text-body-size); line-height: var(--sg-text-body-line); pointer-events: none;
