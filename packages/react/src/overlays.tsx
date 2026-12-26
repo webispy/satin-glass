@@ -923,8 +923,11 @@ const hearLeft = () => {
    stylesheet gives it, which an app moves with `--sg-toaster-inset` on a screen with a bar at that edge (#600; the
    library does not look for bars: where a screen's bar goes is the app's). Layout boxes, not drawn ones: a panel
    sliding in or dragged to dismiss is measured at rest, and a toast entering where it will sit. While the top drawer
-   is resized the stack holds where it is, and is placed again once the drawer is let go. */
-const KEEP_CLEAR = '.sg-drawer__header, .sg-drawer__grip, [data-sg-drag]';
+   is resized the stack holds where it is, and is placed again once the drawer is let go. A MediaViewer's are what its
+   bar holds (Close, the count, the app's actions), not the bar, which is a shade across the screen with room between
+   them (#620). They count while a tap has hidden them as well: they come back where they were, and the toasts do not
+   jump at each tap. */
+const KEEP_CLEAR = '.sg-drawer__header, .sg-drawer__grip, [data-sg-drag], .sg-media__bar > *';
 type Box = { l: number; t: number; r: number; b: number };
 /* an element's box in the viewport by layout (offsets, and the borders of the boxes they are measured from;
    transforms left out) */
@@ -1017,7 +1020,9 @@ function sameStyle(a: CSSProperties | undefined, b: CSSProperties | undefined): 
 export const Toaster = /* @__PURE__ */ forwardRef<HTMLDivElement, Omit<HTMLAttributes<HTMLDivElement>, 'role'> & {
   children?: ReactNode;
   /** the edge the toasts appear at, and swipe towards to dismiss. When the stack would cover the top modal panel's
-      handles (a Drawer's header and resize grip, a Sheet's grabber and header), it moves inward just past them */
+      handles (a Drawer's header and resize grip, a Sheet's grabber and header, the controls and the count at the top
+      of a MediaViewer), it moves inward just past them, as far as there is room. A bottom stack can cover a composer
+      at the bottom of the window: keep `"top"` on such a screen, or set `--sg-toaster-inset` (see ComposerDock) */
   position?: 'top' | 'bottom';
 }>(function Toaster({ children, position = 'top', className, 'aria-label': ariaLabel, onPointerEnter, onPointerLeave, onFocus, onBlur, ...rest }, ref) {
   const [items, setItems] = useState<ToastItem[]>([]);
@@ -1165,7 +1170,8 @@ export const Toaster = /* @__PURE__ */ forwardRef<HTMLDivElement, Omit<HTMLAttri
        looked at) */
     const handle = (n: Node) => n instanceof Element && (n.matches(KEEP_CLEAR) || !!n.querySelector(KEEP_CLEAR));
     const inPanel = new MutationObserver((rs) => {
-      if (!rs.some((x) => x.type === 'attributes' || [...x.addedNodes, ...x.removedNodes].some(handle))) return;
+      /* (a node taken out of a viewer's bar no longer matches as its child: the bar it left says so) */
+      if (!rs.some((x) => x.type === 'attributes' || (x.target as Element).matches('.sg-media__bar') || [...x.addedNodes, ...x.removedNodes].some(handle))) return;
       observeAll(); soon();
     });
     const watch = () => {
