@@ -196,8 +196,8 @@ package.
 ## Releases
 
 The four packages are versioned together. A release is one commit, `release: X.Y.Z`: the version in every
-`packages/*/package.json`, the new section of `CHANGELOG.md` (headed `## X.Y.Z — YYYY-MM-DD`), and the status line
-in both READMEs. The changelog section is written then, from the commits and merged pull requests since the last tag
+`packages/*/package.json`, the new section of `CHANGELOG.md` (headed `## X.Y.Z — YYYY-MM-DD`), and the status and
+size lines in both READMEs (the sizes from a fresh `pnpm build && node scripts/sizes.mjs`, using the esbuild figures for JavaScript). The changelog section is written then, from the commits and merged pull requests since the last tag
 (`git log <last-tag>..main`, `gh pr list --state merged`), as release notes: `Breaking changes` first, each with
 what to do instead, then `Added`, `Changed` and `Fixed` — one line per entry, with its issue or pull request number,
 in what an app sees, not how it was built; the docs site's changes briefly; tests, CI and tooling in a line or two.

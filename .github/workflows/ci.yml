@@ -60,6 +60,8 @@ jobs:
         run: node scripts/glossary.mjs --check
       - name: The glossary check reads every built-in Korean word, or fails (scripts/glossary.test.mjs)
         run: node --test scripts/glossary.test.mjs
+      - name: The packages weigh what scripts/sizes.json says (scripts/sizes.mjs, #718)
+        run: node scripts/sizes.mjs --check && node --test scripts/sizes.test.mjs
       - run: pnpm test
       - name: The unit tests in React 18, the lowest React the package supports
         run: pnpm --filter @satin-glass/react test:react18
