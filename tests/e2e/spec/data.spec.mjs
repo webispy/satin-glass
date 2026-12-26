@@ -977,6 +977,22 @@ test.describe('table', () => {
   });
 
   /* 5,000 rows */
+  /* a jump to the end by a script: the rows once, and still (WebKit scrolled back as they took the placeholder's place,
+     which counted as the next fling, on and on) */
+  test('5,000 rows, scrolled to the end by a script: it comes to rest there', async ({ newPage }) => {
+    const p = await newPage({ viewport: { width: 1280, height: 900 } });
+    await p.goto(`${pw.GALLERY}/${withQ('lang=ko')}#/table`);
+    const box = demo(p, 'table-virtual').locator('.sg-table'); await box.waitFor(); await box.evaluate((e) => e.scrollIntoView({ block: 'center' })); await pw.quiet(p);
+    await box.evaluate((e) => { new MutationObserver(() => { if (e.querySelector('.sg-table__fling')) e.dataset.flew = ''; }).observe(e, { childList: true, subtree: true }); e.scrollTop = e.scrollHeight; });
+    await pw.until(p, () => { const e = document.querySelector('[data-demo="table-virtual"] .sg-table'); return e.scrollTop > 0 && 'flew' in e.dataset && e.querySelector('tbody:last-of-type tr[aria-rowindex="5001"]'); }, null);
+    const seen = await box.evaluate((e) => new Promise((res) => { const out = new Set(); let n = 0; const f = () => { const r = [...e.querySelectorAll('tbody:last-of-type tr[aria-rowindex]')].at(-1); out.add(`${Math.round(e.scrollTop - e.scrollHeight + e.clientHeight)} ${r?.getAttribute('aria-rowindex') ?? 'placeholder'}`); if (++n < 45) requestAnimationFrame(f); else res([...out]); }; requestAnimationFrame(f); }));
+    check('virtual table: at the end, on the last row, for 45 frames, after a placeholder', seen.join() === '0 5001' && await box.evaluate((e) => 'flew' in e.dataset), seen.join(' | '));
+    /* a press while the placeholder is there takes it away at once: the same */
+    await box.evaluate((e) => { e.scrollTop = 0; }); await pw.until(p, () => !!document.querySelector('[data-demo="table-virtual"] tr[aria-rowindex="2"]'), null);
+    const pressed = await box.evaluate((e) => new Promise((res) => { e.scrollTop = e.scrollHeight; let n = 0; const f = () => { if (e.querySelector('.sg-table__fling')) { e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); setTimeout(() => res([Math.round(e.scrollTop - e.scrollHeight + e.clientHeight), !e.querySelector('.sg-table__fling')]), 400); } else if (++n < 120) requestAnimationFrame(f); else res('no placeholder'); }; requestAnimationFrame(f); }));
+    check('virtual table: a press on the placeholder leaves it at the end', String(pressed) === '0,true', String(pressed));
+  });
+
   test('5,000 rows', async ({ newPage }) => {
     const p = await newPage();
     await go(p, 'table');

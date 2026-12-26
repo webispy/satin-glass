@@ -2146,7 +2146,7 @@
    ]
   },
   "ColumnChooser": {
-   "src": "table.tsx:1855-1913",
+   "src": "table.tsx:1865-1923",
    "category": "data",
    "uses": [
     "Button",
@@ -2771,7 +2771,7 @@
    "suites": []
   },
   "DataTable": {
-   "src": "table.tsx:603-1827",
+   "src": "table.tsx:603-1837",
    "category": "data",
    "uses": [
     "Button",
@@ -19311,14 +19311,14 @@
    },
    {
     "name": "DataTable",
-    "lines": "603-1827",
+    "lines": "603-1837",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "ColumnChooser",
-    "lines": "1855-1913",
+    "lines": "1865-1923",
     "owners": [
      "ColumnChooser"
     ]

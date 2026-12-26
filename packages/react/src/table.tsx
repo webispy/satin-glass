@@ -937,7 +937,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
         if (typeof matchMedia === 'function' && matchMedia('(forced-colors: active)').matches) return;
         setFlinging(true);
         clearTimeout(settle.current);
-        settle.current = setTimeout(() => { settle.current = undefined; setFlinging(false); }, FLING_SETTLE);
+        settle.current = setTimeout(endFling, FLING_SETTLE);
       });
       scrolled.current = null;
     });
@@ -945,6 +945,16 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   /* the placeholder stands for a virtual window: a table that stops being virtual (filtered to a few rows, no
      maxHeight) shows its rows */
   const fling = flinging && virtual && !geo && !loading && range.end > range.start;
+  /* the rows take the placeholder's place. WebKit, laying them out, can take the content for shorter at first and scroll
+     back by the placeholder's height, at the end of the table: that was read as another fling, and the two went on in
+     turns for good. The scroll is put back to where it was as the rows were rendered (after whatever anyone's handlers
+     did with it), and is no move of the reader's */
+  const flew = useRef(false), restAt = flew.current && !fling ? box.current?.scrollTop ?? null : null;
+  useIsoLayoutEffect(() => {
+    const b = box.current;
+    flew.current = fling;
+    if (b && restAt !== null && Math.abs(b.scrollTop - restAt) >= 1) { b.scrollTop = restAt; lastTop.current = b.scrollTop; }
+  });
   useEffect(() => () => { cancelAnimationFrame(frame.current); frame.current = 0; clearTimeout(settle.current); settle.current = undefined; }, []);
 
   /* ---- keyboard grid: rows −1 (header) · pinned · data; one tab stop */
