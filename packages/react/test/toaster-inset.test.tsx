@@ -170,6 +170,29 @@ describe('Toaster: the inset an app sets for a bar at the toasts\' edge (#600)',
     expect(toasts()).toEqual([[640 - 8 - CARD, 640 - 8]]);
   });
 
+  it('a media viewer\'s bar: cleared where a toast covers what is in it, not the bar, and placed again as that changes (#620)', async () => {
+    render(<App><main>Page</main></App>);
+    await settle();
+    const m = document.createElement('div');
+    m.setAttribute('aria-modal', 'true'); m.dataset.o = `0,0,${W},${H}`;
+    m.innerHTML = `<div class="sg-media__bar" data-o="0,0,${W},64"><button data-o="12,12,40,40"></button><span data-o="486,16,52,32"></span><div data-o="1012,32,0,0"></div></div>`;
+    await open(m);
+    /* the toast, 332 to 692, covers the count only: 8 px past its 48 */
+    expect(toasts()).toEqual([[56, 104]]);
+    /* one photo left: the count goes, and with no actions there is only Close, clear of the toast (the bar itself is
+       not a handle) */
+    const bar = m.querySelector('.sg-media__bar')!, count = m.querySelector('span')!;
+    await act(async () => { count.remove(); await frame(); await frame(); });
+    expect(toasts()).toEqual([[12, 60]]);
+    await act(async () => { bar.insertBefore(count, bar.lastChild); await frame(); await frame(); });
+    expect(toasts()).toEqual([[56, 104]]);
+    /* the app's actions come, as wide as to reach under the toast */
+    const actions = bar.lastElementChild as HTMLElement;
+    actions.dataset.o = '600,12,412,40';
+    await resized(actions);
+    expect(toasts()).toEqual([[60, 108]]);
+  });
+
   it('an inset changed through the Toaster\'s style while a toast is clear of a handle places the stack again at once', async () => {
     const { rerender } = render(<App><main>Page</main></App>);
     await settle();

@@ -2571,7 +2571,7 @@
    ]
   },
   "ComposerDock": {
-   "src": "composerdock.tsx:60-320",
+   "src": "composerdock.tsx:60-323",
    "category": "data",
    "uses": [],
    "usedBy": [],
@@ -5348,7 +5348,8 @@
     "spec/interact.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/parts.spec.mjs",
-    "spec/reduce-motion.spec.mjs"
+    "spec/reduce-motion.spec.mjs",
+    "spec/toast-clear.spec.mjs"
    ]
   },
   "Menu": {
@@ -10294,7 +10295,7 @@
    ]
   },
   "Toaster": {
-   "src": "overlays.tsx:1000-1216",
+   "src": "overlays.tsx:1003-1222",
    "category": "overlays",
    "uses": [
     "Button",
@@ -10372,6 +10373,7 @@
     "sg-glass",
     "sg-glass--*",
     "sg-glass--overlay",
+    "sg-media__bar",
     "sg-portal--passthrough",
     "sg-portal--toasts",
     "sg-pressable",
@@ -10389,6 +10391,7 @@
     "controls.css",
     "data.css",
     "foundation.css",
+    "layout.css",
     "navigation.css",
     "overlays.css"
    ],
@@ -13098,7 +13101,7 @@
    },
    {
     "name": "ComposerDock",
-    "lines": "60-320",
+    "lines": "60-323",
     "owners": [
      "ComposerDock"
     ]
@@ -17785,56 +17788,56 @@
    },
    {
     "name": "KEEP_CLEAR",
-    "lines": "920-927",
+    "lines": "920-930",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "layoutBox",
-    "lines": "929-940",
+    "lines": "932-943",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "topModal",
-    "lines": "941-946",
+    "lines": "944-949",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "clearance",
-    "lines": "947-991",
+    "lines": "950-994",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "sameStyle",
-    "lines": "992-998",
+    "lines": "995-1001",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "Toaster",
-    "lines": "1000-1216",
+    "lines": "1003-1222",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "spoken",
-    "lines": "1218-1231",
+    "lines": "1224-1237",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "ToastView",
-    "lines": "1233-1311",
+    "lines": "1239-1317",
     "owners": [
      "Toaster"
     ]

@@ -67,7 +67,10 @@ const MEASURED = ['--_dock-h', '--_dock-card'] as const;
     the frame, so the list keeps off the corners it meets and they never cut its scrollbar (at the bottom as at the
     top, so its scrollbar ends as far from the bottom as it starts from the top). Give the dock a bounded height, as a
     MessageList needs; as a flex child, keep its default min-block-size, so a column taller than the room grows the
-    dock instead of being cut off. */
+    dock instead of being cut off. Where the dock is at the bottom of the window, keep the Toaster at its default
+    `position="top"`: toasts at the bottom can cover the composer. If they must be at the bottom, set
+    `--sg-toaster-inset` in the Toaster's `style` to the distance from the window's bottom edge to the top of what
+    floats there (the column, and Jump to latest above it while it shows), plus 8 px, and update it as that changes. */
 export const ComposerDock = /* @__PURE__ */ forwardRef<HTMLDivElement, ComposerDockProps>(function ComposerDock(
   { children, composer, above, keepAbove = false, below, bottomInset, maxWidth, className, style, ...rest }, ref,
 ) {

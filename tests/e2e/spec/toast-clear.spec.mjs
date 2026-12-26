@@ -2,13 +2,14 @@
 // header. At phone width, the stack stays on its edge and moves inward just past what it would cover, 8 px clear, and
 // back once nothing is there; the handle under it can then be pressed; a stack of toasts moves as one; a drawer being
 // resized by its grip holds the stack where it was until it is let go, and one closed mid-resize leaves no hold
-// behind; a sheet on a short screen is cleared the same way; toasts at the bottom edge move up the same way.
+// behind; a sheet on a short screen is cleared the same way; toasts at the bottom edge move up the same way; a media
+// viewer's Close, count and actions are cleared too, and stay so while a tap has hidden them (#620).
 // usage: node tests/e2e/run.mjs with E2E_FILES=spec/toast-clear.spec.mjs; or by hand against a served docs build:
 //   BROWSER=webkit npx playwright test --config tests/e2e/playwright.config.mjs spec/toast-clear -g 'sheet' --trace on
 //   (Q for settings: Q='?mode=dark&hc=1&rt=1'; every test sets its own motion and language, as the suite did: the
 //   docs' default motion, Korean)
-// covers: overlays, feedback
-// components: Toaster, Drawer, Sheet   (for `pnpm e2e:affected`: exports this suite finds by role or text)
+// covers: overlays, feedback, layout
+// components: Toaster, Drawer, Sheet, MediaViewer   (for `pnpm e2e:affected`: exports this suite finds by role or text)
 //
 // Playwright Test (#60), split as edge.spec.mjs is (its header gives the rules): each block of the suite is a test on
 // a page of its own; the checks are the suite's own lines, with the same names. Each test names its language, as the
@@ -188,6 +189,39 @@ test('a top drawer', async ({ newPage }) => {
   await openConsole(p).click(); await settle(p);
   const c = await clear(p);
   check('top drawer: the toast below its header, 8 px clear', c.ok, JSON.stringify(c));
+});
+
+/* ---- a media viewer (#620): a toast leaves its controls and count in reach, hidden by a tap or not */
+test('a media viewer: the toast clears its controls and count, and does not jump as they hide', async ({ newPage }) => {
+  const p = await open(newPage);
+  /* a toast with an action, which stays, taken along to the viewer's page (the same document) */
+  await errorToast(p).click(); await settle(p);
+  await p.evaluate(() => { location.hash = '#/display'; });
+  const thumb = demo(p, 'media').locator('.thumb').first();
+  await thumb.waitFor();
+  const BAR = '.sg-media__bar > *';
+  /* 8 px below the lowest of what is over or under it sideways */
+  const placed = ({ toasts: [t], keep }) => !!t && t.t === Math.max(...keep.filter((k) => k.r > t.l && k.l < t.r).map((k) => k.b)) + 8;
+  for (const [w, h] of [[390, 844], [1280, 800]]) {
+    await p.setViewportSize({ width: w, height: h });
+    await thumb.click(); await settle(p);
+    const c = await clear(p, 3, BAR);
+    check(`${w} px: the toast 8 px below what it would cover, and Close and the action can be pressed`, c.ok && placed(c) && await pressed(p, '.sg-media__bar > :first-child') === 'itself' && await pressed(p, '.sg-media__actions button') === 'itself', JSON.stringify(c));
+    /* a touch tap on the photo hides the controls after 300 ms (the time for a second tap); then the window's height
+       changes, which places the stack again */
+    await p.evaluate(([x, y]) => {
+      const st = document.querySelector('.sg-media__stage'), o = { bubbles: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y };
+      st.dispatchEvent(new PointerEvent('pointerdown', o)); st.dispatchEvent(new PointerEvent('pointerup', o));
+    }, [w / 2, h / 2]);
+    const hid = await pw.until(p, () => document.querySelector('.sg-media')?.dataset.chrome === 'hidden', null); await settle(p);
+    const still = (await boxes(p, '.sg-toast'))[0];
+    await p.setViewportSize({ width: w, height: h - 40 }); await settle(p);
+    const again = (await boxes(p, '.sg-toast'))[0], chrome = await p.evaluate(() => document.querySelector('.sg-media').dataset.chrome);
+    check(`${w} px: …and stays there while a tap has hidden them, placed again too`, hid && chrome === 'hidden' && still?.t === c.toasts[0].t && again?.t === still.t, JSON.stringify({ hid, chrome, still, again }));
+    await p.keyboard.press('Escape'); await p.locator('.sg-media').waitFor({ state: 'detached' }); await settle(p);
+    const back = (await boxes(p, '.sg-toast'))[0];
+    check(`${w} px: the viewer closed, the toast is back at its edge`, back?.t === 12, JSON.stringify(back));
+  }
 });
 
 /* ---- toasts at the bottom edge: a top drawer at its largest has its grip there; they move up past it */
