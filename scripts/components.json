@@ -1278,6 +1278,116 @@
     "spec/selection.spec.mjs"
    ]
   },
+  "CalendarHeatmap": {
+   "src": "calendar-heatmap.tsx:89-289",
+   "category": "data",
+   "uses": [
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "calendar-heatmap:DAY",
+    "calendar-heatmap:PITCH",
+    "calendar-heatmap:dateOf",
+    "calendar-heatmap:dates",
+    "calendar-heatmap:dayOf",
+    "calendar-heatmap:isoOf",
+    "calendar-heatmap:monthsOn",
+    "chart-format:boundsFormat",
+    "chart-format:defaultFmt",
+    "chart-format:digits",
+    "chart-format:fmts",
+    "chart-format:formatters",
+    "chart-format:nf",
+    "chart-kit:onHoverEscape",
+    "chart-kit:srTable",
+    "chart-kit:tickCtxs",
+    "chart-kit:tickTextW",
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
+    "heat-cells:cellAt",
+    "heat-cells:useHeatCells",
+    "heat-legend:HeatLegend",
+    "heat-legend:heatSwatch",
+    "heat-scale:MAX",
+    "heat-scale:armsOf",
+    "heat-scale:bandsFor",
+    "heat-scale:between",
+    "heat-scale:classOf",
+    "heat-scale:clean",
+    "heat-scale:evenly",
+    "heat-scale:finite",
+    "heat-scale:niceAtLeast",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "utils:MessagesCtx",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:useIsoLayoutEffect",
+    "utils:useStableId",
+    "words:cached",
+    "words:en",
+    "words:ko",
+    "words:languageOf",
+    "words:messagesFor",
+    "words:objectParticle",
+    "words:plural",
+    "words:wordsScope"
+   ],
+   "core": [],
+   "classes": [
+    "sg-cal-names",
+    "sg-cal-pad",
+    "sg-cal-weeks",
+    "sg-calheat",
+    "sg-chart",
+    "sg-chart__caption",
+    "sg-chart__swatch",
+    "sg-chart__tip",
+    "sg-chart__tip-row",
+    "sg-chart__tip-title",
+    "sg-heatmap",
+    "sg-heatmap--calendar",
+    "sg-heatmap__bounds",
+    "sg-heatmap__cell",
+    "sg-heatmap__center",
+    "sg-heatmap__corner",
+    "sg-heatmap__frame",
+    "sg-heatmap__grid",
+    "sg-heatmap__key",
+    "sg-heatmap__legend",
+    "sg-heatmap__legends",
+    "sg-heatmap__month",
+    "sg-heatmap__none",
+    "sg-heatmap__plot",
+    "sg-heatmap__row",
+    "sg-heatmap__swatch",
+    "sg-heatmap__swatches",
+    "sg-heatmap__tip",
+    "sg-more",
+    "sg-touch",
+    "sg-visually-hidden"
+   ],
+   "stylesheets": [
+    "data.css",
+    "foundation.css",
+    "overlays.css"
+   ],
+   "pages": [
+    "charts"
+   ],
+   "suites": [
+    "spec/calendar-heatmap.spec.mjs",
+    "spec/data.spec.mjs",
+    "spec/heatmap.spec.mjs",
+    "spec/interact.spec.mjs",
+    "spec/matrix.spec.mjs",
+    "spec/v06.spec.mjs"
+   ]
+  },
   "Card": {
    "src": "controls.tsx:1774-1841",
    "category": "layout",
@@ -4375,7 +4485,7 @@
    ]
   },
   "Heatmap": {
-   "src": "heatmap.tsx:139-439",
+   "src": "heatmap.tsx:75-234",
    "category": "data",
    "uses": [
     "useLocale"
@@ -4397,13 +4507,19 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
-    "heatmap:bandsFor",
-    "heatmap:cellAt",
-    "heatmap:classOf",
-    "heatmap:clean",
-    "heatmap:evenly",
-    "heatmap:finite",
-    "heatmap:niceAtLeast",
+    "heat-cells:cellAt",
+    "heat-cells:useHeatCells",
+    "heat-legend:HeatLegend",
+    "heat-legend:heatSwatch",
+    "heat-scale:MAX",
+    "heat-scale:armsOf",
+    "heat-scale:bandsFor",
+    "heat-scale:between",
+    "heat-scale:classOf",
+    "heat-scale:clean",
+    "heat-scale:evenly",
+    "heat-scale:finite",
+    "heat-scale:niceAtLeast",
     "messages:useLocaleOf",
     "messages:useMessages",
     "utils:MessagesCtx",
@@ -4451,6 +4567,8 @@
     "sg-heatmap__tip",
     "sg-heatmap__tip-range",
     "sg-heatmap__value",
+    "sg-more",
+    "sg-touch",
     "sg-visually-hidden"
    ],
    "stylesheets": [
@@ -4462,6 +4580,7 @@
     "charts"
    ],
    "suites": [
+    "spec/calendar-heatmap.spec.mjs",
     "spec/data.spec.mjs",
     "spec/heatmap.spec.mjs",
     "spec/interact.spec.mjs",
@@ -9770,6 +9889,7 @@
     "BarChart",
     "Breadcrumbs",
     "Calendar",
+    "CalendarHeatmap",
     "Card",
     "Chip",
     "ChipGroup",
@@ -11553,6 +11673,7 @@
     "BarChart",
     "Breadcrumbs",
     "Calendar",
+    "CalendarHeatmap",
     "Card",
     "Chip",
     "ChipGroup",
@@ -12058,12 +12179,71 @@
     ]
    }
   ],
+  "calendar-heatmap.tsx": [
+   {
+    "name": "DAY,MAX_DAYS",
+    "lines": "67-68",
+    "owners": [
+     "CalendarHeatmap"
+    ]
+   },
+   {
+    "name": "dateOf",
+    "lines": "69",
+    "owners": [
+     "CalendarHeatmap"
+    ]
+   },
+   {
+    "name": "isoOf",
+    "lines": "70",
+    "owners": [
+     "CalendarHeatmap"
+    ]
+   },
+   {
+    "name": "dayOf",
+    "lines": "71-76",
+    "owners": [
+     "CalendarHeatmap"
+    ]
+   },
+   {
+    "name": "dates",
+    "lines": "77-78",
+    "owners": [
+     "CalendarHeatmap"
+    ]
+   },
+   {
+    "name": "monthsOn",
+    "lines": "79-85",
+    "owners": [
+     "CalendarHeatmap"
+    ]
+   },
+   {
+    "name": "PITCH,FADE",
+    "lines": "86-87",
+    "owners": [
+     "CalendarHeatmap"
+    ]
+   },
+   {
+    "name": "CalendarHeatmap",
+    "lines": "89-289",
+    "owners": [
+     "CalendarHeatmap"
+    ]
+   }
+  ],
   "chart-format.ts": [
    {
     "name": "formatters",
     "lines": "6",
     "owners": [
      "BarChart",
+     "CalendarHeatmap",
      "DonutChart",
      "Heatmap",
      "LineChart",
@@ -12080,6 +12260,7 @@
     "lines": "7-15",
     "owners": [
      "BarChart",
+     "CalendarHeatmap",
      "DonutChart",
      "Heatmap",
      "LineChart",
@@ -12096,6 +12277,7 @@
     "lines": "17",
     "owners": [
      "BarChart",
+     "CalendarHeatmap",
      "DonutChart",
      "Heatmap",
      "LineChart",
@@ -12109,6 +12291,7 @@
     "lines": "18-30",
     "owners": [
      "BarChart",
+     "CalendarHeatmap",
      "DonutChart",
      "Heatmap",
      "LineChart",
@@ -12122,6 +12305,7 @@
     "lines": "31-35",
     "owners": [
      "BarChart",
+     "CalendarHeatmap",
      "Heatmap",
      "LineChart",
      "ScatterChart",
@@ -12132,6 +12316,7 @@
     "name": "boundsFormat",
     "lines": "36-55",
     "owners": [
+     "CalendarHeatmap",
      "Heatmap"
     ]
    },
@@ -12207,6 +12392,7 @@
     "lines": "36-39",
     "owners": [
      "BarChart",
+     "CalendarHeatmap",
      "Heatmap",
      "LineChart",
      "SpanChart"
@@ -12217,6 +12403,7 @@
     "lines": "40-53",
     "owners": [
      "BarChart",
+     "CalendarHeatmap",
      "Heatmap",
      "LineChart",
      "SpanChart"
@@ -12227,6 +12414,7 @@
     "lines": "65-77",
     "owners": [
      "BarChart",
+     "CalendarHeatmap",
      "Heatmap",
      "LineChart",
      "ScatterChart"
@@ -12274,6 +12462,7 @@
     "lines": "137-152",
     "owners": [
      "BarChart",
+     "CalendarHeatmap",
      "Heatmap",
      "LineChart",
      "ScatterChart",
@@ -13250,6 +13439,7 @@
      "BarChart",
      "Breadcrumbs",
      "Calendar",
+     "CalendarHeatmap",
      "Card",
      "CardBody",
      "Chip",
@@ -13353,6 +13543,7 @@
      "BarChart",
      "Breadcrumbs",
      "Calendar",
+     "CalendarHeatmap",
      "Card",
      "CardBody",
      "Chip",
@@ -13456,6 +13647,7 @@
      "BarChart",
      "Breadcrumbs",
      "Calendar",
+     "CalendarHeatmap",
      "Card",
      "CardBody",
      "Chip",
@@ -13559,6 +13751,7 @@
      "BarChart",
      "Breadcrumbs",
      "Calendar",
+     "CalendarHeatmap",
      "Card",
      "CardBody",
      "Chip",
@@ -15363,59 +15556,120 @@
     ]
    }
   ],
-  "heatmap.tsx": [
+  "heat-cells.ts": [
+   {
+    "name": "cellAt",
+    "lines": "10-16",
+    "owners": [
+     "CalendarHeatmap",
+     "Heatmap"
+    ]
+   },
+   {
+    "name": "useHeatCells",
+    "lines": "18-182",
+    "owners": [
+     "CalendarHeatmap",
+     "Heatmap"
+    ]
+   }
+  ],
+  "heat-legend.tsx": [
+   {
+    "name": "heatSwatch",
+    "lines": "5",
+    "owners": [
+     "CalendarHeatmap",
+     "Heatmap"
+    ]
+   },
+   {
+    "name": "HeatLegend",
+    "lines": "7-21",
+    "owners": [
+     "CalendarHeatmap",
+     "Heatmap"
+    ]
+   }
+  ],
+  "heat-scale.ts": [
    {
     "name": "finite",
-    "lines": "75",
+    "lines": "6",
     "owners": [
+     "CalendarHeatmap",
      "Heatmap"
     ]
    },
    {
     "name": "niceAtLeast",
-    "lines": "76-82",
+    "lines": "7-13",
     "owners": [
+     "CalendarHeatmap",
      "Heatmap"
     ]
    },
    {
     "name": "clean",
-    "lines": "83-84",
+    "lines": "14-16",
     "owners": [
+     "CalendarHeatmap",
+     "Heatmap"
+    ]
+   },
+   {
+    "name": "between",
+    "lines": "17-22",
+    "owners": [
+     "CalendarHeatmap",
+     "Heatmap"
+    ]
+   },
+   {
+    "name": "MAX,held",
+    "lines": "23",
+    "owners": [
+     "CalendarHeatmap",
      "Heatmap"
     ]
    },
    {
     "name": "evenly",
-    "lines": "85-86",
+    "lines": "24-25",
     "owners": [
+     "CalendarHeatmap",
+     "Heatmap"
+    ]
+   },
+   {
+    "name": "armsOf",
+    "lines": "27-29",
+    "owners": [
+     "CalendarHeatmap",
      "Heatmap"
     ]
    },
    {
     "name": "bandsFor",
-    "lines": "88-120",
+    "lines": "31-62",
     "owners": [
+     "CalendarHeatmap",
      "Heatmap"
     ]
    },
    {
     "name": "classOf",
-    "lines": "121-128",
+    "lines": "63-70",
     "owners": [
+     "CalendarHeatmap",
      "Heatmap"
     ]
-   },
-   {
-    "name": "cellAt",
-    "lines": "132-137",
-    "owners": [
-     "Heatmap"
-    ]
-   },
+   }
+  ],
+  "heatmap.tsx": [
    {
     "name": "Heatmap",
-    "lines": "139-439",
+    "lines": "75-234",
     "owners": [
      "Heatmap"
     ]
@@ -16351,6 +16605,7 @@
      "BarChart",
      "Breadcrumbs",
      "Calendar",
+     "CalendarHeatmap",
      "Card",
      "Chip",
      "ChipGroup",
@@ -16425,6 +16680,7 @@
      "BarChart",
      "Breadcrumbs",
      "Calendar",
+     "CalendarHeatmap",
      "Card",
      "Chip",
      "ChipGroup",
@@ -20031,6 +20287,7 @@
      "BarChart",
      "Breadcrumbs",
      "Calendar",
+     "CalendarHeatmap",
      "Card",
      "Chip",
      "ChipGroup",
@@ -20108,6 +20365,7 @@
      "BarChart",
      "Breadcrumbs",
      "Calendar",
+     "CalendarHeatmap",
      "Checkbox",
      "ChipGroup",
      "ChoiceList",
@@ -20228,6 +20486,7 @@
      "Button",
      "ButtonGroup",
      "Calendar",
+     "CalendarHeatmap",
      "Card",
      "CardBody",
      "CardHeader",
@@ -20654,6 +20913,7 @@
      "ApprovalRequest",
      "AttachmentCard",
      "Calendar",
+     "CalendarHeatmap",
      "Card",
      "Checkbox",
      "ChipGroup",
@@ -20714,6 +20974,7 @@
      "ApprovalRequest",
      "AttachmentCard",
      "Calendar",
+     "CalendarHeatmap",
      "Card",
      "Checkbox",
      "ChipGroup",
@@ -21221,6 +21482,7 @@
      "BarChart",
      "Breadcrumbs",
      "Calendar",
+     "CalendarHeatmap",
      "Card",
      "Chip",
      "ChipGroup",
@@ -21296,6 +21558,7 @@
      "BarChart",
      "Breadcrumbs",
      "Calendar",
+     "CalendarHeatmap",
      "Card",
      "Chip",
      "ChipGroup",
@@ -21361,7 +21624,7 @@
    },
    {
     "name": "en",
-    "lines": "10-299",
+    "lines": "10-305",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -21371,6 +21634,7 @@
      "BarChart",
      "Breadcrumbs",
      "Calendar",
+     "CalendarHeatmap",
      "Card",
      "Chip",
      "ChipGroup",
@@ -21436,7 +21700,7 @@
    },
    {
     "name": "ko",
-    "lines": "304-448",
+    "lines": "310-458",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -21446,6 +21710,7 @@
      "BarChart",
      "Breadcrumbs",
      "Calendar",
+     "CalendarHeatmap",
      "Card",
      "Chip",
      "ChipGroup",
@@ -21511,7 +21776,7 @@
    },
    {
     "name": "cached",
-    "lines": "450-462",
+    "lines": "460-472",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -21521,6 +21786,7 @@
      "BarChart",
      "Breadcrumbs",
      "Calendar",
+     "CalendarHeatmap",
      "Card",
      "Chip",
      "ChipGroup",
@@ -21586,7 +21852,7 @@
    },
    {
     "name": "languageOf",
-    "lines": "463-467",
+    "lines": "473-477",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -21596,6 +21862,7 @@
      "BarChart",
      "Breadcrumbs",
      "Calendar",
+     "CalendarHeatmap",
      "Card",
      "Chip",
      "ChipGroup",
@@ -21661,12 +21928,12 @@
    },
    {
     "name": "freeze",
-    "lines": "469-470",
+    "lines": "479-480",
     "owners": []
    },
    {
     "name": "messagesFor",
-    "lines": "473-474",
+    "lines": "483-484",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -21676,6 +21943,7 @@
      "BarChart",
      "Breadcrumbs",
      "Calendar",
+     "CalendarHeatmap",
      "Card",
      "Chip",
      "ChipGroup",
@@ -21741,7 +22009,7 @@
    },
    {
     "name": "wordsScope",
-    "lines": "476-480",
+    "lines": "486-490",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -21751,6 +22019,7 @@
      "BarChart",
      "Breadcrumbs",
      "Calendar",
+     "CalendarHeatmap",
      "Card",
      "Chip",
      "ChipGroup",
@@ -21815,7 +22084,7 @@
    },
    {
     "name": "clean",
-    "lines": "490-505",
+    "lines": "500-515",
     "owners": [
      "ThemeProvider",
      "describeWeekdays"
@@ -21823,21 +22092,21 @@
    },
    {
     "name": "deepMerge",
-    "lines": "506-510",
+    "lines": "516-520",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "addMessages",
-    "lines": "511-517",
+    "lines": "521-527",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "supplied",
-    "lines": "519-520",
+    "lines": "529-530",
     "owners": [
      "ApprovalRequest",
      "Calendar",
@@ -21871,7 +22140,7 @@
    },
    {
     "name": "isSupplied",
-    "lines": "521-522",
+    "lines": "531-532",
     "owners": [
      "ApprovalRequest",
      "Calendar",
@@ -21903,7 +22172,7 @@
    },
    {
     "name": "mergeMessages",
-    "lines": "524-545",
+    "lines": "534-555",
     "owners": [
      "ThemeProvider",
      "describeWeekdays"
@@ -21911,7 +22180,7 @@
    },
    {
     "name": "<module>",
-    "lines": "471,471",
+    "lines": "481,481",
     "owners": []
    }
   ]

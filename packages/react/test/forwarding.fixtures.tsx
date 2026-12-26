@@ -119,6 +119,7 @@ export const fixtures: Record<string, (p: P) => ReactElement> = {
   SidebarItem: (p) => h('Sidebar', { 'aria-label': 'Main' }, h('SidebarItem', { href: '#/a', ...p }, 'A')),
   SidebarSection: (p) => h('Sidebar', { 'aria-label': 'Main' }, h('SidebarSection', { header: 'Group', ...p }, h('SidebarItem', { href: '#/a' }, 'A'))),
   SpanChart: (p) => h('SpanChart', { 'aria-label': 'Run', lanes: [{ id: 'm', label: 'Main' }], items: [{ id: 'a', laneId: 'm', startedAt: 0, endedAt: 1000, label: 'Call' }], now: 2000, ...p }),
+  CalendarHeatmap: (p) => h('CalendarHeatmap', { 'aria-label': 'Scores', data: [{ date: '2026-01-01', value: 1 }], ...p }),
   Heatmap: (p) => h('Heatmap', { 'aria-label': 'Scores', data: [{ m: 'A', x: 1 }], y: 'm', columns: [{ key: 'x', label: 'X' }], ...p }),
   TransitionGraph: (p) => h('TransitionGraph', { 'aria-label': 'Flow', nodes: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], edges: [{ from: 'a', to: 'b', value: 2 }], ...p }),
   SequenceChart: (p) => h('SequenceChart', { 'aria-label': 'Calls', lifelines: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], messages: [{ id: 'm', from: 'a', to: 'b', label: 'ask' }], ...p }),

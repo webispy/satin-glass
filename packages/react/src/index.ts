@@ -28,6 +28,7 @@ export * from './stat';
 export * from './charts';
 export * from './spanchart';
 export * from './heatmap';
+export * from './calendar-heatmap';
 export * from './transitiongraph';
 export * from './sequencechart';
 export * from './meter';
