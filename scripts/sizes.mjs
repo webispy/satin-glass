@@ -1,0 +1,117 @@
+// node scripts/sizes.mjs [--check] — what a few usual imports weigh in an app (#718), from the built packages (run
+// `pnpm build` first). Writes scripts/sizes.json; with --check compares with it instead, and fails when a size has
+// moved by more than 0.5 kB and 2%, up or down. When a change is meant to move a size, run this without --check and
+// commit the file, so that the pull request shows what it costs or saves.
+//
+// Each import uses the package's public name, resolved as for the docs app. It is bundled and minified as in an app,
+// with React left out, gzipped (-9) and given in kB (1000 bytes) to one decimal place, with two bundlers:
+//   esbuild    with `splitting`, which gives the README's figures while no code is loaded on demand
+//   rolldown   what Vite builds with
+// Only what loads at first counts: the entry and the chunks it imports statically. What an import() brings later is
+// printed at the end, not recorded. Both bundlers are measured since they need not agree: with esbuild, an import()
+// in a component made an app that does not use that component load more, while with rolldown it did not (#718).
+import { createRequire } from 'node:module';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { gzipSync } from 'node:zlib';
+
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
+const OUT = 'scripts/sizes.json';
+const APP = `${ROOT}apps/docs`;
+
+/* the bundlers the workspace already has: tsup's esbuild, and Vite's rolldown (the docs app's) */
+const through = (from, by, name) => createRequire(createRequire(`${ROOT}${from}`).resolve(by)).resolve(name);
+const esbuild = createRequire(import.meta.url)(through('package.json', 'tsup', 'esbuild'));
+const { rolldown } = await import(pathToFileURL(through('apps/docs/package.json', 'vite', 'rolldown')).href);
+
+const REACT = /^react(-dom)?(\/|$)/;
+const PRODUCTION = { 'process.env.NODE_ENV': '"production"' };
+const gzip = (code) => gzipSync(code, { level: 9 }).length;
+
+/** Splits chunks ({ id: { code, imports } }) into what `entry` loads at first and the rest, in gzipped bytes. */
+const weigh = (chunks, entry) => {
+  const first = new Set();
+  const visit = (id) => { if (!chunks[id] || first.has(id)) return; first.add(id); chunks[id].imports.forEach(visit); };
+  visit(entry);
+  const sum = (ids) => ids.reduce((n, id) => n + gzip(chunks[id].code), 0);
+  return { first: sum([...first]), later: sum(Object.keys(chunks).filter((id) => !first.has(id))) };
+};
+
+export const bundlers = {
+  async esbuild(code) {
+    const { outputFiles, metafile } = await esbuild.build({
+      stdin: { contents: code, resolveDir: APP, loader: 'js' }, absWorkingDir: ROOT, outdir: 'out', write: false, metafile: true,
+      bundle: true, minify: true, splitting: true, format: 'esm', legalComments: 'none', logLevel: 'silent', define: PRODUCTION,
+      external: ['react', 'react-dom'],
+    });
+    const text = new Map(outputFiles.map((f) => [f.path, f.contents]));
+    const chunks = Object.fromEntries(Object.entries(metafile.outputs).map(([id, o]) =>
+      [id, { code: text.get(`${ROOT}${id}`), imports: o.imports.filter((i) => i.kind === 'import-statement' && !i.external).map((i) => i.path) }]));
+    return weigh(chunks, Object.keys(metafile.outputs).find((id) => metafile.outputs[id].entryPoint === '<stdin>'));
+  },
+  async rolldown(code) {
+    const ENTRY = '\0entry';
+    const bundle = await rolldown({
+      input: ENTRY, external: REACT, logLevel: 'silent', transform: { define: PRODUCTION },
+      plugins: [{
+        name: 'entry',
+        resolveId(id, importer) { return id === ENTRY ? id : importer === ENTRY ? this.resolve(id, `${APP}/entry.js`) : null; },
+        load: (id) => (id === ENTRY ? code : null),
+      }],
+    });
+    const { output } = await bundle.generate({ format: 'esm', minify: true });
+    await bundle.close();
+    const own = output.filter((o) => o.type === 'chunk');
+    return weigh(Object.fromEntries(own.map((o) => [o.fileName, o])), own.find((o) => o.isEntry).fileName);
+  },
+};
+
+/* a page's worth, the heaviest of each kind, then every category (which has every component) and the lot */
+const names = ['ThemeProvider, Button', 'Select', 'DatePicker', 'Dialog', 'LineChart', 'DataTable', 'ThemeProvider, Button, DataTable', 'LogView', 'Composer'];
+/* the package's entry points other than the root: `@satin-glass/react/data` … */
+const categories = Object.keys(JSON.parse(readFileSync(`${ROOT}packages/react/package.json`, 'utf8')).exports).filter((e) => /^\.\/[\w-]+$/.test(e)).map((e) => e.slice(2)).sort();
+const imports = () => {
+  const from = (entry) => JSON.stringify(`@satin-glass/react${entry}`);
+  return Object.fromEntries([
+    ...names.map((n) => [n, `export { ${n} } from ${from('')}`]),
+    ...categories.map((c) => [`all of ${c}`, `export * from ${from(`/${c}`)}`]),
+    ['everything', `export * from ${from('')}`],
+  ]);
+};
+const STYLES = ['styles.css', 'styles.min.css', ...categories.map((c) => `css/${c}.css`)];
+
+const kB = (bytes) => Math.round(bytes / 100) / 10;
+
+/** The sizes that moved by more than 0.5 kB and 2%, and the entries only one side has: [name, was, is]. */
+export const moved = (was, is) => [...new Set([...Object.keys(was), ...Object.keys(is)])]
+  .filter((k) => was[k] === undefined || is[k] === undefined || Math.abs(is[k] - was[k]) > Math.max(0.5, was[k] * 0.02) + 1e-9)
+  .map((k) => [k, was[k], is[k]]);
+
+/** { name: { bundler: kB } } as one level: 'name (bundler)'. */
+const flat = (sizes) => Object.fromEntries(Object.entries(sizes).flatMap(([n, by]) => (typeof by === 'number' ? [[n, by]] : Object.entries(by).map(([b, v]) => [`${n} (${b})`, v]))));
+
+if (process.argv[1] && import.meta.filename === process.argv[1]) {
+  const is = {}, later = [];
+  for (const [name, code] of Object.entries(imports())) {
+    is[name] = {};
+    for (const [b, measure] of Object.entries(bundlers)) {
+      const size = await measure(code);
+      is[name][b] = kB(size.first);
+      if (size.later) later.push(`${name} (${b}): ${kB(size.later)} kB more on demand`);
+    }
+  }
+  for (const f of STYLES) is[f] = kB(gzip(readFileSync(createRequire(`${APP}/package.json`).resolve(`@satin-glass/react/${f}`))));
+
+  if (!process.argv.includes('--check')) {
+    writeFileSync(`${ROOT}${OUT}`, `{\n${Object.entries(is).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v).replace(/([:,{])(?=.)/g, '$1 ').replace(/}$/, ' }')}`).join(',\n')}\n}\n`);
+    console.log(readFileSync(`${ROOT}${OUT}`, 'utf8').trimEnd());
+  } else {
+    const off = moved(flat(JSON.parse(readFileSync(`${ROOT}${OUT}`, 'utf8'))), flat(is));
+    for (const [k, a, b] of off) console.error(`${k}: ${a === undefined ? 'not recorded' : `${a} kB`} -> ${b === undefined ? 'gone' : `${b} kB (${b > a ? '+' : ''}${a === undefined ? 'new' : (b - a).toFixed(1)})`}`);
+    if (off.length) {
+      console.error(`\n${OUT} no longer says what the packages weigh. If the change is meant to cost (or save) this, run \`pnpm build && node scripts/sizes.mjs\`, commit the file and say why in the commit message.`);
+      process.exitCode = 1;
+    } else console.log(`${Object.keys(flat(is)).length} sizes within 0.5 kB or 2% of ${OUT}`);
+  }
+  for (const l of later) console.log(l);
+}
