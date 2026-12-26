@@ -11,8 +11,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dataAttrs, LIBRARY_DATA_NAMES } from '../src/utils';
 import {
-  ChipGroup, ColumnChooser, Combobox, KeyValueList, SegmentedControl, Select, Tabs, TreeView,
-  type ChipOption, type Column, type DataAttributes, type KeyValueItem, type SegmentOption, type SelectGroup, type SelectOption, type TabItem, type TreeItem,
+  ChipGroup, ColumnChooser, Combobox, KeyValueList, SegmentedControl, Select, Tab, TabBar, Tabs, TreeView,
+  type ChipOption, type Column, type DataAttributes, type KeyValueItem, type SegmentOption, type SelectGroup, type SelectOption, type TabItem, type TabProps, type TreeItem,
 } from '../src';
 
 afterEach(cleanup);
@@ -34,6 +34,23 @@ describe('where an item\'s data attributes go', () => {
     </>);
     expect([one('seg'), one('chip'), one('tab')]).toEqual(['radio', 'radio', 'tab']);
     expect(hooked('seg')[0].tagName + hooked('chip')[0].tagName + hooked('tab')[0].tagName).toBe('BUTTONBUTTONBUTTON');
+  });
+  it('TabBar: a Tab\'s button, from dataAttributes alone, the bar\'s own attributes winning; a new object replaces the old', () => {
+    const bar = (dataAttributes?: DataAttributes) => <TabBar aria-label="main">
+      <Tab value="a" label="A" dataAttributes={dataAttributes} />
+      <Tab value="b" label="B" data-case="direct" />
+    </TabBar>;
+    const names = (n: string) => screen.getByRole('tab', { name: n }).getAttributeNames().filter((k) => k.startsWith('data-'));
+    const { rerender } = render(bar({ 'data-case': 'home', 'data-num': 0, 'data-sg-item': 'x', 'data-hover': '' }));
+    expect(one('home')).toBe('tab');
+    expect(hooked('home')[0]).toBe(screen.getByRole('tab', { name: 'A' }));
+    expect(names('A').sort()).toEqual(['data-case', 'data-num', 'data-sg-item']);
+    expect([hooked('home')[0].getAttribute('data-num'), hooked('home')[0].getAttribute('data-sg-item')]).toEqual(['0', 'true']);
+    expect([hooked('direct').length, names('B')]).toEqual([0, ['data-sg-item']]);
+    rerender(bar({ 'data-testid': 'home' }));
+    expect(names('A').sort()).toEqual(['data-sg-item', 'data-testid']);
+    rerender(bar());
+    expect(names('A')).toEqual(['data-sg-item']);
   });
   it('KeyValueList: the row; TreeView: the item, not its children', () => {
     const tree: TreeItem[] = [{ id: 'p', label: 'Parent', dataAttributes: { 'data-case': 'parent' }, children: [{ id: 'c', label: 'Child', dataAttributes: { 'data-case': 'child' } }] }];
@@ -170,17 +187,18 @@ describe('what goes, and what wins', () => {
     const ui = <>
       <SegmentedControl aria-label="v" options={[{ value: 'a', label: 'A', dataAttributes: { 'data-case': 'seg', 'data-num': 1 } }]} />
       <Tabs items={[{ value: 'x', label: 'X', dataAttributes: { 'data-case': 'tab' } }]} />
+      <TabBar><Tab value="b" label="B" dataAttributes={{ 'data-case': 'bar' }} /></TabBar>
       <KeyValueList items={[{ label: 'K', value: 'V', dataAttributes: { 'data-case': 'row' } }]} />
       <TreeView aria-label="t" items={[{ id: 'i', label: 'I', dataAttributes: { 'data-case': 'tree' } }]} />
     </>;
     const html = renderToString(ui);
-    expect(['seg', 'tab', 'row', 'tree'].map((k) => html.includes(`data-case="${k}"`))).toEqual([true, true, true, true]);
+    expect(['seg', 'tab', 'bar', 'row', 'tree'].map((k) => html.includes(`data-case="${k}"`))).toEqual([true, true, true, true, true]);
     const box = document.createElement('div'); box.innerHTML = html; document.body.append(box);
     const said = vi.spyOn(console, 'error').mockImplementation(() => {});
     const errors: unknown[] = [];
     const root = await act(async () => hydrateRoot(box, ui, { onRecoverableError: (e) => errors.push(e) }));
     try {
-      expect([said.mock.calls.length, errors.length, ['seg', 'tab', 'row', 'tree'].map((k) => box.querySelectorAll(`[data-case="${k}"]`).length)]).toEqual([0, 0, [1, 1, 1, 1]]);
+      expect([said.mock.calls.length, errors.length, ['seg', 'tab', 'bar', 'row', 'tree'].map((k) => box.querySelectorAll(`[data-case="${k}"]`).length)]).toEqual([0, 0, [1, 1, 1, 1, 1]]);
     } finally { said.mockRestore(); act(() => root.unmount()); box.remove(); }
   });
   it('an item given new attributes (a new object, as these components take a change) has them; old ones go', async () => {
@@ -205,6 +223,9 @@ describe('what goes, and what wins', () => {
    would refuse them), the field takes only data attribute names with plain values */
 interface AppSegment { value: 'a' | 'b'; label: string }
 interface AppTree { id: string; label: string; children?: AppTree[] }
+interface AppTab { value: string; label: string; route: string }
+const appTab: AppTab = { value: 'a', label: 'A', route: '/' }, asTab: TabProps = appTab;
+void (() => <TabBar><Tab {...asTab} /><Tab {...appTab} dataAttributes={{ 'data-case': 'a' }} /></TabBar>);
 const appSegs: AppSegment[] = [{ value: 'a', label: 'A' }], appTree: AppTree[] = [{ id: 'i', label: 'I' }];
 void (() => <><SegmentedControl aria-label="v" options={appSegs} /><TreeView aria-label="t" items={appTree} /></>);
 const typed: [SegmentOption<'a'>, ChipOption, TabItem, SelectOption, KeyValueItem] = [
@@ -216,3 +237,7 @@ void typed;
 void ({ value: 'a', label: 'A', dataAttributes: { role: 'button' } } satisfies SegmentOption<'a'>);
 // @ts-expect-error not a plain value
 void ({ value: 'a', label: 'A', dataAttributes: { 'data-case': {} } } satisfies SegmentOption<'a'>);
+// @ts-expect-error not a data attribute
+void ({ value: 'a', label: 'A', dataAttributes: { role: 'button' } } satisfies TabProps);
+// @ts-expect-error not a plain value
+void ({ value: 'a', label: 'A', dataAttributes: { 'data-case': {} } } satisfies TabProps);

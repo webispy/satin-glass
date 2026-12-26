@@ -2,12 +2,13 @@ import { messagesFor, wordsScope, type Messages, type MessagesOverride } from '.
 import { useCallback, useEffect, useId, useInsertionEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, version, type ReactElement, type Ref, type RefCallback, type RefObject } from 'react';
 import { createContext } from './context';
 
-/** `data-*` attributes an item rendered from data passes to the element that stands for it: a test's hook (`data-case`,
-    `data-testid`) or an app's own data. The names the library's stylesheets and code read (`data-sg-*`, and others
-    such as `data-active`, `data-state` or `data-align`) are its own and left out, on any item; `data-autofocus`, which
-    an app sets to choose a modal's first focus, is not one of them. An attribute the component sets on that element
-    wins. A name is written in lower case, as the page keeps it (`data-Big` is `data-big`); one with a capital that is
-    not an ASCII letter (`data-É`) is left out. `undefined` leaves one out, and `false` is written as "false" */
+/** `data-*` attributes an item rendered from data, or a TabBar's Tab, passes to the element that stands for it: a
+    test's hook (`data-case`, `data-testid`) or an app's own data. The names the library's stylesheets and code read
+    (`data-sg-*`, and others such as `data-active`, `data-state` or `data-align`) are its own and left out, on any
+    item; `data-autofocus`, which an app sets to choose a modal's first focus, is not one of them. An attribute the
+    component sets on that element wins. A name is written in lower case, as the page keeps it (`data-Big` is
+    `data-big`); one with a capital that is not an ASCII letter (`data-É`) is left out. `undefined` leaves one out,
+    and `false` is written as "false" */
 export type DataAttributes = { [key: `data-${string}`]: string | number | boolean | undefined };
 /* The data attributes the library's stylesheets or its code read anywhere (by any selector: on an item, an ancestor
    or a part of one), without their data- prefix: none is an item's, on any item, so that no item takes on a look or a

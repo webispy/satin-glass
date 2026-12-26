@@ -274,7 +274,7 @@ export function Navigation() {
             <TabBar draggable value={tab} onChange={setTab} aria-label={t({ en: 'Main', ko: '메인' })} action={<TabBarAction icon={<Search />} label={t({ en: 'Search', ko: '검색' })} />}>
               <Tab value="home" label={t({ en: 'Home', ko: '홈' })} icon={<Home />} />
               <Tab value="map" label={t({ en: 'Map', ko: '지도' })} icon={<Map />} />
-              <Tab value="saved" label={t({ en: 'Saved', ko: '저장' })} icon={<Bookmark />} badge={<Badge>3</Badge>} />
+              <Tab value="saved" dataAttributes={{ 'data-case': 'saved' }} label={t({ en: 'Saved', ko: '저장' })} icon={<Bookmark />} badge={<Badge>3</Badge>} />
               <Tab value="me" label={t({ en: 'Me', ko: '나' })} icon={<User />} />
             </TabBar>
           </div>

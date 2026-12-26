@@ -89,8 +89,8 @@ export const withQ = (own = '', drop = []) => { const q = new URLSearchParams(pr
    the words are what is checked (an accessible name, a translation, a message, a format), and for an item its component
    gives no hook of its own (a choice list's row, a column chooser group's checkbox, a chart legend's key), found by its
    role and name within the hooked part of the demo; `L` gives a spec's two languages for those. An item a component
-   renders from data takes its hook through `dataAttributes` (a column's checkbox in a column chooser through
-   `chooserDataAttributes`); a portalled option is found by its hook in the list its hooked trigger opens. (`o`:
-   getByRole's options, such as includeHidden for a control a modal hides from the tree) */
+   renders from data, or a TabBar's Tab, takes its hook through `dataAttributes` (a column's checkbox in a
+   column chooser through `chooserDataAttributes`); a portalled option is found by its hook in the list its hooked
+   trigger opens. (`o`: getByRole's options, such as includeHidden for a control a modal hides from the tree) */
 export const hook = (scope, role, id, o = {}) => scope.getByRole(role, o).and(scope.locator(`[data-case="${id}"]`));
 export const L = (en, ko) => (pw.LANG === 'en' ? en : ko);

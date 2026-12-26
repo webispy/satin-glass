@@ -3133,6 +3133,13 @@
   "description": "One tab of a TabBar, written as its direct child. TabBar reads its options and draws the tab: Tab renders nothing on its own.",
   "props": [
    {
+    "name": "dataAttributes",
+    "type": "DataAttributes",
+    "required": false,
+    "default": null,
+    "description": "`data-*` attributes for the tab's button (role tab), such as a test's hook. A `data-*` prop written straight on the Tab (`<Tab data-case=\"x\" />`) is ignored."
+   },
+   {
     "name": "value",
     "type": "string",
     "required": true,
@@ -11338,7 +11345,7 @@
  "DataAttributes": {
   "kind": "alias",
   "category": "foundation",
-  "description": "`data-*` attributes an item rendered from data passes to the element that stands for it: a test's hook (`data-case`, `data-testid`) or an app's own data. The names the library's stylesheets and code read (`data-sg-*`, and others such as `data-active`, `data-state` or `data-align`) are its own and left out, on any item; `data-autofocus`, which an app sets to choose a modal's first focus, is not one of them. An attribute the component sets on that element wins. A name is written in lower case, as the page keeps it (`data-Big` is `data-big`); one with a capital that is not an ASCII letter (`data-É`) is left out. `undefined` leaves one out, and `false` is written as \"false\".",
+  "description": "`data-*` attributes an item rendered from data, or a TabBar's Tab, passes to the element that stands for it: a test's hook (`data-case`, `data-testid`) or an app's own data. The names the library's stylesheets and code read (`data-sg-*`, and others such as `data-active`, `data-state` or `data-align`) are its own and left out, on any item; `data-autofocus`, which an app sets to choose a modal's first focus, is not one of them. An attribute the component sets on that element wins. A name is written in lower case, as the page keeps it (`data-Big` is `data-big`); one with a capital that is not an ASCII letter (`data-É`) is left out. `undefined` leaves one out, and `false` is written as \"false\".",
   "definition": "type DataAttributes = { [key: `data-${string}`]: string | number | boolean | undefined;\n}"
  },
  "Tone": {
