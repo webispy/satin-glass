@@ -16,7 +16,9 @@ import chartsMeterSrc from '../examples/charts-meter?raw';
 import ChartsLine from '../examples/charts-line';
 import chartsLineSrc from '../examples/charts-line?raw';
 import ChartsSpan from '../examples/charts-span';
+import ChartsSpanValue from '../examples/charts-span-value';
 import chartsSpanSrc from '../examples/charts-span?raw';
+import chartsSpanValueSrc from '../examples/charts-span-value?raw';
 import ChartsHeatmap from '../examples/charts-heatmap';
 import chartsHeatmapSrc from '../examples/charts-heatmap?raw';
 import ChartsTransition from '../examples/charts-transition';
@@ -272,6 +274,13 @@ const runAt = (at: number, t: (p: { en: string; ko: string }) => string): SpanIt
 const WAIT_HC = 56;
 const waitColor = (hc: boolean) => `color-mix(in oklch, var(--sg-chart-1) ${hc ? WAIT_HC : 42}%, var(--sg-surface))`;
 
+/* what three products sell for, new and refurbished: ranges of numbers, not times (one has a single price) */
+const PRICES = [
+  { id: 'hn', laneId: 'headphones', start: 180, end: 420, kind: 'new', shops: 12 }, { id: 'hr', laneId: 'headphones', start: 95, end: 260, kind: 'used', shops: 5 },
+  { id: 'kn', laneId: 'keyboard', start: 60, end: 240, kind: 'new', shops: 18 }, { id: 'kr', laneId: 'keyboard', start: 110, end: 110, kind: 'used', shops: 1 },
+  { id: 'mn', laneId: 'monitor', start: 310, end: 780, kind: 'new', shops: 9 }, { id: 'mr', laneId: 'monitor', start: 190, end: 310, kind: 'used', shops: 4 },
+];
+
 function Spans() {
   const t = useT(), locale = useLocale();
   const [at, setAt] = useState(RUN_NOW);
@@ -293,6 +302,10 @@ function Spans() {
     { key: 'external', label: t({ en: 'External request', ko: '외부 요청' }) },
   ], [t, hc]);
   const picked = items.find((i) => i.id === chosen);
+  const products = useMemo(() => [{ id: 'headphones', label: t({ en: 'Headphones', ko: '헤드폰' }) }, { id: 'keyboard', label: t({ en: 'Keyboard', ko: '키보드' }) }, { id: 'monitor', label: t({ en: 'Monitor', ko: '모니터' }) }], [t]);
+  const conditions = useMemo(() => [{ key: 'new', label: t({ en: 'New', ko: '새 제품' }) }, { key: 'used', label: t({ en: 'Refurbished', ko: '리퍼브' }) }], [t]);
+  const prices = useMemo(() => PRICES.map(({ shops, ...p }) => ({ ...p, label: t({ en: `${shops} ${shops === 1 ? 'shop' : 'shops'}`, ko: `판매처 ${shops}곳` }) })), [t]);
+  const usd = useMemo(() => { const f = new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD', currencyDisplay: 'narrowSymbol', maximumFractionDigits: 0 }); return (v: number) => f.format(v); }, [locale]);
   return (
     <Section id="span-chart" refs={['SpanChart']} title={t({ en: 'Span chart (SpanChart)', ko: '구간 차트 (SpanChart)' })} intro={<L
       en={<>Draws spans of time on lanes, such as an agent's model calls and tool runs, to show what ran at the same time. Within a lane, only overlapping spans stack. <Code>parts</Code> divides a bar into parts, and <Code>selectable</Code> lets people choose a bar.</>}
@@ -307,7 +320,15 @@ function Spans() {
           domain={[RUN_T0, RUN_T0 + (zoom === 'all' ? RUN_END : 8) * 1000]} selectable selected={chosen} onSelectedChange={(id) => setChosen(id)} locale={locale}
           caption={<bdi>{t({ en: 'A mock run of one agent and three sub-agents, 14 seconds long.', ko: '에이전트 하나와 하위 에이전트 셋의 14초 실행 예시입니다.' })}</bdi>} />
       </Demo>
-      <Usage example={ChartsSpan} code={chartsSpanSrc} />
+      <Demo col data-demo="span-chart-value" style={{ marginTop: 16 }}>
+        <Text variant="footnote" tone="secondary"><L
+          en={<>With <Code>axis="value"</Code>, items take a numeric <Code>start</Code> and <Code>end</Code> in place of times.</>}
+          ko={<><Code>axis="value"</Code>를 지정하면 시각 대신 숫자 <Code>start</Code>와 <Code>end</Code>로 구간을 그립니다.</>} /></Text>
+        <SpanChart axis="value" aria-label={t({ en: 'Price ranges by product', ko: '제품별 가격대' })} lanes={products} items={prices} kinds={conditions} valueFormat={usd} selectable locale={locale}
+          caption={<bdi>{t({ en: 'Mock prices of three products, new and refurbished.', ko: '세 품목의 새 제품과 리퍼브 가격 예시입니다.' })}</bdi>} />
+      </Demo>
+      <Usage title={t({ en: 'Usage: spans of time', ko: '사용법: 시간 구간' })} example={ChartsSpan} code={chartsSpanSrc} />
+      <Usage title={t({ en: 'Usage: ranges of numbers', ko: '사용법: 숫자 구간' })} example={ChartsSpanValue} code={chartsSpanValueSrc} />
     </Section>
   );
 }
