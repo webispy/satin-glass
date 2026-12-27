@@ -52,7 +52,11 @@ export class Spring {
     const p = params(spring, el), w = (2 * Math.PI) / p.response;
     this.k = w * w; this.c = 2 * p.damping * w;
   }
+  /** moves on by `dt` seconds. Nothing for a time that is not above 0; a very long one (10 s, past any spring here) ends
+      at the target */
   step(dt: number) {
+    if (!(dt > 0)) return;
+    if (dt >= 10) { this.jump(this.target); return; }
     const n = Math.max(1, Math.ceil(dt / 0.004)), h = dt / n;
     for (let i = 0; i < n; i++) {
       const a = -this.k * (this.value - this.target) - this.c * this.velocity;
@@ -97,7 +101,8 @@ export function springTiming(s: SpringName | SpringParams, el?: Element | null, 
   return t;   /* reduced motion arrives here as the short, non-bouncing reducedMotion springs (see motionFor) */
 }
 
-/** element.animate with a spring; resolves when finished (or immediately if cancelled). */
+/** element.animate with a spring. Returns the browser's Animation: its `finished` resolves at the end, and rejects when
+    the animation is cancelled. */
 /* fill 'backwards' by default: the first frame holds through a delay, and once finished the animation lets go, so the
    element's own style (where nearly every motion ends) shows again. A finished fill kept its own compositing layer
    (Safari drew afterimages from it) and masked any later inline style or class change on the same property. Pass

@@ -4,14 +4,14 @@
    screen), and the screen is 800 px tall. */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
-import { Suspense, startTransition, useState } from 'react';
+import { Suspense, startTransition, useState, type ReactNode } from 'react';
 import { Drawer } from '../src';
 
 const len = (v: string) => (v.endsWith('dvh') ? 8 * parseFloat(v) : parseFloat(v) || 0);
 beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
     if (this.classList.contains('sg-drawer')) return len(this.style.getPropertyValue('--_h'));
-    if (this.classList.contains('sg-drawer__header')) return 56;
+    if (this.classList.contains('sg-drawer__header')) return this.querySelector('[data-tall]') ? 120 : 56;
     if (this.classList.contains('sg-drawer__grip')) return 12;
     return len(this.style.height);
   });
@@ -181,6 +181,15 @@ describe('a press on the grip', () => {
     press(); press();
     expect(seen).toEqual([600, 68]);
     expect(grip().getAttribute('aria-valuemin')).toBe('68');
+  });
+  it('a header grown during the drag raises the smallest at once (R-305)', () => {
+    const seen: number[] = [], ui = (title: ReactNode) => <Drawer open onClose={() => {}} side="bottom" resizable minHeight={0} maxHeight={600} title={title} defaultHeight="300px" onHeightChange={(h: number) => seen.push(h)}>body</Drawer>;
+    const { rerender } = render(ui('Log')); settle();
+    fireEvent.pointerDown(grip(), at(100, 400)); fireEvent.pointerMove(window, at(100, 420)); fireEvent.pointerMove(window, at(100, 700));
+    expect(height()).toBe('68.0px');
+    rerender(ui(<span data-tall="">Log</span>));
+    fireEvent.pointerUp(window, at(100, 700));
+    expect(seen).toEqual([132]);
   });
   it('one stop only: nothing to step to', () => {
     const seen: number[] = [];

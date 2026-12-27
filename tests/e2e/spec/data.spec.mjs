@@ -136,6 +136,23 @@ test.describe('navigation', () => {
     const g = await bar.evaluate((t) => { const tr = t.querySelector('.sg-tabbar__track').getBoundingClientRect(), bd = t.querySelector('.sg-tabbar__icon > .sg-badge:not(.sg-badge--dot)').getBoundingClientRect(), ind = t.querySelector('.sg-tabbar__indicator').getBoundingClientRect(), it = t.querySelector('.sg-tabbar__item').getBoundingClientRect(); return { ring: bd.top - 2 - tr.top, ind: [ind.top - it.top, ind.bottom - it.bottom] }; });
     check('tab bar: a badge keeps its whole ring (inside the scrolling track) and the drop still fits the tab', g.ring >= 0 && Math.abs(g.ind[0]) < 0.5 && Math.abs(g.ind[1]) < 0.5, JSON.stringify(g));
   });
+
+  /* (#733) a badge marks a control and is no part of it: a press on it is the control's */
+  test('a badge over a button lets the press through', async ({ newPage }) => {
+    const p = await newPage(); await go(p, 'lists');
+    const b = p.locator('.docs__page button + .sg-badge, .docs__page .sg-badge-anchor:has(button) > .sg-badge').first(); await b.scrollIntoViewIfNeeded();
+    const hit = await b.evaluate((e) => { const r = e.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2 - 2, r.top + r.height / 2 + 4)?.closest('button') === e.parentElement.querySelector('button'); });
+    check('badge: what is under it, inside the button, takes the press', hit, String(hit));
+  });
+
+  /* (#733) the stylesheet alone, with no ThemeProvider around a control: its focus is still seen */
+  test('a control outside any theme has its focus ring', async ({ newPage }) => {
+    const p = await newPage(); await go(p, 'buttons');
+    await p.evaluate(() => { const d = document.createElement('div'); d.id = 'bare'; d.style.cssText = 'position:fixed;top:0;left:0;z-index:99'; d.innerHTML = '<input><button class="sg-button">x</button>'; document.body.prepend(d); d.firstElementChild.focus(); });
+    await p.keyboard.press(p.context().browser().browserType().name() === 'webkit' ? 'Alt+Tab' : 'Tab');
+    const o = await p.evaluate(() => { const e = document.querySelector('#bare button'), c = getComputedStyle(e); return { on: document.activeElement === e, themed: !!e.closest('.sg-root'), style: c.outlineStyle, w: c.outlineWidth }; });
+    check('a 2 px outline', o.on && !o.themed && o.style === 'solid' && o.w === '2px', JSON.stringify(o));
+  });
 });
 
 /* ================================================================ feedback: banner, tooltip */

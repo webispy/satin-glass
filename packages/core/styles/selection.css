@@ -191,7 +191,6 @@
 /* a chosen day, month or year is a raised accent bead (depth tokens: a sheen, a lit top edge, an accent shadow) */
 .sg-calendar { --_cell: 40px; display: inline-flex; flex-direction: column; gap: 6px; width: calc(var(--_cell) * 7); max-width: 100%; user-select: none; -webkit-user-select: none; }   /* in a container narrower than 280 px the columns give (a 36 px day fits down to 252); max-width, not width: a panel sized to its content keeps 280 */
 .sg-calendar__head { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding-block-end: 2px; padding-inline-start: 6px; }
-.sg-calendar__title { margin: 0; font-size: 16px; line-height: 22px; font-weight: 700; letter-spacing: -0.01em; }
 .sg-calendar__nav { display: flex; gap: 2px; }
 .sg-calendar__nav svg { transform: scaleX(var(--_sg-flip, 1)); }   /* right to left, the next month is to the left (foundation.css) */
 .sg-calendar__grid { width: 100%; border-collapse: collapse; table-layout: fixed; }

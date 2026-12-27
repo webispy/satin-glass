@@ -343,6 +343,11 @@ const notEmbedded = (el: HTMLElement) => !el.matches('iframe, audio, video');
 /** Whether Tab can stop on `el` now: connected, reachable by Tab, laid out and shown, not inert or disabled. */
 export const canFocus = (el: HTMLElement) => el.isConnected && el.matches(FOCUSABLE) && !el.closest('[inert]') && !el.matches(':disabled') && inOrder(el) && !inEditable(el) && laidOut(el) && shown(el);
 
+/** Internal to the React package. Whether an item that takes the focus from a script (a menu's, not a Tab stop) can take
+    it now: shown and not inert. (Not by its offsetParent, which jsdom has for no element: an app's own tests open menus
+    there) */
+export const canLand = (el: HTMLElement) => el.isConnected && !el.closest('[inert], [hidden]') && !el.matches(':disabled') && getComputedStyle(el).display !== 'none' && shown(el);
+
 function step(root: HTMLElement, from: Element | null, back: boolean, beside: HTMLElement[] = []) {
   const own = focusables(root), more = beside.flatMap(focusables);
   /* with stops beside it only, the panel itself is one, so that Tab comes back to it */
@@ -381,6 +386,10 @@ type Shared = {
   gap?: number;
   /** the root's own inline overflow (x and its priority, y and its), kept while a lock hides it (a later field, kept by the same accessor) */
   rootOverflow?: [string, string, string, string];
+  /** the body's own inline overflow (x and its priority, y and its), kept while a lock hides it (a later field: `savedOverflow`
+      is the shorthand, which reads '' where one axis alone is set; kept by the same accessor, so either copy's unlock
+      gives it back) */
+  bodyOverflow?: [string, string, string, string];
   /** the page's width before the lock, where the copy taking it is to read it again to find the gap (see there) */
   gapFrom?: number;
   closingHidden: boolean; closingQuietly: boolean;
@@ -752,6 +761,8 @@ export function trapFocus(root: HTMLElement, initial?: HTMLElement | null, from?
   const order = orderOf(root);
   const firstOf = () => (initial && containsDeep(root, initial) ? initial : null) ?? root.querySelector<HTMLElement>('[data-autofocus]') ?? firstStop(root) ?? root;
   const first = firstOf();
+  /* where the focus was put: another control where that one refused it (not where the app's own handler sent it on) */
+  let landed: HTMLElement = first, tried = first;
   if (first === root && !root.hasAttribute('tabindex')) root.tabIndex = -1;
   /* focus `to`, or when it no longer takes it (disabled while hidden), the first control that does, else the panel;
      never one `blocked` rules out (under a modal). `scroll`: into view as Tab would (not as the overlay opens, whose
@@ -762,11 +773,15 @@ export function trapFocus(root: HTMLElement, initial?: HTMLElement | null, from?
       if (blocked?.(c) || (!self && c === root)) continue;
       if (c === root && !root.hasAttribute('tabindex')) root.tabIndex = -1;
       const was = deepActive();
-      c.focus({ preventScroll: !scroll });
+      let got = false;
+      const on = () => { got = true; };
+      tried = c;
+      c.addEventListener('focus', on, true); c.focus({ preventScroll: !scroll }); c.removeEventListener('focus', on, true);
       if (isFocused(c)) return c;
       const a = deepActive() as HTMLElement | null;
-      /* a focus handler moved it on (to a field of its own choosing, or into a menu it opened): that is where it went */
-      if (a !== was && a && a !== document.body) return a;
+      /* a focus handler moved it on (to a field of its own choosing, even the one that had it, or into a menu it
+         opened): that is where it went */
+      if ((got || a !== was) && a && a !== document.body) return a;
     }
     return null;
   };
@@ -778,7 +793,7 @@ export function trapFocus(root: HTMLElement, initial?: HTMLElement | null, from?
   /* its first stop. One it chose itself (a mark, its first control) that refuses the focus (disabled for now) gives
      way to the next that takes it; an `initial` the caller passed is tried alone, as that caller goes on through its
      own ways in (a Drawer's body before its header) */
-  if (!under) { if (first === initial) first.focus({ preventScroll: true }); else land(first); }
+  if (!under) { if (first === initial) first.focus({ preventScroll: true }); else if (land(first)) landed = tried; }
   else if (above === 'modal' && now && now !== document.body && !containsDeep(root, now) && layerIndexOf(now) < layerIndexOf(root)) {
     /* re-opened during its exit above a modal opened meanwhile, with an overlay still open inside it: the focus, left
        in that modal (now under this one, and hidden), goes to the top shown modal layer, the one Escape now closes:
@@ -1018,7 +1033,7 @@ export function trapFocus(root: HTMLElement, initial?: HTMLElement | null, from?
     settle(cover);
   };
   return Object.assign(release, {
-    first,
+    first: landed,
     /* a modal trap holds the focus: shown again, it takes it back from wherever it went meanwhile, unless it is in a
        layer opened above this one (a menu from this dialog, shown again first) */
     resume() {
@@ -1201,6 +1216,14 @@ const layerOf = (node: Node): Layer | undefined => stack[layerIndexOf(node)];
    scrolling under the modal (#602 R-157). There the root's is hidden, and given back, with the shared state's `locked`,
    so that either copy's unlock does; and the body's only where the body scrolls by itself, as hiding it on one of
    the window's height would cut the page off there and lose its place. */
+/* an element's inline overflow, axis by axis, and the body's given back so (one axis set alone reads as '' in the
+   shorthand, which would clear it) */
+const axes = (e: HTMLElement): [string, string, string, string] => [e.style.overflowX, e.style.getPropertyPriority('overflow-x'), e.style.overflowY, e.style.getPropertyPriority('overflow-y')];
+const giveBody = (b: HTMLElement) => {
+  if (!S.bodyOverflow) return;
+  const [x, xp, y, yp] = S.bodyOverflow; S.bodyOverflow = undefined;
+  if (b.style.overflow === 'hidden') { b.style.setProperty('overflow-x', x, xp); b.style.setProperty('overflow-y', y, yp); }
+};
 const LOCK_GAP = '--sg-scroll-lock-gap';
 const publishGap = (px: number) => {
   const root = document.documentElement;
@@ -1217,6 +1240,9 @@ if (!Object.getOwnPropertyDescriptor(S, 'locked')?.set) {
       locked = v;
       S.gapFrom = undefined;
       const root = document.documentElement, b = document.body;
+      /* the body's own, read before a copy hides it, and given back before that copy puts its shorthand back, which then
+         finds it as it was; unless something else has been written there meanwhile */
+      if (v) S.bodyOverflow = axes(b); else giveBody(b);
       if (!v) {
         if (S.rootOverflow) { const [x, xp, y, yp] = S.rootOverflow; root.style.setProperty('overflow-x', x, xp); root.style.setProperty('overflow-y', y, yp); S.rootOverflow = undefined; }
         return publishGap(0);
@@ -1227,7 +1253,7 @@ if (!Object.getOwnPropertyDescriptor(S, 'locked')?.set) {
       /* (`cs` is live: what is read of it below is not the overflow) */
       if (!open) {
         const st = root.style;
-        S.rootOverflow = [st.overflowX, st.getPropertyPriority('overflow-x'), st.overflowY, st.getPropertyPriority('overflow-y')];
+        S.rootOverflow = axes(root);
         for (const k of ['overflow-x', 'overflow-y']) st.setProperty(k, 'hidden', 'important');
       }
       if (!(sw > 0)) return publishGap(0);
@@ -1252,11 +1278,13 @@ function syncLock() {
   S.locked = need;   /* (and the gap with it: above) */
   if (need) {
     S.savedPad = b.style.paddingRight; S.savedOverflow = b.style.overflow;
+    S.bodyOverflow = axes(b);   /* (again, for a page whose first copy has no such accessor) */
     if (!S.rootOverflow || scrolls) b.style.overflow = 'hidden';
     if (S.gapFrom !== undefined) { publishGap(document.documentElement.clientWidth - S.gapFrom); S.gapFrom = undefined; }
     if (S.gap) b.style.paddingRight = `${pad + S.gap}px`;
   } else {
-    /* (not where it was left alone: one axis set inline reads as '' here, which would clear it) */
+    /* (with `locked`, above, it has been given back already) */
+    giveBody(b);
     if (b.style.overflow !== S.savedOverflow) b.style.overflow = S.savedOverflow;
     b.style.paddingRight = S.savedPad;
   }
@@ -1284,6 +1312,8 @@ function syncHidden() {
     if (keep.has(c) || c.matches('script, style, link, template, [aria-live], [role="status"], [role="alert"], [role="log"], .sg-portal--toasts') || c.querySelector(':scope > .sg-toaster')) continue;
     if (c.getAttribute('aria-hidden') !== 'true' || madeHidden.has(c)) want.add(c);
   }
+  /* (what joins <body> later is not hidden: with a modal open it is most often something opened over it, another library's
+     picker or a payment frame, which would be taken away from the keyboard and the screen reader, #733 R-350) */
   for (const c of madeHidden) if (!want.has(c)) { c.removeAttribute('aria-hidden'); madeHidden.delete(c); }
   for (const c of want) if (!madeHidden.has(c)) { c.setAttribute('aria-hidden', 'true'); madeHidden.add(c); }
 }

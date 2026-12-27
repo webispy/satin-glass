@@ -3,7 +3,7 @@ import {
   type AnchorHTMLAttributes, type ButtonHTMLAttributes, type CSSProperties, type ForwardRefExoticComponent, type MouseEvent as ReactMouseEvent, type Ref, type RefObject, type FocusEvent, type HTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode,
 } from 'react';
 import { createContext } from './context';
-import { animate, bloomIn, bloomOut, canFocus, createLayerOrder, drag, fade, firstStop, longPress, place, prefersReducedMotion, pastClosed, pushLayer, springTiming, tabBeside, tabFrom, trapFocus, type Placement, timing, easing, activeIn, isFocused, eventOrigin, containsDeep, deepActive, closestDeep } from '@satin-glass/core';
+import { animate, bloomIn, bloomOut, canFocus, canLand, createLayerOrder, dirOf, drag, fade, firstStop, longPress, place, prefersReducedMotion, pastClosed, pushLayer, springTiming, tabBeside, tabFrom, trapFocus, type Placement, timing, easing, activeIn, isFocused, eventOrigin, containsDeep, deepActive, closestDeep } from '@satin-glass/core';
 import { chain, cx, mergeRefs, plainTone, refOf, releaseSeed, resisted, startsWithTyped, useIsoLayoutEffect, usePresence, useStableId, useLatest } from './utils';
 import { Portal, useGlassLight } from './foundation';
 import { useNewTab } from './new-tab';
@@ -13,7 +13,8 @@ import { Button, IconButton } from './controls';
 import { CheckIcon, CloseIcon, ErrorIcon, InfoIcon, SuccessIcon } from './icons';
 
 import { AnchorSource, enterEdge, exitEdge, scrimAt, scrimIn, scrimOut, track, useAnchored, useOverlayLifecycle, usePanelScroll, revealFocus, useRelease, useSwipeAnswer, useSwipeRelease, type Anchor, type CloseReason } from './overlay-hooks';
-import { useMessages } from './messages';
+import { useMessages, useWordLang } from './messages';
+import { shownSlot } from './badge-slot';
 export type { CloseReason } from './overlay-hooks';
 
 /* ================================================================================================ Dialog */
@@ -191,13 +192,13 @@ export const Sheet = /* @__PURE__ */ forwardRef<HTMLDivElement, SheetProps>(func
     <Portal>
       <div ref={scrim} className="sg-scrim" onClick={() => { if (!dismissible) return; fling.decline(); onClose('backdrop'); }} />
       <div className={cx('sg-sheet-wrap', adaptive && 'sg-sheet-wrap--adaptive')}>
-        <div ref={panelRef} {...rest} role="dialog" aria-modal="true" tabIndex={-1} aria-labelledby={title ? `${id}-t` : labelledBy} aria-label={title ? undefined : ariaLabel} className={cx('sg-sheet', height === 'full' && 'sg-sheet--full', glassClass('strong', false, 'overlay'), className)}>
+        <div ref={panelRef} {...rest} role="dialog" aria-modal="true" tabIndex={-1} aria-labelledby={shownSlot(title) ? `${id}-t` : labelledBy} aria-label={shownSlot(title) ? undefined : ariaLabel} className={cx('sg-sheet', height === 'full' && 'sg-sheet--full', glassClass('strong', false, 'overlay'), className)}>
           <div data-sg-drag>
             <div className="sg-sheet__grabber" aria-hidden="true" />
-            {(title || leading || trailing) && (
+            {(shownSlot(title) || shownSlot(leading) || shownSlot(trailing)) && (
               <div className="sg-sheet__header">
                 {leading ?? <span />}
-                {title && <h2 id={`${id}-t`} className="sg-sheet__title">{title}</h2>}
+                {shownSlot(title) && <h2 id={`${id}-t`} className="sg-sheet__title">{title}</h2>}
                 {trailing ?? <span />}
               </div>
             )}
@@ -426,15 +427,29 @@ export const MenuRadioGroup = /* @__PURE__ */ forwardRef<HTMLDivElement, MenuRad
 
 /* what was typed into each open menu panel, and when: letters typed within 600 ms make one search, as in a Select.
    Each opening starts afresh (a panel reopened while it is still leaving is the same element) */
+/* the items the focus can go to: not a disabled one, nor one the app hides */
+const menuItems = (p: HTMLElement) => Array.from(p.querySelectorAll<HTMLElement>('.sg-menu__item:not([aria-disabled="true"])')).filter(canLand);
+/* the focus given to an item: false when the item refused it (hidden by what is around it); true also where the app's own
+   focus handler sent it on, which keeps its choice */
+const took = (x: HTMLElement, options?: FocusOptions) => {
+  let got = false;
+  const on = () => { got = true; };
+  x.addEventListener('focus', on, true); x.focus(options); x.removeEventListener('focus', on, true);
+  return isFocused(x) || (got && x.ownerDocument.activeElement !== x.ownerDocument.body);
+};
 const menuTyped = new WeakMap<HTMLElement, { buf: string; t: number }>();
 function menuKeys(e: KeyboardEvent<HTMLElement>) {
   /* not a key from a menu opened inside this one: it bubbles here through its portal, and has moved its own focus */
   if (!e.currentTarget.contains(e.target as Node)) return;
-  const items = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('.sg-menu__item:not([aria-disabled="true"])'));
-  const i = items.indexOf(activeIn(e.currentTarget) as HTMLElement);
-  let n = -1;
-  if (e.key === 'ArrowDown') n = (i + 1) % items.length;
-  else if (e.key === 'ArrowUp') n = (i - 1 + items.length) % items.length;
+  const items = menuItems(e.currentTarget), at = activeIn(e.currentTarget) as HTMLElement;
+  let i = items.indexOf(at), n = -1;
+  /* the focus on an item disabled (or hidden) since: its place is between the ones either side of it */
+  if (i < 0) {
+    const all = [...e.currentTarget.querySelectorAll<HTMLElement>('.sg-menu__item')], from = all.indexOf(at);
+    if (from >= 0) i = items.filter((x) => all.indexOf(x) < from).length - 0.5;
+  }
+  if (e.key === 'ArrowDown') { if (items.length) n = (Math.floor(i) + 1) % items.length; }
+  else if (e.key === 'ArrowUp') { n = Math.ceil(i) - 1; if (n < 0) n = items.length - 1; }
   else if (e.key === 'Home') n = 0;
   else if (e.key === 'End') n = items.length - 1;
   else if (e.key.length === 1 && /\S/.test(e.key) && !e.metaKey && !e.ctrlKey && !e.altKey) {
@@ -446,7 +461,7 @@ function menuKeys(e: KeyboardEvent<HTMLElement>) {
     const find = (buf: string) => {
       const single = buf.length > 1 && [...buf].every((c) => c === buf[0]) ? buf[0] : buf;
       /* a longer search may still match the focused item; one letter moves on */
-      const at = single.length > 1 ? i - 1 : i;
+      const at = single.length > 1 && Number.isInteger(i) ? i - 1 : i;
       const order = [...items.keys()].filter((j) => j > at).concat([...items.keys()].filter((j) => j <= at));
       return order.find((j) => startsWithTyped(text(items[j]), single)) ?? -1;
     };
@@ -456,7 +471,12 @@ function menuKeys(e: KeyboardEvent<HTMLElement>) {
     if (n < 0 && buf !== key) n = find(buf = key);
     menuTyped.set(e.currentTarget, { buf, t: now });
   }
-  if (n >= 0) { e.preventDefault(); items[n]?.focus(); }
+  if (n < 0) return;
+  e.preventDefault();
+  if (e.key.length === 1) { items[n].focus(); return; }
+  /* on past one that refuses, the way the key goes */
+  const by = e.key === 'ArrowUp' || e.key === 'End' ? items.length - 1 : 1;
+  for (let k = 0; k < items.length; k++) { if (took(items[(n + k * by) % items.length])) return; }
 }
 
 export type MenuProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'role'> & {
@@ -489,11 +509,12 @@ export const Menu = /* @__PURE__ */ forwardRef<HTMLDivElement, MenuProps>(functi
   const lightRef = useGlassLight();
   const { panel, mounted } = useAnchored(open, anchor, placement, onClose, (p) => {
     menuTyped.delete(p);
-    const first = p.querySelector<HTMLElement>('.sg-menu__item:not([aria-disabled="true"])'), list = p.querySelector<HTMLElement>(':scope > [data-sg-content]');
-    (first ?? p).focus({ preventScroll: true });
+    /* the first that takes it (one can still refuse: hidden by what is around it) */
+    const first = menuItems(p).find((x) => took(x, { preventScroll: true })), list = p.querySelector<HTMLElement>(':scope > [data-sg-content]');
+    if (!first) p.focus({ preventScroll: true });
     /* into view in the menu's own list, once it is placed (its height is capped then): past disabled items that fill
        it, or where it was scrolled to before it was opened again */
-    if (first && list) revealFocus(list, first, true);
+    if (first && list && isFocused(first)) revealFocus(list, first, true);
   }, { lockScroll, tab: 'close' });
   const ctx = useMemo<MenuCtx>(() => ({ select: (fn) => { onClose('select'); fn?.(); } }), [onClose]);
   const panelRef = useMemo(() => mergeRefs(ref, panel, lightRef), [ref, panel, lightRef]);
@@ -567,7 +588,7 @@ export type ActionSheetProps = Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'r
   'aria-labelledby'?: string;
 };
 export const ActionSheet = /* @__PURE__ */ forwardRef<HTMLDivElement, ActionSheetProps>(function ActionSheet({ open, onClose, title, message, actions, cancelLabel: cancelProp, 'aria-label': ariaLabel, 'aria-labelledby': labelledBy, className, onKeyDown: appKeyDown, ...rest }, ref) {
-  const words = useMessages(), cancelLabel = cancelProp ?? words.cancel;
+  const words = useMessages(), cancelLabel = cancelProp ?? words.cancel, lang = useWordLang();
   const box = useRef<HTMLDivElement>(null), scrim = useRef<HTMLDivElement>(null);
   const release = useRelease(box);
   const id = useStableId('sg-as');
@@ -610,12 +631,12 @@ export const ActionSheet = /* @__PURE__ */ forwardRef<HTMLDivElement, ActionShee
         {/* one glass panel: a heading, the actions as menu rows, and a quiet close row at the foot. Taller than the screen,
             the heading and the rows scroll together above the close row, which stays */}
         <div ref={boxRef} {...rest} className={cx('sg-actionsheet', glassClass('strong', false, 'overlay'), className)} role="dialog" aria-modal="true" tabIndex={-1}
-          aria-labelledby={title ? `${id}-t` : labelledBy} aria-label={title || labelledBy ? undefined : ariaLabel} onKeyDown={chain(appKeyDown, onKeyDown)}>
+          aria-labelledby={shownSlot(title) ? `${id}-t` : labelledBy} aria-label={shownSlot(title) || labelledBy ? undefined : ariaLabel} onKeyDown={chain(appKeyDown, onKeyDown)}>
           <div className="sg-actionsheet__list" onFocus={onFocus}>
-            {(title || message) && (
+            {(shownSlot(title) || shownSlot(message)) && (
               <div className="sg-actionsheet__head">
-                {title && <p id={`${id}-t`} className="sg-actionsheet__title">{title}</p>}
-                {message && <p className="sg-actionsheet__message">{message}</p>}
+                {shownSlot(title) && <p id={`${id}-t`} className="sg-actionsheet__title">{title}</p>}
+                {shownSlot(message) && <p className="sg-actionsheet__message">{message}</p>}
               </div>
             )}
             {actions.map((a, i) => (
@@ -625,7 +646,7 @@ export const ActionSheet = /* @__PURE__ */ forwardRef<HTMLDivElement, ActionShee
             ))}
           </div>
           <div className="sg-actionsheet__sep" role="presentation" />
-          <button type="button" data-cancel className="sg-actionsheet__action sg-actionsheet__action--cancel" onClick={() => onClose('action')}>{cancelLabel}</button>
+          <button type="button" data-cancel className="sg-actionsheet__action sg-actionsheet__action--cancel" lang={lang(cancelProp, words, 'cancel')} onClick={() => onClose('action')}>{cancelLabel}</button>
         </div>
       </div>
     </Portal>
@@ -731,7 +752,7 @@ export type ContextMenuProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' |
 
 export const ContextMenu = /* @__PURE__ */ forwardRef<HTMLDivElement, ContextMenuProps>(function ContextMenu({ menu, children, previewSelector, ...rest }, ref) {
   const host = useRef<HTMLSpanElement>(null);
-  const [state, setState] = useState<{ open: boolean; rect: DOMRect | null; clone: LiftCopy | null; radius: string }>({ open: false, rect: null, clone: null, radius: '' });
+  const [state, setState] = useState<{ open: boolean; rect: DOMRect | null; clone: LiftCopy | null; radius: string; dir?: 'ltr' | 'rtl' }>({ open: false, rect: null, clone: null, radius: '' });
   const lift = useRef<HTMLDivElement>(null), scrim = useRef<HTMLDivElement>(null);
   /* the scrim and the lifted item have their own portal, under the menu's: one opening for both, so the two stay
      together when another overlay is put above or below the menu (#104) */
@@ -748,8 +769,9 @@ export const ContextMenu = /* @__PURE__ */ forwardRef<HTMLDivElement, ContextMen
     const t = target();
     if (!t) return;
     const src = (previewSelector ? t.querySelector(previewSelector) : null) ?? t;
-    /* the copy keeps the item's own corners (a list row's, a card's), which its clip and shadow follow */
-    setState({ open: true, rect: src.getBoundingClientRect(), clone: liftCopy(src), radius: getComputedStyle(src).borderRadius });
+    /* the copy keeps the item's own corners (a list row's, a card's), which its clip and shadow follow, and is written the way
+       the item is, not the way its portal is */
+    setState({ open: true, rect: src.getBoundingClientRect(), clone: liftCopy(src), radius: getComputedStyle(src).borderRadius, dir: dirOf(src) });
   }, [previewSelector]);
   const opener = useLatest(openMenu);
   /* the listeners sit on the child's element, which the child can replace (a re-render with another root element):
@@ -844,7 +866,7 @@ export const ContextMenu = /* @__PURE__ */ forwardRef<HTMLDivElement, ContextMen
       {r && (
         <Portal className="sg-portal--passthrough">
           <div ref={scrim} className="sg-scrim" style={{ pointerEvents: 'auto' }} />
-          <div ref={lift} className="sg-lift" style={{ left: r.left, top: r.top, width: r.width, height: r.height, borderRadius: state.radius || undefined }} aria-hidden="true" />
+          <div ref={lift} className="sg-lift" dir={state.dir} style={{ left: r.left, top: r.top, width: r.width, height: r.height, borderRadius: state.radius || undefined }} aria-hidden="true" />
         </Portal>
       )}
       {/* anchored to a point: the item that opened it gives the menu its writing direction */}
@@ -1024,10 +1046,12 @@ export const Toaster = /* @__PURE__ */ forwardRef<HTMLDivElement, Omit<HTMLAttri
       of a MediaViewer), it moves inward just past them, as far as there is room. A bottom stack can cover a composer
       at the bottom of the window: keep `"top"` on such a screen, or set `--sg-toaster-inset` (see ComposerDock) */
   position?: 'top' | 'bottom';
-}>(function Toaster({ children, position = 'top', className, 'aria-label': ariaLabel, onPointerEnter, onPointerLeave, onFocus, onBlur, ...rest }, ref) {
+}>(function Toaster({ children, position = 'top', className, 'aria-label': ariaLabel, onPointerEnter, onPointerLeave, onFocus, onBlur, 'aria-labelledby': labelledBy, ...rest }, ref) {
   const [items, setItems] = useState<ToastItem[]>([]);
   const seq = useRef(0);
   const words = useMessages();
+  /* its built-in name in the language it is written in, on a label of its own: on the region, the toasts would be read in it */
+  const nameLang = useWordLang()(labelledBy ?? (ariaLabel?.trim() ? ariaLabel : undefined), words, 'notifications'), nameId = useStableId('sg-toaster');
   const remove = useCallback((id: number) => { drawn.current.delete(id); setItems((l) => seat(l.filter((t) => t.id !== id))); }, []);
   /* dismissing (by the app) lets a shown toast leave as a toast leaves rather than cutting it from the list, and frees
      its place for the queue; one still waiting is taken from the queue */
@@ -1208,10 +1232,11 @@ export const Toaster = /* @__PURE__ */ forwardRef<HTMLDivElement, Omit<HTMLAttri
       {children}
       <Portal className="sg-portal--passthrough sg-portal--toasts">
         {/* the pause on hover and focus always runs, followed by the app's handlers */}
-        <div ref={regionRef} {...rest} className={cx('sg-toaster', position === 'bottom' && 'sg-toaster--bottom', className)} role="region" aria-label={ariaLabel?.trim() ? ariaLabel : words.notifications}
+        <div ref={regionRef} {...rest} className={cx('sg-toaster', position === 'bottom' && 'sg-toaster--bottom', className)} role="region" aria-label={nameLang ? undefined : ariaLabel?.trim() ? ariaLabel : words.notifications} aria-labelledby={nameLang ? nameId : labelledBy}
           onPointerEnter={(e) => { if (e.pointerType !== 'touch') setHover(true); onPointerEnter?.(e); }} onPointerLeave={(e) => { setHover(false); onPointerLeave?.(e); }}
           onFocus={(e) => { if (e.currentTarget.contains(e.target) && !e.currentTarget.contains(e.relatedTarget as Node | null)) { const rel = e.relatedTarget as HTMLElement | null, deep = lastLeft as HTMLElement | null; from.current = rel && deep && deep !== rel && containsDeep(rel, deep) ? deep : rel; fromIn.current = from.current && closestDeep(from.current, '[aria-modal="true"]') as HTMLElement | null; setFocusIn(true); } onFocus?.(e); }}
           onBlur={(e) => { if (e.currentTarget.contains(e.target) && !e.currentTarget.contains(e.relatedTarget as Node | null)) setFocusIn(false); onBlur?.(e); }}>
+          {nameLang && <span id={nameId} lang={nameLang} hidden>{words.notifications}</span>}
           {items.map((t) => (t.queued ? null : <ToastView key={t.id} t={t} edge={position} toaster={ctx} onDone={() => remove(t.id)} />))}
         </div>
         <div ref={polite} className="sg-visually-hidden" role="status" aria-atomic="false" />
@@ -1255,7 +1280,7 @@ function ToastView({ t, edge, toaster, onDone }: { t: ToastItem; edge: 'top' | '
     el.current.animate(reduced ? [{ opacity }, { opacity: 0 }] : [{ transform: from, opacity }, { transform: `translateY(${sign * 24}px) scale(0.96)`, opacity: 0 }], { duration: reduced ? timing.leave : timing.toastOut, easing: easing.exit, fill: 'both' })
       .finished.then(onDone, onDone);
   }, [onDone, sign, toaster.giveBack, toaster.leaving, t.id]);
-  const leaveNow = useLatest(leave);
+  const leaveNow = useLatest(leave), out = useLatest(sign);   /* the toaster may be moved to the other edge while it shows */
   useIsoLayoutEffect(() => {
     const e = el.current!;
     toaster.drawn.add(t.id);
@@ -1265,10 +1290,10 @@ function ToastView({ t, edge, toaster, onDone }: { t: ToastItem; edge: 'top' | '
     const off = drag(e, {
       axis: 'y', threshold: 4,
       /* not once it has begun to leave (pushed out mid-drag): the drag would cancel its exit and cut it short */
-      move: ({ dy }) => { if (leaving.current) return; const y = dy * sign > 0 ? dy : dy * 0.25; e.getAnimations().forEach((a) => a.cancel()); e.style.transform = `translateY(${y}px)`; },
+      move: ({ dy }) => { if (leaving.current) return; const y = dy * out.current > 0 ? dy : dy * 0.25; e.getAnimations().forEach((a) => a.cancel()); e.style.transform = `translateY(${y}px)`; },
       end: ({ dy, vy }, cancelled) => {
         if (leaving.current) return;
-        if (!cancelled && (dy * sign > 30 || vy * sign > 600)) leaveNow.current();
+        if (!cancelled && (dy * out.current > 30 || vy * out.current > 600)) leaveNow.current();
         else { const from = e.style.transform; e.style.transform = ''; animate(e, [{ transform: from || 'none' }, { transform: 'none' }], 'snappy'); }
       },
     });
@@ -1277,7 +1302,7 @@ function ToastView({ t, edge, toaster, onDone }: { t: ToastItem; edge: 'top' | '
   /* its time on screen, counted only while the toaster is not held: held, it keeps what is left */
   const left = useRef(t.duration ?? (t.action ? Infinity : 4000));
   /* said once, as it is shown: its words, then its action's label */
-  const words = useMessages(), titleId = useStableId();
+  const words = useMessages(), titleId = useStableId(), lang = useWordLang();
   useEffect(() => {
     const e = el.current;
     if (!e) return;
@@ -1311,7 +1336,7 @@ function ToastView({ t, edge, toaster, onDone }: { t: ToastItem; edge: 'top' | '
       <div className="sg-toast__text"><span className="sg-toast__title" id={titleId}>{t.title}</span>{t.description != null && t.description !== false && t.description !== '' && <small className="sg-toast__desc">{t.description}</small>}</div>
       {t.action && <Button size="sm" variant="tinted" aria-describedby={titleId} onClick={() => { if (leaving.current) return; t.action!.onClick(); leave(); }}>{t.action.label}</Button>}
       {/* on every toast: also the single-pointer alternative to swiping it away (WCAG 2.5.7) */}
-      <IconButton className="sg-toast__close" size="sm" icon={<CloseIcon />} label={words.dismiss} aria-describedby={titleId} onClick={() => leave()} />
+      <IconButton className="sg-toast__close" size="sm" icon={<CloseIcon />} label={words.dismiss} lang={lang(undefined, words, 'dismiss')} aria-describedby={titleId} onClick={() => leave()} />
     </div>
   );
 }

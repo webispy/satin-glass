@@ -54,6 +54,8 @@ export const LIBRARY_DATA_NAMES: readonly string[] = [...LIBRARY_DATA];
    ThemeProvider provides it and portals write it as `lang`; a part that sets another `lang` reads it to give its own
    words their language back */
 export const LangCtx = /* @__PURE__ */ createContext<string | undefined>(undefined);
+/** the direction the nearest ThemeProvider that gives one is written in (its `dir`), for what is portalled out of it */
+export const DirCtx = /* @__PURE__ */ createContext<'ltr' | 'rtl' | undefined>(undefined);
 
 /* the words in effect: the nearest ThemeProvider's `messages` over its outer providers' (while the language and
    script stay the same: `scope`, wordsScope), put over the built-in table of its language (`table`); `over` is the

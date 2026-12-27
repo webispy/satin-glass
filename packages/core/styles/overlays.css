@@ -13,7 +13,6 @@
 .sg-root.sg-portal.sg-portal--toasts { z-index: var(--sg-z-toast); }
 
 .sg-scrim { position: fixed; inset: 0; background: var(--sg-scrim); opacity: 0; transition: opacity var(--sg-duration-base) ease; }
-.sg-scrim--clear { background: transparent; }
 .sg-scrim.is-open { opacity: 1; }
 /* closing (no longer .is-open), it fades out with its panel and is no longer a target: a press on the page meanwhile
    reaches the page, not a scrim that is going (the context menu's sets this inline too) */
@@ -93,6 +92,7 @@
 /* a link item (MenuItem with href) draws as a button item: no underline, which is for links in running text; the row
    already says it can be chosen */
 a.sg-menu__item { text-decoration: none; }
+.sg-menu__item[hidden] { display: none; }
 .sg-menu__item[data-active], .sg-menu__item:focus-visible { background: var(--sg-fill-strong); outline: var(--sg-focus-width) solid transparent; outline-offset: calc(-1 * var(--sg-focus-width)); }   /* the fill marks it; forced colours draw the outline */
 /* reached by keys, the item also takes the focus ring (inside its corners): the fill alone is what a pointer shows too */
 .sg-menu__item:focus-visible { outline-color: var(--sg-focus-ring); }

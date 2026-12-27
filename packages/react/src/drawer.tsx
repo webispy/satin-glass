@@ -24,7 +24,8 @@ import { glassClass } from './glass-class';
 import { IconButton } from './controls';
 import { CloseIcon } from './icons';
 import { enterEdge, exitEdge, scrimAt, scrimIn, track, useOverlayLifecycle, usePanelScroll, useRelease, useSwipeAnswer, useSwipeRelease, type CloseReason } from './overlay-hooks';
-import { useMessages } from './messages';
+import { useMessages, useWordLang } from './messages';
+import { shownSlot } from './badge-slot';
 
 type DrawerBase = Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'role' | 'children' | 'aria-label'> & {
   open: boolean;
@@ -117,7 +118,7 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
   /* the panel takes the app's other attributes: everything but the drawer's own options */
   const { open: _o, onClose: _c, side: _s, title: _t, leading: _l, trailing: _tr, children: _ch, width: _w, height: _h, dismissible: _d, labels: _lb, className: _cn, style: _st, 'aria-label': _al, 'aria-labelledby': _alb,
     resizable: _r, minHeight: _mn, maxHeight: _mx, defaultHeight: _dh, onHeightChange: _oh, ...rest } = props as DrawerBase & Resizable & { side?: string; width?: Length; height?: Length; title?: ReactNode; 'aria-label'?: string };
-  const m = useMessages();
+  const m = useMessages(), lang = useWordLang(), dir = rest.dir === 'rtl' || rest.dir === 'ltr' ? rest.dir : undefined;
   const { resizable, minHeight, maxHeight, defaultHeight, onHeightChange } = props as DrawerBase & Resizable;
   /* the height: controlled, or what the user last set (kept while the drawer stays mounted), or the given one */
   const [ownH, setOwnH] = useState<number | null>(null);
@@ -134,8 +135,8 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
   const fling = useSwipeRelease(open), ask = useSwipeAnswer(open);
   const close = useLatest(onClose);
   const canSwipe = useLatest(dismissible);
-  /* +1 when the drawer sits on the right (or bottom) edge and leaves that way, -1 on the left (or top) */
-  const sign = (p: HTMLElement) => (top ? (side === 'bottom' ? 1 : -1) : (side === 'end') !== (getComputedStyle(p).direction === 'rtl') ? 1 : -1);
+  /* (as the wrapper that places it is written: the panel's own dir="auto" is its words') +1 when the drawer sits on the right (or bottom) edge and leaves that way, -1 on the left (or top) */
+  const sign = (p: HTMLElement) => (top ? (side === 'bottom' ? 1 : -1) : (side === 'end') !== (getComputedStyle(p.parentElement ?? p).direction === 'rtl') ? 1 : -1);
   const offscreen = (p: HTMLElement) => (side === 'top' ? 'translateY(calc(-100% - 16px - env(safe-area-inset-top, 0px)))'
     : side === 'bottom' ? 'translateY(calc(100% + 16px + env(safe-area-inset-bottom, 0px)))'
     : `translateX(calc(${sign(p) * 100}% + ${sign(p) * 16}px))`);
@@ -173,7 +174,7 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
   const gripOf = (p: HTMLElement) => { const now = Math.round(p.offsetHeight), b = bounds(p); return { now, lo: Math.min(b.lo, now), hi: Math.max(b.hi, now) }; };
   const commit = (h: number) => { if (props.height === undefined) setOwnH(h); onHeightChange?.(h); };
   /* the drag is set up as the drawer opens: it reads the bounds and the callbacks of the latest commit (#498) */
-  const live = useLatest({ bounds, gripOf, commit, height: props.height });
+  const live = useLatest({ bounds, gripOf, commit, height: props.height, limits: `${minHeight}|${maxHeight}`, css: typeof minHeight === 'string' || typeof maxHeight === 'string' });
   /* a controlled height the user changed, told to the app: back to the app's own, which its next render changes when it
      takes the new one (a refused one left no render to write the old one back) */
   const settleH = (p: HTMLElement) => { const v = live.current.height; if (v !== undefined) p.style.setProperty('--_h', typeof v === 'number' ? `${v}px` : v); };
@@ -291,13 +292,16 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
       },
     });
     /* the grip: the free edge follows the pointer 1:1, between the bounds; it stops there, nothing springs */
-    let h0 = 0, v0 = '', wrote = '', lim = { lo: 0, hi: 0 }, sizing = false, e0 = 0;
+    let h0 = 0, v0 = '', wrote = '', lim = { lo: 0, hi: 0 }, limOf = '', sizing = false, e0 = 0;
+    /* read again where the app changes them, the header its height or the window its size, mid-drag; a CSS length every
+       time (what a var() or a vw comes to may change with none of these) */
+    const limits = () => { const k = `${live.current.limits}|${p.querySelector<HTMLElement>('.sg-drawer__header')?.offsetHeight}|${innerWidth}|${innerHeight}`; if (k !== limOf || live.current.css) { limOf = k; lim = live.current.bounds(p); } return lim; };
     const edge = () => { const r = p.getBoundingClientRect(); return side === 'bottom' ? r.top : r.bottom; };
     /* from 4 px on it is a drag (short of that a press steps the height, above): from there the edge follows 1:1 from where
        the press began; the entrance runs on until then */
     const offGrip = resizable && grip.current ? drag(grip.current, {
       axis: 'y', threshold: 4,
-      start: () => { h0 = p.offsetHeight; v0 = p.style.getPropertyValue('--_h'); wrote = ''; lim = live.current.bounds(p); sizing = false; e0 = edge(); },
+      start: () => { h0 = p.offsetHeight; v0 = p.style.getPropertyValue('--_h'); wrote = ''; limOf = ''; limits(); sizing = false; e0 = edge(); },
       move: ({ dy }) => {
         if (!sizing) {
           sizing = true; voidPress();
@@ -308,6 +312,7 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
         }
         /* the app set a new height meanwhile (a controlled one): that is the height a cancel goes back to */
         const now = p.style.getPropertyValue('--_h'); if (now !== (wrote || v0)) v0 = now;
+        limits();
         const h = Math.min(lim.hi, Math.max(lim.lo, h0 + growSign * dy)); wrote = `${h.toFixed(1)}px`; p.style.setProperty('--_h', wrote);
         setGripNow({ now: Math.round(h), lo: lim.lo, hi: lim.hi });
       },
@@ -320,7 +325,8 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
           if (wrote) setGripNow(live.current.gripOf(p));
           return;
         }
-        const h = Math.round(p.offsetHeight); live.current.commit(h); settleH(p); setGripNow(live.current.gripOf(p));
+        limits();
+        const h = Math.round(Math.min(lim.hi, Math.max(lim.lo, p.offsetHeight))); p.style.setProperty('--_h', `${h}px`); live.current.commit(h); settleH(p); setGripNow(live.current.gripOf(p));
       },
     }) : Object.assign(() => {}, { cancel() {} });
     return {
@@ -403,7 +409,7 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
   if (!mounted) return null;
   const w = typeof width === 'number' ? `${width}px` : width, h = typeof height === 'number' ? `${height}px` : height;
   const gripEl = top && resizable ? (
-    <div ref={grip} className="sg-drawer__grip" role="separator" aria-orientation="horizontal" tabIndex={0} aria-label={labels?.resize ?? m.resize}
+    <div ref={grip} className="sg-drawer__grip" role="separator" aria-orientation="horizontal" tabIndex={0} aria-label={labels?.resize ?? m.resize} lang={lang(labels?.resize, m, 'resize')}
       aria-controls={`${id}-b`} aria-valuenow={gripNow?.now} aria-valuemin={gripNow ? Math.round(gripNow.lo) : undefined} aria-valuemax={gripNow ? Math.round(gripNow.hi) : undefined}
       onKeyDown={(e) => { onGripKey(e); const p = panel.current; if (p) setGripNow(gripOf(p)); }}
       onPointerDown={onGripDown} onClick={onGripClick} />
@@ -411,15 +417,16 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
   return (
     <Portal>
       <div ref={scrim} className="sg-scrim" onClick={() => { if (!dismissible) return; fling.decline(); onClose('backdrop'); }} />
-      <div className="sg-drawer-wrap" data-side={side}>
-        <div ref={panelRef} {...rest} role="dialog" aria-modal="true" tabIndex={-1} aria-labelledby={title ? `${id}-t` : labelledBy} aria-label={title ? undefined : ariaLabel}
+      {/* the side it is on follows the drawer's own direction, as its motion does */}
+      <div className="sg-drawer-wrap" data-side={side} dir={dir}>
+        <div ref={panelRef} {...rest} role="dialog" aria-modal="true" tabIndex={-1} aria-labelledby={shownSlot(title) ? `${id}-t` : labelledBy} aria-label={shownSlot(title) ? undefined : ariaLabel}
           className={cx('sg-drawer', glassClass('strong', false, 'overlay'), className)} style={{ ...style, ...(top ? { '--_h': h } : { '--_w': w }) } as unknown as CSSProperties}>
           {side === 'bottom' && gripEl}
           <div className="sg-drawer__header">
             {leading}
-            {title ? <h2 id={`${id}-t`} className="sg-drawer__title">{title}</h2> : <span className="sg-drawer__title" />}
+            {shownSlot(title) ? <h2 id={`${id}-t`} className="sg-drawer__title">{title}</h2> : <span className="sg-drawer__title" />}
             {trailing}
-            <IconButton icon={<CloseIcon />} label={labels?.close ?? m.close} onClick={() => { fling.decline(); onClose('action'); }} data-sg-close />
+            <IconButton icon={<CloseIcon />} label={labels?.close ?? m.close} lang={lang(labels?.close, m, 'close')} onClick={() => { fling.decline(); onClose('action'); }} data-sg-close />
           </div>
           <div ref={scroller.ref} id={`${id}-b`} className="sg-drawer__body">{children}</div>
           {side === 'top' && gripEl}
