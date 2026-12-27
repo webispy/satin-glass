@@ -43,7 +43,10 @@ export type SelectGroup<T extends string = string> = {
 export type SelectProps<T extends string = string> = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'onChange' | 'value' | 'defaultValue' | 'name' | 'type' | 'role' | 'form' | 'aria-labelledby' | 'aria-haspopup' | 'aria-expanded' | 'aria-controls' | 'aria-activedescendant' | 'aria-invalid' | 'aria-required'> & {
   /** the choices, in order, and named groups of them ({ label, options }) */
   options: (SelectOption<T> | SelectGroup<T>)[];
-  value?: T | null; defaultValue?: T | null; onChange?: (value: T) => void;
+  /** the current value (controlled); use with `onChange`. A value not in `options` shows the placeholder and submits
+      empty; it is kept, and shown once `options` has it */
+  value?: T | null;
+  defaultValue?: T | null; onChange?: (value: T) => void;
   /** shown while nothing is chosen (default "Select…") */
   placeholder?: ReactNode;
   /** the visible label (above the field; inside the pill for 'filter'); it names the select */
@@ -302,8 +305,9 @@ export const Select = /* @__PURE__ */ forwardRef(function Select<T extends strin
           {helpId && <span id={helpId} className="sg-field__help">{help}</span>}
         </div>
       )}
-      {/* a disabled select submits nothing, as a disabled native control */}
-      {name && <input type="hidden" name={name} form={form} value={v ?? ''} disabled={disabled} />}
+      {/* what the field shows is what it submits: a value no option has (the list changed) is kept for when its option
+          is back, and submits empty until then. A disabled select submits nothing, as a disabled native control */}
+      {name && <input type="hidden" name={name} form={form} value={selected?.value ?? ''} disabled={disabled} />}
       {formNodes}
       {mounted && (
         <Portal className="sg-portal--passthrough sg-portal--anchored">

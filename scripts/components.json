@@ -7854,7 +7854,7 @@
    ]
   },
   "Select": {
-   "src": "select.tsx:89-325",
+   "src": "select.tsx:92-329",
    "category": "selection",
    "uses": [
     "CheckIcon",
@@ -18985,28 +18985,28 @@
   "select.tsx": [
    {
     "name": "ChevronsIcon",
-    "lines": "83-85",
+    "lines": "86-88",
     "owners": [
      "Select"
     ]
    },
    {
     "name": "isGroup",
-    "lines": "86",
+    "lines": "89",
     "owners": [
      "Select"
     ]
    },
    {
     "name": "textOf",
-    "lines": "87",
+    "lines": "90",
     "owners": [
      "Select"
     ]
    },
    {
     "name": "Select",
-    "lines": "89-325",
+    "lines": "92-329",
     "owners": [
      "Select"
     ]
