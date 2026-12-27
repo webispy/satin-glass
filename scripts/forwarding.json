@@ -470,6 +470,9 @@
  "ScatterChart": {
   "target": "figure.sg-chart"
  },
+ "ScrollArea": {
+  "target": "div.sg-scroll"
+ },
  "ScrollFade": {
   "target": "div.sg-scroll-fade",
   "owned": [

@@ -390,3 +390,24 @@
 @media (forced-colors: active) {
   .sg-card, .sg-list:not(.sg-list--plain) { outline: 1px solid CanvasText; outline-offset: -1px; }
 }
+
+/* ============================================================================================
+   ScrollArea (#582): an app's own scroll area; its scrollbar is with the others' (foundation.css)
+   ============================================================================================ */
+@property --sg-scroll-padding { syntax: "<length>"; inherits: false; initial-value: 0px; }   /* an area in this one has its own */
+.sg-scroll { box-sizing: border-box; min-inline-size: 0; min-block-size: 0; overflow: auto; padding: var(--sg-scroll-padding, 0px); }
+.sg-scroll:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }
+/* filling a rounded surface it stops short of the corners it meets, R/4 at the sides and 3R/8 at a rounded end (4 and 6 at 16:
+   inside the curve for every R, (3/4)² + (5/8)² < 1; design-language.md §9), and gives that back from its padding. An
+   end with something beyond it meets no corner */
+.sg-scroll--fill {
+  --_sr: var(--sg-frame-radius, 0px); --_si: calc(var(--_sr) / 4); --_st: calc(var(--_sr) * 3 / 8); --_sb: calc(var(--_sr) * 3 / 8);
+  flex: 1 1 auto; margin: var(--_st) var(--_si) var(--_sb);
+  padding: max(0px, var(--sg-scroll-padding, 0px) - var(--_st)) max(0px, var(--sg-scroll-padding, 0px) - var(--_si)) max(0px, var(--sg-scroll-padding, 0px) - var(--_sb));
+}
+:not([hidden], .sg-scroll-fade) ~ .sg-scroll--fill { --_st: 0px; }
+.sg-scroll--fill:has(~ :not([hidden], .sg-scroll-fade)) { --_sb: 0px; }
+/* in a card, which clips: the room its other children leave, whether the card's height is set or only capped */
+.sg-card:not(.sg-card--interactive, [hidden]):has(> .sg-scroll--fill:not([hidden])) { display: flex; flex-direction: column; }
+.sg-card > .sg-scroll--fill { --_sr: var(--sg-radius-lg); }
+.sg-card > :not(.sg-scroll--fill):is(:has(~ .sg-scroll--fill), .sg-scroll--fill ~ *) { flex: none; }

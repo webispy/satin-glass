@@ -107,6 +107,7 @@ export const fixtures: Record<string, (p: P) => ReactElement> = {
   RadioGroup: (p) => h('RadioGroup', { label: 'Size', ...p }, h('Radio', { value: 's', label: 'S' })),
   RangeCalendar: (p) => h('RangeCalendar', { 'aria-label': 'Stay', defaultMonth: new Date(2026, 0, 1), ...p }),
   ScatterChart: (p) => h('ScatterChart', { 'aria-label': 'Points', x: 'a', y: 'b', pointLabel: 'n', data: [{ n: 'p', a: 1, b: 2 }, { n: 'q', a: 2, b: 3 }], ...p }),
+  ScrollArea: (p) => h('ScrollArea', p, 'Long'),
   ScrollFade: (p) => h('ScrollFade', p, h('div', {}, 'Long')),
   SearchField: (p) => h('SearchField', { 'aria-label': 'Search', ...p }),
   SegmentedControl: (p) => h('SegmentedControl', { 'aria-label': 'View', options: opts, ...p }),

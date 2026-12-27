@@ -1434,6 +1434,7 @@
    "pages": [
     "a2ui",
     "dashboard",
+    "display",
     "evaluation",
     "form",
     "lab",
@@ -1446,7 +1447,8 @@
     "spec/forced-colours.spec.mjs",
     "spec/keyvalue.spec.mjs",
     "spec/parts.spec.mjs",
-    "spec/reduce-motion.spec.mjs"
+    "spec/reduce-motion.spec.mjs",
+    "spec/settings.spec.mjs"
    ]
   },
   "CardBody": {
@@ -1505,6 +1507,7 @@
    ],
    "pages": [
     "dashboard",
+    "display",
     "evaluation",
     "form",
     "lists"
@@ -7616,6 +7619,37 @@
     "spec/v06.spec.mjs"
    ]
   },
+  "ScrollArea": {
+   "src": "scrollarea.tsx:31-70",
+   "category": "layout",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "scrollarea:len",
+    "utils:cx",
+    "utils:mergeRefs",
+    "utils:refInProps",
+    "utils:useIsoLayoutEffect"
+   ],
+   "core": [],
+   "classes": [
+    "sg-scroll",
+    "sg-scroll--fill",
+    "sg-scroll--hover",
+    "sg-scroll-padding"
+   ],
+   "stylesheets": [
+    "foundation.css",
+    "layout.css"
+   ],
+   "pages": [
+    "display"
+   ],
+   "suites": [
+    "spec/scroll-area.spec.mjs"
+   ]
+  },
   "ScrollFade": {
    "src": "layout.tsx:390-407",
    "category": "navigation",
@@ -7631,6 +7665,7 @@
     "sg-scroll-fade--*"
    ],
    "stylesheets": [
+    "layout.css",
     "navigation.css"
    ],
    "pages": [
@@ -10000,6 +10035,7 @@
     "spec/interact.spec.mjs",
     "spec/keyvalue.spec.mjs",
     "spec/parts.spec.mjs",
+    "spec/scroll-area.spec.mjs",
     "spec/stream.spec.mjs",
     "spec/visual.spec.mjs"
    ]
@@ -18930,6 +18966,22 @@
     ]
    }
   ],
+  "scrollarea.tsx": [
+   {
+    "name": "len",
+    "lines": "29",
+    "owners": [
+     "ScrollArea"
+    ]
+   },
+   {
+    "name": "ScrollArea",
+    "lines": "31-70",
+    "owners": [
+     "ScrollArea"
+    ]
+   }
+  ],
   "select.tsx": [
    {
     "name": "ChevronsIcon",
@@ -20948,6 +21000,7 @@
      "QuestionRequest",
      "RadioGroup",
      "ScatterChart",
+     "ScrollArea",
      "SegmentedControl",
      "Select",
      "SequenceChart",
@@ -21099,6 +21152,7 @@
      "RadioGroup",
      "RangeCalendar",
      "ScatterChart",
+     "ScrollArea",
      "ScrollFade",
      "SearchField",
      "SegmentedControl",
@@ -21321,6 +21375,7 @@
      "Progress",
      "QuestionRequest",
      "RadioGroup",
+     "ScrollArea",
      "SegmentedControl",
      "Select",
      "Sheet",
@@ -21397,6 +21452,7 @@
      "Progress",
      "QuestionRequest",
      "RadioGroup",
+     "ScrollArea",
      "SegmentedControl",
      "Select",
      "Sheet",

@@ -58,4 +58,5 @@ export * from './datetime';
 export * from './weekday';
 export * from './navstack';
 export * from './splitview';
+export * from './scrollarea';
 export type { Anchor } from './overlay-hooks';

@@ -1,6 +1,6 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
-  Accordion, AppBar, Avatar, Breadcrumbs, Button, Code, IconButton, Link, List, ListItem, MediaViewer, SearchField, SegmentedControl, Skeleton, Slider, SplitView, Stack, Switch, Text, Timeline, TimelineItem, useSplitView, useToast,
+  Accordion, AppBar, Avatar, Breadcrumbs, Button, Card, CardHeader, Code, IconButton, Link, List, ListItem, MediaViewer, Popover, ScrollArea, SearchField, SegmentedControl, Skeleton, Slider, SplitView, Stack, Switch, Text, Timeline, TimelineItem, useSplitView, useToast,
 } from '@satin-glass/react';
 import { Activity, AlertTriangle, CheckCircle2, ChevronLeft, Folder, Home, MessageSquare, Pencil, Plus, Share, Star, UserPlus } from 'lucide-react';
 import { Demo, Page, Photo, Section, Usage } from '../shared';
@@ -13,6 +13,8 @@ import MediaViewerExample from '../examples/display-media-viewer';
 import mediaViewerSrc from '../examples/display-media-viewer?raw';
 import SplitViewExample from '../examples/display-split-view';
 import splitViewSrc from '../examples/display-split-view?raw';
+import ScrollAreaExample from '../examples/display-scroll-area';
+import scrollAreaSrc from '../examples/display-scroll-area?raw';
 
 function usePlaces() {
   const t = useT();
@@ -198,6 +200,13 @@ export function Display() {
         <NestedSplitDemo />
         <Usage example={SplitViewExample} code={splitViewSrc} />
       </Section>
+      <Section id="scroll-area" refs={['ScrollArea']} title={t({ en: 'Scroll area', ko: '스크롤 영역' })} intro={<L
+        en={<>Use <Code>ScrollArea</Code> for a scrolling area of your own: it has the same scrollbar as the library's tables and panels. With <Code>fill</Code> it fills a card or a split view pane, and the rounded corners do not cut the scrollbar. <Code>scrollbar="hover"</Code> shows the scrollbar while the pointer is over the area or the focus is inside it, and always on touch screens and in high contrast.</>}
+        ko={<>앱에서 직접 만드는 스크롤 영역에는 <Code>ScrollArea</Code>를 쓰세요. 라이브러리의 표나 패널과 같은 스크롤바가 적용됩니다. <Code>fill</Code>을 지정하면 카드나 분할 뷰의 패널을 가득 채우고, 스크롤바가 둥근 모서리에 잘리지 않습니다. <Code>scrollbar="hover"</Code>를 지정하면 포인터를 올리거나 포커스가 있을 때만 스크롤바가 보입니다. 터치 화면과 고대비에서는 늘 보입니다.</>} />}>
+        <ScrollAreaDemo />
+        {SCROLL && <ScrollAreaCases />}
+        <Usage example={ScrollAreaExample} code={scrollAreaSrc} />
+      </Section>
       <MediaViewer open={viewer !== null} onClose={() => setViewer(null)} index={at} onIndexChange={setAt}
         aria-label={t({ en: 'Photo viewer', ko: '사진 보기' })} labels={{ close: t({ en: 'Close', ko: '닫기' }), previous: t({ en: 'Previous photo', ko: '이전 사진' }), next: t({ en: 'Next photo', ko: '다음 사진' }) }}
         getOrigin={(i) => thumbs.current[i]}
@@ -282,10 +291,44 @@ function Log({ entries, start, label }: { entries: LogEntry[]; start: number; la
 function EventLog() { const t = useT(); return <Log entries={useActivity()} start={4} label={t({ en: 'Document activity', ko: '문서 활동' })} />; }
 function DeployLog() { const t = useT(); return <Log entries={useDeploys()} start={3} label={t({ en: 'Deploy log', ko: '배포 기록' })} />; }
 
-/* a pane's scroll area: in a rounded panel it stops short of the corners it meets, so they do not cut its scrollbar
-   (4 px at the sides, 6 px at a rounded end: design-language §9, #242); `top` when nothing sits above it */
-function PaneScroll({ rim, top, children, style }: { rim: boolean; top?: boolean; children: ReactNode; style?: CSSProperties }) {
-  return <div style={{ flex: 1, minHeight: 0, overflow: 'auto', margin: rim ? `${top ? 6 : 0}px 4px 6px` : 0, ...style }}>{children}</div>;
+/* `?scroll=1`: a capped card with a header, a hidden footer and a footer; an app's frame; an area in an area; one in a popover: for spec/scroll-area.spec.mjs */
+const SCROLL = typeof location !== 'undefined' && new URLSearchParams(location.search).get('scroll') === '1';
+function ScrollAreaCases() {
+  const [a, setA] = useState<HTMLElement | null>(null), [n, setN] = useState(30);
+  const rows = Array.from({ length: n }, (_, i) => <p key={i} style={{ margin: 0 }}>Row {i}</p>);
+  return (
+    <Demo col data-demo="scroll-area-cases" style={{ gap: 16 }}>
+      <Card style={{ maxHeight: 200, width: 260 }} data-case="capped"><CardHeader title="Top" /><ScrollArea fill padding={16}>{rows}</ScrollArea><footer hidden>None</footer></Card>
+      <Card style={{ maxHeight: 200, width: 260 }} data-case="footer"><ScrollArea fill padding={16}>{rows}</ScrollArea><footer style={{ padding: 12 }}>Foot</footer></Card>
+      <div style={{ ['--sg-frame-radius' as string]: '32px', borderRadius: 32, border: '1px solid', overflow: 'hidden', height: 200, width: 260, display: 'flex', flexDirection: 'column' }} data-case="frame">
+        <ScrollArea fill scrollbar="hover" padding={20}><ScrollArea maxHeight={60}>{rows}</ScrollArea>{rows}</ScrollArea>
+      </div>
+      <Card hidden data-case="hidden"><ScrollArea fill>Hidden</ScrollArea></Card>
+      <Stack direction="row" gap={2}><Button data-case="open" onClick={(e) => setA(e.currentTarget)}>Open</Button><Button data-case="few" onClick={() => setN(2)}>Few</Button></Stack>
+      <Popover open={!!a} onClose={() => setA(null)} anchor={a} aria-label="Rows"><ScrollArea maxHeight={160}>{rows}<Button>In it</Button></ScrollArea></Popover>
+    </Demo>
+  );
+}
+/* cards of one height: a list with nothing above it, and text under a header; then lines wider than their box */
+function ScrollAreaDemo() {
+  const t = useT(), places = usePlaces();
+  const lines = Array.from({ length: 9 }, (_, i) => `2026-05-${String(i + 10)}T09:12:0${i}Z  sensor-${i + 1}  soil_moisture=${41 + i}%  temperature=${18 + i}.4C  battery=${97 - i}%  signal=-${60 + i}dBm  firmware=2.4.${i}`);
+  return (
+    <Demo col data-demo="scroll-area" style={{ alignItems: 'stretch', gap: 16 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(240px, 100%), 1fr))', gap: 16 }}>
+        <Card variant="outlined" style={{ height: 280 }} data-case="list">
+          <ScrollArea fill aria-label={t({ en: 'Places', ko: '장소' })}><List plain density="compact">{places.map((p) => <ListItem key={p} title={p} />)}</List></ScrollArea>
+        </Card>
+        <Card variant="outlined" style={{ height: 280 }} data-case="text">
+          <CardHeader title={t({ en: 'Watering notes', ko: '물 주기 메모' })} />
+          <ScrollArea fill scrollbar="hover" padding={16} aria-label={t({ en: 'Watering notes', ko: '물 주기 메모' })}>
+            <Stack gap={3}>{places.slice(0, 9).map((p, i) => <Text key={p}>{t({ en: `${p}: water the beds by the wall every ${i + 2} days, early in the morning.`, ko: `${p}: 담장 옆 화단에는 ${i + 2}일마다 이른 아침에 물을 줍니다.` })}</Text>)}</Stack>
+          </ScrollArea>
+        </Card>
+      </div>
+      <ScrollArea maxHeight={140} aria-label={t({ en: 'Sensor readings', ko: '센서 기록' })} data-case="wide"><pre lang="en" style={{ margin: 0, font: '12px/1.6 var(--sg-font-mono, monospace)', color: 'var(--sg-label-secondary)' }}>{lines.join('\n')}</pre></ScrollArea>
+    </Demo>
+  );
 }
 /* the chat's header: the process button opens the side pane's sheet while narrow, and collapses and restores it while
    split. Inside a nested split the SplitView to open is the outer one, read above the inner split and passed in (and
@@ -331,13 +374,13 @@ function SplitViewDemo() {
       <div style={{ maxWidth: '100%', width, height: stacked ? 440 : 320, border: '1px solid var(--sg-separator)', borderRadius: 12, overflow: 'hidden', background: 'var(--sg-bg-grouped)', padding: variant === 'panels' ? 12 : 0 }}>
         <SplitView variant={variant} sidePlacement={placement} resizable={resizable} breakpoint={640} sideSize={stacked ? 180 : 280} style={{ height: '100%' }}
           sideLabel={t({ en: 'Process', ko: '진행 과정' })} side={
-            <PaneScroll rim={variant === 'panels'} top><List plain density="compact" titleLines={2}>{steps.map((s, i) => <ListItem key={i} leading={<CheckCircle2 />} plainLeading title={s} />)}</List></PaneScroll>
+            <ScrollArea fill><List plain density="compact" titleLines={2}>{steps.map((s, i) => <ListItem key={i} leading={<CheckCircle2 />} plainLeading title={s} />)}</List></ScrollArea>
           }>
           <ChatHeader />
           {/* the text starts under the title, 16 px in: the rim is 4 of them */}
-          <PaneScroll rim={variant === 'panels'} style={{ padding: variant === 'panels' ? '16px 12px' : 16 }}>
+          <ScrollArea fill padding={16}>
             <Text>{t({ en: 'Water the tomatoes in the morning, and the lettuce every other day while it stays dry.', ko: '토마토는 아침에 물을 주고, 상추는 건조한 동안 이틀에 한 번 주세요.' })}</Text>
-          </PaneScroll>
+          </ScrollArea>
         </SplitView>
       </div>
     </Demo>
@@ -352,7 +395,7 @@ function NestedSplitDemo() {
       <Text variant="footnote" tone="secondary">{t({ en: 'Nested: a split inside a pane; each handle resizes its own split', ko: '중첩: 패널 안의 분할. 손잡이마다 해당 분할의 크기를 조절합니다.' })}</Text>
       <div style={{ height: 460, border: '1px solid var(--sg-separator)', borderRadius: 12, overflow: 'hidden', background: 'var(--sg-bg-grouped)', padding: 12 }}>
         <SplitView variant="panels" resizable breakpoint={640} sideSize={260} style={{ height: '100%' }} sideLabel={t({ en: 'Plan', ko: '계획' })} side={
-          <PaneScroll rim top><List plain density="compact">{[t({ en: 'Read the plot plan', ko: '텃밭 배치도 읽기' }), t({ en: 'Checked the weather', ko: '날씨 확인' }), t({ en: 'Drafted the reply', ko: '답변 작성' })].map((s, i) => <ListItem key={i} leading={<CheckCircle2 />} plainLeading title={s} />)}</List></PaneScroll>
+          <ScrollArea fill><List plain density="compact">{[t({ en: 'Read the plot plan', ko: '텃밭 배치도 읽기' }), t({ en: 'Checked the weather', ko: '날씨 확인' }), t({ en: 'Drafted the reply', ko: '답변 작성' })].map((s, i) => <ListItem key={i} leading={<CheckCircle2 />} plainLeading title={s} />)}</List></ScrollArea>
         }>
           <ChatAndLog />
         </SplitView>
@@ -366,12 +409,12 @@ function ChatAndLog() {
   const lines = ['$ garden plan --week 50', 'read plot.yaml (12 beds)', 'fetched forecast: 3 dry days', 'watering: tomatoes daily, lettuce every 2 days', 'done in 1.4 s'];
   return (
     <SplitView variant="panels" resizable breakpoint={0} sidePlacement="bottom" sideSize={150} sideLabel={t({ en: 'Log', ko: '로그' })} side={
-      <PaneScroll rim top><pre lang="en" style={{ margin: 0, padding: 8, font: '12px/1.6 var(--sg-font-mono, monospace)', color: 'var(--sg-label-secondary)' }}>{lines.join('\n')}</pre></PaneScroll>
+      <ScrollArea fill><pre lang="en" style={{ margin: 0, padding: 8, font: '12px/1.6 var(--sg-font-mono, monospace)', color: 'var(--sg-label-secondary)' }}>{lines.join('\n')}</pre></ScrollArea>
     }>
       <ChatHeader split={outer} show={t({ en: 'Show plan', ko: '계획 보기' })} />
-      <PaneScroll rim style={{ padding: '16px 12px' }}>
+      <ScrollArea fill padding={16}>
         <Text>{t({ en: 'Water the tomatoes in the morning, and the lettuce every other day while it stays dry.', ko: '토마토는 아침에 물을 주고, 상추는 건조한 동안 이틀에 한 번 주세요.' })}</Text>
-      </PaneScroll>
+      </ScrollArea>
     </SplitView>
   );
 }
