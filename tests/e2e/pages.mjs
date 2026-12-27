@@ -10,6 +10,11 @@ import { readFileSync } from 'node:fs';
 export const ALL_PAGES = [...readFileSync(new URL('../../apps/docs/src/routes.ts', import.meta.url), 'utf8').matchAll(/\{ id: '([a-z0-9-]+)', label:/g)].map((m) => m[1]);
 if (ALL_PAGES.length < 15) throw new Error(`found only ${ALL_PAGES.length} docs pages in apps/docs/src/routes.ts`);
 
+/* the reference's guides, from the list its page registers them in */
+const LIST = /\bconst GUIDES\b[^=]*=\s*\[([\s\S]*?)\n\];/.exec(readFileSync(new URL('../../apps/docs/src/reference/main.tsx', import.meta.url), 'utf8'))?.[1] ?? '';
+export const GUIDES = [...LIST.matchAll(/\bid:\s*'([a-z0-9-]+)'/g)].map((m) => m[1]);
+if (GUIDES.length < 4) throw new Error(`found only ${GUIDES.length} guides in apps/docs/src/reference/main.tsx`);
+
 const asked = (process.env.E2E_PAGES ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 const unknown = asked.filter((id) => id !== 'reference' && !ALL_PAGES.includes(id));
 if (unknown.length) throw new Error(`E2E_PAGES names pages apps/docs/src/routes.ts does not have: ${unknown.join(', ')} (it has ${ALL_PAGES.join(', ')})`);
@@ -29,9 +34,7 @@ const SITE = [
   { id: 'reference/Button', path: '/reference/', hash: '#/Button', ready: 'main .docs__page .api' },
   { id: 'reference/DataTable', path: '/reference/', hash: '#/DataTable', ready: 'main .docs__page .api' },
   { id: 'reference/Column', path: '/reference/', hash: '#/Column', ready: 'main .docs__page .api' },
-  { id: 'reference/guide/start', path: '/reference/', hash: '#/guide/start', ready: 'main .docs__page section' },
-  { id: 'reference/guide/theming', path: '/reference/', hash: '#/guide/theming', ready: 'main .docs__page section' },
-  { id: 'reference/guide/a11y', path: '/reference/', hash: '#/guide/a11y', ready: 'main .docs__page section' },
+  ...GUIDES.map((g) => ({ id: `reference/guide/${g}`, path: '/reference/', hash: `#/guide/${g}`, ready: 'main .docs__page section' })),
 ];
 /* narrowed, only the reference's pages, and only when E2E_PAGES names `reference` (its option tables changed) */
 export const SITE_PAGES = !NARROWED ? SITE : asked.includes('reference') ? SITE.filter((pg) => pg.path === '/reference/') : [];

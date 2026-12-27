@@ -22,7 +22,7 @@
 // end of the run (line-reporter.mjs), in place of the suite's own "no page errors" line.
 import { readFileSync } from 'node:fs';
 import { test, check, withQ, pw } from '../fixtures.mjs';
-import { PAGES } from '../pages.mjs';
+import { GUIDES, PAGES } from '../pages.mjs';
 /* A2UI's replay adds its form 250 ms after the page mounts (apps/docs/src/a2ui/fixtures.ts), which the suite's fixed
    wait covered: its controls are waited for, 5 s at most (a page without the replay passes at once) */
 const replayed = (p) => p.waitForFunction(() => { const r = document.querySelector('.a2ui-replay'); return !r || !!r.querySelector('.a2ui-replay__surface :is(input, button, textarea)'); }, null, { timeout: 5000 }).then(() => {}, () => {});
@@ -94,7 +94,7 @@ const inventory = () => {
 
 test('the reference in English: no Korean shown', async ({ newPage }) => {
   const p = await open(newPage);
-  for (const hash of ['#/', '#/guide/start', '#/guide/theming', '#/guide/a11y', '#/Button', '#/DataTable', '#/ToastOptions', '#/CloseReason', '#/useToast', '#/describeWeekdays']) {
+  for (const hash of ['#/', ...GUIDES.map((g) => `#/guide/${g}`), '#/Button', '#/DataTable', '#/ToastOptions', '#/CloseReason', '#/useToast', '#/describeWeekdays']) {
     await p.goto('about:blank'); await p.goto(R(hash, 'en')); await p.waitForSelector('.docs__page header', { timeout: 15000 }); await settle(p);
     const ko = await korean(p);
     check(`reference ${hash} (en): no Korean shown`, ko.length === 0, ko.slice(0, 6).join(' | '));

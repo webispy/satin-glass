@@ -42,7 +42,7 @@ import { addedSuites } from '../../scripts/suite-registration.mjs';
 
 const ROOT = new URL('../../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, ROOT), 'utf8');
-const git = (...a) => spawnSync('git', a, { encoding: 'utf8', cwd: ROOT });
+const git = (...a) => spawnSync('git', a, { encoding: 'utf8', cwd: ROOT, maxBuffer: 1 << 28 });
 const argv = process.argv.slice(2);
 const JSON_OUT = argv.includes('--json');
 const log = (...a) => { if (!JSON_OUT) console.log(...a); };
@@ -188,8 +188,9 @@ for (const f of files) {
     const nowText = read(f).split('\n'), wasText = old.stdout.split('\n');
     const headDecls = DECLS[file].map((d) => ({ ...d, ranges: parseLines(d.lines) }));
     const ownersByName = Object.fromEntries(DECLS[file].map((d) => [d.name, d.owners]));
-    const diff = git('diff', '-U0', base, '--', f).stdout;
-    let bad = null;
+    /* as text and as git writes it, whatever the attributes and settings of this clone say */
+    const got = git('diff', '--text', '--no-ext-diff', '--no-textconv', '--no-color', '-U0', base, '--', f), diff = got.stdout ?? '';
+    let bad = got.status !== 0 ? 'git could not compare it' : null, hunks = 0;
     const hit = (side, l) => {
       const mod = side === 'new' ? now : was, text = side === 'new' ? nowText : wasText;
       if (!(text[l - 1] ?? '').trim() || mod.commentLines.has(l)) return;   /* blank, or a comment between statements */
@@ -216,10 +217,12 @@ for (const f of files) {
       bad ??= `${at} ${l}: outside any declaration`;
     };
     for (const h of diff.matchAll(/^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/gm)) {
+      hunks++;
       const [os, oc, ns, nc] = [+h[1], h[2] === undefined ? 1 : +h[2], +h[3], h[4] === undefined ? 1 : +h[4]];
       for (let l = os; l < os + oc; l++) hit('old', l);
       for (let l = ns; l < ns + nc; l++) hit('new', l);
     }
+    if (!hunks && old.stdout !== read(f)) bad ??= 'changed, with no line of it to be read';
     if (bad) fallback.push([f, bad]);
   } else if ((m = f.match(/^apps\/docs\/src\/((?:pages|examples)\/[\w-]+)\.tsx?$/))) {
     /* a docs page or an example (its words, its demos): the suites that open the pages showing it, and the check of

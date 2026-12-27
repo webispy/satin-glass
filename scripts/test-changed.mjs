@@ -50,6 +50,8 @@ export const ROOT_CONFIG = ['.nvmrc', 'package.json', 'pnpm-lock.yaml', 'pnpm-wo
    built-in words (the glossary check) and the commit-msg hook. A script's test that comes to read another file adds
    it here */
 const SCRIPTED = /^(scripts\/|tests\/e2e\/|\.github\/workflows\/|\.githooks\/|(CHANGELOG|README|README\.ko)\.md$|docs\/glossary\.json$|packages\/(react|a2ui)\/src\/words\.ts$)/;
+/* what the glossary check reads besides, and no other script's test: its own test alone (the others take a minute) */
+const GLOSSARY = /^(docs\/design-language\.md$|apps\/docs\/src\/(?!(.*\/)?generated\/).*\.tsx?$)/;
 
 /**
  * What changed, and since when. `base` is the commit where HEAD left the ref asked for (`--base`, `envBase`, or
@@ -176,7 +178,7 @@ export function plan(files, tests, r18 = reads18()) {
     else if (react18) packages.push({ pkg: p, mode: 'files', why: 'a file its React 18 configuration reads changed', extra, build, react18 });
   }
   const workflows = files.some((f) => f.startsWith('.github/workflows/') || f === 'scripts/workflow-scripts.mjs');
-  return { packages, scripts: root || files.some((f) => SCRIPTED.test(f)), workflows };
+  return { packages, scripts: root || files.some((f) => SCRIPTED.test(f)) || (files.some((f) => GLOSSARY.test(f)) && 'glossary'), workflows };
 }
 
 /* the newest change under a folder: every file and folder in it (a folder's time moves when a file leaves it); at
@@ -197,6 +199,13 @@ export const noteOf = (pkg, root = ROOT) => join(root, 'node_modules/.cache/test
 export function built(pkg, root = ROOT) {
   mkdirSync(dirname(noteOf(pkg, root)), { recursive: true });
   writeFileSync(noteOf(pkg, root), '');
+}
+/** what a package's build is made from, as it stands: the newest change in its own files, in those and the builds of the
+    packages before it, and in the root configuration */
+export function inputsOf(pkg, root = ROOT) {
+  const dir = (p) => join(root, 'packages', p), all = PKGS.slice(0, PKGS.indexOf(pkg) + 1).filter((p) => existsSync(dir(p)));
+  return [...all.map((p) => newest(dir(p))), ...all.filter((p) => p !== pkg && existsSync(join(dir(p), 'dist'))).map((p) => newest(join(dir(p), 'dist'), false)),
+    ...ROOT_CONFIG.map((f) => (existsSync(join(root, f)) ? statSync(join(root, f)).mtimeMs : 0))].join(' ');
 }
 /**
  * Why a package's build cannot be vouched for, or '' when it can: this command saw it finish (noteOf), nothing in
@@ -254,8 +263,17 @@ if (asCommand()) {
     if (!build) { console.log(`\n! ${at}: ${why}, and --no-build leaves it so: ${who} may not see the change`); return; }
     /* the note goes before the build: one that fails, whatever it left in dist/, is not vouched for next time */
     if (!dry) rmSync(noteOf(p), { force: true });
-    if (!run(`${at}: build (${why}, and ${who} import it)`, 'pnpm', ['run', 'build'], at)) unbuilt.push(p);
-    else if (!dry) built(p);
+    /* a file saved while the build ran may not be in it, though it is older than the note would be: built again */
+    for (let i = 0; ; i++) {
+      /* what it is built from too, when that is what changed */
+      if (i) for (const q of PKGS.slice(0, PKGS.indexOf(p))) if (!unbuilt.length && stale(q)) make(q, `packages/${q}`, `packages/${p}`);
+      if (unbuilt.length) return;
+      const from = dry ? '' : inputsOf(p);
+      if (!run(`${at}: build (${i ? 'something it is made from changed as it ran' : why}, and ${who} import it)`, 'pnpm', ['run', 'build'], at)) { unbuilt.push(p); return; }
+      if (dry) return;
+      if (inputsOf(p) === from) { built(p); return; }
+      if (i === 2) { failed++; console.error(`test:changed: ${at} kept changing as it was built`); unbuilt.push(p); return; }
+    }
   };
   for (const [i, p] of PKGS.entries()) {
     const job = todo.packages.find((j) => j.pkg === p), at = `packages/${p}`;
@@ -275,7 +293,8 @@ if (asCommand()) {
     make(p, at, 'the tests of the packages after it');
   }
 
-  if (todo.scripts) {
+  if (todo.scripts === 'glossary') run('the glossary check\'s own test', 'node', ['--test', 'scripts/glossary.test.mjs']);
+  else if (todo.scripts) {
     if (todo.workflows) run('the workflows: every run step parses as bash', 'node', ['scripts/workflow-scripts.mjs']);
     run("the scripts' own tests", 'node', ['--test', ...readdirSync('scripts').filter((f) => f.endsWith('.test.mjs')).sort().map((f) => `scripts/${f}`)]);
   }
