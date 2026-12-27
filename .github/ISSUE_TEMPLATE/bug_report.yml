@@ -2,6 +2,9 @@ name: Bug report
 description: Something looks or behaves wrong
 labels: [bug]
 body:
+  - type: markdown
+    attributes:
+      value: "Issues are public. Report a security problem [privately](https://github.com/webispy/satin-glass/security/advisories/new) instead."
   - type: textarea
     id: what
     attributes:
@@ -15,7 +18,7 @@ body:
       label: Steps to reproduce
       description: A minimal example (code, a docs page and the settings in its URL, or a sandbox link).
       placeholder: |
-        1. Open the docs page #/selection?mode=dark&rm=1
+        1. Open the gallery at gallery/?mode=dark&rm=1#/selection
         2. ...
     validations:
       required: true

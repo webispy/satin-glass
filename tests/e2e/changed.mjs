@@ -12,8 +12,9 @@
 //                                  page, or a changed line outside any class rule, means everything
 //    Anything the categories share — tokens, core's behaviour code, foundation, React helpers no entry names, the
 //    docs app's frame, build files — and any file this script does not know means: run everything.
-// 2. A changed stylesheet that others need (the README's table, in categories.mjs) pulls those in too: controls and
-//    overlays -> layout, selection, data; layout and selection -> data.
+// 2. A changed stylesheet that others need (the README's table, in categories.mjs) pulls those in too: overlays ->
+//    layout, navigation, selection, data; controls -> those, overlays and feedback; layout -> selection, data;
+//    navigation -> selection; selection -> data.
 // 3. Every suite says what it covers on a `// covers:` line. A suite runs in all three engines when it covers a
 //    selected category or is itself changed. Suites that cover `*` (render matrix, edge cases, axe, reduced motion) run
 //    once, in Chromium, when anything in the library changed; `css` (the split-stylesheet check) when a stylesheet

@@ -44,8 +44,8 @@ test('a stylesheet: the suites of the categories that need it too, as the README
     for (const s of ['spec/splitview.spec.mjs', 'spec/selection.spec.mjs', 'spec/data.spec.mjs']) assert.ok(p.files.includes(s), `${f}: ${s} in ${p.files}`);
   }
   assert.ok(!pick('packages/core/styles/navigation.css').files.includes('spec/splitview.spec.mjs'));
-  assert.deepEqual(dependents('controls'), ['layout', 'selection', 'data']);
-  assert.deepEqual(dependents('overlays'), ['layout', 'selection', 'data']);
+  assert.deepEqual(dependents('controls'), ['layout', 'navigation', 'selection', 'overlays', 'feedback', 'data']);
+  assert.deepEqual(dependents('overlays'), ['layout', 'navigation', 'selection', 'data']);
   /* the table is the README's, in both languages: "CSS to load as well (besides foundation)" */
   for (const readme of ['README.md', 'README.ko.md']) {
     const rows = Object.fromEntries([...readFileSync(readme, 'utf8').matchAll(/^\| `(\w+)` \|.*\| ([^|]*) \|$/gm)].filter(([, c]) => CATS.includes(c)).map(([, c, needs]) => [c, [...needs.matchAll(/`(\w+)`/g)].map((m) => m[1])]));

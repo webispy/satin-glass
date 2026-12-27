@@ -1,7 +1,12 @@
 # Contributing
 
-How work is planned, checked and shown before it lands is in [AGENTS.md](AGENTS.md); this file covers setup,
-commits, adding a component, tests and releases.
+**Issues are welcome; pull requests are not accepted for now.** The library is at an early stage and its design and API
+still change quickly, so the maintainer makes all code changes. Pull requests from outside will be closed without
+review. Open an [issue](https://github.com/webispy/satin-glass/issues) for a bug or an idea, and describe the fix there
+if you have one. Report a security problem [privately](SECURITY.md), not in an issue.
+
+The rest of this file is for whoever works on the code. How work is planned, checked and shown before it lands is in
+[AGENTS.md](AGENTS.md); this file covers setup, commits, adding a component, tests and releases.
 
 ## Setup
 
@@ -86,8 +91,9 @@ the others. Its commit messages and description are the record; the changelog is
 
 ## Tests while working
 
-`pnpm test:changed` and `pnpm e2e:changed` run only what covers the change: uncommitted work on `main`, or a branch
+`pnpm test:changed` and `pnpm e2e:affected` run only what covers the change: uncommitted work on `main`, or a branch
 against its merge base (`--base <ref>` to compare with something else; see the [README](README.md#development)).
+`pnpm e2e:changed` is the broader run, by category and in all three engines.
 A new e2e suite needs two things to run at all: an entry in the phase lists of `tests/e2e/run.mjs` (and its time in
 `EST`), and a `// covers: <categories>` line near its top (category names, `*` for any, `css` for any stylesheet)
 so that `e2e:changed` picks it.
@@ -111,8 +117,9 @@ why.
 The suites are moving to Playwright Test one at a time (#60). A suite that has moved lives in `tests/e2e/spec/` as
 `<name>.spec.mjs`, and `run.mjs` and suite selection name it by its path under `tests/e2e/`
 (`E2E_FILES=spec/edge.spec.mjs`). Each of its tests opens a page of its own (steps that build on one another share
-one), so you can run a single case against a docs build that is already served: start `pnpm --filter docs preview`
-(port 4173; set `E2E_PORT` when you serve it on another), then run `BROWSER=webkit pnpm exec playwright test --config
+one), so you can run a single case against a served docs build. Build it with `pnpm --filter docs build` (after `pnpm
+build`, and again whenever the docs or a package changes), start `pnpm --filter docs preview` (port 4173; set
+`E2E_PORT` when you serve it on another), then run `BROWSER=webkit pnpm exec playwright test --config
 tests/e2e/playwright.config.mjs -g 'dialog' --trace on`. `-g` picks the tests whose titles match, `BROWSER` the engine
 (Chromium when unset), and `--trace on` records a trace of each, which `pnpm exec playwright show-trace` opens from
 `tests/e2e/test-results/`. The output reads as it did before the move: a line for each check, then the page-error
