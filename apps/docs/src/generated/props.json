@@ -3127,6 +3127,48 @@
    "RefAttributes"
   ]
  },
+ "ScrollArea": {
+  "kind": "component",
+  "category": "layout",
+  "description": "An app's own scroll area with the library's scrollbar, on both axes: whatever does not fit scrolls. While there is something to scroll it is a tab stop, so that the arrow keys can scroll it (a `tabIndex` given to it wins); give it an `aria-label` or `aria-labelledby` and it is a named region too. The class `sg-scroll` gives markup of the app's own the same look (`sg-scroll--hover` and `sg-scroll--fill` for the options, and the CSS variable `--sg-scroll-padding` for the padding).",
+  "props": [
+   {
+    "name": "scrollbar",
+    "type": "\"always\" | \"hover\"",
+    "required": false,
+    "default": "'always'",
+    "description": "When its scrollbar shows: 'always' (as a table's or a code block's), or 'hover' (as a menu's or a sheet's), while the pointer is over the area (with `fill`, over the surface it fills) or the focus is inside it; on touch screens and in high contrast it always shows. An overlay scrollbar, as macOS draws for a trackpad, is still shown and hidden by the system (default 'always')."
+   },
+   {
+    "name": "fill",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "The area fills the rounded surface it is a child of: it takes the room left by the other children of a `Card` (except an `interactive` card, which is one control) or of a `SplitView` pane, and stops short of the rounded corners it meets, so that they do not cut its scrollbar: at their usual radius of 16 px, by 6 px at each rounded end and 4 px at the sides. That comes off `padding`, so the content stays in place when `padding` is at least as large (4 px more leaves room for a focus ring). In a rounded frame of the app's own (a flex column), set the CSS variable `--sg-frame-radius` on the frame to its radius (default false)."
+   },
+   {
+    "name": "padding",
+    "type": "string | number",
+    "required": false,
+    "default": "0",
+    "description": "The room between the area's edges and its content, on every side: a number is px, a string any CSS length (default 0)."
+   },
+   {
+    "name": "maxHeight",
+    "type": "string | number",
+    "required": false,
+    "default": null,
+    "description": "The height above which it scrolls: a number is px, a string any CSS length. When left out, something around it must limit its height: `fill` in a card or a pane, or the app's own layout."
+   }
+  ],
+  "inherits": [
+   "AriaAttributes",
+   "Attributes",
+   "DOMAttributes",
+   "HTMLAttributes",
+   "RefAttributes"
+  ]
+ },
  "Tab": {
   "kind": "component",
   "category": "navigation",
@@ -12991,6 +13033,11 @@
   "kind": "props",
   "category": "layout",
   "of": "SplitView"
+ },
+ "ScrollAreaProps": {
+  "kind": "props",
+  "category": "layout",
+  "of": "ScrollArea"
  },
  "TabProps": {
   "kind": "props",

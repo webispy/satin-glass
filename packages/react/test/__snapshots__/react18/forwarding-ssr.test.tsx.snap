@@ -380,6 +380,10 @@ exports[`markup without extra props > ScatterChart: client, React 18 1`] = `"<di
 
 exports[`markup without extra props > ScatterChart: server, React 18 1`] = `"<figure aria-label="Points" class="sg-chart"><div aria-label="Points" class="sg-chart__plot sg-scatter" role="img" tabindex="0"><div style="height:280px"></div></div><div aria-live="polite" class="sg-visually-hidden"></div><div class="sg-visually-hidden"><table><caption>Points</caption><thead><tr><td></td><th scope="col">a</th><th scope="col">b</th></tr></thead><tbody><tr><th scope="row">p</th><td>1</td><td>2</td></tr><tr><th scope="row">q</th><td>2</td><td>3</td></tr></tbody></table></div></figure>"`;
 
+exports[`markup without extra props > ScrollArea: client, React 18 1`] = `"<div><div class="sg-scroll" style="--sg-scroll-padding: 0px;">Long</div></div>"`;
+
+exports[`markup without extra props > ScrollArea: server, React 18 1`] = `"<div class="sg-scroll" style="--sg-scroll-padding:0px">Long</div>"`;
+
 exports[`markup without extra props > ScrollFade: client, React 18 1`] = `"<div><div aria-hidden="true" class="sg-scroll-fade sg-scroll-fade--top"></div></div>"`;
 
 exports[`markup without extra props > ScrollFade: server, React 18 1`] = `"<div aria-hidden="true" class="sg-scroll-fade sg-scroll-fade--top"></div>"`;
