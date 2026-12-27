@@ -3,8 +3,8 @@
 How changes are made here, for people and for AI coding agents alike. The library's look and behaviour are held to
 a written design language and checked by tests; most of the quality comes from the order in which work is done and
 checked, which this file records. Setup, commit format, adding a component, tests and releases are in
-[CONTRIBUTING.md](CONTRIBUTING.md). "The owner" below is the maintainer; for an outside contribution, read it as
-the reviewer of your pull request.
+[CONTRIBUTING.md](CONTRIBUTING.md). "The owner" below is the maintainer. Pull requests from
+outside are not accepted for now; issues are.
 
 ## Read first
 
