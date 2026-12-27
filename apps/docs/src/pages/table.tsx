@@ -12,6 +12,8 @@ import TableBasic from '../examples/table-basic';
 import tableBasicSrc from '../examples/table-basic?raw';
 import TableColumns from '../examples/table-columns';
 import tableColumnsSrc from '../examples/table-columns?raw';
+import TableChildren from '../examples/table-children';
+import tableChildrenSrc from '../examples/table-children?raw';
 import TableDetails from '../examples/table-details';
 import tableDetailsSrc from '../examples/table-details?raw';
 import TableWidths from '../examples/table-widths';
@@ -65,6 +67,7 @@ export function TablePage() {
       <Groups />
       <Widths />
       <Details />
+      <Children />
       <Cells />
       <Meters />
       <Compare />
@@ -251,6 +254,71 @@ function Details() {
           renderDetail={(p) => <ProductDetail p={p} />} />
       </Demo>
       <Usage example={TableDetails} code={tableDetailsSrc} />
+    </Section>
+  );
+}
+
+/* an agent's runs and their steps */
+type AgentRun = { id: string; name: string; status: 'done' | 'failed' | 'running'; seconds: number; tokens: number; steps?: AgentRun[] };
+const stepsOf = (r: AgentRun) => r.steps;
+function useRuns(): AgentRun[] {
+  const t = useT();
+  return useMemo(() => [
+    { id: 'r1', name: t({ en: 'Refund policy answer', ko: '환불 정책 답변' }), status: 'done', seconds: 48.2, tokens: 18240, steps: [
+      { id: 'r1a', name: t({ en: 'Read the question', ko: '질문 분석' }), status: 'done', seconds: 2.1, tokens: 940 },
+      { id: 'r1b', name: t({ en: 'Search the documents', ko: '문서 검색' }), status: 'done', seconds: 31.4, tokens: 12100, steps: [
+        { id: 'r1b1', name: t({ en: 'Terms of service', ko: '이용 약관' }), status: 'done', seconds: 12.8, tokens: 5400 },
+        { id: 'r1b2', name: t({ en: 'Help centre', ko: '고객센터 도움말' }), status: 'done', seconds: 18.6, tokens: 6700 },
+      ] },
+      { id: 'r1c', name: t({ en: 'Write the answer', ko: '답변 작성' }), status: 'done', seconds: 14.7, tokens: 5200 },
+    ] },
+    { id: 'r2', name: t({ en: 'Weekly sales summary', ko: '주간 매출 요약' }), status: 'failed', seconds: 21.6, tokens: 9310, steps: [
+      { id: 'r2a', name: t({ en: 'Query the orders', ko: '주문 조회' }), status: 'done', seconds: 6.3, tokens: 1210 },
+      { id: 'r2b', name: t({ en: 'Draw the chart', ko: '차트 그리기' }), status: 'failed', seconds: 15.3, tokens: 8100 },
+    ] },
+    { id: 'r3', name: t({ en: 'Title suggestion', ko: '제목 제안' }), status: 'done', seconds: 3.4, tokens: 620 },
+    { id: 'r4', name: t({ en: 'Release notes draft', ko: '릴리스 노트 초안' }), status: 'running', seconds: 12.9, tokens: 4480, steps: [
+      { id: 'r4a', name: t({ en: 'Collect the changes', ko: '변경 사항 모으기' }), status: 'done', seconds: 8.8, tokens: 2900 },
+      { id: 'r4b', name: t({ en: 'Group by component', ko: '컴포넌트별로 묶기' }), status: 'running', seconds: 4.1, tokens: 1580 },
+    ] },
+  ], [t]);
+}
+/* `?tree=1`: a long table of rows under rows, opened by an app as well, and one ten levels deep, for spec/table-children.spec.mjs */
+const TREE = typeof location !== 'undefined' && new URLSearchParams(location.search).get('tree') === '1';
+type Node = { id: string; name: string; n: number; under?: Node[] };
+const NODES: Node[] = Array.from({ length: 300 }, (_, i) => ({ id: `n${i}`, name: `Row ${i}`, n: (i * 37) % 101, under: i % 3 ? undefined : Array.from({ length: i % 2 ? 4 : i === 6 ? 25 : 60 }, (_, j) => ({ id: `n${i}.${j}`, name: `Row ${i}.${j}`, n: (j * 13) % 29, under: j % 4 ? undefined : [{ id: `n${i}.${j}.a`, name: `Row ${i}.${j}.a`, n: 1 }] })) }));
+const DEEP: Node[] = [Array.from({ length: 10 }, (_, i) => 9 - i).reduce<Node | undefined>((under, i) => ({ id: `d${i}`, name: `L${i}`, n: i, under: under && [under] }), undefined)!];
+function TreeCase() {
+  const [open, setOpen] = useState<string[]>([]), [sort, setSort] = useState<SortState>(null);
+  return (
+    <Demo col data-demo="table-tree">
+      <Stack direction="row" gap={2}><Button data-case="flip-0" onClick={() => setOpen((o) => (o.includes('n0') ? o.filter((x) => x !== 'n0') : [...o, 'n0']))}>0</Button><Button data-case="all" onClick={() => setOpen(NODES.map((x) => x.id))}>all</Button><Button data-case="none" onClick={() => setOpen([])}>none</Button></Stack>
+      <DataTable<Node> aria-label="Tree" rows={NODES} rowKey={(r) => r.id} columns={[{ key: 'name', header: 'Name', width: 260, sortable: true, sticky: true }, { key: 'n', header: 'Count', align: 'end', width: 160, sortable: true }]} maxHeight={400} selectable copyable
+        sort={sort} onSortChange={setSort} childRows={(r) => r.under} openRows={open} onOpenRowsChange={setOpen} />
+      <DataTable<Node> aria-label="Deep" rows={DEEP} rowKey={(r) => r.id} columns={[{ key: 'name', header: 'Name', wrap: true, render: (r) => <>{r.name} <Link href="#/table">go</Link></> }, { key: 'n', header: 'Count', align: 'end' }]} selectable
+        childRows={(r) => r.under} defaultOpenRows={Array.from({ length: 9 }, (_, i) => `d${i}`)} />
+    </Demo>
+  );
+}
+function Children() {
+  const t = useT(), d = useData(), labels = useTableLabels(), runs = useRuns();
+  const words = { done: t({ en: 'Done', ko: '완료' }), failed: t({ en: 'Failed', ko: '실패' }), running: t({ en: 'Running', ko: '실행 중' }) };
+  const cols: Column<AgentRun>[] = [
+    { key: 'name', header: t({ en: 'Run', ko: '실행' }), width: 200, grow: 1, sticky: true, sortable: true },
+    { key: 'status', header: t({ en: 'Status', ko: '상태' }), width: 110, render: (r) => <Tag tone={r.status === 'failed' ? 'danger' : r.status === 'done' ? 'success' : undefined}>{words[r.status]}</Tag> },
+    { key: 'seconds', header: t({ en: 'Time', ko: '걸린 시간' }), width: 170, sortable: true, firstSort: 'desc', meter: { format: (r) => t({ en: `${r.seconds.toFixed(1)} s`, ko: `${r.seconds.toFixed(1)}초` }) } },
+    { key: 'tokens', header: t({ en: 'Tokens', ko: '토큰' }), width: 110, align: 'end', sortable: true, firstSort: 'desc', textValue: (r) => r.tokens, render: (r) => d.num(r.tokens) },
+  ];
+  return (
+    <Section id="child-rows" title={t({ en: 'Rows under rows', ko: '하위 행' })} intro={<L
+      en={<>Pass <Code>childRows</Code> to show rows under a row, in the same columns and to any depth. Sorting orders the rows under each row among themselves, and choosing a row does not choose those under it.</>}
+      ko={<><Code>childRows</Code>를 지정하면 행 아래에 하위 행을 같은 열로 보여 줍니다. 단계 수에는 제한이 없습니다. 정렬은 같은 행 아래의 하위 행끼리 하고, 행을 선택해도 하위 행은 함께 선택되지 않습니다.</>} />}>
+      <Demo col data-demo="table-children">
+        <DataTable<AgentRun> aria-label={t({ en: 'Agent runs', ko: '에이전트 실행 기록' })} rows={runs} rowKey={(r) => r.id} columns={cols} labels={labels} selectable
+          childRows={stepsOf} defaultOpenRows={['r1']} />
+      </Demo>
+      {TREE && <TreeCase />}
+      <Usage example={TableChildren} code={tableChildrenSrc} />
     </Section>
   );
 }

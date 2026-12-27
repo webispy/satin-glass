@@ -84,6 +84,9 @@ export function ElapsedClock({ startedAt, offset = 0, locale, className }: { sta
 export type FoldRun = { s: Spring; P: Spring; stop: (() => void) | null; rest: (() => void) | null };
 export const newFold = (el: HTMLElement, open: boolean): FoldRun => ({ s: new Spring(0, 'smooth', el), P: new Spring(open ? 1 : 0, 'pop', el), stop: null, rest: null });
 
+/* how flat content starts, by the personality's squash */
+const flat = (sq: number) => 0.92 - sq * 2.6;
+
 /* a motion stopped where it was going: the springs at their targets, the loop gone, the styles back to the sheet */
 export function settleFold(r: FoldRun) {
   r.stop?.(); r.stop = null;
@@ -98,7 +101,7 @@ export function settleFold(r: FoldRun) {
 export function moveFold(r: FoldRun, item: HTMLElement, region: HTMLElement, con: HTMLElement, open: boolean, turn?: (share: number | null) => void, onEnd?: () => void) {
   let full = con.offsetHeight || 1;
   const sq = motionFor(item).squash;
-  const sx0 = 0.98 - sq * 0.15, sy0 = 0.92 - sq * 2.6;
+  const sx0 = 0.98 - sq * 0.15, sy0 = flat(sq);
   /* the styles the motion owns, given back to the stylesheet */
   r.rest = () => { region.style.height = ''; turn?.(null); con.style.transform = ''; con.style.transformOrigin = ''; onEnd?.(); };
   if (prefersReducedMotion(item)) { settleFold(r); return; }
@@ -129,6 +132,77 @@ export function moveFold(r: FoldRun, item: HTMLElement, region: HTMLElement, con
     settleFold(r);
     return false;
   });
+}
+
+/* (#715) the same motion for rows of a table under one of its rows, which no box holds: the room for them runs on the smooth
+   spring, the rows after them follow its edge (moved, not laid out), and the rows themselves unfold from the edge of
+   `row` on the pop spring, cut where the room ends. `parts` finds both, again after each render; `whole`: every row is on
+   the page (no window over them), so the table's own height follows as well, and what is after it. `take` stops one to be turned round, giving where it was */
+export function moveRows({ box, row, parts, open, chevron, whole, from, onEnd }: {
+  box: HTMLElement; row: HTMLTableRowElement; parts: () => { under: HTMLElement[]; after: HTMLElement[] }; open: boolean;
+  chevron: () => SVGElement | null; whole: boolean; from: { s: Spring; P: Spring } | null; onEnd: (drawn: boolean) => void;
+}) {
+  const s = from?.s ?? new Spring(0, 'smooth', row), P = from?.P ?? new Spring(open ? 0 : 1, 'pop', row);
+  P.target = open ? 1 : 0;
+  const table = row.closest('table')!, y0 = flat(motionFor(row).squash), bar = box.style.overflowY;
+  let under: { el: HTMLElement; y: number; h: number }[] = [], after: HTMLElement[] = [], full = 0, room = 0, seen = 0, stop: (() => void) | null = null;
+  const styled = new Set<HTMLElement>();
+  const bare = (el: HTMLElement) => { el.style.transform = el.style.transformOrigin = el.style.clipPath = ''; };
+  const rest = () => {
+    stop?.(); stop = null;
+    styled.forEach(bare); styled.clear();
+    const c = chevron(); if (c) c.style.transform = '';
+    if (whole) { table.style.marginBottom = ''; box.style.overflowY = bar; }
+  };
+  const read = () => {
+    seen = scrollY;
+    const p = parts(), first = p.under[0], base = first?.offsetTop ?? 0;
+    under = p.under.map((el) => ({ el, y: el.offsetTop - base, h: el.offsetHeight }));
+    const last = under[under.length - 1];
+    /* (to the row after them: of a long branch, only the first rows are on the page) */
+    const next = p.after.find((el) => !el.hasAttribute('aria-hidden'));
+    full = !last ? 0 : next ? next.offsetTop - base : last.y + last.h;
+    /* no more than is in sight: a thousand rows open as fast as the few that show */
+    const sight = Math.min(box.getBoundingClientRect().bottom, innerHeight) - row.getBoundingClientRect().bottom;
+    room = Math.min(full, Math.max(row.offsetHeight, whole ? innerHeight - row.getBoundingClientRect().bottom : sight));
+    /* those that come in sight on the way */
+    after = p.after.filter((el) => el.offsetTop - base - full < innerHeight);
+    const now = new Set([...p.under, ...after]);
+    styled.forEach((el) => { if (!now.has(el)) { bare(el); styled.delete(el); } });
+    now.forEach((el) => styled.add(el));
+  };
+  const paint = () => {
+    const edge = Math.max(0, s.value), k = 1 - (1 - P.value) * (1 - y0), by = edge - full;
+    for (const { el, y, h } of under) {
+      el.style.transformOrigin = '0 0';
+      el.style.transform = `translateY(${(y * k - y).toFixed(2)}px) scaleY(${k.toFixed(4)})`;
+      const cut = h - (edge - y * k) / k;
+      el.style.clipPath = cut > 0.01 ? `inset(0 0 ${Math.min(h, cut).toFixed(2)}px 0)` : '';
+    }
+    for (const el of after) el.style.transform = `translateY(${by.toFixed(2)}px)`;
+    if (whole) table.style.marginBottom = `${by.toFixed(2)}px`;
+    const c = chevron(); if (c) c.style.transform = `scaleX(var(--_sg-flip, 1)) rotate(${((s.value / (room || 1)) * 90).toFixed(2)}deg)`;
+  };
+  /* `drawn`: at the end of a motion, in a frame: rows folded away must be gone in the same one, not in the next */
+  const land = (drawn: boolean) => { rest(); onEnd(drawn); };
+  if (prefersReducedMotion(row)) land(false);
+  else {
+    if (whole && box.scrollHeight <= box.clientHeight + 1) box.style.overflowY = 'hidden';
+    read();
+    if (!from) s.jump(open ? 0 : room);
+    s.target = open ? room : 0;
+    paint();
+    stop = loop((dt) => {
+      if (prefersReducedMotion(row)) { land(true); return false; }
+      /* scrolled on, more of them (or less) is in sight */
+      if (scrollY !== seen) { read(); if (open) s.target = room; }
+      s.step(dt); P.step(dt);
+      if (!(open ? s.settled && P.settled : s.value <= 0.5)) { paint(); return; }
+      stop = null; land(true);
+      return false;
+    });
+  }
+  return { stop: rest, take: () => { rest(); return { s, P }; }, again: () => { if (stop) { read(); if (open) s.target = room; paint(); } } };
 }
 
 /** The disclosure motion of a block `${b}` whose parts are `${b}__head` (holding `${b}__chevron`), `${b}__panel` and
