@@ -30,15 +30,19 @@ export function validTokens(text: string, tokens: readonly ComposerToken[]): Com
   });
 }
 
+/** whether a rule's character opens its list where it stands */
+export const opensAt = (text: string, s: number, { at = 'word' }: TriggerRule, tokens: readonly ComposerToken[]) =>
+  (at === 'start' ? s === 0 : s === 0 || /[\s([{]/.test(text[s - 1]!) || tokens.some((t) => t.end === s));
+
 /** the trigger whose query the caret stands at the end of */
 export function findTrigger(text: string, caret: number, rules: readonly TriggerRule[], tokens: readonly ComposerToken[]): TriggerMatch | null {
   /* the nearest character that opens a list, back to the start of the word */
   for (let s = caret - 1; s >= 0 && !/\s/.test(text[s]!); s--) {
     const index = rules.findIndex((r) => text.startsWith(r.char, s));
     if (index < 0) continue;
-    const { char, at = 'word' } = rules[index]!, from = s + char.length;
+    const from = s + rules[index]!.char.length;
     if (from > caret) continue;
-    if (at === 'start' ? s !== 0 : s > 0 && !/[\s([{]/.test(text[s - 1]!) && !tokens.some((t) => t.end === s)) continue;
+    if (!opensAt(text, s, rules[index]!, tokens)) continue;
     if (tokens.some((t) => s < t.end && caret > t.start)) return null;
     return { index, start: s, end: caret, query: text.slice(from, caret) };
   }

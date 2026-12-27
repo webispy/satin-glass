@@ -2572,7 +2572,7 @@
    ]
   },
   "Composer": {
-   "src": "composer.tsx:216-1343",
+   "src": "composer.tsx:216-1356",
    "category": "data",
    "uses": [
     "Button",
@@ -2774,7 +2774,7 @@
    ]
   },
   "ComposerSuggestions": {
-   "src": "composer-suggestions.tsx:88-404",
+   "src": "composer-suggestions.tsx:88-423",
    "category": "data",
    "uses": [
     "Portal",
@@ -2801,6 +2801,7 @@
     "composer-tokens:matchItems",
     "composer-tokens:norm",
     "composer-tokens:once",
+    "composer-tokens:opensAt",
     "composer-tokens:same",
     "composer-tokens:spliceOf",
     "composer-tokens:tokenAt",
@@ -13681,7 +13682,7 @@
   "composer-slot.ts": [
    {
     "name": "ComposerSlot",
-    "lines": "30",
+    "lines": "33",
     "owners": [
      "Composer",
      "ComposerSuggestions"
@@ -13754,7 +13755,7 @@
    },
    {
     "name": "ComposerSuggestions",
-    "lines": "88-404",
+    "lines": "88-423",
     "owners": [
      "ComposerSuggestions"
     ]
@@ -13776,64 +13777,71 @@
     ]
    },
    {
+    "name": "opensAt",
+    "lines": "33-35",
+    "owners": [
+     "ComposerSuggestions"
+    ]
+   },
+   {
     "name": "findTrigger",
-    "lines": "33-46",
+    "lines": "37-50",
     "owners": [
      "ComposerSuggestions"
     ]
    },
    {
     "name": "spliceOf",
-    "lines": "55-66",
+    "lines": "59-70",
     "owners": [
      "ComposerSuggestions"
     ]
    },
    {
     "name": "once",
-    "lines": "68",
+    "lines": "72",
     "owners": [
      "ComposerSuggestions"
     ]
    },
    {
     "name": "followEdit",
-    "lines": "70-89",
+    "lines": "74-93",
     "owners": [
      "ComposerSuggestions"
     ]
    },
    {
     "name": "tokenAt",
-    "lines": "91-93",
+    "lines": "95-97",
     "owners": [
      "ComposerSuggestions"
     ]
    },
    {
     "name": "same",
-    "lines": "96-97",
+    "lines": "100-101",
     "owners": [
      "ComposerSuggestions"
     ]
    },
    {
     "name": "hash",
-    "lines": "98",
+    "lines": "102",
     "owners": [
      "ComposerSuggestions"
     ]
    },
    {
     "name": "createTokenHistory",
-    "lines": "100-130",
+    "lines": "104-134",
     "owners": [
      "ComposerSuggestions"
     ]
    },
    {
     "name": "matchItems",
-    "lines": "132-139",
+    "lines": "136-143",
     "owners": [
      "ComposerSuggestions"
     ]
@@ -13926,7 +13934,7 @@
    },
    {
     "name": "Composer",
-    "lines": "216-1343",
+    "lines": "216-1356",
     "owners": [
      "Composer"
     ]
