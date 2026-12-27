@@ -106,6 +106,8 @@ const en = {
     rowDetail: 'Details for', details: 'Details',
     /** a row with rows under it: its button's words, read with the row's first cell in the same way ("Rows under Alice") */
     rowsUnder: 'Rows under',
+    /** a row group's heading when its key is blank and no `groupLabel` is given; and how many rows it has, for screen readers */
+    unnamedGroup: 'Unnamed group', groupRows: (n: number) => `${n} ${n === 1 ? 'row' : 'rows'}`,
   },
   /** Timeline: the state of each step, said with it */
   timeline: { done: 'Completed', current: 'Current', upcoming: 'Upcoming' },
@@ -338,7 +340,7 @@ const ko: Messages = {
     sortCleared: '정렬 해제', columns: '열', showAll: '모두 보기', columnsShown: (shown, total) => `${total}개 중 ${shown}개 표시`,
     copied: (count) => `행 ${count}개를 복사했습니다`,
     resizeColumn: (label) => `${label} 열 너비 조절`, columnWidth: (label) => `${label} 열 너비`, narrower: '좁히기', wider: '넓히기', resetWidths: '모든 열을 원래 너비로',
-    headerKeys: 'F2를 누르면 헤더 안의 컨트롤로 이동합니다', rowDetail: '상세 정보', details: '상세 정보', rowsUnder: '하위 행',
+    headerKeys: 'F2를 누르면 헤더 안의 컨트롤로 이동합니다', rowDetail: '상세 정보', details: '상세 정보', rowsUnder: '하위 행', unnamedGroup: '이름 없는 그룹', groupRows: (n) => `${n}행`,
   },
   timeline: { done: '완료', current: '진행 중', upcoming: '예정' },
   copy: { action: (label) => `${label} 복사`, done: '복사했습니다', failed: '복사하지 못했습니다. 값 아래 입력란에서 직접 복사하세요.', field: (label) => `복사할 ${label}` },

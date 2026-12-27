@@ -2174,6 +2174,23 @@ button.sg-sequencechart__item { cursor: pointer; }
 .sg-table__detail[aria-hidden] > td > .sg-table__detail-view > .sg-table__detail-fold { height: 0; }   /* closed: the motion's own height while it runs, then none until the row is gone */
 .sg-table__detail-content { box-sizing: border-box; padding-block: 4px 16px; padding-inline: calc(var(--_tbl-own, 1) * 44px + 12px) 24px; overflow-wrap: anywhere; }
 .sg-table__detail[data-enter] .sg-table__detail-content { --_rm-fade-in: var(--_rm) sg-fade-in-plain var(--sg-duration-fast) ease backwards; animation: var(--_rm-fade-in, none); }
+/* (#715) a group's heading: one row of the table's height whose cell spans the columns, in view as they scroll, as a detail's.
+   Its button is in the last of the table's own columns, or in the button's room of the first where there are none, so the
+   name starts where the text of the rows under it does */
+.sg-table tbody tr.sg-table__band > td { --_row-bg: var(--sg-surface); padding: 0; overflow: visible; text-align: start; }
+.sg-table--auto tbody tr.sg-table__band > td { max-width: 0; }
+.sg-table .sg-table__band-view { position: sticky; inset-inline-start: 0; box-sizing: border-box; inline-size: var(--_tbl-view, 100%); block-size: calc(var(--_rh) - 1px); display: flex; align-items: center; gap: 8px; padding-inline: calc(var(--_tbl-own, 0) * 44px + 30px * (1 - min(var(--_tbl-own, 0), 1)) + 12px * min(var(--_tbl-own, 0), 1)) 24px; font-weight: 600; }
+/* a stronger line where a group begins */
+.sg-table > table > tbody > tr:has(+ .sg-table__band) > * { --_hline: var(--sg-separator-strong); }
+.sg-table__fold { position: absolute; inset-block-start: 0; inset-inline-start: calc(6px * (1 - min(var(--_tbl-own, 0), 1)) + 44px * max(var(--_tbl-own, 0) - 1, 0)); inline-size: calc(24px + 20px * min(var(--_tbl-own, 0), 1)); }
+.sg-table .sg-table__band-view > .sg-table__fold:focus-visible { outline-offset: calc(-1 * var(--sg-focus-width)); }
+/* (with rows under its rows as well, whose own buttons come before their text) */
+.sg-table [data-tree] > .sg-table__band-view::before { content: ''; flex: none; inline-size: 10px; }
+.sg-table__band-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-table .sg-table__band-label :focus-visible { outline-offset: calc(-1 * var(--sg-focus-width)); }
+.sg-table__band-count { flex: none; color: var(--sg-label-secondary); font-weight: 400; font-variant-numeric: tabular-nums; }
+.sg-table > table > tbody > .sg-table__band > td:is(:focus, :focus-visible) { outline: none; }
+.sg-table > table > tbody > .sg-table__band > td:focus-visible > .sg-table__band-view { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); border-radius: var(--sg-radius-xs); }
 /* a virtual window with rows open holds its own place as their heights become known (DataTable, hold) */
 .sg-table--anchored { overflow-anchor: none; }
 .sg-table thead .sg-table__check { padding-bottom: 8px; }   /* on the header text's line, like the other header cells */

@@ -156,7 +156,7 @@ describe('DataTable: rows under rows (#715)', () => {
   it('rows folding away are out of the grid, and drawn with the index they had', async () => {
     const seen: number[] = [];
     render(<T defaultOpenRows={['a']} selectable defaultSelected={['a1']} columns={[{ key: 'name', header: 'Name', render: (r, { index }) => { seen.push(index); return r.name; } }]} />);
-    HTMLElement.prototype.getBoundingClientRect = function () { return { top: 0, bottom: 44, left: 0, right: 100, width: 100, height: 44, x: 0, y: 0, toJSON: () => '' }; };
+    HTMLElement.prototype.getBoundingClientRect = function () { const y = 44 * ((this as HTMLTableRowElement).rowIndex ?? 0); return { top: y, bottom: y + 44, left: 0, right: 100, width: 100, height: 44, x: 0, y: 0, toJSON: () => '' }; };
     const height = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(44), top = vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (this: HTMLElement) { return 44 * ((this as HTMLTableRowElement).rowIndex ?? 0); });
     try {
       act(() => { fireEvent.click(button('Alice')); });
@@ -171,7 +171,7 @@ describe('DataTable: rows under rows (#715)', () => {
   it('what is in a cell keeps its state while its row folds away; several closed at once, or with a detail, just go', async () => {
     const mounts = vi.fn();
     const Note = ({ id }: { id: string }) => { useEffect(() => { mounts(id); }, [id]); return <input aria-label={`Note ${id}`} />; };
-    HTMLElement.prototype.getBoundingClientRect = function () { return { top: 0, bottom: 44, left: 0, right: 100, width: 100, height: 44, x: 0, y: 0, toJSON: () => '' }; };
+    HTMLElement.prototype.getBoundingClientRect = function () { const y = 44 * ((this as HTMLTableRowElement).rowIndex ?? 0); return { top: y, bottom: y + 44, left: 0, right: 100, width: 100, height: 44, x: 0, y: 0, toJSON: () => '' }; };
     const height = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(44), top = vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (this: HTMLElement) { return 44 * ((this as HTMLTableRowElement).rowIndex ?? 0); });
     const gone = () => document.querySelectorAll('.sg-table__gone').length;
     const P = (p: Partial<DataTableProps<Row>>) => <T columns={[cols[0], { key: 'n', header: 'Note', render: (r) => <Note id={r.id} /> }]} {...p} />;
@@ -202,7 +202,7 @@ describe('DataTable: rows under rows (#715)', () => {
   });
 
   it('closed with the focus in a popover of a row under it: both go at once, and the row above has the focus', async () => {
-    HTMLElement.prototype.getBoundingClientRect = function () { return { top: 0, bottom: 44, left: 0, right: 100, width: 100, height: 44, x: 0, y: 0, toJSON: () => '' }; };
+    HTMLElement.prototype.getBoundingClientRect = function () { const y = 44 * ((this as HTMLTableRowElement).rowIndex ?? 0); return { top: y, bottom: y + 44, left: 0, right: 100, width: 100, height: 44, x: 0, y: 0, toJSON: () => '' }; };
     const P = ({ open }: { open: string[] }) => <T openRows={open} columns={[cols[0], { key: 'n', header: 'Note', render: (r) => <><button type="button">Note {r.id}</button>{r.id === 'a1' && createPortal(<input aria-label="Popped" />, document.querySelector('.sg-table') ?? document.body)}</> }]} />;
     try {
       const { rerender } = render(<P open={[]} />);
@@ -217,7 +217,7 @@ describe('DataTable: rows under rows (#715)', () => {
 
   it('as many of the rows folding away are drawn as the window could show', () => {
     const many: Row[] = [{ id: 'm', name: 'Mo', n: 0, under: Array.from({ length: 100 }, (_, i) => ({ id: `m${i}`, name: `M${i}`, n: i })) }], was = window.innerHeight;
-    HTMLElement.prototype.getBoundingClientRect = function () { return { top: 0, bottom: 44, left: 0, right: 100, width: 100, height: 44, x: 0, y: 0, toJSON: () => '' }; };
+    HTMLElement.prototype.getBoundingClientRect = function () { const y = 44 * ((this as HTMLTableRowElement).rowIndex ?? 0); return { top: y, bottom: y + 44, left: 0, right: 100, width: 100, height: 44, x: 0, y: 0, toJSON: () => '' }; };
     window.innerHeight = 2640;
     try {
       render(<T rows={many} defaultOpenRows={['m']} />);
