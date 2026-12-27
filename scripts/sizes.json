@@ -16,7 +16,7 @@
   "all of navigation": { "esbuild": 52.1, "rolldown": 49.7 },
   "all of overlays": { "esbuild": 57, "rolldown": 53.9 },
   "all of selection": { "esbuild": 73.6, "rolldown": 69.7 },
-  "everything": { "esbuild": 301.4, "rolldown": 278.2 },
+  "everything": { "esbuild": 301.3, "rolldown": 278.2 },
   "styles.css": 145.8,
   "styles.min.css": 62.6,
   "css/controls.css": 15.8,
