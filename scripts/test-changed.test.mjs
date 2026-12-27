@@ -101,14 +101,17 @@ test('outside packages/: the root configuration, the scripts, the workflows, a f
   for (const f of ['README.md', 'README.ko.md', 'docs/glossary.json', '.githooks/commit-msg']) assert.deepEqual(plan([f], tests), { packages: [], scripts: true, workflows: false }, f);
   /* the built-in words are react's source too: its tests, a2ui's, and the glossary check's */
   assert.equal(plan(['packages/react/src/words.ts'], tests).scripts, true);
-  assert.equal(plan(['docs/design-language.md'], tests).scripts, false);
+  /* what only the glossary check reads: its test alone */
+  for (const f of ['docs/design-language.md', 'apps/docs/src/pages/charts.tsx', 'apps/docs/src/i18n.tsx']) assert.deepEqual(plan([f], tests), { packages: [], scripts: 'glossary', workflows: false }, f);
+  assert.equal(plan(['docs/design-language.md', 'docs/glossary.json'], tests).scripts, true);
+  assert.equal(plan(['apps/docs/src/generated/a.ts'], tests).scripts, false);
   assert.equal(plan(['.github/workflows/nightly.yml'], tests).workflows, true);
   assert.equal(plan(['tests/e2e/run.mjs'], tests).workflows, false);
   /* core's stylesheet rules read the docs app's stylesheet; react's forwarding test the registry in scripts/ */
   assert.deepEqual(plan(['apps/docs/src/docs.css'], tests),
     { packages: [{ pkg: 'core', mode: 'files', why: 'tests that read a changed file from disk', extra: ['test/css-rules.test.ts'], build: false, react18: false }], scripts: false, workflows: false });
   assert.deepEqual(of('react', 'scripts/forwarding.json').extra, ['test/forwarding.test.tsx']);
-  assert.deepEqual(plan(['CONTRIBUTING.md', 'apps/docs/src/pages/charts.tsx', 'docs/design-language.md'], tests), { packages: [], scripts: false, workflows: false });
+  assert.deepEqual(plan(['CONTRIBUTING.md', 'SECURITY.md'], tests), { packages: [], scripts: false, workflows: false });
 });
 
 /* ---- builds: a tree with times set by hand (seconds), so that "newer" does not depend on how fast the test runs */
@@ -188,7 +191,7 @@ function repository() {
 pkg="$(basename "$PWD")"
 echo "$pkg: $*" >> "$CALLS"
 case "$1 $2" in
-  "run build") [ "$FAIL_EARLY" != "$pkg" ] || exit 1; mkdir -p dist; echo built > dist/index.js; [ "$FAIL_BUILD" != "$pkg" ] ;;
+  "run build") [ -z "$EDIT" ] || [ "$pkg" != core ] || [ "$(grep -c 'core: run build' "$CALLS")" -gt "$EDIT" ] || { sleep 0.05; echo '// saved' >> "../\${EDIT_IN:-core}/src/index.ts"; }; [ "$FAIL_EARLY" != "$pkg" ] || exit 1; mkdir -p dist; echo built > dist/index.js; [ "$FAIL_BUILD" != "$pkg" ] ;;
   "exec vitest") [ "$FAIL_TEST" != "$pkg" ] ;;
   *) exit 2 ;;
 esac
@@ -235,6 +238,25 @@ test('the command: each package before one whose tests run is built first, once,
   assert.deepEqual(cli().calls, [PICK('a2ui')]);
   time('tsconfig.base.json', 300);
   assert.deepEqual(cli().calls, [BUILD('tokens'), BUILD('core'), BUILD('react'), PICK('a2ui')], 'the root configuration, though the change does not touch it');
+});
+
+test('the command: a file saved while the build runs: built again, and given up on when it goes on', () => {
+  const { root, put, cli } = repository();
+  put('packages/react/src/index.ts', 'export const react = 2;\n');
+  const once = cli([], { EDIT: '1' });
+  assert.equal(once.status, 0, once.out + once.err);
+  assert.equal(once.calls.filter((c) => c === BUILD('core')).length, 2, once.calls.join(', '));
+  assert.match(once.out, /packages\/core: build \(something it is made from changed as it ran/);
+  assert.equal(stale('core', root), '');
+  /* one of a package it is built from: that one first */
+  put('packages/core/src/index.ts', 'export const core = 4;\n');
+  const up = cli([], { EDIT: '1', EDIT_IN: 'tokens' });
+  assert.equal(up.status, 0, up.out + up.err);
+  assert.deepEqual(up.calls.filter((c) => /run build/.test(c)).slice(0, 3), [BUILD('core'), BUILD('tokens'), BUILD('core')], up.calls.join(', '));
+  put('packages/core/src/index.ts', 'export const core = 3;\n');
+  const on = cli([], { EDIT: '9' });
+  assert.equal(on.status, 1); assert.match(on.err, /packages\/core kept changing as it was built/);
+  assert.ok(!existsSync(noteOf('core', root)));
 });
 
 test('the command: a package built again takes those built from it along; --no-build names them instead', () => {

@@ -115,10 +115,12 @@ export function parse(path, text = read(path)) {
   for (const n of defaults) { const d = decls.find((x) => x.names.includes(n)); if (d && !d.names.includes('default')) d.names.push('default'); }
   if (loose.ranges.length) decls.push(loose);
   /* lines that hold only a comment between statements (above a declaration, the file's header): not code */
-  const commentLines = new Set();
-  for (const pos of [...sf.statements.map((st) => st.getFullStart()), sf.endOfFileToken.getFullStart()]) {
-    for (const c of ts.getLeadingCommentRanges(text, pos) ?? []) for (let l = line(c.pos); l <= line(c.end); l++) commentLines.add(l);
-  }
+  const commentLines = new Set(), comments = [...sf.statements.map((st) => st.getFullStart()), sf.endOfFileToken.getFullStart()].flatMap((pos) => ts.getLeadingCommentRanges(text, pos) ?? []);
+  /* the file with those comments blanked: a line that still holds something is code too (`/* why *\/ init();`) */
+  let rest = '', at = 0;
+  for (const c of comments) if (c.pos >= at) { rest += text.slice(at, c.pos) + text.slice(c.pos, c.end).replace(/[^\r\n\u2028\u2029]/g, ' '); at = c.end; }
+  const left = (rest + text.slice(at)).split(/\r\n|[\r\n\u2028\u2029]/);   /* lines as TypeScript counts them */
+  for (const c of comments) for (let l = line(c.pos); l <= line(c.end); l++) if (!left[l - 1].trim()) commentLines.add(l);
   function collect(node, d) {
     const visit = (n) => {
       if (ts.isTypeNode(n) || ts.isInterfaceDeclaration(n) || ts.isTypeAliasDeclaration(n)) {

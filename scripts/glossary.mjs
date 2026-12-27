@@ -151,7 +151,13 @@ function scanWords(path) {
          .filter(Boolean).join(', ') keeps the list's words); a helper of this file, as what it returns */
       for (const a of n.arguments) piece(a, reads(a, given));
       const f = bare(n.expression);
-      if (!ts.isIdentifier(f)) return reads(ts.isPropertyAccessExpression(f) ? f.expression : f, given);
+      if (!ts.isIdentifier(f)) {
+        /* a list written out and joined reads as one text: ['a', 'b'].join('') is "ab" (null and undefined as nothing) */
+        const from = ts.isPropertyAccessExpression(f) && f.name.text === 'join' ? bare(f.expression) : undefined, by = n.arguments.length ? bare(n.arguments[0]) : undefined;
+        if (!from || !ts.isArrayLiteralExpression(from) || (by && !ts.isStringLiteral(by) && !ts.isNoSubstitutionTemplateLiteral(by)) || from.elements.some(ts.isSpreadElement)) return reads(ts.isPropertyAccessExpression(f) ? f.expression : f, given);
+        const nothing = (e) => ts.isOmittedExpression(e) || bare(e).kind === ts.SyntaxKind.NullKeyword || (ts.isIdentifier(bare(e)) && bare(e).text === 'undefined');
+        return from.elements.reduce((all, e, i) => joined(all, (nothing(e) ? [''] : reads(e, given)).map((x) => (i ? (by ? by.text : ',') + x : x)), n), ['']);
+      }
       if (given.has(f.text) || GIVEN.has(f.text) || reading.has(f.text)) return ['X'];
       if (!helpers.has(f.text)) return cannot(n, 'a call the check cannot follow');
       reading.add(f.text);

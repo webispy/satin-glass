@@ -37,7 +37,7 @@ test(`a ruled-out word in the table fails, naming its line: written out, in two 
   assert.ok(BAD, 'the glossary rules a word out');
   const [a, b] = [BAD.slice(0, 1), BAD.slice(1)];
   for (const [what, line] of [['written out', `bad: '${BAD}'`], ['in two parts', `bad: '${a}' + '${b}'`], ['a branch in a template', `bad: (v, max) => \`\${max ? '${BAD}' : '최솟값'} \${v}에 맞췄습니다\``],
-    ['a section\'s function', `section: { bad: (x) => (x === undefined ? '${BAD}' : \`\${x} 지우기\`) }`], ['an item of a list', `bad: (c) => [c.a && '${BAD}'].join(', ')`]]) {
+    ['a section\'s function', `section: { bad: (x) => (x === undefined ? '${BAD}' : \`\${x} 지우기\`) }`], ['an item of a list', `bad: (c) => [c.a && '${BAD}'].join(', ')`], ['a list joined', `bad: ['${a}', '${b}'].join('')`], ['a list with a gap joined', `bad: ['${a}', null, '${b}'].join('')`]]) {
     const r = check(table(`close: '닫기'`, line));
     assert.equal(r.status, 1, what);
     assert.match(r.said, new RegExp(`words-\\d+\\.ts:4: "${BAD}"`), `${what}: ${r.said}`);
@@ -45,6 +45,8 @@ test(`a ruled-out word in the table fails, naming its line: written out, in two 
   /* what the file's own helper returns */
   const helper = check(`const word = () => '${BAD}';\nconst ko = {\n  bad: (n) => \`\${n} \${word()}\`,\n};\n`);
   assert.equal(helper.status, 1); assert.match(helper.said, new RegExp(`"${BAD}"`));
+  /* two parts a separator keeps apart are not the word */
+  assert.deepEqual(check(table(`fine: ['${a}', '라벨'].join(' ') + '${b}'`)), { status: 0, said: '' });
   /* a type is not text */
   assert.equal(check(table(`clear: '지우기' as '지우기' | '${BAD}'`)).status, 0);
 });

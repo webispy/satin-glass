@@ -23,7 +23,8 @@ export const scan = ({ TOL, MIN, root, only, mark }) => {
   const radii = (cs, r) => {
     const one = (c) => { const [h, v = h] = cs[`border${c}Radius`].split(' '); const px = (x, side) => (x.endsWith('%') ? (parseFloat(x) / 100) * side : parseFloat(x) || 0); return { h: px(h, r.width), v: px(v, r.height) }; };
     const q = Object.fromEntries(NAMES.map((c) => [c, one(c)]));
-    const f = Math.min(1, r.width / (q.TopLeft.h + q.TopRight.h || 1e9), r.width / (q.BottomLeft.h + q.BottomRight.h || 1e9), r.height / (q.TopLeft.v + q.BottomLeft.v || 1e9), r.height / (q.TopRight.v + q.BottomRight.v || 1e9));
+    /* (a side with no radius scales nothing: x / 0 is Infinity) */
+    const f = Math.min(1, r.width / (q.TopLeft.h + q.TopRight.h), r.width / (q.BottomLeft.h + q.BottomRight.h), r.height / (q.TopLeft.v + q.BottomLeft.v), r.height / (q.TopRight.v + q.BottomRight.v));
     return Object.fromEntries(NAMES.map((c) => [c, Math.min(q[c].h, q[c].v) * f]));
   };
   const clips = (cs) => /hidden|clip/.test(cs.overflow + cs.overflowX + cs.overflowY);
@@ -45,7 +46,7 @@ export const scan = ({ TOL, MIN, root, only, mark }) => {
     let p = el.parentElement, pcs = null, clipped = false;
     for (; p && p !== document.body && !stage(p); p = p.parentElement) {
       pcs = getComputedStyle(p);
-      if (visible(p, pcs) && parseFloat(pcs.borderTopLeftRadius) + parseFloat(pcs.borderBottomRightRadius) > 0) break;
+      if (visible(p, pcs) && NAMES.some((c) => parseFloat(pcs[`border${c}Radius`]) > 0)) break;
       if (clips(pcs)) clipped = true;
     }
     if (!p || p === document.body || stage(p)) continue;

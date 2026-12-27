@@ -4,9 +4,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { parse } from './components.mjs';
 
 const pick = (...files) => {
   const r = spawnSync('node', ['tests/e2e/affected.mjs', '--json', '--base', 'HEAD', '--files', files.join(',')], { encoding: 'utf8' });
@@ -302,7 +303,7 @@ test('ALL_PAGES alone is not a walk: the visual spec picked does not widen the p
 });
 /* a real line of an export changed: a base made for the test (HEAD with that one line edited, written as git objects
    through an index of its own; the working tree and the repository's index are left alone), against the working tree */
-const lineChanged = (file, from, to) => {
+const lineChanged = (file, from, to, more = {}) => {
   /* an index of its own, and an author for the commit object (a CI runner has no git identity) */
   const env = { ...process.env, GIT_INDEX_FILE: join(mkdtempSync(join(tmpdir(), 'selection-')), 'index'), GIT_AUTHOR_NAME: 'selection.test', GIT_AUTHOR_EMAIL: 'selection.test@localhost', GIT_COMMITTER_NAME: 'selection.test', GIT_COMMITTER_EMAIL: 'selection.test@localhost' };
   const git = (args, input) => { const r = spawnSync('git', args, { encoding: 'utf8', env, input }); assert.equal(r.status, 0, r.stderr); return r.stdout.trim(); };
@@ -311,13 +312,22 @@ const lineChanged = (file, from, to) => {
   const blob = git(['hash-object', '-w', '--stdin'], text.replace(from, to));
   git(['read-tree', 'HEAD']); git(['update-index', '--cacheinfo', `100644,${blob},${file}`]);
   const base = git(['commit-tree', git(['write-tree']), '-p', 'HEAD', '-m', 'selection.test: one line changed']);
-  const r = spawnSync('node', ['tests/e2e/affected.mjs', '--json', '--base', base, '--files', file], { encoding: 'utf8' });
+  const r = spawnSync('node', ['tests/e2e/affected.mjs', '--json', '--base', base, '--files', file], { encoding: 'utf8', env: { ...process.env, ...more } });
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout);
 };
 test('an export its pictures show, changed by a line: the visual baselines run (MenuSeparator, Select)', () => {
   const sep = lineChanged('packages/react/src/overlays.tsx', `className={cx('sg-menu__sep', className)} role="separator" />`, `className={cx('sg-menu__sep', className)} role="separator" hidden />`);
+  /* also where this clone's attributes say the file is not text */
+  const attributes = join(mkdtempSync(join(tmpdir(), 'selection-')), 'attributes'); writeFileSync(attributes, '*.tsx -diff\n');
+  const asBinary = lineChanged('packages/react/src/overlays.tsx', `className={cx('sg-menu__sep', className)} role="separator" />`, `className={cx('sg-menu__sep', className)} role="separator" hidden />`, { GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'core.attributesFile', GIT_CONFIG_VALUE_0: attributes });
+  assert.deepEqual(asBinary.files, sep.files, 'the same pick');
   assert.equal(sep.all, false, 'traced, not everything'); assert.ok(sep.files.includes(VISUAL), `MenuSeparator: ${sep.files}`);
   const sel = lineChanged('packages/react/src/select.tsx', 'const words = useMessages(), placeholder = placeholderProp ?? words.selectPlaceholder;', 'const words = useMessages(), placeholder = placeholderProp || words.selectPlaceholder;');
   assert.equal(sel.all, false, 'traced, not everything'); assert.ok(sel.files.includes(VISUAL), `Select: ${sel.files}`);
+});
+
+test('a line with a comment and code on it is code: only one that holds nothing else is passed over', () => {
+  const { commentLines } = parse('x.tsx', ["/* a header", "   of two lines */", "const a = 1;", "/* why */ start();", "// alone", "/* more", "*/ const b = a;", ""].join('\n'));
+  assert.deepEqual([...commentLines].sort(), [1, 2, 5, 6]);
 });
