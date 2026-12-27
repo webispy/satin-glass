@@ -2013,7 +2013,7 @@
     "type": "number",
     "required": false,
     "default": null,
-    "description": "The current page, from 0 (controlled; use with `onChange`)."
+    "description": "The current page, from 0 (controlled; use with `onChange`). One out of range shows the nearest page."
    },
    {
     "name": "defaultPage",
