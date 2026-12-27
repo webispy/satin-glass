@@ -763,7 +763,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   /* one text, or one new element where the word is in another language: said whole each time */
   const sortSaid = (key: string, word: 'sortedAsc' | 'sortedDesc' | 'sortCleared', own?: string) => {
     const lang = langOf(word, own), text = own ?? t[word];
-    return lang ? <span key={`${key} ${word} ${headerText(key)}`}>{headerText(key)} <span lang={lang}>{text}</span></span> : `${headerText(key)} ${text}`;
+    return lang ? <span key={JSON.stringify([key, text, headerText(key)])}>{headerText(key)} <span lang={lang}>{text}</span></span> : `${headerText(key)} ${text}`;
   };
   const nextSort = (c: Column<T>) => {
     const first = c.firstSort ?? 'asc', other = first === 'asc' ? 'desc' : 'asc';

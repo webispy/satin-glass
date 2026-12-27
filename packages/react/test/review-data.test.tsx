@@ -25,8 +25,11 @@ describe('LogView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Copy log' }));
     await act(async () => { refuse(); });
     expect(r.container.querySelector('.sg-logview__manual')).not.toBeNull();
+    act(() => r.container.querySelector<HTMLElement>('.sg-logview__manual')!.focus());
     r.rerender(<LogView lines={['later']} copyable={false} />);
     expect(r.container.querySelector('.sg-logview__manual')).toBeNull();
+    /* with the focus in it: the log has it now */
+    expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Log' }));
     r.rerender(<LogView lines={['later']} />);
     expect(r.container.querySelector('.sg-logview__manual')).toBeNull();
     /* lines that only join leave it */

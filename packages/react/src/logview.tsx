@@ -653,9 +653,16 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
   const state = canCopy ? copied : null;
   useEffect(() => { if (!canCopy) forget(() => false); }, [canCopy, forget]);
   const refused = state && !state.ok ? state : null;
+  /* the field went with the focus in it: to the log itself */
+  const manualHeld = useRef(false);
+  useIsoLayoutEffect(() => {
+    const had = manualHeld.current, el = scroller.current, at = el && focusIn(el);
+    manualHeld.current = false;
+    if (had && !canCopy && (!at || at === el.ownerDocument.body)) el?.focus({ preventScroll: true });
+  }, [canCopy, refused?.n]);
   /* the field to copy by hand is drawn again only for a new refusal (its text is the whole log) */
   const manual = useMemo(() => refused && (
-    <ManualCopy key={refused.n} className="sg-logview__manual" text={refused.text} name={labels.field ?? words.field} lang={word('field')} from={pressedFrom}
+    <ManualCopy key={refused.n} className="sg-logview__manual" text={refused.text} name={labels.field ?? words.field} lang={word('field')} from={pressedFrom} held={manualHeld}
       onDone={(back) => { dismiss(refused.n); if (back) copyBtn.current?.focus(); }} />
   ), [refused?.n, labels.field, words.field, word('field')]);   // eslint-disable-line react-hooks/exhaustive-deps
 
