@@ -34,6 +34,7 @@ beforeEach(() => {
   /* jsdom lays nothing out: an element has a box unless it is under display: none (what the Tab check reads where
      checkVisibility is missing, as in jsdom and Safari before 17.4) */
   vi.spyOn(Element.prototype, 'getClientRects').mockImplementation(function (this: Element) { return (this.closest('[style*="display: none"]') ? [] : [{}]) as unknown as DOMRectList; });
+  vi.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockImplementation(function (this: HTMLElement) { return this.closest('[style*="display: none"]') ? null : this.parentElement; });
   queue = [];
   window.requestAnimationFrame = (cb) => { queue.push(cb); return queue.length; };
   window.cancelAnimationFrame = () => {};

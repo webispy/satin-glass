@@ -16,7 +16,7 @@ import {
   type ForwardedRef, type HTMLAttributes, type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type ReactNode, type RefAttributes,
 } from 'react';
 import { flushSync } from 'react-dom';
-import { easing, timing, holdsFocus, isFocused, activeIn } from '@satin-glass/core';
+import { easing, timing, holdsFocus, isFocused, activeIn, focusables } from '@satin-glass/core';
 import { cx, useIsoLayoutEffect, WIDGETS } from './utils';
 import { Button, Spinner } from './controls';
 import { ErrorIcon } from './icons';
@@ -209,14 +209,17 @@ const watchFocus = (lost: { current: boolean }) => {
   };
 };
 
-const TABBABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
-/* what native Tab would stop on: not disabled (a disabled fieldset's controls too), not inert, and drawn (no display:
-   none or visibility: hidden on it or around it) */
-const drawn = (x: HTMLElement) => (typeof x.checkVisibility === 'function'
-  ? x.checkVisibility({ checkVisibilityCSS: true, visibilityProperty: true } as CheckVisibilityOptions)
-  /* Safari before 17.4: a box on the page (none under display: none) and not visibility: hidden */
-  : x.getClientRects().length > 0 && getComputedStyle(x).visibility !== 'hidden');
-const tabbables = (root: Element) => [...root.querySelectorAll<HTMLElement>(TABBABLE)].filter((x) => x.tabIndex >= 0 && !x.matches(':disabled') && !x.closest('[inert], [hidden]') && drawn(x));
+/* how much larger the page draws an element than its own pixels (a scaled ancestor): what is read off the page is brought
+   back to those before it meets scrollTop, clientHeight or a height the observer reports. offsetHeight is rounded, and
+   its rounding is no scale: the exact height is the style's */
+const scaleOf = (el: HTMLElement, r = el.getBoundingClientRect()) => {
+  const own = el.offsetHeight;
+  if (!own || !(r.height > 0) || Math.abs(r.height - own) < 0.01) return 1;
+  const cs = getComputedStyle(el), exact = cs.boxSizing === 'border-box' ? parseFloat(cs.height) : NaN;
+  if (!(Math.abs(exact - own) < 1)) return Math.abs(r.height - own) < 1 ? 1 : r.height / own;
+  const k = r.height / exact;
+  return Math.abs(k - 1) < 0.0005 ? 1 : k;
+};
 
 /* keys and positions. Models with the same keys share their measured offsets (a cache of the heights), so a token
    streamed into the last message costs no pass over the keys */
@@ -526,9 +529,11 @@ export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
   const record = (keep = false, pivot?: { k: ItemKey; row?: boolean }) => {
     const el = scroller.current;
     if (!el) { spots.current = []; return; }
-    const vt = el.getBoundingClientRect().top, h = el.clientHeight, t = el.scrollTop, y0 = vt - t, order = committed.current.order;
+    const vr = el.getBoundingClientRect(), vt = vr.top, z = scaleOf(el, vr), h = el.clientHeight, t = el.scrollTop, order = committed.current.order;
+    /* a place on the page, from the start of what is scrolled */
+    const own = (y: number) => (y - vt) / z + t;
     const first = list.current?.firstElementChild;
-    if (first) geo.current.base = first.getBoundingClientRect().top - y0;
+    if (first) geo.current.base = own(first.getBoundingClientRect().top);
     let live: Spot[] = [], below = false, above = false;
     const scan = (j: number) => {
       live = []; below = false; above = j > 0;
@@ -537,11 +542,11 @@ export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
         if (!li) continue;
         const r = li.getBoundingClientRect();
         if (!(r.height > 0)) continue;
-        if (r.top >= vt + 3 * h) { below = true; break; }
-        live.push({ k, top: r.top - y0, bottom: r.bottom - y0, c: (li.lastElementChild ?? li).getBoundingClientRect().top - y0 });
+        if (r.top >= vt + 3 * h * z) { below = true; break; }
+        live.push({ k, top: own(r.top), bottom: own(r.bottom), c: own((li.lastElementChild ?? li).getBoundingClientRect().top) });
       }
     };
-    const from = firstBelow(vt - 2 * h);
+    const from = firstBelow(vt - 2 * h * z);
     scan(from);
     /* the row put back above the rows scanned (it shrank a long way, not reported yet): from it */
     if (pivot && !live.some((x) => x.k === pivot.k)) { const i = order.indexOf(pivot.k); if (i >= 0 && i < from) scan(i); }
@@ -576,11 +581,11 @@ export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
   const putBack = (from: Kept): Put => {
     const el = scroller.current;
     if (!el) return undefined;
-    const vt = el.getBoundingClientRect().top;
+    const vr = el.getBoundingClientRect(), z = scaleOf(el, vr);
     for (const a of from) {
       const c = a.row ? rowEl.current.get(a.k) : contentOf(a.k);
       if (!c || !c.isConnected) continue;
-      const d = c.getBoundingClientRect().top - vt - a.at;
+      const d = (c.getBoundingClientRect().top - vr.top) / z - a.at;
       /* to a whole pixel: WebKit keeps the position in whole pixels and drops a fraction it is given */
       if (Math.abs(d) >= 0.5) writeTop(Math.round(el.scrollTop + d));
       return { k: a.k, row: a.row };
@@ -702,14 +707,14 @@ export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
     if (kept.length) return kept;
     /* none stood in the view (a move past the rows drawn, or past the end of the layout last settled: the reader saw a
        layout taller than that): the rows drawn there now, where they are */
-    const vt = el.getBoundingClientRect().top, vb = vt + el.clientHeight, order = committed.current.order, seen: Kept = [];
+    const vr = el.getBoundingClientRect(), vt = vr.top, z = scaleOf(el, vr), vb = vt + el.clientHeight * z, order = committed.current.order, seen: Kept = [];
     for (let j = firstBelow(vt + 0.5); j < order.length; j++) {
       const li = rowEl.current.get(order[j]);
       if (!li) continue;
       const r = li.getBoundingClientRect();
       if (!(r.height > 0)) continue;
       if (r.top >= vb) break;
-      seen.push({ k: order[j], at: (li.lastElementChild ?? li).getBoundingClientRect().top - vt });
+      seen.push({ k: order[j], at: ((li.lastElementChild ?? li).getBoundingClientRect().top - vt) / z });
     }
     if (seen.length || !m || !m.keys.length || !committed.current.windowed) return seen;
     /* nothing drawn there either (a long scrollbar jump the frame has not followed yet): the row at the position, by
@@ -784,6 +789,7 @@ export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
       if (!el) return;
       sample();
       let rows = false, place = false;
+      const z = scaleOf(el);
       const first: number[] = [];
       for (const en of entries) {
         const t = en.target;
@@ -796,18 +802,18 @@ export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
           continue;
         }
         if (t.classList.contains('sg-messagelist__jump-button')) {
-          const c = Math.ceil((en.borderBoxSize?.[0]?.blockSize ?? (t as HTMLElement).getBoundingClientRect().height) + 24);
+          const c = Math.ceil((en.borderBoxSize?.[0]?.blockSize ?? (t as HTMLElement).getBoundingClientRect().height / z) + 24);
           setClear((x) => (x === c ? x : c));
           continue;
         }
         const k = keyOfEl.current.get(t);
         if (k === undefined || rowEl.current.get(k) !== t) continue;
-        const hgt = en.borderBoxSize?.[0]?.blockSize ?? (t as HTMLElement).getBoundingClientRect().height;
+        const hgt = en.borderBoxSize?.[0]?.blockSize ?? (t as HTMLElement).getBoundingClientRect().height / z;
         const was = heights.current.get(k);
         if (was === hgt) continue;
         if (was === undefined) first.push(hgt);
         setHeight(k, hgt);
-        offs.current.set(k, ((t.lastElementChild ?? t) as HTMLElement).getBoundingClientRect().top - t.getBoundingClientRect().top);
+        offs.current.set(k, (((t.lastElementChild ?? t) as HTMLElement).getBoundingClientRect().top - t.getBoundingClientRect().top) / z);
         rows = true;
       }
       if (!est.current.set && first.length) {
@@ -928,7 +934,9 @@ export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
     if (!li || !active || i === undefined) return;
     const step = e.shiftKey ? -1 : 1;
     /* something to take the focus in the same message, past the focus: the browser moves there */
-    const own = tabbables(li), at = own.indexOf(active);
+    let on: Element = active;   /* in a shadow root of the message's too */
+    while (on.shadowRoot?.activeElement) on = on.shadowRoot.activeElement;
+    const own = focusables(li as HTMLElement), at = own.indexOf(on as HTMLElement);
     if (active === li) { if (step > 0 && own.length) return; }
     else if (at < 0 || (step > 0 ? at < own.length - 1 : at > 0)) return;
     /* the messages ahead, a few at a time: mounted (with the ones before them, so the run has no gap) where they
@@ -939,7 +947,7 @@ export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
       for (; chunk.length < TAB_STEP && ahead.length + chunk.length < TAB_REACH && j >= 0 && j < m.keys.length; j += step) chunk.push(m.keys[j]);
       ahead.push(...chunk);
       if (chunk.some((x) => !rowEl.current.has(x))) placeWin(true, { pins: ahead });
-      if (chunk.some((x) => { const r = rowEl.current.get(x); return r && tabbables(r).length > 0; })) return;
+      if (chunk.some((x) => { const r = rowEl.current.get(x); return r && focusables(r).length > 0; })) return;
     }
     /* the start or the end of the messages: Tab leaves the list */
     const atEdge = ahead.length < TAB_REACH;
@@ -1167,8 +1175,8 @@ export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
       failFix.current = false;
       const b = head.querySelector('.sg-messagelist__load');
       if (!b || !b.contains((b.getRootNode() as Document | ShadowRoot).activeElement)) return;
-      /* in the scroller's own pixels (a scaled surface draws them smaller); 4: the focus ring's room */
-      const r = el.getBoundingClientRect(), k = el.offsetHeight && r.height ? r.height / el.offsetHeight : 1;
+      /* in the scroller's own pixels; 4: the focus ring's room */
+      const r = el.getBoundingClientRect(), k = scaleOf(el, r);
       const over = (r.top - b.getBoundingClientRect().top) / k + el.clientTop + 4;
       if (over > 0) writeTop(Math.max(0, el.scrollTop - over));
     });
@@ -1194,7 +1202,7 @@ export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
       pendingFocus.current = 0;
       const el = scroller.current, b = el?.querySelector('.sg-messagelist__load');
       if (!el || !holds(b)) return;
-      const r = el.getBoundingClientRect(), k = el.offsetHeight && r.height ? r.height / el.offsetHeight : 1;
+      const r = el.getBoundingClientRect(), k = scaleOf(el, r);
       if ((b.getBoundingClientRect().top - r.top) / k < el.clientTop + 4) el.focus({ preventScroll: true });   /* in its own pixels; 4: the ring */
     });
   }, [model.keys]);

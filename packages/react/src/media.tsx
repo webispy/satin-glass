@@ -71,7 +71,8 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
   const words = useMessages(), label = labelProp ?? words.mediaViewer;
   const n = items.length;
   const [cur, setCur] = useControllable(index, defaultIndex, onIndexChange);
-  const at = Math.min(Math.max(0, cur), Math.max(0, n - 1));
+  /* a whole index in range: a fraction is its item's, and no number the first */
+  const at = Math.min(Math.max(0, Math.trunc(cur) || 0), Math.max(0, n - 1));
   const root = useRef<HTMLDivElement>(null), stage = useRef<HTMLDivElement>(null), track = useRef<HTMLDivElement>(null), backdrop = useRef<HTMLDivElement>(null);
   const rootRef = useMemo(() => mergeRefs(ref, root), [ref]);
   const [box, setBox] = useState({ w: typeof window !== 'undefined' ? innerWidth : 1024, h: typeof window !== 'undefined' ? innerHeight : 768 });
@@ -196,7 +197,9 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
     hiddenThumb.current = t;
   };
   const hideThumbNow = useLatest(hideThumb);   /* the committed getOrigin (#498) */
-  useEffect(() => { if (open) hideThumb(at); }, [at]);
+  /* after every commit: another item can come to this index, and an item's thumbnail be another element */
+  const followThumb = () => { if ((at < n ? getOrigin?.(at) ?? null : null) !== hiddenThumb.current) hideThumb(at); };
+  useEffect(() => { if (open) followThumb(); });
 
   /* ---------------------------------------------------------------- size */
   useIsoLayoutEffect(() => { stopT.current(); tx.current?.jump(-atRef.current * pitch); paintT(-atRef.current * pitch); }, [box.w, box.h]);
@@ -294,6 +297,7 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
        none when it was elsewhere already (moved there while the viewer was hidden, #79) */
     const after = deepActive(), returned = after !== before ? after : null;   /* the controls themselves, inside a shadow root too */
     const el = root.current!, gen = opening.current;
+    followThumb();   /* the item changed as it closed */
     /* the photo folds back into the thumbnail of the item you were on: focus lands there too (once visible). Opened
        again before this ends (#105), the new opening has that thumbnail hidden and the focus: they are left to it */
     const restore = () => {
@@ -672,7 +676,7 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
                     <div className="sg-media__frame" style={{ width: fw, height: fh }}>
                       {it.render ? it.render() : (
                         <img src={it.src} alt={it.alt} lang={it.lang} referrerPolicy={it.referrerPolicy} draggable={false}
-                          onLoad={(e) => { const im = e.currentTarget, k = it.src; if (!(it.width && it.height) && im.naturalWidth && k !== undefined && !sizes.current.has(k)) { sizes.current.set(k, [im.naturalWidth, im.naturalHeight]); setSized((v) => v + 1); } }} />
+                          onLoad={(e) => { const im = e.currentTarget, k = it.src; /* kept for an item that says its size too: it may stop saying it, and no load follows */ if (im.naturalWidth && k !== undefined && !sizes.current.has(k)) { sizes.current.set(k, [im.naturalWidth, im.naturalHeight]); setSized((v) => v + 1); } }} />
                       )}
                     </div>
                   </div>
