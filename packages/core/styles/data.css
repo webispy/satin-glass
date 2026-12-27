@@ -1553,7 +1553,8 @@
 .sg-donut__ring { -webkit-tap-highlight-color: transparent; }
 .sg-donut__center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; }
 .sg-donut__value { font-size: 24px; line-height: 30px; font-weight: 720; font-variant-numeric: tabular-nums; }
-.sg-donut__label { font-size: 12px; line-height: 16px; color: var(--sg-label-secondary); max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-donut__value:not(.sg-donut__value--custom) { justify-self: center; width: max-content; white-space: nowrap; }   /* one line, measured to fit the hole */
+.sg-donut__label { font-size: 12px; line-height: 16px; color: var(--sg-label-secondary); justify-self: center; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sg-donut__legend { flex: 1; min-width: 180px; margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
 .sg-donut__legend li { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: var(--sg-radius-xs); font-size: 14px; }
 .sg-donut__legend li[data-active] { background: var(--sg-fill); }

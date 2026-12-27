@@ -892,7 +892,7 @@
    ]
   },
   "BarMeter": {
-   "src": "charts.tsx:2252-2260",
+   "src": "charts.tsx:2282-2290",
    "category": "data",
    "uses": [],
    "usedBy": [],
@@ -4255,7 +4255,7 @@
    ]
   },
   "DonutChart": {
-   "src": "charts.tsx:2040-2154",
+   "src": "charts.tsx:2042-2184",
    "category": "data",
    "uses": [
     "useLocale"
@@ -4318,6 +4318,7 @@
     "sg-donut__slice",
     "sg-donut__track",
     "sg-donut__value",
+    "sg-donut__value--custom",
     "sg-visually-hidden"
    ],
    "stylesheets": [
@@ -5048,7 +5049,7 @@
    "suites": []
   },
   "IntervalPlot": {
-   "src": "charts.tsx:2282-2293",
+   "src": "charts.tsx:2312-2323",
    "category": "data",
    "uses": [],
    "usedBy": [],
@@ -8821,7 +8822,7 @@
    ]
   },
   "Sparkline": {
-   "src": "charts.tsx:2171-2236",
+   "src": "charts.tsx:2201-2266",
    "category": "data",
    "uses": [],
    "usedBy": [
@@ -13314,28 +13315,28 @@
    },
    {
     "name": "DonutChart",
-    "lines": "2040-2154",
+    "lines": "2042-2184",
     "owners": [
      "DonutChart"
     ]
    },
    {
     "name": "Sparkline",
-    "lines": "2171-2236",
+    "lines": "2201-2266",
     "owners": [
      "Sparkline"
     ]
    },
    {
     "name": "BarMeter",
-    "lines": "2252-2260",
+    "lines": "2282-2290",
     "owners": [
      "BarMeter"
     ]
    },
    {
     "name": "IntervalPlot",
-    "lines": "2282-2293",
+    "lines": "2312-2323",
     "owners": [
      "IntervalPlot"
     ]

@@ -2025,7 +2025,9 @@ export type DonutChartProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
   thickness?: number;
   /** a line under the number in the middle (e.g. "Total"); an active slice's name takes its place */
   centerLabel?: ReactNode;
-  /** the number in the middle (default: the total); an active slice's share takes its place */
+  /** the number in the middle (default: the total); an active slice's share takes its place. A number or text wider
+      than the ring's hole is set smaller, down to 12 px (shorten a longer one with `format`); an element keeps its
+      own size */
   centerValue?: ReactNode;
   /** writes the values in the legend, the middle and what is read out (default: the locale's numbers, compact from
       10,000) */
@@ -2077,6 +2079,34 @@ export const DonutChart = /* @__PURE__ */ forwardRef<HTMLElement, DonutChartProp
     animate(el, [{ transform: 'rotate(-60deg) scale(0.86)', opacity: 0 }, { transform: 'none', opacity: 1 }], 'smooth', { fill: 'backwards' });
   }, []);
   const r = size / 2 - 6, ri = r - thickness, c = size / 2, gap = data.length > 1 ? 0.012 : 0;
+  /* the centre's text stays inside the hole: the figure's ink reaches 17 px above the middle, the label's 19 px below,
+     so each has the hole's width at that height, less 4 px of air a side. The label is cut there; a figure is never
+     cut, it is set smaller (12 px at the least). A node the app gives as the value is the app's to size */
+  const across = (y: number) => 2 * Math.sqrt(Math.max(0, ri * ri - y * y)) - 8, room = across(17), labelRoom = across(19);
+  const atRest = centerValue ?? fmt(sum), custom = active === null && typeof atRest === 'object';
+  const restKey = `${room}|${typeof atRest === 'object' ? '' : atRest}`;
+  const figure = useRef<HTMLDivElement>(null), restFit = useRef({ of: '', px: Infinity });
+  const fit = () => {
+    const el = figure.current;
+    if (!el) return;
+    el.style.fontSize = '';   /* measured at the stylesheet's size, so fitting twice gives the same answer */
+    const wide = el.offsetWidth, base = parseFloat(getComputedStyle(el).fontSize);
+    if (custom || !wide || !base) return;
+    let px = wide > room ? Math.max(12, Math.floor(base * room / wide * 10) / 10) : base;
+    /* a slice's share is no larger than the total it takes the place of, unless the total or the ring has changed since */
+    if (active === null) restFit.current = { of: restKey, px };
+    else if (restFit.current.of === restKey) px = Math.min(px, restFit.current.px);
+    if (px < base) el.style.fontSize = `${px}px`;
+  };
+  const refit = useRef(fit);
+  useIsoLayoutEffect(() => { refit.current = fit; fit(); });
+  useEffect(() => {   /* a web font that arrives, or a chart shown after being hidden */
+    if (!figure.current || typeof ResizeObserver === 'undefined') return;
+    let frame = 0;   /* in the next frame: resizing what is observed while it is reported is a "ResizeObserver loop" error */
+    const ro = new ResizeObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => refit.current()); });
+    ro.observe(figure.current);
+    return () => { ro.disconnect(); cancelAnimationFrame(frame); };
+  }, []);
   const arc = (a0: number, a1: number) => {
     if (a1 - a0 <= gap * 2) return '';
     const s = a0 + gap, e = a1 - gap;
@@ -2136,8 +2166,8 @@ export const DonutChart = /* @__PURE__ */ forwardRef<HTMLElement, DonutChartProp
           </g>
         </svg>
         <div className="sg-donut__center" aria-hidden="true">
-          <div className="sg-donut__value">{active !== null ? pct.format(part(data[active]) / total) : centerValue ?? fmt(sum)}</div>
-          <div className="sg-donut__label">{active !== null ? data[active].label : centerLabel}</div>
+          <div ref={figure} className={cx('sg-donut__value', custom && 'sg-donut__value--custom')}>{active !== null ? pct.format(part(data[active]) / total) : atRest}</div>
+          <div className="sg-donut__label" style={labelRoom < 110 ? { maxWidth: Math.max(24, Math.floor(labelRoom)) } : undefined}>{active !== null ? data[active].label : centerLabel}</div>
         </div>
       </div>
       <ul className="sg-donut__legend">
