@@ -104,13 +104,13 @@ test('tab bar', async ({ newPage }) => {
     check('tab drag: from an image in the tab too, not the browser\'s drag of the image', got.native.length === 1 && got.native[0] && got.third === 'true' && !got.held, JSON.stringify(got));
     await tabs.nth(0).click(); await settle(p, 600);
   }
-  /* the arrows step from the selected tab (the first, chosen by the drag), wherever the focus was: the next one is
-     chosen and focused */
+  /* the arrows step from the tab in focus (the second), not from the selected one (the first, clicked above): the third
+     is chosen and focused */
   await tabs.nth(1).focus(); await p.keyboard.press('ArrowRight');
-  await pw.until(p, () => document.querySelectorAll('.sg-tabbar__bar')[0]?.querySelectorAll('.sg-tabbar__item')[1]?.getAttribute('aria-selected') === 'true', null);
+  await pw.until(p, () => document.querySelectorAll('.sg-tabbar__bar')[0]?.querySelectorAll('.sg-tabbar__item')[2]?.getAttribute('aria-selected') === 'true', null);
   await settle(p, 400);
   const keyed = await tabs.evaluateAll((t) => ({ on: t.filter((x) => x.getAttribute('aria-selected') === 'true').length, at: t.findIndex((x) => x.getAttribute('aria-selected') === 'true'), focus: t.indexOf(document.activeElement) }));
-  check('tab keyboard: arrow keys move the selection', keyed.on === 1 && keyed.at === 1 && keyed.focus === 1, JSON.stringify(keyed));
+  check('tab keyboard: arrow keys move the selection', keyed.on === 1 && keyed.at === 2 && keyed.focus === 2, JSON.stringify(keyed));
 
   /* the action slot: inside the bar's glass, after a hairline; pressing it is not choosing a tab */
   const act = bar.locator('.sg-tabbar__action'), selBefore = await selectedIn(tabs);

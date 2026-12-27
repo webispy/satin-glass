@@ -12,7 +12,7 @@ import { useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { useBridge } from './use-bridge';
 import { useSpringFollow } from './use-spring-follow';
-import { decimals } from './number-format';
+import { decimals, stepFrom } from './number-format';
 import { useMessages } from './messages';
 import { ClearIcon, MinusIcon, PlusIcon, SearchIcon, CloseIcon } from './icons';
 
@@ -443,8 +443,9 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
 ) {
   const step = validStep(stepProp);
   const [given, setV] = useControllable(value, defaultValue, onChange);
-  /* shown and announced within min..max, whatever was given (a value of 0 on a 10–20 track sits at 10) */
-  const v = Math.min(max, Math.max(min, given));
+  /* shown and announced within min..max, whatever was given (a value of 0 on a 10–20 track sits at 10; one that is not
+     a number, an empty input parsed, at min) */
+  const v = Math.min(max, Math.max(min, Number.isNaN(given) ? min : given));
   const el = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(false);
   /* a key that changes the value shows the bubble for a moment (the thumb does not swell: nothing is held) */
@@ -479,8 +480,13 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
     const onGrid = Math.abs(sum - max) <= 8 * Number.EPSILON * Math.max(Math.abs(min), Math.abs(max), Math.abs(whole * step));
     const last = onGrid ? whole : Math.floor(steps), k = Math.min(last, Math.round((x - min) / step));
     if (onGrid && k === last) return max;
-    /* the sum's error is rounded away: at six places, or past the step's own first digits when it is finer */
-    const places = Math.min(100, Math.max(6, 2 - Math.floor(Math.log10(step))));
+    if (!(k > 0)) return min;
+    /* added up in decimals, with every digit min and the step have. Not where one of them has more digits than a number
+       holds for certain (1/3, 0.1 + 0.2: 15), whose error would be added up too: there it is rounded away, at six
+       places, past the step's own first digits when it is finer, or at as many as the other one has */
+    const sure = [min, step].filter((n) => Number(n.toPrecision(15)) === n);
+    if (sure.length === 2 && Number.isSafeInteger(k)) return Math.min(max, stepFrom(min, 1, step, min, k));
+    const places = Math.min(100, Math.max(6, 2 - Math.floor(Math.log10(step)), ...sure.map(decimals)));
     return Math.min(max, Math.max(min, Number((k * step + min).toFixed(places))));
   };
   const ratio = (x: number) => (x - min) / (max - min || 1);
@@ -519,7 +525,8 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
   };
   const travelTo = (px: number, how: 'spring' | 'jump') => {
     const m = motor.current, s = el.current;
-    if (!m || !s) return;
+    /* no place to go to (a range that is not a number yet): the thumb stays, as a spring sent there never comes to rest */
+    if (!m || !s || !Number.isFinite(px)) return;
     if (how === 'jump') { m.stop?.(); m.stop = null; m.pos.jump(px); render(); return; }
     m.pos.set('snappy', s); m.pos.target = px; run();
   };
@@ -548,7 +555,7 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
     let rtl = false;
     const at = (clientX: number) => {
       const r = s.getBoundingClientRect();
-      return Math.min(1, Math.max(0, (rtl ? r.right - clientX : clientX - r.left) / r.width));
+      return Math.min(1, Math.max(0, (rtl ? r.right - clientX : clientX - r.left) / (r.width || 1)));
     };
     /* a finger or a pen on the slider may be scrolling the page (touch-action: pan-y, controls.css), so its press
        waits: sideways for TOUCH_SLOP it takes hold, lifted before that it is a tap, and anything else is not the
@@ -728,7 +735,7 @@ export const Stepper = /* @__PURE__ */ forwardRef<HTMLDivElement, StepperProps>(
   /* the committed value, which a press steps from (a controlled parent that did not take a step leaves it where it was),
      and a hold's own count, which goes on from each step it asked for, whether or not the parent has answered yet. A
      value committed meanwhile that the hold did not ask for (the app's own) is counted from instead */
-  const vr = useLatest(v);
+  const vr = useLatest(v), range = useLatest({ min, max, step });
   const run = useRef(v), base = useRef(v), sent = useRef<number[]>([]);
   /* at each commit, not at the next step: two values may come between steps */
   useIsoLayoutEffect(() => {
@@ -760,12 +767,14 @@ export const Stepper = /* @__PURE__ */ forwardRef<HTMLDivElement, StepperProps>(
   /* the sum's error is rounded away: at six places, or as many as the step or the value it steps from has when that is
      more (the value's own error, past its 15th digit, not counted); past the 100 places toFixed takes, at the digits a
      number holds */
-  const sum = (from: number, d: number) => {
+  const sum = (from: number, d: number, step: number) => {
     const places = Math.max(6, decimals(step), decimals(Number(from.toPrecision(15))));
     return Number(places > 100 ? (from + d).toPrecision(16) : (from + d).toFixed(places));
   };
-  const bump = (d: number, from: number, holding = false) => {
-    const nv = Math.min(max, Math.max(min, sum(from, d)));
+  /* one step up or down (dir) from a number, by the options of the moment: a hold goes on through a new min, max or step */
+  const bump = (dir: 1 | -1, from: number, holding = false) => {
+    const { min, max, step } = range.current;
+    const nv = Math.min(max, Math.max(min, sum(from, dir * step, step)));
     /* counted before the app hears of it: it may commit another value there and then */
     run.current = nv;
     if (holding) sent.current.push(nv);
@@ -810,7 +819,7 @@ export const Stepper = /* @__PURE__ */ forwardRef<HTMLDivElement, StepperProps>(
   /* the pointer whose press holds (and what it is: a mouse, a finger, a pen): its own release, leaving or cancelling
      ends the hold, not another pointer's */
   const by = useRef<{ id: number; type: string; on: Element | null }>({ id: -1, type: '', on: null });
-  const hold = (d: number) => (e: PointerEvent<HTMLButtonElement>) => {
+  const hold = (dir: 1 | -1) => (e: PointerEvent<HTMLButtonElement>) => {
     const b = e.currentTarget;
     /* only the primary button starts a hold, as only it clicks: a secondary or middle one (a mouse's, a pen's barrel)
        would step with no click, and a context menu it opens can take the release */
@@ -828,16 +837,16 @@ export const Stepper = /* @__PURE__ */ forwardRef<HTMLDivElement, StepperProps>(
         if (b.matches(':disabled')) { cancelled.current = true; stop(); return; }
         repeated.current = true;
         if (!heldRef.current) { heldRef.current = true; setHeld(true); }
-        bump(d, run.current, true);
+        bump(dir, run.current, true);
         /* at a limit the hold is over: its button is disabled there, and a disabled button gets no pointerup */
-        if (run.current <= min || run.current >= max) stop();
+        if (dir > 0 ? run.current >= range.current.max : run.current <= range.current.min) stop();
       }, 80);
     }, 400);
   };
   /* the click that ends a repeat or a cancelled press is not one more step; a keyboard click (detail 0) always is */
-  const press = (d: number) => (e: MouseEvent<HTMLButtonElement>) => {
+  const press = (dir: 1 | -1) => (e: MouseEvent<HTMLButtonElement>) => {
     if (e.detail > 0 && (repeated.current || cancelled.current)) { repeated.current = false; cancelled.current = false; return; }
-    cancelReplay(); bump(d, vr.current);
+    cancelReplay(); bump(dir, vr.current);
   };
   const letGo = (e: PointerEvent<HTMLButtonElement>) => { if (e.pointerId === by.current.id) stop(); };
   /* a hold whose release may never come ends where it is. A mouse with a second button down sends no pointerup until
@@ -868,14 +877,14 @@ export const Stepper = /* @__PURE__ */ forwardRef<HTMLDivElement, StepperProps>(
   const forwarded = useMergedRefs(ref, root);
   return (
     <div ref={forwarded} role="group" aria-label={label} className={cx('sg-stepper', className)} {...rest} aria-disabled={disabled || ariaDisabled} data-disabled={disabled || undefined}>
-      <button type="button" className="sg-stepper__btn" aria-label={m.decrease(label)} disabled={disabled || v <= min} onClick={press(-step)} onPointerDown={hold(-step)} onPointerMove={moved} onPointerUp={letGo} onPointerLeave={letGo} onPointerCancel={letGo} onContextMenu={menu}><MinusIcon /></button>
+      <button type="button" className="sg-stepper__btn" aria-label={m.decrease(label)} disabled={disabled || v <= min} onClick={press(-1)} onPointerDown={hold(-1)} onPointerMove={moved} onPointerUp={letGo} onPointerLeave={letGo} onPointerCancel={letGo} onContextMenu={menu}><MinusIcon /></button>
       <span className="sg-stepper__value" aria-live={held ? 'off' : 'polite'}>
         {leaving.map((l) => (
           <span key={`out-${l.id}`} data-leave={l.dir} aria-hidden="true" onAnimationEnd={() => setLeaving((xs) => xs.filter((x) => x.id !== l.id))}>{format(l.v)}</span>
         ))}
         <span ref={now} key={again ? `${v}:${replay.n}` : v} data-roll={again ? undefined : dir}>{format(v)}</span>
       </span>
-      <button type="button" className="sg-stepper__btn" aria-label={m.increase(label)} disabled={disabled || v >= max} onClick={press(step)} onPointerDown={hold(step)} onPointerMove={moved} onPointerUp={letGo} onPointerLeave={letGo} onPointerCancel={letGo} onContextMenu={menu}><PlusIcon /></button>
+      <button type="button" className="sg-stepper__btn" aria-label={m.increase(label)} disabled={disabled || v >= max} onClick={press(1)} onPointerDown={hold(1)} onPointerMove={moved} onPointerUp={letGo} onPointerLeave={letGo} onPointerCancel={letGo} onContextMenu={menu}><PlusIcon /></button>
     </div>
   );
 });
@@ -912,7 +921,8 @@ export type SegmentedControlProps<T extends string> = Omit<HTMLAttributes<HTMLDi
 /** Arrow keys / Home / End move and select, skipping disabled items. Right to left, the left and right arrows swap
     (the next item is to the left), as in ChipGroup and Tabs; up and down do not. `upDown`: whether up and down move
     too, as in a radio group (SegmentedControl); a horizontal tablist (TabBar) leaves them to the page, which then
-    scrolls past the bar (APG tabs pattern, #389) */
+    scrolls past the bar (APG tabs pattern, #389). They go on from the item in focus, which is not the selected one when
+    the app declined it, or has not committed it yet; from `current` when the focus is on none */
 function rovingKeys(e: KeyboardEvent<HTMLElement>, count: number, current: number, select: (i: number) => void, disabled: (i: number) => boolean = () => false, upDown = true) {
   const k = e.key, side = k === 'ArrowRight' ? 1 : k === 'ArrowLeft' ? -1 : 0;
   const dir = side ? (getComputedStyle(e.currentTarget).direction === 'rtl' ? -side : side) : !upDown ? 0 : k === 'ArrowDown' ? 1 : k === 'ArrowUp' ? -1 : 0;
@@ -920,15 +930,18 @@ function rovingKeys(e: KeyboardEvent<HTMLElement>, count: number, current: numbe
     for (let n = 0, i = from; n < count; n++, i = (i + step + count) % count) if (!disabled(i)) return i;
     return -1;
   };
+  const el = e.currentTarget, items = () => Array.from(el.querySelectorAll<HTMLElement>(':scope > [data-sg-item]'));
+  const focused = items().indexOf(e.target as HTMLElement), from = focused < 0 ? current : focused;
   let next = -1;
-  if (dir) next = scan((current + dir + count) % count, dir);
+  if (dir) next = scan((from + dir + count) % count, dir);
   else if (k === 'Home') next = scan(0, 1);
   else if (k === 'End') next = scan(count - 1, -1);
   if (next < 0) return;
   e.preventDefault();
+  const to = items()[next];
   select(next);
-  const items = (e.currentTarget as HTMLElement).querySelectorAll<HTMLElement>(':scope > [data-sg-item]');
-  items[next]?.focus();
+  /* the app may have changed the items there and then: where that one is gone or disabled, the one selected now */
+  (to?.isConnected && !to.matches(':disabled') ? to : items().find((i) => i.matches('[aria-checked="true"], [aria-selected="true"]')))?.focus();
 }
 
 export const SegmentedControl = /* @__PURE__ */ forwardRef(function SegmentedControl<T extends string>({ options, value, defaultValue, onChange, size = 'md', iconOnly, className, ...rest }: SegmentedControlProps<T>, ref: Ref<HTMLDivElement>) {
@@ -1916,7 +1929,7 @@ export const Progress = /* @__PURE__ */ forwardRef<HTMLDivElement, ProgressProps
 export type PageControlProps = Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> & {
   /** how many pages (one dot each) */
   count: number;
-  /** the current page, from 0 (controlled; use with `onChange`) */
+  /** the current page, from 0 (controlled; use with `onChange`). One out of range shows the nearest page */
   page?: number;
   /** the first page shown when uncontrolled, from 0 */
   defaultPage?: number;
@@ -1928,12 +1941,15 @@ export type PageControlProps = Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> 
   /** names the group and each dot ("{label} 2 of 5") for assistive technology (default "Page") */
   label?: string;
 };
-export const PageControl = /* @__PURE__ */ forwardRef<HTMLDivElement, PageControlProps>(function PageControl({ count, page, defaultPage = 0, onChange, glass, onMedia, label: labelProp, className, tabIndex, ...rest }, ref) {
+export const PageControl = /* @__PURE__ */ forwardRef<HTMLDivElement, PageControlProps>(function PageControl({ count: countProp, page, defaultPage = 0, onChange, glass, onMedia, label: labelProp, className, tabIndex, ...rest }, ref) {
   const m = useMessages(), label = labelProp ?? m.page;
-  const [p, setP] = useControllable(page, defaultPage, onChange);
+  const [given, setP] = useControllable(page, defaultPage, onChange);
+  /* the page shown: the nearest there is, when `count` has fallen below the one given (kept for when it is back) */
+  const count = Math.max(0, Math.floor(countProp) || 0), p = Math.max(0, Math.min(Math.round(given) || 0, count - 1));
   const el = useRef<HTMLDivElement>(null);
   const lightRef = useGlassLight(Boolean(glass));
   const pr = useLatest(p);
+  const focused = useRef<Element | null>(null);   /* the dot in focus */
   /* scrub: slide along the dots to jump pages. Taken down in a layout effect (as Switch's drag), so a page hidden while
      the next one loads does not measure its hidden dots and change page */
   useIsoLayoutEffect(() => {
@@ -1955,14 +1971,20 @@ export const PageControl = /* @__PURE__ */ forwardRef<HTMLDivElement, PageContro
   useIsoLayoutEffect(() => {
     /* the focus as the control's own root sees it (a document, or a shadow root it is rendered in) */
     const c = el.current, at = (c?.getRootNode() as Document | ShadowRoot | undefined)?.activeElement;
-    if (!c || !at || !c.contains(at)) return;
+    /* the dot in focus went with its page: the browser has put the focus on the body (in a shadow root, on nothing) */
+    const gone = focused.current?.isConnected === false, lost = gone && (!at || at === at.ownerDocument.body);
+    if (gone) focused.current = null;   /* said once: pages that come back later do not take the focus */
+    if (!c || !(lost || (at && c.contains(at)))) return;
     c.querySelectorAll<HTMLElement>(':scope > .sg-pagecontrol__dot')[p]?.focus();
-  }, [p]);
+  }, [p, count]);
   const forwarded = useMergedRefs(ref, el, lightRef);
   return (
     <div ref={forwarded} role="group" aria-label={label} data-sg-nodrag=""
       className={cx('sg-pagecontrol', glass && cx('sg-pagecontrol--glass', glassClass(onMedia ? 'clear' : 'regular')), onMedia && 'sg-pagecontrol--on-media', className)}
       {...rest}
+      /* noted before the app's own handlers, which may prevent what follows them */
+      onFocus={(e) => { focused.current = e.target; rest.onFocus?.(e); }}
+      onBlur={(e) => { focused.current = null; rest.onBlur?.(e); }}
       onKeyDown={chain(rest.onKeyDown, (e) => {
         /* the arrow towards the next dot as drawn: right to left, the row is mirrored */
         const ahead = e.key === 'ArrowRight' || e.key === 'ArrowLeft' ? (e.key === 'ArrowRight') === (getComputedStyle(e.currentTarget).direction !== 'rtl') : null;
@@ -1974,7 +1996,7 @@ export const PageControl = /* @__PURE__ */ forwardRef<HTMLDivElement, PageContro
         if (next !== p) setP(next);
       })}>
       {Array.from({ length: count }, (_, i) => (
-        <button key={i} type="button" tabIndex={i === Math.min(Math.max(p, 0), count - 1) ? tabIndex ?? 0 : -1} className="sg-pagecontrol__dot" aria-current={i === p ? 'true' : undefined} aria-label={m.pageOf(label, i + 1, count)} onClick={() => setP(i)} />
+        <button key={i} type="button" tabIndex={i === p ? tabIndex ?? 0 : -1} className="sg-pagecontrol__dot" aria-current={i === p ? 'true' : undefined} aria-label={m.pageOf(label, i + 1, count)} onClick={() => setP(i)} />
       ))}
     </div>
   );
