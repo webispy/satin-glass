@@ -109,7 +109,7 @@ export const TransitionGraph = /* @__PURE__ */ forwardRef<HTMLElement, Transitio
       }
       setFonts((o) => (o && (Object.keys(f) as Role[]).every((r) => o[r] === f[r]) ? o : f));
       const dirAttr = el.closest('[dir]')?.getAttribute('dir');
-      setRtl((dirAttr ?? getComputedStyle(el).direction) === 'rtl');
+      setRtl((dirAttr === 'rtl' || dirAttr === 'ltr' ? dirAttr : getComputedStyle(el).direction) === 'rtl');   /* ("auto" is for the browser to say) */
     };
     read();
     const doc = el.ownerDocument;
@@ -267,6 +267,26 @@ export const TransitionGraph = /* @__PURE__ */ forwardRef<HTMLElement, Transitio
   };
   /* the active node (reading) scrolls into view whole, its ring included (scroll-margin), before its tooltip is placed */
   useIsoLayoutEffect(() => { if (actNow !== null) nodeEl(actNow)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); }, [actNow]);   // eslint-disable-line react-hooks/exhaustive-deps
+  /* the node read, scrolled out of the plot's view by hand: the reading stops, and the plot's own ring comes back, as in
+     the other charts (focus never goes unseen) */
+  const seen = useRef<string | null>(null);   /* the node that has been in sight since it was picked: a smooth scroll takes a while to reach it */
+  useIsoLayoutEffect(() => { seen.current = null; }, [actNow]);
+  const nodeLatest = useLatest(nodeEl);
+  useEffect(() => {
+    const sc = plotRef.current?.parentElement;
+    if (actNow === null || !sc) return;
+    const check = () => {
+      const a = nodeLatest.current(actNow), sr = sc.getBoundingClientRect();
+      if (!a || !sr.width) return;
+      const r = a.getBoundingClientRect();
+      if (r.right <= sr.left + 4 || r.left >= sr.right - 4) { if (seen.current === actNow) { setAct(null); hideTip(); } } else seen.current = actNow;
+    };
+    check();
+    sc.addEventListener('scroll', check, { passive: true });
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(check);
+    ro?.observe(sc);
+    return () => { sc.removeEventListener('scroll', check); ro?.disconnect(); };
+  }, [actNow, L]);   // eslint-disable-line react-hooks/exhaustive-deps
   useIsoLayoutEffect(placeTip);
   /* the listeners below place it with this render's layout, whatever has changed since they were added */
   const placeLatest = useLatest(placeTip);

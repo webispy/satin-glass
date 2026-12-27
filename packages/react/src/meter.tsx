@@ -10,6 +10,7 @@ import { cx, useStableId, type Tone } from './utils';
 import { useLocaleOf, useMessages, useWordLang } from './messages';
 import { numberFormat } from './number-format';
 import { meterTone } from './meter-tone';
+import { rangeShare } from './range';
 import { shownSlot } from './badge-slot';
 export { meterTone };
 
@@ -57,7 +58,7 @@ export const Meter = /* @__PURE__ */ forwardRef<HTMLDivElement, MeterProps>(func
   const pct = useMemo(() => numberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }), [locale]);
   const ok = Number.isFinite(value) && Number.isFinite(min) && Number.isFinite(max) && max > min;
   const v = ok ? clamp(value, min, max) : 0;
-  const p = ok ? (v - min) / (max - min) : 0;
+  const p = ok ? rangeShare(v, min, max) : 0;
   const shown = ok ? (format ? format(v) : pct.format(p)) : labels?.unavailable ?? words.unavailable;
   const hasStatus = shownSlot(status);
   const t = tone ?? (ok ? meterTone(v, min, max, low, high, optimum) : null) ?? 'accent';

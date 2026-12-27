@@ -24,6 +24,7 @@ export const defaultFmt = (locale: string): Fmt => {
     const small = nf(locale, { maximumSignificantDigits: 2 }), tiny = nf(locale, { notation: 'scientific', maximumSignificantDigits: 2 });
     const huge = nf(locale, { notation: 'scientific', maximumSignificantDigits: 3 });
     fn = (v) => { if (v === 0) return f.format(0); const a = Math.abs(v); return a >= 1e15 ? huge.format(v) : a >= 10000 ? c.format(v) : a >= 1 ? f.format(v) : a >= 1e-4 ? small.format(v) : tiny.format(v); };
+    if (fmts.size >= 256) fmts.clear();
     fmts.set(locale, fn);
   }
   return fn;

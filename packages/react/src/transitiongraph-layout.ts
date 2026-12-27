@@ -121,7 +121,8 @@ export function readGraph(nodes: readonly TransitionNode[], edges: readonly Tran
     if (pairs.has(k)) { problems.push(`a second edge from "${e.from}" to "${e.to}" is not drawn`); return { edge: e, drawn: false }; }
     pairs.add(k);
     if (e.from === e.to) self.set(e.from, e); else es.push(e);
-    return { edge: e, drawn: true };
+    /* a self edge is its count or its state in the node: with neither, nothing shows it */
+    return { edge: e, drawn: e.from !== e.to || finite(e.value) || !!e.state };
   });
   return { ns, es, self, kindOf, kinds, rows, problems };
 }

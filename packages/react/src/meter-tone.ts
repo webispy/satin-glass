@@ -13,7 +13,7 @@ const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
     @returns 'success', 'warning' or 'danger'; null when none of `low`, `high` or `optimum` is given */
 export function meterTone(value: number, min: number, max: number, low?: number, high?: number, optimum?: number): Tone | null {
   if (low === undefined && high === undefined && optimum === undefined) return null;
-  const lo = clamp(low ?? min, min, max), hi = clamp(high ?? max, lo, max), opt = clamp(optimum ?? (min + max) / 2, min, max);
+  const lo = clamp(low ?? min, min, max), hi = clamp(high ?? max, lo, max), opt = clamp(optimum ?? (Number.isFinite(min + max) ? (min + max) / 2 : min / 2 + max / 2), min, max);
   const band = (v: number) => (v < lo ? 0 : v > hi ? 2 : 1);
   const o = band(opt), b = band(clamp(value, min, max));
   if (b === o) return 'success';
