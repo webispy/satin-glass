@@ -438,3 +438,21 @@ test('spacing and labels mirror', async ({ newPage }) => {
   check('a search field\'s Cancel, hidden, waits 12 px to the end side', m.ltr.cancel === 12 && m.rtl.cancel === -12, JSON.stringify([m.ltr.cancel, m.rtl.cancel]));
   check('the table\'s busy bar starts just off its start side and ends off its end side', m.ltr.busy.end > 3.3 && m.rtl.busy.end < -3.3 && Math.abs(m.ltr.busy.x + 1) < 0.02 && Math.abs(m.rtl.busy.x - 1) < 0.02 && Math.abs(m.ltr.busy.start) < 0.6 && Math.abs(m.rtl.busy.start) < 0.6, JSON.stringify([m.ltr.busy, m.rtl.busy]));
 });
+
+/* (#733 R-373) a part written the other way than the page: its drawer comes from its own end, the left, and goes back out
+   that way, whether the drawer, a ThemeProvider around it or a SplitView says so */
+test('drawers opened from a right-to-left part of a left-to-right page', async ({ newPage }) => {
+  const p = await newPage({ viewport: { width: 900, height: 700 } });
+  await p.goto(`${pw.GALLERY}/${withQ('lang=en&dirs=1', PAINT)}#/lab`);
+  await p.locator('[data-lab="other-way"]').waitFor(); await settle(p);
+  const out = {};
+  for (const c of ['own-dir', 'in-provider', 'split', 'split-alone']) {
+    await p.locator(`[data-case="${c}"]`).click(); await settle(p);
+    const at = await p.evaluate(() => { const e = document.querySelector('.sg-drawer'), r = e.getBoundingClientRect(); return { left: Math.round(r.left), dir: getComputedStyle(e).direction }; });
+    /* on the way out it only moves towards the edge it is at */
+    const way = await p.evaluate(() => new Promise((res) => { const e = document.querySelector('.sg-drawer'), xs = []; e.querySelector('[data-sg-close]').click(); const f = () => { if (!e.isConnected) return res(xs.length ? Math.round(xs.at(-1) - xs[0]) : null); xs.push(e.getBoundingClientRect().left); requestAnimationFrame(f); }; f(); }));
+    out[c] = { ...at, way };
+    await settle(p);
+  }
+  check('each is 12 px from the left, and leaves to the left', Object.values(out).every((o) => o.left === 12 && o.way <= 0), JSON.stringify(out));
+});

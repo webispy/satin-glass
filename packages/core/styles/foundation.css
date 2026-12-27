@@ -2,6 +2,8 @@
    Foundation: root, typography, focus, accessibility switches, and the light-following glass material.
    Every other category builds on it (dist/css/foundation.css also carries the design tokens).
    ============================================================================================ */
+/* the focus ring for a control with no ThemeProvider around it (its colour is a token, on the page's root) */
+:where(:root) { --sg-focus-width: 2px; --sg-focus-offset: 2px; --sg-focus-outline: var(--sg-focus-width) solid var(--sg-focus-ring); }
 .sg-root {
   font-family: var(--sg-font-sans);
   font-size: var(--sg-text-body-size);

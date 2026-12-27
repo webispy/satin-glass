@@ -457,8 +457,6 @@ textarea.sg-field__input {
 .sg-chip__remove svg { width: 14px; height: 14px; }
 .sg-chip__remove:disabled { cursor: default; }
 .sg-chip__remove:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
-.sg-chip--static { cursor: default; }
-.sg-chip--static:active { transform: none; }
 
 .sg-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--sg-radius-full); background: var(--sg-badge-fill); color: #fff; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1;
   --_rim: inset 0 0 0 1px var(--sg-badge-rim, transparent); box-shadow: var(--_rim); }   /* the rim draws the shape where the fill is too dark for the ground (#303) */
@@ -469,7 +467,8 @@ textarea.sg-field__input {
 .sg-badge-anchor { position: relative; display: inline-flex; }
 /* the ring parts the badge from what it marks in the colour under it: the page, or what a container says it paints
    (--sg-badge-ring; a card sets its surface, layout.css) */
-.sg-badge-anchor > .sg-badge { position: absolute; top: -4px; right: -4px; box-shadow: var(--_rim), 0 0 0 2px var(--sg-badge-ring, var(--sg-bg)); }
+/* (a press on the badge is the control's under it) */
+.sg-badge-anchor > .sg-badge { pointer-events: none; position: absolute; top: -4px; right: -4px; box-shadow: var(--_rim), 0 0 0 2px var(--sg-badge-ring, var(--sg-bg)); }
 /* StatusDot (#127): a 12 px mark on the text line, its shape and tone the state's. The ring of a running mark breathes
    (opacity only, the size stays) for as long as the work goes on, as a spinner turns; reduced motion holds it at full
    strength. The svg's rule weighs (0,2,1), over an icon slot's (a ListItem's leading, (0,1,1)). Forced colours: ink
@@ -583,7 +582,7 @@ button.sg-avatar-group__more:focus-visible { outline: var(--sg-focus-outline); o
    ring instead (:where keeps the focus rules' weight above the edge's) */
 @media (forced-colors: active) {
   .sg-field__control:where(:not(:focus-within)) { outline: 1px solid CanvasText; outline-offset: -1px; }   /* its input takes the focus */
-  :is(.sg-stepper, .sg-segmented, .sg-chip:not(.sg-chip--static), .sg-slider__track, .sg-progress,
+  :is(.sg-stepper, .sg-segmented, .sg-chip, .sg-slider__track, .sg-progress,
   .sg-button:is(.sg-button--filled, .sg-button--tinted, .sg-button--neutral)):where(:not(:focus-visible)) { outline: 1px solid CanvasText; outline-offset: -1px; }
   .sg-switch::before, .sg-switch::after { outline: 1px solid CanvasText; outline-offset: -1px; box-shadow: none; }
   /* the on rail is filled; while dragged it shows by the dragged position (data-drag, by opacity above), not the

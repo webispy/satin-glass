@@ -5,7 +5,7 @@
    hold another SplitView, split again as deep as the app likes. */
 import { createContext, forwardRef, useContext, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { animate, drag, holdsFocus, isFocused, motionFor, prefersReducedMotion } from '@satin-glass/core';
-import { boxed, cx, mergeRefs, useIsoLayoutEffect, useStableId, useLatest } from './utils';
+import { boxed, cx, DirCtx, mergeRefs, useIsoLayoutEffect, useStableId, useLatest } from './utils';
 import { Sheet } from './overlays';
 import { Drawer } from './drawer';
 import { IconButton } from './controls';
@@ -185,8 +185,8 @@ export const SplitView = /* @__PURE__ */ forwardRef<HTMLDivElement, SplitViewPro
   const [measured, setMeasured] = useState(false);
   /* whether the SplitView's own direction differs from the page's, for a drawer portalled to the page: read again
      each time the side pane opens, as the direction may change after mount */
-  const [flipped, setFlipped] = useState(false);
-  const readFlip = () => { const el = root.current; if (el) setFlipped(getComputedStyle(el).direction !== getComputedStyle(el.ownerDocument.body).direction); };
+  const [flipped, setFlipped] = useState(false), portalDir = useContext(DirCtx);   /* (a portal takes the provider's) */
+  const readFlip = () => { const el = root.current; if (el) setFlipped(getComputedStyle(el).direction !== (portalDir ?? getComputedStyle(el.ownerDocument.body).direction)); };
   /* whether the focus is in what the side pane, or its sheet, rendered: React's focus events reach the pane through
      portals (a menu opened from it), where the DOM's containment does not */
   const owns = useRef<'side' | 'sheet' | null>(null);
@@ -263,7 +263,7 @@ export const SplitView = /* @__PURE__ */ forwardRef<HTMLDivElement, SplitViewPro
     else if (to === 'main') main.current?.focus({ preventScroll: true });
   }, [narrow, measured]);
 
-  useIsoLayoutEffect(() => { if (narrow && open) readFlip(); }, [narrow, open, narrowPresentation]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useIsoLayoutEffect(() => { if (narrow && open) readFlip(); }, [narrow, open, narrowPresentation, portalDir, rest.dir]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* collapsed while wide: the side pane is going or gone */
   const hide = !narrow && collapsed;
   /* collapsing and restoring answer the press: the side pane slides out across the edge it shares with the main

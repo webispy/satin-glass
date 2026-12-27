@@ -10,7 +10,7 @@ import {
   Breadcrumbs, Button, ButtonGroup, Checkbox, Chip, ChoiceList, Code, Combobox, DataTable, DatePicker, DateRangePicker, Dialog, Radio, RadioGroup, TimePicker, Divider, Select, IconButton, List, ListItem, ListSection, Menu, MenuItem,
   PageControl, Progress, SearchField, SegmentedControl, Slider, Stack, Stepper, Switch, Tab, TabBar, TabBarAction, Tag, Text, TextField, Badge, BadgeAnchor, Avatar,
   BarChart, LineChart, Message, MessageCopyButton, NumberField, SpanChart, Tabs, ThemeProvider, Timeline, TimelineItem, useTheme, type SpanItem,
-  AppBar, Sidebar, SidebarItem, SidebarSection, SplitView, NavigationPage, NavigationStack, useNavigation,
+  AppBar, Sidebar, SidebarItem, SidebarSection, SplitView, NavigationPage, NavigationStack, useNavigation, Drawer, useSplitView,
 } from '@satin-glass/react';
 import { Home, Map, Bookmark, User, Settings, Bell, Heart, Share, Trash2, Search, Image as ImageIcon, Film, FileText, Music, Download, SquareCheck, Star } from 'lucide-react';
 import { Demo, Page, Section } from '../shared';
@@ -268,6 +268,25 @@ function TrailLab({ t }: { t: T }) {
     </div>
   );
 }
+
+/* `?dirs=1`, for spec/rtl.spec.mjs: overlays opened from a part of the page written the other way than the page (#733) */
+const DIRS = typeof location !== 'undefined' && new URLSearchParams(location.search).has('dirs');
+function OtherWay() {
+  const [own, setOwn] = useState(false), [drawer, setDrawer] = useState(false);
+  return (
+    <div data-lab="other-way" style={{ width: 360 }}>
+      <Button data-case="own-dir" onClick={() => setOwn(true)}>own</Button>
+      <Drawer open={own} onClose={() => setOwn(false)} dir="rtl" side="end" title="own">x</Drawer>
+      <ThemeProvider dir="rtl" theme={useTheme()}>
+        <Button data-case="in-provider" onClick={() => setDrawer(true)}>provider</Button>
+        <Drawer open={drawer} onClose={() => setDrawer(false)} side="end" title="provider">x</Drawer>
+        <SplitView side="side" sideLabel="Split" sidePlacement="end" narrowPresentation="drawer"><OpenSide name="split" /></SplitView>
+      </ThemeProvider>
+      <SplitView dir="rtl" side="side" sideLabel="Alone" sidePlacement="end" narrowPresentation="drawer"><OpenSide name="split-alone" /></SplitView>
+    </div>
+  );
+}
+function OpenSide({ name }: { name: string }) { const { setOpen } = useSplitView(); return <Button data-case={name} onClick={() => setOpen(true)}>{name}</Button>; }
 
 export function Lab() {
   const t = useT(), locale = useLocale(), MANY_SEG = manySeg(t), LONG = t(LONG_TEXT);
@@ -548,6 +567,7 @@ export function Lab() {
             root's stylesheet loaded kept the width it saw, a different one on each load) */}
         <Demo col><ShadowLab /></Demo>
       </Section>
+      {DIRS && <OtherWay />}
       <ListSection level={3} header={t({ en: 'End', ko: '끝' })}><Stack><Text tone="tertiary">—</Text></Stack></ListSection>
     </Page>
   );

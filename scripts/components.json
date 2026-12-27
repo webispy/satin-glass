@@ -72,7 +72,7 @@
    ]
   },
   "ActionSheet": {
-   "src": "overlays.tsx:569-633",
+   "src": "overlays.tsx:590-654",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -82,13 +82,17 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "badge-slot:emptySlot",
+    "badge-slot:shownSlot",
     "context:COPY",
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "elapsed:wordsLocale",
     "glass-class:glassClass",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "messages:useWordLang",
     "overlay-hooks:done",
     "overlay-hooks:enterEdge",
     "overlay-hooks:exitEdge",
@@ -124,11 +128,13 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:isSupplied",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
     "words:plural",
+    "words:supplied",
     "words:wordsScope"
    ],
    "core": [
@@ -656,6 +662,7 @@
     "lists"
    ],
    "suites": [
+    "spec/data.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/parts.spec.mjs"
    ]
@@ -3020,7 +3027,7 @@
    ]
   },
   "ContextMenu": {
-   "src": "overlays.tsx:732-857",
+   "src": "overlays.tsx:753-879",
    "category": "overlays",
    "uses": [
     "Menu",
@@ -3062,6 +3069,7 @@
    "core": [
     "animate",
     "createLayerOrder",
+    "dirOf",
     "easing",
     "longPress",
     "prefersReducedMotion",
@@ -4100,7 +4108,7 @@
    ]
   },
   "Dialog": {
-   "src": "overlays.tsx:39-81",
+   "src": "overlays.tsx:40-82",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -4295,7 +4303,7 @@
    ]
   },
   "Divider": {
-   "src": "foundation.tsx:405-407",
+   "src": "foundation.tsx:408-410",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -4405,7 +4413,7 @@
    ]
   },
   "Drawer": {
-   "src": "drawer.tsx:110-430",
+   "src": "drawer.tsx:111-437",
    "category": "overlays",
    "uses": [
     "CloseIcon",
@@ -4419,14 +4427,18 @@
    ],
    "consumers": [],
    "internals": [
+    "badge-slot:emptySlot",
+    "badge-slot:shownSlot",
     "context:COPY",
     "context:countCopy",
     "context:counted",
     "context:createContext",
     "drawer:ownsDrag",
+    "elapsed:wordsLocale",
     "glass-class:glassClass",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "messages:useWordLang",
     "overlay-hooks:done",
     "overlay-hooks:enterEdge",
     "overlay-hooks:exitEdge",
@@ -4470,11 +4482,13 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:isSupplied",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
     "words:plural",
+    "words:supplied",
     "words:wordsScope"
    ],
    "core": [
@@ -4662,7 +4676,7 @@
    ]
   },
   "Glass": {
-   "src": "foundation.tsx:331-351",
+   "src": "foundation.tsx:334-354",
    "category": "foundation",
    "uses": [
     "useGlassLight"
@@ -4886,7 +4900,7 @@
    ]
   },
   "HoverCard": {
-   "src": "hovercard.tsx:76-402",
+   "src": "hovercard.tsx:84-419",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -4905,8 +4919,11 @@
     "hovercard:current",
     "hovercard:inHull",
     "hovercard:leaving",
+    "hovercard:nameIn",
+    "hovercard:textOf",
     "hovercard:waiting",
     "hovercard:warmUntil",
+    "hovercard:words",
     "overlay-hooks:AnchorSource",
     "overlay-hooks:CONTROL",
     "overlay-hooks:OTHER_ROLES",
@@ -5712,7 +5729,8 @@
     "spec/code.spec.mjs",
     "spec/logview.spec.mjs",
     "spec/matrix.spec.mjs",
-    "spec/parts.spec.mjs"
+    "spec/parts.spec.mjs",
+    "spec/rtl.spec.mjs"
    ]
   },
   "MediaViewer": {
@@ -5837,11 +5855,12 @@
     "spec/matrix.spec.mjs",
     "spec/parts.spec.mjs",
     "spec/reduce-motion.spec.mjs",
+    "spec/rtl.spec.mjs",
     "spec/toast-clear.spec.mjs"
    ]
   },
   "Menu": {
-   "src": "overlays.tsx:488-512",
+   "src": "overlays.tsx:508-533",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -5912,9 +5931,11 @@
     "overlay-hooks:wayBack",
     "overlays:MenuContext",
     "overlays:MenuRadioContext",
+    "overlays:menuItems",
     "overlays:menuKeys",
     "overlays:menuTyped",
     "overlays:onTab",
+    "overlays:took",
     "utils:INITIALS",
     "utils:chain",
     "utils:cx",
@@ -5932,6 +5953,7 @@
     "bloomIn",
     "bloomOut",
     "canFocus",
+    "canLand",
     "closeHidden",
     "closestComposed",
     "closestDeep",
@@ -6034,7 +6056,7 @@
    ]
   },
   "MenuItem": {
-   "src": "overlays.tsx:284-380",
+   "src": "overlays.tsx:285-381",
    "category": "overlays",
    "uses": [
     "CheckIcon",
@@ -6135,7 +6157,7 @@
    ]
   },
   "MenuLabel": {
-   "src": "overlays.tsx:390-392",
+   "src": "overlays.tsx:391-393",
    "category": "overlays",
    "uses": [],
    "usedBy": [
@@ -6164,7 +6186,7 @@
    ]
   },
   "MenuRadioGroup": {
-   "src": "overlays.tsx:409-425",
+   "src": "overlays.tsx:410-426",
    "category": "overlays",
    "uses": [
     "MenuLabel"
@@ -6204,7 +6226,7 @@
    ]
   },
   "MenuSeparator": {
-   "src": "overlays.tsx:381-384",
+   "src": "overlays.tsx:382-385",
    "category": "overlays",
    "uses": [],
    "usedBy": [],
@@ -7009,7 +7031,7 @@
    "suites": []
   },
   "Popover": {
-   "src": "overlays.tsx:523-538",
+   "src": "overlays.tsx:544-559",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -7166,7 +7188,7 @@
    ]
   },
   "Portal": {
-   "src": "foundation.tsx:254-282",
+   "src": "foundation.tsx:257-285",
    "category": "foundation",
    "uses": [
     "useMotion",
@@ -7208,6 +7230,7 @@
     "foundation:useSwitchHold",
     "portal-order:PortalOrder",
     "portal-order:SharedPortalOrder",
+    "utils:DirCtx",
     "utils:LangCtx",
     "utils:cx",
     "utils:mergeRefs",
@@ -7240,6 +7263,7 @@
     "spec/blur-budget.spec.mjs",
     "spec/composer.spec.mjs",
     "spec/corners.spec.mjs",
+    "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/grid.spec.mjs",
     "spec/interact.spec.mjs",
@@ -8293,7 +8317,7 @@
    ]
   },
   "Sheet": {
-   "src": "overlays.tsx:107-210",
+   "src": "overlays.tsx:108-211",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -8304,6 +8328,8 @@
    ],
    "consumers": [],
    "internals": [
+    "badge-slot:emptySlot",
+    "badge-slot:shownSlot",
     "glass-class:glassClass",
     "overlay-hooks:done",
     "overlay-hooks:enterEdge",
@@ -9124,6 +9150,7 @@
     "splitview:contentInline",
     "splitview:lengthPx",
     "splitview:measure",
+    "utils:DirCtx",
     "utils:MessagesCtx",
     "utils:boxed",
     "utils:cx",
@@ -9176,7 +9203,7 @@
    ]
   },
   "Stack": {
-   "src": "foundation.tsx:395-398",
+   "src": "foundation.tsx:398-401",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -10134,7 +10161,7 @@
    ]
   },
   "Text": {
-   "src": "foundation.tsx:371-376",
+   "src": "foundation.tsx:374-379",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -10294,7 +10321,7 @@
    ]
   },
   "ThemeProvider": {
-   "src": "foundation.tsx:181-246",
+   "src": "foundation.tsx:181-249",
    "category": "foundation",
    "uses": [
     "createTheme"
@@ -10390,6 +10417,7 @@
     "foundation:tokenStyle",
     "foundation:useMedia",
     "foundation:useSwitchHold",
+    "utils:DirCtx",
     "utils:LangCtx",
     "utils:MessagesCtx",
     "utils:cx",
@@ -10427,6 +10455,7 @@
     "spec/a2ui-agent.spec.mjs",
     "spec/a2ui-satin.spec.mjs",
     "spec/blur-budget.spec.mjs",
+    "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/grid.spec.mjs",
     "spec/interact.spec.mjs",
@@ -10944,7 +10973,7 @@
    ]
   },
   "Toaster": {
-   "src": "overlays.tsx:1003-1222",
+   "src": "overlays.tsx:1025-1247",
    "category": "overlays",
    "uses": [
     "Button",
@@ -10966,9 +10995,11 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "elapsed:wordsLocale",
     "glass-class:glassClass",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "messages:useWordLang",
     "overlays:KEEP_CLEAR",
     "overlays:SHOWN",
     "overlays:ToastCtx",
@@ -10993,11 +11024,13 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:isSupplied",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
     "words:plural",
+    "words:supplied",
     "words:wordsScope"
    ],
    "core": [
@@ -11565,7 +11598,7 @@
    ]
   },
   "VisuallyHidden": {
-   "src": "foundation.tsx:409-412",
+   "src": "foundation.tsx:412-415",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -12003,7 +12036,7 @@
    "suites": []
   },
   "useControllable": {
-   "src": "utils.ts:134-148",
+   "src": "utils.ts:136-150",
    "category": "foundation",
    "uses": [],
    "usedBy": [
@@ -12044,7 +12077,7 @@
    "suites": []
   },
   "useGlassLight": {
-   "src": "foundation.tsx:310-322",
+   "src": "foundation.tsx:313-325",
    "category": "foundation",
    "uses": [
     "useTheme"
@@ -12086,7 +12119,7 @@
    "suites": []
   },
   "useImageTint": {
-   "src": "utils.ts:287-350",
+   "src": "utils.ts:289-352",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -12253,6 +12286,7 @@
    "stylesheets": [],
    "pages": [
     "display",
+    "lab",
     "workspace"
    ],
    "suites": [
@@ -12289,7 +12323,7 @@
    "suites": []
   },
   "useToast": {
-   "src": "overlays.tsx:904-907",
+   "src": "overlays.tsx:926-929",
    "category": "overlays",
    "uses": [],
    "usedBy": [],
@@ -12484,16 +12518,19 @@
     "lines": "14-16",
     "owners": [
      "Accordion",
+     "ActionSheet",
      "AppBar",
      "BadgeAnchor",
      "Banner",
      "ChoiceList",
      "Citation",
+     "Drawer",
      "EmptyState",
      "ListItem",
      "ListSection",
      "Meter",
      "NavigationPage",
+     "Sheet",
      "Sidebar",
      "SidebarItem",
      "SidebarSection",
@@ -12510,14 +12547,17 @@
     "lines": "18-21",
     "owners": [
      "Accordion",
+     "ActionSheet",
      "AppBar",
      "Banner",
      "ChoiceList",
      "Citation",
+     "Drawer",
      "EmptyState",
      "ListItem",
      "ListSection",
      "Meter",
+     "Sheet",
      "Sidebar",
      "SidebarItem",
      "SidebarSection",
@@ -15453,14 +15493,14 @@
   "drawer.tsx": [
    {
     "name": "ownsDrag",
-    "lines": "100-108",
+    "lines": "101-109",
     "owners": [
      "Drawer"
     ]
    },
    {
     "name": "Drawer",
-    "lines": "110-430",
+    "lines": "111-437",
     "owners": [
      "Drawer"
     ]
@@ -15471,6 +15511,7 @@
     "name": "wordsLocale",
     "lines": "16-18",
     "owners": [
+     "ActionSheet",
      "ApprovalRequest",
      "Banner",
      "Breadcrumbs",
@@ -15485,6 +15526,7 @@
      "DateRangePicker",
      "DateTimePicker",
      "DiffView",
+     "Drawer",
      "KeyValueList",
      "Link",
      "LogView",
@@ -15506,6 +15548,7 @@
      "TimePicker",
      "TimeWheel",
      "TimelineItem",
+     "Toaster",
      "ToolCall",
      "TransitionGraph",
      "TreeView"
@@ -16103,63 +16146,63 @@
    },
    {
     "name": "ThemeProvider",
-    "lines": "181-246",
+    "lines": "181-249",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "Portal",
-    "lines": "254-282",
+    "lines": "257-285",
     "owners": [
      "Portal"
     ]
    },
    {
     "name": "useGlassLight",
-    "lines": "310-322",
+    "lines": "313-325",
     "owners": [
      "useGlassLight"
     ]
    },
    {
     "name": "Glass",
-    "lines": "331-351",
+    "lines": "334-354",
     "owners": [
      "Glass"
     ]
    },
    {
     "name": "defaultTag",
-    "lines": "369",
+    "lines": "372",
     "owners": [
      "Text"
     ]
    },
    {
     "name": "Text",
-    "lines": "371-376",
+    "lines": "374-379",
     "owners": [
      "Text"
     ]
    },
    {
     "name": "Stack",
-    "lines": "395-398",
+    "lines": "398-401",
     "owners": [
      "Stack"
     ]
    },
    {
     "name": "Divider",
-    "lines": "405-407",
+    "lines": "408-410",
     "owners": [
      "Divider"
     ]
    },
    {
     "name": "VisuallyHidden",
-    "lines": "409-412",
+    "lines": "412-415",
     "owners": [
      "VisuallyHidden"
     ]
@@ -16432,15 +16475,36 @@
     ]
    },
    {
+    "name": "words",
+    "lines": "59-61",
+    "owners": [
+     "HoverCard"
+    ]
+   },
+   {
+    "name": "textOf",
+    "lines": "62",
+    "owners": [
+     "HoverCard"
+    ]
+   },
+   {
+    "name": "nameIn",
+    "lines": "63-65",
+    "owners": [
+     "HoverCard"
+    ]
+   },
+   {
     "name": "inHull",
-    "lines": "59-74",
+    "lines": "67-82",
     "owners": [
      "HoverCard"
     ]
    },
    {
     "name": "HoverCard",
-    "lines": "76-402",
+    "lines": "84-419",
     "owners": [
      "HoverCard"
     ]
@@ -17485,6 +17549,7 @@
     "name": "useWordLang",
     "lines": "35-42",
     "owners": [
+     "ActionSheet",
      "Banner",
      "Breadcrumbs",
      "CodeBlock",
@@ -17492,6 +17557,7 @@
      "Combobox",
      "ComposerSuggestions",
      "DataTable",
+     "Drawer",
      "KeyValueList",
      "LogView",
      "Meter",
@@ -17501,7 +17567,8 @@
      "Stat",
      "StatusBar",
      "TextField",
-     "TimelineItem"
+     "TimelineItem",
+     "Toaster"
     ]
    },
    {
@@ -18825,28 +18892,28 @@
   "overlays.tsx": [
    {
     "name": "Dialog",
-    "lines": "39-81",
+    "lines": "40-82",
     "owners": [
      "Dialog"
     ]
    },
    {
     "name": "wideScreen",
-    "lines": "104-105",
+    "lines": "105-106",
     "owners": [
      "Sheet"
     ]
    },
    {
     "name": "Sheet",
-    "lines": "107-210",
+    "lines": "108-211",
     "owners": [
      "Sheet"
     ]
    },
    {
     "name": "MenuContext",
-    "lines": "214",
+    "lines": "215",
     "owners": [
      "Menu",
      "MenuItem"
@@ -18854,7 +18921,7 @@
    },
    {
     "name": "MenuRadioContext",
-    "lines": "218",
+    "lines": "219",
     "owners": [
      "Menu",
      "MenuItem",
@@ -18863,56 +18930,70 @@
    },
    {
     "name": "BeforeCommit",
-    "lines": "273-279",
+    "lines": "274-280",
     "owners": [
      "MenuItem"
     ]
    },
    {
     "name": "MenuItem",
-    "lines": "284-380",
+    "lines": "285-381",
     "owners": [
      "MenuItem"
     ]
    },
    {
     "name": "MenuSeparator",
-    "lines": "381-384",
+    "lines": "382-385",
     "owners": [
      "MenuSeparator"
     ]
    },
    {
     "name": "MenuLabel",
-    "lines": "390-392",
+    "lines": "391-393",
     "owners": [
      "MenuLabel"
     ]
    },
    {
     "name": "MenuRadioGroup",
-    "lines": "409-425",
+    "lines": "410-426",
     "owners": [
      "MenuRadioGroup"
     ]
    },
    {
+    "name": "menuItems",
+    "lines": "428-431",
+    "owners": [
+     "Menu"
+    ]
+   },
+   {
+    "name": "took",
+    "lines": "432-439",
+    "owners": [
+     "Menu"
+    ]
+   },
+   {
     "name": "menuTyped",
-    "lines": "427-429",
+    "lines": "440",
     "owners": [
      "Menu"
     ]
    },
    {
     "name": "menuKeys",
-    "lines": "430-460",
+    "lines": "441-480",
     "owners": [
      "Menu"
     ]
    },
    {
     "name": "onTab",
-    "lines": "481-486",
+    "lines": "501-506",
     "owners": [
      "Menu",
      "Popover"
@@ -18920,70 +19001,70 @@
    },
    {
     "name": "Menu",
-    "lines": "488-512",
+    "lines": "508-533",
     "owners": [
      "Menu"
     ]
    },
    {
     "name": "Popover",
-    "lines": "523-538",
+    "lines": "544-559",
     "owners": [
      "Popover"
     ]
    },
    {
     "name": "ActionSheet",
-    "lines": "569-633",
+    "lines": "590-654",
     "owners": [
      "ActionSheet"
     ]
    },
    {
     "name": "lifts",
-    "lines": "651",
+    "lines": "672",
     "owners": [
      "ContextMenu"
     ]
    },
    {
     "name": "liftCopy",
-    "lines": "652-715",
+    "lines": "673-736",
     "owners": [
      "ContextMenu"
     ]
    },
    {
     "name": "ContextMenu",
-    "lines": "732-857",
+    "lines": "753-879",
     "owners": [
      "ContextMenu"
     ]
    },
    {
     "name": "SHOWN",
-    "lines": "885",
+    "lines": "907",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "stays",
-    "lines": "886-887",
+    "lines": "908-909",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "seat",
-    "lines": "888-902",
+    "lines": "910-924",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "ToastCtx",
-    "lines": "903",
+    "lines": "925",
     "owners": [
      "Toaster",
      "useToast"
@@ -18991,84 +19072,84 @@
    },
    {
     "name": "useToast",
-    "lines": "904-907",
+    "lines": "926-929",
     "owners": [
      "useToast"
     ]
    },
    {
     "name": "lastLeft,leftHeard",
-    "lines": "912-914",
+    "lines": "934-936",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "onLeft",
-    "lines": "915",
+    "lines": "937",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "hearLeft",
-    "lines": "916-919",
+    "lines": "938-941",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "KEEP_CLEAR",
-    "lines": "920-930",
+    "lines": "942-952",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "layoutBox",
-    "lines": "932-943",
+    "lines": "954-965",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "topModal",
-    "lines": "944-949",
+    "lines": "966-971",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "clearance",
-    "lines": "950-994",
+    "lines": "972-1016",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "sameStyle",
-    "lines": "995-1001",
+    "lines": "1017-1023",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "Toaster",
-    "lines": "1003-1222",
+    "lines": "1025-1247",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "spoken",
-    "lines": "1224-1237",
+    "lines": "1249-1262",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "ToastView",
-    "lines": "1239-1317",
+    "lines": "1264-1342",
     "owners": [
      "Toaster"
     ]
@@ -21264,8 +21345,17 @@
     ]
    },
    {
+    "name": "DirCtx",
+    "lines": "57-58",
+    "owners": [
+     "Portal",
+     "SplitView",
+     "ThemeProvider"
+    ]
+   },
+   {
     "name": "MessagesCtx",
-    "lines": "58-62",
+    "lines": "60-64",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -21341,7 +21431,7 @@
    },
    {
     "name": "focusLost",
-    "lines": "64-66",
+    "lines": "66-68",
     "owners": [
      "Accordion",
      "Tabs"
@@ -21349,7 +21439,7 @@
    },
    {
     "name": "drawnInside",
-    "lines": "68-69",
+    "lines": "70-71",
     "owners": [
      "Accordion",
      "SegmentedControl",
@@ -21359,7 +21449,7 @@
    },
    {
     "name": "useIsoLayoutEffect",
-    "lines": "71",
+    "lines": "73",
     "owners": [
      "Accordion",
      "ActionSheet",
@@ -21444,7 +21534,7 @@
    },
    {
     "name": "boxed",
-    "lines": "72-78",
+    "lines": "74-80",
     "owners": [
      "SplitView",
      "Wheel"
@@ -21452,7 +21542,7 @@
    },
    {
     "name": "plainTone",
-    "lines": "83-86",
+    "lines": "85-88",
     "owners": [
      "ListItem",
      "MenuItem",
@@ -21461,7 +21551,7 @@
    },
    {
     "name": "SPACE_STEPS",
-    "lines": "88-90",
+    "lines": "90-92",
     "owners": [
      "Container",
      "Grid",
@@ -21470,7 +21560,7 @@
    },
    {
     "name": "space",
-    "lines": "91-92",
+    "lines": "93-94",
     "owners": [
      "Container",
      "Grid",
@@ -21479,7 +21569,7 @@
    },
    {
     "name": "cx",
-    "lines": "94-96",
+    "lines": "96-98",
     "owners": [
      "Accordion",
      "ActionSheet",
@@ -21618,7 +21708,7 @@
    },
    {
     "name": "releaseSeed",
-    "lines": "98-107",
+    "lines": "100-109",
     "owners": [
      "Drawer",
      "NavigationStack",
@@ -21627,14 +21717,14 @@
    },
    {
     "name": "stackSeeds",
-    "lines": "108-128",
+    "lines": "110-130",
     "owners": [
      "NavigationStack"
     ]
    },
    {
     "name": "resisted",
-    "lines": "129-132",
+    "lines": "131-134",
     "owners": [
      "Drawer",
      "Sheet"
@@ -21642,14 +21732,14 @@
    },
    {
     "name": "useControllable",
-    "lines": "134-148",
+    "lines": "136-150",
     "owners": [
      "useControllable"
     ]
    },
    {
     "name": "useLatest",
-    "lines": "149-158",
+    "lines": "151-160",
     "owners": [
      "ActionSheet",
      "AttachmentCard",
@@ -21695,7 +21785,7 @@
    },
    {
     "name": "useResettable",
-    "lines": "159-179",
+    "lines": "161-181",
     "owners": [
      "Calendar",
      "Checkbox",
@@ -21712,7 +21802,7 @@
    },
    {
     "name": "InTooltip",
-    "lines": "181-183",
+    "lines": "183-185",
     "owners": [
      "IconButton",
      "TabBarAction",
@@ -21721,7 +21811,7 @@
    },
    {
     "name": "chain",
-    "lines": "185-191",
+    "lines": "187-193",
     "owners": [
      "ActionSheet",
      "ChoiceList",
@@ -21744,7 +21834,7 @@
    },
    {
     "name": "refInProps",
-    "lines": "193-195",
+    "lines": "195-197",
     "owners": [
      "Accordion",
      "ActionSheet",
@@ -21813,7 +21903,7 @@
    },
    {
     "name": "refOf",
-    "lines": "196-201",
+    "lines": "198-203",
     "owners": [
      "ContextMenu",
      "HoverCard",
@@ -21822,7 +21912,7 @@
    },
    {
     "name": "mergeRefs",
-    "lines": "203-231",
+    "lines": "205-233",
     "owners": [
      "Accordion",
      "ActionSheet",
@@ -21891,7 +21981,7 @@
    },
    {
     "name": "useMergedRefs",
-    "lines": "233-238",
+    "lines": "235-240",
     "owners": [
      "AppBar",
      "ApprovalRequest",
@@ -21915,7 +22005,7 @@
    },
    {
     "name": "relFor",
-    "lines": "240-251",
+    "lines": "242-253",
     "owners": [
      "Card",
      "Link",
@@ -21926,7 +22016,7 @@
    },
    {
     "name": "idSafe",
-    "lines": "253-259",
+    "lines": "255-261",
     "owners": [
      "Accordion",
      "ActionSheet",
@@ -21991,7 +22081,7 @@
    },
    {
     "name": "useStableId",
-    "lines": "260-262",
+    "lines": "262-264",
     "owners": [
      "Accordion",
      "ActionSheet",
@@ -22056,7 +22146,7 @@
    },
    {
     "name": "noSubscribe",
-    "lines": "264",
+    "lines": "266",
     "owners": [
      "ActionSheet",
      "Badge",
@@ -22084,7 +22174,7 @@
    },
    {
     "name": "useClient",
-    "lines": "265-271",
+    "lines": "267-273",
     "owners": [
      "ActionSheet",
      "Badge",
@@ -22112,7 +22202,7 @@
    },
    {
     "name": "usePresence",
-    "lines": "273-285",
+    "lines": "275-287",
     "owners": [
      "ActionSheet",
      "Combobox",
@@ -22134,14 +22224,14 @@
    },
    {
     "name": "useImageTint",
-    "lines": "287-350",
+    "lines": "289-352",
     "owners": [
      "useImageTint"
     ]
    },
    {
     "name": "tabStop",
-    "lines": "352-358",
+    "lines": "354-360",
     "owners": [
      "ChipGroup",
      "SegmentedControl",
@@ -22151,7 +22241,7 @@
    },
    {
     "name": "INITIALS",
-    "lines": "360-364",
+    "lines": "362-366",
     "owners": [
      "Menu",
      "Select",
@@ -22161,7 +22251,7 @@
    },
    {
     "name": "startsWithTyped",
-    "lines": "365-378",
+    "lines": "367-380",
     "owners": [
      "Menu",
      "Select",
@@ -22171,7 +22261,7 @@
    },
    {
     "name": "popupLabel",
-    "lines": "380-385",
+    "lines": "382-387",
     "owners": [
      "Combobox",
      "Select"
@@ -22179,7 +22269,7 @@
    },
    {
     "name": "pickerName",
-    "lines": "387-428",
+    "lines": "389-430",
     "owners": [
      "DatePicker",
      "DateRangePicker",
@@ -22189,7 +22279,7 @@
    },
    {
     "name": "spoken",
-    "lines": "430-440",
+    "lines": "432-442",
     "owners": [
      "DatePicker",
      "DateRangePicker",
@@ -22199,7 +22289,7 @@
    },
    {
     "name": "useLabelText",
-    "lines": "442-458",
+    "lines": "444-460",
     "owners": [
      "DatePicker",
      "DateRangePicker",
@@ -22209,7 +22299,7 @@
    },
    {
     "name": "WIDGETS",
-    "lines": "460-461",
+    "lines": "462-463",
     "owners": [
      "MediaViewer",
      "MessageList"
@@ -23164,6 +23254,7 @@
     "name": "supplied",
     "lines": "537-538",
     "owners": [
+     "ActionSheet",
      "ApprovalRequest",
      "Banner",
      "Breadcrumbs",
@@ -23179,6 +23270,7 @@
      "DateRangePicker",
      "DateTimePicker",
      "DiffView",
+     "Drawer",
      "KeyValueList",
      "Link",
      "LogView",
@@ -23201,6 +23293,7 @@
      "TimePicker",
      "TimeWheel",
      "TimelineItem",
+     "Toaster",
      "ToolCall",
      "TransitionGraph",
      "TreeView",
@@ -23211,6 +23304,7 @@
     "name": "isSupplied",
     "lines": "539-540",
     "owners": [
+     "ActionSheet",
      "ApprovalRequest",
      "Banner",
      "Breadcrumbs",
@@ -23226,6 +23320,7 @@
      "DateRangePicker",
      "DateTimePicker",
      "DiffView",
+     "Drawer",
      "KeyValueList",
      "Link",
      "LogView",
@@ -23247,6 +23342,7 @@
      "TimePicker",
      "TimeWheel",
      "TimelineItem",
+     "Toaster",
      "ToolCall",
      "TransitionGraph",
      "TreeView"

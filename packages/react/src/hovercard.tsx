@@ -56,6 +56,14 @@ let warmUntil = 0;
 
 type Mode = 'hover' | 'focus' | 'pin';
 
+/* an element's name as it is written: by what it points at in its own tree, its label, its words (not those hidden
+   from assistive technology), a picture's, or its title */
+const words = (n: Node): string => [...n.childNodes].map((c) => (c.nodeType === 3 ? c.nodeValue : c.nodeType === 1 && (c as Element).getAttribute('aria-hidden') !== 'true' ? words(c) : '')).join('');
+const textOf = (el: Element | null | undefined) => el?.getAttribute('aria-label')?.trim() || (el && words(el).trim()) || (el?.matches('img') ? el : el?.querySelector('img:not([aria-hidden="true"] *, [aria-hidden="true"])'))?.getAttribute('alt')?.trim() || el?.getAttribute('title')?.trim() || '';
+const nameIn = (t: HTMLElement, root: ShadowRoot): string | undefined =>
+  (t.getAttribute('aria-labelledby')?.split(/\s+/).map((i) => (i ? textOf(root.getElementById?.(i)) : '')).filter(Boolean).join(' ')
+    || textOf(t) || undefined);
+
 /* whether (x, y) is inside the convex hull of the rectangles' corners (Andrew's monotone chain, then a point on the
    inner side of every edge, counter-clockwise) */
 function inHull(x: number, y: number, rects: DOMRect[]): boolean {
@@ -194,7 +202,9 @@ export const HoverCard = /* @__PURE__ */ forwardRef<HTMLDivElement, HoverCardPro
   }, [open]);
 
   const { panel, mounted } = useAnchored(open, trigger.current, placement, (why) => {
-    if (why === 'escape') quiet.current = true;
+    /* until the pointer and the focus have both left the trigger. Neither there, nor the focus on its way back to it from
+       the card, there is nothing to wait for: the next hover opens it */
+    if (why === 'escape') quiet.current = onTrigger.current || isFocused(trigger.current) || inCard(document.activeElement);
     request(false);
   }, null, { tab: 'edge' });
   /* a press moves the focus in (once the card is there); a preview leaves it where it is. The card gives the focus
@@ -315,6 +325,13 @@ export const HoverCard = /* @__PURE__ */ forwardRef<HTMLDivElement, HoverCardPro
   const wantExpanded = !known && !given('aria-expanded'), wantPopup = !known && !given('aria-haspopup');
   useInsertionEffect(() => { aria.current.expanded = wantExpanded; aria.current.popup = wantPopup; });
 
+  /* a trigger inside a shadow root is out of reach of an id in the document, where the card is (and that id may
+     be another element's there): the card is named by its words instead ('' where it has none) */
+  const [farName, setFarName] = useState<string>();
+  useIsoLayoutEffect(() => {
+    const t = trigger.current;
+    if (open && mounted) setFarName(t && t.getRootNode() !== t.ownerDocument ? nameIn(t, t.getRootNode() as ShadowRoot) ?? '' : undefined);
+  });
   /* a child that is not an element is drawn as it is, with a card that was open folding away beside it */
   return (
     <>
@@ -382,7 +399,7 @@ export const HoverCard = /* @__PURE__ */ forwardRef<HTMLDivElement, HoverCardPro
       {mounted && (
         <Portal className="sg-portal--passthrough sg-portal--anchored">
           <div ref={cardRef} {...rest} id={cardId} role="dialog" tabIndex={-1}
-            aria-label={ariaLabel} aria-labelledby={ariaLabel ? undefined : ariaLabelledby ?? triggerId}
+            aria-label={ariaLabel ?? (ariaLabelledby ? undefined : farName || undefined)} aria-labelledby={ariaLabel ? undefined : ariaLabelledby ?? (farName === undefined ? triggerId : undefined)}
             className={cx('sg-popover sg-hovercard', width != null && 'sg-popover--sized', glassClass('strong'), className)}
             style={width != null ? { ...style, '--_w': typeof width === 'number' ? `${width}px` : width } as CSSProperties : style}
             onFocus={(e) => { clearTimeout(timer.current); onFocus?.(e); }}

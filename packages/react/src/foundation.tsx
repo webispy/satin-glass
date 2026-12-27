@@ -8,7 +8,7 @@ import { attachLight, createLayerOrder, setLayerOrder, type MotionName } from '@
 import { PortalOrder, SharedPortalOrder } from './portal-order';
 import type { TextStyle } from '@satin-glass/tokens';
 import { glassClass } from './glass-class';
-import { cx, LangCtx, MessagesCtx, mergeRefs, useMergedRefs, plainTone, useClient, space } from './utils';
+import { cx, DirCtx, LangCtx, MessagesCtx, mergeRefs, useMergedRefs, plainTone, useClient, space } from './utils';
 import { createTheme } from './theme';
 import { addMessages, mergeMessages, messagesFor, wordsScope, type MessagesOverride } from './words';
 export { createTheme, type MessagesOverride };
@@ -193,7 +193,8 @@ export const ThemeProvider = /* @__PURE__ */ forwardRef<HTMLDivElement, ThemePro
   const sysRM = useMedia('(prefers-reduced-motion: reduce)');
   const outerMotion = useContext(MotionCtx);
   const outerGrooves = useContext(ThemeCtx).grooves, outerOverflow = useContext(ThemeCtx).composerControlsOverflow;
-  const outerLang = useContext(LangCtx);
+  const outerLang = useContext(LangCtx), outerDir = useContext(DirCtx);
+  const dir = rest.dir === 'rtl' || rest.dir === 'ltr' ? rest.dir : rest.dir === 'auto' ? undefined : outerDir;   /* ("auto" is for the browser to say: its portals take the page's) */
   const lang = theme.locale ?? outerLang;
   const outerWords = useContext(MessagesCtx);
   const words = useMemo(() => {
@@ -233,11 +234,13 @@ export const ThemeProvider = /* @__PURE__ */ forwardRef<HTMLDivElement, ThemePro
      <ProvidedCtx.Provider value={true}>
      <MotionCtx.Provider value={motion}>
      <LangCtx.Provider value={lang}>
+     <DirCtx.Provider value={dir}>
      <MessagesCtx.Provider value={words}>
       <div ref={ref} lang={theme.locale} data-sg-theme={resolved.name} data-sg-theme-switching={switching ? '' : undefined} data-sg-motion={motion ?? 'lively'} data-sg-reduce-motion={reduceMotion} data-sg-reduce-transparency={reduceTransparency} data-sg-grooves={resolved.grooves} className={cx('sg-root', reduceTransparency === 'true' && 'sg-reduce-transparency', className)} style={{ ...tokenStyle(theme.tokens), ...style }} {...rest}>
         {children}
       </div>
      </MessagesCtx.Provider>
+     </DirCtx.Provider>
      </LangCtx.Provider>
      </MotionCtx.Provider>
      </ProvidedCtx.Provider>
@@ -247,9 +250,9 @@ export const ThemeProvider = /* @__PURE__ */ forwardRef<HTMLDivElement, ThemePro
 
 /** Renders its children into document.body, for a panel that must not be clipped or covered by the page around it.
     Inside a ThemeProvider it keeps the surrounding theme: scheme, contrast, motion personality, reduced transparency,
-    reduced motion, groove style and language, and the nearest ThemeProvider's own `theme.tokens` (not an outer
+    reduced motion, groove style, language and direction (a provider's `dir`), and the nearest ThemeProvider's own `theme.tokens` (not an outer
     one's). Renders nothing on the server or during hydration; mounts right after. Its ref and other attributes go to
-    the portal's own div; the theme's attributes on it (data-sg-*, lang) stay the portal's. */
+    the portal's own div; the theme's attributes on it (data-sg-*, lang, dir) stay the portal's. */
 export type PortalProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & { children: ReactNode };
 export const Portal = /* @__PURE__ */ forwardRef<HTMLDivElement, PortalProps>(function Portal({ children, className, style, ...rest }, ref) {
   /* one per opening: an overlay renders its portal while it is shown (and through its exit), so the next opening is a
@@ -264,7 +267,7 @@ export const Portal = /* @__PURE__ */ forwardRef<HTMLDivElement, PortalProps>(fu
   const t = useTheme();
   const motion = useMotion();
   const provided = useContext(ProvidedCtx);
-  const lang = useContext(LangCtx);
+  const lang = useContext(LangCtx), dir = useContext(DirCtx);
   /* synchronous host so the panel exists in the same commit (enter animations measure it in a layout effect). The
      server writes no portal, so while hydrating there is none either; it follows right after (useClient) */
   const client = useClient();
@@ -273,7 +276,7 @@ export const Portal = /* @__PURE__ */ forwardRef<HTMLDivElement, PortalProps>(fu
   const host = document.body;
   return createPortal(
     provided
-      ? <div {...rest} ref={hostRef} className={cx('sg-root sg-portal', t.reducedTransparency && 'sg-reduce-transparency', className)} data-sg-theme={t.name} data-sg-theme-switching={switching ? '' : undefined} data-sg-motion={motion ?? 'lively'} data-sg-reduce-motion={String(t.reducedMotion)} data-sg-reduce-transparency={String(t.reducedTransparency)} data-sg-grooves={t.grooves} lang={lang} style={style ? { ...tokenStyle(t.tokens), ...style } : tokenStyle(t.tokens)}><PortalOrder.Provider value={order}><SharedPortalOrder.Provider value={null}>{children}</SharedPortalOrder.Provider></PortalOrder.Provider></div>
+      ? <div {...rest} ref={hostRef} className={cx('sg-root sg-portal', t.reducedTransparency && 'sg-reduce-transparency', className)} data-sg-theme={t.name} data-sg-theme-switching={switching ? '' : undefined} data-sg-motion={motion ?? 'lively'} data-sg-reduce-motion={String(t.reducedMotion)} data-sg-reduce-transparency={String(t.reducedTransparency)} data-sg-grooves={t.grooves} lang={lang} dir={rest.dir ?? dir} style={style ? { ...tokenStyle(t.tokens), ...style } : tokenStyle(t.tokens)}><PortalOrder.Provider value={order}><SharedPortalOrder.Provider value={null}>{children}</SharedPortalOrder.Provider></PortalOrder.Provider></div>
       /* no theme above: the page's own settings and the system's apply (a default light, motion-on value would
          override prefers-color-scheme and prefers-reduced-motion) */
       : <div {...rest} ref={hostRef} className={cx('sg-root sg-portal', className)} data-sg-motion={motion} style={style}><PortalOrder.Provider value={order}><SharedPortalOrder.Provider value={null}>{children}</SharedPortalOrder.Provider></PortalOrder.Provider></div>,
