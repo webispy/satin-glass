@@ -62,7 +62,8 @@ export type NumberFieldProps = Native & Own & {
       'currency' with `currency` and `currencyDisplay`, 'unit' with an Intl `unit` and `unitDisplay`),
       `minimumFractionDigits`, `maximumFractionDigits`, `useGrouping`, `signDisplay`. A
       percent's value is the fraction: 0.15 shows as 15%. Default: the locale's plain number at the value's own
-      precision, up to 20 fraction digits (the most Intl writes); focused, the field shows it in full */
+      precision, up to 20 fraction digits (the most Intl writes); focused, the field shows it in full. A change while the
+      field has the focus takes effect once the field is left */
   formatOptions?: NumberFormatOptions;
   /** a word at the end of the field ("kg", "명"); not part of the value, and typed after the number it is read back.
       For a unit the locale writes, use `formatOptions` with `style: 'unit'` (this is then not shown) */
@@ -80,16 +81,20 @@ export const NumberField = /* @__PURE__ */ forwardRef<HTMLInputElement, NumberFi
     formatOptions, unit: unitProp, label, helperText, error, startAdornment, endAdornment, fieldClassName, className, name, form,
     id, disabled, readOnly, required, inputMode, onFocus, onBlur, onKeyDown, onInput, ...rest
   } = props;
-  /* an Intl unit is written by the locale: the word unit is not shown as well */
-  const unit = formatOptions?.style === 'unit' ? undefined : unitProp;
   const auto = useStableId('sg-number');
   const fid = id ?? auto;
   const localeNow = useLocaleOf(localeProp);
+  /* an edit finishes in the writing it began in: the locale's, the format's (15 typed as a number is not 15%, though the
+     field has become a percent meanwhile), its unit and its step. An Intl unit is written by the locale: the word unit is
+     not shown as well */
+  const [focused, setFocused] = useState(false);
+  const now = { locale: localeNow, format: formatOptions, unit: formatOptions?.style === 'unit' ? undefined : unitProp }, editing = useRef(now);
+  const { locale, format, unit } = focused ? editing.current : now;
   const m = useMessages(localeProp);
   /* the bounds and step: finite, ordered and positive, or left out */
   let min = ok(minProp), max = ok(maxProp);
   if (min !== undefined && max !== undefined && min > max) min = max = undefined;
-  const percent = formatOptions?.style === 'percent';
+  const percent = format?.style === 'percent';
   const step = ok(stepProp) !== undefined && stepProp! > 0 ? stepProp! : percent ? 0.01 : 1;
   const clamp = (n: number) => Math.min(max ?? Infinity, Math.max(min ?? -Infinity, n));
 
@@ -103,11 +108,7 @@ export const NumberField = /* @__PURE__ */ forwardRef<HTMLInputElement, NumberFi
   const el = useRef<HTMLInputElement>(null);
   /* an IME is composing: its text is provisional (no wheel step, no commit on a submit) */
   const composingRef = useRef(false);
-  const [focused, setFocused] = useState(false);
-  /* an edit finishes in the locale it began in */
-  const editLocale = useRef(localeNow);
-  const locale = focused ? editLocale.current : localeNow;
-  const syntax = useMemo(() => numberSyntax(locale, formatOptions, unit), [locale, JSON.stringify(formatOptions), unit]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const syntax = useMemo(() => numberSyntax(locale, format, unit), [locale, JSON.stringify(format), unit]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* server and hydration render a plain number; the locale's writing follows right after (a client render formats at once) */
   const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
 
@@ -143,7 +144,7 @@ export const NumberField = /* @__PURE__ */ forwardRef<HTMLInputElement, NumberFi
     if (!t) return;
     /* focused before hydration: editing from now on (any text typed is the edit); already left with new text: it is
        committed, as leaving would have */
-    if (isFocused(t)) { editLocale.current = localeNow; setFocused(true); if (t.value !== text) setDraft(t.value); }
+    if (isFocused(t)) { editing.current = now; setFocused(true); if (t.value !== text) setDraft(t.value); }
     else if (t.value !== text) commit(t.value);
   });
 
@@ -153,15 +154,17 @@ export const NumberField = /* @__PURE__ */ forwardRef<HTMLInputElement, NumberFi
     if (!controlled) setInner(v);
     onChange?.(v);
   };
-  /* the text read and committed; returns false when it is not a number */
-  const commit = (t: string) => {
+  /* the text read and committed; returns false when it is not a number. `left`: as the field is left, which then shows
+     the value in the writing of now, and so does the message */
+  const commit = (t: string, left = false) => {
     /* a read-only or disabled field keeps its value, whatever Enter or a submit does */
     if (readOnly || disabled) { setDraft(null); return true; }
     const n = syntax.parse(t);
     if (n === undefined) { setBad(t); setDraft(null); say(m.numberInvalid); return false; }
     if (n === null) { commitValue(null); return true; }
     const c = clamp(n);
-    if (c !== n) say(m.numberClamped(syntax.display(c) + (unit ? ` ${unit}` : ''), c === max ? 'max' : 'min'), c);
+    const word = left ? now.unit : unit;
+    if (c !== n) say(m.numberClamped((left ? numberSyntax(now.locale, now.format, now.unit) : syntax).display(c) + (word ? ` ${word}` : ''), c === max ? 'max' : 'min'), c);
     commitValue(c);
     return true;
   };
@@ -273,7 +276,7 @@ export const NumberField = /* @__PURE__ */ forwardRef<HTMLInputElement, NumberFi
   const helpId = help ? `${fid}-help` : undefined;
   const valueNow = parsed !== undefined && parsed !== null && parsed >= (min ?? -Infinity) && parsed <= (max ?? Infinity) ? parsed : undefined;
   /* value text only where the writing adds meaning (15%, €12.00, 12 kg) */
-  const meaning = (formatOptions?.style && formatOptions.style !== 'decimal') || unit;
+  const meaning = (format?.style && format.style !== 'decimal') || unit;
   const valueText = valueNow === undefined || !meaning ? undefined : `${hydrated ? syntax.display(valueNow) : shownFor(valueNow)}${unit ? ` ${unit}` : ''}`;
   const machine = current === null ? '' : plain(current);
 
@@ -303,8 +306,9 @@ export const NumberField = /* @__PURE__ */ forwardRef<HTMLInputElement, NumberFi
           aria-valuetext={valueText}
           aria-invalid={invalid || undefined}
           aria-describedby={cx(rest['aria-describedby'], helpId) || undefined}
-          onFocus={(e) => { editLocale.current = localeNow; setFocused(true); onFocus?.(e); }}
-          onBlur={(e) => { setFocused(false); if (draft !== null) commit(draft); onBlur?.(e); }}
+          /* text still there from an edit that was never left (disabled in the middle of it) keeps its writing */
+          onFocus={(e) => { if (draft === null) editing.current = now; setFocused(true); onFocus?.(e); }}
+          onBlur={(e) => { setFocused(false); if (draft !== null) commit(draft, true); onBlur?.(e); }}
           onInput={(e) => { setDraft(e.currentTarget.value); setBad(null); say(''); onInput?.(e); }}
           onChange={() => {}}
           onKeyDown={keys}

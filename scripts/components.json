@@ -6652,7 +6652,7 @@
    ]
   },
   "NumberField": {
-   "src": "number.tsx:75-322",
+   "src": "number.tsx:76-326",
    "category": "controls",
    "uses": [
     "useLocale"
@@ -6677,6 +6677,7 @@
     "number-format:clean",
     "number-format:decimals",
     "number-format:nf",
+    "number-format:numberFormat",
     "number-format:numberSyntax",
     "number-format:plain",
     "number-format:shift",
@@ -17475,7 +17476,8 @@
     "owners": [
      "AttachmentCard",
      "Composer",
-     "Meter"
+     "Meter",
+     "NumberField"
     ]
    },
    {
@@ -17498,21 +17500,21 @@
   "number.tsx": [
    {
     "name": "ok",
-    "lines": "72",
-    "owners": [
-     "NumberField"
-    ]
-   },
-   {
-    "name": "subscribe",
     "lines": "73",
     "owners": [
      "NumberField"
     ]
    },
    {
+    "name": "subscribe",
+    "lines": "74",
+    "owners": [
+     "NumberField"
+    ]
+   },
+   {
     "name": "NumberField",
-    "lines": "75-322",
+    "lines": "76-326",
     "owners": [
      "NumberField"
     ]

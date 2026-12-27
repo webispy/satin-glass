@@ -19,7 +19,7 @@ const cache = new Map<string, Intl.NumberFormat>();
 const nf = (locale: string, o: Intl.NumberFormatOptions) => {
   const k = `${locale}|${JSON.stringify(o)}`;
   let f = cache.get(k);
-  if (!f) { f = new Intl.NumberFormat(locale, o); cache.set(k, f); }
+  if (!f) { f = numberFormat(locale, o); cache.set(k, f); }
   return f;
 };
 
