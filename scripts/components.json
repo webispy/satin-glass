@@ -277,7 +277,7 @@
    ]
   },
   "ApprovalRequest": {
-   "src": "requests.tsx:167-217",
+   "src": "requests.tsx:233-289",
    "category": "data",
    "uses": [
     "Button",
@@ -295,13 +295,19 @@
     "elapsed:ElapsedClock",
     "elapsed:MAX_DELAY",
     "elapsed:activeIn",
+    "elapsed:timeLocale",
+    "elapsed:times",
     "elapsed:usable",
     "elapsed:wordsLocale",
     "messages:useLocaleOf",
     "messages:useMessages",
     "requests:Apart",
+    "requests:BeforeCommit",
+    "requests:CLOCK",
     "requests:Failure",
     "requests:Head",
+    "requests:textIn",
+    "requests:usePress",
     "requests:useRecord",
     "utils:MessagesCtx",
     "utils:cx",
@@ -7288,7 +7294,7 @@
    ]
   },
   "QuestionRequest": {
-   "src": "requests.tsx:252-360",
+   "src": "requests.tsx:324-445",
    "category": "data",
    "uses": [
     "Button",
@@ -7307,13 +7313,19 @@
     "elapsed:ElapsedClock",
     "elapsed:MAX_DELAY",
     "elapsed:activeIn",
+    "elapsed:timeLocale",
+    "elapsed:times",
     "elapsed:usable",
     "elapsed:wordsLocale",
     "messages:useLocaleOf",
     "messages:useMessages",
     "requests:Apart",
+    "requests:BeforeCommit",
+    "requests:CLOCK",
     "requests:Failure",
     "requests:Head",
+    "requests:textIn",
+    "requests:usePress",
     "requests:useRecord",
     "utils:MessagesCtx",
     "utils:cx",
@@ -8740,6 +8752,8 @@
     "context:createContext",
     "elapsed:formatDuration",
     "elapsed:formatSpan",
+    "elapsed:timeLocale",
+    "elapsed:times",
     "messages:useLocaleOf",
     "messages:useMessages",
     "spanchart:AXIS_H",
@@ -9928,6 +9942,9 @@
     "elapsed:formatDuration",
     "elapsed:formatSpan",
     "elapsed:spanOf",
+    "elapsed:timeLangOf",
+    "elapsed:timeLocale",
+    "elapsed:times",
     "elapsed:usable",
     "elapsed:wordsLocale",
     "messages:useLocaleOf",
@@ -10376,6 +10393,8 @@
     "elapsed:newFold",
     "elapsed:settleFold",
     "elapsed:spanOf",
+    "elapsed:timeLocale",
+    "elapsed:times",
     "elapsed:usable",
     "elapsed:useFold",
     "elapsed:wordsLocale",
@@ -11006,6 +11025,9 @@
     "elapsed:newFold",
     "elapsed:settleFold",
     "elapsed:spanOf",
+    "elapsed:timeLangOf",
+    "elapsed:timeLocale",
+    "elapsed:times",
     "elapsed:usable",
     "elapsed:useFold",
     "elapsed:wordsLocale",
@@ -15353,7 +15375,7 @@
   "elapsed.tsx": [
    {
     "name": "wordsLocale",
-    "lines": "16-17",
+    "lines": "16-18",
     "owners": [
      "ApprovalRequest",
      "Banner",
@@ -15389,8 +15411,40 @@
     ]
    },
    {
+    "name": "times",
+    "lines": "20-22",
+    "owners": [
+     "ApprovalRequest",
+     "QuestionRequest",
+     "SpanChart",
+     "TaskItem",
+     "Thinking",
+     "ToolCall"
+    ]
+   },
+   {
+    "name": "timeLocale",
+    "lines": "23-32",
+    "owners": [
+     "ApprovalRequest",
+     "QuestionRequest",
+     "SpanChart",
+     "TaskItem",
+     "Thinking",
+     "ToolCall"
+    ]
+   },
+   {
+    "name": "timeLangOf",
+    "lines": "33-38",
+    "owners": [
+     "TaskItem",
+     "ToolCall"
+    ]
+   },
+   {
     "name": "activeIn",
-    "lines": "19-24",
+    "lines": "40-45",
     "owners": [
      "ApprovalRequest",
      "DataTable",
@@ -15405,7 +15459,7 @@
    },
    {
     "name": "MAX_DELAY",
-    "lines": "26-27",
+    "lines": "47-48",
     "owners": [
      "ApprovalRequest",
      "QuestionRequest",
@@ -15416,7 +15470,7 @@
    },
    {
     "name": "usable",
-    "lines": "29",
+    "lines": "50",
     "owners": [
      "ApprovalRequest",
      "QuestionRequest",
@@ -15427,7 +15481,7 @@
    },
    {
     "name": "spanOf",
-    "lines": "31-32",
+    "lines": "52-53",
     "owners": [
      "TaskItem",
      "Thinking",
@@ -15436,7 +15490,7 @@
    },
    {
     "name": "formatDuration",
-    "lines": "35-43",
+    "lines": "56-64",
     "owners": [
      "SpanChart",
      "TaskItem",
@@ -15446,7 +15500,7 @@
    },
    {
     "name": "formatSpan",
-    "lines": "45-54",
+    "lines": "66-75",
     "owners": [
      "SpanChart",
      "TaskItem",
@@ -15455,7 +15509,7 @@
    },
    {
     "name": "ElapsedClock",
-    "lines": "56-82",
+    "lines": "77-106",
     "owners": [
      "ApprovalRequest",
      "QuestionRequest",
@@ -15466,7 +15520,7 @@
    },
    {
     "name": "newFold",
-    "lines": "85",
+    "lines": "109",
     "owners": [
      "DataTable",
      "Thinking",
@@ -15475,7 +15529,7 @@
    },
    {
     "name": "flat",
-    "lines": "87-88",
+    "lines": "111-112",
     "owners": [
      "DataTable",
      "Thinking",
@@ -15484,7 +15538,7 @@
    },
    {
     "name": "settleFold",
-    "lines": "90-95",
+    "lines": "114-119",
     "owners": [
      "DataTable",
      "Thinking",
@@ -15493,7 +15547,7 @@
    },
    {
     "name": "moveFold",
-    "lines": "97-135",
+    "lines": "121-159",
     "owners": [
      "DataTable",
      "Thinking",
@@ -15502,14 +15556,14 @@
    },
    {
     "name": "moveRows",
-    "lines": "137-206",
+    "lines": "161-230",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "useFold",
-    "lines": "208-241",
+    "lines": "232-265",
     "owners": [
      "Thinking",
      "ToolCall"
@@ -18995,8 +19049,40 @@
   ],
   "requests.tsx": [
    {
+    "name": "BeforeCommit",
+    "lines": "31-37",
+    "owners": [
+     "ApprovalRequest",
+     "QuestionRequest"
+    ]
+   },
+   {
+    "name": "CLOCK",
+    "lines": "39-41",
+    "owners": [
+     "ApprovalRequest",
+     "QuestionRequest"
+    ]
+   },
+   {
+    "name": "textIn",
+    "lines": "42-46",
+    "owners": [
+     "ApprovalRequest",
+     "QuestionRequest"
+    ]
+   },
+   {
+    "name": "usePress",
+    "lines": "53-90",
+    "owners": [
+     "ApprovalRequest",
+     "QuestionRequest"
+    ]
+   },
+   {
     "name": "useRecord",
-    "lines": "31-101",
+    "lines": "92-167",
     "owners": [
      "ApprovalRequest",
      "QuestionRequest"
@@ -19004,7 +19090,7 @@
    },
    {
     "name": "Head",
-    "lines": "103-113",
+    "lines": "169-179",
     "owners": [
      "ApprovalRequest",
      "QuestionRequest"
@@ -19012,7 +19098,7 @@
    },
    {
     "name": "Failure",
-    "lines": "115-124",
+    "lines": "181-190",
     "owners": [
      "ApprovalRequest",
      "QuestionRequest"
@@ -19020,7 +19106,7 @@
    },
    {
     "name": "Apart",
-    "lines": "126-127",
+    "lines": "192-193",
     "owners": [
      "ApprovalRequest",
      "QuestionRequest"
@@ -19028,14 +19114,14 @@
    },
    {
     "name": "ApprovalRequest",
-    "lines": "167-217",
+    "lines": "233-289",
     "owners": [
      "ApprovalRequest"
     ]
    },
    {
     "name": "QuestionRequest",
-    "lines": "252-360",
+    "lines": "324-445",
     "owners": [
      "QuestionRequest"
     ]

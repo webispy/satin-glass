@@ -13,8 +13,29 @@ import { useIsoLayoutEffect } from './utils';
 import { languageOf } from './words';
 import { nf } from './chart-format';
 
-/* the language the built-in words are written in: Korean for 'ko', English for anything else (messagesFor) */
-export const wordsLocale = (loc: string) => (/^(ko|en)$/.test(languageOf(loc)) ? loc : 'en-US');
+/* the language the built-in words are written in: Korean for 'ko', English for anything else (messagesFor); a tag as
+   `lang` takes it ('ko_KR' is 'ko-KR') */
+export const wordsLocale = (loc: string) => (/^(ko|en)$/.test(languageOf(loc)) ? loc.replace(/_/g, '-') : 'en-US');
+
+/* the locale Intl writes a time in: the one given ('ko_KR' as 'ko-KR', as the words read it), or 'en-US' (as the words)
+   for a tag it refuses ('x-company', or no tag at all) */
+const times = new Map<string, string>();
+const timeLocale = (loc: string) => {
+  let to = times.get(loc);
+  if (to === undefined) {
+    to = loc.replace(/_/g, '-');
+    try { Intl.getCanonicalLocales(to); } catch { to = 'en-US'; }
+    if (times.size >= 256) times.clear();
+    times.set(loc, to);
+  }
+  return to;
+};
+/* the `lang` for such a time beside the app's words: the locale's where it may not be the page's (`own`, the component's
+   own locale), English where Intl refused the tag; none where Intl knows no such language (it writes in the runtime's) */
+export const timeLangOf = (loc: string, own: boolean) => {
+  const l = timeLocale(loc);
+  return (own || l !== loc.replace(/_/g, '-')) && Intl.NumberFormat.supportedLocalesOf(l).length ? l : undefined;
+};
 
 /* the element that has the focus in `el`'s own tree: its root's active element, so a focused shadow host or a frame
    counts as the element inside it */
@@ -39,7 +60,7 @@ export function formatDuration(seconds: number, locale: string, display: 'long' 
   const s = Math.max(0, Math.floor(seconds));
   const parts: [number, Unit][] = [[Math.floor(s / 3600), 'hour'], [Math.floor((s % 3600) / 60), 'minute'], [s % 60, 'second']];
   const shown = parts.filter(([n]) => n > 0);
-  return (shown.length ? shown : [parts[2]]).map(([n, unit]) => nf(locale, { style: 'unit', unit, unitDisplay: display }).format(n)).join(' ');
+  return (shown.length ? shown : [parts[2]]).map(([n, unit]) => nf(timeLocale(locale), { style: 'unit', unit, unitDisplay: display }).format(n)).join(' ');
 }
 
 /* a finished span in ms: under a second in whole milliseconds, under ten seconds to one decimal (no trailing .0),
@@ -48,8 +69,8 @@ export function formatDuration(seconds: number, locale: string, display: 'long' 
    (the locale's own short units), `long` to be heard */
 export function formatSpan(ms: number, locale: string, display: 'long' | 'short' = 'short'): string {
   const v = Math.max(0, ms);
-  if (v < 1000) return nf(locale, { style: 'unit', unit: 'millisecond', unitDisplay: display, maximumFractionDigits: 0 }).format(Math.floor(v));
-  if (v < 10_000) return nf(locale, { style: 'unit', unit: 'second', unitDisplay: display, maximumFractionDigits: 1 }).format(Math.floor(v / 100) / 10);
+  if (v < 1000) return nf(timeLocale(locale), { style: 'unit', unit: 'millisecond', unitDisplay: display, maximumFractionDigits: 0 }).format(Math.floor(v));
+  if (v < 10_000) return nf(timeLocale(locale), { style: 'unit', unit: 'second', unitDisplay: display, maximumFractionDigits: 1 }).format(Math.floor(v / 100) / 10);
   return formatDuration(v / 1000, locale, display);
 }
 
@@ -71,7 +92,10 @@ export function ElapsedClock({ startedAt, offset = 0, locale, className }: { sta
     tick();
     return () => clearTimeout(timer);
   }, [startedAt, off]);
-  const [mins, two] = useMemo(() => [new Intl.NumberFormat(locale, { useGrouping: false }), new Intl.NumberFormat(locale, { useGrouping: false, minimumIntegerDigits: 2 })], [locale]);
+  const [mins, two] = useMemo(() => {
+    const l = timeLocale(locale);
+    return [new Intl.NumberFormat(l, { useGrouping: false }), new Intl.NumberFormat(l, { useGrouping: false, minimumIntegerDigits: 2 })];
+  }, [locale]);
   return (
     /* a timer that is not announced: the name around it stays the same while the seconds go by */
     <time className={className} role="timer" aria-live="off" dateTime={secs === null ? undefined : `PT${secs}S`}>

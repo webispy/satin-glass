@@ -14,7 +14,7 @@
    the focus staying where it is; an `error` is shown under the buttons, which work again for a retry.
    A button's words wrap rather than end in an ellipsis: an "always" grant shows all of what it covers before it is
    given. */
-import { forwardRef, useInsertionEffect, useRef, useState, type CompositionEvent, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
+import { Component, forwardRef, useInsertionEffect, useRef, useState, type CompositionEvent, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import { animate, loop, prefersReducedMotion, Spring } from '@satin-glass/core';
 import { cx, useMergedRefs, useIsoLayoutEffect, useStableId } from './utils';
 import { ErrorIcon } from './icons';
@@ -28,25 +28,87 @@ export type ApprovalDecision = 'once' | 'always' | 'deny';
 /** what the user did with a question: answered it (with a suggestion or their own words), or skipped it */
 export type QuestionResponse = { kind: 'answer'; text: string } | { kind: 'skip' };
 
+/* What a commit is about to replace is read just before it (getSnapshotBeforeUpdate, as Breadcrumbs' BeforeCommit), not
+   while rendering: a transition can render the record long before it shows it, and the reader may have moved on */
+class BeforeCommit extends Component<{ take: () => void }> {
+  getSnapshotBeforeUpdate() { this.props.take(); return null; }
+  componentDidUpdate() { /* a snapshot needs one */ }
+  render() { return null; }
+}
+
+/* the text an element shows: what is hidden left out, each line its own; with a clock in it, node by node, the clock's
+   aside */
+const CLOCK = '[role="timer"]';
+const textIn = (el: HTMLElement): string => (!el.querySelector(CLOCK) ? el.innerText ?? el.textContent ?? '' : [...el.childNodes].map((n) => {
+  if (n.nodeType !== 1) return n.nodeValue ?? '';
+  const e = n as HTMLElement, cs = getComputedStyle(e);
+  return e.matches(CLOCK) || cs.display === 'none' ? '' : cs.visibility + textIn(e);
+}).join('\0'));
+/* A press answers only what the card showed as it began. `asks` is what is asked and whether an answer is being sent, in
+   one string; `shown` holds what the app shows of it (the command an approval is for), whose text is watched while a
+   press is held. Once any of it changes, there and back too, the press does nothing as it is let go, nor does an Enter
+   that repeats. A browser clicks at the Space's release, unless that is prevented (Firefox clicks all the same); a
+   pointer's click has a `detail` */
+type Press = { asks: string; text: string; gone: boolean; end: () => void };
+function usePress(asks: string, shown?: RefObject<HTMLElement | null>) {
+  const bySpace = useRef<Press | null>(null), byEnter = useRef<Press | null>(null), byPointer = useRef<Press | null>(null), all = [bySpace, byEnter, byPointer];
+  const byKey = (key: string) => (key === ' ' ? bySpace : key === 'Enter' ? byEnter : null);
+  const now = () => (shown?.current ? textIn(shown.current) : '');
+  const over = (by: { current: Press | null }, p = by.current) => { p?.end(); if (by.current === p) by.current = null; };
+  const start = (by: { current: Press | null }, win: Window | null) => {
+    over(by);
+    const p: Press = { asks, text: now(), gone: false, end: () => { eye?.disconnect(); win?.removeEventListener('pointerup', up, true); win?.removeEventListener('pointercancel', up, true); } };
+    const eye = shown?.current ? new MutationObserver(() => { if (now() !== p.text) p.gone = true; }) : null;
+    if (shown?.current) eye?.observe(shown.current, { childList: true, characterData: true, attributes: true, subtree: true });
+    /* let go anywhere: the click, if there is one, comes first (a while after a touch, in some browsers) */
+    const up = () => { setTimeout(() => over(by, p), 1000); };
+    if (by === byPointer) { win?.addEventListener('pointerup', up, true); win?.addEventListener('pointercancel', up, true); }
+    by.current = p;
+  };
+  const stale = (p: Press | null) => !!p && (p.gone || p.asks !== asks || p.text !== now());
+  useIsoLayoutEffect(() => { for (const { current: p } of all) if (p && stale(p)) p.gone = true; });
+  useIsoLayoutEffect(() => () => all.forEach((by) => over(by)), []);
+  return {
+    on: {
+      onKeyDown: (e: KeyboardEvent) => {
+        if (e.key === 'Enter' && e.repeat) e.preventDefault();
+        const by = byKey(e.key);
+        if (by && !e.repeat) start(by, null);
+      },
+      onKeyUp: (e: KeyboardEvent) => {
+        const by = byKey(e.key), p = by?.current;
+        if (!by || !p) return;
+        if (stale(p)) e.preventDefault();
+        setTimeout(() => over(by, p));   /* the click comes first */
+      },
+      onBlur: () => { over(bySpace); over(byEnter); },
+      onPointerDown: (e: PointerEvent) => { if (e.button === 0 && e.isPrimary !== false) start(byPointer, e.currentTarget.ownerDocument.defaultView); },
+    },
+    /* whether this click is of a press on what is shown now (one with no press, a screen reader's, is) */
+    holds: (e: MouseEvent) => (e.detail === 0 ? !stale(bySpace.current) && !stale(byEnter.current) : !stale(byPointer.current)),
+  };
+}
+
 /* The card becoming its record. It folds from the card's height to the record's (the smooth spring; what was under it
    moves up with it, not at once) as its outline and surface fade, and the record's words pop in; with reduced motion,
    or once the window is resized, it is the record at once. A record that was never a card (loaded with the
    conversation) does not move, nor does a card whose height, overflow or clipping the app sets inline (those are the
    app's).
-   The focus moves to the record when it was in the card as the decision came: read as that render is made, before the
-   buttons go (a button removed earlier, or the focus moved away, leaves it where it is) */
+   The focus moves to the record when it was in the card as the record takes its place: read just before that commit, by
+   the `watch` each card and record draws first (a button removed earlier, or the focus moved away, leaves it where it is) */
 function useRecord(decided: boolean) {
   const root = useRef<HTMLDivElement>(null);
   /* the card's height as it asks (kept up to date as it resizes): where the fold starts */
   const tall = useRef(0);
   const stop = useRef<(() => void) | null>(null);
-  const was = useRef(decided), handoff = useRef(false);
-  if (decided !== was.current) {
-    /* the render that turns the card into its record: where the focus is now, before React removes the buttons */
-    const el = root.current, at = el && decided ? activeIn(el) : null;
+  const handoff = useRef(false);
+  /* the last commit's: the one after it, if it turns the card into its record, removes the buttons */
+  const was = useRef(decided);
+  useIsoLayoutEffect(() => { was.current = decided; });
+  const watch = <BeforeCommit take={() => {
+    const el = root.current, at = el && decided && !was.current ? activeIn(el) : null;
     handoff.current = !!(el && at && el.contains(at) && at !== el);
-    was.current = decided;
-  }
+  }} />;
   /* every commit while asking: the height it has (a fold reversed first gives its height back) */
   useIsoLayoutEffect(() => {
     const el = root.current;
@@ -66,7 +128,11 @@ function useRecord(decided: boolean) {
     const el = root.current, mounting = first.current;
     first.current = false;
     if (!el || !decided) return;
-    if (handoff.current) { handoff.current = false; el.focus({ preventScroll: true }); }
+    if (handoff.current) {
+      handoff.current = false;
+      const at = el.ownerDocument.activeElement;
+      if (!at || at === el.ownerDocument.body) el.focus({ preventScroll: true });   /* unless something in this commit took it */
+    }
     const own = el.style;
     if (mounting || !tall.current || prefersReducedMotion(el) || own.height || own.overflow || own.overflowX || own.overflowY || own.clipPath) return;
     const to = el.getBoundingClientRect().height, s = new Spring(tall.current, 'smooth', el);
@@ -97,7 +163,7 @@ function useRecord(decided: boolean) {
     stop.current = end;
   }, [decided]);
   useIsoLayoutEffect(() => () => stop.current?.(), []);
-  return root;
+  return [root, watch] as const;
 }
 
 /* the card's head while it waits: the mark (waiting, running while the answer is sent), the title after its arrival
@@ -172,13 +238,16 @@ export const ApprovalRequest = /* @__PURE__ */ forwardRef<HTMLDivElement, Approv
   const loc = useLocaleOf(locale), builtIn = wordsLocale(loc);
   const words = useMessages(loc).agent.approval;
   const id = useStableId('sg-request');
-  const root = useRecord(decision !== undefined);
+  const [root, watch] = useRecord(decision !== undefined);
   /* the button last pressed, which spins while the decision is sent */
   const [pressed, setPressed] = useState<ApprovalDecision | null>(null);
   /* an app's word (its `labels`, or the theme's `messages`) is in the page's language; a built-in one in builtIn's */
   const lang = (own: unknown, key: string, section: object = words) => (own !== undefined || isSupplied(section, key) ? undefined : builtIn);
   const scope = alwaysScope?.trim() ? alwaysScope : undefined;
   const failure = !pending && error?.trim() ? error : undefined;
+  const body = useRef<HTMLDivElement>(null);
+  const once = labels.once ?? words.once, always = decision === undefined && scope && (labels.always ?? words.always)(scope), deny = labels.deny ?? words.deny;
+  const hand = usePress(JSON.stringify([title, description, scope, once, always, deny, !!pending]), body);
 
   const forwarded = useMergedRefs(root, ref);
   if (decision !== undefined) {
@@ -187,6 +256,7 @@ export const ApprovalRequest = /* @__PURE__ */ forwardRef<HTMLDivElement, Approv
     return (
       <div ref={forwarded} className={cx('sg-request', 'sg-request--record', className)} data-decision={decision} tabIndex={-1}
         role="group" aria-labelledby={`${id}-v ${id}-s`} {...rest}>
+        {watch}
         <StatusDot status={decision === 'deny' ? 'skipped' : 'done'} />
         <span id={`${id}-v`} className="sg-request__verdict" lang={decision === 'always' && scope ? lang(own, 'decidedAlways') : lang(own, decision, words.decided)}>{verdict}</span>
         <span className="sg-request__subject"><Apart mark="·" /><span id={`${id}-s`}>{title}</span></span>
@@ -197,19 +267,21 @@ export const ApprovalRequest = /* @__PURE__ */ forwardRef<HTMLDivElement, Approv
     loading: pending && pressed === d,
     /* held while the decision is sent: focusable, said to be unavailable, pressing does nothing */
     'aria-disabled': pending || undefined,
-    onClick: pending ? undefined : () => { setPressed(d); onDecide?.(d); },
+    ...hand.on,
+    onClick: (e: MouseEvent) => { if (hand.holds(e) && !pending) { setPressed(d); onDecide?.(d); } },
     'aria-describedby': failure ? `${id}-e` : undefined,
   });
   return (
     <div ref={forwarded} className={cx('sg-request', className)} role="group" aria-labelledby={`${id}-t`}
       aria-busy={pending || undefined} {...rest}>
+      {watch}
       <Head id={id} needed={labels.needed ?? words.needed} neededLang={lang(labels.needed, 'needed')} title={title} askedAt={askedAt} clockOffset={clockOffset} locale={loc} pending={pending} />
       {description && <p className="sg-request__desc">{description}</p>}
-      {children !== undefined && children !== null && children !== false && <div className="sg-request__body">{children}</div>}
+      {children !== undefined && children !== null && children !== false && <div ref={body} className="sg-request__body">{children}</div>}
       <div className="sg-request__actions">
-        <Button variant="filled" lang={lang(labels.once, 'once')} {...act('once')}>{labels.once ?? words.once}</Button>
-        {scope && <Button variant="tinted" lang={lang(labels.always, 'always')} {...act('always')}>{(labels.always ?? words.always)(scope)}</Button>}
-        <Button variant="plain" lang={lang(labels.deny, 'deny')} {...act('deny')}>{labels.deny ?? words.deny}</Button>
+        <Button variant="filled" lang={lang(labels.once, 'once')} {...act('once')}>{once}</Button>
+        {scope && <Button variant="tinted" lang={lang(labels.always, 'always')} {...act('always')}>{always}</Button>}
+        <Button variant="plain" lang={lang(labels.deny, 'deny')} {...act('deny')}>{deny}</Button>
       </div>
       <Failure id={id} error={failure} />
     </div>
@@ -257,13 +329,14 @@ export const QuestionRequest = /* @__PURE__ */ forwardRef<HTMLDivElement, Questi
   const loc = useLocaleOf(locale), builtIn = wordsLocale(loc);
   const all = useMessages(loc), words = all.agent.question;
   const id = useStableId('sg-request');
-  const root = useRecord(response !== undefined);
+  const [root, watch] = useRecord(response !== undefined);
   const [text, setText] = useState('');
   /* what was last pressed (a suggestion by its text, Send, Skip), which spins while the response is sent */
   const [pressed, setPressed] = useState<string | null>(null);
   /* an IME composing: its keys and its provisional text are its own. A Send pressed meanwhile sends once the text is
      committed */
-  const composing = useRef(false), later = useRef(false);
+  const composing = useRef(false), later = useRef<{ timer?: ReturnType<typeof setTimeout> } | null>(null);
+  const drop = () => { clearTimeout(later.current?.timer); later.current = null; };
   /* the Enter held down and what its press did: repeats of one that sent, that an IME took or that did nothing do
      nothing until it is released; repeats of one that added a line add lines */
   const held = useRef<'send' | 'ime' | 'none' | 'line' | null>(null);
@@ -275,9 +348,14 @@ export const QuestionRequest = /* @__PURE__ */ forwardRef<HTMLDivElement, Questi
   const latest = useRef<() => void>(() => {});
   let sendNow: () => void = () => {};
   useInsertionEffect(() => { latest.current = sendNow; });
-  /* a Send put off until an IME commits is dropped once the question is answered or gone */
-  const asking = useRef(false);
-  useIsoLayoutEffect(() => { asking.current = response === undefined; return () => { asking.current = false; }; });
+  /* a Send put off until an IME commits is dropped once the question is answered, another or gone (hidden too),
+     or another answer is being sent. The field
+     goes with an answer, and what was being composed in it */
+  const answered = response !== undefined;
+  useIsoLayoutEffect(() => drop, [question, answered, !!pending]);
+  useIsoLayoutEffect(() => { if (answered) composing.current = false; }, [answered]);
+  const sendWord = labels.send ?? all.composer.send, skipWord = labels.skip ?? words.skip;
+  const hand = usePress(JSON.stringify([question, sendWord, skipWord, !!pending]));
 
   const forwarded = useMergedRefs(root, ref);
   if (response !== undefined) {
@@ -285,6 +363,7 @@ export const QuestionRequest = /* @__PURE__ */ forwardRef<HTMLDivElement, Questi
     return (
       <div ref={forwarded} className={cx('sg-request', 'sg-request--record', className)} data-response={response.kind} tabIndex={-1}
         role="group" aria-labelledby={`${id}-q ${id}-a`} {...rest}>
+        {watch}
         <StatusDot status={skipped ? 'skipped' : 'done'} />
         <span id={`${id}-q`} className="sg-request__question">{question}</span>
         <span className="sg-request__answer"><Apart mark="→" /><span id={`${id}-a`} lang={skipped ? lang(labels.skipped, 'skipped') : undefined}>{skipped ? labels.skipped ?? words.skipped : response.text}</span></span>
@@ -294,10 +373,12 @@ export const QuestionRequest = /* @__PURE__ */ forwardRef<HTMLDivElement, Questi
   /* every way to answer: none while sending, and never a blank answer */
   const respond = (r: QuestionResponse, by: string) => {
     if (pending || (r.kind === 'answer' && !r.text.trim())) return;
+    drop();   /* a Send put off gives way to this answer, itself included */
     setPressed(by); onRespond?.(r);
   };
   const send = () => {
-    if (composing.current) { later.current = true; return; }
+    if (pending) return;
+    if (composing.current) { later.current ??= {}; return; }
     respond({ kind: 'answer', text }, 'send');
   };
   sendNow = send;
@@ -320,29 +401,33 @@ export const QuestionRequest = /* @__PURE__ */ forwardRef<HTMLDivElement, Questi
     send();
   };
   const ime = {
-    onCompositionStart: () => { composing.current = true; },
+    onCompositionStart: () => { drop(); composing.current = true; },
     onCompositionEnd: (_: CompositionEvent<HTMLTextAreaElement>) => {
       composing.current = false;
       /* the committed text reaches the field with the input event after this one */
-      if (later.current) { later.current = false; setTimeout(() => { if (asking.current) latest.current(); }); }
+      const put = later.current;
+      if (put && put.timer === undefined) put.timer = setTimeout(() => { later.current = null; latest.current(); });
     },
     onKeyUp: (e: KeyboardEvent<HTMLTextAreaElement>) => { if (e.key === 'Enter' || e.code === 'Enter') held.current = null; },
   };
-  const act = (by: string) => ({
+  const act = (by: string, does: () => void) => ({
     loading: pending && pressed === by,
     'aria-disabled': pending || undefined,
     'aria-describedby': failure ? `${id}-e` : undefined,
+    ...hand.on,
+    onClick: (e: MouseEvent) => { if (hand.holds(e)) does(); },
   });
   /* each offered once, kept by its text (a reordered list keeps the pressed button, and its focus) */
   const offered = [...new Set((suggestions ?? []).filter((s) => s.trim()))];
   return (
     <div ref={forwarded} className={cx('sg-request', className)} role="group" aria-labelledby={`${id}-t`}
       aria-busy={pending || undefined} {...rest}>
+      {watch}
       <Head id={id} needed={labels.needed ?? words.needed} neededLang={lang(labels.needed, 'needed')} title={question} askedAt={askedAt} clockOffset={clockOffset} locale={loc} pending={pending} />
       {offered.length > 0 && (
         <div className="sg-request__suggestions">
           {offered.map((s) => (
-            <Button key={s} variant="tinted" size="sm" {...act(`a:${s}`)} onClick={() => respond({ kind: 'answer', text: s }, `a:${s}`)}>{s}</Button>
+            <Button key={s} variant="tinted" size="sm" {...act(`a:${s}`, () => respond({ kind: 'answer', text: s }, `a:${s}`))}>{s}</Button>
           ))}
         </div>
       )}
@@ -351,8 +436,8 @@ export const QuestionRequest = /* @__PURE__ */ forwardRef<HTMLDivElement, Questi
         aria-describedby={failure ? `${id}-h ${id}-e` : `${id}-h`} fieldClassName="sg-request__field" />
       <span id={`${id}-h`} hidden lang={lang(undefined, 'hintEnter', all.composer)}>{all.composer.hintEnter}</span>
       <div className="sg-request__actions">
-        <Button variant="filled" lang={lang(labels.send, 'send', all.composer)} {...act('send')} disabled={!text.trim()} onClick={send}>{labels.send ?? all.composer.send}</Button>
-        <Button variant="plain" lang={lang(labels.skip, 'skip')} {...act('skip')} onClick={() => respond({ kind: 'skip' }, 'skip')}>{labels.skip ?? words.skip}</Button>
+        <Button variant="filled" lang={lang(labels.send, 'send', all.composer)} {...act('send', send)} disabled={!text.trim()}>{sendWord}</Button>
+        <Button variant="plain" lang={lang(labels.skip, 'skip')} {...act('skip', () => respond({ kind: 'skip' }, 'skip'))}>{skipWord}</Button>
       </div>
       <Failure id={id} error={failure} />
     </div>

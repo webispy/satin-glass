@@ -17,7 +17,7 @@ import { ChevronDownIcon } from './icons';
 import { INERT } from './inert';
 import { isSupplied, useLocaleOf, useMessages } from './messages';
 import { StatusDot } from './controls';
-import { ElapsedClock, formatSpan, spanOf, usable, useFold, wordsLocale } from './elapsed';
+import { ElapsedClock, formatSpan, spanOf, usable, useFold, wordsLocale, timeLangOf } from './elapsed';
 export { summarizeToolCallStatuses } from './tool-call-status';
 
 /* the characters as a reader sees them (an accent and its letter are one), where the runtime can tell; by code points
@@ -121,7 +121,7 @@ export const ToolCall = /* @__PURE__ */ forwardRef<HTMLDivElement, ToolCallProps
   const timeIn = (wordLang: string | undefined) => wordLang ?? loc;
   /* a time beside the app's word is in the locale: marked with it when the component's own locale may differ from
      the page's, and Intl writes in it (not in a fallback) */
-  const timeLang = (wordLang: string | undefined) => wordLang ?? (locale !== undefined && Intl.NumberFormat.supportedLocalesOf(loc).length ? loc : undefined);
+  const timeLang = (wordLang: string | undefined) => wordLang ?? timeLangOf(loc, locale !== undefined);
   const statusLang = lang(labels.status?.[status], status, words.status);
   const [open, setOpen] = useControllable(openProp, defaultOpen, onOpenChange);
   const id = useStableId('sg-toolcall');
