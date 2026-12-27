@@ -3887,7 +3887,7 @@
       "type": "number",
       "required": false,
       "default": "1",
-      "description": "How many pages to show on each side of the current one."
+      "description": "How many whole pages to show on each side of the current one (a fraction drops to the whole ones; below 0 is none, and NaN is the default)."
      }
     ],
     "returns": {
@@ -3936,7 +3936,7 @@
     "type": "number",
     "required": false,
     "default": "1",
-    "description": "Pages shown on each side of the current one."
+    "description": "Pages shown on each side of the current one (whole pages: a fraction drops to them, and below 0 is none)."
    },
    {
     "name": "labels",

@@ -27,7 +27,7 @@ import {
 import { flushSync } from 'react-dom';
 import { Button, IconButton, SearchField } from './controls';
 import { ChevronDownIcon, CloseIcon, SearchIcon } from './icons';
-import { useLocaleOf, useMessages } from './messages';
+import { useLocaleOf, useMessages, useWordLang } from './messages';
 import { CopyGlyph, CopyStatus, ManualCopy, focusIn, useCopy } from './copy';
 import { cx, useControllable, useIsoLayoutEffect, useStableId } from './utils';
 import { holdsFocus, isFocused } from '@satin-glass/core';
@@ -391,6 +391,8 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
 ) {
   const loc = useLocaleOf(locale);
   const words = useMessages(loc).logView;
+  /* the built-in words in another language than the page's say so; the app's own keep the page's */
+  const langOf = useWordLang(locale), word = (key: keyof typeof labels & keyof typeof words) => langOf(labels[key], words, key);
   const nf = useMemo(() => new Intl.NumberFormat(loc), [loc]);
   const fmt = (x: number) => nf.format(x);
   /* line numbers stay safe integers to the last line (a larger one could not be counted on by one): the last may be
@@ -502,7 +504,7 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
 
   /* ---- the window of mounted lines */
   const anchor = useRef<{ a: number; off: number } | null>(null);
-  const holdUntil = useRef(0), gestureAt = useRef(-Infinity), dragging = useRef(false), toTail = useRef(false);
+  const holdUntil = useRef(0), gestureAt = useRef(-Infinity), dragging = useRef(false), toTail = useRef(false), cut = useRef(false);
   const held = () => dragging.current || now() < holdUntil.current;
   const readerMoving = () => dragging.current || now() - gestureAt.current < GESTURE_MS;
   const tail = () => following && !searchOpen;
@@ -530,7 +532,7 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
   const view = useMemo(() => viewOf(found.current, ix), [ix, foundVer]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [query, setQuery] = useState('');
   const [act, setAct] = useState<Hit | null>(null);
-  const [said, setSaid] = useState('');
+  const [said, setSaid] = useState<{ text: string; lang?: string }>({ text: '' });   /* with the language it was said in */
   const fieldRef = useRef<HTMLInputElement | null>(null), searchBtn = useRef<HTMLButtonElement | null>(null), searchRow = useRef<HTMLDivElement | null>(null);
   const reveal = useRef<Hit | null>(null);
   /* a new query still settling: lines that arrive are not marked with the old one (the commit runs the new one) */
@@ -561,7 +563,7 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
   const choose = (h: Hit | null) => {
     setAct(h);
     setRevealN((k) => k + 1);
-    setSaid(h ? position(h) : found.current.q ? labels.noMatches ?? words.noMatches : '');
+    setSaid(h ? { text: position(h), lang: word('matches') } : found.current.q ? { text: labels.noMatches ?? words.noMatches, lang: word('noMatches') } : { text: '' });
     reveal.current = h;
   };
   /* every retained line searched for the query (committed lines); the match shown first is the first at or after the
@@ -582,7 +584,7 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
     }
     found.current = F;
     setFoundVer((v) => v + 1);
-    if (!F.q) { setAct(null); setSaid(''); return; }
+    if (!F.q) { setAct(null); setSaid({ text: '' }); return; }
     const i = lowerBound(F.L, anchor.current?.a ?? (L?.first ?? first), 0);
     choose(i < F.L.length ? F.by.get(F.L[i])![0] : F.L.length ? F.by.get(F.L[F.L.length - 1])!.at(-1)! : null);
   };
@@ -623,7 +625,7 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
   };
   const closeSearch = (focusTo: HTMLElement | null = searchBtn.current) => {
     clearTimeout(searchTimer.current);
-    setSearchOpen(false); setAct(null); setSaid('');
+    setSearchOpen(false); setAct(null); setSaid({ text: '' });
     found.current = { ...noFound(), v: found.current.v + 1 };
     setFoundVer((v) => v + 1);
     focusTo?.focus();
@@ -644,15 +646,18 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
   };
 
   /* ---- copy: a snapshot of every retained line at the press */
-  const { state, copy, dismiss } = useCopy();
+  const { state: copied, copy, dismiss, forget } = useCopy();
   const pressedFrom = useRef<Element | null>(null), copyBtn = useRef<HTMLButtonElement | null>(null);
   const canCopy = copyable && n > 0;
+  /* a log cleared, or no longer to be copied, takes with it what a copy of it shows and one the browser has yet to answer */
+  const state = canCopy ? copied : null;
+  useEffect(() => { if (!canCopy) forget(() => false); }, [canCopy, forget]);
   const refused = state && !state.ok ? state : null;
   /* the field to copy by hand is drawn again only for a new refusal (its text is the whole log) */
   const manual = useMemo(() => refused && (
-    <ManualCopy key={refused.n} className="sg-logview__manual" text={refused.text} name={labels.field ?? words.field} from={pressedFrom}
+    <ManualCopy key={refused.n} className="sg-logview__manual" text={refused.text} name={labels.field ?? words.field} lang={word('field')} from={pressedFrom}
       onDone={(back) => { dismiss(refused.n); if (back) copyBtn.current?.focus(); }} />
-  ), [refused?.n, labels.field, words.field]);   // eslint-disable-line react-hooks/exhaustive-deps
+  ), [refused?.n, labels.field, words.field, word('field')]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ---- the jump button and the count of lines since the reader left (those still kept) */
   const [below, setBelow] = useState(false);
@@ -1028,6 +1033,7 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
     /* the catch-up runs when a hold ends */
     schedule.current = () => { clearTimeout(holdTimer); holdTimer = setTimeout(() => h.current.catchUp(), Math.max(0, holdUntil.current - now()) + 20); };
     if (typeof ResizeObserver !== 'undefined') { ro.current = new ResizeObserver((e) => h.current.resize(e)); ro.current.observe(el); }
+    if (cut.current) { cut.current = false; schedule.current(); }
     const gesture = () => { gestureAt.current = now(); };
     const hold = () => { gesture(); if (followRef.current) { holdUntil.current = now() + GESTURE_MS; schedule.current(); } };
     const wheel = (e: WheelEvent) => { if (e.ctrlKey) return; if (e.deltaY < 0) hold(); else gesture(); };
@@ -1070,6 +1076,9 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
       fonts?.removeEventListener?.('loadingdone', onFonts);
       hadFaces.current = facesNow();
       clearTimeout(holdTimer);
+      /* hidden (Activity, Suspense) with the pointer down: its release is not heard here, so the hold ends now */
+      cut.current = dragging.current || now() < holdUntil.current;
+      dragging.current = false; holdUntil.current = 0; gestureAt.current = -Infinity;
       ro.current?.disconnect(); ro.current = null;
     };
   }, []);
@@ -1109,38 +1118,40 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
     <div ref={ref} className={cx('sg-logview', className)} data-wrap={wrap || undefined} data-jump={shown || undefined}
       style={style} onKeyDown={onRootKey} {...rest}>
       <div className="sg-logview__head">
-        <div id={titleId} className="sg-logview__title">{title}</div>
+        <div id={titleId} className="sg-logview__title" lang={label === undefined ? word('log') : undefined}>{title}</div>
         <div className="sg-logview__actions">
           {searchable && (
-            <IconButton ref={searchBtn} size="sm" className="sg-logview__button" label={labels.search ?? words.search} icon={<SearchIcon />}
+            <IconButton ref={searchBtn} size="sm" className="sg-logview__button" label={labels.search ?? words.search} lang={word('search')} icon={<SearchIcon />}
               aria-expanded={searchOpen} onClick={() => (searchOpen ? closeSearch() : openSearch())} />
           )}
           {showWrapToggle && (
-            <IconButton size="sm" className="sg-logview__button" label={labels.wrap ?? words.wrap} icon={<WrapGlyph />} aria-pressed={wrap} onClick={() => setWrap(!wrap)} />
+            <IconButton size="sm" className="sg-logview__button" label={labels.wrap ?? words.wrap} lang={word('wrap')} icon={<WrapGlyph />} aria-pressed={wrap} onClick={() => setWrap(!wrap)} />
           )}
           {canCopy && (
-            <IconButton ref={copyBtn} size="sm" className="sg-logview__button" label={labels.copy ?? words.copy} icon={<CopyGlyph done={Boolean(state?.ok)} />}
+            <IconButton ref={copyBtn} size="sm" className="sg-logview__button" label={labels.copy ?? words.copy} lang={word('copy')} icon={<CopyGlyph done={Boolean(state?.ok)} />}
               onClick={(e) => { pressedFrom.current = focusIn(e.currentTarget); copy('log', lines.join('\n')); }} />
           )}
         </div>
       </div>
       {searchOpen && (
         <div ref={searchRow} className="sg-logview__search" onKeyDown={onSearchKey}>
-          <SearchField ref={fieldRef} className="sg-logview__field" label={labels.search ?? words.search} placeholder={labels.search ?? words.search}
+          {/* (neither the field, whose text is the reader's, nor the landmark around it is marked: words that are name both) */}
+          {word('search') && <span id={`${titleId}-find`} lang={word('search')} hidden>{words.search}</span>}
+          <SearchField ref={fieldRef} className="sg-logview__field" label={labels.search ?? words.search} aria-labelledby={word('search') && `${titleId}-find`} placeholder={labels.search ?? words.search}
             value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={onFieldKey} />
-          <span className="sg-logview__count" aria-hidden="true">{q && (shownCount ? `${fmt(place)} / ${fmt(shownCount)}` : labels.noMatches ?? words.noMatches)}</span>
-          <IconButton size="sm" className="sg-logview__button" label={labels.previous ?? words.previous} icon={<ChevronDownIcon className="sg-logview__up" />}
+          <span className="sg-logview__count" aria-hidden="true" lang={q && !shownCount ? word('noMatches') : undefined}>{q && (shownCount ? `${fmt(place)} / ${fmt(shownCount)}` : labels.noMatches ?? words.noMatches)}</span>
+          <IconButton size="sm" className="sg-logview__button" label={labels.previous ?? words.previous} lang={word('previous')} icon={<ChevronDownIcon className="sg-logview__up" />}
             aria-disabled={shownCount ? undefined : true} onClick={() => step(-1)} />
-          <IconButton size="sm" className="sg-logview__button" label={labels.next ?? words.next} icon={<ChevronDownIcon />}
+          <IconButton size="sm" className="sg-logview__button" label={labels.next ?? words.next} lang={word('next')} icon={<ChevronDownIcon />}
             aria-disabled={shownCount ? undefined : true} onClick={() => step(1)} />
-          <IconButton size="sm" className="sg-logview__button" label={labels.closeSearch ?? words.closeSearch} icon={<CloseIcon />} onClick={() => closeSearch()} />
+          <IconButton size="sm" className="sg-logview__button" label={labels.closeSearch ?? words.closeSearch} lang={word('closeSearch')} icon={<CloseIcon />} onClick={() => closeSearch()} />
         </div>
       )}
       {manual}
       <div ref={scroller} className="sg-logview__scroll" role="region" tabIndex={0} dir="ltr" {...name} style={capStyle(maxHeight)}>
         {windowed && installed && (
           <div className="sg-logview__all">
-            <Button variant="plain" size="sm" onClick={(e) => { const had = isFocused(e.currentTarget); setAll(true); if (had) scroller.current?.focus({ preventScroll: true }); }}>{labels.showAll ?? words.showAll}</Button>
+            <Button variant="plain" size="sm" onClick={(e) => { const had = isFocused(e.currentTarget); setAll(true); if (had) scroller.current?.focus({ preventScroll: true }); }} lang={word('showAll')}>{labels.showAll ?? words.showAll}</Button>
           </div>
         )}
         <div ref={body} className={cx('sg-logview__lines', lineNumbers && 'sg-logview__lines--numbered')}
@@ -1157,12 +1168,12 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
       {shown && (
         <div className="sg-logview__jump">
           <Button ref={jumpRef} variant="glass" size="sm" className="sg-logview__jump-button" startIcon={<ChevronDownIcon />} onClick={() => h.current.jump()}>
-            {labels.jumpToEnd ?? words.jumpToEnd}{countText && <>{' '}<span aria-hidden="true">·</span>{' '}<span className="sg-logview__new">{countText}</span></>}
+            {word('jumpToEnd') ? <span lang={word('jumpToEnd')}>{words.jumpToEnd}</span> : labels.jumpToEnd ?? words.jumpToEnd}{countText && <>{' '}<span aria-hidden="true">·</span>{' '}<span className="sg-logview__new" lang={word('newLines')}>{countText}</span></>}
           </Button>
         </div>
       )}
-      <div role="status" aria-atomic="true" className="sg-visually-hidden">{said}</div>
-      <CopyStatus state={state} done={labels.copied ?? words.copied} failed={labels.copyFailed ?? words.copyFailed} />
+      <div role="status" aria-atomic="true" className="sg-visually-hidden" lang={said.lang}>{said.text}</div>
+      <CopyStatus state={state} done={labels.copied ?? words.copied} failed={labels.copyFailed ?? words.copyFailed} lang={word(state?.ok ? 'copied' : 'copyFailed')} />
     </div>
   );
 });

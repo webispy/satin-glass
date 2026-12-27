@@ -6,7 +6,7 @@
 import { forwardRef, useEffect, useRef, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
 import { cx, useControllable, useIsoLayoutEffect, useStableId } from './utils';
 import { IconButton } from './controls';
-import { useMessages } from './messages';
+import { useMessages, useWordLang } from './messages';
 import { CopyGlyph, CopyStatus, focusIn, useCopy } from './copy';
 
 export type CodeBlockProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
@@ -64,10 +64,12 @@ const capStyle = (v: number | string | undefined): CSSProperties | undefined => 
 export const CodeBlock = /* @__PURE__ */ forwardRef<HTMLElement, CodeBlockProps>(function CodeBlock(
   { code, highlighted, label, icon, copyable = true, wrap: wrapProp, defaultWrap = false, onWrapChange, showWrapToggle, maxHeight, labels = {}, locale, className, style, ...rest }, ref,
 ) {
-  const words = useMessages(locale);
+  const words = useMessages(locale), lang = useWordLang(locale);
   const [wrap, setWrap] = useControllable(wrapProp, defaultWrap, onWrapChange);
   const { state, copy, forget } = useCopy();
   const caption = useStableId('sg-code');
+  /* the built-in name in another language than the page's: written in an element of its own, so that the code is not marked */
+  const nameLang = label ? undefined : lang(labels.code, words.codeBlock, 'code');
   const scroller = useRef<HTMLPreElement>(null), text = useRef<HTMLElement>(null);
   /* where the focus was at the press (Safari does not focus a clicked button) */
   const pressedFrom = useRef<Element | null>(null);
@@ -114,10 +116,10 @@ export const CodeBlock = /* @__PURE__ */ forwardRef<HTMLElement, CodeBlockProps>
       {actions > 0 && (
         <div className="sg-codeblock__actions">
           {showWrapToggle && (
-            <IconButton size="sm" className="sg-codeblock__button" label={labels.wrap ?? words.codeBlock.wrap} icon={<WrapGlyph />} aria-pressed={wrap} onClick={() => setWrap(!wrap)} />
+            <IconButton size="sm" className="sg-codeblock__button" label={labels.wrap ?? words.codeBlock.wrap} lang={lang(labels.wrap, words.codeBlock, 'wrap')} icon={<WrapGlyph />} aria-pressed={wrap} onClick={() => setWrap(!wrap)} />
           )}
           {canCopy && (
-            <IconButton size="sm" className="sg-codeblock__button" label={labels.copy ?? words.codeBlock.copy} icon={<CopyGlyph done={Boolean(live?.ok)} />}
+            <IconButton size="sm" className="sg-codeblock__button" label={labels.copy ?? words.codeBlock.copy} lang={lang(labels.copy, words.codeBlock, 'copy')} icon={<CopyGlyph done={Boolean(live?.ok)} />}
               onClick={(e) => { pressedFrom.current = focusIn(e.currentTarget); copy('code', code); }} />
           )}
         </div>
@@ -125,11 +127,13 @@ export const CodeBlock = /* @__PURE__ */ forwardRef<HTMLElement, CodeBlockProps>
       {/* a group a keyboard can scroll, named by the label (or "Code"); code runs left to right in a right-to-left page
           too (the head follows the page) */}
       <pre ref={scroller} className="sg-codeblock__scroll" dir="ltr" tabIndex={0} role="group"
-        aria-labelledby={label ? caption : undefined} aria-label={label ? undefined : labels.code ?? words.codeBlock.code}
+        aria-labelledby={label ? caption : nameLang && `${caption}-name`} aria-label={label ? undefined : labels.code ?? words.codeBlock.code}
         style={capStyle(maxHeight)}>
         <code ref={text}>{highlighted ?? code}</code>
       </pre>
-      <CopyStatus state={live} done={labels.copied ?? words.copy.done} failed={labels.copyFailed ?? words.codeBlock.failed} />
+      {nameLang && <span id={`${caption}-name`} lang={nameLang} hidden>{words.codeBlock.code}</span>}
+      <CopyStatus state={live} done={labels.copied ?? words.copy.done} failed={labels.copyFailed ?? words.codeBlock.failed}
+        lang={live?.ok ? lang(labels.copied, words.copy, 'done') : lang(labels.copyFailed, words.codeBlock, 'failed')} />
     </figure>
   );
 });

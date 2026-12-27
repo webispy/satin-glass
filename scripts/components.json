@@ -2200,7 +2200,7 @@
    ]
   },
   "CodeBlock": {
-   "src": "codeblock.tsx:62-135",
+   "src": "codeblock.tsx:62-139",
    "category": "data",
    "uses": [
     "CheckIcon",
@@ -2224,8 +2224,10 @@
     "copy:focusIn",
     "copy:isShadow",
     "copy:useCopy",
+    "elapsed:wordsLocale",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "messages:useWordLang",
     "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
@@ -2233,11 +2235,13 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:isSupplied",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
     "words:plural",
+    "words:supplied",
     "words:wordsScope"
    ],
    "core": [],
@@ -2291,7 +2295,7 @@
    ]
   },
   "ColumnChooser": {
-   "src": "table.tsx:2172-2233",
+   "src": "table.tsx:2180-2245",
    "category": "data",
    "uses": [
     "Button",
@@ -2306,8 +2310,10 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "elapsed:wordsLocale",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "messages:useWordLang",
     "utils:DATA_NAME",
     "utils:LIBRARY_DATA",
     "utils:MessagesCtx",
@@ -2320,11 +2326,13 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:isSupplied",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
     "words:plural",
+    "words:supplied",
     "words:wordsScope"
    ],
    "core": [],
@@ -3121,7 +3129,7 @@
    "suites": []
   },
   "DataTable": {
-   "src": "table.tsx:701-2144",
+   "src": "table.tsx:701-2152",
    "category": "data",
    "uses": [
     "Button",
@@ -3152,10 +3160,12 @@
     "elapsed:moveRows",
     "elapsed:newFold",
     "elapsed:settleFold",
+    "elapsed:wordsLocale",
     "inert:INERT",
     "inert:inertValue",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "messages:useWordLang",
     "table-text:FORMULA",
     "table-text:cellText",
     "table-text:collatorFor",
@@ -3217,11 +3227,13 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:isSupplied",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
     "words:plural",
+    "words:supplied",
     "words:wordsScope"
    ],
    "core": [
@@ -5135,7 +5147,7 @@
    ]
   },
   "KeyValueList": {
-   "src": "keyvalue.tsx:72-108",
+   "src": "keyvalue.tsx:72-112",
    "category": "data",
    "uses": [
     "CheckIcon",
@@ -5156,12 +5168,14 @@
     "copy:focusIn",
     "copy:isShadow",
     "copy:useCopy",
+    "elapsed:wordsLocale",
     "keyvalue:Clipped",
     "keyvalue:Row",
     "keyvalue:copyTextOf",
     "keyvalue:isEmpty",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "messages:useWordLang",
     "utils:DATA_NAME",
     "utils:LIBRARY_DATA",
     "utils:MessagesCtx",
@@ -5171,11 +5185,13 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:isSupplied",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
     "words:plural",
+    "words:supplied",
     "words:wordsScope"
    ],
    "core": [],
@@ -5201,6 +5217,7 @@
     "sg-kv__value",
     "sg-kv__value--empty",
     "sg-kv__value--truncate",
+    "sg-manual",
     "sg-visually-hidden"
    ],
    "stylesheets": [
@@ -5552,7 +5569,7 @@
    ]
   },
   "LogView": {
-   "src": "logview.tsx:381-1168",
+   "src": "logview.tsx:381-1179",
    "category": "data",
    "uses": [
     "Button",
@@ -5579,6 +5596,7 @@
     "copy:focusIn",
     "copy:isShadow",
     "copy:useCopy",
+    "elapsed:wordsLocale",
     "logview:ALL_UP_TO",
     "logview:ASCII",
     "logview:END_ZONE",
@@ -5618,6 +5636,7 @@
     "logview:wide",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "messages:useWordLang",
     "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
@@ -5625,11 +5644,13 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:isSupplied",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
     "words:plural",
+    "words:supplied",
     "words:wordsScope"
    ],
    "core": [
@@ -5667,6 +5688,7 @@
     "sg-logview__text",
     "sg-logview__title",
     "sg-logview__up",
+    "sg-manual",
     "sg-visually-hidden"
    ],
    "stylesheets": [
@@ -6317,6 +6339,8 @@
     "messages:useMessages",
     "utils:MessagesCtx",
     "utils:cx",
+    "utils:idSafe",
+    "utils:useStableId",
     "words:cached",
     "words:en",
     "words:ko",
@@ -6331,6 +6355,7 @@
     "sg-copy-glyph",
     "sg-copy-glyph__check",
     "sg-copy-glyph__copy",
+    "sg-manual",
     "sg-message-copy",
     "sg-message-copy__field",
     "sg-visually-hidden"
@@ -6910,6 +6935,7 @@
     "messages:useLocaleOf",
     "messages:useMessages",
     "messages:useWordLang",
+    "page-window:wholeSiblings",
     "utils:MessagesCtx",
     "utils:cx",
     "words:cached",
@@ -11827,14 +11853,16 @@
    "suites": []
   },
   "pageWindow": {
-   "src": "page-window.ts:1-15",
+   "src": "page-window.ts:4-20",
    "category": "navigation",
    "uses": [],
    "usedBy": [
     "Pagination"
    ],
    "consumers": [],
-   "internals": [],
+   "internals": [
+    "page-window:wholeSiblings"
+   ],
    "core": [],
    "classes": [],
    "stylesheets": [],
@@ -13668,7 +13696,7 @@
    },
    {
     "name": "CodeBlock",
-    "lines": "62-135",
+    "lines": "62-139",
     "owners": [
      "CodeBlock"
     ]
@@ -14735,7 +14763,7 @@
   "copy.tsx": [
    {
     "name": "useCopy",
-    "lines": "11-48",
+    "lines": "12-49",
     "owners": [
      "CodeBlock",
      "KeyValueList",
@@ -14745,7 +14773,7 @@
    },
    {
     "name": "isShadow",
-    "lines": "50-57",
+    "lines": "51-58",
     "owners": [
      "AttachmentCard",
      "CodeBlock",
@@ -14757,7 +14785,7 @@
    },
    {
     "name": "focusIn",
-    "lines": "58-67",
+    "lines": "59-68",
     "owners": [
      "AttachmentCard",
      "CodeBlock",
@@ -14769,7 +14797,7 @@
    },
    {
     "name": "CopyGlyph",
-    "lines": "69-77",
+    "lines": "70-78",
     "owners": [
      "CodeBlock",
      "KeyValueList",
@@ -14779,7 +14807,7 @@
    },
    {
     "name": "CopyStatus",
-    "lines": "79-86",
+    "lines": "80-87",
     "owners": [
      "CodeBlock",
      "DataTable",
@@ -14790,7 +14818,7 @@
    },
    {
     "name": "ManualCopy",
-    "lines": "88-104",
+    "lines": "89-107",
     "owners": [
      "KeyValueList",
      "LogView",
@@ -15435,13 +15463,18 @@
      "Breadcrumbs",
      "Calendar",
      "Citation",
+     "CodeBlock",
+     "ColumnChooser",
      "Combobox",
      "ComposerSuggestions",
+     "DataTable",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
      "DiffView",
+     "KeyValueList",
      "Link",
+     "LogView",
      "MenuItem",
      "Meter",
      "NavigationStack",
@@ -16581,21 +16614,21 @@
    },
    {
     "name": "KeyValueList",
-    "lines": "72-108",
+    "lines": "72-112",
     "owners": [
      "KeyValueList"
     ]
    },
    {
     "name": "Row",
-    "lines": "110-139",
+    "lines": "114-143",
     "owners": [
      "KeyValueList"
     ]
    },
    {
     "name": "Clipped",
-    "lines": "141-183",
+    "lines": "145-187",
     "owners": [
      "KeyValueList"
     ]
@@ -16958,14 +16991,14 @@
    },
    {
     "name": "LogView",
-    "lines": "381-1168",
+    "lines": "381-1179",
     "owners": [
      "LogView"
     ]
    },
    {
     "name": "WrapGlyph",
-    "lines": "1170-1175",
+    "lines": "1181-1186",
     "owners": [
      "LogView"
     ]
@@ -17432,8 +17465,13 @@
     "owners": [
      "Banner",
      "Breadcrumbs",
+     "CodeBlock",
+     "ColumnChooser",
      "Combobox",
      "ComposerSuggestions",
+     "DataTable",
+     "KeyValueList",
+     "LogView",
      "Meter",
      "NavigationStack",
      "Pagination",
@@ -19014,8 +19052,16 @@
   ],
   "page-window.ts": [
    {
+    "name": "wholeSiblings",
+    "lines": "1-2",
+    "owners": [
+     "Pagination",
+     "pageWindow"
+    ]
+   },
+   {
     "name": "pageWindow",
-    "lines": "1-15",
+    "lines": "4-20",
     "owners": [
      "pageWindow"
     ]
@@ -19248,7 +19294,7 @@
    },
    {
     "name": "useRows",
-    "lines": "64-222",
+    "lines": "64-225",
     "owners": [
      "TaskList",
      "Timeline"
@@ -20488,14 +20534,14 @@
    },
    {
     "name": "DataTable",
-    "lines": "701-2144",
+    "lines": "701-2152",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "ColumnChooser",
-    "lines": "2172-2233",
+    "lines": "2180-2245",
     "owners": [
      "ColumnChooser"
     ]
@@ -21888,6 +21934,7 @@
      "MenuItem",
      "MenuRadioGroup",
      "Message",
+     "MessageCopyButton",
      "Meter",
      "NumberField",
      "QuestionRequest",
@@ -21952,6 +21999,7 @@
      "MenuItem",
      "MenuRadioGroup",
      "Message",
+     "MessageCopyButton",
      "Meter",
      "NumberField",
      "QuestionRequest",
@@ -23095,14 +23143,19 @@
      "Breadcrumbs",
      "Calendar",
      "Citation",
+     "CodeBlock",
+     "ColumnChooser",
      "Combobox",
      "Composer",
      "ComposerSuggestions",
+     "DataTable",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
      "DiffView",
+     "KeyValueList",
      "Link",
+     "LogView",
      "MenuItem",
      "Meter",
      "NavigationStack",
@@ -23135,14 +23188,19 @@
      "Breadcrumbs",
      "Calendar",
      "Citation",
+     "CodeBlock",
+     "ColumnChooser",
      "Combobox",
      "Composer",
      "ComposerSuggestions",
+     "DataTable",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
      "DiffView",
+     "KeyValueList",
      "Link",
+     "LogView",
      "MenuItem",
      "Meter",
      "NavigationStack",

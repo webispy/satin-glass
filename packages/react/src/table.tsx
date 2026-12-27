@@ -30,7 +30,7 @@ import { NumberField } from './number';
 import { MinusIcon, PlusIcon } from './icons';
 import { Popover } from './overlays';
 import type { Placement } from '@satin-glass/core';
-import { useLocaleOf, useMessages } from './messages';
+import { useLocaleOf, useMessages, useWordLang } from './messages';
 import { languageOf } from './words';
 import { CopyStatus, focusIn, type CopyState } from './copy';
 import { cellText, field, headerTextOf, isEmpty, meterAmount, meterNumber, meterShare, record, shownColumns, shownValue, eachRow, groupRows, sortRows, valueText } from './table-text';
@@ -671,8 +671,8 @@ function ResizeGrip({ label, open, on, onPress }: { label: string; open: boolean
 
 /* the panel a press on a grip opens: the width as a number, a step narrower or wider, and every column back to its own.
    `value` is the width set, or null while the column has none (shown as drawn: read once laid out) */
-function WidthPanel({ name, locale, value, cell, read, min, words, onWidth, onReset }: {
-  name: string; locale: string; value: number | null; cell: HTMLElement; read: () => number; min: number; words: { narrower: string; wider: string; resetWidths: string }; onWidth: (w: number) => void; onReset?: () => void;
+function WidthPanel({ name, locale, value, cell, read, min, words, langOf, onWidth, onReset }: {
+  name: string; locale: string; value: number | null; cell: HTMLElement; read: () => number; min: number; words: { narrower: string; wider: string; resetWidths: string }; langOf: (key: 'narrower' | 'wider' | 'resetWidths') => string | undefined; onWidth: (w: number) => void; onReset?: () => void;
 }) {
   const [drawn, setDrawn] = useState(() => read());
   /* drawn with a share of the room, the column changes with the box: read again as it does, and as a step is taken */
@@ -689,11 +689,11 @@ function WidthPanel({ name, locale, value, cell, read, min, words, onWidth, onRe
     <div className="sg-table__width">
       <span className="sg-table__width-name" aria-hidden="true">{name}</span>
       <div className="sg-table__width-row">
-        <IconButton size="sm" variant="neutral" icon={<MinusIcon />} label={words.narrower} aria-disabled={w <= min || undefined} onClick={() => { if (w > min) step(-WIDTH_STEP); }} />
+        <IconButton size="sm" variant="neutral" icon={<MinusIcon />} label={words.narrower} lang={langOf('narrower')} aria-disabled={w <= min || undefined} onClick={() => { if (w > min) step(-WIDTH_STEP); }} />
         <NumberField aria-label={name} locale={locale} value={w} min={min} step={WIDTH_STEP} unit="px" fieldClassName="sg-table__width-field" onChange={(v) => { if (v !== null) onWidth(v); }} />
-        <IconButton size="sm" variant="neutral" icon={<PlusIcon />} label={words.wider} onClick={() => step(WIDTH_STEP)} />
+        <IconButton size="sm" variant="neutral" icon={<PlusIcon />} label={words.wider} lang={langOf('wider')} onClick={() => step(WIDTH_STEP)} />
       </div>
-      <Button size="sm" variant="neutral" aria-disabled={!onReset || undefined} onClick={onReset}>{words.resetWidths}</Button>
+      <Button size="sm" variant="neutral" aria-disabled={!onReset || undefined} onClick={onReset} lang={langOf('resetWidths')}>{words.resetWidths}</Button>
     </div>
   );
 }
@@ -706,6 +706,9 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   groupBy, groupLabel, collapsedGroups, defaultCollapsedGroups = NO_KEYS, onCollapsedGroupsChange, className, style, onScroll: appScroll, onPointerDown: appPointerDown, ...rest
 }: DataTableProps<T>, ref: Ref<HTMLDivElement>) {
   const locale = useLocaleOf(localeProp), words = useMessages(locale), t = words.table, none = words.keyValue.empty;
+  /* (#733 R-374) a built-in word in another language than the page's says so; not one written around a name of the app's
+     ("Resize the Name column"), whose words would be marked with it */
+  const wordLang = useWordLang(localeProp), langOf = (key: keyof typeof t, own?: unknown) => wordLang(own, t, key);
   const client = useClient();
   const [sortState, setSort] = useControllable<SortState>(sort, defaultSort, onSortChange);
   const [sel, setSel] = useControllable<string[]>(selected, defaultSelected, onSelectedChange);
@@ -757,6 +760,11 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   const wasSorted = useRef<string | null>(null);
   useEffect(() => { if (sortState) wasSorted.current = sortState.key; });
   const headerText = (key: string) => headerTextOf(allColumns.find((c) => c.key === key), key);
+  /* one text, or one new element where the word is in another language: said whole each time */
+  const sortSaid = (key: string, word: 'sortedAsc' | 'sortedDesc' | 'sortCleared', own?: string) => {
+    const lang = langOf(word, own), text = own ?? t[word];
+    return lang ? <span key={`${key} ${word} ${headerText(key)}`}>{headerText(key)} <span lang={lang}>{text}</span></span> : `${headerText(key)} ${text}`;
+  };
   const nextSort = (c: Column<T>) => {
     const first = c.firstSort ?? 'asc', other = first === 'asc' ? 'desc' : 'asc';
     if (!sortState || sortState.key !== c.key) return setSort({ key: c.key, dir: first });
@@ -1842,7 +1850,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
     );
   };
   const toggleHead = (rowSpan?: number) => D >= 0 && (
-    <th key="sg:open" scope="col" rowSpan={rowSpan} className={ownClass(D)} style={resizable ? { ...stickAt(D), zIndex: headZ(D) } : stickAt(D)} data-r={-1} data-c={D} tabIndex={-1}><span className="sg-visually-hidden">{t.details}</span></th>
+    <th key="sg:open" scope="col" rowSpan={rowSpan} className={ownClass(D)} style={resizable ? { ...stickAt(D), zIndex: headZ(D) } : stickAt(D)} data-r={-1} data-c={D} tabIndex={-1}><span className="sg-visually-hidden" lang={langOf('details')}>{t.details}</span></th>
   );
   const groupRow = () => {
     const out: ReactNode[] = [];
@@ -1863,7 +1871,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   /* the selection is the table's, not a form's: `form=""` (no form has that id) keeps its checkboxes out of any form
      around the table, so a reset of it does not untick them while the rows stay selected */
   const selectAllBox = (
-    <Checkbox className="sg-table__checkbox" form="" aria-label={labels.selectAll ?? t.selectAll} checked={allOn} indeterminate={someOn} onChange={toggleAll} disabled={!rowKeys.length} />
+    <Checkbox className="sg-table__checkbox" form="" aria-label={labels.selectAll ?? t.selectAll} lang={langOf('selectAll', labels.selectAll)} checked={allOn} indeterminate={someOn} onChange={toggleAll} disabled={!rowKeys.length} />
   );
 
   /* ---- body */
@@ -1874,13 +1882,13 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   const selectName = (row: T, ri: number) => {
     const own = labels.selectRow?.(row);
     if (own?.trim()) return { 'aria-label': own };
-    return cols.length ? { 'aria-labelledby': headerFirst ? `${id}-h${ri} ${id}-sel` : `${id}-sel ${id}-h${ri}` } : { 'aria-label': t.selectRow };
+    return cols.length ? { 'aria-labelledby': headerFirst ? `${id}-h${ri} ${id}-sel` : `${id}-sel ${id}-h${ri}` } : { 'aria-label': t.selectRow, lang: langOf('selectRow') };
   };
   /* (#31) the button that opens a row, named the same way ("Details for Alice", "Alice 상세 정보") */
   const detailName = (row: T, ri: number) => {
     const own = labels.detail?.(row);
     if (own?.trim()) return { 'aria-label': own };
-    return cols.length ? { 'aria-labelledby': headerFirst ? `${id}-h${ri} ${id}-det` : `${id}-det ${id}-h${ri}` } : { 'aria-label': t.details };
+    return cols.length ? { 'aria-labelledby': headerFirst ? `${id}-h${ri} ${id}-det` : `${id}-det ${id}-h${ri}` } : { 'aria-label': t.details, lang: langOf('details') };
   };
   /* (#715) and the one that shows the rows under a row ("Rows under Alice", "Alice 하위 행") */
   const kidsName = (row: T, ri: number) => {
@@ -1893,7 +1901,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   const zoneOf = () => (zone ??= new Intl.DateTimeFormat().resolvedOptions().timeZone);
   /* a missing value shows "–" and is read as "None" (an aria-label on a span without a role is not read); in a summary
      row an empty cell is "not applicable" and stays blank */
-  const noneMark = (pinned: boolean) => (pinned ? null : <span className="sg-table__none"><span aria-hidden="true">–</span><span className="sg-visually-hidden">{none}</span></span>);
+  const noneMark = (pinned: boolean) => (pinned ? null : <span className="sg-table__none"><span aria-hidden="true">–</span><span className="sg-visually-hidden" lang={wordLang(undefined, words.keyValue, 'empty')}>{none}</span></span>);
   /* (#563) a meter cell: [bar][number][secondary] in slots of the column's widths, the same in every row (data.css,
      .sg-table__meter), so they line up with no measuring. The bar is decorative (the number is the content): hidden,
      no role, no focus stop; a summary row or a missing amount keeps its slot, empty. The number is the column's
@@ -2007,8 +2015,8 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
         <td colSpan={Math.max(1, C)} className={BAND_CELL} data-tree={(!!childRows && U > 0) || undefined} data-r={P + ri} data-c={0} tabIndex={-1}>
           <div className="sg-table__band-view">
             <button type="button" className="sg-table__open sg-table__fold" aria-expanded={lines!.open[ri]} {...(own?.trim() ? { 'aria-label': own } : { 'aria-labelledby': gid })} onClick={() => toggleKids(ri)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5l6.5 6.5L9 18.5" /></svg></button>
-            <GroupLabel id={gid} onChange={() => { if (box.current) restop(box.current, stopCell()); }}>{groupLabel ? groupLabel(g.key, g.rows) : g.key.trim() ? g.key : t.unnamedGroup}</GroupLabel>
-            {rowCount === undefined && <span className="sg-table__band-count"><span aria-hidden="true">{g.rows.length.toLocaleString(locale)}</span><span className="sg-visually-hidden">{t.groupRows(g.rows.length)}</span></span>}
+            <GroupLabel id={gid} onChange={() => { if (box.current) restop(box.current, stopCell()); }}>{groupLabel ? groupLabel(g.key, g.rows) : g.key.trim() ? g.key : langOf('unnamedGroup') ? <span lang={langOf('unnamedGroup')}>{t.unnamedGroup}</span> : t.unnamedGroup}</GroupLabel>
+            {rowCount === undefined && <span className="sg-table__band-count"><span aria-hidden="true">{g.rows.length.toLocaleString(locale)}</span><span className="sg-visually-hidden" lang={langOf('groupRows')}>{t.groupRows(g.rows.length)}</span></span>}
           </div>
         </td>
       </tr>
@@ -2023,10 +2031,10 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
     <div ref={boxRef} {...rest} tabIndex={-1} className={cx('sg-table', `sg-table--${density}`, loading && 'sg-table--loading', resizable && 'sg-table--resizable', virtual && 'sg-table--virtual', maxHeight !== undefined && 'sg-table--scroll-y', auto && 'sg-table--auto', anchored && 'sg-table--anchored', className)} style={{ maxHeight, ...style, ...((hasDetail || !!parts) && { ['--_tbl-own' as string]: U, ...(boxW > 0 && { ['--_tbl-view' as string]: `${boxW}px` }) }), ['--_rh' as string]: `${rowH}px`, ['--_pin-h' as string]: `${P * rowH}px`, ['--_stick-w' as string]: auto ? '0' : live && stickyLeft[liveAt] !== undefined ? `calc(${stickyW}px + var(--_tbl-dx, 0px))` : `${stickyW}px` } as CSSProperties}
       /* the table's own scroll and fling bookkeeping always runs, followed by the app's handlers */
       onScroll={(e) => { onScroll?.(); if (gesture.current) follow(); else unkeep(); refreeze(); appScroll?.(e); }} onPointerDown={(e) => { if (flinging) endFling(); appPointerDown?.(e); }} aria-busy={loading || undefined}>
-      {resizable && <span id={`${id}-keys`} hidden>{t.headerKeys}</span>}
-      {selectable && cols.length > 0 && <span id={`${id}-sel`} hidden>{t.selectRow}</span>}
-      {D >= 0 && cols.length > 0 && <span id={`${id}-det`} hidden>{t.rowDetail}</span>}
-      {childRows && cols.length > 0 && <span id={`${id}-kid`} hidden>{t.rowsUnder}</span>}
+      {resizable && <span id={`${id}-keys`} lang={langOf('headerKeys')} hidden>{t.headerKeys}</span>}
+      {selectable && cols.length > 0 && <span id={`${id}-sel`} lang={langOf('selectRow')} hidden>{t.selectRow}</span>}
+      {D >= 0 && cols.length > 0 && <span id={`${id}-det`} lang={langOf('rowDetail')} hidden>{t.rowDetail}</span>}
+      {childRows && cols.length > 0 && <span id={`${id}-kid`} lang={langOf('rowsUnder')} hidden>{t.rowsUnder}</span>}
       <table role={lines ? 'treegrid' : 'grid'} aria-label={label} aria-describedby={describedBy} aria-rowcount={total} aria-colcount={C} aria-multiselectable={selectable || undefined} style={{ ...(hasDetail && !cols.length ? { width: baseSum } : null), ...(auto ? autoStart : fixed ? { minWidth: 0, width: `calc(${baseSum}px${live ? ' + var(--_tbl-dx, 0px)' : ''} + var(--_tbl-rest))` } : { minWidth }), ...endPad } as CSSProperties} onKeyDown={onKey} onCopy={onCopy}
         onBlur={(e) => {
           /* focus left the grid (a click elsewhere, Tab away): the grid no longer holds it, and must not take it
@@ -2085,7 +2093,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
             })}</tr>
           ))}
           {!loading && N === 0 && (
-            <tr><td colSpan={C} className="sg-table__empty">{empty ?? labels.empty ?? t.empty}</td></tr>
+            <tr><td colSpan={C} className="sg-table__empty" lang={langOf('empty', empty ?? labels.empty)}>{empty ?? labels.empty ?? t.empty}</td></tr>
           )}
           {virtual && range.start > 0 && <tr aria-hidden="true" style={{ height: topOf(range.start) }} />}
           {fling && (
@@ -2121,8 +2129,8 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
           {virtual && (after ?? range).end < N && <tr aria-hidden="true" style={{ height: topOf(N) - topOf((after ?? range).end) }} />}
         </tbody>
       </table>
-      {copyable && <CopyStatus state={copied} done={copied ? (labels.copied ?? t.copied)(+copied.key) : ''} failed="" />}
-      <span className="sg-visually-hidden" aria-live="polite">{sortState ? `${headerText(sortState.key)} ${sortState.dir === 'asc' ? labels.sortedAsc ?? t.sortedAsc : labels.sortedDesc ?? t.sortedDesc}` : wasSorted.current !== null ? `${headerText(wasSorted.current)} ${t.sortCleared}` : ''}</span>
+      {copyable && <CopyStatus state={copied} done={copied ? (labels.copied ?? t.copied)(+copied.key) : ''} failed="" lang={langOf('copied', labels.copied)} />}
+      <span className="sg-visually-hidden" aria-live="polite">{sortState ? (sortState.dir === 'asc' ? sortSaid(sortState.key, 'sortedAsc', labels.sortedAsc) : sortSaid(sortState.key, 'sortedDesc', labels.sortedDesc)) : wasSorted.current !== null ? sortSaid(wasSorted.current, 'sortCleared') : ''}</span>
       {resizable && <div ref={spacer} className="sg-table__keep" aria-hidden="true" />}
       {live && <div ref={guide} className="sg-table__guide" aria-hidden="true" style={{ left: `calc(${live.edge}px + ${live.sign} * var(--_tbl-dx, 0px) + var(--_tbl-ds, 0px))` }} />}
     </div>
@@ -2136,7 +2144,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
       {/* from the header's start, which a change of its width leaves where it is: at its end, the buttons would leave the
           pointer at every step */}
       <Popover open={!!edited} onClose={() => setEditor(null)} anchor={editor?.el ?? null} placement="bottom-start" aria-label={name} width={248} className="sg-table__widths">
-        {edited && <WidthPanel name={name} locale={locale} value={editedW} cell={editor!.el} read={() => readWidths().pins[edited.key]} min={minOf(edited)} words={t}
+        {edited && <WidthPanel name={name} locale={locale} value={editedW} cell={editor!.el} read={() => readWidths().pins[edited.key]} min={minOf(edited)} words={t} langOf={langOf}
           onWidth={(w) => resizeTo(edited, w)} onReset={Object.keys(set).length ? () => setWidths({}) : undefined} />}
       </Popover>
     </>
@@ -2170,7 +2178,8 @@ export type ColumnChooserProps<T> = Omit<ButtonHTMLAttributes<HTMLButtonElement>
 };
 
 export const ColumnChooser = /* @__PURE__ */ forwardRef(function ColumnChooser<T>({ columns, hidden, onHiddenChange, label: labelProp, variant = 'neutral', size = 'sm', icon, placement = 'bottom-end', labels = {}, className, 'aria-describedby': appDescribedBy, onClick, ...rest }: ColumnChooserProps<T>, ref: Ref<HTMLButtonElement>) {
-  const t = useMessages().table, label = labelProp ?? t.columns;
+  const t = useMessages().table, lang = useWordLang();
+  const label = labelProp ?? t.columns, labelLang = lang(labelProp, t, 'columns');
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
   const btnRef = useMemo(() => mergeRefs(ref, btn), [ref]);
@@ -2195,16 +2204,19 @@ export const ColumnChooser = /* @__PURE__ */ forwardRef(function ColumnChooser<T
   const text = (h: ReactNode, key: string) => (typeof h === 'string' || typeof h === 'number' ? h : key);
   const count = labels.count?.(shown, columns.length) ?? `${shown}/${columns.length}`;
   const id = useStableId('sg-colchooser');
+  const panelLang = lang(labels.panel ?? (typeof label === 'string' ? labelProp : undefined), t, 'columns');
   return (
     <>
       {/* the count is a word of the name ("Columns 8/10", not "Columns8/10", which a margin alone gave), and what it
           means is the button's description */}
       <Button ref={btnRef} {...rest} type="button" variant={variant} size={size} startIcon={icon} className={cx('sg-colchooser__button', className)}
         aria-haspopup="dialog" aria-expanded={open} aria-describedby={cx(off.size > 0 && `${id}-count`, appDescribedBy) || undefined} onClick={chain(onClick, () => setOpen((o) => !o))}>
-        {label}{off.size > 0 && <>{' '}<span className="sg-colchooser__count">{count}</span></>}
+        {labelLang ? <span lang={labelLang}>{label}</span> : label}{off.size > 0 && <>{' '}<span className="sg-colchooser__count">{count}</span></>}
       </Button>
-      {off.size > 0 && <span id={`${id}-count`} hidden>{t.columnsShown(shown, columns.length)}</span>}
-      <Popover open={open} onClose={() => setOpen(false)} anchor={btn.current} placement={placement} aria-label={labels.panel ?? (typeof label === 'string' ? label : t.columns)} className="sg-colchooser">
+      {off.size > 0 && <span id={`${id}-count`} lang={lang(undefined, t, 'columnsShown')} hidden>{t.columnsShown(shown, columns.length)}</span>}
+      <Popover open={open} onClose={() => setOpen(false)} anchor={btn.current} placement={placement} aria-label={labels.panel ?? (typeof label === 'string' ? label : t.columns)} aria-labelledby={panelLang && `${id}-panel`} className="sg-colchooser">
+        {/* (its own element, so that the columns' names are not marked) */}
+        {panelLang && <span id={`${id}-panel`} lang={panelLang} hidden>{t.columns}</span>}
         {sections.map((sec, i) => {
           /* the group's box says how many of all its columns show, and changes those it may */
           const on = sec.cols.filter((c) => !off.has(c.key)).length, all = on === sec.cols.length;
@@ -2224,7 +2236,7 @@ export const ColumnChooser = /* @__PURE__ */ forwardRef(function ColumnChooser<T
         })}
         {off.size > 0 && (
           <div className="sg-colchooser__foot">
-            <Button size="sm" variant="plain" onClick={() => onHiddenChange([])}>{labels.showAll ?? t.showAll}</Button>
+            <Button size="sm" variant="plain" onClick={() => onHiddenChange([])} lang={lang(labels.showAll, t, 'showAll')}>{labels.showAll ?? t.showAll}</Button>
           </div>
         )}
       </Popover>

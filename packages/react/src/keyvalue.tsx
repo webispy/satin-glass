@@ -6,7 +6,7 @@
 import { forwardRef, useCallback, useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
 import { cx, dataAttrs, type DataAttributes, useStableId } from './utils';
 import { IconButton } from './controls';
-import { useMessages } from './messages';
+import { useMessages, useWordLang } from './messages';
 import { CopyGlyph, CopyStatus, ManualCopy, focusIn, useCopy, type CopyState } from './copy';
 
 /** one row of a KeyValueList (its `items`): a term and its value */
@@ -72,7 +72,9 @@ const copyTextOf = (it: KeyValueItem): string | undefined => {
 export const KeyValueList = /* @__PURE__ */ forwardRef<HTMLDListElement, KeyValueListProps>(function KeyValueList(
   { items, density = 'regular', labelWidth = 'auto', mono = false, overflow = 'wrap', copyable = false, plain, labels = {}, locale, className, style, ...rest }, ref,
 ) {
-  const words = useMessages(locale);
+  /* `lang`: a built-in word in another language than the page's says so; not one written around a row's label ("Copy
+     Name"), which would be marked with it */
+  const words = useMessages(locale), lang = useWordLang(locale);
   const { state, copy, dismiss, forget } = useCopy();
   /* React keys: an id, or the index, kept apart so id "1" never meets the second row; a copy belongs to the row's
      key, its label and the text it copied, so a row keyed by index that shifts into the place of a removed one takes
@@ -99,17 +101,19 @@ export const KeyValueList = /* @__PURE__ */ forwardRef<HTMLDListElement, KeyValu
         {rows.map(({ it, key, target, text }) => (
           <Row key={key} target={target} item={it} text={text} state={live} mono={it.mono ?? mono} truncate={(it.overflow ?? overflow) === 'truncate'}
             copyName={(labels.copy ?? words.copy.action)(it.label)} fieldName={words.copy.field(it.label)} empty={labels.empty ?? words.keyValue.empty}
+            langs={{ empty: lang(labels.empty, words.keyValue, 'empty'), showAll: lang(labels.showAll, words.keyValue, 'showAll') }}
             showAll={labels.showAll ?? words.keyValue.showAll} onCopy={copy} onDismiss={dismiss} />
         ))}
       </dl>
-      <CopyStatus state={live} done={labels.copied ?? words.copy.done} failed={labels.copyFailed ?? words.copy.failed} />
+      <CopyStatus state={live} done={labels.copied ?? words.copy.done} failed={labels.copyFailed ?? words.copy.failed}
+        lang={live?.ok ? lang(labels.copied, words.copy, 'done') : lang(labels.copyFailed, words.copy, 'failed')} />
     </>
   );
 });
 
-function Row({ target, item, text, state, mono, truncate, copyName, fieldName, empty, showAll, onCopy, onDismiss }: {
+function Row({ target, item, text, state, mono, truncate, copyName, fieldName, empty, showAll, langs, onCopy, onDismiss }: {
   target: string; item: KeyValueItem; text: string | undefined; state: CopyState; mono: boolean; truncate: boolean;
-  copyName: string; fieldName: string; empty: string; showAll: string; onCopy: (key: string, text: string) => void; onDismiss: (n: number) => void;
+  copyName: string; fieldName: string; empty: string; showAll: string; langs: { empty?: string; showAll?: string }; onCopy: (key: string, text: string) => void; onDismiss: (n: number) => void;
 }) {
   const button = useRef<HTMLButtonElement>(null);
   /* where the focus was at the press (Safari does not focus a clicked button) */
@@ -122,9 +126,9 @@ function Row({ target, item, text, state, mono, truncate, copyName, fieldName, e
       <dd className="sg-kv__desc" data-mono={mono || undefined}>
         <div className="sg-kv__main">
           {isEmpty(value)
-            ? <span className="sg-kv__value sg-kv__value--empty"><span aria-hidden="true">—</span><span className="sg-visually-hidden">{empty}</span></span>
+            ? <span className="sg-kv__value sg-kv__value--empty"><span aria-hidden="true">—</span><span className="sg-visually-hidden" lang={langs.empty}>{empty}</span></span>
             : truncate && (typeof value === 'string' || typeof value === 'number')
-              ? <Clipped text={String(value)} showAll={showAll} />
+              ? <Clipped text={String(value)} showAll={showAll} lang={langs.showAll} />
               : <span className="sg-kv__value">{value}</span>}
           {mine && !mine.ok && text !== undefined && (
             <ManualCopy key={mine.n} className="sg-kv__field" text={text} name={fieldName} from={pressedFrom} onDone={(back) => { onDismiss(mine.n); if (back) button.current?.focus(); }} />
@@ -143,7 +147,7 @@ function Row({ target, item, text, state, mono, truncate, copyName, fieldName, e
    open, so a value that comes to fit (a wider list, shorter text) closes and is plain text again; a button that has
    the focus stays one until the focus leaves. The whole text is in the DOM either way, for screen readers and for
    selecting it. */
-function Clipped({ text, showAll }: { text: string; showAll: string }) {
+function Clipped({ text, showAll, lang }: { text: string; showAll: string; lang?: string }) {
   const [box, setBox] = useState<HTMLElement | null>(null);
   const probe = useRef<HTMLSpanElement>(null);
   const [cut, setCut] = useState(false), [open, setOpen] = useState(false), [focused, setFocused] = useState(false);
@@ -177,7 +181,7 @@ function Clipped({ text, showAll }: { text: string; showAll: string }) {
         data-open={open || undefined} onClick={() => { if (live) setOpen((o) => !o); }} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}>
         {inner}
       </button>
-      {cut && !open && <span id={hint} className="sg-visually-hidden">{showAll}</span>}
+      {cut && !open && <span id={hint} className="sg-visually-hidden" lang={lang}>{showAll}</span>}
     </>
   );
 }
