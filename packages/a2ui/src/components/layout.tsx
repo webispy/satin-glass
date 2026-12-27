@@ -53,7 +53,7 @@ function tokens(s: string, key: string, keep: boolean): ReactNode[] {
 function inline(s: string, keep = false): ReactNode[] {
   const raw: ReactNode[] = [];
   const text = (t: string) => tokens(t, `n${raw.length}`, keep);
-  const out = { push: (n: ReactNode) => { if (typeof n === 'string') raw.push(...text(n)); else raw.push(n); } };
+  const out = { push: (n: ReactNode) => { if (typeof n === 'string') for (const t of text(n)) raw.push(t); else raw.push(n); } };   /* (one by one: a long paragraph has more pieces than a call takes arguments) */
   /* ![alt](url) and [text](url) keep their text; **bold**, *italic* / _italic_, `code`. Emphasis keeps to one line, and
      its delimiters touch the words they enclose, as CommonMark's flanking rules have it: `2 * 3 * 4` stays as it is. A
      single asterisk next to another is not one (a glob, `**` then `/*.ts`, keeps its stars), and an underscore marks
@@ -181,6 +181,8 @@ export const a2uiFlow = (direction: 'row' | 'column') => function A2uiFlow({ pro
      keep their minimum) or to move whole buttons of an action row to another line */
   /* a template's instances count one by one (six Buttons from one template are a Row of Buttons) */
   const given = useChildKinds(context, members);
+  /* asked by each child whether it is one of them */
+  const memberKey = JSON.stringify(members), memberIds = useMemo(() => new Set(members), [memberKey]);   // eslint-disable-line react-hooks/exhaustive-deps
   const kinds = ids || !given.length ? given : list.map(() => given[0]);
   /* a feature image beside other content: the content goes below it when there is no room beside it */
   /* (a missing variant is the catalog's default, mediumFeature; an unweighted Column beside it is its text) */
@@ -270,7 +272,7 @@ export const a2uiFlow = (direction: 'row' | 'column') => function A2uiFlow({ pro
   );
   const room = useContext(SideRoomContext);
   const inner = (
-    <FlowContext.Provider value={{ direction, ids: members, align, aligned: props.align !== undefined, media }}>
+    <FlowContext.Provider value={{ direction, ids: memberIds, align, aligned: props.align !== undefined, media }}>
       <SideRoomContext.Provider value={room && direction === 'column' && !scrolls}>{stack}</SideRoomContext.Provider>
     </FlowContext.Provider>
   );
@@ -280,7 +282,7 @@ export const a2uiFlow = (direction: 'row' | 'column') => function A2uiFlow({ pro
      its children */
   const kept = <KeepWords.Provider value={inherited || Boolean(gridRow && table)}>{inner}</KeepWords.Provider>;
   const flow = host ? <TableContext.Provider value={host}>{kept}</TableContext.Provider> : kept;
-  return direction === 'row' ? <RowContext.Provider value={members}>{flow}</RowContext.Provider> : flow;
+  return direction === 'row' ? <RowContext.Provider value={memberIds}>{flow}</RowContext.Provider> : flow;
 };
 
 /* the keys of a box that scrolls sideways (a table, a horizontal List) while it has the focus itself: ← and → move it
@@ -536,7 +538,7 @@ export function A2uiCard({ props, buildChild, context }: Rendered<{ child?: stri
   /* the child's ID as the agent wrote it (the binder hands `child` over as its own node ID) */
   const childId = context.componentModel.properties.child;
   const row = useContext(RowContext);
-  const panel = !!props.weight && props.weight > 0 && !!row?.includes(context.componentModel.id);
+  const panel = !!props.weight && props.weight > 0 && !!row?.has(context.componentModel.id);
   return (
     <Card variant={depth ? 'outlined' : undefined} data-a2ui-panel={panel ? '' : undefined} style={panel ? { ...grow(props.weight), minWidth: PANEL_MIN } : grow(props.weight)}>
       <CardBody>
@@ -615,6 +617,9 @@ export function A2uiTabs(r: Rendered<{ tabs?: { title?: unknown; child?: string 
    with the agent's label (a span with role="img" and the label). Not the words left for a screen reader where an
    image failed to load: nothing is shown there to press */
 const SHOWN = 'img[alt]:not([alt=""]), svg[role=img], [role=img][aria-label]:not([aria-label=""]):not(.sg-visually-hidden)';
+const CONTROL = 'button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"]), [role=button]';
+/* the control in `root` a press on `at` was on, a label's of a checkbox or a field included */
+const controlOf = (at: Element, root: Element) => { const c = at.closest(`${CONTROL}, label`); return !!c && c !== root && root.contains(c); };
 export function A2uiModal(r: Rendered<{ trigger?: string; content?: string }>) {
   const { props, buildChild, context } = r;
   const env = useEnv();
@@ -634,7 +639,7 @@ export function A2uiModal(r: Rendered<{ trigger?: string; content?: string }>) {
     const el = slot.current;
     if (!el) return;
     const check = () => {
-      const control = el.querySelector('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"]), [role=button]');
+      const control = el.querySelector(CONTROL);
       const visible = !!el.textContent?.trim() || !!el.querySelector(SHOWN);
       setInert(!control && visible);
     };
@@ -660,8 +665,9 @@ export function A2uiModal(r: Rendered<{ trigger?: string; content?: string }>) {
   });
   return (
     <Fragment>
-      {/* the trigger is whatever the agent made it (usually a Button): a click, or Enter and Space on it, opens the dialog */}
-      <span ref={slot} onClick={show} {...(inert
+      {/* the trigger is whatever the agent made it (usually a Button): a click, or Enter and Space on it, opens the dialog. Where
+          it holds a control, a press on the control: not on the words under a blocked Button that say why it is blocked */}
+      <span ref={slot} onClick={(e) => { if (!e.currentTarget.querySelector(CONTROL) || controlOf(e.target as Element, e.currentTarget)) show(); }} {...(inert
         ? { role: 'button', tabIndex: 0, onKeyDown: openKey, className: 'sg-a2ui-trigger', style: { display: 'inline-flex', cursor: 'pointer', borderRadius: 'var(--sg-radius-sm)', maxWidth: '100%' } }
         : { style: { display: 'contents' } })}>
         <InTriggerContext.Provider value={true}><TriggerStartContext.Provider value={start && typeof rawTrigger === 'string' ? rawTrigger : null}>{props.trigger ? buildChild(props.trigger) : null}</TriggerStartContext.Provider></InTriggerContext.Provider>
