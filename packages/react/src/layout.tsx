@@ -319,9 +319,10 @@ export type AppBarProps = Omit<HTMLAttributes<HTMLElement>, 'title'> & {
   attached?: boolean;
 };
 
+const stopsIn = (e: Element | null) => Array.from(e?.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, summary, [contenteditable]:not([contenteditable="false"]), [tabindex]:not([data-sg-nav-title])') ?? []);
 export const AppBar = /* @__PURE__ */ forwardRef<HTMLElement, AppBarProps>(function AppBar({ title, level = 1, leading, trailing, largeTitle, transparentAtTop, scrollTarget, attached, className, children, ...rest }, ref) {
   const lightRef = useGlassLight(!attached);
-  const header = useRef<HTMLElement>(null), bar = useRef<HTMLDivElement>(null), large = useRef<HTMLDivElement>(null);
+  const header = useRef<HTMLElement>(null), bar = useRef<HTMLDivElement>(null), large = useRef<HTMLDivElement>(null), heading = useRef<HTMLHeadingElement>(null);
   const H = `h${level}` as 'h1';
   /* a large title only with a title to show (no empty block with its margins) */
   const hasTitle = shownSlot(title), showLarge = !!largeTitle && hasTitle;
@@ -336,12 +337,12 @@ export const AppBar = /* @__PURE__ */ forwardRef<HTMLElement, AppBarProps>(funct
     const h = header.current, b = bar.current, l = large.current;
     if (!h || !b) return;
     let last = -1, top: boolean | null = null;
-    /* a NavigationPage's large copy keeps room round its text for the focus ring (padding, given back by its margins:
+    /* a NavigationPage's large copy, or one with a link in it, keeps room round its text for the focus ring (padding, given back by its margins:
        navigation.css); the hand-over is measured on the text without it, so it does not move. The style is live, and
        its lengths are scaled to the drawn box (a transformed ancestor) */
     const ls = l && getComputedStyle(l);
     const room = (drawn: number) => {
-      if (!l || !ls || !l.firstElementChild?.hasAttribute('data-sg-nav-copy')) return [0, 0];
+      if (!l || !ls || !l.matches(':has(> [data-sg-nav-copy]), [data-sg-stops]')) return [0, 0];
       const k = l.offsetHeight ? drawn / l.offsetHeight : 1;
       return [(parseFloat(ls.paddingTop) || 0) * k, (parseFloat(ls.paddingBottom) || 0) * k];
     };
@@ -364,6 +365,33 @@ export const AppBar = /* @__PURE__ */ forwardRef<HTMLElement, AppBarProps>(funct
     addEventListener('resize', read);
     return () => { target.removeEventListener('scroll', read); removeEventListener('resize', read); };
   }, [scrollTarget, showLarge]);
+  const ring = (on: Element | null) => {
+    if (!large.current) return;
+    const at = on?.matches(':focus-visible') ? stopsIn(heading.current).indexOf(on as HTMLElement) : -1;
+    stopsIn(large.current).forEach((x, i) => x.toggleAttribute('data-sg-ring', i === at));
+  };
+  /* what can take the focus in the title (a link to the page above) is in the copy too: Tab stops on the heading's alone,
+     a press on the copy's works and leaves the focus on the heading's, and an id both have stays with the heading (one
+     from useId differs, and what points at it in the copy needs it). Watched, since a title may draw its link later, in
+     a render of its own. While the large title is the one seen, the ring of what has the focus is drawn on the copy's */
+  useIsoLayoutEffect(() => {
+    const l = large.current;
+    if (!l) return;
+    const were = new Map<HTMLElement, string | null>();   /* the tabindex each stop had before ours */
+    const tidy = () => {
+      were.forEach((v, x) => { if (x.getAttribute('tabindex') === '-1') { if (v === null) x.removeAttribute('tabindex'); else x.setAttribute('tabindex', v); } });
+      were.clear();
+      const own = stopsIn(l), ids = new Set(Array.from(heading.current?.querySelectorAll('[id]') ?? [], (x) => x.id));
+      for (const x of own) { were.set(x, x.getAttribute('tabindex')); x.setAttribute('tabindex', '-1'); }
+      for (const x of l.querySelectorAll('[id]')) if (ids.has(x.id)) x.removeAttribute('id');
+      l.toggleAttribute('data-sg-stops', own.length > 0);
+      ring(heading.current?.contains(document.activeElement) ? document.activeElement : null);   /* the copy, or its link, may come after the focus */
+    };
+    tidy();
+    const seen = new MutationObserver(() => { tidy(); seen.takeRecords(); });
+    seen.observe(l, { childList: true, subtree: true, attributes: true, attributeFilter: ['id', 'href', 'tabindex', 'contenteditable'] });
+    return () => seen.disconnect();
+  }, [showLarge]);
   const forwarded = useMergedRefs(ref, header);
   /* one ref for the bar across renders (as the header's and Glass's): a new one each render let the light go and took
      it again at every commit, and each time asked for one more render */
@@ -379,13 +407,14 @@ export const AppBar = /* @__PURE__ */ forwardRef<HTMLElement, AppBarProps>(funct
         <div ref={barRef} className={cx('sg-appbar__bar', attached ? 'sg-appbar__bar--solid' : glassClass('regular'))}>
           <div className="sg-appbar__leading">{leading}</div>
           {/* one heading, the small title's, through the whole hand-over; with no title an empty cell keeps the grid */}
-          {hasTitle ? <H className="sg-appbar__title">{title}</H> : <div className="sg-appbar__title" />}
+          {hasTitle ? <H ref={heading} className="sg-appbar__title" onFocus={(e) => ring(e.target)} onBlur={() => ring(null)}>{title}</H> : <div className="sg-appbar__title" />}
           <div className="sg-appbar__trailing">{trailing}</div>
         </div>
         {children}
       </header>
       {/* the large title is the heading's visual copy: hidden from assistive technology, not a heading of its own */}
-      {showLarge && <div ref={large} className="sg-appbar__large" aria-hidden="true">{copy}</div>}
+      {showLarge && <div ref={large} className="sg-appbar__large" aria-hidden="true"
+        onFocus={(e) => stopsIn(heading.current)[stopsIn(large.current).indexOf(e.target)]?.focus({ preventScroll: true })}>{copy}</div>}
     </>
   );
 });

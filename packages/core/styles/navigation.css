@@ -405,6 +405,17 @@ a.sg-crumb__item:active, button.sg-crumb__item:active { background: var(--sg-fil
 .sg-appbar[data-large-shown]:has(> .sg-appbar__bar > .sg-appbar__title > [data-sg-nav-title]:focus-visible) + .sg-appbar__large > [data-sg-nav-copy] {
   outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset);
 }
+/* a title with a link in it, the same: the ring goes on the copy's while the large title is the one seen */
+.sg-appbar__large[data-sg-stops] { padding-block: 4px; margin-block: 8px 0; }
+/* the heading clips its text: room for the ring, as with a NavigationPage's title below */
+.sg-appbar__title:has(:focus-visible:not([data-sg-nav-title])) { padding: 4px; margin: -4px; }
+/* and while it has a visible focus the two titles change over at once, where they are equally visible: faded, the ring
+   was about 15 % opaque there */
+.sg-appbar[data-large="true"]:has(.sg-appbar__title :focus-visible:not([data-sg-nav-title])) > .sg-appbar__bar > .sg-appbar__title { opacity: 1; }
+.sg-appbar[data-large="true"][data-large-shown]:has(.sg-appbar__title :focus-visible:not([data-sg-nav-title])) > .sg-appbar__bar > .sg-appbar__title { opacity: 0; }
+.sg-appbar[data-large="true"]:has(.sg-appbar__title :focus-visible:not([data-sg-nav-title])) + .sg-appbar__large { opacity: 0; }
+.sg-appbar[data-large="true"][data-large-shown]:has(.sg-appbar__title :focus-visible:not([data-sg-nav-title])) + .sg-appbar__large { opacity: 1; }
+.sg-appbar[data-large-shown] + .sg-appbar__large [data-sg-ring] { outline: var(--sg-focus-outline); outline-offset: 1px; border-radius: var(--sg-radius-xs); }
 /* while the title holds a visible focus, the hand-over fades what the titles hold (the span inside), not the box the
    ring is drawn round: at the crossover both titles are about 15 % opaque, and the ring was too (#605 R-297) */
 .sg-appbar[data-large="true"] > .sg-appbar__bar > .sg-appbar__title:has(> [data-sg-nav-title]:focus-visible),
