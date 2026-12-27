@@ -212,7 +212,7 @@
    "suites": []
   },
   "AppBar": {
-   "src": "layout.tsx:319-388",
+   "src": "layout.tsx:322-391",
    "category": "navigation",
    "uses": [
     "useGlassLight"
@@ -665,22 +665,26 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "elapsed:wordsLocale",
     "feedback:CLOSE",
     "feedback:TONE_ICON",
     "feedback:giveFocus",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "messages:useWordLang",
     "utils:MessagesCtx",
     "utils:cx",
     "utils:mergeRefs",
     "utils:refInProps",
     "words:cached",
     "words:en",
+    "words:isSupplied",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
     "words:plural",
+    "words:supplied",
     "words:wordsScope"
    ],
    "core": [
@@ -923,7 +927,7 @@
    ]
   },
   "Breadcrumbs": {
-   "src": "breadcrumbs.tsx:145-354",
+   "src": "breadcrumbs.tsx:145-360",
    "category": "navigation",
    "uses": [
     "ChevronRightIcon",
@@ -946,21 +950,27 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "elapsed:wordsLocale",
     "inert:INERT",
     "inert:inertValue",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "messages:useWordLang",
     "utils:MessagesCtx",
     "utils:cx",
+    "utils:idSafe",
     "utils:useIsoLayoutEffect",
     "utils:useLatest",
+    "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:isSupplied",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
     "words:plural",
+    "words:supplied",
     "words:wordsScope"
    ],
    "core": [
@@ -983,6 +993,7 @@
     "sg-crumb__probe--aside",
     "sg-crumb__probe--more",
     "sg-crumb__sep",
+    "sg-crumbs",
     "sg-level",
     "sg-more"
    ],
@@ -2324,7 +2335,7 @@
    ]
   },
   "Combobox": {
-   "src": "combobox.tsx:121-435",
+   "src": "combobox.tsx:121-452",
    "category": "selection",
    "uses": [
     "CheckIcon",
@@ -2348,6 +2359,7 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "elapsed:wordsLocale",
     "form-field:FIELD",
     "form-field:blocking",
     "form-field:checks",
@@ -2368,6 +2380,7 @@
     "glass-class:glassClass",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "messages:useWordLang",
     "overlay-hooks:AnchorSource",
     "overlay-hooks:CONTROL",
     "overlay-hooks:OTHER_ROLES",
@@ -2435,11 +2448,13 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:isSupplied",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
     "words:plural",
+    "words:supplied",
     "words:wordsScope"
    ],
    "core": [
@@ -6604,10 +6619,12 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "elapsed:wordsLocale",
     "inert:INERT",
     "inert:inertValue",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "messages:useWordLang",
     "navstack:NavCtx",
     "navstack:PageCtx",
     "navstack:SHIFT",
@@ -6622,11 +6639,13 @@
     "utils:useLatest",
     "words:cached",
     "words:en",
+    "words:isSupplied",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
     "words:plural",
+    "words:supplied",
     "words:wordsScope"
    ],
    "core": [
@@ -7668,7 +7687,7 @@
    ]
   },
   "ScrollFade": {
-   "src": "layout.tsx:390-407",
+   "src": "layout.tsx:393-410",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -8323,7 +8342,7 @@
    ]
   },
   "Sidebar": {
-   "src": "layout.tsx:421-494",
+   "src": "layout.tsx:424-497",
    "category": "navigation",
    "uses": [
     "useGlassLight"
@@ -8392,7 +8411,7 @@
    ]
   },
   "SidebarItem": {
-   "src": "layout.tsx:535-557",
+   "src": "layout.tsx:538-560",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -8444,7 +8463,7 @@
    ]
   },
   "SidebarSection": {
-   "src": "layout.tsx:503-513",
+   "src": "layout.tsx:506-516",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -9174,7 +9193,7 @@
    ]
   },
   "StatusBar": {
-   "src": "layout.tsx:176-252",
+   "src": "layout.tsx:176-255",
    "category": "navigation",
    "uses": [
     "StatusItem",
@@ -9187,19 +9206,25 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "elapsed:wordsLocale",
     "layout:items",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "messages:useWordLang",
     "utils:MessagesCtx",
     "utils:cx",
+    "utils:idSafe",
     "utils:useIsoLayoutEffect",
+    "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:isSupplied",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
     "words:plural",
+    "words:supplied",
     "words:wordsScope"
    ],
    "core": [
@@ -9211,6 +9236,7 @@
     "sg-statusbar",
     "sg-statusbar--dividers",
     "sg-statusbar--dividers-full",
+    "sg-statusbar-name",
     "sg-statusbar__item",
     "sg-statusbar__spacer",
     "sg-statusbar__text",
@@ -9230,7 +9256,7 @@
    ]
   },
   "StatusButton": {
-   "src": "layout.tsx:283-295",
+   "src": "layout.tsx:286-298",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -9305,7 +9331,7 @@
    ]
   },
   "StatusItem": {
-   "src": "layout.tsx:258-268",
+   "src": "layout.tsx:261-271",
    "category": "navigation",
    "uses": [],
    "usedBy": [
@@ -12476,7 +12502,7 @@
    },
    {
     "name": "Breadcrumbs",
-    "lines": "145-354",
+    "lines": "145-360",
     "owners": [
      "Breadcrumbs"
     ]
@@ -13598,7 +13624,7 @@
    },
    {
     "name": "Combobox",
-    "lines": "121-435",
+    "lines": "121-452",
     "owners": [
      "Combobox"
     ]
@@ -15303,8 +15329,11 @@
     "lines": "16-17",
     "owners": [
      "ApprovalRequest",
+     "Banner",
+     "Breadcrumbs",
      "Calendar",
      "Citation",
+     "Combobox",
      "ComposerSuggestions",
      "DatePicker",
      "DateRangePicker",
@@ -15313,11 +15342,13 @@
      "Link",
      "MenuItem",
      "Meter",
+     "NavigationStack",
      "Pagination",
      "QuestionRequest",
      "SequenceChart",
      "SourceList",
      "Stat",
+     "StatusBar",
      "StreamStatus",
      "Tag",
      "TaskItem",
@@ -16467,56 +16498,56 @@
    },
    {
     "name": "StatusBar",
-    "lines": "176-252",
+    "lines": "176-255",
     "owners": [
      "StatusBar"
     ]
    },
    {
     "name": "StatusItem",
-    "lines": "258-268",
+    "lines": "261-271",
     "owners": [
      "StatusItem"
     ]
    },
    {
     "name": "StatusButton",
-    "lines": "283-295",
+    "lines": "286-298",
     "owners": [
      "StatusButton"
     ]
    },
    {
     "name": "AppBar",
-    "lines": "319-388",
+    "lines": "322-391",
     "owners": [
      "AppBar"
     ]
    },
    {
     "name": "ScrollFade",
-    "lines": "390-407",
+    "lines": "393-410",
     "owners": [
      "ScrollFade"
     ]
    },
    {
     "name": "Sidebar",
-    "lines": "421-494",
+    "lines": "424-497",
     "owners": [
      "Sidebar"
     ]
    },
    {
     "name": "SidebarSection",
-    "lines": "503-513",
+    "lines": "506-516",
     "owners": [
      "SidebarSection"
     ]
    },
    {
     "name": "SidebarItem",
-    "lines": "535-557",
+    "lines": "538-560",
     "owners": [
      "SidebarItem"
     ]
@@ -17279,10 +17310,15 @@
     "name": "useWordLang",
     "lines": "35-42",
     "owners": [
+     "Banner",
+     "Breadcrumbs",
+     "Combobox",
      "ComposerSuggestions",
      "Meter",
+     "NavigationStack",
      "Pagination",
      "Stat",
+     "StatusBar",
      "TimelineItem"
     ]
    },
@@ -21594,6 +21630,7 @@
      "ActionSheet",
      "ApprovalRequest",
      "AttachmentCard",
+     "Breadcrumbs",
      "Calendar",
      "CalendarHeatmap",
      "Card",
@@ -21634,6 +21671,7 @@
      "SpanChart",
      "Sparkline",
      "SplitView",
+     "StatusBar",
      "Tabs",
      "Tag",
      "TaskItem",
@@ -21656,6 +21694,7 @@
      "ActionSheet",
      "ApprovalRequest",
      "AttachmentCard",
+     "Breadcrumbs",
      "Calendar",
      "CalendarHeatmap",
      "Card",
@@ -21696,6 +21735,7 @@
      "SpanChart",
      "Sparkline",
      "SplitView",
+     "StatusBar",
      "Tabs",
      "Tag",
      "TaskItem",
@@ -22821,8 +22861,11 @@
     "lines": "537-538",
     "owners": [
      "ApprovalRequest",
+     "Banner",
+     "Breadcrumbs",
      "Calendar",
      "Citation",
+     "Combobox",
      "Composer",
      "ComposerSuggestions",
      "DatePicker",
@@ -22832,11 +22875,13 @@
      "Link",
      "MenuItem",
      "Meter",
+     "NavigationStack",
      "Pagination",
      "QuestionRequest",
      "SequenceChart",
      "SourceList",
      "Stat",
+     "StatusBar",
      "StreamStatus",
      "Tag",
      "TaskItem",
@@ -22856,8 +22901,11 @@
     "lines": "539-540",
     "owners": [
      "ApprovalRequest",
+     "Banner",
+     "Breadcrumbs",
      "Calendar",
      "Citation",
+     "Combobox",
      "Composer",
      "ComposerSuggestions",
      "DatePicker",
@@ -22867,11 +22915,13 @@
      "Link",
      "MenuItem",
      "Meter",
+     "NavigationStack",
      "Pagination",
      "QuestionRequest",
      "SequenceChart",
      "SourceList",
      "Stat",
+     "StatusBar",
      "StreamStatus",
      "Tag",
      "TaskItem",

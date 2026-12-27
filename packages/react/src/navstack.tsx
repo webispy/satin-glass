@@ -14,7 +14,7 @@ import { emptySlot } from './badge-slot';
 import { Button } from './controls';
 import { ChevronLeftIcon } from './icons';
 import { INERT } from './inert';
-import { useMessages } from './messages';
+import { useMessages, useWordLang } from './messages';
 
 /** what useNavigation returns: the stack's actions and how deep it is */
 export type NavigationApi = {
@@ -28,7 +28,7 @@ export type NavigationApi = {
   depth: number;
 };
 const NavCtx = /* @__PURE__ */ createContext<NavigationApi | null>(null);
-type PageInfo = { index: number; back: ReactNode | null; scroller: HTMLElement | null; setTitle: (i: number, t: ReactNode) => void; backLabel: string; pop: () => void };
+type PageInfo = { index: number; back: ReactNode | null; scroller: HTMLElement | null; setTitle: (i: number, t: ReactNode) => void; backLabel: string; backLang: string | undefined; pop: () => void };
 const PageCtx = /* @__PURE__ */ createContext<PageInfo | null>(null);
 
 /** Gives the controls inside a page the NavigationStack it is in, to push and pop pages. Throws when called outside a
@@ -61,7 +61,7 @@ const SHIFT = 0.3;   /* how far the page below drifts back */
 export const NavigationStack = /* @__PURE__ */ forwardRef<HTMLDivElement, NavigationStackProps>(function NavigationStack({ children, labels, onDepthChange, className, ...attrs }, ref) {
   /* the stack's direction mark is its own, set on each read below */
   const { 'data-sg-rtl': _rtl, ...rest } = attrs as typeof attrs & { 'data-sg-rtl'?: unknown };
-  const words = useMessages();
+  const words = useMessages(), backLang = useWordLang()(labels?.back, words, 'back');
   const [entries, setEntries] = useState<Entry[]>([]);
   const [move, setMove] = useState<Move>(null);
   const [titles, setTitles] = useState<ReactNode[]>([]);
@@ -304,7 +304,7 @@ export const NavigationStack = /* @__PURE__ */ forwardRef<HTMLDivElement, Naviga
           <div key={l.key} ref={(el) => { pages.current[i] = el; }} className="sg-nav__page" data-depth={i}
             data-hidden={!showing(i) || undefined} inert={i !== top ? INERT : undefined} aria-hidden={i !== top || undefined}>
             <div className="sg-nav__scroll">
-              <PageCtx.Provider value={{ index: i, back: i > 0 ? titles[i - 1] ?? null : null, scroller: (els[i]?.firstElementChild as HTMLElement) ?? null, setTitle, backLabel: labels?.back ?? words.back, pop }}>
+              <PageCtx.Provider value={{ index: i, back: i > 0 ? titles[i - 1] ?? null : null, scroller: (els[i]?.firstElementChild as HTMLElement) ?? null, setTitle, backLabel: labels?.back ?? words.back, backLang, pop }}>
                 {l.node}
               </PageCtx.Provider>
             </div>
@@ -336,7 +336,7 @@ export const NavigationPage = /* @__PURE__ */ forwardRef<HTMLDivElement, Navigat
   useIsoLayoutEffect(() => { info.setTitle(info.index, title); }, [title, info.index]);
   const back = info.index > 0 ? (
     <Button variant="plain" size="sm" className="sg-nav__back" startIcon={<ChevronLeftIcon />} onClick={info.pop}>
-      <span className="sg-visually-hidden">{`${info.backLabel}: `}</span>{info.back ?? info.backLabel}
+      <span className="sg-visually-hidden" lang={info.backLang}>{`${info.backLabel}: `}</span>{info.back ?? (info.backLang ? <span lang={info.backLang}>{info.backLabel}</span> : info.backLabel)}
     </Button>
   ) : null;
   return (

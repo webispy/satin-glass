@@ -6,7 +6,7 @@ import {
 import { animate, dirOf, easing, fade, focusables, place, prefersReducedMotion, pushLayer, type Placement, timing, holdsFocus, closestDeep, composedParent, containsDeep, deepActive, shadowRootsOf } from '@satin-glass/core';
 import { cx, InTooltip, mergeRefs, refOf, useIsoLayoutEffect, useLatest, usePresence, useStableId } from './utils';
 import { Portal } from './foundation';
-import { useMessages } from './messages';
+import { useMessages, useWordLang } from './messages';
 import { IconButton } from './controls';
 import { AlertIcon, CloseIcon, ErrorIcon, InfoIcon, SuccessIcon } from './icons';
 
@@ -273,7 +273,7 @@ const CLOSE = { response: 0.26, damping: 1 };
     colours instead of inheriting clear glass's white text, so in a light theme its text stays dark over the dark glass
     (and over a solid dark surface with reduced transparency). */
 export const Banner = /* @__PURE__ */ forwardRef<HTMLDivElement, BannerProps>(function Banner({ tone = 'info', title, children, icon, actions, onDismiss, dismissLabel: dismissProp, live, className, style, role: appRole, ...rest }, ref) {
-  const words = useMessages(), dismissLabel = dismissProp ?? words.dismiss;
+  const words = useMessages(), dismissLabel = dismissProp ?? words.dismiss, dismissLang = useWordLang()(dismissProp, words, 'dismiss');
   const el = useRef<HTMLDivElement>(null);
   const refs = useMemo(() => mergeRefs(ref, el), [ref]);
   const [gone, setGone] = useState(false);
@@ -329,7 +329,7 @@ export const Banner = /* @__PURE__ */ forwardRef<HTMLDivElement, BannerProps>(fu
         </div>
         {actions && <div className="sg-banner__actions">{actions}</div>}
       </div>
-      {onDismiss && <IconButton className="sg-banner__close" size="sm" icon={<CloseIcon />} label={dismissLabel} onClick={dismiss} />}
+      {onDismiss && <IconButton className="sg-banner__close" size="sm" icon={<CloseIcon />} label={dismissLabel} lang={dismissLang} onClick={dismiss} />}
     </div>
   );
 });

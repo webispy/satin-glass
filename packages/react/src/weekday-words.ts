@@ -21,7 +21,7 @@ export const weekdayOrder = (weekStartsOn: number) => Array.from({ length: 7 }, 
     @returns the days in words */
 export function describeWeekdays(days: number[], { locale = 'en-US', weekStartsOn = 0, never, messages }: { locale?: string; weekStartsOn?: 0 | 1; never?: string; messages?: Pick<MessagesOverride, 'weekdays'> } = {}): string {
   const t = mergeMessages(messagesFor(locale), messages?.weekdays ? { weekdays: messages.weekdays } : undefined).weekdays;
-  const set = new Set(days.filter((d) => d >= 0 && d <= 6));
+  const set = new Set(days.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6));
   const is = (...ds: number[]) => set.size === ds.length && ds.every((d) => set.has(d));
   if (set.size === 0) return never ?? t.never;
   if (set.size === 7) return t.every;
