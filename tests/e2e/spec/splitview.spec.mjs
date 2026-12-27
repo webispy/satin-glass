@@ -77,6 +77,13 @@ const geo = (p, sel = DEMO) => p.evaluate((sel) => {
   };
 }, sel);
 const near = (a, b, t = 1.01) => Math.abs(a - b) <= t;
+/* lets go, and waits until what the drag asked for is drawn: React draws a move in a task of its own, which on a loaded
+   machine comes after the release has returned here. A message posted now comes after React's, and then the page rests */
+const release = async (p) => {
+  await p.mouse.up();
+  await p.evaluate(() => new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); }));
+  await pw.quiet(p);
+};
 
 /* ---- every look at every placement */
 test('every look at every placement', async ({ newPage }) => {
@@ -132,14 +139,14 @@ for (const side of ['end', 'start', 'bottom', 'top']) {
     const cx = hb.x + hb.width / 2, cy = hb.y + hb.height / 2;
     /* towards the main pane by 40 px grows the side pane by 40 */
     const toMain = { start: [40, 0], end: [-40, 0], top: [0, 40], bottom: [0, -40] }[side];
-    await p.mouse.move(cx, cy); await p.mouse.down(); await p.mouse.move(cx + toMain[0], cy + toMain[1], { steps: 6 }); await p.mouse.up();
+    await p.mouse.move(cx, cy); await p.mouse.down(); await p.mouse.move(cx + toMain[0], cy + toMain[1], { steps: 6 }); await release(p);
     const dragged = await geo(p);
     check(`${side}: a drag of 40 px towards the main pane grows the side pane by 40`, near(size(dragged) - size(before), 40, 1.5), `${size(before)} → ${size(dragged)}`);
     const resizing = await p.locator(`${DEMO} .sg-splitview`).getAttribute('data-resizing');
     check(`${side}: the resizing mark is gone after the release`, resizing === null);
     /* a move across the split does nothing */
     const hb2 = await h.boundingBox(), ax = hb2.x + hb2.width / 2, ay = hb2.y + hb2.height / 2;
-    await p.mouse.move(ax, ay); await p.mouse.down(); await p.mouse.move(ax + (stacked ? 60 : 1), ay + (stacked ? 1 : 60), { steps: 6 }); await p.mouse.up();
+    await p.mouse.move(ax, ay); await p.mouse.down(); await p.mouse.move(ax + (stacked ? 60 : 1), ay + (stacked ? 1 : 60), { steps: 6 }); await release(p);
     check(`${side}: a move along the seam does not resize`, near(size(await geo(p)), size(dragged)));
     /* the arrow towards the main pane: +16; Home and End: the range */
     await h.focus();
@@ -223,7 +230,7 @@ test('right to left', async ({ newPage }) => {
   const keyed = await geo(p);
   check('rtl: ArrowRight (towards the main pane) grows it', near(keyed.sideBox.width - g.sideBox.width, 16, 1.5), `${g.sideBox.width} → ${keyed.sideBox.width}`);
   const hb = await h.boundingBox(), cx = hb.x + hb.width / 2, cy = hb.y + hb.height / 2;
-  await p.mouse.move(cx, cy); await p.mouse.down(); await p.mouse.move(cx + 30, cy, { steps: 5 }); await p.mouse.up();
+  await p.mouse.move(cx, cy); await p.mouse.down(); await p.mouse.move(cx + 30, cy, { steps: 5 }); await release(p);
   check('rtl: a drag to the right grows it', near((await geo(p)).sideBox.width - keyed.sideBox.width, 30, 1.5));
 });
 
@@ -272,7 +279,7 @@ test('a scaled ancestor', async ({ newPage }) => {
   const seam = () => p.evaluate((sel) => document.querySelector(`${sel} .sg-splitview__side`).getBoundingClientRect().left, DEMO);
   const h = p.locator(`${DEMO} [role="separator"]`), hb = await h.boundingBox(), x0 = await seam();
   await p.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2); await p.mouse.down();
-  await p.mouse.move(hb.x + hb.width / 2 - 40, hb.y + hb.height / 2, { steps: 6 }); await p.mouse.up();
+  await p.mouse.move(hb.x + hb.width / 2 - 40, hb.y + hb.height / 2, { steps: 6 }); await release(p);
   const x1 = await seam();
   check('scaled to 0.8, a drag of 40 px moves the seam 40 px on screen', near(x0 - x1, 40, 1.5), `${x0} → ${x1}`);
 });
