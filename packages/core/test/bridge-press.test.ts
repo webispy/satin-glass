@@ -220,6 +220,80 @@ describe('createBridge: the end of a press', () => {
     bridge.refresh();
     expect(hover.mock.calls).toEqual([[1], [1]]);
   });
+  /* drawn at half size: 300 px of items on 150 px of screen */
+  const half = (width = 150) => {
+    Object.defineProperty(track, 'offsetWidth', { value: 300, configurable: true });
+    track.getBoundingClientRect = () => ({ left: 20, right: 20 + width, top: 0, bottom: 20, x: 20, y: 0, width, height: 20, toJSON: () => ({}) });
+  };
+  it('a track drawn at another scale: the drop follows the finger on screen (#733 R-306)', () => {
+    half();
+    pointer(list[0], 'pointerdown', { x: 45 });
+    pointer(track, 'pointermove', { x: 49 });
+    expect(held()).toEqual([true, false]);   /* 4 px on screen are not a drag yet */
+    pointer(track, 'pointermove', { x: 95 });
+    expect(hover).toHaveBeenLastCalledWith(1);
+    pointer(track, 'pointermove', { x: 145 });
+    pointer(track, 'pointerup', { x: 145 });
+    expect(commit.mock.calls).toEqual([[2]]);
+  });
+  it('a track that grows under a press at rest is not dragged', () => {
+    half();
+    pointer(list[0], 'pointerdown', { x: 65 });
+    half(300);
+    pointer(track, 'pointermove', { x: 66 });
+    expect(held()).toEqual([true, false]);
+  });
+  /* a strip that overflows, whose scroll position can be read and set */
+  const strip = () => {
+    let at = 0;
+    Object.defineProperties(track, { scrollWidth: { value: 2000, configurable: true }, clientWidth: { value: 200, configurable: true }, scrollLeft: { get: () => at, set: (v: number) => { at = v; }, configurable: true } });
+  };
+  const flick = (end: string) => {
+    pointer(list[2], 'pointerdown', { type: 'mouse', x: 150 });
+    for (const x of [130, 110, 90]) { vi.advanceTimersByTime(8); pointer(document.body, 'pointermove', { type: 'mouse', x }); }
+    pointer(document.body, end, { type: 'mouse', x: 90 });
+    const at = track.scrollLeft;
+    vi.advanceTimersByTime(300);
+    return [at, track.scrollLeft];
+  };
+  it('a strip panned by hand at another scale stays under the pointer', () => {
+    strip(); half();
+    expect(flick('pointercancel')[0]).toBe(120);
+    /* grown to its size halfway: 20 px at half size, then 40 at full */
+    track.scrollLeft = 0; half();
+    pointer(list[2], 'pointerdown', { type: 'mouse', x: 150 });
+    pointer(document.body, 'pointermove', { type: 'mouse', x: 130 });
+    half(300);
+    pointer(document.body, 'pointermove', { type: 'mouse', x: 90 });
+    pointer(document.body, 'pointercancel', { type: 'mouse', x: 90 });
+    expect(track.scrollLeft).toBe(80);
+  });
+  it('and coasts as fast as it was seen to go: twice as far in its own px at half size', () => {
+    /* one speed for both: the events' own times are not under the fake clock */
+    const stamps = [0, 8, 16, 24, 24];
+    const run = () => {
+      let i = 0; track.scrollLeft = 0;
+      const at = (to: EventTarget, name: string, x: number) => { const e = new MouseEvent(name, { bubbles: true, cancelable: true, clientX: x, button: 0 }); Object.defineProperties(e, { pointerId: { value: 1 }, pointerType: { value: 'mouse' }, timeStamp: { value: stamps[i++] } }); to.dispatchEvent(e); };
+      at(list[2], 'pointerdown', 150); at(document.body, 'pointermove', 142); at(document.body, 'pointermove', 134); at(document.body, 'pointermove', 126); at(document.body, 'pointerup', 126);
+      const from = track.scrollLeft; vi.advanceTimersByTime(100);
+      return track.scrollLeft - from;
+    };
+    strip();
+    const full = run();
+    vi.advanceTimersByTime(5000);
+    half();
+    expect(full).toBeGreaterThan(10);
+    expect(run() / full).toBeCloseTo(2, 0);
+  });
+  it('a pan let go while moving coasts on; a cancelled one stops there (#733 R-411)', () => {
+    strip();
+    const [at, after] = flick('pointercancel');
+    expect([at, after]).toEqual([60, 60]);
+    track.scrollLeft = 0;
+    const [from, to] = flick('pointerup');
+    expect(from).toBe(60);
+    expect(to).toBeGreaterThan(60);
+  });
   it('the capture taken away mid-drag chooses nothing', () => {
     pointer(list[0], 'pointerdown', { x: 50 });
     pointer(track, 'pointermove', { x: 150 });

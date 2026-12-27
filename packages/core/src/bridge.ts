@@ -30,7 +30,7 @@ export function createBridge(container: HTMLElement, indicator: HTMLElement, opt
   /* squash & stretch from the motion personality, re-read whenever a move starts (personalities can change live) */
   let squash = motionFor(container).squash;
   let current = -1, stop: (() => void) | null = null, hover = -1, over: HTMLElement | undefined;
-  let dragging = false, pressed = false, touch = false, pid: number | null = null, startX = 0, grab = 0, lastX = 0, atX = 0, aim = 0, vx = 0, lastT = 0, swallow = false;
+  let dragging = false, pressed = false, touch = false, pid: number | null = null, downX = 0, startX = 0, grab = 0, lastX = 0, atX = 0, aim = 0, vx = 0, lastT = 0, swallow = false;
 
   const geom = (i: number) => {
     const el = opts.items()[i];
@@ -109,30 +109,39 @@ export function createBridge(container: HTMLElement, indicator: HTMLElement, opt
     });
     return best;
   };
+  /* how large the track is drawn, under a transform of its own or an ancestor's: a pointer moves in px of the screen,
+     the items' places and scrollLeft are layout px (as in core/overflow.ts). Measured at each use: the surface it is on
+     may still be opening */
+  const scaleOf = (box: DOMRect) => (container.offsetWidth ? box.width / container.offsetWidth || 1 : 1);
   /* in the items' (content) coordinates: + scrollLeft, for a track that scrolls sideways (core/overflow.ts) */
-  const localX = (clientX: number) => clientX - container.getBoundingClientRect().left - container.clientLeft + container.scrollLeft;
+  const localX = (clientX: number) => {
+    const box = container.getBoundingClientRect();
+    return (clientX - box.left) / scaleOf(box) - container.clientLeft + container.scrollLeft;
+  };
 
   /* more items than fit: a press anywhere but on the selection (or anywhere, where the drop is not draggable) browses
      the strip instead of moving the drop. Touch and pen pan natively (touch-action, controls.css); a mouse pans by
      hand, 1:1, stopping where it is let go, and the click it ends with selects nothing. */
   let win: Window = window;   /* the track's own, which need not be this script's (a track in a frame); read at each press */
-  let pan: { id: number; x0: number; s0: number; on: boolean; lx: number; lt: number; v: number } | null = null;
+  /* s: where the strip would be with no ends and no rounding; v: layout px/s */
+  let pan: { id: number; x0: number; s: number; on: boolean; lx: number; lt: number; v: number } | null = null;
   const panMove = (ev: PointerEvent) => {
     if (!pan || ev.pointerId !== pan.id) return;
-    const dx = ev.clientX - pan.x0;
-    if (!pan.on) { if (Math.abs(dx) < 6) return; pan.on = true; container.toggleAttribute('data-sg-panning', true); }
-    container.scrollLeft = pan.s0 - dx;
+    if (!pan.on) { if (Math.abs(ev.clientX - pan.x0) < 6) return; pan.on = true; container.toggleAttribute('data-sg-panning', true); }
+    const by = (ev.clientX - pan.lx) / scaleOf(container.getBoundingClientRect());
+    pan.s -= by; container.scrollLeft = pan.s;
     /* the pointer's speed (px/s, smoothed), for the fling on release */
     const dt = Math.max(1, ev.timeStamp - pan.lt);
-    pan.v = 0.6 * pan.v + 0.4 * ((ev.clientX - pan.lx) / dt) * 1000; pan.lx = ev.clientX; pan.lt = ev.timeStamp;
+    pan.v = 0.6 * pan.v + 0.4 * (by / dt) * 1000; pan.lx = ev.clientX; pan.lt = ev.timeStamp;
   };
   const panEnd = (ev: PointerEvent) => {
     if (!pan || ev.pointerId !== pan.id) return;
     if (pan.on) {
       swallow = true; setTimeout(() => { swallow = false; }, 0);
-      /* let go while moving: the strip coasts on (logical: toward the end is the pointer moving back); after a pause, it stays */
+      /* let go while moving: the strip coasts on (logical: toward the end is the pointer moving back); after a pause, or
+         cancelled (the hand did not let go), it stays */
       const rtl = getComputedStyle(container).direction === 'rtl' ? -1 : 1;
-      if (ev.timeStamp - pan.lt < 80) glide(container).fling(-pan.v * rtl);
+      if (ev.type === 'pointerup' && ev.timeStamp - pan.lt < 80) glide(container).fling(-pan.v * rtl);
     }
     pan = null; container.removeAttribute('data-sg-panning');
     listenPan(false);
@@ -164,14 +173,14 @@ export function createBridge(container: HTMLElement, indicator: HTMLElement, opt
     if (overflowing && (!opts.draggable || item !== opts.items()[current])) {
       if (ev.pointerType === 'mouse') {
         glide(container).stop();   /* a press catches a coasting strip */
-        pan = { id: ev.pointerId, x0: ev.clientX, s0: container.scrollLeft, on: false, lx: ev.clientX, lt: ev.timeStamp, v: 0 };
+        pan = { id: ev.pointerId, x0: ev.clientX, s: container.scrollLeft, on: false, lx: ev.clientX, lt: ev.timeStamp, v: 0 };
         listenPan(true);
       }
       return;
     }
     if (!opts.draggable) return;
     pressed = true; dragging = false; pid = ev.pointerId; touch = ev.pointerType === 'touch'; hold(true); bounds();
-    startX = lastX = localX(ev.clientX); lastT = performance.now(); vx = 0;
+    downX = ev.clientX; startX = lastX = localX(ev.clientX); lastT = performance.now(); vx = 0;
     const g = geom(current);
     grab = g ? startX - (g.l + g.r) / 2 : 0;
     container.toggleAttribute('data-sg-pressing', true);
@@ -196,7 +205,7 @@ export function createBridge(container: HTMLElement, indicator: HTMLElement, opt
     if (!pressed || ev.pointerId !== pid) return;
     const x = localX(ev.clientX), now = performance.now();
     if (!dragging) {
-      if (Math.abs(x - startX) < 6) return;
+      if (Math.abs(ev.clientX - downX) < 6) return;   /* on screen: the track may move or scroll under a pointer at rest */
       const g = geom(current);
       /* drag starts from wherever the finger is: grabbing the selection keeps the offset, elsewhere centres on it */
       if (!g || startX < g.l || startX > g.r) grab = 0;
