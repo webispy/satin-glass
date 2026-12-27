@@ -15,7 +15,7 @@
    - (#33) the rows as text: tableToCSV writes what the table shows (its columns, sort and pinned rows) as CSV, and with
      `copyable` Ctrl/Cmd+C copies the chosen rows (else the focused one) as tab-separated text */
 import {
-  Fragment, forwardRef, useEffect, useMemo, useRef, useState,
+  Fragment, forwardRef, isValidElement, useEffect, useMemo, useRef, useState,
   type ButtonHTMLAttributes, type ClipboardEvent, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode, type Ref, type RefObject,
 } from 'react';
 import { flushSync } from 'react-dom';
@@ -103,7 +103,8 @@ export type Column<T> = {
       its time unless it is midnight (a convention: give `render` to always or never show the time), and true or false
       as text; a server-rendered date is written once the page is hydrated). A cell with a single control hands it the
       focus; one with several, or with a field, is entered with F2 (or Enter, without `onRowClick`) and left with
-      Escape. `pinned` is true in a summary row */
+      Escape. In a table that draws only the rows in sight, what is taller than the row is cut. `pinned` is true in a
+      summary row */
   render?: (row: T, ctx: { index: number; selected: boolean; pinned: boolean }) => ReactNode;
   /** stays in view when the table scrolls sideways (leading columns only) */
   sticky?: boolean;
@@ -489,7 +490,7 @@ function useControlsIn(el: RefObject<HTMLElement | null>, onChange: () => void) 
     const c = el.current;
     if (!c || typeof MutationObserver === 'undefined') return;
     const mo = new MutationObserver(() => said.current());
-    mo.observe(c, { childList: true, subtree: true, attributes: true, attributeFilter: ['tabindex', 'href', 'disabled', 'contenteditable'] });
+    mo.observe(c, { childList: true, subtree: true, attributes: true, attributeFilter: ['tabindex', 'href', 'disabled', 'contenteditable', 'hidden', 'inert'] });
     return () => mo.disconnect();
   }, []);
 }
@@ -716,7 +717,9 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   const columns = useMemo(() => shownColumns(allColumns, hiddenColumns), [allColumns, hiddenColumns]);
   /* hiding the sorted column ends that sort (rows would stay ordered by something no longer on screen) */
   const sortHidden = !!sortState && !!hiddenColumns?.includes(sortState.key);
-  useEffect(() => { if (sortHidden) setSort(null); }, [sortHidden]);
+  const ended = useRef<string | null>(null);   /* asked once for each column hidden, in StrictMode's second run too */
+  const hiddenSort = sortHidden ? sortState!.key : null;
+  useEffect(() => { if (hiddenSort !== null && ended.current !== hiddenSort) setSort(null); ended.current = hiddenSort; }, [hiddenSort]);
 
   /* ---- sorting (stable; empty values last whichever the direction) */
   /* each list of siblings sorted once for these rows and this sort: opening one does not sort the others again */
@@ -1368,6 +1371,9 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
     return () => { b.removeEventListener('scroll', mark); ro.disconnect(); };
   }, []);
   const focused = useRef<HTMLElement | null>(null);
+  /* the cell gone into with F2 or Enter, until the focus leaves it: its keys are its controls' even when only one of them
+     is left, so Escape still comes back out */
+  const entered = useRef<HTMLElement | null>(null);
   /* roving tab stop: only the current cell (or its single control) is tabbable. Two native queries per render —
      controls not yet taken out of the tab order, and the previous stop — instead of walking every cell (a 60 × 20
      comparison renders 1,200). Inside a cell, Tab goes round its controls (onKey), so the grid stays one stop */
@@ -1442,7 +1448,20 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
       if (i >= 0 && cellEl(r, U)) leaveDetail(r); else if (was || headingCell(el)) reveal(target(el)); else target(el).focus({ preventScroll: true });
     }
   });
-  const pageRows = Math.max(1, Math.floor(((box.current?.clientHeight ?? 400) - (head.current?.offsetHeight ?? 0)) / rowH) - 1);
+  /* a control that came or went with a cell's own state, with no render of the table's: the grid may have two stops, or
+     none. (Answered only when it has not just the one: the answer changes the tab order too, and is news again) */
+  useControlsIn(box, () => {
+    const b = box.current;
+    if (!b) return;
+    const el = stopCell(), stop = el && target(el);
+    if ((stop && stop.tabIndex !== 0) || [...b.querySelectorAll(`[data-r][tabindex="0"], ${INNER_TABBABLE}`)].some((x) => x !== stop && mine(x))) restop(b, el);
+    /* and one that went with the focus in it: back to its cell (not to another control in it), or the
+       keys would be the page's */
+    const was = focused.current, a = document.activeElement;
+    if (el && was && !was.isConnected && (!a || a === document.body)) el.focus({ preventScroll: true });
+  });
+  /* read as the key is pressed: the box may have been resized since the last render */
+  const pageRows = () => Math.max(1, Math.floor(((box.current?.clientHeight ?? 400) - (head.current?.offsetHeight ?? 0) - (pin.current?.offsetHeight ?? 0)) / rowH) - 1);
   /* ---- copying (#33): the chosen rows, or with none the focused one, as tab-separated text without a header; the
      browser's own copy event (Ctrl/Cmd+C, Edit › Copy), so no clipboard permission is asked for */
   const [copied, setCopied] = useState<CopyState>(null);
@@ -1492,7 +1511,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
      rows page; at least one row on, and the end when the rest fits. Grid rows are the pinned rows, then the body's */
   const pageTo = (r: number, dir: 1 | -1) => {
     const b = box.current, t = head.current?.parentElement as HTMLTableElement | undefined;
-    if (!b || !t) return r + dir * pageRows;
+    if (!b || !t) return r + dir * pageRows();
     const trs = [...(pin.current?.rows ?? []), ...(t.tBodies[t.tBodies.length - 1]?.rows ?? [])].filter((x) => !x.hasAttribute('aria-hidden'));
     const room = b.clientHeight - (head.current?.offsetHeight ?? 0) - (pin.current?.offsetHeight ?? 0);
     if (r < 0 && dir < 0) return r;
@@ -1539,7 +1558,8 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
     const k = e.key, ctrl = e.ctrlKey || e.metaKey, inDetail = detailCell(from), inHead = headingCell(from), wide = inDetail || inHead;
     /* (#600) inside a cell of several controls, or with a field: the keys are the controls', but Tab and Shift+Tab go
        round the cell's controls, and Escape or F2 come back out to the cell */
-    if (e.target !== from && (inDetail || isComplex(controlsIn(from))) && !(ctrl && (k === 'a' || k === 'A') && (e.target as HTMLElement).matches('.sg-table__kids, .sg-table__fold'))) {
+    if (e.target !== from && (inDetail || entered.current === from || isComplex(controlsIn(from))) && !(ctrl && (k === 'a' || k === 'A') && (e.target as HTMLElement).matches('.sg-table__kids, .sg-table__fold'))
+      && !(k === ' ' && selectable && (e.target as HTMLElement).matches('.sg-table__kids'))) {
       if (k === 'Escape' || k === 'F2') { e.preventDefault(); from.focus({ preventScroll: inDetail }); if (box.current) restop(box.current, from); return; }
       /* with Alt too: Safari's Option+Tab is its Tab through buttons and links. From what is not one of the cell's
          controls (Firefox stops on a scroller with no tab stop inside, such as a segmented control's own) Tab is the
@@ -1564,7 +1584,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
     if (inDetail && (k === 'F2' || k === 'Enter')) { e.preventDefault(); const to = stopsIn(from)[0]?.at; if (to) reveal(to); return; }
     if (e.target === from && (k === 'F2' || (k === 'Enter' && !(onRowClick && r >= P)))) {
       const inner = controlsIn(from);
-      if (isComplex(inner)) { e.preventDefault(); stopsIn(from)[0].at.focus(); return; }
+      if (isComplex(inner)) { e.preventDefault(); entered.current = from; stopsIn(from)[0].at.focus(); return; }
     }
     /* typing in a field inside a cell keeps its keys */
     if ((e.target as HTMLElement).matches(KEEPS_KEYS)) return;
@@ -1593,10 +1613,11 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
     else if (geo && (k === 'PageDown' || k === 'PageUp')) n = [k === 'PageDown' ? Math.min(lastR, pageOpen(r, 1)) : Math.max(r < P ? -1 : P, pageOpen(r, -1)), col];
     else if (k === 'Home') n = ctrl ? [P > 0 ? 0 : P, 0] : [r, 0];
     else if (k === 'End') n = ctrl ? [lastR, C - 1] : [r, C - 1];
-    else if (k === 'PageDown') n = [Math.min(P + N - 1, wraps ? pageTo(r, 1) : r + pageRows), col];
-    else if (k === 'PageUp') n = [Math.max(r < P ? -1 : P, wraps ? pageTo(r, -1) : r - pageRows), col];
-    /* Space chooses the row from the cell or its checkbox; a control of the app's in a cell keeps it (#600) */
-    else if (k === ' ' && selectable && r >= P && (e.target === from || from.classList.contains('sg-table__check'))) { e.preventDefault(); toggleRow(r - P, e.shiftKey); return; }
+    else if (k === 'PageDown') n = [Math.min(P + N - 1, wraps ? pageTo(r, 1) : Math.max(r, P - 1) + pageRows()), col];
+    else if (k === 'PageUp') n = [Math.max(r < P ? -1 : P, wraps ? pageTo(r, -1) : r - pageRows()), col];
+    /* Space chooses the row from the cell, its checkbox or the button that opens the rows under it (Enter opens them);
+       a control of the app's in a cell keeps it (#600) */
+    else if (k === ' ' && selectable && r >= P && (e.target === from || from.classList.contains('sg-table__check') || (e.target as HTMLElement).matches('.sg-table__kids'))) { e.preventDefault(); toggleRow(r - P, e.shiftKey); return; }
     else if (k === 'Enter' && r >= P && onRowClick && (e.target as HTMLElement) === from) { e.preventDefault(); onRowClick(sorted[r - P] as T); return; }
     else if (ctrl && (k === 'a' || k === 'A') && selectable) { e.preventDefault(); setSel([...new Set([...sel, ...rowKeys])]); return; }
     if (!n) return;
@@ -1945,7 +1966,12 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
           v = wait ? null : own instanceof Date ? shownValue(own, locale, zoneOf()) : shownValue(own, locale);
         }
         const Tag = ci === 0 ? 'th' : 'td';
-        const content = wait ? null : isEmpty(v) ? noneMark(pinned) : (v as ReactNode);
+        /* (#733 R-302) in a table that draws only the rows in sight, a cell of several blocks is cut to the row as one:
+           each cut on its own, they stacked past it, and every row below stood lower than the scroll counted. What a
+           component draws is not known here, so it is taken as several too. (By the height given, not by whether only some rows
+           are drawn: that may change as columns are shown, and what is in a cell would start again) */
+        const held = maxHeight !== undefined && !!c.render && !c.meter && (Array.isArray(v) || (isValidElement(v) && typeof v.type !== 'string'));
+        const content = wait ? null : isEmpty(v) ? noneMark(pinned) : held ? <div className="sg-table__fit">{v as ReactNode}</div> : (v as ReactNode);
         /* (#715) the first column shown carries the tree: the row's level, its button (or the button's room), its content */
         const branch = ci === 0 && branched ? line : null;
         return (
@@ -2010,13 +2036,14 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
           if (to && e.currentTarget.contains(to)) return;
           if (box.current) restop(box.current, stopCell());
           want.current = null;   /* a cell asked for by a key, not yet rendered, must not pull focus back later */
-          queueMicrotask(() => { if (focused.current === t && t.isConnected && !isFocused(t)) focused.current = null; });
+          queueMicrotask(() => { if (focused.current === t && t.isConnected && !isFocused(t)) focused.current = entered.current = null; });
         }}
         onFocus={(e) => {
           if (flinging) endFling();
           focused.current = e.target as HTMLElement;
           /* focus in a grid inside a cell is that grid's: this one only takes its own controls out of the tab order */
           const el = cellOf(e.target as HTMLElement);
+          if (el !== entered.current || e.target === el) entered.current = null;
           if (box.current) restop(box.current, el ?? stopCell());
           if (el) putStop(+el.dataset.r!, +el.dataset.c!);
         }}>
@@ -2148,7 +2175,9 @@ export const ColumnChooser = /* @__PURE__ */ forwardRef(function ColumnChooser<T
   const btn = useRef<HTMLButtonElement>(null);
   const btnRef = useMemo(() => mergeRefs(ref, btn), [ref]);
   const can = (c: Column<T>) => c.hideable ?? !c.sticky;
-  const off = new Set(hidden.filter((k) => columns.some((c) => c.key === k && can(c))));
+  /* as the table reads them: a column that cannot be hidden here and is hidden all the same (the app's doing, or it was
+     hidden before it was frozen) is not shown, and can be put back */
+  const off = new Set(hidden.filter((k) => columns.some((c) => c.key === k)));
   const shown = columns.length - off.size;
   const set = (keys: string[], show: boolean) => {
     const next = new Set(off);
@@ -2177,17 +2206,18 @@ export const ColumnChooser = /* @__PURE__ */ forwardRef(function ColumnChooser<T
       {off.size > 0 && <span id={`${id}-count`} hidden>{t.columnsShown(shown, columns.length)}</span>}
       <Popover open={open} onClose={() => setOpen(false)} anchor={btn.current} placement={placement} aria-label={labels.panel ?? (typeof label === 'string' ? label : t.columns)} className="sg-colchooser">
         {sections.map((sec, i) => {
-          const keys = sec.cols.filter(can).map((c) => c.key);
-          const on = keys.filter((k) => !off.has(k)).length;
+          /* the group's box says how many of all its columns show, and changes those it may */
+          const on = sec.cols.filter((c) => !off.has(c.key)).length, all = on === sec.cols.length;
+          const keys = sec.cols.filter((c) => (all ? can(c) : off.has(c.key))).map((c) => c.key);
           return (
             <div key={i} className="sg-colchooser__section" role="group" aria-label={sec.group}>
               {sec.group && (
-                <Checkbox className="sg-colchooser__group" label={sec.group} checked={keys.length > 0 && on === keys.length} indeterminate={on > 0 && on < keys.length}
+                <Checkbox className="sg-colchooser__group" label={sec.group} checked={all} indeterminate={on > 0 && !all}
                   disabled={!keys.length} onChange={(v) => set(keys, v)} />
               )}
               {sec.cols.map((c) => (
                 <Checkbox {...dataAttrs(c.chooserDataAttributes)} key={c.key} className={cx('sg-colchooser__item', !!sec.group && 'sg-colchooser__item--nested')} label={text(c.header, c.key)}
-                  checked={!off.has(c.key)} disabled={!can(c) || (!off.has(c.key) && shown === 1)} onChange={(v) => set([c.key], v)} />
+                  checked={!off.has(c.key)} disabled={!off.has(c.key) && (!can(c) || shown === 1)} onChange={(v) => set([c.key], v)} />
               ))}
             </div>
           );

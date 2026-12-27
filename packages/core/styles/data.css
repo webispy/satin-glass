@@ -2008,7 +2008,9 @@ button.sg-sequencechart__item { cursor: pointer; }
   }
 }
 .sg-table--scroll-y { overscroll-behavior-y: contain; }   /* focusable only by script / click (tabIndex -1), never a visible stop */
-.sg-table table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums; }
+/* the table's own parts are picked out by :where(.sg-table > table …), which adds nothing to a rule's weight: a table of
+   the app's in a cell or in an open row's detail is not the grid's, and keeps its own look (#733 R-308) */
+.sg-table > table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums; }
 .sg-table--compact > table { font-size: 13px; }
 /* (#378) a shown column of width 'auto' (DataTable): the table lays itself out, as wide as its columns' content on one
    line (max-content: never squeezed, so a narrower box scrolls sideways). DataTable shares the room left over in whole
@@ -2028,14 +2030,14 @@ button.sg-sequencechart__item { cursor: pointer; }
    they end 24 px in, not 12 (--_tbl-last). Both are the DataTable's, on its <table>; put back here, so that a table in
    a cell of another does not take the outer one's */
 .sg-table { --_tbl-rest: 0px; --_tbl-last: 12px; }
-.sg-table th, .sg-table td { padding: 0 12px; text-align: start; vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; outline: none;
+.sg-table th:where(.sg-table > table > * > tr > *), .sg-table td:where(.sg-table > table > * > tr > *) { padding: 0 12px; text-align: start; vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; outline: none;
   /* lines are background layers (row line at the bottom, column line on the right), not inset shadows: shadows on
      cells of fractional width leave hairline seams between cells in Firefox, and box-shadow stays free for focus */
   --_hline: transparent; --_vline: transparent; --_bg: transparent;
   background: linear-gradient(var(--_hline), var(--_hline)) left bottom / 100% 1px no-repeat, linear-gradient(var(--_vline), var(--_vline)) var(--_tbl-end) top / 1px 100% no-repeat, var(--_bg); }
 .sg-table [data-align="end"] { text-align: end; }
 .sg-table [data-align="center"] { text-align: center; }
-.sg-table thead th { position: sticky; top: 0; z-index: 3; --_bg: var(--_head-bg); --_hline: var(--sg-separator-strong); color: var(--sg-label-secondary); font-size: 13px; font-weight: 600; padding-top: 8px; padding-bottom: 8px; vertical-align: bottom; }
+.sg-table thead th:where(.sg-table > table > thead > tr > *) { position: sticky; top: 0; z-index: 3; --_bg: var(--_head-bg); --_hline: var(--sg-separator-strong); color: var(--sg-label-secondary); font-size: 13px; font-weight: 600; padding-top: 8px; padding-bottom: 8px; vertical-align: bottom; }
 .sg-table thead .sg-table__group { text-align: start; padding-bottom: 6px; }
 .sg-table__group span { display: block; padding-bottom: 6px; border-bottom: 2px solid var(--sg-separator-strong); color: var(--sg-label-secondary); font-weight: 600; font-size: 12.5px; }
 .sg-table thead tr:first-child .sg-table__group { --_hline: transparent; }
@@ -2069,9 +2071,9 @@ button.sg-sequencechart__item { cursor: pointer; }
 .sg-table__sort[data-dir="asc"] .sg-table__sort-down { opacity: 0; transform: translateY(-1.5px); }
 .sg-table__sort[data-dir="desc"] .sg-table__sort-down { transform: translateY(-1.5px); }
 .sg-table__sort[data-dir="desc"] .sg-table__sort-up { opacity: 0; transform: translateY(1.5px); }
-.sg-table tbody tr { height: var(--_rh); }
-.sg-table tbody th, .sg-table tbody td { --_bg: var(--_row-bg); --_hline: var(--_hc, var(--sg-separator))var(--_std, var(--sg-separator-strong)); font-weight: inherit; color: var(--sg-label); }
-.sg-table tbody th { font-weight: 500; }
+.sg-table tbody tr:where(.sg-table > table > tbody > *) { height: var(--_rh); }
+.sg-table tbody th:where(.sg-table > table > tbody > tr > *), .sg-table tbody td:where(.sg-table > table > tbody > tr > *) { --_bg: var(--_row-bg); --_hline: var(--_hc, var(--sg-separator))var(--_std, var(--sg-separator-strong)); font-weight: inherit; color: var(--sg-label); }
+.sg-table tbody th:where(.sg-table > table > tbody > tr > *) { font-weight: 500; }
 /* (#128) a column that wraps: its text on as many lines as it needs (long ids and JSON break anywhere), the row
    growing from its height; the padding keeps one line where it was (a 20 px line centred in the row's height) */
 .sg-table tbody :is(th, td)[data-wrap] { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; padding-block: calc((var(--_rh) - 20px) / 2); }
@@ -2080,29 +2082,29 @@ button.sg-sequencechart__item { cursor: pointer; }
    ground (so sticky cells stay opaque, and hover still shades under it), and a 3 px bar at the start of its first
    data cell so the mark is not colour alone. Selection's tint wins over it while the bar stays. Both are tokens, so
    high contrast (system or theme, nested or not) strengthens them with the rest. Pinned rows take no highlight */
-.sg-table tbody tr[data-highlighted] > * { --_hl-tint: var(--sg-info-soft);
+.sg-table tbody tr:where(.sg-table > table > tbody > *)[data-highlighted] > * { --_hl-tint: var(--sg-info-soft);
   background: linear-gradient(var(--_hline), var(--_hline)) left bottom / 100% 1px no-repeat, linear-gradient(var(--_vline), var(--_vline)) var(--_tbl-end) top / 1px 100% no-repeat, linear-gradient(var(--_hl-tint), var(--_hl-tint)), var(--_bg); }
-.sg-table tbody tr[data-highlighted][aria-selected="true"] > * { --_hl-tint: transparent; }
-.sg-table tbody tr[data-highlighted] > th {
+.sg-table tbody tr:where(.sg-table > table > tbody > *)[data-highlighted][aria-selected="true"] > * { --_hl-tint: transparent; }
+.sg-table tbody tr:where(.sg-table > table > tbody > *)[data-highlighted] > th {
   background: linear-gradient(var(--sg-info-text), var(--sg-info-text)) var(--_tbl-start) top / 3px 100% no-repeat, linear-gradient(var(--_hline), var(--_hline)) left bottom / 100% 1px no-repeat, linear-gradient(var(--_vline), var(--_vline)) var(--_tbl-end) top / 1px 100% no-repeat, linear-gradient(var(--_hl-tint), var(--_hl-tint)), var(--_bg); }
 @media (forced-colors: active) {   /* tints and the bar's gradient are dropped: a real border in the text colour */
-  .sg-table tbody tr[data-highlighted] > th { border-inline-start: 3px solid CanvasText; padding-inline-start: 9px; }
+  .sg-table tbody tr:where(.sg-table > table > tbody > *)[data-highlighted] > th { border-inline-start: 3px solid CanvasText; padding-inline-start: 9px; }
   /* an 'auto' column's share of the room stays in the padding beside the border */
-  .sg-table--auto tbody tr[data-highlighted] > th[data-auto][data-align="end"] { padding-inline-start: calc(9px + var(--_tbl-gx, 0px)); }
-  .sg-table--auto tbody tr[data-highlighted] > th[data-auto][data-align="center"] { padding-inline-start: calc(9px + var(--_tbl-gx, 0px) / 2); }
+  .sg-table--auto tbody tr:where(.sg-table > table > tbody > *)[data-highlighted] > th[data-auto][data-align="end"] { padding-inline-start: calc(9px + var(--_tbl-gx, 0px)); }
+  .sg-table--auto tbody tr:where(.sg-table > table > tbody > *)[data-highlighted] > th[data-auto][data-align="center"] { padding-inline-start: calc(9px + var(--_tbl-gx, 0px) / 2); }
   /* a pressed button keeps its own colours (controls.css): its ring, outside it, in the colour of text on the page */
   .sg-table [data-r] button[aria-pressed="true"]:focus-visible { outline-color: CanvasText; }
 }
-.sg-table tbody tr[aria-selected="true"] > * { --_row-bg: color-mix(in srgb, var(--sg-surface), var(--sg-accent) 9%); }
-.sg-table tbody tr[data-muted] > * { color: var(--sg-label-tertiary); }
+.sg-table tbody tr:where(.sg-table > table > tbody > *)[aria-selected="true"] > * { --_row-bg: color-mix(in srgb, var(--sg-surface), var(--sg-accent) 9%); }
+.sg-table tbody tr:where(.sg-table > table > tbody > *)[data-muted] > * { color: var(--sg-label-tertiary); }
 .sg-table__row--action { cursor: pointer; }
 .sg-table [data-r]:focus-visible, .sg-table [data-r]:focus { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); border-radius: var(--sg-radius-xs); }
 .sg-table [data-r] a:focus-visible, .sg-table [data-r] button:focus-visible, .sg-table [data-r] input:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); border-radius: var(--sg-radius-xs); }
 /* a linked Tag (#547) draws its ring round the tag it paints, not round its 24 px box (feedback.css) */
 .sg-table [data-r] a.sg-tag--link:focus-visible { outline: none; }
-.sg-table__pinned th, .sg-table__pinned td { --_row-bg: color-mix(in srgb, var(--sg-surface), var(--sg-label) 2.5%); color: var(--sg-label-secondary); }
+.sg-table__pinned th:where(.sg-table__pinned > tr > *), .sg-table__pinned td:where(.sg-table__pinned > tr > *) { --_row-bg: color-mix(in srgb, var(--sg-surface), var(--sg-label) 2.5%); color: var(--sg-label-secondary); }
 .sg-table__pinned tr:last-child > * { --_hline: var(--sg-separator-strong); }
-.sg-table__pinned th, .sg-table__pinned td { position: sticky; top: calc(var(--_head-h, 0px) + var(--_pi, 0) * var(--_rh)); z-index: 2; }
+.sg-table__pinned th:where(.sg-table__pinned > tr > *), .sg-table__pinned td:where(.sg-table__pinned > tr > *) { position: sticky; top: calc(var(--_head-h, 0px) + var(--_pi, 0) * var(--_rh)); z-index: 2; }
 .sg-table__pinned .sg-table__sticky { z-index: 4; }
 .sg-table__sticky { position: sticky; z-index: 1; }
 .sg-table thead .sg-table__sticky { z-index: 5; }
@@ -2209,9 +2211,9 @@ button.sg-sequencechart__item { cursor: pointer; }
 .sg-table__busy span { position: absolute; left: 0; right: 0; top: -2px; height: 2px; overflow: hidden; background: var(--sg-accent-soft); }
 .sg-table__busy span::after { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; width: var(--_rm-full, 30%); background: var(--sg-accent); transform: var(--_rm-none, translateX(calc(-100% * var(--_sg-flip, 1)))); animation: var(--_rm-pulse, sg-indeterminate-busy 1.3s cubic-bezier(0.45, 0, 0.2, 1) infinite); }
 @keyframes sg-indeterminate-busy { to { transform: translateX(calc(340% * var(--_sg-flip, 1))); } }   /* a 30 % bar from just off the start edge to just off the end */
-.sg-table tbody tr { transition: opacity var(--sg-duration-base) ease; }   /* on the base rule: rows fade back when loading ends, too */
+.sg-table tbody tr:where(.sg-table > table > tbody > *) { transition: opacity var(--sg-duration-base) ease; }   /* on the base rule: rows fade back when loading ends, too */
 /* the row holding the focus stays whole: dimmed, its focus ring fell to 1.95:1 on a selected row (#286) */
-.sg-table--loading tbody tr:not([aria-hidden], :focus-within) { opacity: 0.55; }
+.sg-table--loading tbody tr:where(.sg-table--loading > table > tbody > *):not([aria-hidden], :focus-within) { opacity: 0.55; }
 .sg-table--loading tbody tr:focus-within { transition: none; }   /* whole from the first frame the focus lands in it */
 .sg-table .sg-skeleton { max-width: 100%; }
 .sg-table [data-align="end"] .sg-skeleton { margin-inline-start: auto; }
@@ -2231,6 +2233,9 @@ button.sg-sequencechart__item { cursor: pointer; }
 .sg-table .sg-table__fling > td[data-bar="center"] { background-position: center top, 0 0, var(--_tbl-end) top, 0 0; }
 /* virtualised rows are one fixed height (the spacers assume it): taller cell content is cut, not allowed to grow the row */
 .sg-table--virtual > table > tbody > tr > :is(td, th) > * { max-height: var(--_rh); overflow: hidden; }
+/* several blocks in a cell are cut as one (#733 R-302), 4 px outside it, where a focus ring inside is still whole */
+.sg-table__fit { box-sizing: content-box; margin: -4px; padding: 4px; overflow: hidden; text-overflow: ellipsis; }
+.sg-table--virtual > table > tbody > tr > * > .sg-table__branch > * > .sg-table__fit { max-height: var(--_rh); }   /* beside a row's own button too, a level further in */
 /* except a linked Tag (#547): 24 px, its label clipped on its own, and its focus ring drawn outside its box */
 .sg-table--virtual tbody :is(td, th) > a.sg-tag--link { overflow: visible; }
 /* …and a meter whose number is the app's markup (#563): a link or button there keeps its focus ring */
@@ -2256,7 +2261,7 @@ button.sg-sequencechart__item { cursor: pointer; }
 .sg-table__meter-bar { display: flex; align-items: center; width: clamp(0px, 100cqi - var(--_mt-n), var(--_mt-b) + var(--_mt-gap)); }
 .sg-table__meter-sec { width: clamp(0px, 100cqi - var(--_mt-n) - var(--_mt-b) - var(--_mt-gap), var(--_mt-s) + var(--_mt-gap)); color: var(--sg-label-secondary); }
 .sg-table__meter-text { display: block; margin-inline-start: var(--_mt-gap); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; }
-.sg-table tbody tr[data-muted] .sg-table__meter-sec { color: inherit; }
+.sg-table tbody tr:where(.sg-table > table > tbody > *)[data-muted] .sg-table__meter-sec { color: inherit; }
 /* the header of an end-aligned meter column with secondary text ends where the numbers do (#609 R-228): ::after keeps the
    secondary slot's room, worked out as the slot is (--_mt-f: the body cell's font size, the header's own is 13 px). A
    title that needs the room takes it back: the spacer gives way, all of it, before the title wraps or is cut */

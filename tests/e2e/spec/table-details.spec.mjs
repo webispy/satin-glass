@@ -11,7 +11,7 @@ import { test, check, withQ, pw } from '../fixtures.mjs';
 const settle = (p) => pw.quiet(p);
 const open = async (newPage, demo, { w = 1280, h = 900, q = '', ...ctx } = {}) => {
   const p = await newPage({ viewport: { width: w, height: h }, ...ctx });
-  await p.goto(`${pw.GALLERY}/${withQ(`lang=ko${q.includes('details=') ? '' : '&details=1'}${q}`)}#/table`);
+  await p.goto(`${pw.GALLERY}/${withQ(`lang=ko${/details=|blocks=/.test(q) ? '' : '&details=1'}${q}`)}#/table`);
   const box = p.locator(`[data-demo="${demo}"] .sg-table`);
   await box.waitFor();
   /* the paged table's rows come from a server the demo plays, some 300 ms later, and push what is under it down */
@@ -260,4 +260,27 @@ test('resizing a column with a row open: the detail keeps the box\'s width and t
   await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + 40, y, { steps: 5 }); const q = await g.boundingBox(); await p.mouse.up(); await settle(p);
   const now = await heads(box), v = await box.evaluate((e) => e.querySelector('.sg-table__detail-view').offsetWidth - e.clientWidth);
   check('that column 40 px wider, the others and the table\'s own as they were', Math.abs(q.x + q.width / 2 - x - 40) <= 1 && v === 0 && now.every((w, i) => Math.abs(w - was[i] - (i === 3 ? 40 : 0)) <= 1) && now[0] === 44 && now[1] === 44, JSON.stringify({ was, now, v }));
+});
+
+test('a cell of several blocks is cut to its row, so the rows stay where the scroll counts them, to the last (#733)', async ({ newPage }) => {
+  const { p, box } = await open(newPage, 'table-virtual', { q: '&blocks=1' });
+  const look = () => box.evaluate((e) => {
+    const rows = [...e.querySelectorAll('tbody:last-of-type tr[aria-rowindex]')], v = e.getBoundingClientRect(), r = rows.map((x) => x.getBoundingClientRect());
+    return { tall: [...new Set(r.map((x) => Math.round(x.height * 10) / 10))], last: Math.max(...rows.map((x) => +x.getAttribute('aria-rowindex'))), of: +e.querySelector('table').getAttribute('aria-rowcount'), under: Math.round(v.bottom - Math.max(...r.map((x) => x.bottom))) };
+  });
+  await box.locator('.sg-table__kids[aria-expanded]').first().click(); await settle(p);
+  const top = await look();
+  await box.locator('[data-r="0"][data-c="1"]').click(); await p.keyboard.press('ControlOrMeta+End'); await settle(p);
+  const end = await look();
+  check('every row is 36 px, at the top and at the end', top.tall.join() === '36' && end.tall.join() === '36', JSON.stringify({ top, end }));
+  check('Ctrl+End shows the last row, at the bottom of the box', end.last === end.of && end.under >= 0 && end.under < 20, JSON.stringify(end));
+  const ring = await box.evaluate((e) => { const a = e.querySelector('a.sg-tag--link'), t = a.getBoundingClientRect(); let m = Infinity; for (let n = a.parentElement; n !== e; n = n.parentElement) if (getComputedStyle(n).overflowY !== 'visible') { const b = n.getBoundingClientRect(); m = Math.min(m, t.top - b.top, b.bottom - t.bottom); } return m; });
+  check('a link in one keeps room for its focus ring (4 px)', ring >= 4, String(ring));
+});
+
+test('a table of the page\'s own in a detail keeps its own look (#733)', async ({ newPage }) => {
+  const { box } = await open(newPage, 'table-virtual', { q: '&blocks=1&details=1', forcedColors: 'active' });
+  await box.locator('.sg-table__open').nth(1).click(); await settle(box.page());
+  const s = await box.evaluate((e) => { const t = e.querySelector('[data-case="own-table"]'), g = (q) => getComputedStyle(q ? t.querySelector(q) : t); return { layout: g().tableLayout, th: g('th').position, wrap: g('td').whiteSpace, cut: g('td').overflowX, lines: t.querySelector('td').offsetHeight, marked: g('tbody th').borderInlineStartWidth, bg: g('td').backgroundImage }; });
+  check('laid out by its content, its header not stuck, its text wrapped and whole, no lines of the grid', s.layout === 'auto' && s.th === 'static' && s.wrap === 'normal' && s.cut === 'visible' && s.lines > 40 && s.bg === 'none' && s.marked === '0px', JSON.stringify(s));
 });

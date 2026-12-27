@@ -14281,7 +14281,7 @@
     "type": "((row: T, ctx: { index: number; selected: boolean; pinned: boolean; }) => ReactNode)",
     "required": false,
     "default": null,
-    "description": "The cell's content (default: `row[key]`, a date written as the locale writes it in the device's time zone, with its time unless it is midnight (a convention: give `render` to always or never show the time), and true or false as text; a server-rendered date is written once the page is hydrated). A cell with a single control hands it the focus; one with several, or with a field, is entered with F2 (or Enter, without `onRowClick`) and left with Escape. `pinned` is true in a summary row."
+    "description": "The cell's content (default: `row[key]`, a date written as the locale writes it in the device's time zone, with its time unless it is midnight (a convention: give `render` to always or never show the time), and true or false as text; a server-rendered date is written once the page is hydrated). A cell with a single control hands it the focus; one with several, or with a field, is entered with F2 (or Enter, without `onRowClick`) and left with Escape. In a table that draws only the rows in sight, what is taller than the row is cut. `pinned` is true in a summary row."
    },
    {
     "name": "sticky",

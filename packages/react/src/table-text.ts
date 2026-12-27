@@ -8,7 +8,7 @@ export const collatorFor = (locale: string) => {
   if (!c) { c = new Intl.Collator(locale, { numeric: true, sensitivity: 'base' }); collators.set(locale, c); }
   return c;
 };
-export const isEmpty = (v: unknown) => v === null || v === undefined || v === '' || (typeof v === 'number' && isNaN(v)) || (v instanceof Date && isNaN(v.getTime()));
+export const isEmpty = (v: unknown) => v === null || v === undefined || v === '' || (typeof v === 'number' && !Number.isFinite(v)) || (v instanceof Date && isNaN(v.getTime()));
 function compareValues(a: unknown, b: unknown, collator: Intl.Collator): number {
   const ea = isEmpty(a), eb = isEmpty(b);
   if (ea || eb) return ea === eb ? 0 : ea ? 1 : -1;   /* handled again below so empties stay last in both directions */
