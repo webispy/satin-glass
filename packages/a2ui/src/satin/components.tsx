@@ -7,13 +7,13 @@ import { useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, us
 import { peekValue, type DataModel } from '@a2ui/web_core';
 import { DataTable, KeyValueList, Skeleton, Stat, Text, VisuallyHidden, type Column as TableColumn, type KeyValueItem } from '@satin-glass/react';
 import { SurfaceIdContext, useAgentName, useEnv, type Env, type Rendered } from '../components/shared';
+import { MAX_ROWS } from '../size';
 import { isRecord, MISSING, ok, own, text, wrong, write, describe, type Checked, type Place } from './format';
 import { FactItemSchema, recordProblem, type Format } from './schema';
 
 /** past this many rows a table scrolls inside a fixed height (DataTable virtualises only with a height bound) */
 export const SCROLL_FROM = 50;
-/** the most rows a table draws; past it, it draws the first ones and says so */
-export const MAX_ROWS = 5000;
+export { MAX_ROWS };
 /** the fixed height a long table scrolls inside: about ten rows under the header */
 const SCROLL_HEIGHT = 480;
 const NUMERIC = new Set(['number', 'currency', 'percent']);

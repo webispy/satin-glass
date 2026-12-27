@@ -1,7 +1,7 @@
 /* Text, Row, Column, List, Card, Divider, Tabs and Modal of the A2UI basic catalog, drawn with Satin controls. */
 import { createContext, Fragment, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { Button, Card, CardBody, Dialog, Divider, Stack, Tabs, Text } from '@satin-glass/react';
-import { agentA11y, AgentLangContext, atStart, CardDepthContext, CONTENT, langAt, EdgeContext, FlowContext, grow, InButtonContext, InTriggerContext, MEDIA_TEXT_MIN, PANEL_MIN, RowContext, SideRoomContext, TriggerStartContext, useEnv, useHostSink, useSlot, type Child, type Edge, type Rendered } from './shared';
+import { agentA11y, AgentLangContext, atStart, CardDepthContext, CONTENT, langAt, EdgeContext, FlowContext, grow, InButtonContext, InTriggerContext, MEDIA_TEXT_MIN, PANEL_MIN, RowContext, SideRoomContext, TriggerStartContext, useEnv, useHostSink, useSaid, useSlot, type Child, type Edge, type Rendered } from './shared';
 
 /* ---- Text: the catalog's basic Markdown — headings, bold, italics, inline code, lists and paragraphs. No HTML, and
    links and images are their text only, as the catalog allows. v0.9.1 names headings with `variant` h1–h5. */
@@ -120,7 +120,7 @@ export function A2uiText(r: Rendered<{ text?: unknown; variant?: string }>) {
   /* a table's cell (measured at its narrowest width without breaking a word) and a button's label keep words whole */
   const keep = useContext(KeepWords) || inButton;
   const slot = useSlot(r);
-  const raw = props.text == null ? '' : String(props.text);
+  const raw = useSaid(r)('text', props.text) ?? '';
   const caption = props.variant === 'caption';
   const vh = /^h([1-5])$/.exec(props.variant ?? '');
   /* parsed once for a text, not each time it is drawn again (a weight, a sibling, a context changes): an agent's
@@ -566,7 +566,8 @@ const deepActive = () => {
    child then). When the selected tab itself goes, the tab now in its place is selected, else the last, and takes the
    focus if the tab that went had it. Tabs that show the same child are told apart only by their order: adding one
    before them moves the selection among them. */
-export function A2uiTabs({ props, buildChild, context }: Rendered<{ tabs?: { title?: unknown; child?: string }[] }>) {
+export function A2uiTabs(r: Rendered<{ tabs?: { title?: unknown; child?: string }[] }>) {
+  const { props, buildChild, context } = r, say = useSaid(r);
   const tabs = Array.isArray(props.tabs) ? props.tabs : [];
   const raw = context.componentModel.properties.tabs, written = Array.isArray(raw) && raw.length === tabs.length ? raw : null;
   const times = new Map<string, number>();
@@ -601,7 +602,7 @@ export function A2uiTabs({ props, buildChild, context }: Rendered<{ tabs?: { tit
   return (
     <div ref={box} data-sg-a2ui-tabs={own} style={{ minWidth: 0, ...grow(props.weight) }}>
       <Tabs value={value ?? ''} onChange={(next) => setChosen({ value: next, index: Math.max(0, values.indexOf(next)) })} items={tabs.map((tab, i) => ({
-        value: values[i], label: tab?.title == null ? '' : String(tab.title), content: tab?.child ? <FlowContext.Provider value={null}>{buildChild(tab.child)}</FlowContext.Provider> : null,
+        value: values[i], label: say('tabs', tab?.title) ?? '', content: tab?.child ? <FlowContext.Provider value={null}>{buildChild(tab.child)}</FlowContext.Provider> : null,
       }))} />
     </div>
   );

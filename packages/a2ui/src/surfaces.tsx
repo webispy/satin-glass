@@ -1,6 +1,6 @@
 /* Where an A2UI session's surfaces are drawn. Each sits in the app's tree, under the nearest ThemeProvider, so its
    controls and the dialogs they open follow the app's theme, language and settings. */
-import { useContext, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type FocusEvent, type HTMLAttributes, type ReactNode, type Ref, type RefObject } from 'react';
+import { Component, useContext, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type FocusEvent, type HTMLAttributes, type ReactNode, type Ref, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { A2uiSurface as Surface } from '@a2ui/react';
 import type { SurfaceModel } from '@a2ui/web_core';
@@ -8,6 +8,8 @@ import { useLocale } from '@satin-glass/react';
 import { AgentLangContext, CardDepthContext, CONTENT, EnvContext, FieldScopeContext, GroundContext, newFieldScope, offsetOf, SurfaceIdContext, type Diagnostic, type Env, type Ground } from './components/shared';
 import { defaultAllowUrl, type AllowUrl } from './urls';
 import { sessionWords, type A2uiWords } from './words';
+import { unlimited } from './instances';
+import { thrownSaid } from './words';
 import type { A2uiSession } from './session';
 
 /** the agent Cards' starting depth for where the app draws them: this option, else the nearest A2uiProvider's, else
@@ -58,11 +60,43 @@ const useSurfaces = (a2ui: A2uiSession) => useSyncExternalStore(a2ui.subscribe, 
 const useEnvOf = (a2ui: A2uiSession) => useSyncExternalStore(a2ui.subscribe, () => a2ui.env, () => a2ui.env);
 const wrapperStyle: CSSProperties = { minWidth: 0 };
 
-function Drawn({ s, focus }: { s: SurfaceModel; focus: ReturnType<typeof useFocusOwner> }) {
+/* an agent's surface that cannot be drawn (a value web_core or a component throws on) is removed and reported, and the
+   app around it stays */
+class Contained extends Component<{ failed: (e: unknown) => void; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch(e: unknown) { this.props.failed(e); }
+  render() { return this.state.failed ? null : this.props.children; }
+}
+
+/* a surface created again under the ID of one that failed is another surface, and is drawn afresh */
+const serials = new WeakMap<object, number>();
+let serial = 0;
+const keyOf = (s: object) => { if (!serials.has(s)) serials.set(s, ++serial); return serials.get(s); };
+let warned = false;
+
+function Drawn({ a2ui, s, focus }: { a2ui: A2uiSession; s: SurfaceModel; focus: ReturnType<typeof useFocusOwner> }) {
+  useEffect(() => {
+    const look = () => {
+      if (warned || !unlimited(s)) return;
+      warned = true;
+      console.warn('[@satin-glass/a2ui] The page holds two copies of @a2ui/web_core, so what an agent\'s surface may draw is not limited. Install one version for this package and @a2ui/react.');
+    };
+    look();
+    /* a surface still empty has nothing to tell by: again when its components come, once the renderer has built them */
+    const sub = s.componentsModel.onCreated.subscribe(() => { if (!warned) setTimeout(look, 0); });
+    return () => sub.unsubscribe();
+  }, [s]);
+  const failed = (e: unknown) => queueMicrotask(() => {
+    const model = a2ui.processor.model;
+    if (model.getSurface(s.id) !== s) return;   /* gone already: past the limit on what it draws, say */
+    model.deleteSurface(s.id);
+    a2ui.env.warn({ code: 'surface-removed', surfaceId: s.id, componentId: '', message: `The surface '${s.id}' was removed: it could not be drawn (${thrownSaid(e)}).` });
+  });
   const [fields] = useState(newFieldScope);
   return (
     <div data-a2ui-surface={s.id} style={wrapperStyle} onFocus={focus.take(s)} onBlur={focus.give(s)}>
-      <SurfaceIdContext.Provider value={s.id}><FieldScopeContext.Provider value={fields}><Surface surface={s as never} /></FieldScopeContext.Provider></SurfaceIdContext.Provider>
+      <SurfaceIdContext.Provider value={s.id}><FieldScopeContext.Provider value={fields}><Contained key={keyOf(s)} failed={failed}><Surface surface={s as never} /></Contained></FieldScopeContext.Provider></SurfaceIdContext.Provider>
     </div>
   );
 }
@@ -124,7 +158,7 @@ export function A2uiSurfaces({ a2ui, lang, label, ground, className, style }: La
       <Region box={box} lang={lang} label={label} named={surfaces.length > 0 || held} env={env} tabIndex={-1} className={className}
         onFocus={own(true)} onBlur={own(false)}
         style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0, outlineOffset: -2, ...style }}>
-        {surfaces.map((s) => <Drawn key={s.id} s={s} focus={focus} />)}
+        {surfaces.map((s) => <Drawn key={s.id} a2ui={a2ui} s={s} focus={focus} />)}
       </Region>
     </CardDepthContext.Provider></EnvContext.Provider>
   );
@@ -147,7 +181,7 @@ export function A2uiSurface({ a2ui, surfaceId, fallbackFocus, lang, label, groun
   return (
     <EnvContext.Provider value={env}><CardDepthContext.Provider value={depth}>
       <Region lang={lang} label={label} env={env} className={className} style={{ minWidth: 0, ...style }}>
-        {mine.map((s) => <Drawn key={s.id} s={s} focus={focus} />)}
+        {mine.map((s) => <Drawn key={s.id} a2ui={a2ui} s={s} focus={focus} />)}
       </Region>
     </CardDepthContext.Provider></EnvContext.Provider>
   );
