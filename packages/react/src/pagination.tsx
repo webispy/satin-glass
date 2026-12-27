@@ -5,7 +5,7 @@ import { cx } from './utils';
 import { ChevronLeftIcon, ChevronRightIcon } from './icons';
 import { useLocaleOf, useMessages, useWordLang } from './messages';
 export { pageWindow } from './page-window';
-import { pageWindow } from './page-window';
+import { pageWindow, wholeSiblings } from './page-window';
 
 export type PaginationProps = Omit<HTMLAttributes<HTMLElement>, 'children' | 'onChange'> & {
   /** the current page, from 1 (controlled; use with `onChange`). Held to the pages there are; a fraction is read as the
@@ -14,7 +14,7 @@ export type PaginationProps = Omit<HTMLAttributes<HTMLElement>, 'children' | 'on
   /** how many pages there are (at least 1). A fraction drops to the whole pages; a count that is not finite is 1 */
   pageCount: number;
   onChange: (page: number) => void;
-  /** pages shown on each side of the current one */
+  /** pages shown on each side of the current one (whole pages: a fraction drops to them, and below 0 is none) */
   siblings?: number;
   /** name of the landmark (default "Pagination") */
   'aria-label'?: string;
@@ -40,7 +40,7 @@ export const Pagination = /* @__PURE__ */ forwardRef<HTMLElement, PaginationProp
   const digits = String(count).length;
   return (
     /* --_digits: every slot as wide as the widest page number, so nothing shifts while the window moves */
-    <nav ref={ref} lang={navLang} {...rest} aria-label={label} className={cx('sg-pagination', className)} data-wide={siblings > 1 || undefined} data-digits={digits > 2 ? Math.min(digits, 7) : undefined} style={{ ...style, ['--_digits' as string]: digits } as CSSProperties}>
+    <nav ref={ref} lang={navLang} {...rest} aria-label={label} className={cx('sg-pagination', className)} data-wide={wholeSiblings(siblings) > 1 || undefined} data-digits={digits > 2 ? Math.min(digits, 7) : undefined} style={{ ...style, ['--_digits' as string]: digits } as CSSProperties}>
       <button type="button" className="sg-pagination__step" lang={langOf(labels.previous, m, 'previous')} aria-label={labels.previous ?? m.previous} disabled={cur <= 1} onClick={() => go(cur - 1)}><ChevronLeftIcon /></button>
       <ol className="sg-pagination__pages">
         {pageWindow(cur, count, siblings).map((n, i) => (

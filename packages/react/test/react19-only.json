@@ -41,7 +41,8 @@
   "an open overlay shown again by Activity resumes (#104) > the press read while hidden stands for that opening only (#439 review) > opened again during its exit from a button in a container Safari focuses, shown 3 s later: back to the button",
   "an open overlay shown again by Activity resumes (#104) > the press read while hidden stands for that opening only (#439 review) > from the keyboard, the focus moved to a container before it shows: back to that container",
   "an open overlay shown again by Activity resumes (#104) > the press read while hidden stands for that opening only (#439 review) > a Popover at a point, a child focusing itself as it shows: back to the button pressed to open it again",
-  "an open overlay shown again by Activity resumes (#104) > the press read while hidden stands for that opening only (#439 review) > an SVG link in a container Safari focuses, shown 3 s later: back to the link"
+  "an open overlay shown again by Activity resumes (#104) > the press read while hidden stands for that opening only (#439 review) > an SVG link in a container Safari focuses, shown 3 s later: back to the link",
+  "a LogView hidden with the pointer down follows its end again once shown"
  ],
  "badge.test.tsx": [
   "Badge: hosts that move, change or wait > a badge added inside a hidden Activity is still when it is shown, and a count changed while hidden does not bump"

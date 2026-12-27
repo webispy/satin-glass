@@ -4,6 +4,7 @@
    timer, never changes what a newer one shows. */
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import { CheckIcon, CopyIcon } from './icons';
+import { useStableId } from './utils';
 
 /* key: the target (a row); text: what was copied, so a target that now holds other text is not marked */
 export type CopyState = { key: string; text: string; ok: boolean; n: number } | null;
@@ -77,10 +78,10 @@ export function CopyGlyph({ done }: { done: boolean }) {
 }
 
 /* the status region: a new node for every copy, so the same words are said again */
-export function CopyStatus({ state, done, failed }: { state: CopyState; done: string; failed: string }) {
+export function CopyStatus({ state, done, failed, lang }: { state: CopyState; done: string; failed: string; lang?: string }) {
   return (
     <div role="status" aria-atomic="true" className="sg-visually-hidden">
-      {state && <span key={state.n}>{state.ok ? done : failed}</span>}
+      {state && <span key={state.n} lang={lang}>{state.ok ? done : failed}</span>}
     </div>
   );
 }
@@ -89,16 +90,18 @@ export function CopyStatus({ state, done, failed }: { state: CopyState; done: st
    by hand; it goes when focus leaves it, or with Escape (focus back on the copy button). If the focus moved on while
    the browser decided, it is not taken back: the field is shown, to be picked up (each refusal is a new field, so a
    second one focuses and selects again) */
-export function ManualCopy({ text, name, from, onDone, className }: { text: string; name: string; from: RefObject<Element | null>; onDone: (back: boolean) => void; className: string }) {
-  const field = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+export function ManualCopy({ text, name, lang, from, onDone, className }: { text: string; name: string; lang?: string; from: RefObject<Element | null>; onDone: (back: boolean) => void; className: string }) {
+  const field = useRef<HTMLInputElement & HTMLTextAreaElement>(null), id = useStableId('sg-manual');
   useEffect(() => {
     /* the focus still where it was at the press (the copy button, or wherever Safari left it): take it */
     if (!field.current || focusIn(field.current) !== from.current) return;
     field.current.focus(); field.current.select();
   }, [from]);
   const onKeyDown = useCallback((e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); onDone(true); } }, [onDone]);
-  const props = { ref: field, className, readOnly: true, value: text, 'aria-label': name, onKeyDown, onBlur: () => onDone(false) };
+  const props = { ref: field, className, readOnly: true, value: text, 'aria-label': name, 'aria-labelledby': lang ? id : undefined, onKeyDown, onBlur: () => onDone(false) };
   /* text of several lines in a text area, which keeps its line breaks (an input drops them) */
   const lines = text.split(/\r\n|\r|\n/).length;
-  return lines > 1 ? <textarea {...props} rows={Math.min(lines, 6)} /> : <input {...props} />;
+  const input = lines > 1 ? <textarea {...props} rows={Math.min(lines, 6)} /> : <input {...props} />;
+  /* `lang`: the name is in another language than the page's; it says so in an element of its own, so that the text is not marked */
+  return lang ? <>{input}<span id={id} lang={lang} hidden>{name}</span></> : input;
 }

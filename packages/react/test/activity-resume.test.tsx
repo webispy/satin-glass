@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { Activity, useEffect, useLayoutEffect, useRef, useState, memo, type ReactElement } from 'react';
 import { topLayerCount } from '@satin-glass/core';
-import { Button, Dialog, Drawer, Menu, MenuItem, Popover, Tooltip } from '../src';
+import { Button, Dialog, Drawer, LogView, Menu, MenuItem, Popover, Tooltip } from '../src';
 
 /* #104 part 2: an overlay that stays open while an Activity hides it and shows it again resumes where it was, rather
    than opening again */
@@ -778,4 +778,22 @@ describe('overlays opened together (#104)', () => {
     rerender(<App dlg={false} />); await flush();
     expect(screen.getByRole('dialog', { name: 'pop' }).contains(document.activeElement)).toBe(true);
   });
+});
+
+/* #733 R-348: the release of a pointer is not heard while the log is hidden */
+it('a LogView hidden with the pointer down follows its end again once shown', async () => {
+  const at = (cls: string, n: (el: HTMLElement) => number) => function (this: HTMLElement) { return this.classList.contains(cls) ? n(this) : 0; };
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(at('sg-logview__scroll', () => 100));
+  vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(at('sg-logview__scroll', (el) => el.querySelectorAll('.sg-logview__line').length * 20));
+  const lines = (n: number) => Array.from({ length: n }, (_, i) => `line ${i}`);
+  const view = (mode: 'visible' | 'hidden', n: number) => <Activity mode={mode}><LogView lines={lines(n)} /></Activity>;
+  const { rerender, container } = render(view('visible', 20)); await flush();
+  const el = container.querySelector<HTMLElement>('.sg-logview__scroll')!;
+  expect(el.scrollTop).toBeGreaterThanOrEqual(300);
+  fireEvent.pointerDown(el);
+  rerender(view('hidden', 20)); await flush();
+  act(() => { fireEvent.pointerUp(window); });
+  rerender(view('visible', 20)); await flush();
+  rerender(view('visible', 40)); await wait(60);
+  expect(el.scrollTop).toBeGreaterThanOrEqual(700);
 });

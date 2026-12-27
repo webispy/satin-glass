@@ -73,20 +73,23 @@ export function useRows(children: ReactNode, list: RefObject<HTMLElement | null>
   const els = new Map(kids.map((k) => [String(k.key), k]));
   /* the rows that went (in the last committed order, still folding) keep their places: each after the row that came
      before it then, rows that went with it included, so two removed together keep their order */
-  const order = [...keys];
+  let order = keys;
   const leaving = new Set<string>();
-  if (prev) {
-    for (const [i, k] of prev.order.entries()) {
-      if (here.has(k)) continue;
+  if (prev && prev.order.some((k) => !here.has(k))) {
+    /* what went right after each row still here (null: before them all), in one pass, for a list of any length */
+    const after = new Map<string | null, string[]>();
+    let last: string | null = null;
+    for (const k of prev.order) {
+      if (here.has(k)) { last = k; continue; }
       leaving.add(k);
       els.set(k, prev.els.get(k)!);
-      let at = 0;
-      for (let j = i - 1; j >= 0; j--) { const x = order.indexOf(prev.order[j]); if (x >= 0) { at = x + 1; break; } }
-      order.splice(at, 0, k);
+      const run = after.get(last);
+      if (run) run.push(k); else after.set(last, [k]);
     }
+    order = [...(after.get(null) ?? []), ...keys.flatMap((k) => [k, ...(after.get(k) ?? [])])];
   }
   /* new rows, and rows given back while they folded */
-  const entering = new Set(prev ? keys.filter((k) => !prev.order.includes(k) || prev.leaving.has(k)) : []);
+  const entering = new Set(prev ? keys.filter((k) => !prev.els.has(k) || prev.leaving.has(k)) : []);
   const rendered = order.map((k) => cloneElement(els.get(k)!, { key: k, itemKey: k, phase: leaving.has(k) ? 'leave' : undefined }));
 
   const motion = useRef(new Map<string, Run>());
