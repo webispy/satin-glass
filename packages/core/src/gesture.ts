@@ -103,11 +103,30 @@ export function drag(el: HTMLElement, h: DragHandlers): DragRemoval {
   return Object.assign(remove, { cancel() { if (id !== null && last) finish(last, true); } });
 }
 
-/** Fires `fire` after the pointer rests `ms` without moving more than `slop` px. Suppresses the click that follows.
+/* how long after the release of a long press its click may still come (a touch's comes in a later task) */
+const CLICK_WAIT = 400;
+const ENDS = ['pointerup', 'pointercancel', 'pointerdown', 'keydown'] as const;
+/** Fires `fire` after the pointer rests `ms` without moving more than `slop` px. Suppresses the click its release ends
+    with, and no other: not a key's or a script's (nor assistive technology's that comes as one), nor the next one
+    after a press that was cancelled or let go elsewhere.
     A second finger, on the element or anywhere else in its window, ends the hold: a pinch or a two-finger tap is not a
     long press. */
 export function longPress(el: HTMLElement, fire: (e: PointerEvent) => void, ms = 420, slop = 8): () => void {
   let t = 0, sx = 0, sy = 0, fired = false, id = -1, win: Window | null = null;
+  /* from the time it fired, the end of the press is heard on the window, wherever the pointer is by then: its click comes
+     within CLICK_WAIT of the release (released) or not at all, never after a cancel, and not once there is a new press or
+     a key (a press also ends a hold whose release never came: the browser's own drag took it, or another frame) */
+  let late = 0, released = false, from: Window | null = null;
+  const settled = () => {
+    fired = released = false; clearTimeout(late);
+    for (const k of ENDS) from?.removeEventListener(k, ended, true);
+    from = null;
+  };
+  function ended(e: PointerEvent | KeyboardEvent) {
+    const own = 'pointerId' in e && e.pointerId === id;
+    if (e.type === 'keydown' ? released : e.type === 'pointerdown' ? released || own : own && e.type === 'pointercancel') settled();
+    else if (own && e.type === 'pointerup') { released = true; clearTimeout(late); late = window.setTimeout(settled, CLICK_WAIT); }
+  }
   const second = (e: PointerEvent) => { if (e.pointerType === 'touch' && e.pointerId !== id) clear(); };
   const clear = () => {
     clearTimeout(t); el.classList.remove('is-holding');
@@ -118,14 +137,20 @@ export function longPress(el: HTMLElement, fire: (e: PointerEvent) => void, ms =
     /* one hold at a time: a timer left running here could not be cleared any more, and fired with nothing held */
     clear();
     if (e.pointerType === 'touch' && !e.isPrimary) return;
-    fired = false; sx = e.clientX; sy = e.clientY; id = e.pointerId;
+    settled(); sx = e.clientX; sy = e.clientY; id = e.pointerId;
     win = el.ownerDocument.defaultView;
     win?.addEventListener('pointerdown', second, true);
     el.classList.add('is-holding');
-    t = window.setTimeout(() => { fired = true; clear(); fire(e); }, ms);
+    t = window.setTimeout(() => {
+      fired = true; from = win;
+      for (const k of ENDS) from?.addEventListener(k, ended, true);
+      clear(); fire(e);
+    }, ms);
   };
   const move = (e: PointerEvent) => { if (Math.hypot(e.clientX - sx, e.clientY - sy) > slop) clear(); };
-  const click = (e: MouseEvent) => { if (fired) { e.preventDefault(); e.stopPropagation(); fired = false; } };
+  /* detail 0 while the press is still down: a key's or a script's. After the release it is taken too: iOS Safari ends a
+     touch on a switch with one */
+  const click = (e: MouseEvent) => { if (fired && (released || e.detail > 0)) { e.preventDefault(); e.stopPropagation(); settled(); } };
   const ctx = (e: MouseEvent) => { if (fired) e.preventDefault(); };
   el.addEventListener('pointerdown', down);
   el.addEventListener('pointermove', move);
@@ -135,7 +160,7 @@ export function longPress(el: HTMLElement, fire: (e: PointerEvent) => void, ms =
   el.addEventListener('click', click, true);
   el.addEventListener('contextmenu', ctx);
   return () => {
-    clear();
+    clear(); settled();
     el.removeEventListener('pointerdown', down);
     el.removeEventListener('pointermove', move);
     el.removeEventListener('pointerup', clear);
