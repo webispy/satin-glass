@@ -61,7 +61,7 @@ function Meters() {
   const t = useT(), locale = useLocale();
   const [used, setUsed] = useState(37.4);
   const left = (50 - used).toFixed(1);
-  const storage = used >= 45 ? t({ en: 'Almost full', ko: '거의 다 찼어요' }) : used >= 30 ? t({ en: `${left} GB left · worth tidying up`, ko: `${left} GB 남았어요 · 정리하면 좋아요` }) : t({ en: `${left} GB left`, ko: `${left} GB 남았어요` });
+  const storage = used > 45 ? t({ en: 'Almost full', ko: '거의 다 찼어요' }) : used >= 30 ? t({ en: `${left} GB left · worth tidying up`, ko: `${left} GB 남았어요 · 정리하면 좋아요` }) : t({ en: `${left} GB left`, ko: `${left} GB 남았어요` });
   const storageLabel = t({ en: 'Storage', ko: '저장 공간' });
   return (
     <Section id="meter" refs={['Meter']} title={t({ en: 'Meter', ko: '미터 (Meter)' })} intro={<L
@@ -76,7 +76,7 @@ function Meters() {
           <Meter data-case="unknown" label={t({ en: 'Response time target', ko: '응답 시간 목표' })} value={Number.NaN} labels={{ unavailable: t({ en: 'Unknown', ko: '알 수 없음' }) }} status={t({ en: 'Measuring', ko: '측정 중이에요' })} />
         </Demo>
         <Demo col data-demo="meter-bands">
-          <Text variant="subhead" tone="secondary">{t({ en: 'Change the value and the colour and text follow the band (warning from 30 GB, bad from 45 GB)', ko: '값을 바꾸면 구간에 따라 색과 문구가 바뀝니다 (30 GB부터 주의, 45 GB부터 나쁨)' })}</Text>
+          <Text variant="subhead" tone="secondary">{t({ en: 'Change the value and the colour and text follow the band (warning from 30 GB, bad above 45 GB)', ko: '값을 바꾸면 구간에 따라 색과 문구가 바뀝니다 (30 GB부터 주의, 45 GB를 넘으면 나쁨)' })}</Text>
           <Meter label={storageLabel} value={used} max={50} low={30} high={45} optimum={0} format={(v) => `${v.toFixed(1)} GB`} status={storage} />
           <Slider aria-label={t({ en: 'Storage used', ko: '사용한 저장 공간' })} min={0} max={50} step={0.1} value={used} onChange={setUsed} format={(v) => `${v.toFixed(1)} GB`} />
         </Demo>
@@ -169,7 +169,7 @@ function Bars() {
 /* campaigns with long names, one a tracking code with no spaces (it wraps inside the code too): orders from each in
    the app and on the web, and the change from the month before */
 const CAMPAIGNS: { en: string; ko: string; app: number; web: number; dApp: number; dWeb: number }[] = [
-  { en: 'Spring sale · free delivery over ₩30,000', ko: '봄 세일 · 3만 원 이상 무료 배송', app: 1240, web: 860, dApp: 310, dWeb: 120 },
+  { en: 'Spring sale · free delivery on orders of ₩30,000 or more', ko: '봄 세일 · 3만 원 이상 무료 배송', app: 1240, web: 860, dApp: 310, dWeb: 120 },
   { en: 'Newsletter · returning customers', ko: '뉴스레터 · 재구매 고객', app: 420, web: 690, dApp: 40, dWeb: 85 },
   { en: 'Instagram · new arrivals carousel', ko: '인스타그램 · 신상품 캐러셀', app: 780, web: 240, dApp: 150, dWeb: -30 },
   { en: 'Search ads · brand keywords', ko: '검색 광고 · 브랜드 키워드', app: 350, web: 920, dApp: -20, dWeb: 60 },

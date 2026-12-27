@@ -17,7 +17,7 @@ export default function Example() {
       {/* the parent shows a dash while only some are chosen */}
       <Checkbox label="All toppings" checked={all} indeterminate={chosen.length > 0 && !all}
         onChange={(on) => setChosen(on ? toppings.map((t) => t.value) : [])} />
-      <Stack gap={3} style={{ paddingLeft: 32 }}>
+      <Stack gap={3} style={{ paddingInlineStart: 32 }}>
         {toppings.map((t) => (
           <Checkbox key={t.value} name="toppings" value={t.value} label={t.label}
             checked={chosen.includes(t.value)} onChange={(on) => toggle(t.value, on)} />

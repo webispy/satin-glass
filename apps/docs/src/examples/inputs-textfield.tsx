@@ -4,7 +4,7 @@ import { Stack, TextField } from '@satin-glass/react';
 export default function Example() {
   const [email, setEmail] = useState('');
   const [touched, setTouched] = useState(false);
-  /* validate once the user leaves the field, not on every keystroke */
+  /* validation starts when the user first leaves the field, and then follows each edit */
   const invalid = touched && email !== '' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
   return (
     <Stack gap={4} style={{ maxWidth: 360 }}>

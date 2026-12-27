@@ -5,10 +5,9 @@ export default function Example() {
   /* the app keeps the lines: it appends new lines as output arrives, and drops the oldest past a limit */
   const [log, setLog] = useState({ lines: [] as string[], first: 1 });
   useEffect(() => {
-    let n = 0;
     const t = setInterval(() => {
-      n++;
       setLog(({ lines, first }) => {
+        const n = first + lines.length;
         const next = [...lines, `[${String(n).padStart(4, '0')}] compiled src/module-${n}.ts`];
         /* keep the last 1,000: the first line's number rises by as many as are dropped */
         const drop = Math.max(0, next.length - 1000);

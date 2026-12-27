@@ -115,12 +115,15 @@ export function A2ui() {
           <Snippet lang="tsx">{`import {
   A2uiSurfaces,
   useA2ui,
+  type OutboundEnvelope,
 } from '@satin-glass/a2ui';
 import { satinCatalogV1 } from '@satin-glass/a2ui/satin';
 
 const catalogs = [satinCatalogV1];
 
-export function AgentScreen({ send }) {
+type Props = { send: (message: OutboundEnvelope) => void };
+
+export function AgentScreen({ send }: Props) {
   const a2ui = useA2ui({
     additionalCatalogs: catalogs,
     onOutbound: send,

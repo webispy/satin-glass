@@ -90,7 +90,7 @@ export function Evaluation() {
   const n = (d: Deploy) => base.filter((m) => m.deploy === d).length;
   const filters = (
     <FilterBar aria-label={t({ en: 'Model filters', ko: '모델 필터' })} count={count} onClear={clear} labels={{ clear: t({ en: 'Clear', ko: '초기화' }), applied: (k) => t({ en: k === 1 ? '1 filter' : `${k} filters`, ko: `필터 ${k}개` }) }}>
-      <SearchField aria-label={t({ en: 'Find a model', ko: '모델 찾기' })} placeholder={t({ en: 'Model name', ko: '모델 이름' })} value={q} onChange={(ev) => setQ(ev.currentTarget.value)} className="eval__search" />
+      <SearchField aria-label={t({ en: 'Find a model', ko: '모델 찾기' })} placeholder={t({ en: 'Model name', ko: '모델 이름' })} value={q} onChange={(ev) => setQ(ev.currentTarget.value)} onClear={() => setQ('')} className="eval__search" />
       <Combobox multiple aria-label={t({ en: 'Vendor', ko: '공급사' })} placeholder={t({ en: 'Vendor', ko: '공급사' })} maxChips={1} value={vendors} onChange={setVendors} className="eval__vendors"
         options={e.VENDORS.map((v) => ({ value: v.key, label: v.label, icon: <span className="eval__swatch" style={{ background: vendorColor(v.key) }} aria-hidden="true" /> }))}
         labels={{ remove: (x) => t({ en: `Remove ${x}`, ko: `${x} 제거` }), clear: t({ en: 'Clear all', ko: '모두 지우기' }), toggle: t({ en: 'Vendor list', ko: '공급사 목록' }), empty: t({ en: 'No vendors match', ko: '맞는 공급사가 없어요' }), count: (k) => t({ en: k === 1 ? '1 vendor' : `${k} vendors`, ko: `공급사 ${k}곳` }) }} />

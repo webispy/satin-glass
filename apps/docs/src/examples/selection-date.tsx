@@ -5,7 +5,9 @@ export default function Example() {
   const [birth, setBirth] = useState<Date | null>(null);
   const [visit, setVisit] = useState<Date | null>(null);
   const today = new Date();
-  const inThreeMonths = new Date(today.getFullYear(), today.getMonth() + 3, today.getDate());
+  /* three months on, kept in its month: 30 November gives the end of February, not March */
+  const lastOfMonth = new Date(today.getFullYear(), today.getMonth() + 4, 0);
+  const inThreeMonths = new Date(today.getFullYear(), today.getMonth() + 3, Math.min(today.getDate(), lastOfMonth.getDate()));
   return (
     <Stack gap={4} style={{ maxWidth: 360 }}>
       {/* a date long past: open on the year, in a decade people are likely to pick */}

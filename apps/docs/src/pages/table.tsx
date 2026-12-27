@@ -156,7 +156,7 @@ function Filters() {
       <Demo col data-demo="filterbar">
         <FilterBar aria-label={t({ en: 'Product filters', ko: '상품 필터' })} count={count} onClear={clear}
           labels={{ clear: t({ en: 'Clear', ko: '초기화' }), applied: (n) => t({ en: n === 1 ? '1 filter' : `${n} filters`, ko: `필터 ${n}개` }) }}>
-          <SearchField aria-label={t({ en: 'Find a product', ko: '상품 찾기' })} placeholder={t({ en: 'Product name', ko: '상품 이름' })} value={q} onChange={(e) => setQ(e.currentTarget.value)} style={{ width: 200 }} />
+          <SearchField aria-label={t({ en: 'Find a product', ko: '상품 찾기' })} placeholder={t({ en: 'Product name', ko: '상품 이름' })} value={q} onChange={(e) => setQ(e.currentTarget.value)} onClear={() => setQ('')} style={{ width: 200 }} />
           <Select variant="filter" data-case="category" label={t({ en: 'Category', ko: '분류' })} value={cat} onChange={setCat} options={[{ value: 'all', label: t({ en: 'All', ko: '전체' }) }, ...d.CATEGORIES.map((x) => ({ value: x.key, label: x.label, dataAttributes: { 'data-case': x.key } }))]} />
           <Chip data-case="in-stock" selected={inStock} onSelectedChange={setInStock}>{t({ en: 'In stock', ko: '재고 있음' })}</Chip>
           <Chip data-case="cheap" selected={cheap} onSelectedChange={setCheap}>{t({ en: 'Under ₩30,000', ko: '3만 원 미만' })}</Chip>

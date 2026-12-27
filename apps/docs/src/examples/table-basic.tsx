@@ -10,7 +10,7 @@ const rows: Product[] = [
 
 const columns: Column<Product>[] = [
   { key: 'name', header: 'Product', width: 200, sortable: true },
-  { key: 'price', header: 'Price', align: 'end', sortable: true, render: (p) => `₩${p.price.toLocaleString()}` },
+  { key: 'price', header: 'Price', align: 'end', sortable: true, render: (p) => `₩${p.price.toLocaleString('en-US')}` },
   { key: 'stock', header: 'Stock', align: 'end', sortable: true, firstSort: 'desc' },
 ];
 

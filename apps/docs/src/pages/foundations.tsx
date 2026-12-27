@@ -209,7 +209,7 @@ function LogSection() {
         </Stack>
         <LogView lines={log.lines} firstLine={log.first} follow={follow} onFollowChange={setFollow} label={t({ en: 'Build log', ko: '빌드 로그' })} style={{ width: '100%' }} />
       </Demo>
-      <Usage example={TypeLog} code={typeLogSrc} />
+      <Usage example={TypeLog} code={typeLogSrc} pause />
     </Section>
   );
 }

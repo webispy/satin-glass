@@ -54,7 +54,8 @@ export function Selection() {
   const [fCat, setFCat] = useState('all'), [fSort, setFSort] = useState('new'), [fShip, setFShip] = useState('all');
   const toast = useToast();
   const all = am.length === AMENITIES.length, some = am.length > 0 && !all;
-  const maxDate = new Date(); maxDate.setMonth(maxDate.getMonth() + 3);
+  /* three months on, kept in its month: 30 November gives the end of February, not March */
+  const now = new Date(), maxDate = new Date(now.getFullYear(), now.getMonth() + 3, Math.min(now.getDate(), new Date(now.getFullYear(), now.getMonth() + 4, 0).getDate()));
   /* a few sold-out nights in the next weeks (the hotel demo): two together, and two alone three days apart, so that
      whatever the day, some month shows one alone with free nights either side in it (with one alone, on about two days
      a month it was the first or last of its month, and the range suite found none to try) */
@@ -73,7 +74,7 @@ export function Selection() {
         <div className="grid grid--2">
           <Demo col>
             <Checkbox data-case="all-amenities" label={t({ en: 'All amenities', ko: '편의시설 모두' })} indeterminate={some} checked={all} onChange={(on) => setAm(on ? AMENITIES.map(([k]) => k) : [])} />
-            <Stack gap={3} style={{ paddingLeft: 32 }}>
+            <Stack gap={3} style={{ paddingInlineStart: 32 }}>
               {AMENITIES.map(([k, l]) => <Checkbox key={k} data-case={k} label={l} checked={am.includes(k)} onChange={(on) => setAm((x) => (on ? [...x, k] : x.filter((y) => y !== k)))} />)}
             </Stack>
           </Demo>
