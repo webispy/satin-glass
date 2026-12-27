@@ -8431,7 +8431,7 @@
     "type": "ReactNode",
     "required": false,
     "default": null,
-    "description": "The number in the middle (default: the total); an active slice's share takes its place."
+    "description": "The number in the middle (default: the total); an active slice's share takes its place. A number or text wider than the ring's hole is set smaller, down to 12 px (shorten a longer one with `format`); an element keeps its own size."
    },
    {
     "name": "format",

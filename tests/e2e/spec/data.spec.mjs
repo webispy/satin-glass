@@ -1542,6 +1542,32 @@ test('dashboard', async ({ newPage }) => {
   const p = await newPage();
   await go(p, 'dashboard');
   const d = demo(p, 'dashboard');
+  /* a ring smaller than the default: the total is set smaller to stay in the hole (it lay over the slices), and a
+     slice's share and name stay in it too; fitting again gives the same size */
+  await test.step('the donut', async () => {
+    const dn = d.locator('.sg-donut');
+    await dn.scrollIntoViewIfNeeded(); await settle(p, 900);
+    /* how far the centre's ink boxes reach from the middle, against the hole's radius (22 px thick, 6 px in) */
+    const read = () => dn.evaluate((el) => {
+      const b = el.querySelector('.sg-donut__ring').getBoundingClientRect(), hole = b.width / 2 - 28;
+      const v = el.querySelector('.sg-donut__value'), l = el.querySelector('.sg-donut__label');
+      const half = (e) => e.getBoundingClientRect().width / 2;
+      return { hole, value: Math.hypot(half(v), 17), label: Math.hypot(half(l), 19), px: parseFloat(getComputedStyle(v).fontSize), text: v.textContent };
+    });
+    const inside = (m) => m.value <= m.hole - 2 && m.label <= m.hole - 2;
+    const rest = await read(), n = await dn.locator('.sg-donut__name').count(), out = [];
+    for (let i = 0; i < n; i++) { await dn.locator('.sg-donut__name').nth(i).hover(); const m = await read(); if (!inside(m) || m.px > rest.px) out.push(JSON.stringify(m)); }
+    await p.mouse.move(5, 5); await settle(p, 200);
+    const again = await read();
+    check('dashboard: the donut\'s total, and each slice\'s share and name, stay inside its hole', inside(rest) && rest.px < 24 && n > 1 && out.length === 0, `${JSON.stringify(rest)} ${out.join(' ')}`);
+    check('dashboard: the donut\'s total comes back at the size it had', again.px === rest.px && again.text === rest.text, `${rest.px} → ${again.px}`);
+    /* hidden, React fits nothing; shown again, with no render, it is fitted once more (a resize loop error fails the run) */
+    const fig = dn.first();
+    await fig.evaluate((e) => { e.style.display = 'none'; e.querySelector('.sg-donut__value').style.fontSize = ''; }); await settle(p, 100);
+    await fig.evaluate((e) => { e.style.display = ''; }); await settle(p, 200);
+    const shown = await read();
+    check('dashboard: a donut shown after being hidden fits its total', shown.px === rest.px, `${rest.px} → ${shown.px}`);
+  });
   /* a change of period reloads the stats on a timer (0.7 s) */
   const BUSY = '[data-demo="dashboard"] .sg-stat[aria-busy=true]';
   const period = hook(d, 'radiogroup', 'period');
