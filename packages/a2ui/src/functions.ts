@@ -11,6 +11,7 @@ import * as v1 from '@a2ui/web_core/catalogs/basic/v1';
 import * as v09 from '@a2ui/web_core/v0_9/basic_catalog';
 import { openUrl, type AllowUrl } from './urls';
 import { matches, MAX_PATTERN, MAX_TEXT, safePattern } from './patterns';
+import { asText } from './words';
 
 export type Version = '1.0' | '0.9';
 const PATTERNS = 256;
@@ -31,7 +32,7 @@ export function catalogFunctions(version: Version, env: Env): FunctionImplementa
   const base = MADE[version]('en');
   const api = (version === '1.0' ? v1.OpenUrlApi : v09.OpenUrlApi) as typeof v1.OpenUrlApi;
   const open = createFunctionImplementation({ ...api, requiresUserActivation: true }, (args: { url?: unknown }) => {
-    if (!openUrl(args.url, env.allowUrl())) throw new A2uiExpressionError(`The app's URL policy refused ${String(args.url)}`, 'openUrl');
+    if (!openUrl(args.url, env.allowUrl())) throw new A2uiExpressionError(`The app's URL policy refused ${asText(args.url) ?? 'a value that is not text'}`, 'openUrl');
   });
   const regexApi = (version === '1.0' ? v1.RegexApi : v09.RegexApi) as typeof v1.RegexApi;
   /* each pattern is judged once, and a refused one reported once, however often its check runs (every keystroke,
@@ -51,8 +52,8 @@ export function catalogFunctions(version: Version, env: Env): FunctionImplementa
     return re;
   };
   const regex = createFunctionImplementation(regexApi, (args: { value?: unknown; pattern?: unknown }) => {
-    const re = judge(String(args.pattern ?? ''));
-    const text = String(args.value ?? '');
+    const re = judge(asText(args.pattern) ?? '');
+    const text = asText(args.value) ?? '';
     const ok = !!re && matches(re, text);
     if (version === '0.9') return ok as never;
     return (ok ? { valid: true } : { valid: false, message: !re ? 'The pattern is not one this renderer runs.' : text.length > MAX_TEXT ? 'Value exceeds the maximum length for pattern matching.' : 'Value does not match required pattern.' }) as never;

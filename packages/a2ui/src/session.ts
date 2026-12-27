@@ -6,9 +6,10 @@ import { useInsertionEffect, useLayoutEffect, useMemo, useRef, useSyncExternalSt
 import { MessageProcessor, type A2uiErrorPayload, type A2uiWarningPayload, type OutboundMessageListener, type SurfaceModel } from '@a2ui/web_core';
 import { useLocale } from '@satin-glass/react';
 import { buildCatalogs, enabledCatalogs, type AdditionalCatalog, type Registration } from './catalogs';
+import { limitDrawn, MAX_DRAWN } from './instances';
 import { oversize } from './size';
 import { defaultAllowUrl, type AllowUrl } from './urls';
-import { sessionWords, type A2uiWords } from './words';
+import { sessionWords, thrownSaid, type A2uiWords } from './words';
 import { offsetOf, type Diagnostic, type Env } from './components/shared';
 import type { Version } from './functions';
 
@@ -59,7 +60,8 @@ export type A2uiSession = {
       (complete lines; a line that does not parse is reported and skipped). Each envelope is checked, copied and
       processed on its own, so one the agent got wrong is reported and the others still apply; a `reset()` from a
       report callback ends the feed. An envelope of more than 100,000 values, or of more than 20,000 besides the text,
-      numbers and nulls in a list's records (a Table's cells), is refused. Nothing is thrown. Once the component that
+      numbers and nulls in a list's records (a Table's cells), is refused. A surface that would draw more than about
+      50,000 components, or as much in text, options and cells, is removed and reported. Nothing is thrown. Once the component that
       owns the session has unmounted, what is fed is discarded with the session (and counted in one report). */
   process: (input: unknown) => void;
   /** the surfaces, in the order they were created (components subscribe with `subscribe`) */
@@ -104,14 +106,6 @@ const versionSaid = (version: unknown): string => {
   if (typeof version === 'number' || typeof version === 'boolean') return `version ${version} (a ${typeof version}, not text)`;
   return `version that is ${Array.isArray(version) ? 'an array' : typeof version === 'object' ? 'an object' : `a ${typeof version}`}, not text,`;
 };
-/* what was thrown, for a report: an error's message, else a primitive's text; cut short, and never thrown from */
-const thrownSaid = (e: unknown): string => {
-  try {
-    const text = e instanceof Error ? e.message : e === null || typeof e !== 'object' && typeof e !== 'function' && typeof e !== 'symbol' ? `${e as string}` : undefined;
-    return typeof text === 'string' && text ? text.slice(0, 200) : 'an error with no message';
-  } catch { return 'an error with no message'; }
-};
-
 /* reports without an onReport go to the console once each per session; the memory of what was said is bounded */
 const teller = () => {
   const told = new Set<string>();
@@ -126,7 +120,10 @@ const textOf = (r: A2uiReport) => (r.kind === 'error' ? `${r.error.code}: ${r.er
 /* a processor, with what it was made with: its session key, its versions and the catalogs it holds, from which
    check() and capabilities() read, so neither gets ahead of it */
 type Live = {
-  proc: MessageProcessor; retired: boolean; stop: () => void; key: string; versions: Version[]; registered: Registration[];
+  proc: MessageProcessor;
+  /* the surfaces past the limit on what one may draw, and what removes them */
+  overdrawn: Set<SurfaceModel>; drop: () => void;
+  retired: boolean; stop: () => void; key: string; versions: Version[]; registered: Registration[];
   /* the catalogs left out when it was made, told once it is the session's processor and committed (never during a
      render, and once under StrictMode) */
   refused: { id: string; why: string }[]; told: boolean;
@@ -167,7 +164,7 @@ export function useA2ui(options: A2uiOptions = {}): A2uiSession {
         onRefusedPattern: (pattern) => report({ kind: 'diagnostic', code: 'refused-pattern', componentId: '', message: `A regex check was not run: its work is not bounded (${pattern.slice(0, 80)}).` }),
         onRefusedCatalog: (id, why) => refused.push({ id, why }),
       });
-      const live: Live = { proc: undefined as never, retired: false, stop: () => {}, key: sessionKey(vs, o.additionalCatalogs), versions: [...new Set(vs)], registered, refused, told: false };
+      const live: Live = { proc: undefined as never, overdrawn: new Set(), drop: () => {}, retired: false, stop: () => {}, key: sessionKey(vs, o.additionalCatalogs), versions: [...new Set(vs)], registered, refused, told: false };
       const proc = new MessageProcessor(
         catalogs,
         undefined,
@@ -188,10 +185,23 @@ export function useA2ui(options: A2uiOptions = {}): A2uiSession {
       const sync = () => { if (!live.retired && state.live === live) publish([...proc.model.surfacesMap.values()] as SurfaceModel[]); };
       const watch = (s: SurfaceModel) => {
         if (watched.has(s.id)) return;
+        /* removed once web_core has let go of it, as it is building the surface when this is called: right after the
+           message, before React draws what was built of it (process(), below), else in a microtask */
+        limitDrawn(s, () => {
+          if (live.overdrawn.has(s)) return;
+          live.overdrawn.add(s);
+          queueMicrotask(() => live.drop());
+        });
         watched.set(s.id, [
           s.onError.subscribe((error) => { if (!live.retired) report({ kind: 'error', error }); }),
           s.onWarning.subscribe((warning) => { if (!live.retired) report({ kind: 'warning', warning }); }),
         ]);
+      };
+      live.drop = () => {
+        const gone = [...live.overdrawn].filter((s) => !live.retired && proc.model.getSurface(s.id) === s);
+        live.overdrawn.clear();
+        for (const s of gone) proc.model.deleteSurface(s.id);
+        for (const s of gone) report({ kind: 'diagnostic', code: 'surface-removed', surfaceId: s.id, componentId: '', message: `The surface '${s.id}' was removed: it would draw too much. A component or a list item counts 10, a Table's cell or a character of a text 1, each repeat again, up to ${MAX_DRAWN.toLocaleString('en')}.` });
       };
       const subs = [
         proc.onSurfaceCreated((s) => { watch(s as SurfaceModel); sync(); }),
@@ -262,6 +272,7 @@ export function useA2ui(options: A2uiOptions = {}): A2uiSession {
            wrong; should it throw instead, that is reported here and the feed goes on */
         let failed: string | undefined;
         try { live.proc.processMessages(copy as never); } catch (e) { failed = `A message could not be processed (${thrownSaid(e)}).`; }
+        live.drop();
         if (failed) report({ kind: 'input', message: failed });
       }
     };

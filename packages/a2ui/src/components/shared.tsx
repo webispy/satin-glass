@@ -4,15 +4,17 @@ import { createContext, Fragment, useContext, useEffect, useId, useLayoutEffect,
 import { useA2uiSurface } from '@a2ui/react';
 import { Text, VisuallyHidden } from '@satin-glass/react';
 import type { DataContext } from '@a2ui/web_core';
-import { checkPart, type A2uiWords, type MessagePart } from '../words';
+import { checkPart, asText, type A2uiWords, type MessagePart } from '../words';
 import type { AllowUrl } from '../urls';
 
-/** a local report about one component. `invalid-data`: data a Satin catalog component is bound to is not of the
-    shape it takes (it keeps its last good drawing); `rows-cut`: a Satin Table drew only its first 5,000 rows;
+/** a local report about one component. `invalid-data`: data a component is bound to is not of the shape it
+    takes (a Satin catalog component keeps its last good drawing; a basic one leaves out what is not text);
+    `rows-cut`: a Satin Table drew only its first 5,000 rows;
     `refused-catalog`: an additional catalog was left out (its `create()` threw, or made a catalog of another ID or
     protocol version than it declares); `unknown-ref`: a Satin CitedText cites a source ID its sources do not hold (the
-    marker is drawn as "[?]") */
-export type Diagnostic = { code: 'label-conflict' | 'missing-icon' | 'untitled-modal' | 'refused-url' | 'refused-pattern' | 'invalid-data' | 'rows-cut' | 'refused-catalog' | 'unknown-ref'; surfaceId?: string; componentId: string; message: string };
+    marker is drawn as "[?]"); `surface-removed`: a surface that would draw too much, or whose drawing threw,
+    was removed from the session */
+export type Diagnostic = { code: 'label-conflict' | 'missing-icon' | 'untitled-modal' | 'refused-url' | 'refused-pattern' | 'invalid-data' | 'rows-cut' | 'refused-catalog' | 'unknown-ref' | 'surface-removed'; surfaceId?: string; componentId: string; message: string };
 export type Env = {
   /** the session's language: the built-in words, and the pickers' formats */
   locale: string;
@@ -140,6 +142,21 @@ export const kids = (list: Child[] | undefined, build: Build) =>
 /** a component's share of its Row's or Column's main axis */
 export const grow = (weight?: number): CSSProperties | undefined => (weight ? { flex: `${weight} 1 0`, minWidth: 0 } : undefined);
 
+/** reads a component's texts with `asText`, and reports each property bound to something else once, until it is text */
+export function useSaid(r: Rendered<unknown>) {
+  const env = useEnv(), surfaceId = useContext(SurfaceIdContext), id = r.context.componentModel.id;
+  const told = useRef(new Set<string>()), wrong = new Set<string>();
+  useLayoutEffect(() => {
+    for (const p of told.current) if (!wrong.has(p)) told.current.delete(p);
+    for (const p of wrong) {
+      if (told.current.has(p)) continue;
+      told.current.add(p);
+      env.warn({ code: 'invalid-data', surfaceId, componentId: id, message: `The \`${p}\` of component '${id}' is not text; it is left out.` });
+    }
+  });
+  return (property: string, v: unknown) => { const s = asText(v); if (s === undefined && v != null) wrong.add(property); return s; };
+}
+
 const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
 /** the label and description an agent gave a component: `@accessibility` (v1.0) or `accessibility` (v0.9.1) */
 export function agentA11y(r: Rendered<unknown>): A11y {
@@ -153,7 +170,11 @@ const words = (s: string) => s.toLocaleLowerCase().split(/[\s\p{P}]+/u).filter(B
 export function holdsWords(label: string, visible: string) {
   const l = words(label), v = words(visible);
   if (!v.length) return true;
-  for (let i = 0; i + v.length <= l.length; i++) if (v.every((w, k) => l[i + k] === w)) return true;
+  /* Knuth-Morris-Pratt, each word read once: comparing from every start took minutes on the long repeats an agent can
+     send. back[i]: how many of v's first words end the run v[0..i] too */
+  const back = [0];
+  for (let i = 1, k = 0; i < v.length; i++) { while (k && v[i] !== v[k]) k = back[k - 1]; if (v[i] === v[k]) k++; back.push(k); }
+  for (let i = 0, k = 0; i < l.length; i++) { while (k && l[i] !== v[k]) k = back[k - 1]; if (l[i] === v[k] && ++k === v.length) return true; }
   return false;
 }
 
@@ -284,7 +305,7 @@ export function useFieldErrors(r: Rendered<unknown>, own: (keyof A2uiWords)[] = 
   const inside = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
-  const errors = [...(r.props.validationErrors ?? []).map((m) => checkPart(String(m), env.words)), ...own.map((w): MessagePart => ({ text: env.words[w] as string, word: w }))].filter((p) => p.text);
+  const errors = [...(r.props.validationErrors ?? []).map((m) => checkPart(asText(m) ?? '', env.words)), ...own.map((w): MessagePart => ({ text: env.words[w] as string, word: w }))].filter((p) => p.text);
   const shown = left && errors.length ? <Parts parts={uniqueParts(errors)} /> : undefined;
   /* registered in its surface: a press on a blocked button whose checks read this field's value shows its errors */
   const scope = useFieldScope();

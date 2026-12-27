@@ -10,6 +10,9 @@ export const MAX_VALUES = 100_000;
 /** the most of them that are not a plain cell of a record in a list */
 export const MAX_PARTS = 20_000;
 
+/** the most rows a Satin Table draws; past it, it draws the first ones and says so */
+export const MAX_ROWS = 5000;
+
 const nest = (v: unknown): v is object => v !== null && typeof v === 'object';
 /* a field every record schema takes: a name not empty and not starting with "@", and text, a finite number or null */
 const cell = (k: string, v: unknown) => k !== '' && k[0] !== '@' && (v === null || typeof v === 'string' || Number.isFinite(v));

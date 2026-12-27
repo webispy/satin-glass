@@ -4,8 +4,8 @@
    screen reader, from the start). */
 import { useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button, Checkbox, Chip, ChipGroup, ChoiceList, DatePicker, SegmentedControl, Radio, RadioGroup, SearchField, Slider, Stack, Text, TextField, TimePicker, VisuallyHidden } from '@satin-glass/react';
-import { AgentLangContext, fieldBox, Parts, uniqueParts, grow, ids, InButtonContext, atStart, pathsIn, resolvePaths, revealFields, SideRoomContext, TriggerStartContext, useAgentName, useEnv, useFieldErrors, useFieldScope, useSlot, type Rendered } from './shared';
-import { checkPart, type MessagePart } from '../words';
+import { AgentLangContext, fieldBox, Parts, uniqueParts, grow, ids, InButtonContext, atStart, pathsIn, resolvePaths, revealFields, SideRoomContext, TriggerStartContext, useAgentName, useEnv, useFieldErrors, useFieldScope, useSaid, useSlot, type Rendered } from './shared';
+import { checkPart, asText, type MessagePart } from '../words';
 import { inPress } from '../urls';
 import { MAX_TEXT, safePattern } from '../patterns';
 
@@ -16,7 +16,7 @@ export function A2uiButton(r: Rendered<{ child?: string; variant?: keyof typeof 
   const env = useEnv(), why = useId();
   const { ref, aria, described, describe } = useAgentName<HTMLButtonElement>(r);
   const blocked = props.isValid === false;
-  const checks = blocked ? uniqueParts((props.validationErrors ?? []).filter(Boolean).map((m) => checkPart(String(m), env.words))) : [];
+  const checks = blocked ? uniqueParts((props.validationErrors ?? []).filter(Boolean).map((m) => checkPart(asText(m) ?? '', env.words))) : [];
   const reasonParts: MessagePart[] | undefined = !blocked ? undefined : checks.length ? checks : env.words.fix ? [{ text: env.words.fix, word: 'fix' }] : undefined;
   const reason = reasonParts && <Parts parts={reasonParts} />;
   /* a button is as wide as its label (the catalog's own renderer does the same), placed by its Column's alignment
@@ -64,8 +64,8 @@ export function A2uiButton(r: Rendered<{ child?: string; variant?: keyof typeof 
       <Button ref={(el: HTMLButtonElement | null) => { self.current = el; ref(el); }} variant={BUTTON[props.variant ?? 'default'] ?? 'tinted'} aria-disabled={blocked || undefined} aria-describedby={ids(described, reason ? why : undefined)} {...aria}
         style={flush ? { paddingInline: 8, marginInlineStart: -8, maxWidth: 'calc(100% + 8px)', justifyContent: 'flex-start' } : undefined}
         onClick={(e) => {
-          if (blocked) { e.preventDefault(); e.stopPropagation(); refuse(); return; }
-          inPress(e.nativeEvent, () => void props.action?.());
+          if (blocked) { e.preventDefault(); e.stopPropagation(); }
+          inPress(e.nativeEvent, () => { if (blocked) refuse(); else void props.action?.(); });
         }}>
         <InButtonContext.Provider value={true}>{props.child ? buildChild(props.child) : null}</InButtonContext.Provider>
       </Button>
@@ -82,10 +82,10 @@ const FOCUSABLE = 'input:not([type="hidden"]), textarea, select, button, [tabind
    length (longer text fails the check), so an agent's pattern cannot stall the page. */
 export function A2uiTextField(r: Rendered<{ label?: unknown; value?: unknown; setValue?: (v: string) => void; placeholder?: unknown; variant?: string; validationRegexp?: string }>) {
   const { props } = r;
-  const env = useEnv();
-  const label = props.label == null ? undefined : String(props.label);
+  const env = useEnv(), say = useSaid(r);
+  const label = say('label', props.label);
   const { ref, aria, described, describe } = useAgentName<HTMLInputElement & HTMLTextAreaElement>(r, label ?? '');
-  const value = props.value == null ? '' : String(props.value);
+  const value = say('value', props.value) ?? '';
   const source = props.validationRegexp;
   const safe = useMemo(() => (source ? safePattern(source) : undefined), [source]);
   const told = useRef('');
@@ -99,7 +99,7 @@ export function A2uiTextField(r: Rendered<{ label?: unknown; value?: unknown; se
   /* Satin's field writes its error with the id `<id>-help`; the agent's description is added to it, not put over it */
   const fieldId = useId();
   const common = {
-    id: fieldId, label, value, error: fe.error, placeholder: props.placeholder == null ? undefined : String(props.placeholder), ...aria,
+    id: fieldId, label, value, error: fe.error, placeholder: say('placeholder', props.placeholder), ...aria,
     onFocus: fe.onFocus, onBlur: fe.onBlur, 'aria-describedby': ids(described, fe.error ? `${fieldId}-help` : undefined),
   };
   /* the field's weight and width go on one box around it and its description (Satin's TextField puts `style` on the
@@ -118,7 +118,7 @@ export function A2uiTextField(r: Rendered<{ label?: unknown; value?: unknown; se
 
 export function A2uiCheckBox(r: Rendered<{ label?: unknown; value?: unknown; setValue?: (v: boolean) => void }>) {
   const { props } = r;
-  const label = props.label == null ? '' : String(props.label);
+  const label = useSaid(r)('label', props.label) ?? '';
   const { ref, aria, described, describe } = useAgentName<HTMLInputElement>(r, label);
   const fe = useFieldErrors(r);
   return (
@@ -149,7 +149,7 @@ const numeric = (v: unknown) => (typeof v === 'number' ? v : typeof v === 'strin
 export function A2uiSlider(r: Rendered<{ label?: unknown; min?: number; max?: number; value?: unknown; setValue?: (v: number) => void; steps?: number }>) {
   const { props } = r;
   const id = useId(), min = finite(props.min, 0), max = finite(props.max, 100);
-  const label = props.label == null ? '' : String(props.label);
+  const label = useSaid(r)('label', props.label) ?? '';
   const { ref, aria, described, describe } = useAgentName<HTMLDivElement>(r, label);
   const fe = useFieldErrors(r);
   /* bounds too far apart to subtract (their difference overflows) are a range of no width: it has no positions */
@@ -195,14 +195,14 @@ export function fitsRail({ rail, available, cut }: { rail: number; available: nu
 }
 export function A2uiChoicePicker(r: Rendered<{ label?: unknown; variant?: string; options?: Option[]; value?: unknown; setValue?: (v: string[]) => void; displayStyle?: string; filterable?: boolean }>) {
   const { props } = r;
-  const env = useEnv(), labelId = useId();
-  const label = props.label == null ? '' : String(props.label);
+  const env = useEnv(), labelId = useId(), say = useSaid(r);
+  const label = say('label', props.label) ?? '';
   const { aria, described, describe } = useAgentName<HTMLElement>(r, label);
   const fe = useFieldErrors(r);
   const one = props.variant !== 'multipleSelection';
-  const chosen = Array.isArray(props.value) ? props.value.map(String) : props.value == null || props.value === '' ? [] : [String(props.value)];
+  const chosen = (Array.isArray(props.value) ? props.value : props.value === '' ? [] : [props.value]).map((v) => say('value', v)).filter((v) => v !== undefined);
   const [query, setQuery] = useState('');
-  const all = (props.options ?? []).map((o) => ({ value: String(o.value), label: o.label == null ? String(o.value) : String(o.label) }));
+  const all = (props.options ?? []).map((o) => { const own = asText(o.value) ?? ''; return { value: own, label: say('options', o.label) ?? own }; });
   const q = props.filterable ? query.trim().toLocaleLowerCase() : '';
   const shown = q ? all.filter((o) => o.label.toLocaleLowerCase().includes(q)) : all;
   const visible = new Set(shown.map((o) => o.value));
@@ -347,14 +347,14 @@ export function against(value: string, bound: string, below: boolean): boolean {
 export function A2uiDateTimeInput(r: Rendered<{ value?: unknown; setValue?: (v: string) => void; enableDate?: boolean; enableTime?: boolean; min?: unknown; max?: unknown; label?: unknown }>) {
   const { props } = r;
   const slot = useSlot(r);
-  const env = useEnv();
-  const label = props.label == null ? undefined : String(props.label);
+  const env = useEnv(), say = useSaid(r);
+  const label = say('label', props.label);
   const { aria, described, describe } = useAgentName<HTMLElement>(r, label ?? '');
   const time = !!props.enableTime, date = !!props.enableDate || !time;
   const both = date && time;
-  const value = props.value == null ? '' : String(props.value);
+  const value = say('value', props.value) ?? '';
   const parts = split(value);
-  const min = props.min == null ? '' : String(props.min), max = props.max == null ? '' : String(props.max);
+  const min = say('min', props.min) ?? '', max = say('max', props.max) ?? '';
   /* the half chosen so far, and a refused whole, for the value they were chosen against. Another value drops them for
      good, in the render that brings it: matched by text alone, they would come back when the value returns to what
      it was (an empty field the agent filled and then cleared again) */

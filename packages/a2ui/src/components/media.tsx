@@ -6,15 +6,18 @@ import { useContext, useEffect, useId, useLayoutEffect, useRef, useState, type C
 import { MediaViewer } from '@satin-glass/react';
 import { agentA11y, AgentLangContext, BODY_PAD, langAt, EdgeContext, grow, InButtonContext, InTriggerContext, useEnv, useHostSink, useSlot, type Rendered } from './shared';
 import { mediaUrl, type UrlUse } from '../urls';
+import { asText } from '../words';
 
 function useUrl(r: Rendered<unknown>, raw: unknown, use: Exclude<UrlUse, 'open'>) {
   const env = useEnv();
   const url = raw == null || raw === '' ? undefined : mediaUrl(raw, use, env.allowUrl);
   const told = useRef('');
   useLayoutEffect(() => {
-    if (url || raw == null || raw === '' || told.current === String(raw)) return;
-    told.current = String(raw);
-    env.warn({ code: 'refused-url', componentId: r.context.componentModel.id, message: `A ${use} URL was refused: ${String(raw).slice(0, 120)}` });
+    if (url || raw == null || raw === '') return;
+    const what = asText(raw) ?? 'a value that is not text';
+    if (told.current === what) return;
+    told.current = what;
+    env.warn({ code: 'refused-url', componentId: r.context.componentModel.id, message: `A ${use} URL was refused: ${what.slice(0, 120)}` });
   });
   return url;
 }
@@ -129,7 +132,7 @@ export function A2uiImage(r: Rendered<{ url?: unknown; description?: unknown; fi
   if (shown !== url) { setShown(url); setFailed(null); }
   if (!url) return null;
   const { label } = agentA11y(r);
-  const alt = label ?? (props.description == null ? '' : String(props.description));
+  const alt = label ?? asText(props.description) ?? '';
   if (failed === url) return alt ? <span role="img" aria-label={alt} className="sg-visually-hidden" /> : null;
   const variant = props.variant ?? 'mediumFeature';
   const edge = at?.id === r.context.componentModel.id && FEATURES.includes(variant) && !props.weight ? at.edge : null;
@@ -158,7 +161,7 @@ export function A2uiIcon(r: Rendered<{ name?: unknown }>) {
   useHostSink(r);
   const { label } = agentA11y(r);
   const raw = props.name;
-  const path = raw && typeof raw === 'object' && 'svgPath' in raw ? String((raw as { svgPath: unknown }).svgPath ?? '') : undefined;
+  const path = raw && typeof raw === 'object' && 'svgPath' in raw ? asText((raw as { svgPath: unknown }).svgPath) ?? '' : undefined;
   const name = typeof raw === 'string' ? raw : undefined;
   /* only an icon the app gave itself: a name the agent sends may be any text ("__proto__", "toString") */
   const given: ReactNode | undefined = name && Object.prototype.hasOwnProperty.call(env.icons, name) ? env.icons[name] : undefined;
@@ -196,6 +199,6 @@ export function A2uiAudioPlayer(r: Rendered<{ url?: unknown; description?: unkno
   const url = useUrl(r, props.url, 'audio');
   const { label } = agentA11y(r);
   if (!url) return null;
-  const name = label ?? (props.description == null ? undefined : String(props.description));
+  const name = label ?? asText(props.description);
   return <audio src={url} controls preload="metadata" aria-label={name} style={{ display: 'block', width: '100%', ...grow(props.weight) }} />;
 }

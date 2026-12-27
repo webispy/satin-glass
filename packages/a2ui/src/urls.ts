@@ -72,11 +72,13 @@ export function linkUrl(raw: string, allow: AllowUrl, based: boolean): LinkUrl {
 let pressOpens = 0;
 const pressed = new WeakSet<object>();
 /** @internal runs a button's action for its click: a trusted click's action may open one URL while it runs (the
-    first button the click reaches only), any other click's action none */
-export function inPress<T>(click: { readonly isTrusted: boolean }, run: () => T): T {
+    first button the click reaches only), any other click's action none. One click runs one button's action: a button
+    drawn inside another is the one pressed, and the click that goes on to the outer one runs nothing there */
+export function inPress<T>(click: { readonly isTrusted: boolean }, run: () => T): T | undefined {
+  if (pressed.has(click)) return undefined;
+  pressed.add(click);
   const was = pressOpens;
-  pressOpens = click.isTrusted && !pressed.has(click) ? 1 : 0;
-  if (click.isTrusted) pressed.add(click);
+  pressOpens = click.isTrusted ? 1 : 0;
   try { return run(); } finally { pressOpens = was; }
 }
 

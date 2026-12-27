@@ -107,3 +107,23 @@ export function checkPart(message: string, words: A2uiWords): MessagePart {
   return { text: message };
 }
 export const checkText = (message: string, words: A2uiWords): string => checkPart(message, words).text;
+
+/** a value the agent bound to a text, as text: a string, a number, a boolean, or a list of them (a ChoicePicker's value),
+    joined with commas; undefined for anything else. An object is no text, and converting one can throw (its `toString`
+    may be data) and take the page's tree down */
+export function asText(v: unknown): string | undefined {
+  if (typeof v === 'string') return v;
+  if (typeof v === 'number' || typeof v === 'boolean' || typeof v === 'bigint') return String(v);
+  if (!Array.isArray(v)) return undefined;
+  const items: string[] = [];
+  for (const x of v) { const s = x == null ? '' : Array.isArray(x) ? undefined : asText(x); if (s === undefined) return undefined; items.push(s); }
+  return items.join(',');
+}
+
+/** what was thrown, for a report: an error's message, else a primitive's text; cut short, and never thrown from */
+export const thrownSaid = (e: unknown): string => {
+  try {
+    const text = e instanceof Error ? e.message : e === null || typeof e !== 'object' && typeof e !== 'function' && typeof e !== 'symbol' ? `${e as string}` : undefined;
+    return typeof text === 'string' && text ? text.slice(0, 200) : 'an error with no message';
+  } catch { return 'an error with no message'; }
+};
