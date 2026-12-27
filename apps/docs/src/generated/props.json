@@ -2234,7 +2234,7 @@
     "type": "NumberFormatOptions",
     "required": false,
     "default": null,
-    "description": "How the number is written: the Intl options NumberField can also read back — `style` ('decimal', 'percent', 'currency' with `currency` and `currencyDisplay`, 'unit' with an Intl `unit` and `unitDisplay`), `minimumFractionDigits`, `maximumFractionDigits`, `useGrouping`, `signDisplay`. A percent's value is the fraction: 0.15 shows as 15%. Default: the locale's plain number at the value's own precision, up to 20 fraction digits (the most Intl writes); focused, the field shows it in full."
+    "description": "How the number is written: the Intl options NumberField can also read back — `style` ('decimal', 'percent', 'currency' with `currency` and `currencyDisplay`, 'unit' with an Intl `unit` and `unitDisplay`), `minimumFractionDigits`, `maximumFractionDigits`, `useGrouping`, `signDisplay`. A percent's value is the fraction: 0.15 shows as 15%. Default: the locale's plain number at the value's own precision, up to 20 fraction digits (the most Intl writes); focused, the field shows it in full. A change while the field has the focus takes effect once the field is left."
    },
    {
     "name": "unit",
