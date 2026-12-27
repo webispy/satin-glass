@@ -23,6 +23,24 @@ const interactive = async (form: HTMLFormElement) => {
 };
 
 describe('Select in a form', () => {
+  it('submits what it shows: a value no option has is submitted empty, and comes back with its option (R-301)', () => {
+    const others = [{ value: 'c', label: 'Cherry' }];
+    const at = (options: typeof opts, props = {}) => <form><Select label="과일" name="fruit" options={options} {...props} /></form>;
+    const { container, rerender } = render(at(opts));
+    const sent = () => new FormData(container.querySelector('form')!).getAll('fruit');
+    fireEvent.click(screen.getByRole('combobox'));
+    fireEvent.click(screen.getByRole('option', { name: 'Apple' }));
+    expect(sent()).toEqual(['a']);
+    rerender(at(others));
+    expect(screen.getByRole('combobox').textContent).toBe('Select…');
+    expect(sent()).toEqual(['']);
+    rerender(at(opts));
+    expect(screen.getByRole('combobox').textContent).toBe('Apple');
+    expect(sent()).toEqual(['a']);
+    /* the same for a value the app holds */
+    rerender(at(others, { value: 'a' }));
+    expect(sent()).toEqual(['']);
+  });
   it('required: blocks the form while empty; a submit shows the message and focuses the field', async () => {
     const { container } = render(<form><Select label="과일" name="fruit" options={opts} required /></form>);
     const form = container.querySelector('form')!;

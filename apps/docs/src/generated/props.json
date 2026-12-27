@@ -4274,8 +4274,7 @@
     "type": "T | null",
     "required": false,
     "default": null,
-    "description": "The current value (controlled). Use with `onChange`.",
-    "common": true
+    "description": "The current value (controlled); use with `onChange`. A value not in `options` shows the placeholder and submits empty; it is kept, and shown once `options` has it."
    },
    {
     "name": "defaultValue",
