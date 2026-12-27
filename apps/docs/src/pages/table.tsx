@@ -14,6 +14,8 @@ import TableColumns from '../examples/table-columns';
 import tableColumnsSrc from '../examples/table-columns?raw';
 import TableChildren from '../examples/table-children';
 import tableChildrenSrc from '../examples/table-children?raw';
+import TableGroups from '../examples/table-groups';
+import tableGroupsSrc from '../examples/table-groups?raw';
 import TableDetails from '../examples/table-details';
 import tableDetailsSrc from '../examples/table-details?raw';
 import TableWidths from '../examples/table-widths';
@@ -68,6 +70,7 @@ export function TablePage() {
       <Widths />
       <Details />
       <Children />
+      <RowGroups />
       <Cells />
       <Meters />
       <Compare />
@@ -319,6 +322,43 @@ function Children() {
       </Demo>
       {TREE && <TreeCase />}
       <Usage example={TableChildren} code={tableChildrenSrc} />
+    </Section>
+  );
+}
+
+/* `?groups=1`: a long table in groups, folded by an app as well, and one with rows under its rows, for spec/table-groups.spec.mjs */
+const GROUPS = typeof location !== 'undefined' && new URLSearchParams(location.search).get('groups') === '1';
+const groupOf = (r: Node) => (+r.id.slice(1) % 7 === 6 ? undefined : `G${+r.id.slice(1) % 5}`);
+const underNode = (r: Node) => r.under;
+/* 98 lines, 78 with the first group folded: to either side of the number from which only the rows in sight are drawn. The second group has one row */
+const FEW = NODES.slice(0, 95), fewOf = (r: Node) => (+r.id.slice(1) < 20 ? 'G0' : r.id === 'n20' ? 'G2' : 'G1');
+function GroupsCase() {
+  const [folded, setFolded] = useState<string[]>([]);
+  const cols: Column<Node>[] = [{ key: 'name', header: 'Name', width: 260, sortable: true, sticky: true }, { key: 'n', header: 'Count', align: 'end', width: 160, sortable: true }];
+  return (
+    <Demo col data-demo="table-row-groups-long">
+      <Stack direction="row" gap={2}>{['G0', 'G1', 'G2', 'G3', 'G4'].map((g) => <Button key={g} data-case={`only-${g}`} onClick={() => setFolded([g])}>{g}</Button>)}<Button data-case="fold-0" onClick={() => setFolded((o) => (o.includes('G0') ? o.filter((x) => x !== 'G0') : [...o, 'G0']))}>G0</Button><Button data-case="all" onClick={() => setFolded(['G0', 'G1', 'G2', 'G3', 'G4'])}>all</Button><Button data-case="none" onClick={() => setFolded([])}>none</Button></Stack>
+      <DataTable<Node> aria-label="Groups" rows={NODES} rowKey={(r) => r.id} columns={cols} maxHeight={400} selectable copyable groupBy={groupOf} collapsedGroups={folded} onCollapsedGroupsChange={setFolded} />
+      <DataTable<Node> aria-label="Few in groups" rows={FEW} rowKey={(r) => r.id} columns={cols} maxHeight={300} pinnedRows={[{ id: 'sum', name: 'All', n: 0 }]} groupBy={fewOf} collapsedGroups={folded} onCollapsedGroupsChange={setFolded} />
+      <DataTable<Node> aria-label="Long names" rows={NODES.slice(0, 12)} rowKey={(r) => r.id} columns={cols} groupBy={groupOf} groupLabel={(k) => <>{`A long name for the group ${k}, longer than a phone is wide, `}<Link href="#/table">{`more of ${k}`}</Link></>} />
+      <DataTable<Node> aria-label="Wrapped in groups" rows={FEW} rowKey={(r) => r.id} columns={[{ ...cols[0], sticky: false, wrap: true, render: (r) => `${r.name} ${'and more words '.repeat(r.n % 9)}` }, cols[1]]} maxHeight={300} groupBy={fewOf} collapsedGroups={folded} onCollapsedGroupsChange={setFolded} />
+      <DataTable<Node> aria-label="Groups of trees" selectable rows={NODES.slice(0, 12)} rowKey={(r) => r.id} columns={cols} groupBy={groupOf} childRows={underNode} />
+    </Demo>
+  );
+}
+const categoryOf = (p: Product) => p.category;
+function RowGroups() {
+  const t = useT(), d = useData(), labels = useTableLabels(), c = useProductColumns();
+  return (
+    <Section id="row-groups" title={t({ en: 'Rows in groups', ko: '행 그룹' })} intro={<L
+      en={<>Pass <Code>groupBy</Code> to bring rows together under headings that fold them away. The groups stay in the order they first appear in the rows; sorting orders the rows within each group.</>}
+      ko={<><Code>groupBy</Code>를 지정하면 행을 그룹으로 모아 접을 수 있는 제목 아래에 보여 줍니다. 그룹은 데이터에 처음 나온 순서를 따르고, 정렬은 그룹 안에서만 합니다.</>} />}>
+      <Demo col data-demo="table-row-groups">
+        <DataTable<Product> aria-label={t({ en: 'Products by category', ko: '분류별 상품 목록' })} rows={d.PRODUCTS.slice(0, 12)} rowKey={(p) => p.id} columns={[c.name, c.price, c.stock, c.sold]} labels={labels} selectable
+          groupBy={categoryOf} groupLabel={(k) => d.categoryLabel(k as Product['category'])} />
+      </Demo>
+      {GROUPS && <GroupsCase />}
+      <Usage example={TableGroups} code={tableGroupsSrc} />
     </Section>
   );
 }

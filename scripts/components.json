@@ -1643,6 +1643,7 @@
     "spec/rtl.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/settings.spec.mjs",
+    "spec/table-groups.spec.mjs",
     "spec/v06.spec.mjs"
    ]
   },
@@ -2256,7 +2257,7 @@
    ]
   },
   "ColumnChooser": {
-   "src": "table.tsx:2046-2104",
+   "src": "table.tsx:2145-2203",
    "category": "data",
    "uses": [
     "Button",
@@ -3081,7 +3082,7 @@
    "suites": []
   },
   "DataTable": {
-   "src": "table.tsx:662-2018",
+   "src": "table.tsx:700-2117",
    "category": "data",
    "uses": [
     "Button",
@@ -3124,6 +3125,7 @@
     "table-text:dateFormats",
     "table-text:eachRow",
     "table-text:field",
+    "table-text:groupRows",
     "table-text:headerTextOf",
     "table-text:isEmpty",
     "table-text:meterAmount",
@@ -3141,6 +3143,8 @@
     "table:FOCUSABLE",
     "table:GRID",
     "table:GROUP_BOXES",
+    "table:Group",
+    "table:GroupLabel",
     "table:INNER_TABBABLE",
     "table:KEEPS_KEYS",
     "table:NONE_OPEN",
@@ -3155,10 +3159,12 @@
     "table:detailOf",
     "table:geometry",
     "table:isDetail",
+    "table:isGroup",
     "table:sameTree",
     "table:treeLines",
     "table:unfolded",
     "table:useAutoWidths",
+    "table:useControlsIn",
     "table:widthIn",
     "utils:MessagesCtx",
     "utils:cx",
@@ -3206,6 +3212,11 @@
     "sg-table--scroll-y",
     "sg-table--virtual",
     "sg-table-unstopped",
+    "sg-table__band",
+    "sg-table__band-cell",
+    "sg-table__band-count",
+    "sg-table__band-label",
+    "sg-table__band-view",
     "sg-table__branch",
     "sg-table__branch-text",
     "sg-table__busy",
@@ -3218,6 +3229,7 @@
     "sg-table__detail-view",
     "sg-table__empty",
     "sg-table__fling",
+    "sg-table__fold",
     "sg-table__gone",
     "sg-table__group",
     "sg-table__guide",
@@ -3288,6 +3300,7 @@
     "spec/settings.spec.mjs",
     "spec/table-children.spec.mjs",
     "spec/table-details.spec.mjs",
+    "spec/table-groups.spec.mjs",
     "spec/table-widths.spec.mjs",
     "spec/v06.spec.mjs"
    ]
@@ -11681,7 +11694,7 @@
    "suites": []
   },
   "tableToCSV": {
-   "src": "table-text.ts:152-171",
+   "src": "table-text.ts:166-186",
    "category": "data",
    "uses": [],
    "usedBy": [],
@@ -11694,6 +11707,7 @@
     "table-text:compareValues",
     "table-text:eachRow",
     "table-text:field",
+    "table-text:groupRows",
     "table-text:headerTextOf",
     "table-text:isEmpty",
     "table-text:meterAmount",
@@ -19803,8 +19817,16 @@
     ]
    },
    {
+    "name": "groupRows",
+    "lines": "55-64",
+    "owners": [
+     "DataTable",
+     "tableToCSV"
+    ]
+   },
+   {
     "name": "headerTextOf",
-    "lines": "55-56",
+    "lines": "65-66",
     "owners": [
      "DataTable",
      "tableToCSV"
@@ -19812,14 +19834,14 @@
    },
    {
     "name": "meterShare",
-    "lines": "57-64",
+    "lines": "67-74",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "meterAmount",
-    "lines": "65-69",
+    "lines": "75-79",
     "owners": [
      "DataTable",
      "tableToCSV"
@@ -19827,7 +19849,7 @@
    },
    {
     "name": "meterNumber",
-    "lines": "70-73",
+    "lines": "80-83",
     "owners": [
      "DataTable",
      "tableToCSV"
@@ -19835,7 +19857,7 @@
    },
    {
     "name": "cellText",
-    "lines": "74-86",
+    "lines": "84-96",
     "owners": [
      "DataTable",
      "tableToCSV"
@@ -19843,7 +19865,7 @@
    },
    {
     "name": "valueText",
-    "lines": "87-95",
+    "lines": "97-105",
     "owners": [
      "DataTable",
      "tableToCSV"
@@ -19851,21 +19873,21 @@
    },
    {
     "name": "dateFormats",
-    "lines": "96-102",
+    "lines": "106-112",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "shownValue",
-    "lines": "103-112",
+    "lines": "113-122",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "FORMULA",
-    "lines": "113-115",
+    "lines": "123-125",
     "owners": [
      "DataTable",
      "tableToCSV"
@@ -19873,7 +19895,7 @@
    },
    {
     "name": "record",
-    "lines": "116-117",
+    "lines": "126-127",
     "owners": [
      "DataTable",
      "tableToCSV"
@@ -19881,7 +19903,7 @@
    },
    {
     "name": "field",
-    "lines": "118-122",
+    "lines": "128-132",
     "owners": [
      "DataTable",
      "tableToCSV"
@@ -19889,7 +19911,7 @@
    },
    {
     "name": "tableToCSV",
-    "lines": "152-171",
+    "lines": "166-186",
     "owners": [
      "tableToCSV"
     ]
@@ -19898,196 +19920,224 @@
   "table.tsx": [
    {
     "name": "ROW_H",
-    "lines": "287",
+    "lines": "306",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "SEL_W,DEFAULT_W,MIN_W,FLOOR_W,WIDTH_STEP,OVERSCAN,VIRTUAL_FROM,FLING_SETTLE,DETAIL_H",
-    "lines": "288",
+    "lines": "307",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "FOCUSABLE",
-    "lines": "289",
+    "lines": "308",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "COMPOSITE",
-    "lines": "290-293",
+    "lines": "309-312",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "KEEPS_KEYS",
-    "lines": "294-295",
+    "lines": "313-314",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "UNSTOPPED",
-    "lines": "296-298",
+    "lines": "315-317",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "CELL",
-    "lines": "299-300",
+    "lines": "318-319",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "GRID",
-    "lines": "301-302",
+    "lines": "320-321",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "GROUP_BOXES",
-    "lines": "303",
+    "lines": "322",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "INNER_TABBABLE",
-    "lines": "304",
+    "lines": "323",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "NO_SPEC",
-    "lines": "313",
+    "lines": "332",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "useAutoWidths",
-    "lines": "314-434",
+    "lines": "333-453",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "NO_KEYS",
-    "lines": "436-437",
+    "lines": "455-456",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "NONE_OPEN",
-    "lines": "438",
+    "lines": "457",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "isDetail",
-    "lines": "439-441",
+    "lines": "458-460",
     "owners": [
      "DataTable"
     ]
    },
    {
-    "name": "DETAIL_CELL",
-    "lines": "442",
+    "name": "DETAIL_CELL,BAND_CELL",
+    "lines": "461",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "detailOf",
-    "lines": "443-444",
+    "lines": "462-463",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "geometry",
-    "lines": "448-463",
+    "lines": "467-482",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "useControlsIn",
+    "lines": "483-495",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "GroupLabel",
+    "lines": "496-501",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "DetailRow",
-    "lines": "476-542",
+    "lines": "514-572",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "Group",
+    "lines": "574-577",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "isGroup",
+    "lines": "578",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "treeLines",
-    "lines": "548-558",
+    "lines": "583-596",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "unfolded",
-    "lines": "560-572",
+    "lines": "598-610",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "sameTree",
-    "lines": "573-580",
+    "lines": "611-618",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "NO_WIDTHS",
-    "lines": "585-586",
+    "lines": "623-624",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "widthIn",
-    "lines": "587-590",
+    "lines": "625-628",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "ResizeGrip",
-    "lines": "598-631",
+    "lines": "636-669",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "WidthPanel",
-    "lines": "633-660",
+    "lines": "671-698",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "DataTable",
-    "lines": "662-2018",
+    "lines": "700-2117",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "ColumnChooser",
-    "lines": "2046-2104",
+    "lines": "2145-2203",
     "owners": [
      "ColumnChooser"
     ]
@@ -22129,7 +22179,7 @@
    },
    {
     "name": "en",
-    "lines": "10-309",
+    "lines": "10-311",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -22206,7 +22256,7 @@
    },
    {
     "name": "ko",
-    "lines": "314-464",
+    "lines": "316-466",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -22283,7 +22333,7 @@
    },
    {
     "name": "cached",
-    "lines": "466-478",
+    "lines": "468-480",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -22360,7 +22410,7 @@
    },
    {
     "name": "languageOf",
-    "lines": "479-483",
+    "lines": "481-485",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -22437,12 +22487,12 @@
    },
    {
     "name": "freeze",
-    "lines": "485-486",
+    "lines": "487-488",
     "owners": []
    },
    {
     "name": "messagesFor",
-    "lines": "489-490",
+    "lines": "491-492",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -22519,7 +22569,7 @@
    },
    {
     "name": "wordsScope",
-    "lines": "492-496",
+    "lines": "494-498",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -22595,7 +22645,7 @@
    },
    {
     "name": "clean",
-    "lines": "506-521",
+    "lines": "508-523",
     "owners": [
      "ThemeProvider",
      "describeWeekdays"
@@ -22603,21 +22653,21 @@
    },
    {
     "name": "deepMerge",
-    "lines": "522-526",
+    "lines": "524-528",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "addMessages",
-    "lines": "527-533",
+    "lines": "529-535",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "supplied",
-    "lines": "535-536",
+    "lines": "537-538",
     "owners": [
      "ApprovalRequest",
      "Calendar",
@@ -22652,7 +22702,7 @@
    },
    {
     "name": "isSupplied",
-    "lines": "537-538",
+    "lines": "539-540",
     "owners": [
      "ApprovalRequest",
      "Calendar",
@@ -22685,7 +22735,7 @@
    },
    {
     "name": "mergeMessages",
-    "lines": "540-561",
+    "lines": "542-563",
     "owners": [
      "ThemeProvider",
      "describeWeekdays"
@@ -22693,7 +22743,7 @@
    },
    {
     "name": "<module>",
-    "lines": "487,487",
+    "lines": "489,489",
     "owners": []
    }
   ]

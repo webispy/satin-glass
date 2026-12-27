@@ -52,6 +52,16 @@ export function eachRow<T>(rows: readonly T[], under: ((row: T) => readonly T[] 
     if (kids?.length) left.push({ rows: order(kids), i: 0 });
   }
 }
+/* (#715) the rows by group: those in none (`groupBy` gives undefined), then the groups in the order their first rows come in
+   `rows`, whatever the sort; each group's rows in the order given */
+export function groupRows<T>(rows: readonly T[], groupBy: (row: T) => string | undefined): { loose: T[]; groups: Map<string, T[]> } {
+  const loose: T[] = [], groups = new Map<string, T[]>();
+  for (const r of rows) {
+    const k = groupBy(r), g = k === undefined ? loose : groups.get(k);
+    if (g) g.push(r); else groups.set(k!, [r]);
+  }
+  return { loose, groups };
+}
 export const headerTextOf = <T,>(c: Column<T> | undefined, key: string): string =>
   c?.headerText ?? (typeof c?.header === 'string' || typeof c?.header === 'number' ? String(c.header) : key);
 /* (#563) where an amount sits between min and max, from 0 to 1: clamped at both ends first, and halved before the
@@ -134,6 +144,10 @@ export type TableCSVOptions<T> = {
   /** the rows under a row, as the table's `childRows`: each is written after its row, sorted among its siblings, whether its
       row is open or not. The level is not written: add a column whose `textValue` gives it, if the file needs it */
   childRows?: (row: T) => readonly T[] | undefined;
+  /** the row's group, as the table's `groupBy`: the rows are written in the table's order, those in no group first, then
+      group by group, each sorted within itself, with the rows of folded groups. The headings are not written: add a column
+      for the group, if the file needs it */
+  groupBy?: (row: T) => string | undefined;
   /** BCP 47 locale for sorting text, and passed to each column's `textValue` and a meter's `format` and `secondary`
       (default: 'en-US') */
   locale?: string;
@@ -159,13 +173,14 @@ export type TableCSVOptions<T> = {
     @param options the view to match and the CSV's format (see TableCSVOptions)
     @returns the CSV text */
 export function tableToCSV<T>(rows: readonly T[], columns: readonly Column<T>[], options: TableCSVOptions<T> = {}): string {
-  const { hiddenColumns, sort = null, manualSort, pinnedRows = [], childRows, locale = 'en-US', separator = ',', header = true, bom = false, escapeFormulas = true } = options;
+  const { hiddenColumns, sort = null, manualSort, pinnedRows = [], childRows, groupBy, locale = 'en-US', separator = ',', header = true, bom = false, escapeFormulas = true } = options;
   const cols = shownColumns(columns, hiddenColumns);
   if (!cols.length) return '';
   const line = (row: T, pinned: boolean) => record(cols.map((c) => field(cellText(c, row, pinned, locale), separator, escapeFormulas)), separator);
   const out: string[] = [];
   if (header) out.push(record(cols.map((c) => field(headerTextOf(c, c.key), separator, escapeFormulas)), separator));
   for (const r of pinnedRows) out.push(line(r, true));
-  eachRow(rows, childRows, (r) => out.push(line(r, false)), (r) => (manualSort ? r : sortRows(r, cols, sort, locale)));
+  const parts = groupBy ? groupRows(rows, groupBy) : null;
+  for (const part of parts ? [parts.loose, ...parts.groups.values()] : [rows]) eachRow(part, childRows, (r) => out.push(line(r, false)), (r) => (manualSort ? r : sortRows(r, cols, sort, locale)));
   return (bom ? '\uFEFF' : '') + out.join('\r\n');
 }

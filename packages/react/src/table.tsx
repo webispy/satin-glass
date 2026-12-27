@@ -33,7 +33,7 @@ import type { Placement } from '@satin-glass/core';
 import { useLocaleOf, useMessages } from './messages';
 import { languageOf } from './words';
 import { CopyStatus, focusIn, type CopyState } from './copy';
-import { cellText, field, headerTextOf, isEmpty, meterAmount, meterNumber, meterShare, record, shownColumns, shownValue, eachRow, sortRows, valueText } from './table-text';
+import { cellText, field, headerTextOf, isEmpty, meterAmount, meterNumber, meterShare, record, shownColumns, shownValue, eachRow, groupRows, sortRows, valueText } from './table-text';
 import { dirOf, drag, holdsFocus, isFocused } from '@satin-glass/core';
 export { tableToCSV, type TableCSVOptions } from './table-text';
 
@@ -56,8 +56,9 @@ export type Column<T> = {
   group?: string;
   /** the column's starting width, unless the table's `columnWidths` has one for it: px (default 120), or 'auto' to fit its widest content on one line plus the cell's
       padding. 'auto' measures the header (title, second line and sort arrow), every row passed in and the summary
-      rows; group headings, the empty state and loading placeholders are left out. An 'auto' column follows its
-      content as rows change, narrowing when the widest cell is removed or shortened. Any shown 'auto' column turns
+      rows; header groups, `groupBy`'s headings, rows not shown (under a closed row or in a folded group), the empty state and
+      loading placeholders are left out. An 'auto' column follows its
+      content as rows change or are folded away, narrowing when the widest cell is removed or shortened. Any shown 'auto' column turns
       off row virtualisation, so every row is drawn; for thousands of rows with `maxHeight`, set px widths. The table
       is at least as wide as its columns and scrolls sideways when its container is narrower. When the container is
       wider, the columns share the room left over in proportion to their widths, or, if any shown column sets
@@ -228,8 +229,8 @@ export type DataTableProps<T> = Omit<HTMLAttributes<HTMLDivElement>, 'children' 
   /** makes rows actionable: called on a click or on Enter on a cell of the row (Enter on a control in it is the
       control's); with `onRowClick` set, F2 rather than Enter goes into a cell with several controls or a field */
   onRowClick?: (row: T) => void;
-  /** total rows on the server (for screen readers when paging). With `childRows`, the total is given as not known (-1): how
-      many rows are open on the other pages cannot be told */
+  /** total rows on the server (for screen readers when paging). With `childRows` or `groupBy`, the total is given as
+      not known (-1): how many rows are open on the other pages, or headings there, cannot be told */
   rowCount?: number;
   /** what a row opens to show: any content, across the table under the row. When set, the table adds a column of buttons
       that open and close the rows, frozen before the first column (pressing the row itself opens nothing). The content
@@ -263,6 +264,24 @@ export type DataTableProps<T> = Omit<HTMLAttributes<HTMLDivElement>, 'children' 
   defaultOpenRows?: string[];
   /** called with the keys of the open rows when a row is opened or closed */
   onOpenRowsChange?: (keys: string[]) => void;
+  /** the key of the group a row is in, or undefined for none ('' is a key like any other). When set, each group's rows come
+      together under a heading with its name and the number of its rows. A button there folds and opens the group, as Enter
+      on the heading does. Rows in no group come first, then the groups in the order their first rows appear in `rows`; sorting orders the
+      rows within each group. Called only for `rows`: `childRows` stay with their row. Headings cannot be chosen, and the
+      header's checkbox and Ctrl/Cmd+A leave out the rows of folded groups. Keep it pure, and for a large table give the
+      same function at each render. With `rows` paged by a server, the groups are those of the page, and the number of
+      rows is left out when `rowCount` is set */
+  groupBy?: (row: T) => string | undefined;
+  /** a group's name in its heading, given the group's key and its rows in the order of `rows`, folded or not (default: the
+      key, or "Unnamed group" for a blank one). It can hold a total, or a link: F2 on the heading goes into its controls. A
+      name with no text needs `labels.group` */
+  groupLabel?: (key: string, rows: readonly T[]) => ReactNode;
+  /** keys of the folded groups (controlled; use with `onCollapsedGroupsChange`). Keys of groups with no rows now are kept */
+  collapsedGroups?: string[];
+  /** keys of the groups folded at first when uncontrolled (default none: every group is open) */
+  defaultCollapsedGroups?: string[];
+  /** called with the keys of the folded groups when a group is folded or opened; the one just folded comes last */
+  onCollapsedGroupsChange?: (keys: string[]) => void;
   /** per-row state for `rows` (not `pinnedRows`): `muted` dims the row's text (e.g. too few samples); `highlighted`
    * marks it with a tint and a bar at the start of its first data cell (e.g. a row that changed). Selection keeps its
    * own tint over a highlighted row while the bar stays. Neither state is announced: say what it means in a cell
@@ -279,8 +298,8 @@ export type DataTableProps<T> = Omit<HTMLAttributes<HTMLDivElement>, 'children' 
       undefined gives the built-in one, "Select row" with the row's header cell ("Select row Alice"; Korean puts the
       cell first). Give it when the first column shown does not tell the rows apart. In the same way, `detail(row)`
       is the whole name of the button that opens a row ("Details for Alice"), and `childRows(row)` of the one that shows
-      the rows under it ("Rows under Alice") */
-  labels?: { selectAll?: string; selectRow?: (row: T) => string | undefined; detail?: (row: T) => string | undefined; childRows?: (row: T) => string | undefined; empty?: string; sortedAsc?: string; sortedDesc?: string; copied?: (count: number) => string };
+      the rows under it ("Rows under Alice"); `group(key)` of the one that folds a group (default: the heading's text) */
+  labels?: { selectAll?: string; selectRow?: (row: T) => string | undefined; detail?: (row: T) => string | undefined; childRows?: (row: T) => string | undefined; group?: (key: string) => string | undefined; empty?: string; sortedAsc?: string; sortedDesc?: string; copied?: (count: number) => string };
   className?: string; style?: CSSProperties;
 };
 
@@ -439,7 +458,7 @@ const NONE_OPEN: { at: number[]; keys: Set<string> } = { at: [], keys: new Set()
 /* the row of an open row's detail in the grid: its row's place and a half (`data-r="12.5"`), so that every other row keeps
    the place it has with nothing open, and the row it belongs to is the whole part of it */
 const isDetail = (r: number) => r > 0 && r % 1 !== 0;
-const DETAIL_CELL = 'sg-table__detail-cell';
+const DETAIL_CELL = 'sg-table__detail-cell', BAND_CELL = 'sg-table__band-cell';
 /* whose detail a cell is, by table and row key: known still once the cell is out of the page */
 const detailOf = new WeakMap<Element, { grid: Element | null; key: string }>();
 /* the rows' places in px with some of them open: every row `rowH` high, and after those at `at` (ascending) a detail of
@@ -461,6 +480,25 @@ function geometry(at: number[], height: (j: number) => number, rowH: number): Ge
     },
   };
 }
+/* a control that comes into what an app gave (a detail, a group's name) later, or becomes one or takes a tab stop (loaded,
+   or by the content's own state), with no render of the table's. The table's answer is a tabindex of -1, which is no news
+   the next time */
+function useControlsIn(el: RefObject<HTMLElement | null>, onChange: () => void) {
+  const said = useLatest(onChange);
+  useEffect(() => {
+    const c = el.current;
+    if (!c || typeof MutationObserver === 'undefined') return;
+    const mo = new MutationObserver(() => said.current());
+    mo.observe(c, { childList: true, subtree: true, attributes: true, attributeFilter: ['tabindex', 'href', 'disabled', 'contenteditable'] });
+    return () => mo.disconnect();
+  }, []);
+}
+/* a group's name in its heading. A link in a name too long for the row is scrolled to within it, clear of the number */
+function GroupLabel({ id, children, onChange }: { id: string; children: ReactNode; onChange: () => void }) {
+  const el = useRef<HTMLSpanElement>(null);
+  useControlsIn(el, onChange);
+  return <span ref={el} className="sg-table__band-label" id={id} onBlur={(e) => { e.currentTarget.scrollLeft = 0; }}>{children}</span>;
+}
 /* an open row's detail. `move`: it was just opened or closed by itself, in sight, and folds as the Accordion's sections do
    (useFold's motion; the chevron is the button's, in the row above). It says its content's height as it changes, and
    when a motion has ended. Closed by the app while the reader was in it, it lets the focus go to the button first */
@@ -475,7 +513,7 @@ type DetailRowProps = {
 };
 function DetailRow({ rowKey, open, move, r, index, span, id, children, now, onHeight, onEnd, button, onLeave, onChange }: DetailRowProps) {
   const row = useRef<HTMLTableRowElement>(null), fold = useRef<HTMLDivElement>(null), content = useRef<HTMLDivElement>(null);
-  const run = useRef<(FoldRun & { open: boolean }) | null>(null), said = useLatest({ onHeight, onEnd, onLeave, onChange });
+  const run = useRef<(FoldRun & { open: boolean }) | null>(null), said = useLatest({ onHeight, onEnd, onLeave });
   /* closing, it shows what it showed: the row may have no more to show */
   const kept = useRef<ReactNode>(null);
   useIsoLayoutEffect(() => { if (open) kept.current = children; const tr = row.current; if (tr) detailOf.set(tr.cells[0], { grid: tr.closest('table'), key: rowKey }); });
@@ -519,15 +557,7 @@ function DetailRow({ rowKey, open, move, r, index, span, id, children, now, onHe
     ro.observe(c, { box: 'border-box' });
     return () => ro.disconnect();
   }, []);
-  /* a control that comes into it later, or becomes one or takes a tab stop (loaded, or by the content's own state), with
-     no render of the table's. The table's answer is a tabindex of -1, which is no news the next time */
-  useEffect(() => {
-    const c = content.current;
-    if (!c || typeof MutationObserver === 'undefined') return;
-    const mo = new MutationObserver(() => said.current.onChange());
-    mo.observe(c, { childList: true, subtree: true, attributes: true, attributeFilter: ['tabindex', 'href', 'disabled', 'contenteditable'] });
-    return () => mo.disconnect();
-  }, []);
+  useControlsIn(content, onChange);
   return (
     <tr ref={row} onFocus={(e) => { inside.current = e.target; }} className="sg-table__detail" aria-rowindex={shut ? undefined : index} aria-hidden={shut || undefined} data-enter={entered || undefined}>
       <td colSpan={span} className={DETAIL_CELL} id={id} data-r={r} data-c={0} tabIndex={-1}>
@@ -542,17 +572,25 @@ function DetailRow({ rowKey, open, move, r, index, span, id, children, now, onHe
 }
 
 /* ---- (#715) rows under rows */
-/* the rows shown, in order: per line its row, level (from 1), place among its siblings and how many they are, whether it has
-   rows under it and is open, and the line of the row above it in the tree (-1: none) */
-type Lines<T> = { rows: T[]; level: number[]; pos: number[]; size: number[]; kids: boolean[]; open: boolean[]; up: number[] };
-function treeLines<T>(top: readonly T[], under: (row: T) => readonly T[] | undefined, keyOf: (row: T) => string, open: ReadonlySet<string>, order: (rows: readonly T[]) => readonly T[]): Lines<T> {
-  const out: Lines<T> = { rows: [], level: [], pos: [], size: [], kids: [], open: [], up: [] };
-  const left = [{ rows: top, i: 0, up: -1 }];
+/* a group's heading: a line of its own among the rows, never given to the app as one. `line` is its key among the rows' own,
+   set apart from them by characters no key is written with: a group and a row may have the same key */
+class Group<T> { constructor(public key: string, public rows: readonly T[], public line = `\0group\0${key}`) {} }
+const isGroup = <T,>(x: T | Group<T>): x is Group<T> => x instanceof Group;
+/* the rows shown, in order: per line its row (or a group's heading), key, level (from 1), place among its siblings and how many
+   they are, whether it has rows under it and is open, the line of the row above it in the tree (-1: none), its indent in
+   levels (a heading gives none) and its place among the rows alone, headings not counted */
+type Lines<T> = { rows: (T | Group<T>)[]; keys: string[]; level: number[]; pos: number[]; size: number[]; kids: boolean[]; open: boolean[]; up: number[]; indent: number[]; nth: number[] };
+function treeLines<T>(top: readonly (T | Group<T>)[], under: ((row: T) => readonly T[] | undefined) | undefined, keyOf: (row: T) => string, open: ReadonlySet<string>, folded: ReadonlySet<string>, order: (rows: readonly T[]) => readonly T[]): Lines<T> {
+  const out: Lines<T> = { rows: [], keys: [], level: [], pos: [], size: [], kids: [], open: [], up: [], indent: [], nth: [] };
+  const left: { rows: readonly (T | Group<T>)[]; i: number; up: number; indent: number }[] = [{ rows: top, i: 0, up: -1, indent: 0 }];
+  let n = 0;
   for (let l = left[0]; l; l = left[left.length - 1]) {
     if (l.i === l.rows.length) { left.pop(); continue; }
-    const row = l.rows[l.i++], kids = under(row), has = !!kids?.length, on = has && open.has(keyOf(row)), at = out.rows.push(row) - 1;
-    out.level.push(left.length); out.pos.push(l.i); out.size.push(l.rows.length); out.kids.push(has); out.open.push(on); out.up.push(l.up);
-    if (on) left.push({ rows: order(kids!), i: 0, up: at });
+    const row = l.rows[l.i++], group = isGroup(row), kids = group ? row.rows : under?.(row), has = !!kids?.length;
+    const key = group ? row.line : keyOf(row), on = has && (group ? !folded.has(row.key) : open.has(key)), at = out.rows.push(row) - 1;
+    out.keys.push(key); out.level.push(left.length); out.pos.push(l.i); out.size.push(l.rows.length); out.kids.push(has); out.open.push(on); out.up.push(l.up); out.indent.push(l.indent); out.nth.push(n);
+    if (!group) n++;
+    if (on) left.push({ rows: order(kids!), i: 0, up: at, indent: group ? 0 : l.indent + 1 });
   }
   return out;
 }
@@ -580,7 +618,7 @@ function sameTree(a: { keys: string[]; lines: Lines<unknown> }, b: { keys: strin
 }
 /* the rows in motion: those under the row `key`, just opened or just closed. Closed, they are no longer lines; `gone` draws
    them (as many as could be in sight) until they have folded away, out of the grid and of reach */
-type Unfold<T> = { key: string; open: boolean; gone: { row: T; key: string; index: number; level: number; kids: boolean; open: boolean }[]; count: number };
+type Unfold<T> = { key: string; open: boolean; gone: { row: T; key: string; index: number; nth: number; indent: number; kids: boolean; open: boolean }[]; count: number };
 
 /* ---- (#32) resizing a column */
 const NO_WIDTHS: Record<string, number> = {};
@@ -663,7 +701,8 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   rows, columns: allColumns, hiddenColumns, rowKey, 'aria-label': label, 'aria-describedby': describedBy, sort, defaultSort = null, onSortChange, manualSort, selectable,
   selected, defaultSelected = [], onSelectedChange, pinnedRows = [], columnLines = 'none', density = 'regular', maxHeight, loading, empty,
   onRowClick, rowCount, rowState, locale: localeProp, copyable, labels = {}, columnWidths, defaultColumnWidths = NO_WIDTHS, onColumnWidthsChange,
-  renderDetail, canExpand, expanded, defaultExpanded = NO_KEYS, onExpandedChange, childRows, openRows, defaultOpenRows = NO_KEYS, onOpenRowsChange, className, style, onScroll: appScroll, onPointerDown: appPointerDown, ...rest
+  renderDetail, canExpand, expanded, defaultExpanded = NO_KEYS, onExpandedChange, childRows, openRows, defaultOpenRows = NO_KEYS, onOpenRowsChange,
+  groupBy, groupLabel, collapsedGroups, defaultCollapsedGroups = NO_KEYS, onCollapsedGroupsChange, className, style, onScroll: appScroll, onPointerDown: appPointerDown, ...rest
 }: DataTableProps<T>, ref: Ref<HTMLDivElement>) {
   const locale = useLocaleOf(localeProp), words = useMessages(locale), t = words.table, none = words.keyValue.empty;
   const client = useClient();
@@ -680,12 +719,20 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   useEffect(() => { if (sortHidden) setSort(null); }, [sortHidden]);
 
   /* ---- sorting (stable; empty values last whichever the direction) */
-  const top = useMemo(() => (manualSort ? rows : sortRows(rows, columns, sortState, locale)), [rows, columns, sortState, manualSort, locale]);
+  /* each list of siblings sorted once for these rows and this sort: opening one does not sort the others again */
+  const order = useMemo(() => {
+    const done = new WeakMap<readonly T[], T[]>();
+    return (r: readonly T[]) => { if (manualSort) return r as T[]; let out = done.get(r); if (!out) done.set(r, (out = sortRows(r, columns, sortState, locale))); return out; };
+  }, [rows, columns, sortState, manualSort, locale]);
+  /* (#715) the groups, from the rows as given; those in none are sorted among themselves, first */
+  const parts = useMemo(() => { if (!groupBy) return null; const { loose, groups } = groupRows(rows, groupBy); return { loose, groups: [...groups].map(([k, r]) => new Group(k, r)) }; }, [rows, groupBy]);
+  const top = useMemo((): (T | Group<T>)[] => (parts ? [...order(parts.loose), ...parts.groups] : order(rows)), [rows, parts, order]);
   /* (#715) the rows under rows: `lines` is the rows shown, each open row followed by those under it (null: a table with
-     no `childRows`), and everything from the selection to the window counts them as it counts rows. A row under a closed
+     neither `childRows` nor `groupBy`), and everything from the selection to the window counts them as it counts rows. A row under a closed
      one is only in `childRows` */
   const [openRowKeys, setOpenRows] = useControllable<string[]>(openRows, defaultOpenRows, onOpenRowsChange);
-  const lines = useMemo(() => (childRows ? treeLines(top, childRows, rowKey, new Set(openRowKeys), (r) => (manualSort ? r : sortRows(r, columns, sortState, locale))) : null), [top, childRows, rowKey, openRowKeys, columns, sortState, manualSort, locale]);
+  const [folded, setFolded] = useControllable<string[]>(collapsedGroups, defaultCollapsedGroups, onCollapsedGroupsChange);
+  const lines = useMemo(() => (childRows || parts ? treeLines(top, childRows, rowKey, new Set(openRowKeys), new Set(folded), order) : null), [top, parts, childRows, rowKey, openRowKeys, folded, order]);
   const sorted = lines?.rows ?? top;
   /* (#563) each shown meter column's scale: its own min and max, or the largest finite amount in every row passed in
      (not the virtual window, not the summary rows), so scrolling, sorting and selecting never rescale the bars */
@@ -716,22 +763,24 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
 
   /* ---- selection: the range anchor is a row's key, so sorting or filtering cannot move it to another row */
   const anchor = useRef<string | null>(null);
-  const keys = useMemo(() => sorted.map(rowKey), [sorted, rowKey]);
-  const allOn = keys.length > 0 && keys.every((k) => selSet.has(k));
-  const someOn = !allOn && keys.some((k) => selSet.has(k));
+  const keys = useMemo(() => lines?.keys ?? (sorted as T[]).map(rowKey), [lines, sorted, rowKey]);
+  /* the rows' alone, without the headings': all there is to choose from */
+  const rowKeys = useMemo(() => (parts ? keys.filter((_, i) => !isGroup(sorted[i])) : keys), [parts, keys, sorted]);
+  const allOn = rowKeys.length > 0 && rowKeys.every((k) => selSet.has(k));
+  const someOn = !allOn && rowKeys.some((k) => selSet.has(k));
   const toggleRow = (i: number, range: boolean) => {
     const k = keys[i], at = anchor.current === null ? -1 : keys.indexOf(anchor.current);
     if (range && at >= 0) {
       const [a, b] = [Math.min(at, i), Math.max(at, i)];
       const on = !selSet.has(k) || selSet.has(anchor.current!);
       const next = new Set(sel);
-      for (let j = a; j <= b; j++) on ? next.add(keys[j]) : next.delete(keys[j]);
+      for (let j = a; j <= b; j++) if (!isGroup(sorted[j])) on ? next.add(keys[j]) : next.delete(keys[j]);
       setSel([...next]);
     } else setSel(selSet.has(k) ? sel.filter((x) => x !== k) : [...sel, k]);
     anchor.current = k;
   };
   /* a Set: a search of every key per selected key took seconds on large selections */
-  const toggleAll = () => { if (!allOn) return setSel([...new Set([...sel, ...keys])]); const off = new Set(keys); setSel(sel.filter((k) => !off.has(k))); };
+  const toggleAll = () => { if (!allOn) return setSel([...new Set([...sel, ...rowKeys])]); const off = new Set(rowKeys); setSel(sel.filter((k) => !off.has(k))); };
 
   /* ---- columns: selection column first; sticky offsets */
   const cols = columns;
@@ -739,6 +788,9 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
      index of a column on the page counts them (`U`); `D` is the buttons' (-1: none) */
   const D = renderDetail ? (selectable ? 1 : 0) : -1, U = (selectable ? 1 : 0) + (renderDetail ? 1 : 0);
   const C = cols.length + U;
+  /* (#715) the first column carries the tree. Under headings alone it does where there is no column of the table's own for
+     their buttons: the rows then start where the headings' names do */
+  const branched = !!childRows || (!!groupBy && !U);
   /* the column at an index of the colgroup (null: one of the table's own) */
   const colAt = (i: number) => (i < U ? null : cols[i - U]);
   const ownClass = (i: number) => `sg-table__sticky ${i === D ? 'sg-table__toggle' : 'sg-table__check'}`;
@@ -768,14 +820,14 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   const G = cols.reduce((a, c) => a + growOf(c), 0);
   /* (#32) the checkbox column keeps its 44 px in a table that can be resized, as in one with widths set: it would lose
      its share of the room at the first resize, and every column would move. So do both of the table's own columns in one
-     whose rows open: a button in 60 px stood away from its row */
-  const even = !G && !fixed && (resizable ? U > 0 : !!renderDetail) && cols.length > 0;
+     whose rows open: a button in 60 px stood away from its row, and a group's heading (#715) from the names under it */
+  const even = !G && !fixed && (resizable || groupBy ? U > 0 : !!renderDetail) && cols.length > 0;
   const baseSum = bases.reduce((a, b) => a + b, 0), shareOf = (c: Column<T>, i: number) => (even ? bases[i] / (baseSum - SEL_W * U) : G ? growOf(c) / G : 0);
   const shared = even || G > 0;
   const [boxW, setBoxW] = useState(0);
   /* also for the frozen columns of a table that can be resized, whose rows open or have rows under them (`crowded`, below), and for the
      details' own width */
-  const free = fixed || resizable || !!renderDetail || !!childRows, needBox = free || (shared && !auto);
+  const free = fixed || resizable || !!renderDetail || !!lines, needBox = free || (shared && !auto);
   useIsoLayoutEffect(() => {
     const b = box.current;
     if (!needBox || !b) return;
@@ -868,7 +920,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   const open = useMemo(() => {
     if (!hasDetail || !openKeys.length) return NONE_OPEN;
     const want = new Set(openKeys), at: number[] = [], on = new Set<string>();
-    keys.forEach((k, i) => { if (want.has(k) && (!canExpand || canExpand(sorted[i]))) { at.push(i); on.add(k); } });
+    keys.forEach((k, i) => { const row = sorted[i]; if (want.has(k) && !isGroup(row) && (!canExpand || canExpand(row))) { at.push(i); on.add(k); } });
     return at.length ? { at, keys: on } : NONE_OPEN;
   }, [hasDetail, openKeys, keys, sorted, canExpand]);
   const toggleOpen = (k: string) => setOpenKeys(openKeys.includes(k) ? openKeys.filter((x) => x !== k) : [...openKeys, k]);
@@ -881,28 +933,30 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
     const same = folds.rows === keys || (folds.rows.length === keys.length && folds.rows.every((k, i) => k === keys[i]));
     if (came.length || went.length || !same) {
       /* (a row that can no longer open has nothing left to show as it closes) */
-      const few = same && came.length < 2 && went.length < 2 && went.every((k) => !canExpand || canExpand(sorted[keys.indexOf(k)]));
+      const few = same && came.length < 2 && went.length < 2 && went.every((k) => !canExpand || canExpand(sorted[keys.indexOf(k)] as T));
       setFolds({ of: open.keys, rows: same ? folds.rows : keys, run: few ? new Set([...folds.run, ...came, ...went]) : NONE_OPEN.keys });
     }
   }
-  const toggleKids = (i: number) => { const k = keys[i]; setOpenRows(openRowKeys.includes(k) ? openRowKeys.filter((x) => x !== k) : [...openRowKeys, k]); };
+  const toggleKids = (i: number) => { const g = sorted[i]; if (isGroup(g)) return setFolded(folded.includes(g.key) ? folded.filter((x) => x !== g.key) : [...folded, g.key]); const k = keys[i]; setOpenRows(openRowKeys.includes(k) ? openRowKeys.filter((x) => x !== k) : [...openRowKeys, k]); };
   /* (#715) and the rows under a row fold as the details do: one row opened or closed over the same rows moves, anything else
      (a sort, other rows, several at once) is drawn as it is */
   const inRow = useRef<{ key: string; el: HTMLElement; row: HTMLElement } | null>(null);
-  const [tree, setTree] = useState<{ lines: Lines<T> | null; keys: string[]; open: string[]; details: ReadonlySet<string>; move: Unfold<T> | null }>({ lines, keys, open: openRowKeys, details: open.keys, move: null });
+  /* (what is opened or folded by hand, rows and groups in one list) */
+  const turned = useMemo(() => (parts ? [...openRowKeys, ...folded.map((k) => new Group(k, []).line)] : openRowKeys), [parts, openRowKeys, folded]);
+  const [tree, setTree] = useState<{ lines: Lines<T> | null; keys: string[]; open: string[]; details: ReadonlySet<string>; move: Unfold<T> | null }>({ lines, keys, open: turned, details: open.keys, move: null });
   if (lines && (tree.lines !== lines || tree.details !== open.keys)) {
     const same = tree.keys === keys || (tree.keys.length === keys.length && tree.keys.every((k, i) => k === keys[i]));
     const by = !same && tree.lines ? unfolded(tree.keys, keys, lines, tree.lines) : null, was = tree.lines;
     /* no other row opened or closed with it, among those under it for one; and a detail that was open among the rows that
        went is not drawn again only to fold away */
-    const now = new Set(openRowKeys), before = new Set(tree.open);
-    const one = by && openRowKeys.every((k) => before.has(k) || k === keys[by.at]) && tree.open.every((k) => now.has(k) || k === keys[by.at]);
+    const now = new Set(turned), before = new Set(tree.open);
+    const one = by && turned.every((k) => before.has(k) || k === keys[by.at]) && tree.open.every((k) => now.has(k) || k === keys[by.at]);
     /* nor when the focus is in a popover opened from one of them, which would stay until they had folded away */
     const at = inRow.current, held = !!at && !at.row.contains(at.el) && isFocused(at.el) ? at.key : null;
     const plain = by && one && (by.open || !tree.keys.slice(by.from, by.to).some((k) => tree.details.has(k) || folds.run.has(k) || k === held));
-    setTree({ lines, keys, open: openRowKeys, details: open.keys, move: same ? tree.move : !by || !plain ? null : {
+    setTree({ lines, keys, open: turned, details: open.keys, move: same ? tree.move : !by || !plain ? null : {
       key: keys[by.at], open: by.open, count: by.to - by.from,
-      gone: by.open ? [] : was!.rows.slice(by.from, Math.min(by.to, by.from + Math.ceil(innerHeight / rowH) + 1)).map((row, i) => ({ row, key: tree.keys[by.from + i], index: by.from + i, level: was!.level[by.from + i], kids: was!.kids[by.from + i], open: was!.open[by.from + i] })),
+      gone: by.open ? [] : was!.rows.slice(by.from, Math.min(by.to, by.from + Math.ceil(innerHeight / rowH) + 1)).map((row, i) => ({ row: row as T, key: tree.keys[by.from + i], index: by.from + i, nth: was!.nth[by.from + i], indent: was!.indent[by.from + i], kids: was!.kids[by.from + i], open: was!.open[by.from + i] })),
     } });
   }
   const move = lines ? tree.move : null;
@@ -927,7 +981,9 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   const topOf = (i: number) => geo?.top(i) ?? i * rowH;
   /* a scroller whose rows can open keeps the row at its top still as one opens or closes out of sight above it, and as
      the heights become known or change (the browser's own anchoring is off there, data.css): the first one in sight, and how far down the content it was */
-  const anchored = virtual && (hasDetail || !!lines);
+  const anchored = (virtual && hasDetail) || (!!lines && maxHeight !== undefined);
+  /* (with rows under rows or groups also while every row is drawn, whatever their heights: one fold can take the table over the number from which
+     only those in sight are, either way) */
   const still = useRef<{ el: HTMLElement | null; r: number; y: number; rows: string[]; tree: { keys: string[]; lines: Lines<T>; i: number; top: number } | null } | null>(null);
   const placeOf = (el: HTMLElement) => el.getBoundingClientRect().top - box.current!.getBoundingClientRect().top + box.current!.scrollTop;
   const note = () => {
@@ -954,14 +1010,22 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
     if (anchored && box.current && scrolled.current !== null && Math.abs(box.current.scrollTop - scrolled.current) >= 1) box.current.scrollTop = scrolled.current;
     /* the same rows in the same order (`folds.rows` is kept while they are: an app may give new arrays at each render) */
     const t = a?.tree;
-    if (anchored && a && t && lines && t.keys !== keys && box.current) {
+    if (a && t && lines && t.keys !== keys && box.current) {
       /* (#715) rows opened or closed over the same top rows: the row at the top, or the nearest above it in the tree still
          shown, stays where it was */
-      const at = sameTree(t, { keys, lines }) ? t.i : -1;
-      for (let i = at; i >= 0; i = t.lines.up[i]) {
+      const from = sameTree(t, { keys, lines }) ? t.i : -1;
+      for (let i = from; i >= 0; i = t.lines.up[i]) {
         const now = keys.indexOf(t.keys[i]);
         if (now < 0) continue;
-        const by = (head.current?.offsetHeight ?? 0) + (pin.current?.offsetHeight ?? 0) + topOf(now) + (i === t.i && isDetail(a.r) && open.keys.has(keys[now]) ? rowH : 0) - a.y;
+        /* where it is drawn (rows may be higher than theirs with what an app puts in them); not drawn, or moved by a motion,
+           where the heights say. Rows folding away above it, if drawn, are on the page until the next commit, which finds it
+           higher by them */
+        const same = i === t.i && !!a.el?.isConnected, el = rolling.current && !wraps && !auto ? null : same ? a.el : cellEl(P + now, U)?.closest('tr');
+        const body = head.current?.parentElement as HTMLTableElement | undefined, going = move && keys.indexOf(move.key) < now ? [...(body?.tBodies[body.tBodies.length - 1].rows ?? [])].filter((x) => x.classList.contains('sg-table__gone')).length * rowH : 0;
+        /* (the one above it takes its place, but whole: not as far behind the header as that row was) */
+        const y = i === t.i ? a.y : Math.max(a.y, t.top + (head.current?.offsetHeight ?? 0) + (pin.current?.offsetHeight ?? 0));
+        const at = el ? placeOf(el) : (head.current?.offsetHeight ?? 0) + (pin.current?.offsetHeight ?? 0) + topOf(now) + going;
+        const by = at + (!(el && same) && i === t.i && isDetail(a.r) && open.keys.has(keys[now]) ? rowH : 0) - y;
         /* (from where it was scrolled then: a shorter table may have been scrolled back already) */
         if (Math.abs(t.top + by - box.current.scrollTop) > 0.5) { box.current.scrollTop = t.top + by; lastTop.current = box.current.scrollTop; }
         break;
@@ -1060,7 +1124,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
       });
       scrolled.current = null;
     });
-  } : undefined;
+  } : anchored ? () => note() : undefined;
   /* the rows take the placeholder's place. WebKit, laying them out, can take the content for shorter at first and scroll
      back by the placeholder's height, at the end of the table: that was read as another fling, and the two went on in
      turns for good. The scroll is put back to where it was as the rows were rendered (after whatever anyone's handlers
@@ -1080,7 +1144,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
      last. Rows sorted, filtered or given in another order, or summary rows added above them, take the stop with the
      row; when the row is gone, the row now in its place holds the stop, and the key is kept until the focus is put on
      a cell, so a row that is only away for a while (a filter, a reload) has the stop again when it is back */
-  const [cellState, setCell] = useState<{ r: number; c: number; k: string | null }>({ r: -1, c: 0, k: null });
+  const [cellState, setCell] = useState<{ r: number; c: number; k: string | null; up?: boolean }>({ r: -1, c: 0, k: null });
   /* the rows as last committed: a place read from the document (a cell's data-r) is a place among those, whatever
      render the function reading it was made in (a handler that commits other rows before the grid's own handler runs
      leaves that one with the rows before) */
@@ -1094,23 +1158,27 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
     const i = Math.floor(cellState.r) - P;
     return i >= 0 && keys[i] === k ? i : keys.indexOf(k);
   }, [keys, cellState, P]);
-  /* (#715) its row went as a row above it closed: the nearest one still shown takes the stop, on the cell that opens it */
+  /* (#715) its row went as a row above it closed (one filtered out from under an open one is gone like any other): the nearest one still shown takes the stop, on the cell that opens it */
   const above = useMemo(() => {
     const d = drawn.current, k = cellState.k;
     if (held >= 0 || k === null || !lines || !d.up) return -1;
-    for (let i = d.up[d.keys.indexOf(k)] ?? -1; i >= 0; i = d.up[i]) { const at = keys.indexOf(d.keys[i]); if (at >= 0) return lines.kids[at] ? at : -1; }
+    for (let i = d.up[d.keys.indexOf(k)] ?? -1; i >= 0; i = d.up[i]) { const at = keys.indexOf(d.keys[i]); if (at >= 0) return lines.kids[at] && !lines.open[at] ? at : -1; }
     return -1;
   }, [held, cellState, lines, keys]);
   const stopR = above >= 0 ? P + above : held >= 0 ? P + held + (isDetail(cellState.r) ? 0.5 : 0) : cellState.r;
   /* the row has moved: its new place is kept (state adjusted while rendering, as React allows for its own), so that
      once the row is gone the stop is on the row where it was last, not where it was first focused */
-  if (above >= 0) setCell({ r: P + above, c: U, k: keys[above] });
+  const aboveC = above >= 0 && isGroup(sorted[above]) ? cellState.c : U;   /* (a heading keeps the column come from) */
+  if (above >= 0) setCell({ r: P + above, c: aboveC, k: keys[above], up: true });
   else if (stopR !== cellState.r) setCell({ ...cellState, r: stopR });
   /* the tab stop stays on the grid when rows are filtered away or columns hidden under it */
-  const cell = { r: Math.max(-1, Math.min(P + N - 1, Math.floor(stopR))), c: Math.max(0, Math.min(C - 1, above >= 0 ? U : cellState.c)) };
+  const cell = { r: Math.max(-1, Math.min(P + N - 1, Math.floor(stopR))), c: Math.max(0, Math.min(C - 1, above >= 0 ? aboveC : cellState.c)) };
   /* (#31) a row's detail is a stop while the row is open; after, its row's button is, where the detail was opened */
   const opened = (r: number) => r >= P && r < P + N && open.keys.has(keys[r - P]);
   if (isDetail(stopR)) { if (opened(cell.r)) cell.r += 0.5; else if (D >= 0) cell.c = D; }
+  /* (#715) one cell across the columns: a detail, or a group's heading */
+  const isHeading = (r: number) => r >= P && Number.isInteger(r) && r < P + N && isGroup(sorted[r - P]);
+  const spans = (r: number) => isDetail(r) || isHeading(r);
   const lastR = P + N - 1 + (N > 0 && opened(P + N - 1) ? 0.5 : 0);
   /* the grid's next row down or up from r: an open row's detail comes after it */
   const beside = (r: number, dir: 1 | -1) => (dir > 0
@@ -1124,16 +1192,16 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
      only standing in (the key kept is not the key of the row drawn there: its row is gone, or the place was asked for
      before its row was drawn), it is this row's from now on, unless the stop has been put elsewhere since this render */
   const putStop = (r: number, at: number) => {
-    /* a detail is one cell across the columns: the column come from is kept, to go on in */
-    const c = isDetail(r) ? cell.c : at;
+    /* a detail, or a heading, is one cell across the columns: the column come from is kept, to go on in */
+    const c = spans(r) ? cell.c : at;
     const to = stopAt(r, c), k = cell.r >= P && cell.r < P + N ? keys[Math.floor(cell.r) - P] : null;
     if (r !== cell.r || c !== cell.c || (to.k !== k && holdsFocus(cellEl(r, c)))) setCell(to);
-    else if (cellState.k !== k) setCell((s) => (s === cellState ? to : s));
+    else if (cellState.k !== k || cellState.up) setCell((s) => (s === cellState ? to : s));
   };
   /* a cell a key asked for that was not rendered: focused once its row is. `top` is where the box was scrolled to reach
      it: WebKit, laying out the new window's rows under a size container (container-type on an ancestor), can clamp
      the box's scroll back to where the rows were, so it is set again once they are there */
-  const want = useRef<{ r: number; c: number; top: number | null } | null>(null);
+  const want = useRef<{ r: number; c: number; top: number | null; up?: boolean } | null>(null);
   /* (#600) this grid's own: not a grid's inside one of its cells, which keeps its own cells, stops and keys */
   const mine = (x: Element) => x.closest(GRID) === head.current?.parentElement;
   /* (#605) a cell of this grid: a td or th of its own table. What an app puts in a cell may carry data-r too (a
@@ -1145,7 +1213,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
     for (let c = n.closest<HTMLElement>(CELL); c; c = c.parentElement?.closest<HTMLElement>(CELL) ?? null) if (own(c)) return c;
     return null;
   };
-  const cellEl = (r: number, c: number) => Array.from(box.current?.querySelectorAll<HTMLElement>(`[data-r="${r}"][data-c="${isDetail(r) ? 0 : c}"]`) ?? []).find(own) ?? null;
+  const cellEl = (r: number, c: number) => Array.from(box.current?.querySelectorAll<HTMLElement>(`[data-r="${r}"][data-c="${spans(r) ? 0 : c}"]`) ?? []).find(own) ?? null;
   /* (#600) a cell's controls, in order. Left out: what cannot take the focus (disabled; hidden or inert in the cell,
      or not rendered by its styles; only what the cell hides counts, so a table in a hidden panel keeps its stops for
      when it is shown), and a grid inside the cell (its box, and what is in its cells, which are its own) */
@@ -1164,9 +1232,11 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
      (APG's grid: F2, or Enter) */
   const isComplex = (inner: HTMLElement[]) => inner.length > 1 || inner.some((x) => x.matches(KEEPS_KEYS));
   /* where focus goes in a cell: its control when it has one, else the cell itself. A row's detail (#31) is always the
-     cell, whatever it holds: it is there to be read */
+     cell, whatever it holds: it is there to be read. So is a group's heading (#715) */
   const detailCell = (el: HTMLElement) => el.classList.contains(DETAIL_CELL);
-  const target = (el: HTMLElement) => { if (detailCell(el)) return el; const inner = controlsIn(el); return inner.length && !isComplex(inner) ? inner[0] : el; };
+  const headingCell = (el: HTMLElement) => el.classList.contains(BAND_CELL);
+  const wideCell = (el: HTMLElement) => detailCell(el) || headingCell(el);
+  const target = (el: HTMLElement) => { if (wideCell(el)) return el; const inner = controlsIn(el); return inner.length && !isComplex(inner) ? inner[0] : el; };
   /* inside a cell, Tab goes round the cell's stops: each control, but a group that moves its own focus with the arrow
      keys once, at its chosen item (else its first): a composite (SegmentedControl's radios, a toolbar, tabs, a listbox
      that is focused itself with its options), or native radios of one name (RadioGroup) */
@@ -1188,7 +1258,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   const reveal = (el: HTMLElement) => {
     const b = box.current, x = b?.scrollLeft ?? 0;
     el.focus({ preventScroll: true });
-    (detailCell(el) ? el.firstElementChild ?? el : el).scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    (wideCell(el) ? el.firstElementChild ?? el : el).scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
     if (b && b.scrollLeft !== x) b.scrollLeft = x;
     if (b && scrolled.current !== null) scrolled.current = b.scrollTop;
   };
@@ -1206,7 +1276,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
     const el = cellEl(rr, cc);
     /* set on every key, also one that leaves the stop where it is (an arrow at the grid's edge): the render it
        brings puts the tab order right after every handler of the key has run */
-    if (el) { setCell(stopAt(rr, cc)); if (isDetail(rr)) { reveal(el); return; } target(el).focus({ preventScroll: false }); el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); return; }
+    if (el) { setCell(stopAt(rr, cc)); if (spans(rr)) { reveal(el); return; } target(el).focus({ preventScroll: false }); el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); return; }
     /* not rendered (virtualised): scroll it into the window, focus once rendered. Until then the stop is that place's,
        not a row's (#605): the row there now may not be the one drawn there */
     setCell({ r: rr, c: cc, k: null });
@@ -1216,7 +1286,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
       const top = (head.current?.offsetHeight ?? 0) + (pin.current?.offsetHeight ?? 0);
       const y = top + (isDetail(rr) ? topOf(Math.floor(rr) - P) + rowH : topOf(rr - P));
       /* (a detail from its top: it may be higher than the box) */
-      if (y < b.scrollTop + top || isDetail(rr)) b.scrollTop = y - top; else b.scrollTop = y - b.clientHeight + rowH;
+      if (y < b.scrollTop + top || isDetail(rr)) b.scrollTop = y - top; else if (y > b.scrollTop + b.clientHeight - rowH) b.scrollTop = y - b.clientHeight + rowH;
       want.current.top = b.scrollTop;
       measure();
     }
@@ -1236,7 +1306,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
     const to = target(el);
     if (isFocused(to)) putStop(w.r, w.c); else to.focus({ preventScroll: true });
     /* in sight sideways too, and up and down where the details drawn with it were higher or lower than counted */
-    if (detailCell(el)) reveal(el); else el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    if (wideCell(el)) reveal(el); else el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
     if (b && scrolled.current !== null) scrolled.current = b.scrollTop;
     if (geo) note();
   });
@@ -1361,11 +1431,15 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
     /* (#715) one in a row folding away is as good as gone: still on the page, but no longer to be used */
     const went = (x: Element | null) => !!x && (!x.isConnected || !!x.closest('.sg-table__gone') && b.contains(x));
     if (went(focused.current) && (!a || a === document.body || went(a)) && focused.current) {
+      /* (#715) to the row above, or the group's heading, that its row was closed under: it may be out of the window, and no
+         other row stands in for it */
+      if (want.current?.up) return;
+      if (cellState.up && !cellEl(cell.r, cell.c)) { focusCell(cell.r, cell.c); if (want.current) want.current.up = true; return; }
       /* (#31) out of a detail that went at once (several closed together): to its row's button, which may be out of sight */
       let was: HTMLElement | null = null;   /* this table's own detail: the focus may have been in a table in it, or this table be in one */
       for (let c = focused.current.closest<HTMLElement>(`.${DETAIL_CELL}`); c; c = c.parentElement?.closest<HTMLElement>(`.${DETAIL_CELL}`) ?? null) if (detailOf.get(c)?.grid === b.querySelector(':scope > table')) was = c;
       const i = was ? keys.indexOf(detailOf.get(was)!.key) : -1, r = P + i;
-      if (i >= 0 && cellEl(r, U)) leaveDetail(r); else if (was) reveal(target(el)); else target(el).focus({ preventScroll: true });
+      if (i >= 0 && cellEl(r, U)) leaveDetail(r); else if (was || headingCell(el)) reveal(target(el)); else target(el).focus({ preventScroll: true });
     }
   });
   const pageRows = Math.max(1, Math.floor(((box.current?.clientHeight ?? 400) - (head.current?.offsetHeight ?? 0)) / rowH) - 1);
@@ -1379,11 +1453,11 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
      the focused row stand in for them: the copy is then the browser's */
   const rowsText = (cell: HTMLElement | null) => {
     let out: [T, boolean][] = [];
-    if (selSet.size) out = sorted.filter((r, i) => selSet.has(keys[i])).map((r) => [r, false]);
+    if (selSet.size) sorted.forEach((r, i) => { if (!isGroup(r) && selSet.has(keys[i])) out.push([r, false]); });
     else if (cell) {
       const r = +cell.dataset.r!;
       if (r >= 0 && r < P) out = [[pinnedRows[r], true]];
-      else if (r >= P && r - P < sorted.length) out = [[sorted[r - P], false]];
+      else if (r >= P && r - P < sorted.length) { const row = sorted[r - P]; if (!isGroup(row)) out = [[row, false]]; }
     }
     if (!out.length || !cols.length) return null;
     return { count: out.length, text: out.map(([row, pinned]) => record(cols.map((c) => field(cellText(c, row, pinned, locale), '\t', true)), '\t')).join('\r\n') };
@@ -1462,10 +1536,10 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
     const from = cellOf(e.target as HTMLElement);
     if (!from) return;
     const r = +from.dataset.r!, c = +from.dataset.c!;
-    const k = e.key, ctrl = e.ctrlKey || e.metaKey, inDetail = detailCell(from);
+    const k = e.key, ctrl = e.ctrlKey || e.metaKey, inDetail = detailCell(from), inHead = headingCell(from), wide = inDetail || inHead;
     /* (#600) inside a cell of several controls, or with a field: the keys are the controls', but Tab and Shift+Tab go
        round the cell's controls, and Escape or F2 come back out to the cell */
-    if (e.target !== from && (inDetail || isComplex(controlsIn(from))) && !(ctrl && (k === 'a' || k === 'A') && (e.target as HTMLElement).matches('.sg-table__kids'))) {
+    if (e.target !== from && (inDetail || isComplex(controlsIn(from))) && !(ctrl && (k === 'a' || k === 'A') && (e.target as HTMLElement).matches('.sg-table__kids, .sg-table__fold'))) {
       if (k === 'Escape' || k === 'F2') { e.preventDefault(); from.focus({ preventScroll: inDetail }); if (box.current) restop(box.current, from); return; }
       /* with Alt too: Safari's Option+Tab is its Tab through buttons and links. From what is not one of the cell's
          controls (Firefox stops on a scroller with no tab stop inside, such as a segmented control's own) Tab is the
@@ -1475,6 +1549,13 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
         const n = stops.length;
         if (i >= 0) { e.preventDefault(); const to = stops[(i + (e.shiftKey ? -1 : 1) + n) % n].at; if (inDetail) reveal(to); else to.focus(); }
       }
+      return;
+    }
+    /* (#715) a group's heading: Enter folds or opens it, F2 goes in to its controls and Escape or F2 comes back out */
+    if (inHead && (k === 'F2' || k === 'Escape') && e.target !== from) { e.preventDefault(); reveal(from); return; }
+    if (inHead && e.target === from && (k === 'Enter' || k === ' ' || k === 'F2')) {
+      e.preventDefault();
+      if (k === 'Enter') toggleKids(r - P); else if (k === 'F2') { const to = stopsIn(from)[0]?.at; if (to) reveal(to); }
       return;
     }
     /* (#715) Enter on the cell that holds a row's button opens or closes the row, whatever else is in the cell */
@@ -1491,7 +1572,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
     /* to the cell on that side: right to left, the next column is on the left (#607 R-296) */
     const on = k === 'ArrowRight' || k === 'ArrowLeft' ? ((k === 'ArrowRight') === (dirOf(e.currentTarget) === 'ltr') ? 1 : -1) : 0;
     /* (#31) a detail is one cell: left, right, Home and End stay in it, and up and down go on in the column come from */
-    if (inDetail && (on || ((k === 'Home' || k === 'End') && !ctrl))) { e.preventDefault(); return; }
+    if (wide && (on || ((k === 'Home' || k === 'End') && !ctrl))) { e.preventDefault(); return; }
     if (inDetail && k === ' ') return;
     /* in a table that does not scroll itself, a detail past the edge of the window, or of a panel that scrolls around the
        table, is theirs to scroll: the browser's key */
@@ -1505,19 +1586,19 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
       if (k === 'PageDown' ? d.bottom > bottom + 1 : d.top < top - 1) return;
     }
     if (inDetail && (k === 'PageDown' || k === 'PageUp') && pageDetail(from, k === 'PageDown' ? 1 : -1)) { e.preventDefault(); return; }
-    const col = inDetail ? cell.c : c;
+    const col = wide ? cell.c : c;
     if (on) n = [r, c + on];
     else if (k === 'ArrowDown') n = [beside(r, 1), col];
     else if (k === 'ArrowUp') n = [beside(r, -1), col];
     else if (geo && (k === 'PageDown' || k === 'PageUp')) n = [k === 'PageDown' ? Math.min(lastR, pageOpen(r, 1)) : Math.max(r < P ? -1 : P, pageOpen(r, -1)), col];
     else if (k === 'Home') n = ctrl ? [P > 0 ? 0 : P, 0] : [r, 0];
     else if (k === 'End') n = ctrl ? [lastR, C - 1] : [r, C - 1];
-    else if (k === 'PageDown') n = [Math.min(P + N - 1, wraps ? pageTo(r, 1) : r + pageRows), c];
-    else if (k === 'PageUp') n = [Math.max(r < P ? -1 : P, wraps ? pageTo(r, -1) : r - pageRows), c];
+    else if (k === 'PageDown') n = [Math.min(P + N - 1, wraps ? pageTo(r, 1) : r + pageRows), col];
+    else if (k === 'PageUp') n = [Math.max(r < P ? -1 : P, wraps ? pageTo(r, -1) : r - pageRows), col];
     /* Space chooses the row from the cell or its checkbox; a control of the app's in a cell keeps it (#600) */
     else if (k === ' ' && selectable && r >= P && (e.target === from || from.classList.contains('sg-table__check'))) { e.preventDefault(); toggleRow(r - P, e.shiftKey); return; }
-    else if (k === 'Enter' && r >= P && onRowClick && (e.target as HTMLElement) === from) { e.preventDefault(); onRowClick(sorted[r - P]); return; }
-    else if (ctrl && (k === 'a' || k === 'A') && selectable) { e.preventDefault(); setSel([...new Set([...sel, ...keys])]); return; }
+    else if (k === 'Enter' && r >= P && onRowClick && (e.target as HTMLElement) === from) { e.preventDefault(); onRowClick(sorted[r - P] as T); return; }
+    else if (ctrl && (k === 'a' || k === 'A') && selectable) { e.preventDefault(); setSel([...new Set([...sel, ...rowKeys])]); return; }
     if (!n) return;
     e.preventDefault();
     focusCell(n[0], n[1]);
@@ -1535,7 +1616,8 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
     const end = (drawn = false) => { rolling.current = null; if (drawn) flushSync(done); else done(); };
     const tr = () => cellEl(P + i, U)?.closest('tr') ?? null, row = tr();
     const y = row?.getBoundingClientRect(), v = b.getBoundingClientRect();
-    if (!y || y.bottom < Math.max(v.top, 0) || y.top > Math.min(v.bottom, innerHeight)) { was?.run.stop(); end(); return; }
+    /* (behind the header and the summary rows is out of sight too: what is under them has been held still already) */
+    if (!y || y.bottom < Math.min(0.5, y.height) + Math.max(v.top + (head.current?.offsetHeight ?? 0) + (pin.current?.offsetHeight ?? 0), 0) || y.top > Math.min(v.bottom, innerHeight)) { was?.run.stop(); end(); return; }
     /* the rows under it: the lines themselves, or those going */
     const parts = () => {
       const under: HTMLElement[] = [], after: HTMLElement[] = [];
@@ -1547,7 +1629,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
       }
       return { under, after };
     };
-    rolling.current = { key: move.key, run: moveRows({ box: b, row: row!, parts, open: move.open, chevron: () => tr()?.querySelector<SVGElement>('.sg-table__kids svg') ?? null, whole: !virtual, from: was?.key === move.key ? was.run.take() : null, onEnd: end }) };
+    rolling.current = { key: move.key, run: moveRows({ box: b, row: row!, parts, open: move.open, chevron: () => tr()?.querySelector<SVGElement>('.sg-table__kids svg, .sg-table__fold svg') ?? null, whole: !virtual, from: was?.key === move.key ? was.run.take() : null, onEnd: end }) };
   }, [move]);
   useIsoLayoutEffect(() => { rolling.current?.run.again(); });
   useIsoLayoutEffect(() => () => { rolling.current?.run.stop(); rolling.current = null; }, []);
@@ -1728,7 +1810,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
     const placed = c.description ? <Tooltip content={c.description} placement="top">{body}</Tooltip> : body;
     const w = barWidth(c.meter?.width);
     return (
-      <th key={c.key} scope="col" rowSpan={rowSpan} aria-sort={aria} data-r={-1} data-c={colIdx} data-tree={(childRows && ci === 0) || undefined} tabIndex={-1} data-align={alignOf(c)} data-auto={c.width === 'auto' || undefined} data-held={(c.width === 'auto' && widthOf(c) !== 'auto') || undefined}
+      <th key={c.key} scope="col" rowSpan={rowSpan} aria-sort={aria} data-r={-1} data-c={colIdx} data-tree={(branched && ci === 0) || undefined} tabIndex={-1} data-align={alignOf(c)} data-auto={c.width === 'auto' || undefined} data-held={(c.width === 'auto' && widthOf(c) !== 'auto') || undefined}
         className={colClass(colIdx, ci)}
         aria-labelledby={words} aria-describedby={c.resizable && (c.sortable || c.description) ? `${id}-keys` : undefined}
         style={resizable ? { ...cellStyle(colIdx, c), zIndex: headZ(colIdx) } : cellStyle(colIdx, c)}>
@@ -1760,7 +1842,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   /* the selection is the table's, not a form's: `form=""` (no form has that id) keeps its checkboxes out of any form
      around the table, so a reset of it does not untick them while the rows stay selected */
   const selectAllBox = (
-    <Checkbox className="sg-table__checkbox" form="" aria-label={labels.selectAll ?? t.selectAll} checked={allOn} indeterminate={someOn} onChange={toggleAll} disabled={!N} />
+    <Checkbox className="sg-table__checkbox" form="" aria-label={labels.selectAll ?? t.selectAll} checked={allOn} indeterminate={someOn} onChange={toggleAll} disabled={!rowKeys.length} />
   );
 
   /* ---- body */
@@ -1824,7 +1906,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
       </span>
     );
   };
-  const renderCells = (row: T, ri: number, gridRow: number | undefined, pinned: boolean, isSel: boolean, line = lines && !pinned ? { level: lines.level[ri], kids: lines.kids[ri], open: lines.open[ri] } : null) => (
+  const renderCells = (row: T, ri: number, gridRow: number | undefined, pinned: boolean, isSel: boolean, line = lines && !pinned ? { nth: lines.nth[ri], indent: lines.indent[ri], kids: lines.kids[ri], open: lines.open[ri] } : null) => (
     <>
       {selectable && (
         <td className="sg-table__sticky sg-table__check" style={checkStyle} data-r={gridRow} data-c={gridRow === undefined ? undefined : 0} tabIndex={-1}>
@@ -1833,7 +1915,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
           {!pinned && (
             <label className="sg-check sg-table__checkbox">
               <input type="checkbox" className="sg-check__input" form="" checked={isSel}
-                {...selectName(row, ri)}
+                {...(gridRow === undefined ? null : selectName(row, ri))}
                 onChange={() => {}} onClick={(e) => { e.stopPropagation(); toggleRow(ri, e.shiftKey); }} />
               <span className="sg-check__box" aria-hidden="true"><svg className="sg-check__mark" viewBox="0 0 16 16"><path className="sg-check__tick" d="M3.5 8.4l3 3 6-6.6" /></svg></span>
             </label>
@@ -1843,7 +1925,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
       {D >= 0 && (
         <td className={ownClass(D)} style={stickAt(D)} data-r={gridRow} data-c={gridRow === undefined ? undefined : D} tabIndex={-1}>
           {!pinned && (!canExpand || canExpand(row)) && (
-            <button type="button" className="sg-table__open" aria-expanded={gridRow !== undefined && open.keys.has(keys[ri])} aria-controls={gridRow !== undefined && open.keys.has(keys[ri]) ? `${id}-d${ri}` : undefined} {...detailName(row, ri)}
+            <button type="button" className="sg-table__open" aria-expanded={gridRow !== undefined && open.keys.has(keys[ri])} aria-controls={gridRow !== undefined && open.keys.has(keys[ri]) ? `${id}-d${ri}` : undefined} {...(gridRow === undefined ? null : detailName(row, ri))}
               onClick={() => toggleOpen(keys[ri])}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5l6.5 6.5L9 18.5" /></svg>
             </button>
@@ -1855,8 +1937,8 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
         /* (#600) a date is written in the device's time zone, which the server's may not be: it waits for the page to
            be hydrated, so the two match (a table rendered in the browser has it at once) */
         let wait = false, v: unknown;
-        if (c.meter) v = meterCell(c, c.meter, row, ri, pinned, isSel);
-        else if (c.render) v = c.render(row, { index: ri, selected: isSel, pinned });
+        if (c.meter) v = meterCell(c, c.meter, row, line?.nth ?? ri, pinned, isSel);
+        else if (c.render) v = c.render(row, { index: line?.nth ?? ri, selected: isSel, pinned });
         else {
           const own = (row as Record<string, unknown>)[c.key];
           wait = !client && own instanceof Date && !isEmpty(own);
@@ -1865,13 +1947,13 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
         const Tag = ci === 0 ? 'th' : 'td';
         const content = wait ? null : isEmpty(v) ? noneMark(pinned) : (v as ReactNode);
         /* (#715) the first column shown carries the tree: the row's level, its button (or the button's room), its content */
-        const branch = ci === 0 ? line : null;
+        const branch = ci === 0 && branched ? line : null;
         return (
-          <Tag key={c.key} {...(Tag === 'th' ? { scope: 'row', id: pinned || branch ? undefined : `${id}-h${ri}` } : {})} data-r={gridRow} data-c={gridRow === undefined ? undefined : colIdx} tabIndex={-1} data-align={alignOf(c)} data-wrap={(c.wrap && !pinned && !c.meter) || undefined} data-auto={c.width === 'auto' || undefined} data-held={(c.width === 'auto' && widthOf(c) !== 'auto') || undefined}
+          <Tag key={c.key} {...(Tag === 'th' ? { scope: 'row', id: pinned || branch || gridRow === undefined ? undefined : `${id}-h${ri}` } : {})} data-r={gridRow} data-c={gridRow === undefined ? undefined : colIdx} tabIndex={-1} data-align={alignOf(c)} data-wrap={(c.wrap && !pinned && !c.meter) || undefined} data-auto={c.width === 'auto' || undefined} data-held={(c.width === 'auto' && widthOf(c) !== 'auto') || undefined}
             className={colClass(colIdx, ci)}
             style={cellStyle(colIdx, c)}>
             {branch ? (
-              <span className="sg-table__branch" style={{ ['--_lvl' as string]: branch.level - 1 } as CSSProperties}>
+              <span className="sg-table__branch" style={{ ['--_lvl' as string]: branch.indent } as CSSProperties}>
                 {branch.kids
                   ? <button type="button" className="sg-table__open sg-table__kids" aria-expanded={branch.open} {...(gridRow === undefined ? null : kidsName(row, ri))} onClick={() => toggleKids(ri)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5l6.5 6.5L9 18.5" /></svg></button>
                   : <span className="sg-table__kids" />}
@@ -1884,19 +1966,42 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
     </>
   );
 
+  /* folding away, they are the same rows to React as before: what is in their cells keeps its state */
+  const goneUnder = (key: string) => (move?.key !== key ? [] : move.gone.map((g) => (
+    <Fragment key={g.key}>
+      <tr className="sg-table__gone" aria-hidden="true" inert={INERT} aria-selected={selectable ? selSet.has(g.key) : undefined} data-muted={rowState?.(g.row)?.muted || undefined} data-highlighted={rowState?.(g.row)?.highlighted || undefined}>{renderCells(g.row, g.index, undefined, false, selSet.has(g.key), g)}</tr>
+    </Fragment>
+  )));
+  const gapTo = (first: boolean) => (first && after && after.start > range.end ? [<tr key="sg:gap" aria-hidden="true" style={{ height: topOf(after.start) - topOf(range.end) }} />] : []);
+  /* (#715) a group's heading: one cell across the table, in view as the columns scroll; its button is named by its text */
+  const heading = (g: Group<T>, ri: number, first: boolean) => {
+    const own = labels.group?.(g.key), gid = `${id}-g${ri}`;
+    return [...gapTo(first), (
+      <tr key={g.line} className="sg-table__band" aria-rowindex={(groups ? 3 : 2) + P + ri + (geo ? geo.above(ri) : 0)} aria-level={1} aria-posinset={lines!.pos[ri]} aria-setsize={lines!.size[ri]} aria-expanded={lines!.open[ri]}>
+        <td colSpan={Math.max(1, C)} className={BAND_CELL} data-tree={(!!childRows && U > 0) || undefined} data-r={P + ri} data-c={0} tabIndex={-1}>
+          <div className="sg-table__band-view">
+            <button type="button" className="sg-table__open sg-table__fold" aria-expanded={lines!.open[ri]} {...(own?.trim() ? { 'aria-label': own } : { 'aria-labelledby': gid })} onClick={() => toggleKids(ri)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5l6.5 6.5L9 18.5" /></svg></button>
+            <GroupLabel id={gid} onChange={() => { if (box.current) restop(box.current, stopCell()); }}>{groupLabel ? groupLabel(g.key, g.rows) : g.key.trim() ? g.key : t.unnamedGroup}</GroupLabel>
+            {rowCount === undefined && <span className="sg-table__band-count"><span aria-hidden="true">{g.rows.length.toLocaleString(locale)}</span><span className="sg-visually-hidden">{t.groupRows(g.rows.length)}</span></span>}
+          </div>
+        </td>
+      </tr>
+    ), ...goneUnder(g.line)];
+  };
+
   const minWidth = baseSum;
   const showSkeleton = loading && N === 0;
   const total = lines && rowCount !== undefined ? -1 : (rowCount ?? N) + P + (groups ? 2 : 1) + open.at.length;
   const table = (
     /* tabIndex -1: Firefox makes a scrolling box a tab stop of its own; here the grid's single tab stop scrolls it */
-    <div ref={boxRef} {...rest} tabIndex={-1} className={cx('sg-table', `sg-table--${density}`, loading && 'sg-table--loading', resizable && 'sg-table--resizable', virtual && 'sg-table--virtual', maxHeight !== undefined && 'sg-table--scroll-y', auto && 'sg-table--auto', anchored && 'sg-table--anchored', className)} style={{ maxHeight, ...style, ...(hasDetail && { ['--_tbl-own' as string]: U, ...(boxW > 0 && { ['--_tbl-view' as string]: `${boxW}px` }) }), ['--_rh' as string]: `${rowH}px`, ['--_pin-h' as string]: `${P * rowH}px`, ['--_stick-w' as string]: auto ? '0' : live && stickyLeft[liveAt] !== undefined ? `calc(${stickyW}px + var(--_tbl-dx, 0px))` : `${stickyW}px` } as CSSProperties}
+    <div ref={boxRef} {...rest} tabIndex={-1} className={cx('sg-table', `sg-table--${density}`, loading && 'sg-table--loading', resizable && 'sg-table--resizable', virtual && 'sg-table--virtual', maxHeight !== undefined && 'sg-table--scroll-y', auto && 'sg-table--auto', anchored && 'sg-table--anchored', className)} style={{ maxHeight, ...style, ...((hasDetail || !!parts) && { ['--_tbl-own' as string]: U, ...(boxW > 0 && { ['--_tbl-view' as string]: `${boxW}px` }) }), ['--_rh' as string]: `${rowH}px`, ['--_pin-h' as string]: `${P * rowH}px`, ['--_stick-w' as string]: auto ? '0' : live && stickyLeft[liveAt] !== undefined ? `calc(${stickyW}px + var(--_tbl-dx, 0px))` : `${stickyW}px` } as CSSProperties}
       /* the table's own scroll and fling bookkeeping always runs, followed by the app's handlers */
       onScroll={(e) => { onScroll?.(); if (gesture.current) follow(); else unkeep(); refreeze(); appScroll?.(e); }} onPointerDown={(e) => { if (flinging) endFling(); appPointerDown?.(e); }} aria-busy={loading || undefined}>
       {resizable && <span id={`${id}-keys`} hidden>{t.headerKeys}</span>}
       {selectable && cols.length > 0 && <span id={`${id}-sel`} hidden>{t.selectRow}</span>}
       {D >= 0 && cols.length > 0 && <span id={`${id}-det`} hidden>{t.rowDetail}</span>}
-      {lines && cols.length > 0 && <span id={`${id}-kid`} hidden>{t.rowsUnder}</span>}
-      <table role={childRows ? 'treegrid' : 'grid'} aria-label={label} aria-describedby={describedBy} aria-rowcount={total} aria-colcount={C} aria-multiselectable={selectable || undefined} style={{ ...(hasDetail && !cols.length ? { width: baseSum } : null), ...(auto ? autoStart : fixed ? { minWidth: 0, width: `calc(${baseSum}px${live ? ' + var(--_tbl-dx, 0px)' : ''} + var(--_tbl-rest))` } : { minWidth }), ...endPad } as CSSProperties} onKeyDown={onKey} onCopy={onCopy}
+      {childRows && cols.length > 0 && <span id={`${id}-kid`} hidden>{t.rowsUnder}</span>}
+      <table role={lines ? 'treegrid' : 'grid'} aria-label={label} aria-describedby={describedBy} aria-rowcount={total} aria-colcount={C} aria-multiselectable={selectable || undefined} style={{ ...(hasDetail && !cols.length ? { width: baseSum } : null), ...(auto ? autoStart : fixed ? { minWidth: 0, width: `calc(${baseSum}px${live ? ' + var(--_tbl-dx, 0px)' : ''} + var(--_tbl-rest))` } : { minWidth }), ...endPad } as CSSProperties} onKeyDown={onKey} onCopy={onCopy}
         onBlur={(e) => {
           /* focus left the grid (a click elsewhere, Tab away): the grid no longer holds it, and must not take it
              back when that cell scrolls out of the window later. A cell taken out of the document loses focus
@@ -1965,6 +2070,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
             })}</tr>
           )}
           {!fling && [range, ...(after ? [after] : [])].flatMap((part) => sorted.slice(part.start, part.end).flatMap((row, k) => {
+            if (isGroup(row)) return heading(row, part.start + k, part === after && !k);
             const ri = part.start + k, key = keys[ri], isSel = selSet.has(key), st = rowState?.(row);
             /* open, or closed and still folding away; its place in the grid counts the details above it */
             const isOpen = open.keys.has(key), index = (groups ? 3 : 2) + P + ri + (geo ? geo.above(ri) : 0);
@@ -1975,7 +2081,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
                   {renderCells(row, ri, P + ri, false, isSel)}
                 </tr>
                 {renderDetail && (isOpen || folds.run.has(key)) && (
-                  <DetailRow rowKey={key} open={isOpen} move={folds.run.has(key)} r={P + ri + 0.5} index={index + 1} span={C} id={`${id}-d${ri}`} now={virtual}
+                  <DetailRow rowKey={key} open={isOpen} move={folds.run.has(key)} r={P + ri + 0.5} index={index + 1} span={C} id={`${id}-d${ri}`} now={virtual || anchored}
                     onHeight={(h, drawn) => tell(key, h, drawn)} onEnd={() => landed(key)} button={() => { const el = cellEl(P + ri, D); return el?.querySelector<HTMLElement>('.sg-table__open') ?? cellEl(P + ri, U); }}
                     onLeave={() => leaveDetail(P + ri)} onChange={() => { if (box.current) restop(box.current, stopCell()); }}>
                     {isOpen ? renderDetail(row) : null}
@@ -1983,14 +2089,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
                 )}
               </Fragment>
             );
-            const gap = part === after && !k && after.start > range.end ? [<tr key="sg:gap" aria-hidden="true" style={{ height: topOf(after.start) - topOf(range.end) }} />] : [];
-            if (move?.key !== key || !move.gone.length) return [...gap, drawn];
-            /* folding away, they are the same rows to React as before: what is in their cells keeps its state */
-            return [...gap, drawn, ...move.gone.map((g) => (
-              <Fragment key={g.key}>
-                <tr className="sg-table__gone" aria-hidden="true" inert={INERT} aria-selected={selectable ? selSet.has(g.key) : undefined} data-muted={rowState?.(g.row)?.muted || undefined} data-highlighted={rowState?.(g.row)?.highlighted || undefined}>{renderCells(g.row, g.index, undefined, false, selSet.has(g.key), g)}</tr>
-              </Fragment>
-            ))];
+            return [...gapTo(part === after && !k), drawn, ...goneUnder(key)];
           }))}
           {virtual && (after ?? range).end < N && <tr aria-hidden="true" style={{ height: topOf(N) - topOf((after ?? range).end) }} />}
         </tbody>
