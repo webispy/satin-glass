@@ -40,6 +40,18 @@ export function sortRows<T>(rows: readonly T[], columns: readonly Column<T>[], s
     return sign * compareValues(a.v, b.v, collator) || a.i - b.i;
   }).map((x) => x.r);
 }
+/* (#715) every row given and every row under them, each before its own, open or not; `order` sorts siblings */
+export function eachRow<T>(rows: readonly T[], under: ((row: T) => readonly T[] | undefined) | undefined, see: (row: T) => void, order: (rows: readonly T[]) => readonly T[] = (r) => r): void {
+  /* (a list of what is left at each level, not a call: a chain of thousands would overflow the stack) */
+  const left = [{ rows: order(rows), i: 0 }];
+  for (let at = left[0]; at; at = left[left.length - 1]) {
+    if (at.i === at.rows.length) { left.pop(); continue; }
+    const r = at.rows[at.i++];
+    see(r);
+    const kids = under?.(r);
+    if (kids?.length) left.push({ rows: order(kids), i: 0 });
+  }
+}
 export const headerTextOf = <T,>(c: Column<T> | undefined, key: string): string =>
   c?.headerText ?? (typeof c?.header === 'string' || typeof c?.header === 'number' ? String(c.header) : key);
 /* (#563) where an amount sits between min and max, from 0 to 1: clamped at both ends first, and halved before the
@@ -119,6 +131,9 @@ export type TableCSVOptions<T> = {
   manualSort?: boolean;
   /** the pinned summary rows, written before the data in their order, as the table shows them */
   pinnedRows?: readonly T[];
+  /** the rows under a row, as the table's `childRows`: each is written after its row, sorted among its siblings, whether its
+      row is open or not. The level is not written: add a column whose `textValue` gives it, if the file needs it */
+  childRows?: (row: T) => readonly T[] | undefined;
   /** BCP 47 locale for sorting text, and passed to each column's `textValue` and a meter's `format` and `secondary`
       (default: 'en-US') */
   locale?: string;
@@ -144,14 +159,13 @@ export type TableCSVOptions<T> = {
     @param options the view to match and the CSV's format (see TableCSVOptions)
     @returns the CSV text */
 export function tableToCSV<T>(rows: readonly T[], columns: readonly Column<T>[], options: TableCSVOptions<T> = {}): string {
-  const { hiddenColumns, sort = null, manualSort, pinnedRows = [], locale = 'en-US', separator = ',', header = true, bom = false, escapeFormulas = true } = options;
+  const { hiddenColumns, sort = null, manualSort, pinnedRows = [], childRows, locale = 'en-US', separator = ',', header = true, bom = false, escapeFormulas = true } = options;
   const cols = shownColumns(columns, hiddenColumns);
   if (!cols.length) return '';
-  const body = manualSort ? rows : sortRows(rows, cols, sort, locale);
   const line = (row: T, pinned: boolean) => record(cols.map((c) => field(cellText(c, row, pinned, locale), separator, escapeFormulas)), separator);
   const out: string[] = [];
   if (header) out.push(record(cols.map((c) => field(headerTextOf(c, c.key), separator, escapeFormulas)), separator));
   for (const r of pinnedRows) out.push(line(r, true));
-  for (const r of body) out.push(line(r, false));
+  eachRow(rows, childRows, (r) => out.push(line(r, false)), (r) => (manualSort ? r : sortRows(r, cols, sort, locale)));
   return (bom ? '\uFEFF' : '') + out.join('\r\n');
 }

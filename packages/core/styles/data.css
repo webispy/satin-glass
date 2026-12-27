@@ -2148,6 +2148,20 @@ button.sg-sequencechart__item { cursor: pointer; }
 .sg-table__open[aria-expanded="true"] svg { transform: scaleX(var(--_sg-flip, 1)) rotate(90deg); }
 @media (hover: hover) { .sg-table__open:hover { color: var(--sg-label); } }
 .sg-table .sg-table__toggle > .sg-table__open:focus-visible { outline-offset: calc(-1 * var(--sg-focus-width)); }
+/* (#715) rows under rows: 20 px a level (TreeView's), the button's 24 px kept on a row with none, so siblings line up; the
+   column's title starts where the first level's text does. In a column too narrow for its level the indent stops where the
+   button and 60 px of the text still fit; one sized by its content is as wide as it needs */
+.sg-table__branch { display: flex; align-items: center; min-width: 0; padding-inline-start: clamp(0px, var(--_lvl, 0) * 20px, 100% - 78px); }
+.sg-table [data-auto]:not([data-held]) > .sg-table__branch { padding-inline-start: calc(var(--_lvl, 0) * 20px); }
+.sg-table__kids { flex: none; inline-size: 24px; margin-inline-start: -6px; }
+.sg-table [data-r] .sg-table__branch > .sg-table__kids:focus-visible { outline-offset: calc(-1 * var(--sg-focus-width)); }
+/* on the first line of a cell that wraps, no taller than its 20 px line */
+.sg-table [data-wrap] > .sg-table__branch { align-items: flex-start; }
+.sg-table [data-wrap] > .sg-table__branch > .sg-table__kids { block-size: 24px; margin-block: -2px; }
+.sg-table__gone { pointer-events: none; }
+.sg-table__branch-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sg-table__branch-text:has(:focus-visible) { overflow: visible; }
+.sg-table > table[role="treegrid"] > thead th[data-tree] { padding-inline-start: 30px; }
 .sg-table > table > tbody > tr.sg-table__row--open > * { --_hline: transparent; }
 .sg-table tbody tr.sg-table__detail { height: auto; }
 .sg-table tbody tr.sg-table__detail > td { --_row-bg: var(--sg-surface); padding: 0; white-space: normal; overflow: visible; text-align: start; vertical-align: top; }
