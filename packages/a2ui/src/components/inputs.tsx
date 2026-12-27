@@ -251,7 +251,7 @@ export function A2uiChoicePicker(r: Rendered<{ label?: unknown; variant?: string
     (host.current?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]') ?? host.current?.querySelector<HTMLElement>('[role="radio"]'))?.focus();
   }, [segment]);
   const filter = props.filterable && (
-    <SearchField label={env.words.filter} value={query} onChange={(e) => setQuery(e.target.value)} clearable onClear={() => setQuery('')} />
+    <div lang={env.wordLang('filter')}><SearchField label={env.words.filter} value={query} onChange={(e) => setQuery(e.target.value)} clearable onClear={() => setQuery('')} /></div>
   );
   /* a filter that empties the list says so where the focus stays (the search field): in a polite status, mounted with
      the filter so that a change of its text is announced (WCAG 4.1.3). The note that shows the same words is then
@@ -274,8 +274,9 @@ export function A2uiChoicePicker(r: Rendered<{ label?: unknown; variant?: string
     );
   } else if (one) {
     body = (
-      <RadioGroup value={chosen[0] ?? ''} onChange={(v) => set([v])} aria-label={aria['aria-label'] ?? (label || undefined)}>
-        {shown.map((o) => <Radio key={o.value} value={o.value} label={o.label} />)}
+      /* (none chosen is '', which may be an option's own value: each option's is marked) */
+      <RadioGroup value={chosen.length ? `=${chosen[0]}` : ''} onChange={(v) => set([v.slice(1)])} aria-label={aria['aria-label'] ?? (label || undefined)}>
+        {shown.map((o) => <Radio key={o.value} value={`=${o.value}`} label={o.label} />)}
       </RadioGroup>
     );
   } else {
@@ -336,13 +337,24 @@ export function boundDay(b: string, offset: number | undefined): Date | undefine
   const at = offset !== undefined && zoned(b) ? new Date(Date.parse(b) + offset * 60_000) : undefined;
   return at && Number.isFinite(at.getTime()) ? dayOf(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate()) : asDate(b);
 }
+/* a time to the second, with what comes before it, and its fraction */
+const TIMED = /^((?:\d{4}-\d{2}-\d{2}T)?\d{2}:\d{2}:\d{2})(?:\.(\d+))?/;
+/* which of two times has the larger fraction of a second, digit by digit (a Date holds three): below 0, 0 or above 0 */
+const finer = (x: string, y: string) => { const of = (s: string) => TIMED.exec(seconds(s))?.[2] ?? '', a = of(x), b = of(y), n = Math.max(a.length, b.length), p = a.padEnd(n, '0'), q = b.padEnd(n, '0'); return p < q ? -1 : p > q ? 1 : 0; };
 /** whether `value` is below (`below`) or above the bound */
 export function against(value: string, bound: string, below: boolean): boolean {
   if (!bound) return false;
   /* as instants when both are one; with an offset no clock has (+99:00) either is text like any other */
-  if (zoned(value) && zoned(bound)) { const a = Date.parse(value), b = Date.parse(bound); if (Number.isFinite(a) && Number.isFinite(b)) return below ? a < b : a > b; }
-  const b = seconds(bound), v = seconds(value).slice(0, b.length);
-  return below ? v < b : v > b;
+  if (zoned(value) && zoned(bound)) { const a = Date.parse(value), b = Date.parse(bound); if (Number.isFinite(a) && Number.isFinite(b) && (a !== b || !finer(value, bound))) return below ? a < b : a > b;
+    if (a === b) return below ? finer(value, bound) < 0 : finer(value, bound) > 0; }
+  const b = seconds(bound), v = seconds(value), bt = TIMED.exec(b), vt = TIMED.exec(v);
+  /* both to the second: then by the fraction of it, however many digits each is written with */
+  if (bt && vt) {
+    const n = Math.max(bt[2]?.length ?? 0, vt[2]?.length ?? 0), of = (m: RegExpExecArray) => `${m[1]}.${(m[2] ?? '').padEnd(n, '0')}`;
+    return below ? of(vt) < of(bt) : of(vt) > of(bt);
+  }
+  const cut = v.slice(0, b.length);
+  return below ? cut < b : cut > b;
 }
 export function A2uiDateTimeInput(r: Rendered<{ value?: unknown; setValue?: (v: string) => void; enableDate?: boolean; enableTime?: boolean; min?: unknown; max?: unknown; label?: unknown }>) {
   const { props } = r;
@@ -358,16 +370,19 @@ export function A2uiDateTimeInput(r: Rendered<{ value?: unknown; setValue?: (v: 
   /* the half chosen so far, and a refused whole, for the value they were chosen against. Another value drops them for
      good, in the render that brings it: matched by text alone, they would come back when the value returns to what
      it was (an empty field the agent filled and then cleared again) */
-  const [draft, setDraft] = useState<{ against: string; date?: string; time?: string; refused?: boolean }>({ against: value });
-  if (draft.against !== value) setDraft({ against: value });
-  const own = draft.against === value ? draft : { against: value };
+  const [draft, setDraft] = useState<{ against: string; date?: string; time?: string; refused?: string }>({ against: value });
+  /* a refusal holds for the range, and the halves, it was refused by: once they change the field shows the model's value
+     again (what was refused is not written after all) */
+  const range = `${min}|${max}|${date}|${time}`, over = draft.against !== value || (draft.refused !== undefined && draft.refused !== range);
+  if (over) setDraft({ against: value });
+  const own: typeof draft = over ? { against: value } : draft;
   const fe = useFieldErrors(r, own.refused ? ['range'] : []);
   const d = own.date ?? parts.date, t = own.time ?? parts.time;
   const write = (next: { date?: string; time?: string }) => {
     const nd = next.date ?? d, nt = next.time ?? t;
     if (both && (!nd || !nt)) { setDraft({ against: value, date: nd || undefined, time: nt || undefined }); return; }
     const out = both ? `${nd}T${nt}${parts.rest}` : date ? nd : `${nt}${parts.rest}`;
-    if (against(out, min, true) || against(out, max, false)) { setDraft({ against: value, date: nd, time: nt, refused: true }); return; }
+    if (against(out, min, true) || against(out, max, false)) { setDraft({ against: value, date: nd, time: nt, refused: range }); return; }
     setDraft({ against: out });
     props.setValue?.(out);
   };

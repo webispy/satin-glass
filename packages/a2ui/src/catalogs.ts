@@ -82,8 +82,9 @@ export type SatinCatalogOptions = {
   onRefusedCatalog?: (id: string, why: string) => void;
 };
 
-/** The basic catalogs drawn with Satin controls, for an app that owns its own `MessageProcessor`. Its surfaces must
-    still be rendered inside `<A2uiSurfaces>` or `<A2uiSurface>`, which give the components their words and icons. */
+/** The basic catalogs drawn with Satin controls, for an app that owns its own `MessageProcessor`. It draws
+    its surfaces with `@a2ui/react`'s `A2uiSurface` inside `<A2uiProvider>`, which gives the components their words and
+    icons (this package's `<A2uiSurfaces>` and `<A2uiSurface>` take a session of `useA2ui`). */
 export function satinCatalogs(options: SatinCatalogOptions = {}) {
   return buildCatalogs(options).catalogs;
 }

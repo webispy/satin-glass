@@ -5,7 +5,7 @@
    are local: they write nothing back to the agent's data. */
 import { useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { peekValue, type DataModel } from '@a2ui/web_core';
-import { DataTable, KeyValueList, Skeleton, Stat, Text, VisuallyHidden, type Column as TableColumn, type KeyValueItem } from '@satin-glass/react';
+import { DataTable, KeyValueList, Skeleton, Stat, Text, VisuallyHidden, type Column as TableColumn, type KeyValueItem, type SortState } from '@satin-glass/react';
 import { SurfaceIdContext, useAgentName, useEnv, type Env, type Rendered } from '../components/shared';
 import { MAX_ROWS } from '../size';
 import { isRecord, MISSING, ok, own, text, wrong, write, describe, type Checked, type Place } from './format';
@@ -200,6 +200,9 @@ export function A2uiSatinTable(r: Rendered<TableProps>) {
   const shownColumns = value?.columns ?? (columns.state === 'ok' ? columns.value.map((c): Col => ({ ...c, align: c.format && NUMERIC.has(c.format.kind) ? 'end' : 'start' })) : undefined);
   const { aria, described, describe: description } = useAgentName<HTMLDivElement>(r, shownCaption ?? '');
   const sortable = props.sortable === true;
+  /* the reader's sort, for as long as the table sorts and has the column: after that the rows are the agent's, in its order */
+  const [sort, setSort] = useState<SortState>(null);
+  if (sort && (!sortable || (shownColumns && !shownColumns.some((c) => c.key === sort.key)))) setSort(null);
   const [measured, sizer] = useDatetimeWidths(shownColumns, value?.rows ?? [], sortable, value?.locale);
   const tableColumns = useMemo(() => (shownColumns ?? []).map((c): TableColumn<Row> => ({
     key: c.key, header: c.label, headerText: c.label, align: c.align, sortable,
@@ -220,7 +223,7 @@ export function A2uiSatinTable(r: Rendered<TableProps>) {
   return (
     <div style={box}>
       <Text as="div" variant="headline">{shownCaption}</Text>
-      <DataTable<Row> rows={loading ? [] : drawn} columns={tableColumns} rowKey={keyOf} aria-label={aria['aria-label'] ?? shownCaption} aria-describedby={described}
+      <DataTable<Row> rows={loading ? [] : drawn} columns={tableColumns} rowKey={keyOf} sort={sort} onSortChange={setSort} aria-label={aria['aria-label'] ?? shownCaption} aria-describedby={described}
         locale={env.locale} loading={loading} maxHeight={drawn.length > SCROLL_FROM ? SCROLL_HEIGHT : undefined} />
       {sizer}
       {description}

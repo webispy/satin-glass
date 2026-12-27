@@ -73,18 +73,18 @@ export const BODY_PAD = { top: 14, inline: 16, bottom: 16 } as const;
 /** a Row's children as the agent wrote their IDs: a weighted Column or Card among them is a panel, which keeps a
     minimum width so that a narrow Row stacks its panels instead of squeezing them (WCAG 1.4.10 reflow). Matched by
     ID, so only the Row's own children read it. */
-export const RowContext = createContext<string[] | null>(null);
+export const RowContext = createContext<ReadonlySet<string> | null>(null);
 /** a Row's or Column's children as the agent wrote their IDs (a template's instances share its ID), and its `align`:
     in a Column, a direct child that has no width of its own (a nested Column, a Row that spreads its children, a
     field) takes the Column's width whatever its alignment; an image keeps its own size and is not stretched. Matched
     by ID, as RowContext, so only the flow's own children read it. */
-export const FlowContext = createContext<{ direction: 'row' | 'column'; ids: string[]; align: string; aligned: boolean; media: boolean } | null>(null);
+export const FlowContext = createContext<{ direction: 'row' | 'column'; ids: ReadonlySet<string>; align: string; aligned: boolean; media: boolean } | null>(null);
 /** where a component sits: a direct child of a Column or of a Row, and that flow's alignment */
 export function useSlot(r: Rendered<unknown>) {
   const flow = useContext(FlowContext), row = useContext(RowContext), id = r.context.componentModel.id;
-  const mine = !!flow?.ids.includes(id);
+  const mine = !!flow?.ids.has(id);
   return {
-    inColumn: mine && flow?.direction === 'column', inRow: !!row?.includes(id), align: mine ? flow?.align : undefined,
+    inColumn: mine && flow?.direction === 'column', inRow: !!row?.has(id), align: mine ? flow?.align : undefined,
     /* the Row's agent gave no `align` (texts of different sizes then share a baseline), and the Row holds a feature
        image beside its content (the content wraps below it when there is no room) */
     unaligned: mine && flow?.direction === 'row' && !flow.aligned, mediaRow: mine && flow?.direction === 'row' && flow.media,
@@ -228,7 +228,8 @@ export function useAgentName<E extends HTMLElement>(r: Rendered<unknown>, visibl
   const descId = useId();
   const aria: { 'aria-label'?: string } = {};
   if (label && fits) aria['aria-label'] = label;
-  const described = description && fits ? descId : undefined;
+  /* whoever is named by the label, the description is the control's */
+  const described = description ? descId : undefined;
   const describe = described ? <VisuallyHidden id={descId}>{description}</VisuallyHidden> : null;
   return { ref: setEl as (node: E | null) => void, aria, described, describe };
 }
