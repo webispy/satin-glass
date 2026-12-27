@@ -14,6 +14,9 @@ export function GettingStarted() {
           <p><L en={<>A React app installs <Code>@satin-glass/react</Code> only; the design tokens and the behaviour core come with it. React and React DOM 18.2 or later are peer dependencies.</>}
             ko={<>React 앱에는 <Code>@satin-glass/react</Code> 하나만 설치하면 됩니다. 디자인 토큰과 동작 코어는 함께 설치됩니다. React와 React DOM 18.2 이상이 필요합니다(peer dependency).</>} /></p>
           <Snippet lang="shell">{`npm i @satin-glass/react`}</Snippet>
+          <p><L en={<>Some of the examples also use icons from <Code>lucide-react</Code>. The library does not need it: install it to run those examples as they are, or use icons of your own.</>}
+            ko={<>일부 예제는 <Code>lucide-react</Code>의 아이콘도 씁니다. 라이브러리에 필요한 패키지는 아닙니다. 예제를 그대로 실행하려면 설치하고, 아니면 앱에서 쓰는 아이콘으로 바꾸세요.</>} /></p>
+          <Snippet lang="shell">{`npm i lucide-react`}</Snippet>
         </div>
       </Section>
 
@@ -54,6 +57,15 @@ export function App() {
     </ThemeProvider>
   );
 }`}</Snippet>
+          <p><L en={<>An app that shows toasts also needs one <Code>Toaster</Code> inside the theme, around everything that calls <Code>useToast</Code>. Outside a <Code>Toaster</Code>, a toast is not shown.</>}
+            ko={<>토스트를 띄우는 앱은 테마 안에 <Code>Toaster</Code>도 하나 둡니다. <Code>useToast</Code>를 호출하는 부분을 모두 감싸야 하고, <Code>Toaster</Code> 밖에서는 토스트가 나타나지 않습니다.</>} /></p>
+          <Snippet lang="tsx">{`import { ThemeProvider, Toaster } from '@satin-glass/react';
+
+<ThemeProvider theme={theme}>
+  <Toaster>
+    <YourApp />
+  </Toaster>
+</ThemeProvider>`}</Snippet>
           <p><L en={<>Import components from the package root or from their category path (<Code>@satin-glass/react/controls</Code>, <Code>/data</Code> …); bundlers drop what you do not use either way.</>}
             ko={<>컴포넌트는 패키지 루트에서 가져오거나 카테고리 경로(<Code>@satin-glass/react/controls</Code>, <Code>/data</Code> …)에서 가져옵니다. 어느 쪽이든 번들러가 쓰지 않는 것은 뺍니다.</>} /></p>
         </div>
@@ -264,6 +276,7 @@ const FIELD_VALUES: [string, string, string, string, { en: string; ko: string }]
   ['DatePicker', 'value: Date | null', 'Date', 'null', { en: 'yyyy-mm-dd, the local day ("2026-12-10")', ko: 'yyyy-mm-dd, 로컬 날짜("2026-12-10")' }],
   ['DateRangePicker', 'value: { start: Date; end: Date } | null', '{ start: Date; end: Date }', 'null', { en: 'yyyy-mm-dd/yyyy-mm-dd, an ISO 8601 interval', ko: 'yyyy-mm-dd/yyyy-mm-dd, ISO 8601 기간' }],
   ['TimePicker', 'value: string | null', 'string ("HH:mm")', 'null', { en: 'HH:mm, 24-hour ("09:30")', ko: 'HH:mm, 24시간제("09:30")' }],
+  ['DateTimePicker', 'value: string | null', 'string ("YYYY-MM-DDTHH:mm")', 'null', { en: 'YYYY-MM-DDTHH:mm, the time on the clock, with no time zone ("2026-12-10T09:30")', ko: 'YYYY-MM-DDTHH:mm, 시간대 없는 현지 시각("2026-12-10T09:30")' }],
   ['Switch', 'checked: boolean', 'boolean', 'false', { en: 'nothing: add a hidden input of your own if the form needs it', ko: '없음. 필요하면 앱이 hidden input을 직접 둡니다' }],
   ['Slider, Stepper, SegmentedControl, WeekdayPicker', 'value: number, number, T, number[]', 'the same type', '', { en: 'nothing: add a hidden input of your own if the form needs it', ko: '없음. 필요하면 앱이 hidden input을 직접 둡니다' }],
 ];
@@ -272,8 +285,8 @@ export function Forms() {
   const t = useT(), site = useSite();
   return (
     <Page title={t({ en: 'Forms', ko: '폼' })}
-      intro={<L en="The fields work in a plain form element: given a name, each adds its value to the form's data. Select, Combobox, ChipGroup, DatePicker, DateRangePicker and TimePicker also support required, form and the form's reset."
-        ko="필드는 일반 form 요소 안에서 동작합니다. name을 지정하면 각 필드가 폼 데이터에 값을 넣습니다. Select, Combobox, ChipGroup, DatePicker, DateRangePicker, TimePicker는 required와 form 옵션, 폼 초기화도 지원합니다." />}>
+      intro={<L en="The fields work in a plain form element: given a name, each adds its value to the form's data. Select, Combobox, ChipGroup, DatePicker, DateRangePicker, TimePicker and DateTimePicker also support required, form and the form's reset."
+        ko="필드는 일반 form 요소 안에서 동작합니다. name을 지정하면 각 필드가 폼 데이터에 값을 넣습니다. Select, Combobox, ChipGroup, DatePicker, DateRangePicker, TimePicker, DateTimePicker는 required와 form 옵션, 폼 초기화도 지원합니다." />}>
       <Section title={t({ en: 'Values', ko: '값' })}>
         <div className="guide">
           <p><L en={<>A field's <Code>value</Code> and <Code>onChange</Code> use the type that suits the app (a date is a <Code>Date</Code>, a number a <Code>number</Code>); the form data is text, in a fixed format that does not follow the locale. A date is the local day: a <Code>Date</Code> the app passes is read in the device's time zone, so keep the <Code>yyyy-mm-dd</Code> text when the day must stay the same across time zones.</>}
@@ -291,15 +304,15 @@ export function Forms() {
               ))}</tbody>
             </table>
           </div>
-          <p><L en={<>A field adds its value only with a <Code>name</Code>, and not while it is disabled; RadioGroup makes up a name when it has none, so pass one for a key you can rely on. <Code>onChange</Code> of Select, DatePicker, DateRangePicker, TimePicker and ChipGroup is called with a value, never with the empty one: those fields are emptied by the form's reset, or by the app.</>}
-            ko={<>필드는 <Code>name</Code>이 있고 비활성 상태가 아닐 때만 폼 데이터에 값을 넣습니다. RadioGroup은 name이 없으면 직접 만들어 쓰므로, 정해진 키가 필요하면 name을 지정하세요. Select, DatePicker, DateRangePicker, TimePicker, ChipGroup의 <Code>onChange</Code>는 빈 값으로 호출되지 않습니다. 이 필드들은 폼을 초기화하거나 앱에서 직접 비웁니다.</>} /></p>
+          <p><L en={<>A field adds its value only with a <Code>name</Code>, and not while it is disabled; RadioGroup makes up a name when it has none, so pass one for a key you can rely on. <Code>onChange</Code> of Select, DatePicker, DateRangePicker, TimePicker, DateTimePicker and ChipGroup is called with a value, never with the empty one: the app empties those fields, and the form's reset puts back their default, which is empty unless set. The four pickers can also have a Clear button (<Code>clearable</Code>), which calls <Code>onClear</Code>; with a controlled <Code>value</Code>, set it to <Code>null</Code> there.</>}
+            ko={<>필드는 <Code>name</Code>이 있고 비활성 상태가 아닐 때만 폼 데이터에 값을 넣습니다. RadioGroup은 name이 없으면 직접 만들어 쓰므로, 정해진 키가 필요하면 name을 지정하세요. Select, DatePicker, DateRangePicker, TimePicker, DateTimePicker, ChipGroup의 <Code>onChange</Code>는 빈 값으로 호출되지 않습니다. 이 필드들은 앱에서 직접 비웁니다. 폼을 초기화하면 기본값으로 돌아가며, 기본값을 정하지 않았으면 비워집니다. 날짜와 시간 선택 컴포넌트 네 가지에는 지우기 버튼도 넣을 수 있습니다(<Code>clearable</Code>). 이 버튼을 누르면 <Code>onClear</Code>가 호출되므로, <Code>value</Code>를 앱이 제어한다면 <Code>onClear</Code>에서 <Code>null</Code>로 바꾸세요.</>} /></p>
         </div>
       </Section>
 
       <Section title={t({ en: 'Required, form and reset', ko: 'required, form, 초기화' })}>
         <div className="guide">
-          <p><L en={<><Code>required</Code> stops submission while the field is empty. TextField and Checkbox leave the message to the browser; Select, Combobox, ChipGroup, DatePicker, DateRangePicker and TimePicker show it under the field (<Code>requiredMessage</Code> changes the words). <Code>form</Code> ties a field outside the form element to it by id; for a RadioGroup, give it to each Radio. A reset the app does not cancel puts each field that adds a value to the form data back to its default (<Code>defaultValue</Code>, or <Code>defaultChecked</Code> for a Checkbox) without calling <Code>onChange</Code>; a controlled field shows the app's value again, and the app resets its own state.</>}
-            ko={<><Code>required</Code>는 필드가 비어 있는 동안 제출을 막습니다. TextField와 Checkbox는 브라우저가 안내 문구를 보여 주고, Select, Combobox, ChipGroup, DatePicker, DateRangePicker, TimePicker는 필드 아래에 안내 문구를 보여 줍니다(<Code>requiredMessage</Code>로 문구를 바꿀 수 있습니다). <Code>form</Code>은 form 요소 밖에 있는 필드를 id로 그 폼에 연결합니다. RadioGroup은 각 Radio에 지정합니다. 앱이 취소하지 않은 초기화는 폼 데이터에 값을 넣는 각 필드를 <Code>onChange</Code> 호출 없이 기본값(<Code>defaultValue</Code>, Checkbox는 <Code>defaultChecked</Code>)으로 되돌립니다. 제어 컴포넌트로 쓰는 필드는 앱이 가진 값을 다시 보여 주고, 상태는 앱이 되돌립니다.</>} /></p>
+          <p><L en={<><Code>required</Code> stops submission while the field is empty. TextField and Checkbox leave the message to the browser; Select, Combobox, ChipGroup, DatePicker, DateRangePicker, TimePicker and DateTimePicker show it under the field (<Code>requiredMessage</Code> changes the words). <Code>form</Code> ties a field outside the form element to it by id; for a RadioGroup, give it to each Radio. A reset the app does not cancel puts each field that adds a value to the form data back to its default (<Code>defaultValue</Code>, or <Code>defaultChecked</Code> for a Checkbox) without calling <Code>onChange</Code>; a controlled field shows the app's value again, and the app resets its own state.</>}
+            ko={<><Code>required</Code>는 필드가 비어 있는 동안 제출을 막습니다. TextField와 Checkbox는 브라우저가 안내 문구를 보여 주고, Select, Combobox, ChipGroup, DatePicker, DateRangePicker, TimePicker, DateTimePicker는 필드 아래에 안내 문구를 보여 줍니다(<Code>requiredMessage</Code>로 문구를 바꿀 수 있습니다). <Code>form</Code>은 form 요소 밖에 있는 필드를 id로 그 폼에 연결합니다. RadioGroup은 각 Radio에 지정합니다. 앱이 취소하지 않은 초기화는 폼 데이터에 값을 넣는 각 필드를 <Code>onChange</Code> 호출 없이 기본값(<Code>defaultValue</Code>, Checkbox는 <Code>defaultChecked</Code>)으로 되돌립니다. 제어 컴포넌트로 쓰는 필드는 앱이 가진 값을 다시 보여 주고, 상태는 앱이 되돌립니다.</>} /></p>
           <p><L en={<>A working example is on <a href={site('gallery', '#/form')}>the gallery's Form page</a>.</>}
             ko={<>동작하는 예제는 <a href={site('gallery', '#/form')}>갤러리의 폼 페이지</a>에서 볼 수 있습니다.</>} /></p>
         </div>

@@ -1,6 +1,7 @@
 import { Button, Stack, useToast } from '@satin-glass/react';
 
-/* wrap the app in <Toaster> once; useToast() then works anywhere inside it */
+/* the app is wrapped in <Toaster> once, at its root: <ThemeProvider theme={theme}><Toaster>…</Toaster></ThemeProvider>.
+   useToast() works anywhere inside it; outside it, a toast is not shown */
 export default function Example() {
   const toast = useToast();
   return (

@@ -88,6 +88,13 @@ const fieldDoc = (sym) => {
 const own_ = (o, k) => Object.prototype.hasOwnProperty.call(o, k);   /* `own` is a description in optionsOf */
 const fromReact = (decl) => /node_modules[\\/](@types[\\/]react|csstype)/.test(decl.getSourceFile().fileName);
 
+/* a default as a reader can write it: a constant of the file's own (NO_KEYS) as the empty list or object it stands for */
+function written(e) {
+  const d = ts.isIdentifier(e) ? checker.getSymbolAtLocation(e)?.valueDeclaration : null;
+  let v = d && ts.isVariableDeclaration(d) ? d.initializer : null;
+  while (v && (ts.isAsExpression(v) || ts.isSatisfiesExpression(v) || ts.isParenthesizedExpression(v))) v = v.expression;
+  return v && ((ts.isArrayLiteralExpression(v) && !v.elements.length) || (ts.isObjectLiteralExpression(v) && !v.properties.length)) ? v : e;
+}
 /* destructuring defaults in the component's own parameter: `{ size = 'md', columns: allColumns }` */
 function defaultsOf(sym) {
   const out = Object.create(null);
@@ -101,7 +108,7 @@ function defaultsOf(sym) {
   const p = fn?.parameters[0]?.name;
   if (p && ts.isObjectBindingPattern(p)) for (const el of p.elements) {
     const key = (el.propertyName ?? el.name).getText();
-    if (el.initializer) out[key] = el.initializer.getText();
+    if (el.initializer) out[key] = written(el.initializer).getText();
   }
   return out;
 }
@@ -134,16 +141,18 @@ function tagsOf(p, at) {
 }
 /* "Only with `variant="text"` or `variant="rect"`.": the members that have an option told apart by a tag every
    member carries (the first tag whose values in those members are not taken by the others) */
-function onlyWith(members, has, at) {
+function onlyWith(members, has, at, sure = false) {
   const shared = checker.getPropertiesOfType(members[0]).map((p) => p.name)
     .filter((n) => members.every((m) => m.getProperty(n) && tagsOf(m.getProperty(n), at)));
   for (const n of shared) {
     const inside = new Set(members.filter(has).flatMap((m) => tagsOf(m.getProperty(n), at)));
     const outside = members.filter((m) => !has(m)).flatMap((m) => tagsOf(m.getProperty(n), at));
     if (outside.some((v) => inside.has(v))) continue;
+    /* `sure`: only a tag those members require: one that may be left out (Card's `interactive`) is not asked of the app */
+    if (sure && members.filter(has).some((m) => m.getProperty(n).flags & ts.SymbolFlags.Optional)) continue;
     return `Only with ${[...inside].map((v) => `\`${n}=${v.startsWith('"') ? v : `{${v}}`}\``).join(' or ')}.`;
   }
-  return 'Only in some forms of the props.';
+  return sure ? '' : 'Only in some forms of the props.';
 }
 
 /* the options of one props type: own ones in full, React's DOM ones by the interface they come from. A union is
@@ -153,6 +162,8 @@ function onlyWith(members, has, at) {
 function optionsOf(type, defaults, at, component = true, shared = component) {
   const props = [], inherits = new Set(), seen = new Set();
   const members = type.isUnion() ? type.types : [type];
+  /* a member that rules an option out (`onRetry?: never`) does not have it */
+  const hasIn = (m, n) => { const q = m.getProperty(n); return !!q && !(checker.getTypeOfSymbolAtLocation(q, at).flags & (ts.TypeFlags.Undefined | ts.TypeFlags.Never)); };
   const merged = new Map(checker.getPropertiesOfType(type).map((p) => [p.name, p]));
   for (const p0 of members.flatMap((m) => checker.getPropertiesOfType(m))) {
     if (seen.has(p0.name)) continue;
@@ -165,9 +176,13 @@ function optionsOf(type, defaults, at, component = true, shared = component) {
     if (fromReact(decl)) { const owner = decl.parent?.name?.getText?.(); if (owner) inherits.add(owner); continue; }
     if (component && (p.name === 'key' || p.name === 'ref')) continue;
     let optional = (p.flags & ts.SymbolFlags.Optional) !== 0, t, only = '';
-    if (merged.has(p.name)) t = typeOf(p, at, optional);
+    if (merged.has(p.name)) {
+      t = typeOf(p, at, optional);
+      const has = (m) => hasIn(m, p.name);
+      if (members.some(has) && !members.every(has)) only = onlyWith(members, has, at, true);   /* (what else rules it out, its description says) */
+    }
     else {
-      const has = (m) => !!m.getProperty(p.name), own = members.filter(has).map((m) => m.getProperty(p.name));
+      const has = (m) => hasIn(m, p.name), own = members.filter(has).map((m) => m.getProperty(p.name));
       optional = true;
       /* a function type joined with others in parentheses: ((v: number) => string) | number */
       const parts = [...new Set(own.map((q) => typeOf(q, at, true)))];

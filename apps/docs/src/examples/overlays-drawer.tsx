@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Drawer, ListItem, Select, Stack, Switch } from '@satin-glass/react';
+import { Button, Drawer, List, ListItem, Select, Stack, Switch } from '@satin-glass/react';
 
 export default function Example() {
   const [open, setOpen] = useState(false);
@@ -13,8 +13,10 @@ export default function Example() {
         <Stack gap={5}>
           <Select label="Sort" value={sort} onChange={setSort}
             options={[{ value: 'new', label: 'Newest' }, { value: 'near', label: 'Nearest' }]} />
-          <ListItem title="Open 24 hours"
-            trailing={<Switch checked={allDay} onChange={setAllDay} aria-label="Open 24 hours" />} />
+          <List plain>
+            <ListItem title="Open 24 hours"
+              trailing={<Switch checked={allDay} onChange={setAllDay} aria-label="Open 24 hours" />} />
+          </List>
           <Button variant="filled" onClick={() => setOpen(false)}>Show results</Button>
         </Stack>
       </Drawer>

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ComponentType, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { Activity, useEffect, useId, useRef, useState, type ComponentType, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Accordion, Button, CodeBlock, Menu, MenuItem, Text } from '@satin-glass/react';
 import { AppWindow, BookOpenText, ChevronDown, FileCode2, ListTree, SquareTerminal } from 'lucide-react';
@@ -211,20 +211,23 @@ export function Snippet({ children, lang = 'tsx', raw }: { children: string; lan
 
 /** How to use it: a small example module, run live and shown as the code it is (the same file, imported with ?raw),
     so the code on the page is the code that runs and can be copied whole. */
-export function Usage({ title, example: Example, code }: { title?: ReactNode; example: ComponentType; code: string }) {
+export function Usage({ title, example: Example, code, pause }: { title?: ReactNode; example: ComponentType; code: string; /** its effects stop while it is closed, for one that runs by itself (its state must do without them) */ pause?: boolean }) {
   const t = useT();
   /* the live example mounts when first opened (and stays, so closing shows it folding away): a closed card costs
      nothing, and the page's own demos are the only instances a reader or a test meets until then */
   const [seen, setSeen] = useState(false);
+  /* `pause`: once closed and folded away, the example's timers stop; its state stays for the next opening */
+  const [open, setOpen] = useState(false), [away, setAway] = useState(false);
+  useEffect(() => { if (open || !pause) return; const id = setTimeout(() => setAway(true), 1000); return () => clearTimeout(id); }, [open, pause]);
   return (
     <div className="usage">
-      <Accordion onChange={(open) => { if (open.length) setSeen(true); }} items={[{
+      <Accordion onChange={(now) => { setOpen(now.length > 0); if (now.length) { setSeen(true); setAway(false); } }} items={[{
         value: 'usage', title: title ?? t({ en: 'Usage: example and code', ko: '사용법: 예제와 코드' }),
         content: (
           <div className="usage__body">
             <figure className="usage__preview">
               <figcaption className="usage__preview-head"><AppWindow aria-hidden="true" /><span>{t({ en: 'Preview', ko: '미리보기' })}</span></figcaption>
-              <div className="usage__live">{seen && <Example />}</div>
+              <div className="usage__live">{seen && <Activity mode={pause && away ? 'hidden' : 'visible'}><Example /></Activity>}</div>
             </figure>
             <Snippet lang="tsx" raw>{code}</Snippet>
           </div>

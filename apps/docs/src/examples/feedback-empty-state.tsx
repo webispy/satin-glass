@@ -13,7 +13,7 @@ export default function Example() {
   const found = products.filter((p) => p.name.toLowerCase().includes(query.trim().toLowerCase()));
   return (
     <Stack gap={3}>
-      <SearchField aria-label="Find a product" value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
+      <SearchField aria-label="Find a product" value={query} onChange={(e) => setQuery(e.currentTarget.value)} onClear={() => setQuery('')} />
       {found.length ? found.map((p) => (
         <Stack key={p.name} direction="row" gap={2} align="center">
           <Text>{p.name}</Text>

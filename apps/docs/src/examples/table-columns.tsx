@@ -12,7 +12,7 @@ const rows: Row[] = [
 const columns: Column<Row>[] = [
   { key: 'name', header: 'Product', width: 180, sticky: true },
   { key: 'sold', header: 'Units', group: 'Sales', align: 'end' },
-  { key: 'revenue', header: 'Revenue', group: 'Sales', align: 'end', render: (r) => r.revenue.toLocaleString() },
+  { key: 'revenue', header: 'Revenue', group: 'Sales', align: 'end', render: (r) => r.revenue.toLocaleString('en-US') },
   { key: 'stock', header: 'In stock', group: 'Stock', align: 'end' },
 ];
 

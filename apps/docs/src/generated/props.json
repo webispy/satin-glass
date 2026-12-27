@@ -1456,14 +1456,14 @@
     "type": "number",
     "required": false,
     "default": null,
-    "description": "The fewest lines the field shows, empty or not; it grows a line at a time as the text wraps (default: `rows`, else 3)."
+    "description": "The fewest lines the field shows, empty or not; it grows a line at a time as the text wraps (default: `rows`, else 3). Only with `multiline={true}`."
    },
    {
     "name": "maxRows",
     "type": "number",
     "required": false,
     "default": null,
-    "description": "The most lines it grows to; past them the text scrolls inside the field. Equal to `minRows`, the field keeps one height (default: no limit)."
+    "description": "The most lines it grows to; past them the text scrolls inside the field. Equal to `minRows`, the field keeps one height (default: no limit). Only with `multiline={true}`."
    }
   ],
   "inherits": [
@@ -6986,14 +6986,14 @@
     "type": "number | string",
     "required": false,
     "default": null,
-    "description": "The minimum height the grip allows (default: the header plus a few lines)."
+    "description": "The minimum height the grip allows (default: the header plus a few lines). Only with `resizable={true}`."
    },
    {
     "name": "maxHeight",
     "type": "number | string",
     "required": false,
     "default": null,
-    "description": "The maximum height the grip allows (default: the screen)."
+    "description": "The maximum height the grip allows (default: the screen). Only with `resizable={true}`."
    },
    {
     "name": "defaultHeight",
@@ -7007,7 +7007,7 @@
     "type": "((height: number) => void)",
     "required": false,
     "default": null,
-    "description": "Called with the new height in px when the user resizes it; required when `resizable` is true and `height` is set (the height is then controlled)."
+    "description": "Called with the new height in px when the user resizes it; required when `resizable` is true and `height` is set (the height is then controlled). Only with `resizable={true}`."
    },
    {
     "name": "side",
@@ -7640,7 +7640,7 @@
     "name": "defaultColumnWidths",
     "type": "Record<string, number>",
     "required": false,
-    "default": "NO_WIDTHS",
+    "default": "{}",
     "description": "The widths set at first when uncontrolled (default none)."
    },
    {
@@ -7787,7 +7787,7 @@
     "name": "defaultExpanded",
     "type": "string[]",
     "required": false,
-    "default": "NO_KEYS",
+    "default": "[]",
     "description": "Keys of the rows open at first when uncontrolled (default none)."
    },
    {
@@ -7815,7 +7815,7 @@
     "name": "defaultOpenRows",
     "type": "string[]",
     "required": false,
-    "default": "NO_KEYS",
+    "default": "[]",
     "description": "Keys of the rows whose `childRows` are shown at first when uncontrolled (default none)."
    },
    {
@@ -7850,7 +7850,7 @@
     "name": "defaultCollapsedGroups",
     "type": "string[]",
     "required": false,
-    "default": "NO_KEYS",
+    "default": "[]",
     "description": "Keys of the groups folded at first when uncontrolled (default none: every group is open)."
    },
    {
@@ -9211,7 +9211,7 @@
     "name": "kinds",
     "type": "ChartSeries[]",
     "required": false,
-    "default": "NO_KINDS",
+    "default": "[]",
     "description": "What the nodes' `kind`s are: each `key` with its `label` (legend, descriptions, table) and `color` (default: the chart palette in order). Left out: neutral nodes."
    },
    {
@@ -10640,35 +10640,35 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "Who said it, shown above the message and its name; without one, the message is named \"You\" or \"Assistant\"."
+    "description": "Who said it, shown above the message and its name; without one, the message is named \"You\" or \"Assistant\". Only with `speaker=\"user\"` or `speaker=\"assistant\"`."
    },
    {
     "name": "avatar",
     "type": "ReactNode",
     "required": false,
     "default": null,
-    "description": "A picture beside the author (decorative; an `<Avatar size={24} />`, without a `name`)."
+    "description": "A picture beside the author (decorative; an `<Avatar size={24} />`, without a `name`). Only with `speaker=\"user\"` or `speaker=\"assistant\"`."
    },
    {
     "name": "actions",
     "type": "ReactNode",
     "required": false,
     "default": null,
-    "description": "The app's buttons for the message (copy, edit, feedback), after the content: always shown, in the Tab order; a MessageCopyButton copies the text the app gives it."
+    "description": "The app's buttons for the message (copy, edit, feedback), after the content: always shown, in the Tab order; a MessageCopyButton copies the text the app gives it. Only with `speaker=\"user\"` or `speaker=\"assistant\"`."
    },
    {
     "name": "meta",
     "type": "ReactNode",
     "required": false,
     "default": null,
-    "description": "A line from the app after the content, before the actions: what the turn took (model calls, time), or a stop reason as a `Tag`; not part of the message's name."
+    "description": "A line from the app after the content, before the actions: what the turn took (model calls, time), or a stop reason as a `Tag`; not part of the message's name. Only with `speaker=\"user\"` or `speaker=\"assistant\"`."
    },
    {
     "name": "selected",
     "type": "boolean",
     "required": false,
     "default": null,
-    "description": "This is the turn the app shows in detail (its calls in a side panel, say): `aria-current=\"true\"` and a check at the end of the author line; without an author line, at the end of the line under the content (time, delivery, `meta`); without either, beside the actions (level with a first line of the small buttons Message actions use) on the side away from the aligned edge (after an answer's actions, before the person's), in room kept for it whether selected or not, so selecting moves no button; under the content when there are no actions or they render nothing. The app tracks which turn is selected; a button in `actions` (\"Show calls\") opens it from the keyboard. For a request and its answer, set `selected` on the answer (or on the request until the answer arrives)."
+    "description": "This is the turn the app shows in detail (its calls in a side panel, say): `aria-current=\"true\"` and a check at the end of the author line; without an author line, at the end of the line under the content (time, delivery, `meta`); without either, beside the actions (level with a first line of the small buttons Message actions use) on the side away from the aligned edge (after an answer's actions, before the person's), in room kept for it whether selected or not, so selecting moves no button; under the content when there are no actions or they render nothing. The app tracks which turn is selected; a button in `actions` (\"Show calls\") opens it from the keyboard. For a request and its answer, set `selected` on the answer (or on the request until the answer arrives). Only with `speaker=\"user\"` or `speaker=\"assistant\"`."
    },
    {
     "name": "speaker",
@@ -10682,14 +10682,14 @@
     "type": "\"failed\" | \"sending\" | \"sent\"",
     "required": false,
     "default": null,
-    "description": "The delivery state ('sent', the default, shows nothing; 'sending'; 'failed', with a Retry button when `onRetry` is given)."
+    "description": "The delivery state ('sent', the default, shows nothing; 'sending'; 'failed', with a Retry button when `onRetry` is given). Only with `speaker=\"user\"`."
    },
    {
     "name": "onRetry",
     "type": "(() => void)",
     "required": false,
     "default": null,
-    "description": "Called when Retry is pressed on a message that was not sent."
+    "description": "Called when Retry is pressed on a message that was not sent. Only with `speaker=\"user\"`."
    }
   ],
   "inherits": [
