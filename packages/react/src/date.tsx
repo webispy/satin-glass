@@ -16,7 +16,7 @@ import { useFormField } from './form-field';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { IconButton } from './controls';
-import { PickerClear, useOffersClear } from './picker-clear';
+import { PickerClear, useOffersClear, useShutWhenDisabled } from './picker-clear';
 import { Wheel, WheelGroup } from './wheel';
 import { WheelBesideCtx } from './wheel-shared';
 import { fallbackLang, isSupplied, useLocaleOf, useMessages } from './messages';
@@ -900,6 +900,7 @@ export const DatePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, DatePick
   const calendar = { min, max, isDateDisabled, weekStartsOn, defaultMonth, openTo, monthPicker };
   const [v, setV, resetV] = useDayValue(value, defaultValue, (d) => { if (d) onChange?.(d); else onClear?.(); });
   const [open, setOpen] = useState(false);
+  useShutWhenDisabled(disabled, () => setOpen(false));
   useToday();   /* written again when the time zone changes, so the field shows the day the form submits */
   const trigger = useRef<HTMLButtonElement>(null);
   const triggerRef = useMemo(() => mergeRefs(ref, trigger), [ref]);
@@ -955,7 +956,7 @@ export const DatePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, DatePick
         <Portal className="sg-portal--passthrough sg-portal--anchored">
           <div ref={mergeRefs(panel, lightRef)} role="dialog" aria-modal="false" {...names.attrs} tabIndex={-1} className={cx('sg-datepicker-panel', glassClass('strong'))} onKeyDown={onPanelTab}>
             <div data-sg-content {...names.content}>
-              <Calendar {...calendar} locale={locale} value={v} onChange={(d) => { setV(d); setOpen(false); }} />
+              <Calendar {...calendar} locale={locale} value={v} onChange={(d) => { if (!disabled) setV(d); setOpen(false); }} />
               {offersClear && <PickerClear row words={words} locale={locale} can={canClear} onClick={() => { setV(null); setOpen(false); }} />}
             </div>
           </div>
@@ -1186,6 +1187,7 @@ export const DateRangePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Dat
   const closing = useRef(0);
   const setOpen = (o: boolean | ((was: boolean) => boolean)) => { clearTimeout(closing.current); setOpenNow(o); };
   useEffect(() => () => clearTimeout(closing.current), []);
+  useShutWhenDisabled(disabled, () => setOpen(false));
   const trigger = useRef<HTMLButtonElement>(null);
   const triggerRef = useMemo(() => mergeRefs(ref, trigger), [ref]);
   const auto = useStableId('sg-range');
@@ -1244,7 +1246,7 @@ export const DateRangePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Dat
             <div data-sg-content {...names.content}>
               <PanelMonths.Provider value={range.months === 2 && roomy ? 2 : 1}>
               <RangeCalendar key={opening} {...range} unit={unit} locale={locale} value={v}
-                onChange={(r) => { setV(r); clearTimeout(closing.current); closing.current = window.setTimeout(() => setOpenNow(false), timing.closeAfterChoice); /* let the band fill before it closes */ }} />
+                onChange={(r) => { if (disabled) return; setV(r); clearTimeout(closing.current); closing.current = window.setTimeout(() => setOpenNow(false), timing.closeAfterChoice); /* let the band fill before it closes */ }} />
               </PanelMonths.Provider>
               {offersClear && <PickerClear row words={words} locale={locale} can={canClear} onClick={() => { setV(null); setOpen(false); }} />}
             </div>

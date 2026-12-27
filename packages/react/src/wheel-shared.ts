@@ -18,9 +18,18 @@ export type WheelBeside = { turns: number; from: unknown };
 export const WheelBesideCtx = /* @__PURE__ */ createContext<WheelBeside | null>(null);
 
 export const pad = (n: number) => String(n).padStart(2, '0');
+/* a real time from 00:00 to 23:59 (an hour of one digit taken, seconds dropped); anything else is none */
 export const parseTime = (t?: string | null) => {
-  const m = /^(\d{1,2}):(\d{2})/.exec(t ?? '');
-  return m ? { h: Math.min(23, +m[1]), m: Math.min(59, +m[2]) } : null;
+  const m = /^(\d|[01]\d|2[0-3]):([0-5]\d)(?::[0-5]\d(?:\.\d+)?)?$/.exec(t ?? '');
+  return m ? { h: +m[1], m: +m[2] } : null;
+};
+/* the minutes between a wheel's rows: a whole number from 1 to 30 */
+export const minuteStepOf = (n: number) => Math.max(1, Math.min(30, Math.floor(n) || 1));
+/* now, in minutes since midnight, up to the next row of its hour (a step that does not divide the hour starts again at :00
+   of the next) */
+export const nextRow = (step: number, now = new Date()) => {
+  const m = Math.ceil(now.getMinutes() / step) * step;
+  return (m >= 60 ? (now.getHours() + 1) * 60 : now.getHours() * 60 + m) % (24 * 60);
 };
 /** what the locale writes for a time, and whether it uses a 12-hour clock with the period first (오전 7:30) or last (7:30 AM) */
 export function timeLocale(locale: string, hour12: boolean | undefined, words: Messages) {

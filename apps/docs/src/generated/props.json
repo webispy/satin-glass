@@ -5542,7 +5542,7 @@
     "type": "string | null",
     "required": false,
     "default": null,
-    "description": "The time as \"HH:mm\", 24-hour (controlled). Use with `onChange`."
+    "description": "The time as \"HH:mm\", 24-hour (controlled). Use with `onChange`. \"9:05\" and \"09:05:30\" are read as 09:05; a value that is not a time of day (\"25:99\") counts as none."
    },
    {
     "name": "defaultValue",
@@ -5565,7 +5565,7 @@
     "type": "number",
     "required": false,
     "default": "1",
-    "description": "Minutes between rows (default 1; 5 is common for alarms and bookings)."
+    "description": "Minutes between rows, counted from :00 of each hour (default 1; 5 is common for alarms and bookings); a whole number from 1 to 30."
    },
    {
     "name": "hour12",
@@ -5672,7 +5672,7 @@
     "type": "string | null",
     "required": false,
     "default": null,
-    "description": "The time as \"HH:mm\", 24-hour (controlled). Use with `onChange`."
+    "description": "The time as \"HH:mm\", 24-hour (controlled). Use with `onChange`. \"9:05\" and \"09:05:30\" are read as 09:05; a value that is not a time of day (\"25:99\") counts as none."
    },
    {
     "name": "locale",
@@ -5686,7 +5686,7 @@
     "type": "number",
     "required": false,
     "default": "1",
-    "description": "Minutes between rows (default 1; 5 is common for alarms and bookings)."
+    "description": "Minutes between rows, counted from :00 of each hour (default 1; 5 is common for alarms and bookings); a whole number from 1 to 30."
    },
    {
     "name": "hour12",

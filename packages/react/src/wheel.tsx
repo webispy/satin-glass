@@ -16,12 +16,12 @@ import { useFormField } from './form-field';
 import { Portal, useGlassLight, useTheme } from './foundation';
 import { glassClass } from './glass-class';
 import { Button } from './controls';
-import { PickerClear, useOffersClear } from './picker-clear';
+import { PickerClear, useOffersClear, useShutWhenDisabled } from './picker-clear';
 import { onPanelTab, useAnchored } from './overlay-hooks';
 import { advanceLens, newLensState, SQUEEZE_W, type LensState } from './wheel-lens';
 import { fallbackLang, isSupplied, useLocaleOf, useMessages } from './messages';
 import { toTimeString } from './time-string';
-import { pad, parseTime as parse, timeLocale, WheelBesideCtx, WheelFlush, type WheelFlushSet } from './wheel-shared';
+import { minuteStepOf, nextRow, pad, parseTime as parse, timeLocale, WheelBesideCtx, WheelFlush, type WheelFlushSet } from './wheel-shared';
 export { toTimeString };
 
 /* high contrast where the element is: its nearest theme's, or with no theme the system's setting (as the stylesheet's
@@ -158,6 +158,9 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
   const disabled = Boolean(ownDisabled || group?.disabled);
   const isOff = useLatest(disabled), beside = useContext(WheelBesideCtx);
   const [live, setLive] = useState(idx);
+  /* counts the turns that ended on a row other than the value drawn last: the effect that reads it runs once the
+     app has answered */
+  const [asked, ask] = useState(0);
   const s = useRef({ timer: 0, raf: 0, dragging: false, user: false, mounted: false, typed: '', typedAt: 0, target: -1, dragged: 0, waits: 0, anim: null as (() => void) | null, hand: false, touching: false, lastAt: -1, prevTop: 0, wrote: NaN, yields: false, looseAt: -1, looseDir: 0, wheelAt: -1, wheelDir: 0, wroteAt: -1, scrollH: 0,
     speed: 0,   /* the speed of the spring under way, px/s */
     h: 0, fade: 0.3, fadeAt: -1e9, lens: null as HTMLElement | null, aim: undefined as T | undefined, aimFrom: undefined as T | undefined, near: false, away: false,
@@ -166,7 +169,11 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
     told: NONE as T | typeof NONE,
     /* the spring under way goes to a row chosen (a click's, a release's, a settled scroll's) and not told yet; one that
        follows the value is no choice */
-    pick: false }).current;
+    pick: false,
+    /* the spring under way goes back to the value's row (back, below): it rests there, whatever the row */
+    home: false,
+    /* lets go of a mouse's drag under way */
+    drop: null as (() => void) | null }).current;
   const opts = useLatest(options);
   /* what the spinbutton reads as its value: the whole number each row shows (10 o'clock is 10, 1월 is 1, 2026년 is
      2026, −5 is −5), when every row starts with one and they only rise or only fall down the column; else (오전 /
@@ -178,7 +185,7 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
   }, [options]);
   /* which way down the column the value grows: 1 (00 to 59, a row's place), or -1 for numbers that fall (2026, 2025 …) */
   const order = nums && nums.length > 1 && nums[1] < nums[0] ? -1 : 1;
-  const cur = useLatest(v);
+  const cur = useLatest(v), at = useLatest(idx);
   const set = useLatest(setV);
 
   /* the row height, measured on mount and whenever the column resizes (not per frame) */
@@ -224,7 +231,7 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
   };
   /* the spring that pulls a row into the lens (rather than the browser's scroll snap): the personality's snappy
      spring, so it overshoots a touch with lively and playful and not at all with calm or reduced motion */
-  const stop = () => { s.anim?.(); s.anim = null; };
+  const stop = () => { s.anim?.(); s.anim = null; s.home = false; };
   /* the lens this column turns under (the group's, or a lone wheel's own) */
   const lensOf = () => {
     if (s.lens?.isConnected) return s.lens;
@@ -232,14 +239,14 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
   };
   /* `yields`: a spring that settles what a hand left (a mouse wheel's or a finger's scroll), which gives way if the
      browser goes on scrolling (onScroll); any other (a key's, a click's, a drag's, a new value's) holds its row */
-  const go = (i: number, smooth: boolean, yields = false, told: T | typeof NONE = NONE, pick = false) => {
+  const go = (i: number, smooth: boolean, yields = false, told: T | typeof NONE = NONE, pick = false, home = false) => {
     const el = sc.current; if (!el) return;
     /* a spring under way for a key or a choice, sent on by the next: it keeps its speed, so quick presses turn the column
        smoothly instead of stopping it at each (#610 R-121). Not one that settles a hand's scroll */
     const held = s.anim && !s.yields && !yields ? s.speed : 0;
     /* a spring swinging past the first or the last row moves nothing to be seen: from rest there */
     const v0 = (held < 0 && el.scrollTop <= 0.5) || (held > 0 && el.scrollTop >= el.scrollHeight - el.clientHeight - 0.5) ? 0 : held;
-    s.target = i; s.aim = opts.current[i]?.value; s.aimFrom = cur.current; s.told = told; s.pick = pick; s.near = false; stop(); s.yields = yields;
+    s.target = i; s.aim = opts.current[i]?.value; s.aimFrom = cur.current; s.told = told; s.pick = pick; s.near = false; stop(); s.home = home; s.yields = yields;
     if (!yields) s.wheelAt = -1;   /* a key's, a click's or a new value's: a late scroll is no longer the last wheel's */
     const top = i * rowH();
     if (!smooth || prefersReducedMotion(el)) { el.scrollTop = top; s.wrote = top; s.wroteAt = performance.now(); paint(); if (smooth) land(i); return; }
@@ -257,26 +264,44 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
     });
   };
   /* the spring under way sent on to row i (its row has moved, the rows have another height): still the same choice */
-  const again = (i: number) => go(i, true, s.yields, s.told, s.pick);
+  const again = (i: number) => go(i, true, s.yields, s.told, s.pick, s.home);
   /* to a row just chosen, told as it lands */
   const choose = (i: number, yields = false) => go(i, true, yields, NONE, true);
   /* where a spring heading for row i may rest: row i, or, when it cannot be chosen (made so while the spring was on
      its way: the list the same length, the value the same), the nearest that can. The value's own row is its place,
-     even one the app has made unchoosable, and with no row left to choose it is row i */
-  const resting = (i: number) => { const o = opts.current[i]; return !o?.disabled || Object.is(o.value, cur.current) ? i : enabled(i); };
+     even one the app has made unchoosable, and with no row left to choose it is row i. So it is on the way back to the
+     value, and on a disabled wheel, which goes only where it is sent */
+  const resting = (i: number) => { const o = opts.current[i]; return isOff.current || s.home || !o?.disabled || Object.is(o.value, cur.current) ? i : enabled(i); };
   /* arrived on row i: report it, unless it cannot be chosen (it goes on to one that can; with none left the column
      rests there, choosing nothing); a hand-turned wheel lets the lens go */
   const land = (i: number) => {
+    /* disabled on the way: chosen by nobody (a row told already is the app's to answer, below) */
+    const now = opts.current[i]?.value;
+    if (isOff.current && !s.home && !Object.is(now, cur.current) && !Object.is(now, s.told)) { back(); return; }
     const to = resting(i);
     if (to !== i) { again(to); return; }   /* as the spring it takes over from: one that settles a hand's scroll still gives way to it */
     s.target = -1;
     const o = opts.current[i];
     /* a key's was told as it was pressed: another column may have moved the value on since */
-    if (o && !o.disabled && !Object.is(o.value, s.told) && !Object.is(o.value, cur.current)) set.current(o.value);
-    s.told = NONE;
+    const told = !!o && Object.is(o.value, s.told), home = s.home;
+    s.told = NONE; s.home = false;   /* before the app hears of it: its answer may already send the wheel back */
+    if (o && !home && !Object.is(o.value, cur.current)) {
+      if (!told && !o.disabled) set.current(o.value);
+      if (told || !o.disabled) ask((n) => n + 1);
+    }
     if (s.hand) { const lens = lensOf(); if (lens) letGo(lens); }
     s.hand = false;
   };
+  /* a turn cut short (the wheel disabled or hidden, a row the app refused): everything of the hand's is let go, and nothing
+     it was heading for is told */
+  const forget = () => {
+    clearTimeout(s.timer); stop();
+    s.dragging = s.user = s.touching = s.pick = s.near = false; s.target = s.wheelAt = s.looseAt = -1; s.told = NONE;
+    if (s.hand) { const lens = lensOf(); if (lens) letGo(lens); }
+    s.hand = false;
+  };
+  /* to the value's row (the first, for a value of none): arriving there tells nothing */
+  const back = () => { forget(); const i = at.current; go(i, true, false, NONE, false, true); setLive(i); };
   /* with no box (an app's other tab is shown) its scroll position reads 0, which is no row it was turned to. What a hand
      left waits until it is shown again (the resize observer below) */
   const hidden = (el: HTMLElement) => !boxed(el);
@@ -285,6 +310,9 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
     clearTimeout(s.timer);
     const el = sc.current; if (!el || s.dragging || s.touching || s.anim || hidden(el)) return;
     const top = el.scrollTop, raw = clamp(Math.round(top / rowH())), i = enabled(raw);
+    /* on the value's row (the first, for a value of none), where no hand put it: the scroll of the wheel's own write, no
+       choice, nor a reason to leave a row that cannot be chosen */
+    if (!s.user && !s.hand && raw === at.current && Math.abs(top - raw * rowH()) <= 0.5) return;
     s.user = false;
     if (i !== raw || Math.abs(top - i * rowH()) > 0.5) { choose(i, true); s.near = !!s.anim; } else { s.told = NONE; land(i); }
   };
@@ -304,8 +332,8 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
       const held = !!s.anim && s.target >= 0 && !on;
       const at = held ? s.target : !away && (on || s.user || s.hand) ? enabled(clamp(Math.round(el.scrollTop / rowH()))) : -1;
       if (at < 0) return;
-      const i = resting(at);
-      stop(); s.user = false;
+      const i = resting(at), home = held && s.home;
+      stop(); s.home = home; s.user = false;
       el.scrollTop = i * rowH(); s.wrote = el.scrollTop; s.wroteAt = performance.now(); paint();
       if (!held) s.told = NONE;   /* the hand's row, not the spring's */
       land(i);
@@ -352,10 +380,12 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
     /* a hand on the wheel takes it from the spring. Settle soon after in any case: a finger that rests and lifts
        scrolls nothing, and the wheel must not stay "in hand" (it would stop following its value) */
     const later = () => { clearTimeout(s.timer); s.timer = window.setTimeout(settle, 140); };
+    /* (a disabled wheel hears its events too, and scrolls for none) */
     const user = () => { s.user = true; s.hand = true; stop(); later(); };
     /* a wheel pushed on at an end scrolls nothing: the turn is over (land now — a trackpad's momentum may keep sending
        events for a second), and it takes nothing from a spring */
     const onWheel = (e: WheelEvent) => {
+      if (isOff.current) return;
       const dir = Math.sign(e.deltaY);
       /* at the end and not just moved there (a browser may apply the scroll before this event: one notch on a
          two-row column already sits at its end) */
@@ -372,8 +402,8 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
       /* its scroll already heard: nothing late to wait for */
       if (heard) { s.wheelAt = -1; const lens = lensOf(); if (lens) turning(lens, dir); } else { s.wheelAt = performance.now(); s.wheelDir = dir; }
     };
-    const touchStart = () => { s.touching = true; s.wheelAt = -1; user(); };
-    const touchEnd = () => { s.touching = false; later(); };
+    const touchStart = () => { if (isOff.current) return; s.touching = true; s.wheelAt = -1; user(); };
+    const touchEnd = () => { if (!s.touching) return; s.touching = false; later(); };
     el.addEventListener('scroll', onScroll, { passive: true });
     el.addEventListener('scrollend', onEnd);
     el.addEventListener('wheel', onWheel, { passive: true });
@@ -385,9 +415,10 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
     const off = drag(el, {
       axis: 'y', threshold: 3,
       start: (i) => i.event.pointerType === 'mouse' && !isOff.current ? (top0 = el.scrollTop, undefined) : false,
-      move: (i) => { if (!s.dragging) { s.dragging = true; s.user = true; s.hand = true; s.wheelAt = -1; stop(); } el.scrollTop = top0 - i.dy; },
+      move: (i) => { if (!s.dragging) { s.dragging = true; s.user = true; s.hand = true; s.wheelAt = -1; stop(); if (Math.abs(el.scrollTop - top0) > 0.5) top0 = el.scrollTop + 3 * Math.sign(i.dy); /* a spring moved it since the press: from where it is now, less the threshold */ } el.scrollTop = top0 - i.dy; },
       end: (i) => {
         if (!s.dragging) return;
+        if (hidden(el)) { forget(); return; }   /* let go while an app's own tab hides it: shown again, it is placed on its value */
         s.dragging = false;
         s.dragged = performance.now();   /* the click that ends a drag lands on the row it grabbed: not a choice */
         s.user = false;   /* the release spring takes the column: the value and the list are followed again */
@@ -399,7 +430,10 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
         choose(to);
       },
     });
-    return () => { off(); stop(); el.removeEventListener('scroll', onScroll); el.removeEventListener('scrollend', onEnd); el.removeEventListener('wheel', onWheel); el.removeEventListener('touchstart', touchStart); el.removeEventListener('touchend', touchEnd); el.removeEventListener('touchcancel', touchEnd); cancelAnimationFrame(s.raf); clearTimeout(s.timer); };
+    s.drop = off.cancel;
+    /* hidden (Suspense) as well as removed: the release will not be heard, so what the hand was doing is forgotten, and
+       shown again the wheel is placed on its value at once, as on first show */
+    return () => { s.drop = null; off(); forget(); s.mounted = false; el.removeEventListener('scroll', onScroll); el.removeEventListener('scrollend', onEnd); el.removeEventListener('wheel', onWheel); el.removeEventListener('touchstart', touchStart); el.removeEventListener('touchend', touchEnd); el.removeEventListener('touchcancel', touchEnd); cancelAnimationFrame(s.raf); clearTimeout(s.timer); };
   }, []);
 
   /* the list as it last differed: an app often gives the same rows in a new array */
@@ -423,7 +457,8 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
     const turned = running && !fresh && !!beside && beside.turns !== last?.turns;
     const stands = turned && s.pick && opts.current.some((x) => Object.is(x.value, s.aim) && !x.disabled);
     if (stands) s.aimFrom = v;
-    if (running && !Object.is(v, s.aim) && (fresh || (turned && !stands))) go(idx, true);
+    if (running && s.home) { if (idx !== s.target) again(idx); else paint(); }   /* on its way back: to the value's row, wherever that is now */
+    else if (running && !Object.is(v, s.aim) && (fresh || (turned && !stands))) go(idx, true);
     else if (running && Object.is(v, s.aim)) {
       /* the value caught up with it (a key's, taken): it follows the value to its row, wherever the list puts it (and
          even a row the app has just made unchoosable); a later change of the value is a new one */
@@ -454,6 +489,21 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
     s.mounted = true;
   }, [idx, rows, beside?.from]);
   useIsoLayoutEffect(() => { seen.current = beside; });
+  /* the wheel landed on a row that was not the value then, and the app has answered (its state set in onChange is in this
+     same commit): a value still on another row was not taken, so the wheel goes back to it. Taken later, it is followed
+     then, as any new value */
+  useIsoLayoutEffect(() => {
+    const el = sc.current; if (!asked || !el || s.dragging || s.user || s.anim || hidden(el)) return;
+    if (Math.abs(el.scrollTop - idx * rowH()) > 1) back();
+  }, [asked]);
+  /* disabled in the middle of a turn (a drag, a scroll, a click on its way): the turn is dropped */
+  useIsoLayoutEffect(() => {
+    if (!disabled || !s.mounted) return;
+    /* on its way to a row nobody has told the app of: a click's, or one that took a gone row's place */
+    const untold = !!s.anim && s.target !== idx && !Object.is(opts.current[s.target]?.value, s.told);
+    if (s.dragging || s.user || s.touching || untold) back();
+    s.drop?.();   /* the press too, one that has not moved yet included (after back(), so that it chooses nothing) */
+  }, [disabled]);
   /* the contrast changed (the theme's, or the system's with no theme) while the wheel is still: its rows fade by the new
      one at once */
   const themeName = useTheme().name;
@@ -465,7 +515,6 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
     return () => mq?.removeEventListener?.('change', again);
   }, [themeName]);
   /* fonts arriving or the column being shown (display: none → block) change the row height: place it again */
-  const at = useLatest(idx);
   useEffect(() => {
     const el = sc.current; if (!el || typeof ResizeObserver === 'undefined') return;
     /* only a real change of row height (an observer's first report, or a resize mid-scroll, must not jump it) */
@@ -567,9 +616,11 @@ export const WheelGroup = /* @__PURE__ */ forwardRef<HTMLDivElement, Omit<HTMLAt
 
 /* ================================================================================================ Time */
 type TimeWheelOptions = {
-  /** the time as "HH:mm", 24-hour (controlled). Use with `onChange` */
+  /** the time as "HH:mm", 24-hour (controlled). Use with `onChange`. "9:05" and "09:05:30" are read as 09:05; a value
+      that is not a time of day ("25:99") counts as none */
   value?: string | null; defaultValue?: string | null; onChange?: (value: string) => void;
-  /** minutes between rows (default 1; 5 is common for alarms and bookings) */
+  /** minutes between rows, counted from :00 of each hour (default 1; 5 is common for alarms and bookings); a whole number
+      from 1 to 30 */
   minuteStep?: number;
   /** 12-hour clock with a period column; default: what the locale uses */
   hour12?: boolean;
@@ -595,7 +646,7 @@ export const TimeWheel = /* @__PURE__ */ forwardRef<HTMLDivElement, TimeWheelPro
   const locale = useLocaleOf(localeProp), words = useMessages(locale);
   const L = useMemo(() => timeLocale(locale, hour12, words), [locale, hour12, words]);
   const t = parse(v) ?? { h: 9, m: 0 };
-  const step = Math.max(1, Math.min(30, Math.floor(minuteStep)));
+  const step = minuteStepOf(minuteStep);
   const hours = useMemo(() => (L.h12
     ? Array.from({ length: 12 }, (_, i) => ({ value: i + 1, label: String(i + 1) }))
     : Array.from({ length: 24 }, (_, i) => ({ value: i, label: pad(i) }))), [L.h12]);
@@ -694,6 +745,8 @@ export const TimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, TimePick
   { value, defaultValue = null, onChange, clearable, onClear, minuteStep = 1, hour12, locale: localeProp, placeholder, label, helperText, error: errorProp, disabled, name, required, requiredMessage, form, openTo, placement = 'bottom-start', id, className, style, 'aria-label': ariaLabel, labelLang, 'aria-describedby': appDescribedBy, onClick, ...rest }, ref,
 ) {
   const [v, setV, resetV] = useResettable<string | null>(value, defaultValue, (x) => { if (x !== null) onChange?.(x); else onClear?.(); });
+  /* as it is shown and sent: HH:mm, or none for a value that is not a time */
+  const vt = parse(v), vs = vt && toTimeString(vt.h, vt.m);
   const [open, setOpen] = useState(false);
   /* the draft, in a ref so that a commit right after a wheel lands (in the same event) reads what it landed on; the
      state renders it */
@@ -717,11 +770,12 @@ export const TimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, TimePick
   const lightRef = useGlassLight();
   /* the draft as it opened: leaving without moving a wheel is not a choice (an empty field stays empty) */
   const opened = useRef<string | null>(null);
-  const commit = () => { flush(); const d = draftNow.current; if (d && d !== v) setV(d); setOpen(false); };
+  const commit = () => { flush(); const d = draftNow.current; if (d && d !== vs && !disabled) setV(d); setOpen(false); };
   const cancel = () => setOpen(false);
+  useShutWhenDisabled(disabled, cancel);
   /* at once: a wheel still turning is not landed first, and the draft goes with the panel */
   const clear = () => { setV(null); setOpen(false); };
-  const canClear = !!clearable && !disabled && parse(v) != null, offersClear = useOffersClear(open, canClear);
+  const canClear = !!clearable && !disabled && vt != null, offersClear = useOffersClear(open, canClear);
   const leave = () => { flush(); if (draftNow.current !== opened.current) commit(); else cancel(); };
   /* set below, from the form side: a press on the form's reset button (the reset drops the draft) */
   const pressingReset = useRef<() => boolean>(() => false);
@@ -732,15 +786,14 @@ export const TimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, TimePick
   }, { tab: 'edge' });
   /* the draft starts at the value, or at openTo / now (rounded up to the step) when there is none */
   const start = () => {
-    const step = Math.max(1, minuteStep), n = new Date();
-    let t = parse(v) ?? parse(openTo);
-    if (!t) { const m = Math.ceil((n.getHours() * 60 + n.getMinutes()) / step) * step % (24 * 60); t = { h: Math.floor(m / 60), m: m % 60 }; }
+    let t = vt ?? parse(openTo);
+    if (!t) { const m = nextRow(minuteStepOf(minuteStep)); t = { h: Math.floor(m / 60), m: m % 60 }; }
     opened.current = toTimeString(t.h, t.m);
     setDraft(opened.current);
     setOpening((n) => n + 1);
   };
   const { missing, nodes: formNodes, pressingReset: pressing } = useFormField({
-    control: trigger, required, form, disabled, filled: parse(v) != null, message: requiredMessage?.trim() || L.labels.required,
+    control: trigger, required, form, disabled, filled: vt != null, message: requiredMessage?.trim() || L.labels.required,
     /* the draft goes too, with the panel: a reset is not a choice */
     onReset: () => { resetV(); setOpen(false); },
   });
@@ -776,7 +829,7 @@ export const TimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, TimePick
         {required && <span id={`${fid}-req`} hidden lang={fb(words, 'required')}>{words.required}</span>}
       </div>
       {/* a disabled field submits nothing, as a disabled native control */}
-      {name && <input type="hidden" name={name} form={form} value={v ?? ''} disabled={disabled} />}
+      {name && <input type="hidden" name={name} form={form} value={vs ?? ''} disabled={disabled} />}
       {formNodes}
       {mounted && (
         <Portal className="sg-portal--passthrough sg-portal--anchored">
