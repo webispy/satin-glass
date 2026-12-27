@@ -18,7 +18,7 @@ import { glassClass } from './glass-class';
 import { useAnchored } from './overlay-hooks';
 import { CheckIcon, ChevronDownIcon, ClearIcon, CloseIcon } from './icons';
 import type { SelectGroup, SelectOption } from './select';
-import { useMessages } from './messages';
+import { useMessages, useWordLang } from './messages';
 
 /** why a Combobox's text changed (onInputChange): typing ('input'), choosing an option ('select'), the clear button
     ('clear'), or a reset to the chosen value's text ('restore') */
@@ -123,7 +123,7 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
     label, placeholder, helperText, error: errorProp, disabled, name, required, requiredMessage, form, placement = 'bottom-start', labels, id, className, style, 'aria-label': ariaLabel, ...props }: ComboboxProps<T>,
   ref: React.Ref<HTMLInputElement>,
 ) {
-  const m = useMessages();
+  const m = useMessages(), lang = useWordLang();
   const multi = multiple === true;
   /* the input takes the app's other attributes; a name for it goes through the options (`label`, `aria-label`) */
   const { maxChips = Infinity, 'aria-labelledby': _labelledBy, 'aria-describedby': appDescribedBy, onClick, onKeyDown, onBlur, readOnly, ...rest } = props as typeof props & { maxChips?: number; 'aria-labelledby'?: string };
@@ -133,8 +133,10 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
   const fixed = Boolean(readOnly);
   const [raw, setRaw, resetRaw] = useResettable<T | null | T[]>(value, defaultValue ?? (multi ? [] : null), onChange as (v: T | null | T[]) => void);
   /* one value (single) or none; the chosen list (multiple) */
-  const v = multi ? null : (raw as T | null);
-  const list: T[] = multi ? ((raw as T[] | null) ?? []) : [];
+  /* a value of the other mode (`multiple` changed under it, or the default was written for the other) is read in this
+     one: the one value is the list's only one, a list's first is the one value */
+  const v = multi ? null : ((Array.isArray(raw) ? raw[0] : raw) ?? null) as T | null;
+  const list: T[] = !multi || raw == null ? [] : Array.isArray(raw) ? raw : [raw];
   const setV = (x: T | null) => setRaw(x);
   /* the text of the values it may still have to name (the chosen ones, and the default a form's reset goes back to),
      and those last picked, so a chosen one keeps its name when a search no longer returns it; the text of other options is dropped once
@@ -153,7 +155,7 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
       const t = k == null ? undefined : known.current.get(k);
       if (k != null && t !== undefined && !next.has(k)) next.set(k, t);
     };
-    for (const k of multi ? list : [v]) keep(k);
+    for (const k of Array.isArray(raw) ? raw : [raw]) keep(k);   /* all it holds, those one value does not show too */
     for (const k of Array.isArray(defaultValue) ? defaultValue : [defaultValue]) keep(k);
     for (const k of picked.current) keep(k);
     known.current = next;
@@ -177,6 +179,20 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
   const lastV = useRef(v), lastT = useRef(textFor(v));
   /* set below, from the form side: a reset waits to be taken (shown again after hiding), and sets the text itself */
   const resetWaits = useRef<() => boolean>(() => false);
+  const input = useRef<HTMLInputElement>(null), control = useRef<HTMLDivElement>(null);
+  /* one value to many or back: what was typed was for the other, and the text is the value's, or no search */
+  const mode = useRef(multi), typing = useRef(false);
+  useIsoLayoutEffect(() => {
+    if (mode.current === multi) return;
+    mode.current = multi;
+    const t = textFor(v);
+    lastV.current = v; lastT.current = t;
+    setEditing(false); setOpen(false);
+    if (text !== t && !resetWaits.current()) setText(t, 'restore');
+    /* the input is drawn anew in the other mode: the focus it had goes on in it */
+    const el = input.current, at = el?.ownerDocument.activeElement;
+    if (typing.current && el && (!at || at === el.ownerDocument.body)) el.focus({ preventScroll: true });
+  }, [multi]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (multi || resetWaits.current()) return;
     const t = textFor(v);
@@ -214,7 +230,6 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
     });
   }, [flat, q, open, editing]);
 
-  const input = useRef<HTMLInputElement>(null), control = useRef<HTMLDivElement>(null);
   /* in a filter bar the field keeps one line, its chips no narrower than 48 px (controls.css): where they do not all
      fit, the count stands in for them, as past `maxChips` (#610 R-125). Settled before anything is painted. The chips
      come back when the room that holds the count is enough for them; a field as wide as what it holds is narrower with the
@@ -329,11 +344,11 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
     onReset: () => {
       resetRaw();
       /* the value after the reset: the app's (controlled), else the default */
-      const d = (value !== undefined ? value : defaultValue ?? null) as T | null | T[];
+      const given = (value !== undefined ? value : defaultValue ?? null) as T | null | T[], d = (Array.isArray(given) ? given[0] : given) ?? null;
       /* the starting text goes with the default value; a controlled one shows its own */
-      if (inputValue === undefined) setOwnText(multi || Array.isArray(d) ? defaultInputValue ?? '' : value !== undefined ? textFor(d as T | null) : defaultInputValue ?? textFor(d as T | null));
+      if (inputValue === undefined) setOwnText(multi ? defaultInputValue ?? '' : value !== undefined ? textFor(d) : defaultInputValue ?? textFor(d));
       /* what the value's text is, so the starting text stays and no 'restore' follows */
-      if (!multi) { lastV.current = d as T | null; lastT.current = textFor(d as T | null); }
+      if (!multi) { lastV.current = d; lastT.current = textFor(d); }
       setEditing(false); setOpen(false);
     },
   });
@@ -346,6 +361,8 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
   const labelId = label ? `${fid}-label` : undefined;
   /* the app's own name (not blank) wins over the visible label, as on a native input (#120) */
   const own = ariaLabel?.trim() ? ariaLabel : undefined;
+  const helpLang = !errorProp && missing && !requiredMessage?.trim() ? lang(undefined, m, 'chooseRequired') : undefined;
+  const statusLang = loading ? lang(labels?.loading, m.combobox, 'loading') : lang(labels?.empty, m.combobox, 'empty');
   const status = loading ? labels?.loading ?? m.combobox.loading : !flat.length ? labels?.empty ?? m.combobox.empty : null;
   let n = -1;
   const renderOption = (o: SelectOption<T>) => {
@@ -370,7 +387,7 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
     <>
       <div className={cx('sg-field sg-combobox', multi && 'sg-combobox--multi', className)} style={style} data-invalid={invalid || undefined} data-disabled={disabled || undefined} data-readonly={(fixed && !disabled) || undefined}>
         {label && <label id={labelId} className="sg-field__label" htmlFor={fid}>{label}</label>}
-        <div ref={control} className="sg-field__control" onFocus={(e) => { held.current = e.target === input.current ? null : e.target; }} onBlur={() => { held.current = null; }}>
+        <div ref={control} className="sg-field__control" onFocus={(e) => { typing.current = e.target.getAttribute('role') === 'combobox'; held.current = typing.current ? null : e.target; }} onBlur={() => { typing.current = false; held.current = null; }}>
           {/* multiple: the chips and the text wrap together; clear and toggle stay on the first line's end */}
           <Values multi={multi}>
           {multi && !tight && list.length <= maxChips && list.map((val) => {
@@ -379,13 +396,13 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
               <span key={val} className="sg-combobox__chip">
                 <span className="sg-combobox__chip-text">{t}</span>
                 {!disabled && !fixed && (
-                  <button type="button" tabIndex={-1} className="sg-combobox__chip-remove" aria-label={labels?.remove?.(t) ?? m.remove(t)}
+                  <button type="button" tabIndex={-1} className="sg-combobox__chip-remove" lang={lang(labels?.remove, m, 'remove')} aria-label={labels?.remove?.(t) ?? m.remove(t)}
                     onMouseDown={(e) => e.preventDefault()} onClick={() => remove(val)}><CloseIcon /></button>
                 )}
               </span>
             );
           })}
-          {multi && (tight || list.length > maxChips) && <span className="sg-combobox__count" aria-hidden="true">{labels?.count?.(list.length) ?? m.combobox.count(list.length)}</span>}
+          {multi && (tight || list.length > maxChips) && <span className="sg-combobox__count" lang={lang(labels?.count, m.combobox, 'count')} aria-hidden="true">{labels?.count?.(list.length) ?? m.combobox.count(list.length)}</span>}
           <input ref={inputRef} {...rest} id={fid} className="sg-field__input" type="text" role="combobox" autoComplete="off" spellCheck={false}
             aria-autocomplete="list" aria-expanded={open} aria-controls={open ? listId : undefined}
             aria-activedescendant={open && active >= 0 && active < flat.length ? optId(active) : undefined}
@@ -398,15 +415,15 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
             onBlur={(e) => { if (!pressingReset.current()) leave(); onBlur?.(e); }} />
           </Values>
           {clearable && !disabled && !fixed && (v != null || list.length > 0 || text) && (
-            <button type="button" className="sg-field__clear" tabIndex={-1} aria-label={labels?.clear ?? m.clear} onMouseDown={(e) => e.preventDefault()} onClick={clear}><ClearIcon /></button>
+            <button type="button" className="sg-field__clear" tabIndex={-1} lang={lang(labels?.clear, m, 'clear')} aria-label={labels?.clear ?? m.clear} onMouseDown={(e) => e.preventDefault()} onClick={clear}><ClearIcon /></button>
           )}
-          {(disabled || !fixed) && <button type="button" className="sg-combobox__toggle" tabIndex={-1} disabled={disabled} aria-label={labels?.toggle ?? m.combobox.toggle} aria-expanded={open} aria-controls={open ? listId : undefined}
+          {(disabled || !fixed) && <button type="button" className="sg-combobox__toggle" tabIndex={-1} disabled={disabled} lang={lang(labels?.toggle, m.combobox, 'toggle')} aria-label={labels?.toggle ?? m.combobox.toggle} aria-expanded={open} aria-controls={open ? listId : undefined}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => { if (open) restore(); else { setKeys(false); openAt(selectedIndex >= 0 ? selectedIndex : enabled[0] ?? -1); input.current?.focus({ preventScroll: true }); } }}>
             <ChevronDownIcon />
           </button>}
         </div>
-        {help && <span id={`${fid}-help`} className="sg-field__help">{help}</span>}
+        {help && <span id={`${fid}-help`} className="sg-field__help" lang={helpLang}>{help}</span>}
         {multi && list.length > 0 && <span id={`${fid}-chosen`} hidden>{labels?.chosen?.(list.map(textFor)) ?? list.map(textFor).join(', ')}</span>}
       </div>
       {name && (multi ? list.map((x) => <input key={x} type="hidden" name={name} form={form} value={x} disabled={disabled} />) : <input type="hidden" name={name} form={form} value={v ?? ''} disabled={disabled} />)}
@@ -425,7 +442,7 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
                   </div>
                 ) : renderOption(x)))}
               </div>
-              <div role="status" className="sg-combobox__status" data-hidden={status ? undefined : ''}>{status}</div>
+              <div role="status" className="sg-combobox__status" data-hidden={status ? undefined : ''}>{status && statusLang ? <span lang={statusLang}>{status}</span> : status}</div>
             </div>
           </div>
         </Portal>

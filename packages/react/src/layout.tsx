@@ -4,7 +4,7 @@ import { useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { CheckIcon, ChevronRightIcon } from './icons';
 import { BadgeSlotProvider, shownSlot, useSlotHistory } from './badge-slot';
-import { useMessages } from './messages';
+import { useMessages, useWordLang } from './messages';
 import { createOverflowStrip, glide, prefersReducedMotion, type OverflowStrip } from '@satin-glass/core';
 
 /* ================================================================================================ List */
@@ -183,6 +183,8 @@ const items = (n: ReactNode): ReactNode => Children.map(n, (c) => (c === '' ? nu
     for the arrow keys), so every button stays within reach. */
 export const StatusBar = /* @__PURE__ */ forwardRef<HTMLDivElement, StatusBarProps>(function StatusBar({ trailing, dividers = false, className, children, 'aria-label': labelProp, 'aria-labelledby': labelledBy, ...rest }, ref) {
   const words = useMessages();
+  /* a built-in name in another language than the page's: from an element of its own, so that the items keep the page's */
+  const nameId = useStableId('sg-statusbar-name'), named = labelProp?.trim() || labelledBy?.trim(), nameLang = useWordLang()(named || undefined, words, 'statusBar');
   const track = useRef<HTMLDivElement>(null);
   const tail = items(trailing), hasTail = Children.count(tail) > 0;
   /* the ends fade where more items wait (core overflow strip), and an overflowing track is a tab stop of its own, so
@@ -239,7 +241,7 @@ export const StatusBar = /* @__PURE__ */ forwardRef<HTMLDivElement, StatusBarPro
   /* a new look (dividers) changes the gaps without any box resizing */
   useEffect(() => { strip.current?.refresh(); const t = track.current; if (t) { const over = t.scrollWidth - t.clientWidth > 1; if (over) t.tabIndex = 0; else t.removeAttribute('tabindex'); } }, [dividers]);
   return (
-    <div ref={ref} role="region" aria-label={labelProp?.trim() || words.statusBar} aria-labelledby={labelledBy?.trim() || undefined} className={cx('sg-statusbar', dividers && 'sg-statusbar--dividers', dividers === 'full' && 'sg-statusbar--dividers-full', className)} {...rest}>
+    <div ref={ref} role="region" aria-label={labelProp?.trim() || words.statusBar} aria-labelledby={labelledBy?.trim() || (nameLang && nameId)} className={cx('sg-statusbar', dividers && 'sg-statusbar--dividers', dividers === 'full' && 'sg-statusbar--dividers-full', className)} {...rest}>
       {/* the items are the track's own flex items, so text in either group shrinks before anything scrolls; the
           spacer keeps the groups apart, 12 px at least */}
       <div ref={track} className="sg-statusbar__track">
@@ -247,6 +249,7 @@ export const StatusBar = /* @__PURE__ */ forwardRef<HTMLDivElement, StatusBarPro
         {hasTail && <span className="sg-statusbar__spacer" aria-hidden="true" />}
         {tail}
       </div>
+      {nameLang && <span id={nameId} hidden lang={nameLang}>{words.statusBar}</span>}
     </div>
   );
 });

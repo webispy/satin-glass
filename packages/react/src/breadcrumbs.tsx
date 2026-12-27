@@ -30,11 +30,11 @@
 import { Component, forwardRef, useRef, useState, type HTMLAttributes, type MouseEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { activeIn, containsDeep, deepActive } from '@satin-glass/core';
-import { cx, useIsoLayoutEffect, useLatest } from './utils';
+import { cx, useIsoLayoutEffect, useLatest, useStableId } from './utils';
 import { INERT } from './inert';
 import { ChevronRightIcon } from './icons';
 import { Menu, MenuItem } from './overlays';
-import { useMessages } from './messages';
+import { useMessages, useWordLang } from './messages';
 
 /** one level of a Breadcrumbs trail (its `items`) */
 export type Crumb = {
@@ -149,6 +149,10 @@ class BeforeCommit extends Component<{ take: () => void }> {
     hydrates. */
 export const Breadcrumbs = /* @__PURE__ */ forwardRef<HTMLElement, BreadcrumbsProps>(function Breadcrumbs({ items, maxItems = 5, itemsBeforeCollapse = 1, itemsAfterCollapse = 2, 'aria-label': labelProp, moreLabel: moreProp, className, ...rest }, ref) {
   const m = useMessages(), label = labelProp ?? m.breadcrumb, moreLabel = moreProp ?? m.hiddenLevels;
+  /* a built-in name in another language than the page's: the trail's and the menu's from an element of their own
+     in each, so that the levels keep the page's */
+  const wordLang = useWordLang(), nameId = useStableId('sg-crumbs'), moreId = `${nameId}-more`;
+  const nameLang = rest['aria-labelledby'] ? undefined : wordLang(labelProp, m, 'breadcrumb'), moreLang = wordLang(moreProp, m, 'hiddenLevels');
   const [open, setOpen] = useState(false);
   const more = useRef<HTMLButtonElement>(null), list = useRef<HTMLOListElement>(null), ruler = useRef<HTMLDivElement>(null), menu = useRef<HTMLDivElement>(null);
   /* an icon is anything React draws (not false, null, undefined or ''): `icon={cond && <Icon />}` may give false */
@@ -324,19 +328,21 @@ export const Breadcrumbs = /* @__PURE__ */ forwardRef<HTMLElement, BreadcrumbsPr
       <li key="more" className="sg-crumb sg-crumb--more">
         {/* no separator when the fold starts the trail */}
         {before > 0 && <ChevronRightIcon className="sg-crumb__sep" />}
-        <button ref={more} type="button" className="sg-crumb__item sg-crumb__more" aria-label={moreLabel} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <button ref={more} type="button" className="sg-crumb__item sg-crumb__more" lang={moreLang} aria-label={moreLabel} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="6" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="18" cy="12" r="1.6" /></svg>
         </button>
-        <Menu ref={menu} open={open} onClose={() => setOpen(false)} anchor={more.current} placement="bottom-start" aria-label={moreLabel}>
+        <Menu ref={menu} open={open} onClose={() => setOpen(false)} anchor={more.current} placement="bottom-start" aria-label={moreLabel} aria-labelledby={moreLang && moreId}>
           {/* when some hidden levels have an icon, the others keep its room, so every name starts at one line */}
           {hidden.map((c, i) => <MenuItem key={before + i} icon={drawn(c.icon) ? c.icon : (hiddenIcons ? <span className="sg-crumb__icon-room" aria-hidden="true" /> : undefined)} href={linkOf(c)} onClick={chosen(c)} title={c.title}>{c.label}</MenuItem>)}
+          {moreLang && <span id={moreId} hidden lang={moreLang}>{moreLabel}</span>}
         </Menu>
       </li>
     ),
     ...tail.map((c, i) => crumb(c, n - after + i)),
   ];
   return (
-    <nav ref={ref} {...rest} aria-label={label} className={cx('sg-breadcrumbs', className)}>
+    <nav ref={ref} {...rest} aria-label={label} aria-labelledby={rest['aria-labelledby'] || (nameLang && nameId)} className={cx('sg-breadcrumbs', className)}>
+      {nameLang && <span id={nameId} hidden lang={nameLang}>{label}</span>}
       {/* data-sg-fit: the levels shown fit at their floors, which apply from then on (CSS) */}
       <ol ref={list} data-sg-fit={fit.ok ? '' : undefined}>
         {rows}
