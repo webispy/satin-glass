@@ -40,6 +40,9 @@ const RESIZABLE = typeof location !== 'undefined' && new URLSearchParams(locatio
    rows, 'auto' widths and thousands of rows; `?details=open`: of the 5,000, every seventh after the first screens is open from the start */
 const DETAILS_OPEN = typeof location !== 'undefined' && new URLSearchParams(location.search).get('details') === 'open';
 const DETAILS = typeof location !== 'undefined' && new URLSearchParams(location.search).has('details');
+/* ?blocks=1, for the suite: cells of several blocks, given as they are and by a component, beside a row's own button too; and with ?details=1 a table of
+   the page's own in a detail */
+const BLOCKS = typeof location !== 'undefined' && new URLSearchParams(location.search).has('blocks');
 const FROZEN = RESIZABLE && new URLSearchParams(location.search).has('frozen');
 const maybe = <T,>(cols: Column<T>[]): Column<T>[] => (RESIZABLE ? cols.map((c) => ({ ...c, resizable: true })) : cols);
 
@@ -582,20 +585,26 @@ function OrderDetail({ o }: { o: Order }) {
   const lines = 2 + (Number(o.id.replace(/\D/g, '')) % 5) * 5;
   return <Stack gap={1}>{Array.from({ length: lines }, (_, i) => <Text key={i} variant="footnote">{`${o.id} · ${i + 1}`}</Text>)}<span><Link href="#/table">{`${o.id} →`}</Link>{' '}<Button size="sm" variant="neutral">{o.id}</Button></span></Stack>;
 }
+function TwoBlocks({ o }: { o: Order }) { return <><div style={{ height: 40 }}>{o.id}</div><div style={{ height: 40 }}>{o.id}</div></>; }
+function Linked({ o }: { o: Order }) { return <Tag href="#/table">{o.id}</Tag>; }
+function OwnTable({ o }: { o: Order }) {
+  return <table data-case="own-table"><thead><tr><th>{o.id}</th></tr></thead><tbody><tr data-highlighted=""><th scope="row">{o.id}</th><td>{`${o.id} `.repeat(80)}</td></tr></tbody></table>;
+}
 function Virtual() {
   const t = useT(), d = useData(), labels = useTableLabels(), orderColumns = useOrderColumns();
   const [sel, setSel] = useState<string[]>([]);
   /* (?details=1) opened and closed by the app too, for the suite: the second row, wherever the table is scrolled */
   const [openRows, setOpenRows] = useState<string[]>(() => (DETAILS_OPEN ? d.ORDERS.filter((_, i) => i > 40 && i % 7 === 0).map((o) => o.id) : []));
   const second = useMemo(() => [...d.ORDERS].sort((a, z) => z.at - a.at)[1].id, [d.ORDERS]);
-  const cols = useMemo(() => maybe(orderColumns.map((c, i) => (i === 0 ? { ...c, sticky: true } : c))), [orderColumns]);
+  const cols = useMemo(() => maybe([...orderColumns.map((c, i) => (i === 0 ? { ...c, sticky: true, ...(BLOCKS && { render: (o: Order) => <TwoBlocks o={o} /> }) } : c)),
+    ...(BLOCKS ? [{ key: 'two', header: '2', width: 90, render: (o: Order) => [<div key="a" style={{ height: 40 }}>{o.id}</div>, <div key="b" style={{ height: 40 }}>{o.id}</div>] }, { key: 'three', header: '3', width: 90, render: (o: Order) => <TwoBlocks o={o} /> }, { key: 'tag', header: '4', width: 110, render: (o: Order) => <Linked o={o} /> }] : [])]), [orderColumns]);
   return (
     <Section id="thousands-of-rows" title={t({ en: 'Thousands of rows', ko: '수천 행' })} intro={<L
       en="A table given a maxHeight draws only the rows in view once it has more than 80, showing still placeholders during a fast fling. A key that jumps far (such as Ctrl+End) draws that row first, then moves focus to it."
       ko="maxHeight로 높이를 정한 표는 80행이 넘으면 화면에 보이는 행만 그리고, 빠르게 스크롤하는 동안에는 움직이지 않는 플레이스홀더를 보여 줍니다. Ctrl+End처럼 키보드로 먼 행까지 가면 그 행을 그린 뒤 포커스를 옮깁니다." />}>
       <Demo col data-demo="table-virtual">
         {DETAILS && <div><Button size="sm" variant="neutral" data-case="by-app" onClick={() => setOpenRows((k) => (k.includes(second) ? k.filter((x) => x !== second) : [...k, second]))}>{second}</Button><Button size="sm" variant="neutral" data-case="close-all" onClick={() => setOpenRows([])}>0</Button></div>}
-        <DataTable<Order> aria-label={t({ en: '5,000 orders', ko: '주문 5,000건' })} rows={d.ORDERS} columns={cols} rowKey={(r) => r.id} {...(DETAILS && { renderDetail: (o: Order) => <OrderDetail o={o} />, canExpand: (o: Order) => o.id !== d.ORDERS[3].id, expanded: openRows, onExpandedChange: setOpenRows })} defaultSort={{ key: 'time', dir: 'desc' }} density="compact" maxHeight={420}
+        <DataTable<Order> aria-label={t({ en: '5,000 orders', ko: '주문 5,000건' })} rows={d.ORDERS} columns={cols} rowKey={(r) => r.id} {...(DETAILS && { renderDetail: (o: Order) => (BLOCKS ? <OwnTable o={o} /> : <OrderDetail o={o} />), canExpand: (o: Order) => o.id !== d.ORDERS[3].id, expanded: openRows, onExpandedChange: setOpenRows })} {...(BLOCKS && !DETAILS && { childRows: (o: Order) => (o.id === second ? [{ ...o, id: `${o.id}-1` }] : undefined) })} defaultSort={{ key: 'time', dir: 'desc' }} density="compact" maxHeight={420}
           selectable selected={sel} onSelectedChange={setSel} labels={{ ...labels, selectRow: (o) => t({ en: `Select order ${o.id}`, ko: `주문 ${o.id} 선택` }) }} />
         <Text variant="footnote" tone="secondary">{sel.length ? t({ en: `${d.num(sel.length)} selected`, ko: `${d.num(sel.length)}건 선택됨` }) : t({ en: `${d.num(d.ORDERS.length)} orders`, ko: `${d.num(d.ORDERS.length)}건` })}</Text>
       </Demo>
