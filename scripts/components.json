@@ -5182,6 +5182,7 @@
     "utils:cx",
     "utils:dataAttrs",
     "utils:idSafe",
+    "utils:useIsoLayoutEffect",
     "utils:useStableId",
     "words:cached",
     "words:en",
@@ -5569,7 +5570,7 @@
    ]
   },
   "LogView": {
-   "src": "logview.tsx:381-1179",
+   "src": "logview.tsx:381-1186",
    "category": "data",
    "uses": [
     "Button",
@@ -6340,6 +6341,7 @@
     "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
+    "utils:useIsoLayoutEffect",
     "utils:useStableId",
     "words:cached",
     "words:en",
@@ -14818,7 +14820,7 @@
    },
    {
     "name": "ManualCopy",
-    "lines": "89-107",
+    "lines": "89-113",
     "owners": [
      "KeyValueList",
      "LogView",
@@ -16991,14 +16993,14 @@
    },
    {
     "name": "LogView",
-    "lines": "381-1179",
+    "lines": "381-1186",
     "owners": [
      "LogView"
     ]
    },
    {
     "name": "WrapGlyph",
-    "lines": "1181-1186",
+    "lines": "1188-1193",
     "owners": [
      "LogView"
     ]
@@ -21368,6 +21370,7 @@
      "Drawer",
      "Heatmap",
      "HoverCard",
+     "KeyValueList",
      "LineChart",
      "ListItem",
      "LogView",
@@ -21375,6 +21378,7 @@
      "Menu",
      "MenuItem",
      "Message",
+     "MessageCopyButton",
      "MessageList",
      "NavigationPage",
      "NavigationStack",

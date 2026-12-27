@@ -4,7 +4,7 @@
    timer, never changes what a newer one shows. */
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import { CheckIcon, CopyIcon } from './icons';
-import { useStableId } from './utils';
+import { useIsoLayoutEffect, useStableId } from './utils';
 
 /* key: the target (a row); text: what was copied, so a target that now holds other text is not marked */
 export type CopyState = { key: string; text: string; ok: boolean; n: number } | null;
@@ -90,13 +90,19 @@ export function CopyStatus({ state, done, failed, lang }: { state: CopyState; do
    by hand; it goes when focus leaves it, or with Escape (focus back on the copy button). If the focus moved on while
    the browser decided, it is not taken back: the field is shown, to be picked up (each refusal is a new field, so a
    second one focuses and selects again) */
-export function ManualCopy({ text, name, lang, from, onDone, className }: { text: string; name: string; lang?: string; from: RefObject<Element | null>; onDone: (back: boolean) => void; className: string }) {
+export function ManualCopy({ text, name, lang, from, held, onDone, className }: { text: string; name: string; lang?: string; held?: RefObject<boolean>; from: RefObject<Element | null>; onDone: (back: boolean) => void; className: string }) {
   const field = useRef<HTMLInputElement & HTMLTextAreaElement>(null), id = useStableId('sg-manual');
   useEffect(() => {
     /* the focus still where it was at the press (the copy button, or wherever Safari left it): take it */
     if (!field.current || focusIn(field.current) !== from.current) return;
     field.current.focus(); field.current.select();
   }, [from]);
+  /* `held`: whether the field had the focus as it was taken out, for the component to give it another place */
+  useIsoLayoutEffect(() => {
+    const el = field.current;
+    if (held) held.current = false;
+    return () => { if (held) held.current = !!el && focusIn(el) === el; };
+  }, [held]);
   const onKeyDown = useCallback((e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); onDone(true); } }, [onDone]);
   const props = { ref: field, className, readOnly: true, value: text, 'aria-label': name, 'aria-labelledby': lang ? id : undefined, onKeyDown, onBlur: () => onDone(false) };
   /* text of several lines in a text area, which keeps its line breaks (an input drops them) */

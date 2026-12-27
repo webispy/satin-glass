@@ -369,7 +369,7 @@ const command = (file) => {
   try { out = mkdtempSync(join(tmpdir(), 'satin-glass-e2e-pw-')); } catch { out = join(tmpdir(), `satin-glass-e2e-pw-${process.pid}-${performance.now().toFixed(0)}-${Math.random().toString(36).slice(2)}`); }
   return { args: [PW_CLI, 'test', '--config', 'tests/e2e/playwright.config.mjs', `${`tests/e2e/${file}`.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`], env: { E2E_PW_OUT: out }, out };
 };
-const OWN = { BROWSER: 'chromium', Q: '', SHARD: '', ML_PERF: '' };
+const OWN = { BROWSER: 'chromium', Q: '', SHARD: '', ML_PERF: '', WIDTH: '', OVF_PART: '', OVF_ONLY: '', OVF_WIDTHS: '', SANITY: '' };
 const run = ([label, file, env], record = true) => new Promise((res) => {
   const t = performance.now(), out = [], how = command(file), attempt = firstFails.has(label) ? 2 : 1;
   /* Korean unless the suite is one of the English runs: an E2E_LANG left in the shell does not turn every suite */
