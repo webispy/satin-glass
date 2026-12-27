@@ -1273,12 +1273,14 @@ describe('SpanChart: what is kept between renders', () => {
       await flush();
       expect([keys(c().hits), keys(c().descs)]).toEqual([[0, 1], [0, 1]]);
       for (let li = 0; li < 2; li++) { const sh = shownOn(li); expect(ids(li)).toEqual({ drawn: sh, hits: sh, descs: sh }); }
-      /* no lanes: the empty figure keeps nothing, not even the move's last target */
+      /* no lanes: the empty figure keeps nothing of the drawing, not even the move's last target; the table keeps the
+         items, all on lanes no longer given (#733 R-430) */
       r.rerender(at(0));
       await flush();
       expect(r.container.querySelector('.sg-spanchart__empty')).not.toBeNull();
-      for (const k of ['pack', 'pos', 'drawn', 'rows', 'hits', 'descs'] as const) expect(c()[k].size, k).toBe(0);
-      expect(c().said.size).toBe(0);
+      for (const k of ['pack', 'pos', 'drawn', 'hits', 'descs'] as const) expect(c()[k].size, k).toBe(0);
+      expect(keys(c().rows)).toEqual([0]);
+      expect(r.container.querySelectorAll('.sg-spanchart__table tbody tr').length).toBeGreaterThan(0);
       expect([c().move.from, c().move.to, c().move.P]).toEqual([null, null, null]);
       /* and lanes given again: drawn afresh */
       r.rerender(at(2));

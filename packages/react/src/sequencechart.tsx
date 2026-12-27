@@ -226,20 +226,25 @@ export const SequenceChart = /* @__PURE__ */ forwardRef<HTMLElement, SequenceCha
   const [reads, setReads] = useState(0);
   useIsoLayoutEffect(() => { if (actNow !== null) msgEl(actNow)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); }, [actNow, reads]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* the message read, scrolled out of sight (or under the heads): the reading stops, and the plot's ring comes back */
+  const seen = useRef<string | null>(null);   /* the message that has been in sight since it was picked: a smooth scroll takes a while to reach it */
+  useIsoLayoutEffect(() => { seen.current = null; }, [actNow]);
+  const msgLatest = useLatest(msgEl);   /* its row is another once messages come before it */
   useEffect(() => {
     const sc = scrollRef.current;
     if (actNow === null || !sc) return;
     const check = () => {
-      const a = msgEl(actNow), sr = sc.getBoundingClientRect();
-      if (!a) return;
-      const r = a.getBoundingClientRect();
-      if (r.bottom <= sr.top + HEAD + 4 || r.top >= sr.bottom - 4 || r.right <= sr.left + 4 || r.left >= sr.right - 4) { setAct(null); hideTip(); }
+      const a = msgLatest.current(actNow), sr = sc.getBoundingClientRect();
+      if (!a || !sr.height) return;
+      /* (the heads as large as the chart is drawn) */
+      const r = a.getBoundingClientRect(), head = HEAD * (sc.offsetHeight ? sr.height / sc.offsetHeight : 1);
+      if (r.bottom <= sr.top + head + 4 || r.top >= sr.bottom - 4 || r.right <= sr.left + 4 || r.left >= sr.right - 4) { if (seen.current === actNow) { setAct(null); hideTip(); } } else seen.current = actNow;
     };
+    check();
     sc.addEventListener('scroll', check, { passive: true });
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(check);
     ro?.observe(sc);
     return () => { sc.removeEventListener('scroll', check); ro?.disconnect(); };
-  }, [actNow]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [actNow, index]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* the message read taken out: the reading ends (it does not come back with the message) */
   useEffect(() => { if (act !== null && actNow === null) { setAct(null); setSay(''); hideTip(); } }, [act, actNow]);   // eslint-disable-line react-hooks/exhaustive-deps
   useIsoLayoutEffect(placeTip);

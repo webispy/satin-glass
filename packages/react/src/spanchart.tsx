@@ -46,7 +46,7 @@ import { forwardRef, memo, startTransition, useCallback, useEffect, useInsertion
 import { Spring, animate, fade, loop, motionFor, prefersReducedMotion, springTiming, timing, activeIn, deepActive, holdsFocus } from '@satin-glass/core';
 import { cx, useClient, useControllable, useIsoLayoutEffect, useStableId } from './utils';
 import { useLocaleOf, useMessages } from './messages';
-import { COLOR, ChartChrome, setAttrs, tickTextW, useHoverEscape, useTipHold, type TickFont } from './chart-kit';
+import { COLOR, ChartChrome, localPoint, setAttrs, tickTextW, useHoverEscape, useTipHold, type TickFont } from './chart-kit';
 import { formatSpan } from './elapsed';
 import { difference, fullFmt, tickFormat } from './chart-format';
 import { niceTicks } from './ticks';
@@ -292,7 +292,7 @@ const nfs = new Map<string, Intl.NumberFormat>();
 function unitNf(locale: string, unit: string, display: 'narrow' | 'long', digits: number) {
   const k = `${locale}|${unit}|${display}|${digits}`;
   let f = nfs.get(k);
-  if (!f) { f = new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: display, maximumFractionDigits: digits }); nfs.set(k, f); }
+  if (!f) { f = new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: display, maximumFractionDigits: digits }); if (nfs.size >= 256) nfs.clear(); nfs.set(k, f); }
   return f;
 }
 /** a time from the origin: seconds to `digits` decimals under a minute ("1.85 seconds", "0s"), then hours, minutes and
@@ -321,9 +321,13 @@ function clockFmt(locale: string, zone: string | undefined, sec: boolean, frac: 
   try {
     f = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', ...(sec ? { second: '2-digit' } : {}), ...(frac ? { fractionalSecondDigits: frac as 1 | 2 | 3 } : {}), ...(zone ? { timeZone: zone } : {}) });
   } catch { f = null; }
+  if (dtfs.size >= 256) dtfs.clear();   /* locales and zones can come from requests (as nf's, chart-format.ts) */
   dtfs.set(k, f);
   return f;
 }
+
+/** `t` as f writes it; an em dash for a number that is no date (past the year 275760), on which f would throw */
+const clockOf = (f: Intl.DateTimeFormat | null, t: number) => (!f ? '' : Math.abs(t) <= 8.64e15 ? f.format(t) : '—');
 
 /* ---- the items, read once per change of them (not of `now`) */
 type Form = 'span' | 'open' | 'unknown' | 'skip';
@@ -518,7 +522,7 @@ function shapeOf(e: Entry, t0: number, t1: number, U: (t: number) => number, W: 
   if (e.form === 'skip' || e.form === 'unknown') {
     /* shown when its time is in the domain (not when only its marker's edge reaches in) */
     const h = e.form === 'skip' ? 6 : 7;
-    if (a < -0.01 || a > W + 0.01) return null;
+    if (t0 < d0 || t0 > d1 || a < -0.01 || a > W + 0.01) return null;
     return { x0: a, x1: a, r0: 0, r1: 0, glyph: null, e0: a - h, e1: a + h, cut: false };
   }
   let b = U(t1);
@@ -913,7 +917,7 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps 
   const useZone = zoneOk ? zone : undefined;
   /* clock times on the server only in a zone that both sides read the same */
   const clockReady = valued || time !== 'clock' || !!useZone || client;
-  const clockText = (t: number) => (clockReady ? clockFmt(locale, useZone, true, 0)?.format(t) ?? '' : '');
+  const clockText = (t: number) => (clockReady ? clockOf(clockFmt(locale, useZone, true, 0), t) : '');
   const num = useMemo(() => valueFormat ?? fullFmt(locale), [valueFormat, locale]);
   const timeText = (t: number) => (valued ? num(t) : timeFormat ? timeFormat(t) : time === 'clock' ? clockText(t) : offsetText(t - origin, locale, 'long', readDigits(t - origin)));
   /* the tooltip's times in the short words its durations use ("6.5 sec"), as ToolCall's */
@@ -1063,7 +1067,7 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps 
     /* default labels are kept while the scale holds; an app's formatter is asked again each time */
     let ticks = !ownFormat && tickCache.current?.key === tickKey && tickCache.current.ticks;
     if (!ticks) {
-      const tickLabel = (t: number, step: number) => (timeFormat ? timeFormat(t) : time === 'clock' ? clockFmt(locale, useZone, step < 60000, fracDigits(step))?.format(t) ?? '' : offsetText(t - origin, locale, 'narrow', fracDigits(step)));
+      const tickLabel = (t: number, step: number) => (timeFormat ? timeFormat(t) : time === 'clock' ? clockOf(clockFmt(locale, useZone, step < 60000, fracDigits(step)), t) : offsetText(t - origin, locale, 'narrow', fracDigits(step)));
       ticks = valued ? pickValueTicks(d0, d1, W, locale, valueFormat, (s) => textW(s, 'tick')) : pickTicks(d0, d1, W, time === 'clock', tickLabel, (s) => textW(s, 'tick'));
       tickCache.current = ownFormat ? null : { key: tickKey, ticks };
     }
@@ -1335,7 +1339,7 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps 
   /* (never quite 0 wide, where a crowd's marks share a middle: a move scales the button from this width; the 0.02 px
      it may reach over a neighbour is about the least a browser lays out) */
   const hitBox = (fm: FMark) => ({ left: rtl ? W - fm.hit[0] - fm.hit[1] : fm.hit[0], top: fm.hit[2], width: Math.max(fm.hit[1], 0.02) });
-  const isShown = (id: string | null | undefined): id is string => !!id && !!T?.byId.has(id);
+  const isShown = (id: string | null | undefined): id is string => id !== null && id !== undefined && !!T?.byId.has(id);
 
   /* ---- what is active (pointer, keys or focus), which bar has keyboard focus (its ring), and the tab stop */
   const [active, setActive] = useState<string | null>(null);
@@ -1401,7 +1405,7 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps 
     /* what this commit removed (records of an earlier commit were read, and dropped, by that commit's run) */
     const removed = takeRemoved();
     const el = box.current, f = focusedId.current;
-    if (!f && pending.current === null) { unwatch(); return; }
+    if (f === null && pending.current === null) { unwatch(); return; }
     const d = el?.ownerDocument ?? document, host = el && (el.getRootNode() as ShadowRoot).host;
     const page = (x: Element | null) => !x || x === d.body || x === d.documentElement || (!!host && x === host);
     const onPage = () => page(el ? activeIn(el) : null) && page(deepActive(d));
@@ -1422,7 +1426,7 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps 
       if ((moving || starting) && onPage()) { watchPlot(); return; }
       /* the focus went elsewhere, or the move ended without that button: dropped, its ring with it */
       pending.current = null;
-      if (!f) { forget(); return; }
+      if (f === null) { forget(); return; }
     }
     /* the focus still in the plot: on a bar, kept watching; on the plot itself (the picture), the bar is let go */
     if (el && holdsFocus(el)) {
@@ -1440,8 +1444,8 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps 
         return;
       }
       const to = T?.byId.has(f!) ? f! : nearestTo(focusInfo.current) ?? firstShown();
-      if (to && !starting && canFocus(to)) { focusItem(to); return; }
-      if (to && (moving || starting)) { focusedId.current = null; focusedAt.current = null; pending.current = to; watchPlot(); setFocused(null); return; }
+      if (to !== undefined && !starting && canFocus(to)) { focusItem(to); return; }
+      if (to !== undefined && (moving || starting)) { focusedId.current = null; focusedAt.current = null; pending.current = to; watchPlot(); setFocused(null); return; }
     }
     forget();
   });
@@ -1479,7 +1483,7 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps 
       }
     } else return;
     ev.preventDefault();
-    if (next && next !== id) focusItem(next);
+    if (next !== undefined && next !== id) focusItem(next);
   };
   /* an item as a key announces it, a running one as it stood at `at` */
   const sayItem = (e: Entry, at: number) => `${saidOf(e).name}: ${describe(e, at)}`;
@@ -1506,7 +1510,7 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps 
   const markAt = (ev: ReactPointerEvent<HTMLDivElement>) => {
     const f = lastFrame.current;
     if (!f) return null;
-    const r = ev.currentTarget.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+    const { x, y } = localPoint(ev, ev.currentTarget);
     for (const fm of f.marks) { const b = hitBox(fm); if (fm.op > 0.5 && x >= b.left && x <= b.left + b.width && y >= b.top && y <= b.top + LEVEL) return fm.id; }
     return null;
   };
@@ -1765,13 +1769,23 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps 
   const buttons = !!(F && T && actionable && !nothing);
   if (!buttons) { hitLists.current.clear(); descLists.current.clear(); }
   else { trimTo(hitLists.current, laneMarks.length); trimTo(descLists.current, (T!.byLane ?? laneMarks).length); }
-  if (lanes.length === 0) { rowLists.current.clear(); packCache.current.clear(); posCache.current.clear(); laneFm.current.clear(); }
+  if (lanes.length === 0) { packCache.current.clear(); posCache.current.clear(); laneFm.current.clear(); }
   useIsoLayoutEffect(() => { (globalThis as { [PROBE]?: (c: SpanProbe) => void })[PROBE]?.({ pack: packCache.current, pos: posCache.current, drawn: laneFm.current, rows: rowLists.current, hits: hitLists.current, descs: descLists.current, said: saidCache.current.map, move: st.current }); });
 
-  /* ---- no lanes: the chart's empty figure */
+  trimTo(rowLists.current, tableGroups.length);
+  const table = (
+    <div className="sg-visually-hidden"><table className="sg-spanchart__table">
+      <caption>{label}</caption>
+      {/* the corner, over the rows' own headers, is an empty data cell: a header with no name names nothing */}
+      <thead><tr><td />{[S.lane, ...(valued ? [S.valueStart, S.valueEnd, S.width] : [S.start, S.end, S.duration, S.status]), ...(kindCol ? [words.chartSeriesColumn] : []), ...(partsCol ? [S.parts] : [])].map((h, i) => <th key={i} scope="col">{h}</th>)}</tr></thead>
+      <tbody>{tableGroups.map((g, i) => <LaneRows key={i} rows={perLane(rowLists.current, i, [g, saidCache.current.map, kindCol, partsCol, g.some((e) => e.form === 'open') ? now : 0, valued], () => g.map((e) => ({ key: e.i, head: e.item.label, cells: cellsOf(e) })))} />)}</tbody>
+    </table></div>
+  );
+
+  /* ---- no lanes: the chart's empty figure, and what items there are in its table */
   if (lanes.length === 0) {
     return (
-      <ChartChrome label={words.chartEmpty(label)} locale={locale} series={[]} hidden={hidden} toggle={toggle} legend={false} announce="" caption={caption} className={cx('sg-spanchart', className)} style={style} fref={fref} attrs={rest} table={null}>
+      <ChartChrome label={words.chartEmpty(label)} locale={locale} series={[]} hidden={hidden} toggle={toggle} legend={false} announce="" caption={caption} className={cx('sg-spanchart', className)} style={style} fref={fref} attrs={rest} table={entries.length ? table : null}>
         <div className="sg-spanchart__empty">{S.noData}</div>
       </ChartChrome>
     );
@@ -1791,17 +1805,8 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps 
     for (const fm of fms) { const e = T!.byId.has(fm.id) ? byId.get(fm.id) : undefined; if (!e) continue; const b = hitBox(fm); list.push({ id: fm.id, left: b.left, top: b.top, width: b.width, name: saidOf(e).name, desc: descId(e), off: fm.off }); }
     return list;
   };
-  trimTo(rowLists.current, tableGroups.length);
-  const table = (
-    <div className="sg-visually-hidden"><table className="sg-spanchart__table">
-      <caption>{label}</caption>
-      {/* the corner, over the rows' own headers, is an empty data cell: a header with no name names nothing */}
-      <thead><tr><td />{[S.lane, ...(valued ? [S.valueStart, S.valueEnd, S.width] : [S.start, S.end, S.duration, S.status]), ...(kindCol ? [words.chartSeriesColumn] : []), ...(partsCol ? [S.parts] : [])].map((h, i) => <th key={i} scope="col">{h}</th>)}</tr></thead>
-      <tbody>{tableGroups.map((g, i) => <LaneRows key={i} rows={perLane(rowLists.current, i, [g, saidCache.current.map, kindCol, partsCol, g.some((e) => e.form === 'open') ? now : 0, valued], () => g.map((e) => ({ key: e.i, head: e.item.label, cells: cellsOf(e) })))} />)}</tbody>
-    </table></div>
-  );
   const chosenLane = chosen !== null ? byId.get(chosen)?.lane ?? -1 : -1;
-  const tabLane = tabStop ? byId.get(tabStop)?.lane ?? -1 : -1;
+  const tabLane = tabStop !== undefined ? byId.get(tabStop)?.lane ?? -1 : -1;
   const ringF = ring !== null ? F?.byId.get(ring) ?? F?.all?.find((fm) => fm.id === ring) : undefined;
 
   const marksSvg = F && (

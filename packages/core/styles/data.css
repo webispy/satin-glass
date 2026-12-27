@@ -1485,7 +1485,10 @@
 .sg-chart__swatch { flex: none; width: 10px; height: 10px; border-radius: var(--sg-radius-mark); display: inline-block; }
 .sg-chart__plot { position: relative; outline: none; border-radius: var(--sg-radius-sm); touch-action: pan-y; }
 .sg-chart__plot:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
-.sg-chart__plot svg { display: block; overflow: visible; }
+/* the drawings place their text themselves, from the left whatever way the page is written: `start` is its left end. The
+   words keep their own direction */
+.sg-chart__plot svg { display: block; overflow: visible; direction: ltr; }
+.sg-chart__plot svg text { unicode-bidi: plaintext; }
 .sg-chart__grid { stroke: var(--sg-chart-grid); stroke-width: 1; shape-rendering: crispEdges; }
 .sg-chart__axis { stroke: var(--sg-separator-strong); stroke-width: 1; shape-rendering: crispEdges; }
 .sg-chart__tick { fill: var(--sg-label-tertiary); font-size: 11.5px; font-variant-numeric: tabular-nums; }

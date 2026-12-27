@@ -27,6 +27,14 @@ export function useWidth<T extends HTMLElement>(fallback = 480) {
   return [ref, w] as const;
 }
 
+/** where a pointer is on an element, inside its border and in the element's own px: an ancestor may draw it larger or smaller (a CSS
+    transform), and what a chart lays out is in its own */
+export function localPoint(e: { clientX: number; clientY: number }, el: HTMLElement): { x: number; y: number } {
+  const r = el.getBoundingClientRect();
+  const own = (at: number, drawn: number, size: number) => { const k = drawn / size; return Number.isFinite(k) && k > 0 && Math.abs(drawn - size) > 1 ? at / k : at; };   /* (a size is read in whole px) */
+  return { x: own(e.clientX - r.left, r.width, el.offsetWidth) - el.clientLeft, y: own(e.clientY - r.top, r.height, el.offsetHeight) - el.clientTop };
+}
+
 /** sets attributes on an element (null removes one); nothing when the element is not there */
 export function setAttrs(el: Element | null | undefined, a: Record<string, string | number | null>) {
   if (!el) return;

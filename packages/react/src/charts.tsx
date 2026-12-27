@@ -14,8 +14,9 @@ import { Spring, animate, fade, loop, motionFor, prefersReducedMotion, springTim
 import { cx, mergeRefs, useIsoLayoutEffect, useStableId, type Tone } from './utils';
 import { useLocaleOf, useMessages } from './messages';
 import { niceTicks } from './ticks';
-import { COLOR, ChartChrome, setAttrs, srTable, tickTextW, useHidden, useHoverEscape, useTipHold, useWidth, type TickFont } from './chart-kit';
+import { COLOR, ChartChrome, localPoint, setAttrs, srTable, tickTextW, useHidden, useHoverEscape, useTipHold, useWidth, type TickFont } from './chart-kit';
 import { defaultFmt, nf, tickFormat } from './chart-format';
+import { rangeShare } from './range';
 export { niceTicks };
 
 /* ------------------------------------------------------------------------------------------------ shared */
@@ -452,7 +453,7 @@ function useTipEnd(box: RefObject<HTMLElement | null>, top: number, ih: number) 
   const [end, setEnd] = useState<'top' | 'bottom' | null>(null);
   const pick = (e: React.PointerEvent) => {
     if (e.pointerType === 'touch') { setEnd(null); return; }
-    const y = e.clientY - e.currentTarget.getBoundingClientRect().top, h = box.current?.querySelector<HTMLElement>('.sg-chart__tip')?.offsetHeight;
+    const y = localPoint(e, e.currentTarget as HTMLElement).y, h = box.current?.querySelector<HTMLElement>('.sg-chart__tip')?.offsetHeight;
     setEnd((was) => {
       if (h === undefined || !was) return y > top + ih / 2 ? 'top' : 'bottom';
       const free = { top: y - (top + h), bottom: top + ih - h - y };
@@ -649,8 +650,7 @@ export const LineChart = /* @__PURE__ */ forwardRef<HTMLElement, LineChartProps>
   };
   usePainter(painter, draw, morph.sample, moving);
   const onMove = (e: React.PointerEvent) => {
-    const r = (e.currentTarget as HTMLElement).getBoundingClientRect(), at = geo.current;
-    const px = e.clientX - r.left;
+    const px = localPoint(e, e.currentTarget as HTMLElement).x, at = geo.current;
     const i = data.length ? Math.max(0, Math.min(data.length - 1, Math.round(((px - at.left) / at.iw) * (data.length - 1)))) : null;
     if (hold.holds(e)) return;
     end.pick(e);
@@ -755,7 +755,8 @@ export type ScatterChartProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & 
   className?: string; style?: CSSProperties;
 };
 
-type Axis = { lo: number; hi: number; ticks: number[] };
+/* `even`: a log axis whose ticks are evenly spaced numbers, not 1 · 2 · 5 per decade */
+type Axis = { lo: number; hi: number; ticks: number[]; even?: boolean };
 const lg = Math.log10;
 /* 1 · 2 · 5 per decade; only the powers of ten when that is too many */
 function logTicks(lo: number, hi: number): number[] {
@@ -773,7 +774,11 @@ function axisOf(vals: number[], log: boolean, count: number): Axis {
     let [a, b] = extent(pos);
     if (a === b) { a /= 2; b *= 2; }
     const pad = (lg(b) - lg(a)) * 0.06;
-    return { lo: lg(a) - pad, hi: lg(b) + pad, ticks: logTicks(10 ** (lg(a) - pad), 10 ** (lg(b) + pad)) };
+    const lo = lg(a) - pad, hi = lg(b) + pad, from = 10 ** lo, to = 10 ** hi, ticks = logTicks(from, to);
+    if (ticks.length > 1 || hi - lo > 1) return { lo, hi, ticks };
+    /* a range so narrow that it holds fewer than two of those (11 to 12): round numbers inside it instead */
+    for (const n of [count, 2 * count, 4 * count]) { const even = niceTicks(from, to, n).filter((t) => t >= from && t <= to); if (even.length > 1) return { lo, hi, ticks: even, even: true }; }
+    return { lo, hi, ticks };
   }
   const [a, b] = extent(vals);
   const t = niceTicks(vals.length ? a : 0, vals.length ? b : 1, count);
@@ -848,7 +853,7 @@ export const ScatterChart = /* @__PURE__ */ forwardRef<HTMLElement, ScatterChart
   const ax = axisOf(visible.map((i) => num(data[i], x, xl)!), xl, Math.max(2, Math.round(width / 110)));
   const ay = axisOf(visible.map((i) => num(data[i], y, yl)!), yl, count);
   /* tick labels at the step's precision on a linear axis; a log axis's ticks are whole powers, read as values */
-  const xAxis = useAxisLabels(ax.ticks, locale, xFormat ?? (xl ? fx : undefined)), yAxis = useAxisLabels(ay.ticks, locale, yFormat ?? (yl ? fy : undefined));
+  const xAxis = useAxisLabels(ax.ticks, locale, xFormat ?? (xl && !ax.even ? fx : undefined)), yAxis = useAxisLabels(ay.ticks, locale, yFormat ?? (yl && !ay.even ? fy : undefined));
   const tfy = yAxis.fmt;
   const u = (v: number, log: boolean) => (log ? lg(v) : v);
   const top = M.top + (yLabel ? 16 : 0), bottom = M.bottom + (xLabel ? 18 : 0);
@@ -963,8 +968,10 @@ export const ScatterChart = /* @__PURE__ */ forwardRef<HTMLElement, ScatterChart
     /* names of the picked points: beside the point (left of it near the right edge). A name that would cover a name
        already placed or another picked point goes to the point's other side, else above or below it, centred, within
        the plot; on a narrow plot a name moved down a line would sit beside the next point and read as its name. Only
-       when none of those is free does it move down a line until it covers no name and no picked point */
-    const labels: { i: number; x: number; y: number; anchor: 'start' | 'end' | 'middle'; x0: number; x1: number }[] = [];
+       when none of those is free does it move down a line until it covers no name and no picked point. With no free line
+       left in the plot it is not drawn (`off`): the tooltip and the table have it. So has a point outside the plot, where
+       a move can put it for a while */
+    const labels: { i: number; x: number; y: number; anchor: 'start' | 'end' | 'middle'; x0: number; x1: number; off?: boolean }[] = [], placed: typeof labels = [];
     const named = measured === null ? [] : plotted.filter((i) => onShow(data[i]) && picked.has(name(i))).map((i) => [i, ...pos(i)] as const);
     for (const [i, cx, cy] of named) {
       const w = tw(name(i)), end = cx > left + iw * 0.75;
@@ -972,7 +979,7 @@ export const ScatterChart = /* @__PURE__ */ forwardRef<HTMLElement, ScatterChart
         ({ i, x, y, anchor, x0: anchor === 'start' ? x : anchor === 'end' ? x - w : x - w / 2, x1: anchor === 'start' ? x + w : anchor === 'end' ? x : x + w / 2 });
       const side = (e: boolean, y = cy) => (e ? at('end', cx - 10, y) : at('start', cx + 10, y));
       type Label = ReturnType<typeof at>;
-      const onName = (l: Label) => labels.some((o) => o.x0 < l.x1 && l.x0 < o.x1 && Math.abs(o.y - l.y) < 15);
+      const onName = (l: Label) => placed.some((o) => o.x0 < l.x1 && l.x0 < o.x1 && Math.abs(o.y - l.y) < 15);
       /* a picked point (6.5 px) with a 1.5 px gap: the name's half height (7) and the point's reach (8) */
       const onPoint = (l: Label) => named.some(([j, px, py]) => j !== i && px + 8 > l.x0 && px - 8 < l.x1 && Math.abs(py - l.y) < 15);
       /* beside the point, a name only has to fit across (one at the plot's top or bottom stands half past it, as
@@ -980,12 +987,14 @@ export const ScatterChart = /* @__PURE__ */ forwardRef<HTMLElement, ScatterChart
       const across = (l: Label) => l.x0 >= left && l.x1 <= left + iw;
       const inPlot = (l: Label) => across(l) && l.y - 7 >= top && l.y + 7 <= top + ih;
       const first = side(end);
+      if (!(cx >= left - 1 && cx <= left + iw + 1 && cy >= top - 1 && cy <= top + ih + 1)) { labels.push({ ...first, off: true }); continue; }
       let l = [first, side(!end), at('middle', cx, cy - 16), at('middle', cx, cy + 16)]
         .find((c, k) => (k < 2 ? across(c) : inPlot(c)) && !onName(c) && !onPoint(c));
       /* on the side that fits across, if either does */
       const e = across(first) || !across(side(!end)) ? end : !end;
-      if (!l) { l = side(e); while (onName(l) || onPoint(l)) l = side(e, l.y + 15); }
-      labels.push(l);
+      for (let y = cy; !l && y <= top + ih; y += 15) { const c = side(e, y); if (!onName(c) && !onPoint(c)) l = c; }
+      if (l) placed.push(l);
+      labels.push(l ?? { ...first, off: true });
     }
     return { left, iw, pos, gridX, gridY, labels };
   };
@@ -1012,7 +1021,7 @@ export const ScatterChart = /* @__PURE__ */ forwardRef<HTMLElement, ScatterChart
     for (const c of svg.querySelectorAll<SVGCircleElement>('circle[data-pop]')) { const [cx, cy] = D.pos(+(c.dataset.i ?? 0)); setAttrs(c, { cx, cy }); }
     const names = svg.querySelectorAll<SVGTextElement>('text[data-name]');
     if (names.length !== D.labels.length) return false;
-    D.labels.forEach((l, k) => setAttrs(names[k], { x: l.x, y: l.y, 'text-anchor': l.anchor }));
+    D.labels.forEach((l, k) => setAttrs(names[k], { x: l.x, y: l.y, 'text-anchor': l.anchor, display: l.off ? 'none' : null }));
     if (active !== null) { const [tx, ty] = D.pos(active); paintTip(box.current, tx, width, ty, height); }
     return true;
   };
@@ -1029,8 +1038,7 @@ export const ScatterChart = /* @__PURE__ */ forwardRef<HTMLElement, ScatterChart
   /* keys walk the points left to right, as they are drawn (they cross while they move) */
   const byX = () => { const at = geo.current; return [...visible].sort((a, b) => at.pos(a)[0] - at.pos(b)[0]); };
   const onMove = (e: ReactPointerEvent) => {
-    const r = (e.currentTarget as HTMLElement).getBoundingClientRect(), at = geo.current;
-    const mx = e.clientX - r.left, my = e.clientY - r.top;
+    const { x: mx, y: my } = localPoint(e, e.currentTarget as HTMLElement), at = geo.current;
     let best: number | null = null, bd = 28 * 28;
     for (const i of visible) { const [px, py] = at.pos(i), d = (px - mx) ** 2 + (py - my) ** 2; if (d < bd) { bd = d; best = i; } }
     if (hold.holds(e) || !tips.shows(best)) return;
@@ -1041,11 +1049,11 @@ export const ScatterChart = /* @__PURE__ */ forwardRef<HTMLElement, ScatterChart
     setActive(best);
   };
   const rowsFor = (i: number): TipRow[] => [
-    ...(group ? [{ color: colorOf(data[i]), label: groups[gi(data[i])]?.label ?? String(data[i][group]), value: '' }] : []),
+    ...(group && data[i][group] != null ? [{ color: colorOf(data[i]), label: groups[gi(data[i])]?.label ?? String(data[i][group]), value: '' }] : []),
     { color: '', label: xLabel, value: fx(num(data[i], x, xl)!) },
     { color: '', label: yLabel, value: fy(num(data[i], y, yl)!) },
   ];
-  const announce = kbd && active !== null ? `${name(active)}: ${xLabel} ${fx(num(data[active], x, xl)!)}, ${yLabel} ${fy(num(data[active], y, yl)!)}` : '';
+  const announce = kbd && active !== null ? `${name(active)}${group && data[active][group] != null ? `, ${groups[gi(data[active])]?.label ?? String(data[active][group])}` : ''}: ${xLabel} ${fx(num(data[active], x, xl)!)}, ${yLabel} ${fy(num(data[active], y, yl)!)}` : '';
   const cell = (d: ChartDatum, k: string, f: Fmt) => (typeof d[k] === 'number' ? f(d[k] as number) : '—');
   const table = useMemo(() => srTable(label, [xLabel, yLabel, ...(group ? [words.chartSeriesColumn] : [])],
     data.map((d) => ({ head: String(d[pointLabel] ?? ''), cells: [cell(d, x, fx), cell(d, y, fy), ...(group ? [groups[gi(d)]?.label ?? String(d[group] ?? '')] : [])] }))),
@@ -1070,7 +1078,7 @@ export const ScatterChart = /* @__PURE__ */ forwardRef<HTMLElement, ScatterChart
               const [cx, cy] = pos(i), on = picked.has(name(i));
               return <circle key={i} data-pop data-i={i} className="sg-scatter__point" data-picked={on || undefined} data-active={active === i || undefined} cx={cx} cy={cy} r={on ? 6.5 : 5} style={{ '--_c': colorOf(data[i]) } as CSSProperties} />;
             })}
-            {G.labels.map((l) => <text key={`l${l.i}`} data-name className="sg-scatter__label" x={l.x} y={l.y} dy="0.35em" textAnchor={l.anchor}>{name(l.i)}</text>)}
+            {G.labels.map((l) => <text key={`l${l.i}`} data-name className="sg-scatter__label" x={l.x} y={l.y} dy="0.35em" textAnchor={l.anchor} display={l.off ? 'none' : undefined}>{name(l.i)}</text>)}
           </g>
         </svg>}
         {active !== null && measured !== null && <Tip x={pos(active)[0]} y={pos(active)[1]} w={width} h={height} ty={kbd || over === null ? undefined : over ? 'calc(-100% - 12px)' : '12px'} title={name(active)} rows={rowsFor(active)} />}
@@ -1364,12 +1372,13 @@ function useValuesIn(box: RefObject<HTMLElement | null>, on: boolean, start: Ref
   useIsoLayoutEffect(() => {
     const t0 = start.current;
     if (!on || t0 === null) return;
+    let swing: boolean | null = null;   /* asked once: it counts every bar */
     for (const g of box.current?.querySelectorAll<SVGGElement>('g[data-vi]') ?? []) {
       if (seen.current.has(g)) continue;
       seen.current.add(g);
       const now = performance.now();
       if (prefersReducedMotion(g)) continue;
-      const at = t0 + Math.min(+(g.dataset.vi ?? 0) * 28, 300) + riseTime(g, swings(box.current, g));
+      const at = t0 + Math.min(+(g.dataset.vi ?? 0) * 28, 300) + riseTime(g, swing ??= swings(box.current, g));
       if (at > now) animate(g, [{ opacity: 0 }, { opacity: 1 }], 'gentle', { delay: at - now, fill: 'backwards' });
     }
   });
@@ -1634,8 +1643,8 @@ function BarColumns({ data, x, series, stacked, height = 240, yFormat, xFormat: 
   }, [measured !== null]);
   useValuesIn(box, !!valueLabels, drawn);
   const onMove = (e: React.PointerEvent) => {
-    const r = (e.currentTarget as HTMLElement).getBoundingClientRect(), at = geo.current;
-    const i = data.length ? Math.max(0, Math.min(data.length - 1, Math.floor((e.clientX - r.left - at.left) / at.band))) : null;
+    const at = geo.current;
+    const i = data.length ? Math.max(0, Math.min(data.length - 1, Math.floor((localPoint(e, e.currentTarget as HTMLElement).x - at.left) / at.band))) : null;
     if (hold.holds(e)) return;
     end.pick(e);
     if (!tips.shows(i)) return;
@@ -1922,7 +1931,7 @@ function BarRows({ data, x, series, stacked, height: heightProp, yFormat, xForma
   /* the row under the pointer, names included; none below the rows (the axis) */
   const rowAt = (e: React.PointerEvent) => {
     if (!(band > 0)) return null;
-    const i = Math.floor((e.clientY - (e.currentTarget as HTMLElement).getBoundingClientRect().top) / band);
+    const i = Math.floor(localPoint(e, e.currentTarget as HTMLElement).y / band);
     return i >= 0 && i < n ? i : null;
   };
   const point = (e: React.PointerEvent) => {
@@ -1932,7 +1941,7 @@ function BarRows({ data, x, series, stacked, height: heightProp, yFormat, xForma
     /* beside the pointer, which reads the rows up and down, on the side with more room (px in the bars' area, which
        holds the tooltip) */
     if (i !== active || kbd || (side === null) !== (e.pointerType === 'touch')) {
-      const r = (box.current ?? e.currentTarget).getBoundingClientRect(), px = e.clientX - r.left, end = px < r.width / 2;
+      const el = box.current ?? (e.currentTarget as HTMLElement), px = localPoint(e, el).x, end = px < el.offsetWidth / 2;
       setSide(e.pointerType === 'touch' ? null : { at: px + (end ? 28 : -28), end });
     }
     setKbd(false); setTapped(e.pointerType === 'touch'); setActive(i);
@@ -2045,7 +2054,10 @@ export const DonutChart = /* @__PURE__ */ forwardRef<HTMLElement, DonutChartProp
   /* a share counts only a finite value above 0 (a NaN poisoned every share); the total shown is the real one (an
      empty or all-zero donut said "1"), and only the division is guarded */
   const part = (d: DonutSlice) => (isNum(d.value) ? Math.max(0, d.value) : 0);
-  const sum = data.reduce((a, d) => a + part(d), 0), total = sum || 1;
+  const sum = data.reduce((a, d) => a + part(d), 0);
+  /* a total past the largest number: the shares come from each value over the largest, and the centre has none to show */
+  const over = !Number.isFinite(sum), unit = over ? data.reduce((a, d) => Math.max(a, part(d)), 0) : 1;
+  const total = (over ? data.reduce((a, d) => a + part(d) / unit, 0) : sum) || 1, share = (d: DonutSlice) => part(d) / unit / total;
   const pct = nf(locale, { style: 'percent', maximumFractionDigits: 1 });
   const svg = useRef<SVGSVGElement>(null);
   const [activeState, setActive] = useState<Active>(null);
@@ -2069,7 +2081,7 @@ export const DonutChart = /* @__PURE__ */ forwardRef<HTMLElement, DonutChartProp
   }, [active]);
   /* tween the cumulative angles */
   const ends: number[] = [];
-  data.reduce((a, d) => { const e = a + (part(d) / total) * Math.PI * 2; ends.push(e); return e; }, 0);
+  data.reduce((a, d) => { const e = a + share(d) * Math.PI * 2; ends.push(e); return e; }, 0);
   const painter = useRef<((now: number[]) => boolean | void) | null>(null);
   const tween = useTween(ends, svg, ends.map((v) => v.toFixed(4)).join(','), painter), ang = tween.now;
   useIsoLayoutEffect(() => {
@@ -2083,7 +2095,7 @@ export const DonutChart = /* @__PURE__ */ forwardRef<HTMLElement, DonutChartProp
      so each has the hole's width at that height, less 4 px of air a side. The label is cut there; a figure is never
      cut, it is set smaller (12 px at the least). A node the app gives as the value is the app's to size */
   const across = (y: number) => 2 * Math.sqrt(Math.max(0, ri * ri - y * y)) - 8, room = across(17), labelRoom = across(19);
-  const atRest = centerValue ?? fmt(sum), custom = active === null && typeof atRest === 'object';
+  const atRest = centerValue ?? (over ? '—' : fmt(sum)), custom = active === null && typeof atRest === 'object';
   const restKey = `${room}|${typeof atRest === 'object' ? '' : atRest}`;
   const figure = useRef<HTMLDivElement>(null), restFit = useRef({ of: '', px: Infinity });
   const fit = () => {
@@ -2118,8 +2130,8 @@ export const DonutChart = /* @__PURE__ */ forwardRef<HTMLElement, DonutChartProp
   /* which slice is under the pointer, from where it is on the ring — not from the slice paths, which move when one
      lifts: a pointer resting on a slice's inner edge would otherwise be left behind by the lift, drop it, catch it
      again and set it bouncing forever. The band takes the lift and the gaps between slices in. */
-  const at = (e: { clientX: number; clientY: number; currentTarget: Element }) => {
-    const b = e.currentTarget.getBoundingClientRect(), x = e.clientX - b.left - c, y = e.clientY - b.top - c, dist = Math.hypot(x, y);
+  const at = (e: { clientX: number; clientY: number; currentTarget: HTMLElement }) => {
+    const p = localPoint(e, e.currentTarget), x = p.x - c, y = p.y - c, dist = Math.hypot(x, y);
     if (dist < ri - 2 || dist > r + 6) return null;
     const a = (Math.atan2(x, -y) + Math.PI * 2) % (Math.PI * 2);
     const i = drawn.current.findIndex((end) => a < end);
@@ -2145,7 +2157,7 @@ export const DonutChart = /* @__PURE__ */ forwardRef<HTMLElement, DonutChartProp
   };
   usePainter(painter, draw, () => [tween.sample()] as [number[]], tween.moving);
   const value = (d: DonutSlice) => (isNum(d.value) ? fmt(d.value) : '—');
-  const say = (i: number) => `${data[i].label}: ${value(data[i])} (${pct.format(part(data[i]) / total)})`;
+  const say = (i: number) => `${data[i].label}: ${value(data[i])} (${pct.format(share(data[i]))})`;
   return (
     <figure ref={figRef} {...rest} className={cx('sg-chart', 'sg-donut', className)} style={style} aria-label={label}>
       <div className="sg-donut__ring" tabIndex={0} role="img" aria-label={sum === 0 ? words.chartEmpty(label) : label} style={{ width: size, height: size }}
@@ -2166,7 +2178,7 @@ export const DonutChart = /* @__PURE__ */ forwardRef<HTMLElement, DonutChartProp
           </g>
         </svg>
         <div className="sg-donut__center" aria-hidden="true">
-          <div ref={figure} className={cx('sg-donut__value', custom && 'sg-donut__value--custom')}>{active !== null ? pct.format(part(data[active]) / total) : atRest}</div>
+          <div ref={figure} className={cx('sg-donut__value', custom && 'sg-donut__value--custom')}>{active !== null ? pct.format(share(data[active])) : atRest}</div>
           <div className="sg-donut__label" style={labelRoom < 110 ? { maxWidth: Math.max(24, Math.floor(labelRoom)) } : undefined}>{active !== null ? data[active].label : centerLabel}</div>
         </div>
       </div>
@@ -2174,7 +2186,7 @@ export const DonutChart = /* @__PURE__ */ forwardRef<HTMLElement, DonutChartProp
         {data.map((d, i) => (
           <li key={i} data-active={active === i || undefined} onPointerEnter={hover(i)} onPointerLeave={hover(null)} onPointerDown={(e) => { touch.current = e.pointerType === 'touch'; }} onClick={tap(i)}>
             <span className="sg-chart__swatch" style={{ background: d.color ?? COLOR(i) }} aria-hidden="true" />
-            <span className="sg-donut__name">{d.label}</span><span className="sg-donut__num">{value(d)}</span><span className="sg-donut__pct">{pct.format(part(d) / total)}</span>
+            <span className="sg-donut__name">{d.label}</span><span className="sg-donut__num">{value(d)}</span><span className="sg-donut__pct">{pct.format(share(d))}</span>
           </li>
         ))}
       </ul>
@@ -2281,7 +2293,7 @@ export type BarMeterProps = Omit<HTMLAttributes<HTMLSpanElement>, 'children' | '
 };
 /** A short bar for a table cell, next to the number it shows (decorative: the number is the content). */
 export const BarMeter = /* @__PURE__ */ forwardRef<HTMLSpanElement, BarMeterProps>(function BarMeter({ value, max = 100, min = 0, tone = 'neutral', width = 40, className, style, ...rest }, ref) {
-  const p = Math.max(0, Math.min(1, (value - min) / (max - min || 1)));
+  const p = rangeShare(value, min, max);
   return (
     <span ref={ref} {...rest} className={cx('sg-barmeter', className)} data-tone={tone} style={{ width, ...style }} aria-hidden="true">
       <span className="sg-barmeter__fill" style={{ width: `${(p * 100).toFixed(2)}%` }} />
@@ -2311,7 +2323,7 @@ export type IntervalPlotProps = Omit<HTMLAttributes<HTMLSpanElement>, 'children'
 };
 /** A point and its interval on a thin track, with an optional reference tick — for estimates in table rows. */
 export const IntervalPlot = /* @__PURE__ */ forwardRef<HTMLSpanElement, IntervalPlotProps>(function IntervalPlot({ value, low, high, min = 0, max = 100, reference, width = 160, tone = 'neutral', 'aria-label': label, className, style, ...rest }, ref) {
-  const P = (v: number) => `${(Math.max(0, Math.min(1, (v - min) / (max - min || 1))) * 100).toFixed(2)}%`;
+  const P = (v: number) => `${(rangeShare(v, min, max) * 100).toFixed(2)}%`;
   return (
     <span ref={ref} {...rest} className={cx('sg-interval', className)} data-tone={tone} style={{ width, ...style }} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
       <span className="sg-interval__track" />
