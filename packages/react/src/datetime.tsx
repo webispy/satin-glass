@@ -26,6 +26,7 @@ import { Wheel, WheelGroup, type WheelOption } from './wheel';
 import { focusDate, onPanelTab, useAnchored } from './overlay-hooks';
 import { fallbackLang, isSupplied, useLocaleOf, useMessages } from './messages';
 import { pad, timeLocale, WheelBesideCtx, WheelFlush, type WheelFlushSet } from './wheel-shared';
+import { dateFormat } from './date-format';
 import { toDateTimeString } from './datetime-string';
 export { toDateTimeString };
 
@@ -142,7 +143,8 @@ export type DateTimePickerProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 
   /** 12-hour clock with a period column, also applied to the field's text; default: what the locale uses */
   hour12?: boolean;
   /** BCP 47 locale for the calendar, the clock, the field's text and the words it writes (default: the
-      ThemeProvider's `locale`, else 'en-US') */
+      ThemeProvider's `locale`, else 'en-US'). Months and days are Gregorian: where the locale's calendar has others
+      (Persian, Islamic), dates are written on the Gregorian calendar, in the locale's language */
   locale?: string;
   /** 0 = Sunday (default), 1 = Monday */
   weekStartsOn?: 0 | 1;
@@ -220,7 +222,7 @@ export const DateTimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Date
   }, [min, max]);
   const fmt = useMemo(() => {
     if (format) return (c: Civil) => format(write(c));
-    const f = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', hour12: L.h12, timeZone: 'UTC' });
+    const f = dateFormat(locale, { dateStyle: 'medium', timeStyle: 'short', hour12: L.h12, timeZone: 'UTC' });
     return (c: Civil) => { const u = new Date(0); u.setUTCFullYear(c.y, c.mo - 1, c.d); u.setUTCHours(c.h, c.mi, 0, 0); return f.format(u); };
   }, [format, locale, L.h12]);
 

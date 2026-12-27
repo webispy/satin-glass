@@ -23,6 +23,7 @@ import { fallbackLang, isSupplied, useLocaleOf, useMessages } from './messages';
 import { focusDate, onPanelTab, useAnchored } from './overlay-hooks';
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from './icons';
 import { toISODate } from './iso-date';
+import { dateFormat } from './date-format';
 export { toISODate };
 
 /* ---------------------------------------------------------------- date helpers (local days)
@@ -130,7 +131,8 @@ type CalendarOptions = {
   /** return true for days that cannot be chosen (weekends, holidays…) */
   isDateDisabled?: (date: Date) => boolean;
   /** BCP 47 locale for month and weekday names and the words it writes (default: the ThemeProvider's `locale`, else
-      'en-US') */
+      'en-US'). Months and days are Gregorian: where the locale's calendar has others (Persian, Islamic), dates are
+      written on the Gregorian calendar, in the locale's language */
   locale?: string;
   /** 0 = Sunday (default), 1 = Monday */
   weekStartsOn?: 0 | 1;
@@ -227,12 +229,12 @@ export const Calendar = /* @__PURE__ */ forwardRef<HTMLDivElement, CalendarProps
   const fb = (key: keyof typeof t) => fallbackLang(locale, isSupplied(t, key));
   const id = useStableId('sg-cal');
   const fmt = useMemo(() => ({
-    title: new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long' }),
-    full: new Intl.DateTimeFormat(locale, { dateStyle: 'full' }),
-    wdShort: new Intl.DateTimeFormat(locale, { weekday: 'narrow' }),
-    wdLong: new Intl.DateTimeFormat(locale, { weekday: 'long' }),
-    month: new Intl.DateTimeFormat(locale, { month: 'long' }),
-    year: new Intl.DateTimeFormat(locale, { year: 'numeric' }),
+    title: dateFormat(locale, { year: 'numeric', month: 'long' }),
+    full: dateFormat(locale, { dateStyle: 'full' }),
+    wdShort: dateFormat(locale, { weekday: 'narrow' }),
+    wdLong: dateFormat(locale, { weekday: 'long' }),
+    month: dateFormat(locale, { month: 'long' }),
+    year: dateFormat(locale, { year: 'numeric' }),
     /* a formatter keeps the time zone it was built in: built again when the zone changes */
   }), [locale, now?.zone]);
   /* the years min..max (or a century back and twenty years on from today); months outside min / max are passed over */
@@ -445,7 +447,9 @@ export const Calendar = /* @__PURE__ */ forwardRef<HTMLDivElement, CalendarProps
   type BandEng = { H: Spring; stop: (() => void) | null; month: string; key: string; geo: string; sig: string; draw: (head: number) => void };
   const bandEng = useRef<BandEng | null>(null);
   const [resized, setResized] = useState(0);
-  const candidate = range && range.start && !range.end && hover && range.reach(hover) && ymd(hover) !== ymd(range.start) ? hover : null;
+  /* the day under the pointer, when it can end the range: asked once, for the band and the cells alike */
+  const reached = range && range.start && !range.end && hover && range.reach(hover) ? hover : null;
+  const candidate = reached && ymd(reached) !== ymd(range!.start!) ? reached : null;
   const hoverKey = candidate ? ymd(candidate) : 0;
   useIsoLayoutEffect(() => {
     const layer = bands.current, tbs = bodies.current.slice(0, count);
@@ -596,7 +600,7 @@ export const Calendar = /* @__PURE__ */ forwardRef<HTMLDivElement, CalendarProps
 
   /* the range drawn: chosen, or from the start to the day under the pointer while the end is chosen */
   const lo = range?.start ?? null;
-  const hi = range ? (range.end ?? (lo && hover && range.reach(hover) ? hover : null)) : null;
+  const hi = range ? (range.end ?? reached) : null;
   const preview = Boolean(range && !range.end && hi);
   const a = lo && hi ? ymd(lo) : 0, z = lo && hi ? ymd(hi) : 0;
   const grid = (m: Date, gi: number) => {
@@ -756,13 +760,15 @@ function useGridKeys(cells: Cell[], at: number, onPick: (v: number) => void, onC
     if (t === null) return;
     e.preventDefault(); move(t);
   };
-  return { focus, box, onKeyDown, move };
+  /* the keys move from the cell that has the focus, however it got there (a press on a disabled one, a screen reader's
+     cursor, a script), and it becomes the tab stop */
+  return { focus, box, onKeyDown, move, onFocus: setFocusValue };
 }
-function GridCells({ cells, value, current, focus, onPick }: { cells: Cell[]; value: number; current: number; focus: number; onPick: (v: number) => void }) {
+function GridCells({ cells, value, current, focus, onFocus, onPick }: { cells: Cell[]; value: number; current: number; focus: number; onFocus: (v: number) => void; onPick: (v: number) => void }) {
   return (<>{cells.map((c, i) => (
     <div key={c.value} role="option" data-i={i} tabIndex={i === focus ? 0 : -1} className="sg-calendar__cell"
       aria-selected={c.value === value} aria-disabled={c.disabled || undefined} data-current={c.value === current || undefined}
-      onClick={() => { if (!c.disabled) onPick(c.value); }}><span>{c.label}</span></div>
+      onFocus={() => onFocus(c.value)} onClick={() => { if (!c.disabled) onPick(c.value); }}><span>{c.label}</span></div>
   ))}</>);
 }
 function MonthGrid({ months, value, current, label, caption, onPick, onCancel }: { months: Cell[]; value: number; current: number; label: string; caption: string; onPick: (m: number) => void; onCancel: () => void }) {
@@ -771,7 +777,7 @@ function MonthGrid({ months, value, current, label, caption, onPick, onCancel }:
     <div className="sg-calendar__picker">
       <div className="sg-calendar__caption" aria-hidden="true">{caption}</div>
       <div ref={k.box} role="listbox" aria-label={`${caption} · ${label}`} className="sg-calendar__cells" onKeyDown={k.onKeyDown}>
-        <GridCells cells={months} value={value} current={current} focus={k.focus} onPick={onPick} />
+        <GridCells cells={months} value={value} current={current} focus={k.focus} onFocus={k.onFocus} onPick={onPick} />
       </div>
     </div>
   );
@@ -825,7 +831,7 @@ function YearGrid({ years, value, current, label, pageRef, onEdge, onPick, onCan
     <div className="sg-calendar__picker">
       <div className="sg-calendar__caption" aria-hidden="true">{range}</div>
       <div ref={k.box} role="listbox" aria-label={label} className="sg-calendar__cells sg-calendar__cells--scroll" onKeyDown={k.onKeyDown}>
-        <GridCells cells={years} value={value} current={current} focus={k.focus} onPick={onPick} />
+        <GridCells cells={years} value={value} current={current} focus={k.focus} onFocus={k.onFocus} onPick={onPick} />
       </div>
     </div>
   );
@@ -901,7 +907,7 @@ export const DatePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, DatePick
   const fid = id ?? auto;
   const locale = useLocaleOf(localeProp), t = useMessages(locale).date;
   const lightRef = useGlassLight();
-  const fmt = useMemo(() => format ?? ((d: Date) => new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(d)), [format, locale]);
+  const fmt = useMemo(() => format ?? ((d: Date) => dateFormat(locale, { dateStyle: 'medium' }).format(d)), [format, locale]);
   /* set below, from the form side: a press on the form's reset button is not leaving (the reset closes the panel) */
   const pressingReset = useRef<() => boolean>(() => false);
   const { panel, mounted } = useAnchored(open, trigger.current, placement, () => { if (!pressingReset.current()) setOpen(false); }, (p) => {
@@ -1059,7 +1065,8 @@ export const RangeCalendar = /* @__PURE__ */ forwardRef<HTMLDivElement, RangeCal
     const s0 = draft.start; if (!s0 || draft.end) return false;
     const n = spanDays(s0, d);
     if (n < Math.max(0, minLength) || n > maxLength || blocked(d) || blocked(s0)) return false;
-    for (let i = 1; i < n; i++) if (blocked(addDays(s0, i))) return false;
+    /* the days between two that `min` and `max` allow are allowed by them too: only the app's own test is left to ask */
+    if (isDateDisabled) for (let i = 1; i < n; i++) if (isDateDisabled(addDays(s0, i))) return false;
     return true;
   };
   const asked: RangeCtx['asked'] = useRef(null);
@@ -1072,7 +1079,7 @@ export const RangeCalendar = /* @__PURE__ */ forwardRef<HTMLDivElement, RangeCal
     if (reach(d)) { asked.current = { start: ymd(draft.start), end: ymd(d), fresh: true }; setChoosing(null); setV({ start: draft.start, end: d }); return; }
     begin(d);
   };
-  const fmtDay = useMemo(() => new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', weekday: 'short' }), [locale, zone]);
+  const fmtDay = useMemo(() => dateFormat(locale, { month: 'short', day: 'numeric', weekday: 'short' }), [locale, zone]);
   const length = (a: Date, b: Date) => (unit === 'nights' ? t.nights(spanDays(a, b)) : t.days(spanDays(a, b) + 1));
   const line = !draft.start ? t.pickNext(S)
     : !draft.end ? `${t.partial(S, fmtDay.format(draft.start))} · ${t.pickNext(E)}`
@@ -1187,7 +1194,7 @@ export const DateRangePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Dat
   const lightRef = useGlassLight();
   /* written again in a new time zone, by a formatter built in it, so the field shows the days the form submits */
   const zone = useToday()?.zone;
-  const fmtDay = useMemo(() => new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', weekday: 'short' }), [locale, zone]);
+  const fmtDay = useMemo(() => dateFormat(locale, { month: 'short', day: 'numeric', weekday: 'short' }), [locale, zone]);
   const text = (r: DateRange) => format ? format(r) : formatRange(fmtDay, r.start, r.end);
   const length = (r: DateRange) => (unit === 'nights' ? t.nights(spanDays(r.start, r.end)) : t.days(spanDays(r.start, r.end) + 1));
   /* set below, from the form side: a press on the form's reset button is not leaving (the reset closes the panel) */

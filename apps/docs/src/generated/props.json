@@ -4691,7 +4691,7 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "BCP 47 locale for month and weekday names and the words it writes (default: the ThemeProvider's `locale`, else 'en-US')."
+    "description": "BCP 47 locale for month and weekday names and the words it writes (default: the ThemeProvider's `locale`, else 'en-US'). Months and days are Gregorian: where the locale's calendar has others (Persian, Islamic), dates are written on the Gregorian calendar, in the locale's language."
    },
    {
     "name": "weekStartsOn",
@@ -4814,7 +4814,7 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "BCP 47 locale for month and weekday names and the words it writes (default: the ThemeProvider's `locale`, else 'en-US')."
+    "description": "BCP 47 locale for month and weekday names and the words it writes (default: the ThemeProvider's `locale`, else 'en-US'). Months and days are Gregorian: where the locale's calendar has others (Persian, Islamic), dates are written on the Gregorian calendar, in the locale's language."
    },
    {
     "name": "isDateDisabled",
@@ -4994,7 +4994,7 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "BCP 47 locale for month and weekday names and the words it writes (default: the ThemeProvider's `locale`, else 'en-US')."
+    "description": "BCP 47 locale for month and weekday names and the words it writes (default: the ThemeProvider's `locale`, else 'en-US'). Months and days are Gregorian: where the locale's calendar has others (Persian, Islamic), dates are written on the Gregorian calendar, in the locale's language."
    },
    {
     "name": "isDateDisabled",
@@ -5165,7 +5165,7 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "BCP 47 locale for month and weekday names and the words it writes (default: the ThemeProvider's `locale`, else 'en-US')."
+    "description": "BCP 47 locale for month and weekday names and the words it writes (default: the ThemeProvider's `locale`, else 'en-US'). Months and days are Gregorian: where the locale's calendar has others (Persian, Islamic), dates are written on the Gregorian calendar, in the locale's language."
    },
    {
     "name": "isDateDisabled",
@@ -5925,7 +5925,7 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "BCP 47 locale for the calendar, the clock, the field's text and the words it writes (default: the ThemeProvider's `locale`, else 'en-US')."
+    "description": "BCP 47 locale for the calendar, the clock, the field's text and the words it writes (default: the ThemeProvider's `locale`, else 'en-US'). Months and days are Gregorian: where the locale's calendar has others (Persian, Islamic), dates are written on the Gregorian calendar, in the locale's language."
    },
    {
     "name": "weekStartsOn",
