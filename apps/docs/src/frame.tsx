@@ -79,8 +79,10 @@ function usePageColours() {
     const el = document.querySelector<HTMLElement>('#root > .sg-root');
     if (!el) return;
     const root = document.documentElement;
+    /* and the bars around the page (a phone's status bar, which the installed site has no address bar under) */
+    const bars = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]') ?? document.head.appendChild(Object.assign(document.createElement('meta'), { name: 'theme-color' }));
     const paint = () => {
-      root.style.backgroundColor = getComputedStyle(el).getPropertyValue('--sg-bg').trim();
+      root.style.backgroundColor = bars.content = getComputedStyle(el).getPropertyValue('--sg-bg').trim();
       root.style.colorScheme = el.dataset.sgTheme?.startsWith('dark') ? 'dark' : 'light';
     };
     paint();
