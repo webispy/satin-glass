@@ -43,23 +43,26 @@ export const ScrollArea = /* @__PURE__ */ forwardRef<HTMLDivElement, ScrollAreaP
     const scrolls = () => n.scrollHeight > n.clientHeight + 1 || n.scrollWidth > n.clientWidth + 1;
     if (scrolls()) { n.tabIndex = 0; setOver(true); }
     if (typeof ResizeObserver === 'undefined') return;
-    let frame = 0;
+    let frame = 0, quiet = 0;
     const soon = () => { frame ||= requestAnimationFrame(() => { frame = 0; setOver(scrolls()); }); };
-    /* its own size, its children's, and what comes, goes, loads, is written, shown, hidden, opened or given a class in it. Not styles: a motion writes
-       them on every frame */
+    /* its own size, its children's, and what comes, goes, loads, is written, shown, hidden, opened or given a class in it. Styles, which a
+       motion writes on every frame, a few times a second; and the end of a transition or an animation */
     const ro = new ResizeObserver(soon);
     ro.observe(n);
     for (const c of n.children) ro.observe(c);
     const mo = new MutationObserver((l) => {
+      if (l.every((m) => m.attributeName === 'style')) { quiet ||= window.setTimeout(() => { quiet = 0; soon(); }, 200); return; }
       for (const m of l) if (m.target === n && m.type === 'childList') {
         m.removedNodes.forEach((c) => { if (c instanceof Element && c.parentNode !== n) ro.unobserve(c); });
         m.addedNodes.forEach((c) => { if (c instanceof Element && c.parentNode === n) ro.observe(c); });
       }
       soon();
     });
-    mo.observe(n, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'open'] });
+    mo.observe(n, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'open', 'style'] });
     n.addEventListener('load', soon, true);   /* an image's size, which may grow past a box of a set size */
-    return () => { n.removeEventListener('load', soon, true); cancelAnimationFrame(frame); ro.disconnect(); mo.disconnect(); };
+    const ends = ['transitionend', 'animationend'];
+    for (const k of ends) n.addEventListener(k, soon);
+    return () => { n.removeEventListener('load', soon, true); for (const k of ends) n.removeEventListener(k, soon); clearTimeout(quiet); cancelAnimationFrame(frame); ro.disconnect(); mo.disconnect(); };
   }, [own]);
   const named = !!(rest['aria-label'] || rest['aria-labelledby']);
   return (

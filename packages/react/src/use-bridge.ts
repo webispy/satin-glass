@@ -1,15 +1,35 @@
 /* The droplet-bridge indicator SegmentedControl, TabBar and Tabs share. Internal: it relies on their markup (direct
    [data-sg-item] children) and is not exported from any entry point (exports.test.ts holds the public list). */
 import { useRef } from 'react';
-import { createBridge, createOverflowStrip, type Bridge, type OverflowStrip } from '@satin-glass/core';
-import { useIsoLayoutEffect, useLatest } from './utils';
+import { createBridge, createOverflowStrip, shadowRootsOf, type Bridge, type OverflowStrip } from '@satin-glass/core';
+import { drawnInside, useIsoLayoutEffect, useLatest } from './utils';
 
 const itemsOf = (c: HTMLElement) => Array.from(c.querySelectorAll<HTMLElement>(':scope > [data-sg-item]'));
+
+/* a `dir` changed on an element or around it (through the shadow roots it is in): one observer for each root, whatever
+   the number of tracks in it */
+const turning = /* @__PURE__ */ new WeakMap<Node, { on: Set<(at: Node) => void>; mo: MutationObserver }>();
+function onTurn(el: Element, turned: () => void): () => void {
+  if (typeof MutationObserver === 'undefined') return () => {};
+  const hear = (at: Node) => { if (drawnInside(at, el)) turned(); };
+  const roots: Node[] = [el.ownerDocument, ...shadowRootsOf(el)];
+  for (const r of roots) {
+    let w = turning.get(r);
+    if (!w) {
+      const on = new Set<(at: Node) => void>();
+      w = { on, mo: new MutationObserver((l) => { for (const at of new Set(l.map((m) => m.target))) for (const f of [...on]) f(at); }) };
+      w.mo.observe(r, { subtree: true, attributes: true, attributeFilter: ['dir'] });
+      turning.set(r, w);
+    }
+    w.on.add(hear);
+  }
+  return () => { for (const r of roots) { const w = turning.get(r); if (w?.on.delete(hear) && !w.on.size) { w.mo.disconnect(); turning.delete(r); } } };
+}
 
 /** Shared by SegmentedControl and TabBar: the droplet-bridge indicator, on a track that scrolls sideways when
     the items do not fit (the selected item is kept in view). */
 export function useBridge(container: React.RefObject<HTMLElement | null>, indicator: React.RefObject<HTMLElement | null>, index: number, onDragCommit: (i: number) => void, draggable = true) {
-  const bridge = useRef<Bridge | null>(null), strip = useRef<OverflowStrip | null>(null), sizes = useRef<ResizeObserver | null>(null);
+  const bridge = useRef<Bridge | null>(null), strip = useRef<OverflowStrip | null>(null), sizes = useRef<ResizeObserver | null>(null), turns = useRef<(() => void) | null>(null);
   /* as committed (#498): a render React throws away neither replaces the callback nor moves where a refused drop goes */
   const commit = useLatest(onDragCommit);
   const at = useLatest(index);
@@ -19,7 +39,7 @@ export function useBridge(container: React.RefObject<HTMLElement | null>, indica
   const made = useRef<{ c: HTMLElement; ind: HTMLElement; draggable: boolean } | null>(null);
   /* the index and the items the drop was last placed for; and whether this commit's setup has placed it */
   const placed = useRef<{ index: number; items: HTMLElement[] } | null>(null), fresh = useRef(false);
-  const teardown = () => { bridge.current?.destroy(); bridge.current = null; strip.current?.destroy(); strip.current = null; sizes.current?.disconnect(); sizes.current = null; made.current = null; placed.current = null; };
+  const teardown = () => { bridge.current?.destroy(); bridge.current = null; strip.current?.destroy(); strip.current = null; sizes.current?.disconnect(); sizes.current = null; turns.current?.(); turns.current = null; made.current = null; placed.current = null; };
   useIsoLayoutEffect(() => () => teardown(), []);
   useIsoLayoutEffect(() => {
     const c = container.current, ind = indicator.current, was = made.current;
@@ -42,6 +62,15 @@ export function useBridge(container: React.RefObject<HTMLElement | null>, indica
     makeBridge();
     strip.current = createOverflowStrip(c, items);
     strip.current.reveal(items()[index], false);
+    /* the writing direction turned: every item is elsewhere, though none has changed size. The drop is there at once
+       (nobody moved it), and the strip shows the selected item again */
+    let dir = getComputedStyle(c).direction;
+    turns.current = onTurn(c, () => {
+      const d = getComputedStyle(c).direction;
+      if (d === dir) return;   /* (a nearer one holds) */
+      dir = d;
+      bridge.current?.moveTo(at.current, false); strip.current?.reveal(items()[at.current], false);
+    });
     /* items sized to their labels can change width without the track changing (e.g. a late font): the drop follows
        (retargeted, so a move in flight keeps going; held by a finger, it stays with that: bridge.ts) */
     const seen = new WeakMap<Element, number>();

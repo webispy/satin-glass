@@ -387,7 +387,7 @@ a.sg-crumb__item:active, button.sg-crumb__item:active { background: var(--sg-fil
 /* the back label is the page below's title: a long one ends in an ellipsis at 40 % of the bar (the bar's sides keep
    their content whole), so the page's own title keeps room beside it */
 .sg-navpage > .sg-appbar { container-type: inline-size; }
-.sg-nav__back { max-width: 40cqi; min-width: 0; padding-inline: 2px 8px; }
+.sg-button.sg-nav__back { max-width: 40cqi; min-width: 0; padding-inline: 2px 8px; }
 .sg-nav__back > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sg-nav__back > svg { flex: none; transform: scaleX(var(--_sg-flip, 1)); }   /* right to left, back is to the right (foundation.css) */
 [data-sg-nav-title] { outline: none; border-radius: var(--sg-radius-xs); }

@@ -9,7 +9,7 @@
    wears the raised face itself (the chosen value is raised, 8.1) and the change is a short paint, with the press. */
 import { forwardRef, useDeferredValue, useRef, type HTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode, type Ref, type RefObject } from 'react';
 import { animate, fade, prefersReducedMotion, timing, activeIn } from '@satin-glass/core';
-import { cx, dataAttrs, type DataAttributes, tabStop, useControllable, useIsoLayoutEffect, useStableId } from './utils';
+import { cx, dataAttrs, focusLost, type DataAttributes, tabStop, useControllable, useIsoLayoutEffect, useStableId } from './utils';
 import { Badge } from './controls';
 import { BadgeSlot } from './badge-slot';
 import { useBridge } from './use-bridge';
@@ -101,6 +101,10 @@ export const Tabs = /* @__PURE__ */ forwardRef(function Tabs<T extends string = 
   }
   /* the underline travels as a droplet (not draggable: tabs are pressed, not slid); pills have no indicator, so no
      bridge or overflow strip either */
+  /* the tab that has the focus as this render begins: it may be gone, or disabled, once it is committed */
+  const focused = useRef<HTMLButtonElement | null>(null);
+  const has = list.current && activeIn(list.current);
+  focused.current = has && has.parentElement === list.current ? has as HTMLButtonElement : null;
   useBridge(list, ind, index, () => {}, false);
   useIsoLayoutEffect(() => {
     const p = panel.current, before = prev.current;
@@ -138,8 +142,16 @@ export const Tabs = /* @__PURE__ */ forwardRef(function Tabs<T extends string = 
     prev.current = { value: key, index: shown };
     shownPanel.current = panel.current;
     if (!keepMounted) { kept.current.clear(); return; }
-    for (const k of kept.current) if (!items.some((i) => i.value === k)) kept.current.delete(k);
+    const here = new Set(items.map((i) => i.value));
+    for (const k of kept.current) if (!here.has(k)) kept.current.delete(k);
     if (key !== undefined) kept.current.add(key);
+  });
+  /* the focused tab was removed or disabled: the focus goes to the tab stop, unless something else has taken it */
+  useIsoLayoutEffect(() => {
+    const was = focused.current, c = list.current;
+    focused.current = null;
+    if (!was || !c || (c.contains(was) && !was.disabled)) return;
+    if (activeIn(c) === was || focusLost(c)) c.querySelectorAll<HTMLElement>(':scope > [data-sg-item]')[stop]?.focus();
   });
   const enabled = items.map((it, i) => (it.disabled ? -1 : i)).filter((i) => i >= 0);
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {

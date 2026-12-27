@@ -2642,7 +2642,7 @@
     "type": "boolean",
     "required": false,
     "default": "true",
-    "description": "Several open at once (default) or one at a time."
+    "description": "Several open at once (default) or one at a time. One at a time, only the last of the open values that names a section is shown open (the one opened last), and no `onChange` is called for the others."
    },
    {
     "name": "value",
@@ -2708,7 +2708,7 @@
     "type": "number",
     "required": false,
     "default": null,
-    "description": "How many lines (the last one is shorter). Only with `variant=\"text\"`."
+    "description": "How many lines (the last one is shorter): a whole number from 1 to 1000; a fraction is cut off, and what is not a finite number is one line. Only with `variant=\"text\"`."
    },
    {
     "name": "width",
