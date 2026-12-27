@@ -13,7 +13,7 @@ import { glassClass } from './glass-class';
 import { useBridge } from './use-bridge';
 import { useSpringFollow } from './use-spring-follow';
 import { decimals, stepFrom } from './number-format';
-import { useMessages } from './messages';
+import { useMessages, useWordLang } from './messages';
 import { ClearIcon, MinusIcon, PlusIcon, SearchIcon, CloseIcon } from './icons';
 
 /* ================================================================================================ Spinner */
@@ -1162,7 +1162,7 @@ function useGrowFallback(el: RefObject<HTMLTextAreaElement | null>, on: boolean)
 export const TextField = /* @__PURE__ */ forwardRef<HTMLInputElement | HTMLTextAreaElement, TextFieldProps | TextAreaFieldProps>(function TextField(props, ref) {
   const { label, helperText, error, startAdornment, endAdornment, clearable, onClear, fieldClassName, className, id, multiline, disabled, minRows, maxRows, rows, style, 'aria-describedby': describedBy, ...rest } = props as Omit<TextFieldProps, 'multiline'> & Pick<TextAreaFieldProps, 'minRows' | 'maxRows' | 'rows'> & { multiline?: boolean };
   const auto = useStableId('sg-field');
-  const m = useMessages();
+  const m = useMessages(), wordLang = useWordLang();
   const fid = id ?? auto;
   const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
   const remeasure = useGrowFallback(inputRef as RefObject<HTMLTextAreaElement | null>, Boolean(multiline));
@@ -1240,7 +1240,7 @@ export const TextField = /* @__PURE__ */ forwardRef<HTMLInputElement | HTMLTextA
           : <input ref={forwarded2} {...common} {...(rest as InputHTMLAttributes<HTMLInputElement>)} aria-describedby={described} style={style} onInput={onInput} />}
         {/* not on a read-only field, whose value is not the reader's to erase */}
         {clearable && !disabled && !rest.readOnly && (filled
-          ? <button type="button" className="sg-field__clear" aria-label={m.clear} onClick={clear}><ClearIcon /></button>
+          ? <button type="button" className="sg-field__clear" aria-label={m.clear} lang={wordLang(undefined, m, 'clear')} onClick={clear}><ClearIcon /></button>
           /* a multi-line field keeps the button's room while empty, so the first keystroke does not rewrap the text */
           : multiline && <span className="sg-field__clear sg-field__clear--room" aria-hidden="true" />)}
         {endAdornment && <span className="sg-field__adorn">{endAdornment}</span>}
@@ -1266,7 +1266,7 @@ export type SearchFieldProps = Omit<TextFieldProps, 'startAdornment' | 'type' | 
   landmark?: boolean;
 };
 export const SearchField = /* @__PURE__ */ forwardRef<HTMLInputElement, SearchFieldProps>(function SearchField({ glass, onCancel, cancelLabel, label, placeholder, landmark = true, className, ...rest }, ref) {
-  const m = useMessages();
+  const m = useMessages(), wordLang = useWordLang();
   const [focused, setFocused] = useState(false);
   /* the landmark takes the field's name, so two search landmarks on a page are told apart by their fields: the app's
      aria-labelledby, else the first non-blank one of aria-label, label and the built-in word (on the field too). The
@@ -1290,7 +1290,7 @@ export const SearchField = /* @__PURE__ */ forwardRef<HTMLInputElement, SearchFi
       />
       {onCancel && (
         <Button variant="plain" className={cx('sg-search__cancel', focused && 'is-shown')} tabIndex={focused ? undefined : -1} aria-hidden={focused ? undefined : true}
-          onMouseDown={(e) => e.preventDefault() /* keep focus in the field until the click */} onClick={onCancel}>{cancelLabel ?? m.cancel}</Button>
+          onMouseDown={(e) => e.preventDefault() /* keep focus in the field until the click */} lang={wordLang(cancelLabel, m, 'cancel')} onClick={onCancel}>{cancelLabel ?? m.cancel}</Button>
       )}
     </div>
   );

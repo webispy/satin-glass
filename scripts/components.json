@@ -217,7 +217,7 @@
    "suites": []
   },
   "AppBar": {
-   "src": "layout.tsx:322-391",
+   "src": "layout.tsx:323-420",
    "category": "navigation",
    "uses": [
     "useGlassLight"
@@ -230,6 +230,7 @@
     "badge-slot:emptySlot",
     "badge-slot:shownSlot",
     "glass-class:glassClass",
+    "layout:stopsIn",
     "utils:cx",
     "utils:mergeRefs",
     "utils:refInProps",
@@ -251,7 +252,9 @@
     "sg-glass--overlay",
     "sg-nav-copy",
     "sg-nav-title",
-    "sg-pressable"
+    "sg-pressable",
+    "sg-ring",
+    "sg-stops"
    ],
    "stylesheets": [
     "controls.css",
@@ -7729,7 +7732,7 @@
    ]
   },
   "ScrollFade": {
-   "src": "layout.tsx:393-410",
+   "src": "layout.tsx:422-439",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -7772,18 +7775,22 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "elapsed:wordsLocale",
     "glass-class:glassClass",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "messages:useWordLang",
     "utils:MessagesCtx",
     "utils:cx",
     "words:cached",
     "words:en",
+    "words:isSupplied",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
     "words:plural",
+    "words:supplied",
     "words:wordsScope"
    ],
    "core": [],
@@ -8389,7 +8396,7 @@
    ]
   },
   "Sidebar": {
-   "src": "layout.tsx:424-497",
+   "src": "layout.tsx:453-526",
    "category": "navigation",
    "uses": [
     "useGlassLight"
@@ -8458,7 +8465,7 @@
    ]
   },
   "SidebarItem": {
-   "src": "layout.tsx:538-560",
+   "src": "layout.tsx:567-589",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -8510,7 +8517,7 @@
    ]
   },
   "SidebarSection": {
-   "src": "layout.tsx:506-516",
+   "src": "layout.tsx:535-545",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -10180,8 +10187,10 @@
     "controls:shows",
     "controls:sizesItself",
     "controls:useGrowFallback",
+    "elapsed:wordsLocale",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "messages:useWordLang",
     "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
@@ -10192,11 +10201,13 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:isSupplied",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
     "words:plural",
+    "words:supplied",
     "words:wordsScope"
    ],
    "core": [
@@ -15447,6 +15458,7 @@
      "NavigationStack",
      "Pagination",
      "QuestionRequest",
+     "SearchField",
      "SequenceChart",
      "SourceList",
      "Stat",
@@ -15454,6 +15466,7 @@
      "StreamStatus",
      "Tag",
      "TaskItem",
+     "TextField",
      "Thinking",
      "TimePicker",
      "TimeWheel",
@@ -16652,36 +16665,43 @@
     ]
    },
    {
+    "name": "stopsIn",
+    "lines": "322",
+    "owners": [
+     "AppBar"
+    ]
+   },
+   {
     "name": "AppBar",
-    "lines": "322-391",
+    "lines": "323-420",
     "owners": [
      "AppBar"
     ]
    },
    {
     "name": "ScrollFade",
-    "lines": "393-410",
+    "lines": "422-439",
     "owners": [
      "ScrollFade"
     ]
    },
    {
     "name": "Sidebar",
-    "lines": "424-497",
+    "lines": "453-526",
     "owners": [
      "Sidebar"
     ]
    },
    {
     "name": "SidebarSection",
-    "lines": "506-516",
+    "lines": "535-545",
     "owners": [
      "SidebarSection"
     ]
    },
    {
     "name": "SidebarItem",
-    "lines": "538-560",
+    "lines": "567-589",
     "owners": [
      "SidebarItem"
     ]
@@ -17437,8 +17457,10 @@
      "Meter",
      "NavigationStack",
      "Pagination",
+     "SearchField",
      "Stat",
      "StatusBar",
+     "TextField",
      "TimelineItem"
     ]
    },
@@ -23108,6 +23130,7 @@
      "NavigationStack",
      "Pagination",
      "QuestionRequest",
+     "SearchField",
      "SequenceChart",
      "SourceList",
      "Stat",
@@ -23115,6 +23138,7 @@
      "StreamStatus",
      "Tag",
      "TaskItem",
+     "TextField",
      "ThemeProvider",
      "Thinking",
      "TimePicker",
@@ -23148,6 +23172,7 @@
      "NavigationStack",
      "Pagination",
      "QuestionRequest",
+     "SearchField",
      "SequenceChart",
      "SourceList",
      "Stat",
@@ -23155,6 +23180,7 @@
      "StreamStatus",
      "Tag",
      "TaskItem",
+     "TextField",
      "Thinking",
      "TimePicker",
      "TimeWheel",
