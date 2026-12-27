@@ -18,11 +18,11 @@ const open = async (newPage, table, { w = 1280, h = 900, q = '', ...ctx } = {}) 
   await box.evaluate((e) => e.scrollIntoView({ block: 'center' })); await settle(p);
   return { p, box };
 };
-/* the button of the row at the top level `n`, and per frame from its press (and again after `again` frames): where the row
+/* the button of the row at the top level `n`, and per frame from its press (and again once that row is `again` px down): where the row
    after its own next at that level is, below its own bottom edge; the box's height; and the farthest any row under it reaches
    past that next row's top (what is drawn of it, by its clip) */
 const trace = (box, n, again = 0) => box.evaluate((e, [n, again]) => new Promise((res) => {
-  const top = () => [...e.querySelectorAll('tbody tr[aria-level="1"]')], me = top()[n], next = top()[n + 1], out = []; let still = 0;
+  const top = () => [...e.querySelectorAll('tbody tr[aria-level="1"]')], me = top()[n], next = top()[n + 1], out = []; let still = 0, turned = null;
   const btn = () => me.querySelector('.sg-table__kids');
   btn().click();
   const f = () => {
@@ -31,8 +31,8 @@ const trace = (box, n, again = 0) => box.evaluate((e, [n, again]) => new Promise
     const past = Math.max(0, ...under.map((r) => { const b = r.getBoundingClientRect(), cut = /inset\(\S+ \S+ ([\d.]+)px/.exec(r.style.clipPath)?.[1] ?? 0; return +cut >= r.offsetHeight ? 0 : b.bottom - cut * (b.height / r.offsetHeight) - y - at; }));
     const now = { at: Math.round(at * 10) / 10, box: Math.round(e.getBoundingClientRect().height * 10) / 10, past: Math.round(past * 10) / 10 };
     still = out.length && out.at(-1).at === now.at ? still + 1 : 0; out.push(now);
-    if (out.length === again) btn().click();
-    if (still < 20 && out.length < 160) requestAnimationFrame(f); else res(out);
+    if (again && turned === null && now.at >= again) { turned = out.length - 1; btn().click(); }
+    if (still < 20 && out.length < 160) requestAnimationFrame(f); else res(again ? { out, turned } : out);
   };
   requestAnimationFrame(f);
 }), [n, again]);
@@ -47,8 +47,9 @@ test('opening pushes the rows below down over frames, past and back by a little;
   check('and nothing of the motion is left', await left(box) === 0, String(await left(box)));
   const c = (await trace(box, 1)).map((x) => x.at);
   check('folds away over frames and is gone', c.at(-1) === 0 && new Set(c.map(Math.round)).size > 4 && c.every((x, i) => !i || x <= c[i - 1] + 1) && await box.locator('.sg-table__gone').count() === 0 && await left(box) === 0, JSON.stringify(c));
-  const r = (await trace(box, 1, 6)).map((x) => x.at), turn = r.slice(5);
-  check('pressed again on the way, it turns round from where it is', r.at(-1) === 0 && Math.max(...r) < 88 && turn.every((x, i) => !i || Math.abs(x - turn[i - 1]) < 30), JSON.stringify(r));
+  const back = await trace(box, 1, 15), r = back.out.map((x) => x.at), turn = r.slice(back.turned);
+  /* (a slow runner's frame is worth 30 px of the way; one that jumped to either end would be 70 or more) */
+  check('pressed again on the way, it turns round from where it is', back.turned !== null && r.at(-1) === 0 && Math.max(...r) < 88 && new Set(turn.filter((x) => x > 0)).size >= 3 && turn.every((x, i) => !i || Math.abs(x - turn[i - 1]) < 45), JSON.stringify(r));
   await p.close();
 });
 
@@ -119,9 +120,12 @@ test('opened by the app in the middle of a fling: the rows come to rest where th
   const { p, box } = await open(newPage, 1);
   const got = await box.evaluate(async (e) => {
     const frame = () => new Promise((r) => requestAnimationFrame(r)), at = () => { const t = e.getBoundingClientRect().top + e.querySelector('thead').offsetHeight, r = [...e.querySelectorAll('tbody tr[aria-rowindex]')].find((x) => x.getBoundingClientRect().bottom > t + 1); return r?.querySelector('th').textContent; };
-    e.scrollTop = 44 * 100 + 10; for (let i = 0; i < 6 && !e.querySelector('.sg-table__fling'); i++) await frame();
-    const flung = !!e.querySelector('.sg-table__fling');
-    document.querySelector('[data-case="flip-0"]').click();
+    /* pressed as the placeholder comes, not a frame later: on a slow runner it can be gone by then (it stands for 120 ms) */
+    let flung = false;
+    const mo = new MutationObserver(() => { if (flung || !e.querySelector('.sg-table__fling')) return; flung = true; document.querySelector('[data-case="flip-0"]').click(); });
+    mo.observe(e, { childList: true, subtree: true });
+    e.scrollTop = 44 * 100 + 10; for (let i = 0; i < 120 && !flung; i++) await frame();
+    mo.disconnect();
     for (let i = 0; i < 40; i++) await frame();
     return { flung, at: at() };
   });
