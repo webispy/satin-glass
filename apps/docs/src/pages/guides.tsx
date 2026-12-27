@@ -140,6 +140,8 @@ export function Theming() {
               ))}</tbody>
             </table>
           </div>
+          <p><L en={<>Background blur can be slow when the browser renders without GPU acceleration, as in some remote desktop sessions and virtual machines. By default <Code>reduceTransparency</Code> follows the system setting, and the library does not detect software rendering. If your app runs in such an environment, you can set it to <Code>true</Code>.</>}
+            ko={<>일부 원격 데스크톱이나 가상 머신처럼 브라우저가 GPU 가속 없이 화면을 그리는 환경에서는 배경 블러가 느릴 수 있습니다. <Code>reduceTransparency</Code>는 기본적으로 시스템 설정을 따르며, 라이브러리가 소프트웨어 렌더링을 감지하지는 않습니다. 이런 환경에서 쓰는 앱이라면 <Code>true</Code>로 지정할 수 있습니다.</>} /></p>
           <Snippet lang="tsx">{`import { ThemeProvider, createTheme } from '@satin-glass/react';
 
 // a remote desktop or VDI session: no blur, no long movements, whatever the OS says

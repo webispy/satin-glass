@@ -29,7 +29,9 @@ export type Theme = {
   /** solid surfaces instead of glass ('system' follows prefers-reduced-transparency). The `sg-reduce-transparency`
       class on a ThemeProvider counts as true, panels in portals included. On any other element it reaches its
       descendants up to the next ThemeProvider, which decides for itself; panels in portals take their provider's
-      setting, so they follow such a class only where no ThemeProvider is above them (from html or body) */
+      setting, so they follow such a class only where no ThemeProvider is above them (from html or body). The library
+      does not detect software rendering: an app can set this to true to avoid slow background blur where there is no GPU
+      acceleration, as in some remote desktop sessions and virtual machines */
   reduceTransparency: boolean | 'system';
   /** the sheen on glass that follows a mouse or pen and, on pressable glass, gathers where you press with it */
   light: boolean;
