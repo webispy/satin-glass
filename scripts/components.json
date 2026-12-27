@@ -1131,7 +1131,7 @@
    ]
   },
   "Calendar": {
-   "src": "date.tsx:152-699",
+   "src": "date.tsx:154-703",
    "category": "selection",
    "uses": [
     "ChevronDownIcon",
@@ -1157,6 +1157,8 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "date-format:FITS",
+    "date-format:dateFormat",
     "date:GridCells",
     "date:MonthGrid",
     "date:NO_MONTH",
@@ -3311,7 +3313,7 @@
    ]
   },
   "DatePicker": {
-   "src": "date.tsx:887-960",
+   "src": "date.tsx:893-966",
    "category": "selection",
    "uses": [
     "Button",
@@ -3328,6 +3330,8 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "date-format:FITS",
+    "date-format:dateFormat",
     "date:CalendarIcon",
     "date:day",
     "date:dayOf",
@@ -3549,7 +3553,7 @@
    ]
   },
   "DateRangePicker": {
-   "src": "date.tsx:1151-1249",
+   "src": "date.tsx:1158-1256",
    "category": "selection",
    "uses": [
     "Button",
@@ -3568,6 +3572,8 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "date-format:FITS",
+    "date-format:dateFormat",
     "date:CalendarIcon",
     "date:PAIR_WIDTH",
     "date:PanelMonths",
@@ -3790,7 +3796,7 @@
    ]
   },
   "DateTimePicker": {
-   "src": "datetime.tsx:201-416",
+   "src": "datetime.tsx:203-418",
    "category": "selection",
    "uses": [
     "Button",
@@ -3813,6 +3819,8 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "date-format:FITS",
+    "date-format:dateFormat",
     "datetime:CalendarClockIcon",
     "datetime:FIRST_DAY",
     "datetime:RE",
@@ -7437,7 +7445,7 @@
    ]
   },
   "RangeCalendar": {
-   "src": "date.tsx:1030-1094",
+   "src": "date.tsx:1036-1101",
    "category": "selection",
    "uses": [
     "Calendar",
@@ -7454,6 +7462,8 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "date-format:FITS",
+    "date-format:dateFormat",
     "date:PanelMonths",
     "date:RangeContext",
     "date:addDays",
@@ -10398,6 +10408,8 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "date-format:FITS",
+    "date-format:dateFormat",
     "elapsed:wordsLocale",
     "form-field:FIELD",
     "form-field:blocking",
@@ -10623,6 +10635,8 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "date-format:FITS",
+    "date-format:dateFormat",
     "elapsed:wordsLocale",
     "messages:fallbackLang",
     "messages:useLocaleOf",
@@ -14647,10 +14661,38 @@
     ]
    }
   ],
+  "date-format.ts": [
+   {
+    "name": "FITS",
+    "lines": "1-4",
+    "owners": [
+     "Calendar",
+     "DatePicker",
+     "DateRangePicker",
+     "DateTimePicker",
+     "RangeCalendar",
+     "TimePicker",
+     "TimeWheel"
+    ]
+   },
+   {
+    "name": "dateFormat",
+    "lines": "6-13",
+    "owners": [
+     "Calendar",
+     "DatePicker",
+     "DateRangePicker",
+     "DateTimePicker",
+     "RangeCalendar",
+     "TimePicker",
+     "TimeWheel"
+    ]
+   }
+  ],
   "date.tsx": [
    {
     "name": "ymd",
-    "lines": "28-31",
+    "lines": "29-32",
     "owners": [
      "Calendar",
      "DatePicker",
@@ -14660,7 +14702,7 @@
    },
    {
     "name": "day",
-    "lines": "32-33",
+    "lines": "33-34",
     "owners": [
      "Calendar",
      "DatePicker",
@@ -14670,7 +14712,7 @@
    },
    {
     "name": "addDays",
-    "lines": "34",
+    "lines": "35",
     "owners": [
      "Calendar",
      "RangeCalendar"
@@ -14678,35 +14720,35 @@
    },
    {
     "name": "addMonths",
-    "lines": "35-39",
+    "lines": "36-40",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "monthKey",
-    "lines": "40",
-    "owners": [
-     "Calendar"
-    ]
-   },
-   {
-    "name": "fromMonthKey",
     "lines": "41",
     "owners": [
      "Calendar"
     ]
    },
    {
-    "name": "sameMonth",
+    "name": "fromMonthKey",
     "lines": "42",
     "owners": [
      "Calendar"
     ]
    },
    {
+    "name": "sameMonth",
+    "lines": "43",
+    "owners": [
+     "Calendar"
+    ]
+   },
+   {
     "name": "dayWatchers",
-    "lines": "44-50",
+    "lines": "45-51",
     "owners": [
      "Calendar",
      "DatePicker",
@@ -14716,7 +14758,7 @@
    },
    {
     "name": "unwatchDay",
-    "lines": "51",
+    "lines": "52",
     "owners": [
      "Calendar",
      "DatePicker",
@@ -14726,7 +14768,7 @@
    },
    {
     "name": "watchDay",
-    "lines": "52-56",
+    "lines": "53-57",
     "owners": [
      "Calendar",
      "DatePicker",
@@ -14736,7 +14778,7 @@
    },
    {
     "name": "startDayWatch",
-    "lines": "57-72",
+    "lines": "58-73",
     "owners": [
      "Calendar",
      "DatePicker",
@@ -14746,7 +14788,7 @@
    },
    {
     "name": "zone",
-    "lines": "73-77",
+    "lines": "74-78",
     "owners": [
      "Calendar",
      "DatePicker",
@@ -14756,16 +14798,6 @@
    },
    {
     "name": "readZone",
-    "lines": "78",
-    "owners": [
-     "Calendar",
-     "DatePicker",
-     "DateRangePicker",
-     "RangeCalendar"
-    ]
-   },
-   {
-    "name": "todayNow",
     "lines": "79",
     "owners": [
      "Calendar",
@@ -14775,8 +14807,18 @@
     ]
    },
    {
+    "name": "todayNow",
+    "lines": "80",
+    "owners": [
+     "Calendar",
+     "DatePicker",
+     "DateRangePicker",
+     "RangeCalendar"
+    ]
+   },
+   {
     "name": "useToday",
-    "lines": "81-84",
+    "lines": "82-85",
     "owners": [
      "Calendar",
      "DatePicker",
@@ -14786,7 +14828,7 @@
    },
    {
     "name": "fromKey",
-    "lines": "85-86",
+    "lines": "86-87",
     "owners": [
      "Calendar",
      "DatePicker",
@@ -14796,15 +14838,6 @@
    },
    {
     "name": "keyOf",
-    "lines": "87",
-    "owners": [
-     "Calendar",
-     "DatePicker",
-     "RangeCalendar"
-    ]
-   },
-   {
-    "name": "dayOf",
     "lines": "88",
     "owners": [
      "Calendar",
@@ -14813,8 +14846,17 @@
     ]
    },
    {
+    "name": "dayOf",
+    "lines": "89",
+    "owners": [
+     "Calendar",
+     "DatePicker",
+     "RangeCalendar"
+    ]
+   },
+   {
     "name": "useDayValue",
-    "lines": "89-98",
+    "lines": "90-99",
     "owners": [
      "Calendar",
      "DatePicker"
@@ -14822,14 +14864,14 @@
    },
    {
     "name": "shownOnPage",
-    "lines": "99-106",
+    "lines": "100-107",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "PAIR_WIDTH",
-    "lines": "107-108",
+    "lines": "108-109",
     "owners": [
      "Calendar",
      "DateRangePicker"
@@ -14837,14 +14879,14 @@
    },
    {
     "name": "NO_MONTH",
-    "lines": "109-110",
+    "lines": "110-111",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "RangeContext",
-    "lines": "120",
+    "lines": "121",
     "owners": [
      "Calendar",
      "RangeCalendar"
@@ -14852,49 +14894,49 @@
    },
    {
     "name": "Calendar",
-    "lines": "152-699",
+    "lines": "154-703",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "holdsFocus",
-    "lines": "706-707",
+    "lines": "710-711",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "useGridKeys",
-    "lines": "708-760",
+    "lines": "712-766",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "GridCells",
-    "lines": "761-767",
+    "lines": "767-773",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "MonthGrid",
-    "lines": "768-778",
+    "lines": "774-784",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "YearGrid",
-    "lines": "779-832",
+    "lines": "785-838",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "CalendarIcon",
-    "lines": "883-885",
+    "lines": "889-891",
     "owners": [
      "DatePicker",
      "DateRangePicker"
@@ -14902,21 +14944,21 @@
    },
    {
     "name": "DatePicker",
-    "lines": "887-960",
+    "lines": "893-966",
     "owners": [
      "DatePicker"
     ]
    },
    {
     "name": "bandGeometry",
-    "lines": "962-982",
+    "lines": "968-988",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "utcDay",
-    "lines": "991-992",
+    "lines": "997-998",
     "owners": [
      "DateRangePicker",
      "RangeCalendar"
@@ -14924,7 +14966,7 @@
    },
    {
     "name": "spanDays",
-    "lines": "993",
+    "lines": "999",
     "owners": [
      "DateRangePicker",
      "RangeCalendar"
@@ -14932,7 +14974,7 @@
    },
    {
     "name": "useRangeValue",
-    "lines": "996-1003",
+    "lines": "1002-1009",
     "owners": [
      "DateRangePicker",
      "RangeCalendar"
@@ -14940,7 +14982,7 @@
    },
    {
     "name": "PanelMonths",
-    "lines": "1027-1028",
+    "lines": "1033-1034",
     "owners": [
      "DateRangePicker",
      "RangeCalendar"
@@ -14948,14 +14990,14 @@
    },
    {
     "name": "RangeCalendar",
-    "lines": "1030-1094",
+    "lines": "1036-1101",
     "owners": [
      "RangeCalendar"
     ]
    },
    {
     "name": "formatRange",
-    "lines": "1096-1100",
+    "lines": "1103-1107",
     "owners": [
      "Calendar",
      "DateRangePicker",
@@ -14964,7 +15006,7 @@
    },
    {
     "name": "DateRangePicker",
-    "lines": "1151-1249",
+    "lines": "1158-1256",
     "owners": [
      "DateRangePicker"
     ]
@@ -14989,126 +15031,126 @@
   "datetime.tsx": [
    {
     "name": "dayKey",
-    "lines": "36",
+    "lines": "37",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
     "name": "localDay",
-    "lines": "37-38",
+    "lines": "38-39",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
     "name": "keyOfDate",
-    "lines": "39",
+    "lines": "40",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
     "name": "FIRST_DAY,LAST_DAY",
-    "lines": "40-41",
+    "lines": "41-42",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
     "name": "RE",
-    "lines": "42",
+    "lines": "43",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
     "name": "daysIn",
-    "lines": "43-44",
+    "lines": "44-45",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
     "name": "parseDateTime",
-    "lines": "45-52",
+    "lines": "46-53",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
     "name": "civilKey",
-    "lines": "53",
-    "owners": [
-     "DateTimePicker"
-    ]
-   },
-   {
-    "name": "civilMin",
     "lines": "54",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
-    "name": "toCivil",
+    "name": "civilMin",
     "lines": "55",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
+    "name": "toCivil",
+    "lines": "56",
+    "owners": [
+     "DateTimePicker"
+    ]
+   },
+   {
     "name": "write",
-    "lines": "56-58",
+    "lines": "57-59",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
     "name": "allowed",
-    "lines": "66-74",
+    "lines": "67-75",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
     "name": "inside",
-    "lines": "75",
+    "lines": "76",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
     "name": "minuteRows",
-    "lines": "76-84",
+    "lines": "77-85",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
     "name": "nearest",
-    "lines": "85-98",
+    "lines": "86-99",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
     "name": "CalendarClockIcon",
-    "lines": "112-114",
+    "lines": "113-115",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
     "name": "SIDE_BY_SIDE",
-    "lines": "116-118",
+    "lines": "117-119",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
     "name": "DateTimePicker",
-    "lines": "201-416",
+    "lines": "203-418",
     "owners": [
      "DateTimePicker"
     ]
@@ -21908,7 +21950,7 @@
   "wheel-shared.ts": [
    {
     "name": "WheelFlush",
-    "lines": "9",
+    "lines": "10",
     "owners": [
      "DateTimePicker",
      "TimePicker",
@@ -21917,7 +21959,7 @@
    },
    {
     "name": "WheelBesideCtx",
-    "lines": "17",
+    "lines": "18",
     "owners": [
      "Calendar",
      "DateTimePicker",
@@ -21926,7 +21968,7 @@
    },
    {
     "name": "pad",
-    "lines": "19",
+    "lines": "20",
     "owners": [
      "DateTimePicker",
      "TimeWheel"
@@ -21934,7 +21976,7 @@
    },
    {
     "name": "parseTime",
-    "lines": "20-23",
+    "lines": "21-24",
     "owners": [
      "TimePicker",
      "TimeWheel"
@@ -21942,7 +21984,7 @@
    },
    {
     "name": "timeLocale",
-    "lines": "24-38",
+    "lines": "25-39",
     "owners": [
      "DateTimePicker",
      "TimePicker",

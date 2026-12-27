@@ -1,5 +1,6 @@
 /* Internal to the wheels and the pickers built on them (TimePicker, DateTimePicker): not exported from the package. */
 import { createContext } from './context';
+import { dateFormat } from './date-format';
 import type { Messages } from './messages';
 
 /* A picker that commits what its wheels show (Done, Enter, leaving) first asks each wheel inside it to finish where it
@@ -23,16 +24,16 @@ export const parseTime = (t?: string | null) => {
 };
 /** what the locale writes for a time, and whether it uses a 12-hour clock with the period first (오전 7:30) or last (7:30 AM) */
 export function timeLocale(locale: string, hour12: boolean | undefined, words: Messages) {
-  const probe = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', ...(hour12 === undefined ? {} : { hour12 }) });
+  const probe = dateFormat(locale, { hour: 'numeric', minute: '2-digit', ...(hour12 === undefined ? {} : { hour12 }) });
   const cycle = probe.resolvedOptions().hourCycle;
   const h12 = hour12 ?? (cycle === 'h11' || cycle === 'h12');
-  const parts = (d: Date) => new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', hour12: h12 }).formatToParts(d);
+  const parts = (d: Date) => dateFormat(locale, { hour: 'numeric', minute: '2-digit', hour12: h12 }).formatToParts(d);
   const am = parts(new Date(2000, 0, 1, 9)), pm = parts(new Date(2000, 0, 1, 21));
   const period = (p: Intl.DateTimeFormatPart[]) => p.find((x) => x.type === 'dayPeriod')?.value ?? '';
   const periodFirst = am.findIndex((x) => x.type === 'dayPeriod') < am.findIndex((x) => x.type === 'hour');
   return {
     h12, periodFirst, periods: [period(am) || 'AM', period(pm) || 'PM'],
-    format: (h: number, m: number) => new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', hour12: h12 }).format(new Date(2000, 0, 1, h, m)),
+    format: (h: number, m: number) => dateFormat(locale, { hour: 'numeric', minute: '2-digit', hour12: h12 }).format(new Date(2000, 0, 1, h, m)),
     labels: { ...words.time, cancel: words.cancel },
   };
 }
