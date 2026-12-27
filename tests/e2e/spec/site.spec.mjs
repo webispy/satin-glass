@@ -7,6 +7,7 @@
 //     screens, at every width (the page scrolls under it), in the same place on the three documents and across 900/901
 //     px; nothing scrolls sideways; its shadow falls under the sidebar, not on it
 //   · the document takes the theme's background and colour scheme (what shows past the page's ends), and follows it
+//   · the site can be installed as an app: its manifest, linked from the three documents, and its icons
 //   · the page frame: the reading column starts in the same place on every page, with a contents rail or without,
 //     and never jumps back or narrows as the window widens, also with a scrollbar that takes room; the rail comes in
 //     beside it without moving it
@@ -281,10 +282,12 @@ test('page colours: the theme\'s background and colour scheme, followed', async 
     const el = document.querySelector('#root > .sg-root'), probe = document.createElement('div');
     probe.style.color = getComputedStyle(el).getPropertyValue('--sg-bg'); document.body.append(probe);
     const want = getComputedStyle(probe).color; probe.remove();
-    return { html: getComputedStyle(document.documentElement).backgroundColor, want, scheme: getComputedStyle(document.documentElement).colorScheme };
+    probe.style.color = document.querySelector('meta[name="theme-color"]')?.content ?? ''; document.body.append(probe);
+    const bars = getComputedStyle(probe).color; probe.remove();
+    return { bars, html: getComputedStyle(document.documentElement).backgroundColor, want, scheme: getComputedStyle(document.documentElement).colorScheme };
   });
   const dark = await read();
-  check('page colours: dark — the document takes the theme\'s background and a dark colour scheme', dark.html === dark.want && dark.scheme === 'dark', JSON.stringify(dark));
+  check('page colours: dark — the document takes the theme\'s background and a dark colour scheme', dark.html === dark.want && dark.bars === dark.want && dark.scheme === 'dark', JSON.stringify(dark));
   await p.locator('.site-head .docs__settings-btn').click();
   /* the appearance choice (data-case="mode"), its light option by its name (a SegmentedControl's options take no hook;
      the test is in Korean) */
@@ -294,7 +297,24 @@ test('page colours: the theme\'s background and colour scheme, followed', async 
   /* the document's scheme changed (3 s at most), then whatever it starts at rest */
   await pw.until(p, () => getComputedStyle(document.documentElement).colorScheme !== 'dark'); await pw.quiet(p);
   const after = await read();
-  check('page colours: switched to light — the document follows', after.html === after.want && after.scheme === 'light' && after.html !== dark.html, JSON.stringify(after));
+  check('page colours: switched to light — the document follows', after.html === after.want && after.bars === after.want && after.scheme === 'light' && after.html !== dark.html, JSON.stringify(after));
+});
+
+/* ---- installing the site as an app ---- */
+test('manifest: linked from the three documents, its icons as declared', async ({ newPage }) => {
+  const p = await newPage(), at = new URL('manifest.webmanifest', `${pw.ORIGIN}/`).href, links = [];
+  for (const url of [`${pw.ORIGIN}/`, `${pw.GALLERY}/`, `${pw.REFERENCE}/`]) { await p.goto(url); links.push(await p.evaluate(() => document.querySelector('link[rel="manifest"]')?.href)); }
+  check('manifest: the three documents link the same one, at the root', links.every((l) => l === at), links.join(' '));
+  const got = await p.evaluate(async (url) => {
+    const m = await (await fetch(url)).json();
+    const icons = await Promise.all(m.icons.map(async (i) => { const img = new Image(); img.src = new URL(i.src, url).href; await img.decode().catch(() => {}); return { ...i, real: `${img.naturalWidth}x${img.naturalHeight}` }; }));
+    return { name: m.name, display: m.display, start: new URL(m.start_url, url).href, icons };
+  }, at);
+  const has = (size, purpose) => got.icons.some((i) => i.sizes === size && (i.purpose ?? 'any') === purpose);
+  check('manifest: a name, an app window, a start at the introduction', !!got.name && got.display === 'standalone' && got.start === `${pw.ORIGIN}/`, JSON.stringify(got));
+  check('manifest: icons of 192 and 512 px and one to be masked, each the size it says', has('192x192', 'any') && has('512x512', 'any') && has('512x512', 'maskable') && got.icons.every((i) => i.real === i.sizes), JSON.stringify(got.icons));
+  /* (whether a browser would install it is not asked here: the headless shell the suites run in answers
+     Page.getInstallabilityErrors with an empty list, whatever the site has) */
 });
 
 /* ---- the page frame ---- */
