@@ -23,7 +23,7 @@ import { cx, mergeRefs, useStableId } from './utils';
 import { CheckIcon } from './icons';
 import { isSupplied, useLocaleOf, useMessages } from './messages';
 import { StatusDot } from './controls';
-import { ElapsedClock, formatSpan, spanOf, usable, wordsLocale } from './elapsed';
+import { ElapsedClock, formatSpan, spanOf, usable, wordsLocale, timeLangOf } from './elapsed';
 import { useRows, type RowPhase } from './rows';
 
 /** a step's state: not started yet, running, waiting for the user, done, failed, skipped (it never ran: skipped, or
@@ -130,7 +130,7 @@ export const TaskItem = /* @__PURE__ */ forwardRef<HTMLLIElement, TaskItemProps>
   const statusLang = lang(own, status, words.status), timeLoc = statusLang ?? loc;
   /* beside the app's word, the time is in the locale: marked with it when the list's own locale may differ from the
      page's, and Intl writes in it (not in a fallback) */
-  const timeLang = statusLang ?? (locale !== undefined && Intl.NumberFormat.supportedLocalesOf(loc).length ? loc : undefined);
+  const timeLang = statusLang ?? timeLangOf(loc, locale !== undefined);
   const changed = change === 'added' || change === 'removed' || change === 'edited' ? change : undefined;
   const ownChange = changed && labels?.change?.[changed];
   const changeWord = changed ? ownChange ?? words.change[changed] : '';
