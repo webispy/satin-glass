@@ -11,6 +11,7 @@ import { SearchField, SidebarItem, SidebarSection } from '@satin-glass/react';
 import { Accessibility, ClipboardList, LayoutGrid, Rocket, SwatchBook, type LucideIcon } from 'lucide-react';
 import { LangProvider, useLang, useT, type Pair } from '../i18n';
 import { Frame, Themed } from '../frame';
+import { PageBoundary } from '../boundary';
 import { LEGACY_API } from '../legacy';
 import { CallableSheet, GROUPS, Index, Sheet, TypeSheet, groupOf, kept, own } from './entry';
 
@@ -128,7 +129,7 @@ function Reference() {
   );
   return (
     <Frame doc="reference" label={t({ en: 'Reference', ko: '레퍼런스' })} title={titleOf(current, t)} page={hash} extra={search} nav={(close) => <Rail current={current} close={close} q={q} />}>
-      <View key={lang} hash={hash} />
+      <PageBoundary page={hash}><View key={lang} hash={hash} /></PageBoundary>
     </Frame>
   );
 }

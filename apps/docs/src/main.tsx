@@ -1,15 +1,16 @@
 /* The gallery (gallery/): every component as it looks and behaves, in demos, by page. Options and specs are in the
    reference (reference/), the introduction at the site's root. */
-import { Component, StrictMode, Suspense, useEffect, useState, type ReactNode } from 'react';
+import { StrictMode, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 /* the font is served with the docs, not from a CDN, so that no page load waits on another site (#170) */
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import '@satin-glass/react/styles.css';
 import './docs.css';
-import { Button, SidebarItem, SidebarSection } from '@satin-glass/react';
+import { SidebarItem, SidebarSection } from '@satin-glass/react';
 import { ROUTES, GROUPS, routeFor, prefetchPages, type Route } from './routes';
 import { LangProvider, useLang, useT } from './i18n';
 import { Frame, Themed } from './frame';
+import { PageBoundary } from './boundary';
 
 /* the pages in sidebar sections, one per group, in the routes' order */
 const SECTIONS = ROUTES.reduce<{ group: Route['group']; routes: Route[] }[]>((acc, r) => {
@@ -23,19 +24,6 @@ function useHash() {
   const [h, setH] = useState(read);
   useEffect(() => { const on = () => setH(read()); addEventListener('hashchange', on); return () => removeEventListener('hashchange', on); }, []);
   return h;
-}
-
-/* a page whose code failed to load (a network error while fetching or prefetching it) says so and offers a reload,
-   instead of taking the whole docs app down with it. Another page clears it. Not keyed by the page: a page left while
-   the next one loads stays mounted, hidden, and must come back as it was (edge cases check it) */
-class PageBoundary extends Component<{ page: string; children: ReactNode }, { failed: boolean; page: string }> {
-  state = { failed: false, page: this.props.page };
-  static getDerivedStateFromError() { return { failed: true }; }
-  static getDerivedStateFromProps(p: { page: string }, s: { failed: boolean; page: string }) { return p.page === s.page ? null : { failed: false, page: p.page }; }
-  render() {
-    if (!this.state.failed) return this.props.children;
-    return <div className="docs__page" role="alert"><p>Couldn’t load this page. · 이 페이지를 불러오지 못했습니다.</p><Button onClick={() => location.reload()}>Reload · 다시 불러오기</Button></div>;
-  }
 }
 
 function Gallery() {

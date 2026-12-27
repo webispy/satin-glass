@@ -26,6 +26,12 @@ const LangCtx = createContext<Ctx>({ lang: 'en', setLang: () => {} });
 export function LangProvider({ children }: { children: ReactNode }) {
   const [lang, set] = useState<Lang>(resolveLang);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+  /* Back and Forward bring an earlier URL, with the language it had (frame.tsx takes up its other settings) */
+  useEffect(() => {
+    const on = () => set(resolveLang());
+    addEventListener('popstate', on);
+    return () => removeEventListener('popstate', on);
+  }, []);
   const value = useMemo<Ctx>(() => ({
     lang,
     setLang: (l) => {

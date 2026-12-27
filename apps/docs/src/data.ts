@@ -77,8 +77,9 @@ function build(lang: Lang) {
   const GIVEN = ko ? ['하린', '도윤', '서연', '지호', '민준', '수아', '예준', '지안', '하준', '윤서', '시우', '채원', '주원', '다은', '건우', '서진']
     : ['Harin', 'Doyun', 'Seoyeon', 'Jiho', 'Minjun', 'Sua', 'Yejun', 'Jian', 'Hajun', 'Yunseo', 'Siwoo', 'Chaewon', 'Juwon', 'Daeun', 'Geonwoo', 'Seojin'];
   const START = new Date(2026, 10, 18, 18, 0).getTime();
+  const ON_SALE = PRODUCTS.filter((x) => !x.paused);
   const ORDERS: Order[] = Array.from({ length: 5000 }, (_, i) => {
-  const p = pick(PRODUCTS.filter((x) => !x.paused)), qty = R() < 0.8 ? 1 : R() < 0.7 ? 2 : 3;
+  const p = pick(ON_SALE), qty = R() < 0.8 ? 1 : R() < 0.7 ? 2 : 3;
   const at = START - i * 7 * 60_000 - Math.floor(R() * 6 * 60_000);
   const d = new Date(at), age = i / 5000;
   const r = R();
@@ -139,6 +140,4 @@ export const dataFor = (lang: Lang): ShopData => (cache[lang] ??= build(lang));
 /** The shop data in the reader's language. */
 export const useData = () => dataFor(useLang());
 
-/* the Korean set, for pages not yet on useData() */
-export const { CATEGORIES, categoryLabel, PRODUCTS, STATUS, CHANNELS, ORDERS, DAYS, MONTHS, CATEGORY_SHARE, REGIONS, num, won, wonShort } = dataFor('ko');
 export type Channel = string;
