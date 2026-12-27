@@ -1750,7 +1750,7 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps 
   useIsoLayoutEffect(() => {
     const tip = frameRef.current?.querySelector<HTMLElement>('.sg-spanchart__tip');
     if (!tip || !activeF) return;
-    const w = tip.offsetWidth;
+    const w = tip.offsetWidth + 0.5;   /* (whole px: the drawn width can be up to half a px more) */
     if (w !== tipW.current) { tipW.current = w; Object.assign(tip.style, tipPlace(activeF, F?.h ?? 0)); }
   });
 

@@ -1385,6 +1385,7 @@
     "spec/heatmap.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/matrix.spec.mjs",
+    "spec/spanchart.spec.mjs",
     "spec/v06.spec.mjs"
    ]
   },
@@ -4811,6 +4812,7 @@
     "spec/heatmap.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/matrix.spec.mjs",
+    "spec/spanchart.spec.mjs",
     "spec/v06.spec.mjs"
    ]
   },

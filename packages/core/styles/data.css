@@ -1658,8 +1658,9 @@
 .sg-spanchart__hit:focus { outline: none; }
 /* the keyboard ring: the focus ring's colour and width, 2 px clear of the mark, concentric with it */
 .sg-spanchart__focus { fill: none; stroke: var(--sg-focus-ring); stroke-width: var(--sg-focus-width); pointer-events: none; }
-/* the tooltip wraps a long name and stays inside the plot (its place is clamped by its width) */
-.sg-spanchart__tip { white-space: normal; min-width: min(140px, 100%); max-width: min(18rem, 100%); }
+/* the tooltip wraps a long name and stays inside the plot (its place is clamped by its width: max-content, so that the
+   room left at the far edge never wraps one more line) */
+.sg-spanchart__tip { white-space: normal; width: max-content; min-width: min(140px, 100%); max-width: min(18rem, 100%); }
 .sg-spanchart__tip :is(.sg-chart__tip-title, .sg-chart__tip-row) { word-break: keep-all; overflow-wrap: anywhere; }
 .sg-spanchart__tip .sg-chart__tip-row b { min-width: 0; }
 .sg-spanchart__none, .sg-spanchart__empty { display: grid; place-items: center; height: 100%; min-height: 64px; color: var(--sg-label-secondary); font-size: var(--sg-text-footnote-size); }

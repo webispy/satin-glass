@@ -598,6 +598,30 @@ for (const width of [1280, 390]) {
 }
 
 /* ---- forced colours: every mark form in the system's colours */
+test('the tooltip is as high at the far edge as anywhere: its width in whole px takes no line more', async ({ newPage }) => {
+  const p = await newPage({ viewport: { width: 1280, height: 900 } });
+  await p.goto(`${pw.GALLERY}/${withQ('lang=en&motion=system&rm=1', PAINT)}#/charts`);
+  const chart = p.locator(`${DEMO} .sg-spanchart`), bar = chart.locator('g[data-sid]').last();
+  await bar.waitFor(); await chart.evaluate((e) => e.scrollIntoView({ block: 'center' })); await pw.quiet(p);
+  const b = await bar.boundingBox(); await p.mouse.move(b.x + b.width / 2, b.y + 5);
+  await chart.locator('.sg-spanchart__tip').waitFor();
+  const own = await chart.evaluate((e) => { const t = e.querySelector('.sg-spanchart__tip'), r = t.getBoundingClientRect(), v = t.offsetParent.getBoundingClientRect(); return [v.right - r.right, r.left - v.left]; });
+  check('inside the plot', own.every((x) => x >= -0.02), JSON.stringify(own));
+  /* the tooltip itself, with names of many widths, at the start and then where the chart puts it at the end */
+  const got = await chart.evaluate((e) => {
+    const t = e.querySelector('.sg-spanchart__tip').cloneNode(true), title = t.querySelector('.sg-chart__tip-title'), out = [];
+    e.querySelector('.sg-spanchart__tip').after(t);
+    let part = 0;
+    for (let i = 1; i <= 40; i++) {
+      title.textContent = `Summarise the incidents ${'il1mwa'.repeat(3).slice(0, i % 18)}${i}`;
+      t.style.left = '0px'; const h = t.offsetHeight, w = t.offsetWidth; if (t.getBoundingClientRect().width > w) part++;
+      t.style.left = `${t.offsetParent.clientWidth - w - 0.5}px`; if (t.offsetHeight !== h || t.getBoundingClientRect().width > w + 0.52) out.push([w, h, t.offsetHeight]);
+    }
+    t.remove(); return { out, part };
+  });
+  check('of 40 names, some a part of a px wider than read', got.part > 5 && got.out.length === 0, JSON.stringify(got));
+});
+
 test('forced colours: every mark form in the system colours', async ({ newPage }) => {
   if (engine !== 'chromium') return skip('forced colours', `${engine} does not emulate forced colours here`);
   const p = await open(newPage, 'lang=en', 1280, { forcedColors: 'active' }, PAINT);
