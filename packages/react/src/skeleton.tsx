@@ -22,7 +22,8 @@ export type SkeletonProps = Omit<HTMLAttributes<HTMLSpanElement>, 'children' | '
   | ({
       /** the shape: lines of text (default), a rectangle, or a circle */
       variant?: 'text';
-      /** how many lines (the last one is shorter) */
+      /** how many lines (the last one is shorter): a whole number from 1 to 1000; a fraction is cut off, and what is not
+          a finite number is one line */
       lines?: number } & Box)
   | ({ variant: 'rect' } & Box)
   | { variant: 'circle';
@@ -32,9 +33,11 @@ export type SkeletonProps = Omit<HTMLAttributes<HTMLSpanElement>, 'children' | '
 
 const len = (v: number | string | undefined) => (typeof v === 'number' ? `${v}px` : v);
 
+const linesOf = (n = 1) => (Number.isFinite(n) ? Math.min(1000, Math.max(1, Math.trunc(n))) : 1);
+
 export const Skeleton = /* @__PURE__ */ forwardRef<HTMLSpanElement, SkeletonProps>(function Skeleton(props, appRef) {
   const { variant = 'text', className, style } = props;
-  const lines = props.variant === 'circle' || props.variant === 'rect' ? 1 : props.lines ?? 1;
+  const lines = props.variant === 'circle' || props.variant === 'rect' ? 1 : linesOf(props.lines);
   const { width, height, radius } = props.variant === 'circle' ? ({} as Box) : props;
   const size = props.variant === 'circle' ? props.size ?? 40 : 40;
   /* the rest is the app's, for the span */

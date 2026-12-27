@@ -1,6 +1,7 @@
 import { messagesFor, wordsScope, type Messages, type MessagesOverride } from './words';
 import { useCallback, useEffect, useId, useInsertionEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, version, type ReactElement, type Ref, type RefCallback, type RefObject } from 'react';
 import { createContext } from './context';
+import { composedParent } from '@satin-glass/core';
 
 /** `data-*` attributes an item rendered from data, or a TabBar's Tab, passes to the element that stands for it: a
     test's hook (`data-case`, `data-testid`) or an app's own data. The names the library's stylesheets and code read
@@ -59,6 +60,13 @@ export const LangCtx = /* @__PURE__ */ createContext<string | undefined>(undefin
    app's words alone. A component whose own locale is in another scope reads the built-in table of that one
    instead (messages.ts) */
 export const MessagesCtx = /* @__PURE__ */ createContext<{ scope: string; over: MessagesOverride | undefined; table: Messages }>({ scope: wordsScope('en-US'), over: undefined, table: messagesFor('en-US') });
+
+/** Whether the focus is nowhere: on the page's body, or on nothing, as after what had it was removed. `el`'s own root
+    alone cannot say: a focus outside its shadow root is nothing in it */
+export const focusLost = (el: Element): boolean => { const a = el.ownerDocument.activeElement; return !a || a === el.ownerDocument.body; };
+
+/** Whether `el` holds `n` as the page draws it: through shadow roots, and through the slots `n` is put in */
+export const drawnInside = (el: Node, n: Element | null): boolean => { for (let x = n; x; x = composedParent(x)) if (x === el) return true; return false; };
 
 export const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 /* whether an element has a box (it, or an ancestor, is not display: none). Where the browser has no checkVisibility, an

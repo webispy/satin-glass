@@ -218,7 +218,7 @@ export const SplitView = /* @__PURE__ */ forwardRef<HTMLDivElement, SplitViewPro
      option changing while a resize is still on its way to the screen) does not put back the layout before it */
   const seen = useRef({ narrow: false, measured: false });
   const breakAt = useLatest(breakpoint);
-  const reported = useLatest(onNarrowChange);
+  const reported = useLatest(onNarrowChange), told = useRef<boolean | null>(null);
 
   /* one path for every crossing, measured or from a new breakpoint */
   const apply = (width: number) => {
@@ -255,7 +255,8 @@ export const SplitView = /* @__PURE__ */ forwardRef<HTMLDivElement, SplitViewPro
   useIsoLayoutEffect(() => { if (root.current && seen.current.measured && boxed(root.current)) apply(contentInline(root.current)); }, [breakpoint]);   // eslint-disable-line react-hooks/exhaustive-deps
   useIsoLayoutEffect(() => {
     if (!measured) return;
-    reported.current?.(narrow);
+    /* once for each layout: this effect also runs when a hidden SplitView (Suspense, Activity) is shown again */
+    if (told.current !== narrow) { told.current = narrow; reported.current?.(narrow); }
     const to = refocus.current;
     refocus.current = null;
     if (to === 'side') aside.current?.focus({ preventScroll: true });
@@ -435,14 +436,14 @@ export const SplitView = /* @__PURE__ */ forwardRef<HTMLDivElement, SplitViewPro
   const close = () => ask(false);
   const size = userSize !== null ? `${userSize}px` : typeof sideSize === 'number' ? `${sideSize}px` : sideSize;
   const pane = !narrow && (
-    <aside ref={aside} id={sideId} className="sg-splitview__side" aria-label={sideLabel} tabIndex={-1} hidden={(collapsed && (gone || widening)) || undefined} inert={collapsed && !gone ? INERT : undefined} {...own('side')}>{side}</aside>
+    <aside key="side" ref={aside} id={sideId} className="sg-splitview__side" aria-label={sideLabel} tabIndex={-1} hidden={(collapsed && (gone || widening)) || undefined} inert={collapsed && !gone ? INERT : undefined} {...own('side')}>{side}</aside>
   );
   /* while it goes, the handle goes with it, inert */
   const between = !narrow && (!collapsed || (!gone && !widening)) && (resizable
-    ? <div ref={handle} className="sg-splitview__handle" role="separator" inert={collapsed ? INERT : undefined} aria-orientation={stacked ? 'horizontal' : 'vertical'} tabIndex={0}
+    ? <div key="between" ref={handle} className="sg-splitview__handle" role="separator" inert={collapsed ? INERT : undefined} aria-orientation={stacked ? 'horizontal' : 'vertical'} tabIndex={0}
         aria-label={m.resizePane(sideLabel)} aria-controls={sideId} aria-valuenow={aria?.now} aria-valuemin={aria?.lo} aria-valuemax={aria?.hi}
         data-sg-nodrag="" {...own('side')} onKeyDown={onHandleKey} onClick={onHandleClick} onPointerDown={(e) => { dragged.current = false; pressAt.current = [e.clientX, e.clientY]; }} />
-    : variant === 'panels' ? <div className="sg-splitview__gap" aria-hidden="true" /> : null);
+    : variant === 'panels' ? <div key="between" className="sg-splitview__gap" aria-hidden="true" /> : null);
   const first = sidePlacement === 'start' || sidePlacement === 'top';
   /* a drawer opens on its side of the page: flipped when the SplitView's direction is not the page's */
   const drawerSide = stacked ? sidePlacement : flipped ? (sidePlacement === 'start' ? 'end' : 'start') : sidePlacement;
@@ -454,9 +455,10 @@ export const SplitView = /* @__PURE__ */ forwardRef<HTMLDivElement, SplitViewPro
            SplitView caps the app's size, never below minSideSize, and not the user's */
         style={{ ...style, '--_side-s': resizable ? `max(${size}, ${minSideSize}px)` : size,
           '--_side-max': !resizable ? '50%' : userSize !== null ? `calc(100% - ${minMainSize + gap}px)` : `min(max(50%, ${minSideSize}px), calc(100% - ${minMainSize + gap}px))` } as CSSProperties}>
+        {/* keyed: a pane that changes sides is moved, with what is in it */}
         {first && pane}
         {first && between}
-        <div ref={main} className="sg-splitview__main" tabIndex={-1}>{children}</div>
+        <div key="main" ref={main} className="sg-splitview__main" tabIndex={-1}>{children}</div>
         {!first && between}
         {!first && pane}
       </div>

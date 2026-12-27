@@ -5,7 +5,7 @@
    Each page is a NavigationPage: the library's AppBar on top (its title, a back button named after the page below,
    trailing actions) and the page's content scrolling under it. Focus moves to the new page's title on push and back
    to the row that opened it on pop. */
-import { forwardRef, useCallback, useContext, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from 'react';
+import { forwardRef, useCallback, useContext, useEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from 'react';
 import { createContext } from './context';
 import { animate, drag, fade, prefersReducedMotion, springTiming, timing, deepActive, containsDeep, motionFor } from '@satin-glass/core';
 import { cx, mergeRefs, stackSeeds, useIsoLayoutEffect, useLatest } from './utils';
@@ -28,7 +28,12 @@ export type NavigationApi = {
   depth: number;
 };
 const NavCtx = /* @__PURE__ */ createContext<NavigationApi | null>(null);
-type PageInfo = { index: number; back: ReactNode | null; scroller: HTMLElement | null; setTitle: (i: number, t: ReactNode) => void; backLabel: string; backLang: string | undefined; pop: () => void };
+type PageInfo = { index: number; entry: number; back: ReactNode | null; scroller: HTMLElement | null; setTitle: (entry: number, owner: Owner, t: ReactNode) => void; dropTitle: (entry: number, owner: Owner) => void; backLabel: string; backLang: string | undefined; pop: () => void };
+/* the element a NavigationPage drew: what gives its title */
+type Owner = { el: HTMLElement | null };
+const drawnIn = (top: Element | null, o: Owner) => !!top && !!o.el && containsDeep(top, o.el);
+/* whether a press is within 28 px of a stack's leading edge */
+const atEdge = (el: Element, x: number) => { const r = el.getBoundingClientRect(); return (getComputedStyle(el).direction === 'rtl' ? r.right - x : x - r.left) <= 28; };
 const PageCtx = /* @__PURE__ */ createContext<PageInfo | null>(null);
 
 /** Gives the controls inside a page the NavigationStack it is in, to push and pop pages. Throws when called outside a
@@ -64,7 +69,8 @@ export const NavigationStack = /* @__PURE__ */ forwardRef<HTMLDivElement, Naviga
   const words = useMessages(), backLang = useWordLang()(labels?.back, words, 'back');
   const [entries, setEntries] = useState<Entry[]>([]);
   const [move, setMove] = useState<Move>(null);
-  const [titles, setTitles] = useState<ReactNode[]>([]);
+  /* each entry's title (the first page's key is 0), and the NavigationPage that gave it: gone with that page */
+  const [titles, setTitles] = useState<ReadonlyMap<number, { owner: Owner; title: ReactNode }>>(() => new Map());
   const box = useRef<HTMLDivElement>(null);
   const refs = useMemo(() => mergeRefs(ref, box), [ref]);
   /* right to left the stack mirrors: pages come in from the left and the swipe starts at the right edge. Each read also
@@ -78,6 +84,8 @@ export const NavigationStack = /* @__PURE__ */ forwardRef<HTMLDivElement, Naviga
   const pages = useRef<(HTMLDivElement | null)[]>([]);
   const keySeq = useRef(0);
   const busy = useRef(false);
+  /* how many moves there have been: a finger resting on the edge from before one swipes nothing */
+  const moves = useRef(0);
   /* the entries and the move as committed (#521), and as asked since and not yet committed: a commit in between (a
      parent's, from a callback) does not put back what came before the ask, and a page's cleanup in the commit that
      removes it (a push from it) counts from the ask. Read through `stack` */
@@ -132,7 +140,7 @@ export const NavigationStack = /* @__PURE__ */ forwardRef<HTMLDivElement, Naviga
 
   const push = useCallback((node: ReactNode) => {
     if (busy.current) return;
-    busy.current = true;
+    busy.current = true; moves.current++;
     const from = deepActive();   /* the control itself, inside a shadow root too: where the focus goes back */
     const cur = stack().entries, entry = { key: ++keySeq.current, node, from }, move = { dir: 'push' as const, top: cur.length + 1 };
     asked.current = { entries: [...cur, entry], move };
@@ -148,7 +156,7 @@ export const NavigationStack = /* @__PURE__ */ forwardRef<HTMLDivElement, Naviga
     const top = stack().entries.length;
     if (top === 0) return;
     const to = Math.max(0, Math.min(top - 1, toIndex ?? top - 1));
-    busy.current = true;
+    busy.current = true; moves.current++;
     askMove({ dir: 'pop', top, to });
     const a = layer(top), b = layer(to), sh = shade(to), W = width();
     const done = () => {
@@ -237,22 +245,28 @@ export const NavigationStack = /* @__PURE__ */ forwardRef<HTMLDivElement, Naviga
   /* swipe back from the leading edge (touch and pen; a mouse has the back button) */
   useIsoLayoutEffect(() => {
     const el = box.current; if (!el) return;
-    let W = 0, x0 = 0, gone = false, still = false;
+    let W = 0, x0 = 0, gone = false, still = false, from = 0, phase: 'pressed' | 'drawn' | 'off' = 'off';
     const off = drag(el, {
       axis: 'x', threshold: 8,
       start: (i) => {
-        if (i.event.pointerType === 'mouse' || busy.current || stack().entries.length === 0) return false;
-        const r = el.getBoundingClientRect();
-        if ((side() > 0 ? i.x - r.left : r.right - i.x) > 28) return false;
+        if (i.event.pointerType === 'mouse' || stack().entries.length === 0 || busy.current || !atEdge(el, i.x)) return false;
+        side();
         /* a finger on a slider, or on a control that is dragged itself, moves that (as in Drawer) */
-        const path = i.event.composedPath();   /* into a shadow root too */
-        if (path.slice(0, path.indexOf(el)).some((e) => e instanceof Element && e.matches('[role="slider"]:not([aria-disabled="true"]), [data-sg-nodrag]'))) return false;
-        W = r.width; x0 = 0; still = prefersReducedMotion(el);
+        const all = i.event.composedPath(), path = all.slice(0, all.indexOf(el));   /* into a shadow root too */
+        /* a stack inside this one, at its own edge too and with a page to go back from: the swipe is that one's */
+        if (path.some((e) => e instanceof Element && e.matches('.sg-nav:has(> [data-depth="1"])') && atEdge(e, i.x))) return false;
+        if (path.some((e) => e instanceof Element && e.matches('[role="slider"]:not([aria-disabled="true"]), [data-sg-nodrag]'))) return false;
+        W = el.getBoundingClientRect().width; x0 = 0; still = prefersReducedMotion(el); from = moves.current; phase = 'pressed';
         return undefined;
       },
       move: (i) => {
         const top = stack().entries.length;
-        if (!busy.current) { busy.current = true; askMove({ dir: 'drag', top }); }
+        /* the page it was pressed on has moved, or another has come, before the finger did: there is nothing to swipe */
+        if (phase === 'pressed') {
+          phase = busy.current || moves.current !== from ? 'off' : 'drawn';
+          if (phase === 'drawn') { busy.current = true; askMove({ dir: 'drag', top }); }
+        }
+        if (phase === 'off') return;
         x0 = Math.max(0, Math.min(W, i.dx * side()));
         const a = layer(top), b = layer(top - 1), sh = shade(top - 1);
         if (a) a.style.transform = tx(x0);
@@ -261,7 +275,8 @@ export const NavigationStack = /* @__PURE__ */ forwardRef<HTMLDivElement, Naviga
         if (sh) sh.style.opacity = String(1 - x0 / W);
       },
       end: (i, cancelled) => {
-        if (stack().move?.dir !== 'drag') return;
+        if (phase !== 'drawn' || stack().move?.dir !== 'drag') return;
+        phase = 'off';
         const top = stack().entries.length, a = layer(top), b = layer(top - 1), sh = shade(top - 1);
         for (const e of [a, b, sh]) if (e) { e.style.transform = ''; e.style.opacity = ''; }
         /* the speed the page was drawn moving at: the finger's, unless the page was held at an end (the drag is
@@ -288,7 +303,10 @@ export const NavigationStack = /* @__PURE__ */ forwardRef<HTMLDivElement, Naviga
   }, [popFrom]);
 
   const api = useMemo<NavigationApi>(() => ({ push, pop, popToRoot, depth }), [push, pop, popToRoot, depth]);
-  const setTitle = useCallback((i: number, t: ReactNode) => setTitles((x) => { if (x[i] === t) return x; const n = x.slice(); n[i] = t; return n; }), []);
+  const setTitle = useCallback((entry: number, owner: Owner, title: ReactNode) => setTitles((x) => { const was = x.get(entry); return was?.owner === owner && was.title === title ? x : new Map(x).set(entry, { owner, title }); }), []);
+  const dropTitle = useCallback((entry: number, owner: Owner) => setTitles((x) => { if (x.get(entry)?.owner !== owner) return x; const n = new Map(x); n.delete(entry); return n; }), []);
+  /* a title whose page is gone: one removed while an Activity hid it ran no cleanup then */
+  useIsoLayoutEffect(() => { for (const [k, { owner }] of titles) if (!drawnIn(box.current, owner)) dropTitle(k, owner); });
   const layers = [{ key: 0, node: children }, ...entries];
   /* each page's own scroll box, handed to its AppBar (its glass and large title follow that page's scrolling) */
   const [els, setEls] = useState<(HTMLDivElement | null)[]>([]);
@@ -304,7 +322,7 @@ export const NavigationStack = /* @__PURE__ */ forwardRef<HTMLDivElement, Naviga
           <div key={l.key} ref={(el) => { pages.current[i] = el; }} className="sg-nav__page" data-depth={i}
             data-hidden={!showing(i) || undefined} inert={i !== top ? INERT : undefined} aria-hidden={i !== top || undefined}>
             <div className="sg-nav__scroll">
-              <PageCtx.Provider value={{ index: i, back: i > 0 ? titles[i - 1] ?? null : null, scroller: (els[i]?.firstElementChild as HTMLElement) ?? null, setTitle, backLabel: labels?.back ?? words.back, backLang, pop }}>
+              <PageCtx.Provider value={{ index: i, entry: l.key, back: i > 0 ? titles.get(layers[i - 1].key)?.title ?? null : null, scroller: (els[i]?.firstElementChild as HTMLElement) ?? null, setTitle, dropTitle, backLabel: labels?.back ?? words.back, backLang, pop }}>
                 {l.node}
               </PageCtx.Provider>
             </div>
@@ -333,16 +351,24 @@ export const NavigationPage = /* @__PURE__ */ forwardRef<HTMLDivElement, Navigat
   const info = useContext(PageCtx);
   if (!info) throw new Error('NavigationPage: not inside a NavigationStack');
   const hasTitle = !emptySlot(title) && title !== '';
-  useIsoLayoutEffect(() => { info.setTitle(info.index, title); }, [title, info.index]);
+  const owner = useRef<Owner>({ el: null }).current, { entry, setTitle, dropTitle } = info, named = hasTitle ? title : null;
+  const page = useRef<HTMLDivElement>(null), refs = useMemo(() => mergeRefs(ref, page), [ref]);
+  useIsoLayoutEffect(() => { owner.el = page.current; setTitle(entry, owner, named); }, [named, entry, setTitle, owner]);
+  /* when it goes, not while a Suspense fallback hides it (which takes the layout effect above down) */
+  useEffect(() => {
+    const top = owner.el?.closest('.sg-nav') ?? null;
+    return () => { if (!drawnIn(top, owner)) dropTitle(entry, owner); };   /* (an Activity that hides it runs this too, its page still there) */
+  }, [entry, dropTitle, owner]);
   const back = info.index > 0 ? (
     <Button variant="plain" size="sm" className="sg-nav__back" startIcon={<ChevronLeftIcon />} onClick={info.pop}>
-      <span className="sg-visually-hidden" lang={info.backLang}>{`${info.backLabel}: `}</span>{info.back ?? (info.backLang ? <span lang={info.backLang}>{info.backLabel}</span> : info.backLabel)}
+      {info.back !== null ? <><span className="sg-visually-hidden" lang={info.backLang}>{`${info.backLabel}: `}</span>{info.back}</>
+        : info.backLang ? <span lang={info.backLang}>{info.backLabel}</span> : info.backLabel}
     </Button>
   ) : null;
   return (
     /* with no title (nothing, a boolean or ''; 0 is one) the bar has no heading, and the page itself is where the focus
        goes when it opens */
-    <div ref={ref} {...rest} className={cx('sg-navpage', className)} {...(hasTitle ? null : { tabIndex: -1, 'data-sg-nav-title': '' })}>
+    <div ref={refs} {...rest} className={cx('sg-navpage', className)} {...(hasTitle ? null : { tabIndex: -1, 'data-sg-nav-title': '' })}>
       <AppBar title={hasTitle ? <span tabIndex={-1} data-sg-nav-title=""><span>{title}</span></span> : null} leading={back} trailing={trailing} scrollTarget={info.scroller} transparentAtTop largeTitle={largeTitle} level={level} />
       <div className="sg-navpage__body">{children}</div>
     </div>

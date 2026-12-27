@@ -9,6 +9,7 @@ import { Portal } from './foundation';
 import { useMessages, useWordLang } from './messages';
 import { IconButton } from './controls';
 import { AlertIcon, CloseIcon, ErrorIcon, InfoIcon, SuccessIcon } from './icons';
+import { shownSlot } from './badge-slot';
 
 /* ================================================================================================ Tooltip */
 /* scanning a toolbar: while a tooltip is open, or within 400 ms of one closing, the next one shows at once — and
@@ -53,16 +54,20 @@ export const Tooltip = /* @__PURE__ */ forwardRef<HTMLDivElement, TooltipProps>(
   const trigger = useRef<HTMLElement | null>(null), tip = useRef<HTMLDivElement>(null);
   const tipRef = useMemo(() => mergeRefs(ref, tip), [ref]);
   const timer = useRef(0);
+  /* the trigger last hovered or focused: what the tip opens by */
+  const anchor = useRef<HTMLElement | null>(null);
   const id = useStableId('sg-tip');
   const wanted = useRef(open); wanted.current = open;
   /* taken down while open: set up again, it was already shown */
   const kept = useRef(false);
-  const show = (now = false) => {
+  /* `at`: the trigger as the event came, before the app's own handler ran: not another that took its place */
+  const show = (now: boolean, at: HTMLElement | null) => {
     /* as committed now: the trigger's own handler, which runs first, may have disabled it (flushSync) */
-    if (off.current) return;
+    if (off.current || trigger.current !== at) return;
+    anchor.current = at;
     clearTimeout(timer.current);
     if (now || shown || performance.now() < warmUntil) setOpen(true);
-    else timer.current = window.setTimeout(() => setOpen(true), delay);
+    else timer.current = window.setTimeout(() => { if (trigger.current === at) setOpen(true); }, delay);
   };
   const hide = (soon = true) => {
     clearTimeout(timer.current);
@@ -76,6 +81,8 @@ export const Tooltip = /* @__PURE__ */ forwardRef<HTMLDivElement, TooltipProps>(
   useIsoLayoutEffect(() => { if (disabled) { clearTimeout(timer.current); setOpen(false); } }, [disabled]);
   /* where the trigger was in the document when the tip was last put by it, for which placement, and both sizes then */
   const by = useRef({ x: 0, y: 0, side: placement, tip: '', trigger: '' });
+  /* whether that trigger has had a box since the tip opened */
+  const boxed = useRef(false);
   /* whether the trigger has been in sight since the tip opened */
   const inSight = useRef(false);
   const sizeOf = (e: HTMLElement) => `${e.offsetWidth} ${e.offsetHeight}`;
@@ -90,8 +97,10 @@ export const Tooltip = /* @__PURE__ */ forwardRef<HTMLDivElement, TooltipProps>(
   useIsoLayoutEffect(() => {
     const t = tip.current, a = trigger.current;
     if (!open || !mounted || !t || !a) return;   /* the tip mounts one render after open (it stays for its exit) */
+    /* another trigger has taken the place of the one hovered or focused, in the commit that opened it */
+    if (a !== anchor.current) { setOpen(false); return; }
     const at = put(t, a);
-    inSight.current = false;
+    inSight.current = boxed.current = false;
     const off = { top: [0, 4], bottom: [0, -4], left: [4, 0], right: [-4, 0] }[at.side];
     /* shown again still open (an Activity hid it): it stays, without appearing again (#104) */
     const again = kept.current; kept.current = false;
@@ -116,6 +125,14 @@ export const Tooltip = /* @__PURE__ */ forwardRef<HTMLDivElement, TooltipProps>(
   useIsoLayoutEffect(() => {
     const t = tip.current, a = trigger.current;
     if (!open || !mounted || !t || !a) return;
+    /* removed (another may have taken its place) or hidden: there is nothing left to be a tooltip of */
+    const lost = (r: DOMRect) => {
+      if (a === anchor.current && a.isConnected && (r.width || r.height)) { boxed.current = true; return false; }
+      if (boxed.current || a !== anchor.current) { clearTimeout(timer.current); setOpen(false); }
+      return true;
+    };
+    const r0 = a.getBoundingClientRect();
+    if (lost(r0) && (boxed.current || a !== anchor.current)) return;
     if (by.current.side !== placement) put(t, a);   /* as it opens, the effect above has put it */
     /* the areas that clip the trigger: none above an element fixed to the view, which they do not */
     const clipsIn = () => {
@@ -142,11 +159,10 @@ export const Tooltip = /* @__PURE__ */ forwardRef<HTMLDivElement, TooltipProps>(
       if (!out) { inSight.current = true; put(t, a); } else { clearTimeout(timer.current); setOpen(false); }
       return true;
     };
-    const r0 = a.getBoundingClientRect();
     if (inSight.current) turned(r0); else inSight.current = !unseen(r0);
     const again = (always = true) => {
       const r = a.getBoundingClientRect();
-      if (!a.isConnected || !(r.width || r.height) || turned(r)) return;
+      if (lost(r) || turned(r)) return;
       if (always || sizeOf(t) !== by.current.tip || sizeOf(a) !== by.current.trigger) put(t, a);
     };
     let frame = 0;
@@ -203,10 +219,10 @@ export const Tooltip = /* @__PURE__ */ forwardRef<HTMLDivElement, TooltipProps>(
         {cloneElement(child, {
           ref: triggerRef,
           'aria-describedby': open ? cx(p['aria-describedby'] as string | undefined, id) : p['aria-describedby'],
-          onPointerEnter: (e: PointerEvent) => { call('onPointerEnter', e); if (e.pointerType !== 'touch') show(); },
+          onPointerEnter: (e: PointerEvent) => { const at = trigger.current; call('onPointerEnter', e); if (e.pointerType !== 'touch') show(false, at); },
           onPointerLeave: (e: PointerEvent) => { call('onPointerLeave', e); hide(); },
           onPointerDown: (e: PointerEvent) => { call('onPointerDown', e); hide(false); },
-          onFocus: (e: FocusEvent) => { call('onFocus', e); const t = e.target as HTMLElement; if (t.matches?.(':focus-visible')) show(true); },
+          onFocus: (e: FocusEvent) => { const at = trigger.current; call('onFocus', e); const t = e.target as HTMLElement; if (t.matches?.(':focus-visible')) show(true, at); },
           onBlur: (e: FocusEvent) => { call('onBlur', e); hide(false); },
         })}
       </InTooltip.Provider>
@@ -324,10 +340,10 @@ export const Banner = /* @__PURE__ */ forwardRef<HTMLDivElement, BannerProps>(fu
       {/* text and actions share a box whose width decides when the actions drop below the text */}
       <div className="sg-banner__main">
         <div className="sg-banner__text">
-          {title && <div className="sg-banner__title">{title}</div>}
-          {children && <div className="sg-banner__body">{children}</div>}
+          {shownSlot(title) && <div className="sg-banner__title">{title}</div>}
+          {shownSlot(children) && <div className="sg-banner__body">{children}</div>}
         </div>
-        {actions && <div className="sg-banner__actions">{actions}</div>}
+        {shownSlot(actions) && <div className="sg-banner__actions">{actions}</div>}
       </div>
       {onDismiss && <IconButton className="sg-banner__close" size="sm" icon={<CloseIcon />} label={dismissLabel} lang={dismissLang} onClick={dismiss} />}
     </div>
@@ -359,10 +375,10 @@ export const EmptyState = /* @__PURE__ */ forwardRef<HTMLDivElement, EmptyStateP
   const T = level ? (`h${level}` as 'h2') : 'div';
   return (
     <div ref={ref} {...rest} className={cx('sg-empty', size === 'sm' && 'sg-empty--sm', className)}>
-      {icon && <div className="sg-empty__icon" aria-hidden="true">{icon}</div>}
+      {shownSlot(icon) && <div className="sg-empty__icon" aria-hidden="true">{icon}</div>}
       <T className="sg-empty__title">{title}</T>
-      {description && <div className="sg-empty__desc">{description}</div>}
-      {actions && <div className="sg-empty__actions">{actions}</div>}
+      {shownSlot(description) && <div className="sg-empty__desc">{description}</div>}
+      {shownSlot(actions) && <div className="sg-empty__actions">{actions}</div>}
     </div>
   );
 });

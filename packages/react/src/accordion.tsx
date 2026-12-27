@@ -6,8 +6,8 @@
    reaches none. A press mid-way turns back from where it is, keeping its speed. Reduced motion: the height changes at
    once and the content fades in. */
 import { forwardRef, useMemo, useRef, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
-import { loop, motionFor, prefersReducedMotion, Spring } from '@satin-glass/core';
-import { cx, mergeRefs, useControllable, useIsoLayoutEffect, useStableId } from './utils';
+import { deepActive, loop, motionFor, prefersReducedMotion, Spring } from '@satin-glass/core';
+import { cx, drawnInside, focusLost, mergeRefs, useControllable, useIsoLayoutEffect, useStableId } from './utils';
 import { ChevronDownIcon } from './icons';
 import { INERT } from './inert';
 import { shownSlot } from './badge-slot';
@@ -29,7 +29,8 @@ export type AccordionProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | '
   /** the sections, top to bottom; each `value` is the key that `value` / `onChange` list when it is open, and `meta`
       is quiet text at the end of the heading */
   items: AccordionItem[];
-  /** several open at once (default) or one at a time */
+  /** several open at once (default) or one at a time. One at a time, only the last of the open values that names a
+      section is shown open (the one opened last), and no `onChange` is called for the others */
   multiple?: boolean;
   value?: string[]; defaultValue?: string[]; onChange?: (open: string[]) => void;
   /** heading level of the titles (default 3) */
@@ -46,13 +47,23 @@ export type AccordionProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | '
    the stylesheet; both are null at rest */
 type Run = { s: Spring; P: Spring; stop: (() => void) | null; atRest: (() => void) | null; open: boolean };
 
+const inRegion = (item: Element) => drawnInside(item.querySelector(':scope > .sg-accordion__region')!, deepActive(item.ownerDocument) as Element | null);
+
 export const Accordion = /* @__PURE__ */ forwardRef<HTMLDivElement, AccordionProps>(function Accordion({ items, multiple = true, value, defaultValue = [], onChange, level = 3, variant = 'flush', className, ...rest }, ref) {
-  const [open, setOpen] = useControllable<string[]>(value, defaultValue, onChange);
+  const [listed, setOpen] = useControllable<string[]>(value, defaultValue, onChange);
   const id = useStableId('sg-acc');
   const root = useRef<HTMLDivElement>(null);
   const refs = useMemo(() => mergeRefs(ref, root), [ref]);
   const runs = useRef(new Map<string, Run>());
   const H = `h${level}` as 'h3';
+  const open = multiple ? listed : listed.filter((v) => items.some((i) => i.value === v)).slice(-1);
+  /* the section that held the focus, open, when this render closes it: read before the commit, which may remove what had
+     the focus as well */
+  const held = useRef<string | null>(null);
+  held.current = null;
+  if (root.current) for (const item of root.current.querySelectorAll<HTMLElement>(':scope > .sg-accordion__item[data-open]')) {
+    if (!open.includes(item.dataset.value!) && inRegion(item)) held.current = item.dataset.value!;
+  }
   const toggle = (v: string) => setOpen(open.includes(v) ? open.filter((x) => x !== v) : multiple ? [...open, v] : [v]);
 
   /* a section that opened or closed: its height runs on the spring from where it is now */
@@ -73,6 +84,10 @@ export const Accordion = /* @__PURE__ */ forwardRef<HTMLDivElement, AccordionPro
       if (run.stop && prefersReducedMotion(item)) { run.stop(); run.atRest?.(); run.stop = run.atRest = null; }
       if (run.open === on) continue;
       run.open = on;
+      /* closed with the focus in it: to its heading, unless the app has put it elsewhere */
+      if (!on && held.current === key) {
+        if (focusLost(item) || inRegion(item)) item.querySelector<HTMLElement>(':scope > .sg-accordion__heading > button:not(:disabled)')?.focus();
+      }
       const region = item.querySelector<HTMLElement>('.sg-accordion__region')!, chev = item.querySelector<HTMLElement>('.sg-accordion__chevron');
       const con = item.querySelector<HTMLElement>('.sg-accordion__content');
       let full = (con?.offsetHeight ?? 0) || 1;
