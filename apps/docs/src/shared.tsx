@@ -66,9 +66,13 @@ function Contents({ root, tab }: { root: RefObject<HTMLDivElement | null>; tab: 
     setSlot(rail ? null : document.getElementById('docs-contents-head'));
     if (!held) return;
     const to = () => (document.querySelector<HTMLElement>('.docs__toc a[aria-current]') ?? document.querySelector<HTMLElement>('.docs__toc a'))?.focus();
-    const f = requestAnimationFrame(() => requestAnimationFrame(to));
-    const late = setTimeout(() => { if (!document.activeElement?.closest('.docs__toc')) to(); }, 400);   /* after the menu has given focus back */
-    return () => { cancelAnimationFrame(f); clearTimeout(late); };
+    /* only while the focus is where it was, or nowhere: not over a move the reader makes in the meantime */
+    const lost = () => { const n = document.activeElement; return !n || n === document.body || !!n.closest('.docs__contents-btn, .docs__contents-menu'); };
+    let f = requestAnimationFrame(() => { f = requestAnimationFrame(() => { if (lost()) to(); }); });
+    const late = setTimeout(() => { if (lost()) to(); }, 400);   /* after the menu has given focus back */
+    const stop = () => { cancelAnimationFrame(f); clearTimeout(late); };
+    addEventListener('pointerdown', stop, true);
+    return () => { stop(); removeEventListener('pointerdown', stop, true); };
   }, [rail]);
   useEffect(() => {
     const el = root.current;

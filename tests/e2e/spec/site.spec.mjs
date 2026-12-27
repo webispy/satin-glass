@@ -511,6 +511,48 @@ test('contents: the focus goes to the rail as it takes the button\'s place', asy
   const r = await p.evaluate(() => ({ button: !!document.querySelector('.site-head .docs__contents-btn'), inRail: !!document.activeElement?.closest('.docs__toc'), at: document.activeElement?.textContent }));
   check('contents: focus on the header\'s button goes to the rail when the rail takes its place', !r.button && r.inRail, JSON.stringify(r));
 });
+/* the reader who goes elsewhere as the rail comes in keeps the focus they chose (#733 R-394) */
+test('contents: a control focused as the rail comes in keeps the focus', async ({ newPage }) => {
+  const p = await open(newPage, `${pw.GALLERY}/${withQ('lang=ko')}#/buttons`, { width: 1400, height: 900 });
+  await p.locator('.site-head .docs__contents-btn').focus();
+  /* in the page, in the frame the button goes: a move made by hand can come later than the 400 ms it is about */
+  await p.evaluate(() => {
+    const to = document.querySelector('main .docs__page button');
+    new MutationObserver((_, o) => { if (document.querySelector('.site-head .docs__contents-btn')) return; o.disconnect(); to.focus(); window.__to = to; window.__at = performance.now(); }).observe(document.querySelector('.site-head'), { childList: true, subtree: true });
+  });
+  await p.setViewportSize({ width: 1700, height: 900 });
+  const past = await p.waitForFunction(() => window.__at && performance.now() - window.__at > 600, null, { timeout: 5000 }).then(() => true, () => false);
+  check('contents: a control focused as the rail comes in keeps the focus', past && await p.evaluate(() => document.activeElement === window.__to), await p.evaluate(() => document.activeElement?.outerHTML.slice(0, 120)));
+});
+
+/* Back to an address with another language: the page is in it again, and so are its links (#733 R-393) */
+test('language: Back to an earlier address brings its language back', async ({ newPage }) => {
+  const p = await open(newPage, `${pw.GALLERY}/${withQ('lang=en')}#/buttons`, { width: 1400, height: 900 });
+  const at = () => p.evaluate(() => ({ html: document.documentElement.lang, q: new URLSearchParams(location.search).get('lang'), link: new URL(document.querySelector('.site-head a[href*="/reference/"]').href).searchParams.get('lang') }));
+  await p.locator('.docs__nav a[href="#/inputs"]').click();
+  await p.waitForFunction(() => location.hash === '#/inputs');
+  await p.locator('.site-head .docs__lang [role="radio"]:not([aria-checked="true"])').click();
+  await p.waitForFunction(() => document.documentElement.lang === 'ko', null, { timeout: 5000 });
+  await p.goBack();
+  await p.waitForFunction(() => document.documentElement.lang === 'en', null, { timeout: 5000 }).catch(() => {});
+  const r = await at();
+  check('language: Back to an earlier address brings its language back', r.html === 'en' && r.q === 'en' && r.link === 'en', JSON.stringify(r));
+});
+
+/* a guide whose code does not come (offline, a new release): the reference stays, and says so (#733 R-392) */
+test('reference: a guide that cannot be loaded leaves the rest in place', async ({ newPage, pageErrors }) => {
+  const p = await open(newPage, `${pw.REFERENCE}/${withQ('lang=en')}#/`, { width: 1400, height: 900 });
+  await p.route(/guides[^/]*\.js/, (r) => r.abort());
+  const before = pageErrors.length;
+  await p.locator('.docs__nav a[href="#/guide/start"]').click();
+  const said = await p.locator('.docs__page[role="alert"] button').waitFor({ timeout: 5000 }).then(() => true, () => false);
+  const nav = await p.locator('.docs__nav a[href="#/Button"]').count();
+  check('reference: a guide that cannot be loaded says so, with the list beside it', said && nav === 1, `said ${said}, rail ${nav}`);
+  /* what the browser and React write of the import made to fail is not an error of the page (Firefox gives it no words) */
+  await pw.quiet(p); pageErrors.splice(before);
+  await p.locator('.docs__nav a[href="#/Button"]').click();
+  check('reference: and another page opens as usual', await entry(p, 'Button'));
+});
 
 /* a demo's right-to-left setting flips the frame's grid: the fixed sidebar goes with it, never over the page */
 test('right to left: the fixed sidebar', async ({ newPage }) => {

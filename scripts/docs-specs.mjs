@@ -350,6 +350,12 @@ function sourceOf(name) {
 /* the export's own code alone, without the code it reaches */
 sourceOf.own = (name) => { const [file, lines] = manifest.exports[name].src.split(':'); return linesOf(file, lines); };
 const KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown', 'Enter', 'Escape', 'Tab', 'Backspace', 'Delete'];
+/* every opening tag of an element, whole: up to the > outside its braces (an arrow function's is inside them) */
+const tagsOf = (code, el) => [...code.matchAll(new RegExp(`<${el}\\b`, 'g'))].map((m) => {
+  let depth = 0, i = m.index;
+  for (; i < code.length; i++) { const c = code[i]; if (c === '{') depth++; else if (c === '}') depth--; else if (c === '>' && !depth) break; }
+  return code.slice(m.index, i);
+});
 function a11yOf(name) {
   const src = sourceOf(name);
   /* role="x" in JSX or role: 'x' in props; not [role="x"] in a selector string, which finds others' elements */
@@ -378,6 +384,12 @@ function a11yOf(name) {
   const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
   for (const [el, role] of [['dialog', 'dialog'], ['nav', 'navigation'], ['aside', 'complementary'], ['table', 'table'], ['ul', 'list'], ['ol', 'list'], ['progress', 'progressbar'], ['meter', 'meter']]) {
     if (new RegExp(`<${el}\\b(?![^>]*\\brole=["'])`).test(code)) roles.add(role);
+  }
+  /* a button, and an element chosen in a const and written as <Comp> (Button's 'a' or 'button'), unless the tag always
+     gives another role: role="option", role={role}; not role={off ? 'link' : undefined} */
+  for (const [, tag] of code.matchAll(/<(button|[A-Z]\w*)\b/g)) {
+    const els = tag === 'button' ? ['button'] : [...code.matchAll(new RegExp(`\\b(?:const|let)\\s+${tag}\\s*=\\s*([^;\\n]+)`, 'g'))].flatMap(([, v]) => [...v.matchAll(/[?:(]\s*'(a|button)'/g)].map((m) => m[1]));
+    if (els.length && tagsOf(code, tag).some((t) => { const r = /\brole=("[^"]*"|\{[^\n}]*\})/.exec(t)?.[1]; return !r || /\b(undefined|null)\b/.test(r); })) for (const el of els) roles.add(el === 'a' ? 'link' : 'button');
   }
   for (const m of src.matchAll(/<input\b[^>]*\btype=["'](checkbox|radio)["']/g)) roles.add(m[1]);
   /* a heading, written out (<h2>) or at a level given (`h${level}`: ListSection, Accordion, EmptyState) */
