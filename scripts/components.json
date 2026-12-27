@@ -3313,7 +3313,7 @@
    ]
   },
   "DatePicker": {
-   "src": "date.tsx:893-966",
+   "src": "date.tsx:893-967",
    "category": "selection",
    "uses": [
     "Button",
@@ -3422,6 +3422,7 @@
     "overlay-hooks:wayBack",
     "picker-clear:PickerClear",
     "picker-clear:useOffersClear",
+    "picker-clear:useShutWhenDisabled",
     "utils:LangCtx",
     "utils:MessagesCtx",
     "utils:chain",
@@ -3553,7 +3554,7 @@
    ]
   },
   "DateRangePicker": {
-   "src": "date.tsx:1158-1256",
+   "src": "date.tsx:1159-1258",
    "category": "selection",
    "uses": [
     "Button",
@@ -3667,6 +3668,7 @@
     "overlay-hooks:wayBack",
     "picker-clear:PickerClear",
     "picker-clear:useOffersClear",
+    "picker-clear:useShutWhenDisabled",
     "utils:LangCtx",
     "utils:MessagesCtx",
     "utils:chain",
@@ -3796,7 +3798,7 @@
    ]
   },
   "DateTimePicker": {
-   "src": "datetime.tsx:203-418",
+   "src": "datetime.tsx:203-415",
    "category": "selection",
    "uses": [
     "Button",
@@ -3913,6 +3915,7 @@
     "overlay-hooks:wayBack",
     "picker-clear:PickerClear",
     "picker-clear:useOffersClear",
+    "picker-clear:useShutWhenDisabled",
     "utils:LangCtx",
     "utils:MessagesCtx",
     "utils:chain",
@@ -3932,6 +3935,8 @@
     "utils:useStableId",
     "wheel-shared:WheelBesideCtx",
     "wheel-shared:WheelFlush",
+    "wheel-shared:minuteStepOf",
+    "wheel-shared:nextRow",
     "wheel-shared:pad",
     "wheel-shared:timeLocale",
     "words:cached",
@@ -7445,7 +7450,7 @@
    ]
   },
   "RangeCalendar": {
-   "src": "date.tsx:1036-1101",
+   "src": "date.tsx:1037-1102",
    "category": "selection",
    "uses": [
     "Calendar",
@@ -10387,7 +10392,7 @@
    ]
   },
   "TimePicker": {
-   "src": "wheel.tsx:686-801",
+   "src": "wheel.tsx:737-854",
    "category": "selection",
    "uses": [
     "Button",
@@ -10483,6 +10488,7 @@
     "overlay-hooks:wayBack",
     "picker-clear:PickerClear",
     "picker-clear:useOffersClear",
+    "picker-clear:useShutWhenDisabled",
     "utils:LangCtx",
     "utils:MessagesCtx",
     "utils:chain",
@@ -10501,6 +10507,8 @@
     "utils:useResettable",
     "utils:useStableId",
     "wheel-shared:WheelFlush",
+    "wheel-shared:minuteStepOf",
+    "wheel-shared:nextRow",
     "wheel-shared:parseTime",
     "wheel-shared:timeLocale",
     "wheel:ClockIcon",
@@ -10617,7 +10625,7 @@
    ]
   },
   "TimeWheel": {
-   "src": "wheel.tsx:592-634",
+   "src": "wheel.tsx:643-685",
    "category": "selection",
    "uses": [
     "Wheel",
@@ -10645,6 +10653,7 @@
     "utils:cx",
     "utils:idSafe",
     "utils:useStableId",
+    "wheel-shared:minuteStepOf",
     "wheel-shared:pad",
     "wheel-shared:parseTime",
     "wheel-shared:timeLocale",
@@ -11478,7 +11487,7 @@
    ]
   },
   "Wheel": {
-   "src": "wheel.tsx:151-550",
+   "src": "wheel.tsx:151-599",
    "category": "selection",
    "uses": [
     "useControllable",
@@ -11564,7 +11573,7 @@
    ]
   },
   "WheelGroup": {
-   "src": "wheel.tsx:552-566",
+   "src": "wheel.tsx:601-615",
    "category": "selection",
    "uses": [],
    "usedBy": [
@@ -14944,21 +14953,21 @@
    },
    {
     "name": "DatePicker",
-    "lines": "893-966",
+    "lines": "893-967",
     "owners": [
      "DatePicker"
     ]
    },
    {
     "name": "bandGeometry",
-    "lines": "968-988",
+    "lines": "969-989",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "utcDay",
-    "lines": "997-998",
+    "lines": "998-999",
     "owners": [
      "DateRangePicker",
      "RangeCalendar"
@@ -14966,7 +14975,7 @@
    },
    {
     "name": "spanDays",
-    "lines": "999",
+    "lines": "1000",
     "owners": [
      "DateRangePicker",
      "RangeCalendar"
@@ -14974,7 +14983,7 @@
    },
    {
     "name": "useRangeValue",
-    "lines": "1002-1009",
+    "lines": "1003-1010",
     "owners": [
      "DateRangePicker",
      "RangeCalendar"
@@ -14982,7 +14991,7 @@
    },
    {
     "name": "PanelMonths",
-    "lines": "1033-1034",
+    "lines": "1034-1035",
     "owners": [
      "DateRangePicker",
      "RangeCalendar"
@@ -14990,14 +14999,14 @@
    },
    {
     "name": "RangeCalendar",
-    "lines": "1036-1101",
+    "lines": "1037-1102",
     "owners": [
      "RangeCalendar"
     ]
    },
    {
     "name": "formatRange",
-    "lines": "1103-1107",
+    "lines": "1104-1108",
     "owners": [
      "Calendar",
      "DateRangePicker",
@@ -15006,7 +15015,7 @@
    },
    {
     "name": "DateRangePicker",
-    "lines": "1158-1256",
+    "lines": "1159-1258",
     "owners": [
      "DateRangePicker"
     ]
@@ -15150,7 +15159,7 @@
    },
    {
     "name": "DateTimePicker",
-    "lines": "203-418",
+    "lines": "203-415",
     "owners": [
      "DateTimePicker"
     ]
@@ -18853,7 +18862,17 @@
   "picker-clear.tsx": [
    {
     "name": "useOffersClear",
-    "lines": "8-17",
+    "lines": "9-18",
+    "owners": [
+     "DatePicker",
+     "DateRangePicker",
+     "DateTimePicker",
+     "TimePicker"
+    ]
+   },
+   {
+    "name": "useShutWhenDisabled",
+    "lines": "19-23",
     "owners": [
      "DatePicker",
      "DateRangePicker",
@@ -18863,7 +18882,7 @@
    },
    {
     "name": "PickerClear",
-    "lines": "18-23",
+    "lines": "24-29",
     "owners": [
      "DatePicker",
      "DateRangePicker",
@@ -21976,15 +21995,32 @@
    },
    {
     "name": "parseTime",
-    "lines": "21-24",
+    "lines": "21-25",
     "owners": [
      "TimePicker",
      "TimeWheel"
     ]
    },
    {
+    "name": "minuteStepOf",
+    "lines": "26-27",
+    "owners": [
+     "DateTimePicker",
+     "TimePicker",
+     "TimeWheel"
+    ]
+   },
+   {
+    "name": "nextRow",
+    "lines": "28-33",
+    "owners": [
+     "DateTimePicker",
+     "TimePicker"
+    ]
+   },
+   {
     "name": "timeLocale",
-    "lines": "25-39",
+    "lines": "34-48",
     "owners": [
      "DateTimePicker",
      "TimePicker",
@@ -22095,21 +22131,21 @@
    },
    {
     "name": "Wheel",
-    "lines": "151-550",
+    "lines": "151-599",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "WheelGroup",
-    "lines": "552-566",
+    "lines": "601-615",
     "owners": [
      "WheelGroup"
     ]
    },
    {
     "name": "TimeDraft",
-    "lines": "589-590",
+    "lines": "640-641",
     "owners": [
      "TimePicker",
      "TimeWheel"
@@ -22117,21 +22153,21 @@
    },
    {
     "name": "TimeWheel",
-    "lines": "592-634",
+    "lines": "643-685",
     "owners": [
      "TimeWheel"
     ]
    },
    {
     "name": "ClockIcon",
-    "lines": "682-684",
+    "lines": "733-735",
     "owners": [
      "TimePicker"
     ]
    },
    {
     "name": "TimePicker",
-    "lines": "686-801",
+    "lines": "737-854",
     "owners": [
      "TimePicker"
     ]

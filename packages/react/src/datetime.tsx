@@ -19,13 +19,13 @@ import { useFormField } from './form-field';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { Button } from './controls';
-import { PickerClear, useOffersClear } from './picker-clear';
+import { PickerClear, useOffersClear, useShutWhenDisabled } from './picker-clear';
 import { Tabs } from './tabs';
 import { Calendar } from './date';
 import { Wheel, WheelGroup, type WheelOption } from './wheel';
 import { focusDate, onPanelTab, useAnchored } from './overlay-hooks';
 import { fallbackLang, isSupplied, useLocaleOf, useMessages } from './messages';
-import { pad, timeLocale, WheelBesideCtx, WheelFlush, type WheelFlushSet } from './wheel-shared';
+import { minuteStepOf, nextRow, pad, timeLocale, WheelBesideCtx, WheelFlush, type WheelFlushSet } from './wheel-shared';
 import { dateFormat } from './date-format';
 import { toDateTimeString } from './datetime-string';
 export { toDateTimeString };
@@ -212,7 +212,7 @@ export const DateTimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Date
   const [raw, setRaw, resetRaw] = useResettable<string | null>(value, defaultValue, (x) => { if (x !== null) onChange?.(x); else onClear?.(); });
   const v = useMemo(() => parseDateTime(raw), [raw]);
   const vs = v ? write(v) : null;
-  const step = Math.max(1, Math.min(30, Math.floor(minuteStep) || 1));
+  const step = minuteStepOf(minuteStep);
   const locale = useLocaleOf(localeProp), words = useMessages(locale), t = words.dateTime;
   const L = useMemo(() => timeLocale(locale, hour12, words), [locale, hour12, words]);
   const lightRef = useGlassLight();
@@ -248,10 +248,11 @@ export const DateTimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Date
   const take = () => {
     flush();
     const d = draft.current;
-    if (committable(d)) { const s = write(toCivil(d.day!, d.t)); if (s !== vs) setRaw(s); }
+    if (!disabled && committable(d)) { const s = write(toCivil(d.day!, d.t)); if (s !== vs) setRaw(s); }
     setOpen(false);
   };
   const cancel = () => setOpen(false);
+  useShutWhenDisabled(disabled, cancel);
   /* at once: a wheel still turning is not landed first, and the draft goes with the panel */
   const clear = () => { setRaw(null); setOpen(false); };
   const canClear = !!clearable && !disabled && v != null, offersClear = useOffersClear(open, canClear);
@@ -262,11 +263,7 @@ export const DateTimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Date
     const own = /^(\d{2}):(\d{2})$/.exec(defaultTime ?? '');
     let tm: number;
     if (own && +own[1] < 24 && +own[2] < 60) tm = +own[1] * 60 + +own[2];
-    else {
-      /* now, up to the hour's next row (a step that does not divide the hour starts again at :00 of the next) */
-      const n = new Date(), m = Math.ceil(n.getMinutes() / step) * step;
-      tm = (m >= 60 ? (n.getHours() + 1) * 60 : n.getHours() * 60 + m) % (24 * 60);
-    }
+    else tm = nextRow(step);
     setDraft({ day: null, t: tm, ...opening });
   };
   /* set below, from the form side: a press on the form's reset button (the reset drops the draft) */
@@ -319,11 +316,11 @@ export const DateTimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Date
   /* ---- the panel's parts */
   const range = d.day === null ? null : allowed(bounds, d.day);
   const keep = d.t;
-  /* the day picked: the time moves to the nearest that day allows */
+  /* the day picked: the time stays where that day allows it (off the step too), else moves to the nearest it does */
   const pickDay = (date: Date) => {
     flush();   /* a wheel still turning lands first, so the new day's bounds apply to the time it lands on */
     const k = keyOfDate(date), r = allowed(bounds, k);
-    const tm = r ? nearest(draft.current.t, step, r) ?? draft.current.t : draft.current.t;
+    const was = draft.current.t, tm = r && !inside(r, was) ? nearest(was, step, r) ?? was : was;
     setDraft({ ...draft.current, day: k, t: tm, moved: true });
   };
   /* a wheel moved: the time it asks for, moved to the nearest the day allows within the hour or half-day just chosen.
