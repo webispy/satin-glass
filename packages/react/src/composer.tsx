@@ -248,6 +248,9 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
   const reason = blockedReason?.trim() ? blockedReason : undefined;
   const canSend = (t: string) => status === 'idle' && !disabled && !readOnly && !reason && hasContent(t);
 
+  /* text the browser gave the field before React had it (Back, a restored form) is the draft, though no event told */
+  useIsoLayoutEffect(() => { const el = area.current; if (el && value === undefined && el.value !== draft) setDraft(el.value); }, []);
+
   /* an IME composing: its keys and its provisional text are its own */
   const composing = useRef(false);
   /* a send asked for while a syllable is open (a tap on Send): one request, run once the text is committed, by the
@@ -291,25 +294,29 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
   const controlled = useLatest(value !== undefined);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const resetListener = useRef<((e: Event) => void) | null>(null);
+  const followReset = (el: HTMLTextAreaElement, edited = false) => {
+    const done = resetDone();
+    clearTimeout(resetTimer.current); resets.current = [];
+    if (!done) return;
+    cancelPending();
+    if (area.current !== el || controlled.current) return;
+    const now = el.value;
+    if (!edited) el.value = now;
+    plug.current?.reset(edited);
+    setDraft(now);
+  };
   if (!resetListener.current) {
     resetListener.current = (e: Event) => {
       const el = area.current;
       if (!el || e.target !== el.form) return;
       resets.current.push(e);
       clearTimeout(resetTimer.current);
-      resetTimer.current = setTimeout(() => {
-        const done = resetDone();
-        resets.current = [];
-        if (!done) return;
-        cancelPending();
-        if (area.current !== el || controlled.current) return;
-        const now = el.value;
-        el.value = now;
-        plug.current?.reset();
-        setDraft(now);
-      });
+      resetTimer.current = setTimeout(followReset, 0, el);
     };
   }
+  /* an edit that comes before that: the reset is followed first, so that the edit is one of the text it put back. With no
+     word before the edit (`edited`), the field already has the edit's text, which the edit itself tells React of */
+  const catchUp = useRef((edited?: boolean) => { /* (a reset still being heard has put nothing back yet) */ if (resets.current.length && area.current && resets.current.every((e) => e.eventPhase === 0)) followReset(area.current, edited); }).current;
   const resetRoot = useRef<Node | null>(null);
   useIsoLayoutEffect(() => {
     const root = area.current?.getRootNode() ?? null;
@@ -1046,6 +1053,9 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
      nothing). A click with no press before it (the keyboard, assistive technology) is not affected */
   const pointerPress = useRef<{ kind: string; usable: boolean; id: number } | null>(null);
   const releasedOn = useRef<number | null>(null);
+  /* stops hearing for the last press's release */
+  const unhear = useRef<(() => void) | null>(null);
+  useEffect(() => () => unhear.current?.(), []);
   const press = () => {
     if (!usable) return;
     if (kind === 'stop') onStop?.();
@@ -1109,7 +1119,7 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
   const cardKey = `${className ?? ''}\u0000${style ? JSON.stringify(style) : ''}`;
   const name = word(kind);
   const editable = !disabled && !readOnly;
-  const slot = useMemo(() => ({ area, plug, text, editable, setAria: setListAria, hintId: ids.suggest, locale }), [text, editable, ids.suggest, locale]);
+  const slot = useMemo(() => ({ area, plug, text, editable, setAria: setListAria, catchUp, hintId: ids.suggest, locale }), [text, editable, ids.suggest, locale]);
 
   const fieldEl = (
     <ComposerField
@@ -1191,10 +1201,13 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
            right; another pointer's release changes nothing */
         const up = (ev: PointerEvent) => {
           if (ev.pointerId !== press.id) return;
-          window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+          unhear.current?.();
           if (releasedOn.current !== press.id && pointerPress.current === press) pointerPress.current = null;
         };
-        window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+        unhear.current?.();
+        const win = e.currentTarget.ownerDocument.defaultView ?? window;
+        win.addEventListener('pointerup', up); win.addEventListener('pointercancel', up);
+        unhear.current = () => { win.removeEventListener('pointerup', up); win.removeEventListener('pointercancel', up); unhear.current = null; };
       }}
       onPointerUp={(e) => { releasedOn.current = e.pointerId; }}
       onPointerCancel={(e) => { if (pointerPress.current?.id === e.pointerId) pointerPress.current = null; }}

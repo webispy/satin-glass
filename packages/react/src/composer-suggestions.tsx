@@ -12,7 +12,7 @@ import { useAnchored } from './overlay-hooks';
 import { useMessages, useWordLang } from './messages';
 import { cx } from './utils';
 import { ComposerSlot } from './composer-slot';
-import { createTokenHistory, findTrigger, followEdit, matchItems, spliceOf, tokenAt, validTokens, type ComposerToken, type EditKind, type TriggerMatch } from './composer-tokens';
+import { createTokenHistory, findTrigger, followEdit, matchItems, opensAt, spliceOf, tokenAt, validTokens, type ComposerToken, type EditKind, type TriggerMatch } from './composer-tokens';
 
 /** one row of a trigger's list */
 export type ComposerItem = {
@@ -23,7 +23,7 @@ export type ComposerItem = {
   label: string;
   /** a second line under the label */
   description?: string;
-  /** a glyph before the label (decorative) */
+  /** a glyph before the label (decorative: hidden from a screen reader, so nothing to press in it) */
   icon?: ReactNode;
   /** the heading the row stands under; rows with the same one are kept together */
   group?: string;
@@ -88,7 +88,7 @@ const LIST = 280;
 export function ComposerSuggestions({ triggers, defaultTokens, onTokensChange, labels = {} }: ComposerSuggestionsProps) {
   const slot = useContext(ComposerSlot);
   if (!slot) throw new Error('ComposerSuggestions goes in a Composer: <Composer suggestions={<ComposerSuggestions triggers={…} />} />');
-  const { area, plug, editable, setAria, hintId, locale } = slot;
+  const { area, plug, editable, catchUp, setAria, hintId, locale } = slot;
   /* as the field has it: a textarea's line breaks are all \n */
   const text = slot.text.replace(/\r\n?/g, '\n');
   const m = useMessages(locale).composer;
@@ -96,14 +96,18 @@ export function ComposerSuggestions({ triggers, defaultTokens, onTokensChange, l
   const listId = useStableId('sg-composer-list');
 
   /* the draft and its tokens as the field now holds them: ahead of the render while an edit is being handled */
-  const now = useRef<Draft>({ text, tokens: validTokens(text, copy(defaultTokens ?? [])) });
-  const [marks, setMarks] = useState(now.current);
+  const [begun] = useState<Draft>(() => ({ text, tokens: validTokens(text, copy(defaultTokens ?? [])) }));
+  const now = useRef(begun);
+  const [marks, setMarks] = useState(begun);
   const history = useRef<ReturnType<typeof createTokenHistory>>(undefined);
   history.current ??= createTokenHistory(now.current);
   const told = useRef(now.current.tokens);
   const [opened, setOpen] = useState<Open | null>(null), turns = useRef(0);
-  const trigger = editable && opened ? triggers.find((x) => x.char === opened.char) : undefined, open = trigger ? opened : null;
-  useEffect(() => { if (!editable) setOpen(null); }, [editable]);
+  /* its rule may have changed since it opened: a list its place no longer allows is closed */
+  const rule = editable && opened ? triggers.find((x) => x.char === opened.char) : undefined;
+  const trigger = rule && opensAt(now.current.text, opened!.start, rule, now.current.tokens) ? rule : undefined, open = trigger ? opened : null;
+  const lost = opened !== null && !trigger;
+  useEffect(() => { if (lost) setOpen(null); }, [lost]);
   /* the character whose list was closed (Escape, Enter with nothing to pick): it stays closed until the caret leaves */
   const shut = useRef(-1);
   const [host, setHost] = useState<HTMLElement | null>(null);
@@ -131,9 +135,11 @@ export function ComposerSuggestions({ triggers, defaultTokens, onTokensChange, l
     settle({ text, tokens });
     if (!mine && composing.current) composing.current.from = now.current;
   }, [text, edits]);
-  const reset = () => {
-    const value = area.current!.value;
-    settle({ text: value, tokens: validTokens(value, first.current) });
+  const reset = (edited = false) => {
+    const el = area.current!, value = edited ? el.defaultValue.replace(/\r\n?/g, '\n') : el.value;
+    settle({ text: value, tokens: edited ? [] : validTokens(value, first.current) });
+    shut.current = -1;
+    if (composing.current) composing.current = { from: now.current, sel: selOf(el) };   /* what goes on being composed is of this text */
     setOpen(null);
   };
 
@@ -157,10 +163,11 @@ export function ComposerSuggestions({ triggers, defaultTokens, onTokensChange, l
   /* only this query's answer, and not an earlier one to the same query: a row that answered the last one could be picked by an Enter meant for this one */
   const found = remote ? (answer?.key === key && !answer.signal.aborted ? answer : null) : null;
   const rows = useMemo(() => {
-    const list = typeof source === 'function' ? found?.items ?? [] : source ? matchItems(source, query) : [];
+    /* the first row of an id, as the app gave them: before the search, which moves rows */
+    const ids = new Set<string>(), unique = (xs: readonly ComposerItem[]) => xs.filter((x) => !ids.has(x.id) && ids.add(x.id));
+    const list = typeof source === 'function' ? unique(found?.items ?? []) : source ? matchItems(unique(source), query) : [];
     const groups = new Map<string, ComposerItem[]>();
-    const ids = new Set<string>();
-    for (const x of list) { if (ids.has(x.id)) continue; ids.add(x.id); const g = groups.get(x.group ?? ''); if (g) g.push(x); else groups.set(x.group ?? '', [x]); }
+    for (const x of list) { const g = groups.get(x.group ?? ''); if (g) g.push(x); else groups.set(x.group ?? '', [x]); }
     return [...groups];
   }, [remote ? found : source, query]);
   const flat = rows.flatMap(([, xs]) => xs);
@@ -192,6 +199,7 @@ export function ComposerSuggestions({ triggers, defaultTokens, onTokensChange, l
   const edited = (e: Event) => {
     const el = area.current;
     if (!el) return;
+    catchUp(true);
     const type = (e as InputEvent).inputType ?? '', was = now.current, value = el.value, hint = before.current, add = adding.current;
     before.current = null; adding.current = null;
     const same = value === was.text, caret = el.selectionStart === el.selectionEnd ? el.selectionEnd : -1;
@@ -228,13 +236,20 @@ export function ComposerSuggestions({ triggers, defaultTokens, onTokensChange, l
     el.setRangeText(put, start, end, 'end');
     el.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: put ? 'insertText' : 'deleteContentBackward' }));
   };
+  /* applies a form reset not followed yet and closes the list, which was of the text before it; whether there was one */
+  const turned = () => { const was = now.current; catchUp(); if (now.current === was) return false; setOpen(null); return true; };
   const pick = (x: ComposerItem | undefined) => {
     const el = area.current;
-    if (!open || !trigger || !el || !x || x.disabled || el.readOnly || el.disabled) return;
-    const put = trigger.char + (x.insert ?? x.label), after = el.value.slice(open.end);
+    if (!open || !trigger || !el || !x || x.disabled || el.readOnly || el.disabled || turned()) return;
+    /* its line breaks as the field keeps them */
+    const put = (trigger.char + (x.insert ?? x.label)).replace(/\r\n?/g, '\n'), after = el.value.slice(open.end), rest = el.value.length - (open.end - open.start);
+    /* within the field's maxLength, as what is typed: the space after it is left out first; a token that does not fit
+       whole is not put, and the list closes, so that the next Enter sends */
+    const fits = (n: number) => el.maxLength < 0 || rest + n <= el.maxLength;
+    if (!fits(put.length)) { close(); return; }
     adding.current = { start: open.start, text: put, item: x, char: trigger.char };
     setOpen(null);
-    write(open.start, open.end, put + (/^[\s,.!?;:)\]}]/.test(after) ? '' : ' '));
+    write(open.start, open.end, put + (/^[\s,.!?;:)\]}]/.test(after) || !fits(put.length + 1) ? '' : ' '));
     adding.current = null;
   };
   const close = () => { if (open) { shut.current = open.start; setOpen(null); } };
@@ -246,7 +261,11 @@ export function ComposerSuggestions({ triggers, defaultTokens, onTokensChange, l
 
   const keyDown = (e: KeyboardEvent<HTMLTextAreaElement>): boolean => {
     const el = e.currentTarget, bare = !e.ctrlKey && !e.metaKey && !e.altKey;
-    if (open && bare && !e.shiftKey) {
+    /* (not for another key: a send of a draft put back a moment ago has no tokens, below) */
+    const plain = bare && !e.shiftKey;
+    if (((open && plain) || e.key === 'Backspace' || e.key === 'Delete') && turned()) {
+      if (open && plain && e.key === 'Enter') { e.preventDefault(); return true; }
+    } else if (open && bare && !e.shiftKey) {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); move(e.key === 'ArrowDown' ? 1 : -1); return true; }
       /* never a send while the list is open; a held Enter picks nothing */
       if (e.key === 'Enter' && !e.repeat) { e.preventDefault(); if (flat[active]) pick(flat[active]); else close(); return true; }
@@ -268,11 +287,11 @@ export function ComposerSuggestions({ triggers, defaultTokens, onTokensChange, l
     const el = area.current;
     if (!el) return;
     setHost(el.parentElement);
-    plug.current = { keyDown: (e) => latest.current.keyDown(e), changed: () => latest.current.changed(), tokens: () => latest.current.tokens(), reset: () => latest.current.reset() };
+    plug.current = { keyDown: (e) => latest.current.keyDown(e), changed: () => latest.current.changed(), tokens: () => latest.current.tokens(), reset: (edited) => latest.current.reset(edited) };
     /* the browser's own events: React's onBeforeInput is made from others and carries no inputType */
-    const say = () => { before.current = { text: el.value, sel: selOf(el) }; };
+    const say = () => { catchUp(); before.current = { text: el.value, sel: selOf(el) }; };
     const input = (e: Event) => latest.current.edited(e);
-    const start = () => { composing.current = { from: now.current, sel: selOf(el) }; };
+    const start = () => { catchUp(); composing.current = { from: now.current, sel: selOf(el) }; };
     const end = () => { composing.current = null; };
     const moved = () => { if (focused(el)) latest.current.look(el, false); };
     const left = () => { composing.current = null; setOpen(null); };
@@ -380,7 +399,7 @@ export function ComposerSuggestions({ triggers, defaultTokens, onTokensChange, l
                       data-active={open && k === active ? (keys ? 'keys' : '') : undefined} className="sg-option"
                       onPointerMove={() => { if (!x.disabled && (active !== k || keys)) setAct({ of: shown, i: k, keys: false }); }}
                       onClick={() => pick(x)}>
-                      {x.icon}
+                      {x.icon != null && x.icon !== false && <span aria-hidden="true" style={{ display: 'contents' }}>{x.icon}</span>}
                       <span className="sg-option__text">
                         <span className="sg-option__label">{x.label}</span>
                         {x.description && <span className="sg-option__desc">{x.description}</span>}

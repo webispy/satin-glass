@@ -11,14 +11,17 @@ export type ComposerPlug = {
   changed(): void;
   /** the tokens in the field's text, for a send */
   tokens(): ComposerToken[];
-  /** a form reset put the starting draft back */
-  reset(): void;
+  /** a form reset put the starting draft back. `edited`: it has been edited since, so its tokens are not known */
+  reset(edited?: boolean): void;
 };
 export type ComposerSlotValue = {
   area: RefObject<HTMLTextAreaElement | null>;
   plug: RefObject<ComposerPlug | null>;
   /** the draft as last rendered: the suggestions render again with it */
   text: string;
+  /** applies a form reset that is still waiting to be followed, before an edit or a key acts on the text it put back. `edited`:
+      the field already has the edit's text */
+  catchUp(edited?: boolean): void;
   /** whether the person can edit the field */
   editable: boolean;
   /** attributes for the field while the list is open, over the app's own */

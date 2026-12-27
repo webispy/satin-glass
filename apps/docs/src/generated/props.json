@@ -15380,7 +15380,7 @@
     "type": "ReactNode",
     "required": false,
     "default": null,
-    "description": "A glyph before the label (decorative)."
+    "description": "A glyph before the label (decorative: hidden from a screen reader, so nothing to press in it)."
    },
    {
     "name": "group",
