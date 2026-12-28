@@ -237,6 +237,34 @@ test('toasts at the bottom edge, a top drawer at its largest', async ({ newPage 
   check('bottom toasts, top drawer at its largest: the toast moves up past its grip, 8 px clear, and the grip can be pressed', high.ok && high.toasts[0].b < at.b && await pressed(p, '.sg-drawer__grip') === 'itself', JSON.stringify(high));
 });
 
+/* ---- a bottom stack grows upwards from its edge: a new toast goes above the ones there, which stay where they are (they
+   jumped a toast's height up and glided back), and when the one at the edge leaves, the one above glides down to it */
+test('toasts at the bottom edge: the ones there hold still as one arrives, and glide down as one leaves', async ({ newPage }) => {
+  const p = await open(newPage, '&toasts=bottom');
+  await errorToast(p).click(); await settle(p);
+  /* what a toast is moved by from a press on (pressed in the page, so the clock starts with it): its place in every
+     frame, and the glides it is given (their first keyframe), until 1 s after the stack has changed */
+  const watch = (nth, press) => p.evaluate(([nth, press]) => {
+    const e = [...document.querySelectorAll('.sg-toast')][nth], s = window.__b = { y: [], from: [], done: false }, n = document.querySelectorAll('.sg-toast').length;
+    let changed = 0;
+    const f = () => {
+      s.y.push(Math.round(e.getBoundingClientRect().top * 10) / 10);
+      for (const a of e.getAnimations()) { const k = a.effect.getKeyframes()[0]; if (k?.translate && !s.from.includes(k.translate)) s.from.push(k.translate); }
+      if (!changed && document.querySelectorAll('.sg-toast').length !== n) changed = performance.now();
+      if (!changed || performance.now() - changed < 1000) requestAnimationFrame(f); else s.done = true;
+    };
+    f();
+    document.querySelector(press).click();
+  }, [nth, press]);
+  const seen = async () => { await p.waitForFunction(() => window.__b.done, null, { timeout: 8000 }); return p.evaluate(() => window.__b); };
+  await watch(0, '[data-case="error-toast"]');
+  const there = await seen(), [low, high] = await boxes(p, '.sg-toast');
+  check('bottom toasts: the one there holds still as a new one arrives above it', there.y.every((y) => Math.abs(y - there.y[0]) < 1) && there.from.length === 0 && high.b < low.t, JSON.stringify({ from: there.from, off: Math.min(...there.y) - there.y[0], low, high }));
+  await watch(1, '.sg-toast .sg-toast__close');
+  const down = await seen(), by = low.t - high.t;
+  check('bottom toasts: as the one at the edge leaves, the one above glides down to its place', down.from.length === 1 && Math.abs(parseFloat(down.from[0].split(' ')[1]) + by) < 1 && Math.abs(down.y.at(-1) - down.y[0] - by) < 1, JSON.stringify({ from: down.from, y: [down.y[0], down.y.at(-1)], by }));
+});
+
 /* ---- the keyboard (#605): Tab goes round the drawer's controls and the toast's, both ways */
 test('a drawer open under a toast: Tab reaches the toast\'s buttons and comes back', async ({ newPage }) => {
   const p = await open(newPage);
