@@ -803,7 +803,8 @@ test('a tap on an empty part, and a swipe from one', async ({ newPage }) => {
   check('a tap there focuses the field; a second one keeps the focus', first && await on() && (await f.getAttribute('data-blurs')) === '0', String(first));
 });
 /* the field just past the window's lower edge, the card's upper rim in sight: a tap lets the browser bring the field into
-   view, which on a phone is what lifts it above the keyboard; a mouse press moves nothing. (The tap in WebKit alone:
+   view, which on a phone is what lifts it above the keyboard; a mouse press moves nothing. In view is the line to type
+   on, the field's middle: WebKit on Linux scrolls just far enough for that, on a Mac for the whole field. (The tap in WebKit alone:
    Chromium moves a finger's tap this close to the field into the field itself, and Firefox has no touch context) */
 test('a press on the rim with the field out of view: a tap brings it in, a click does not', async ({ newPage }) => {
   for (const by of engine === 'webkit' ? ['tap', 'click'] : ['click']) {
@@ -811,7 +812,7 @@ test('a press on the rim with the field out of view: a tap brings it in, a click
     const f = mini.locator('textarea:not([aria-hidden])');
     const [x, y] = await mini.locator('.sg-composer').evaluate((c) => { scrollBy({ top: c.getBoundingClientRect().top + 8 - innerHeight, behavior: 'instant' }); const r = c.getBoundingClientRect(); return [r.left + r.width / 2, r.top + 4]; });
     await settle(p);
-    const read = () => f.evaluate((t) => { const r = t.getBoundingClientRect(); return { y: Math.round(scrollY), on: document.activeElement === t, inView: r.top >= 0 && r.bottom <= innerHeight }; });
+    const read = () => f.evaluate((t) => { const r = t.getBoundingClientRect(); return { y: Math.round(scrollY), on: document.activeElement === t, inView: r.top >= 0 && (r.top + r.bottom) / 2 <= innerHeight }; });
     const before = await read();
     if (by === 'tap') await p.touchscreen.tap(x, y); else await p.mouse.click(x, y);
     await settle(p);
