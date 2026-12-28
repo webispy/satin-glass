@@ -204,7 +204,8 @@ export function gapsOf(d: ReadRibbons, detail: RibbonDetail): number[] {
 }
 
 export type Box = { x0: number; x1: number; y0: number; y1: number };
-export type RibbonShape = { band: string; top: string; low: string; x: number; y: number };
+/** `x`, `y`: where its badge stands; `mid`: its middle line, level from x0, bending between s and e, level to x1 */
+export type RibbonShape = { band: string; top: string; low: string; x: number; y: number; mid: { x0: number; s: number; e: number; x1: number; y0: number; y1: number } };
 const n = (v: number) => Math.round(v * 10) / 10;
 
 /** a ribbon from the inline end of `a` to the inline start of `b` */
@@ -225,13 +226,72 @@ export function shapeOf(r: RibbonLink, a: Box, b: Box, d: ReadRibbons, gaps: num
   const low = `${p(e, b1)}C${p(m - t, b1)} ${p(m - t, a1)} ${p(s, a1)}L${p(x, a1)}`;
   /* the badge: at the middle of the longer level part of a ribbon that goes to another lane; on one along its lane, before
      the first card it goes under: of the level part of what is carried, of the bend of what came back, and in the gap
-     right after its card, of what is left of that past the bundles that go down it. At the compact step under the
-     ribbon, which it would hide */
+     right after its card, of what is left of that past the bundles that go down it. */
   const end = o ? d.place.get(r.to.itemId)!.col : firstPast(d, from, d.place.get(r.to.itemId)!.col);
   let stop = to; if (!o) { stop = x + gaps[there]; for (let i = there + 1; i <= end; i++) stop += S.card + gaps[i]; stop = Math.min(stop, to); }
   const near = end === there, down = !o && d.bundles[there] ? Math.min(stop, x + S.gap + (d.bundles[there] - 1) * S.slot) : x;
   const bx = near ? (o && !across ? (x + to) / 2 : (down + stop) / 2) : o ? (s - x > to - e ? (x + s) / 2 : (e + to) / 2) : ((back ? down : e) + stop) / 2;
   const u = e > s ? Math.min(1, Math.max(0, (bx - s) / (e - s))) : 1, v = u * u * (3 - 2 * u);
   const y0 = a0 + (b0 - a0) * v, y1 = a1 + (b1 - a1) * v;
-  return { band: `${top}L${p(to, b1)}L${low}Z`, top, low: `M${p(to, b1)}L${low}`, x: n(bx), y: n(detail === 'compact' ? (o ? y1 : Math.max(a1, b1)) + 14 : (y0 + y1) / 2) };
+  return { band: `${top}L${p(to, b1)}L${low}Z`, top, low: `M${p(to, b1)}L${low}`, x: n(bx), y: n((y0 + y1) / 2), mid: { x0: x, s, e, x1: to, y0: (a0 + a1) / 2, y1: (b0 + b1) / 2 } };
+}
+
+/** points of a ribbon's middle line, and the box round them */
+function lineOf(c: RibbonShape['mid']) {
+  const at: [x: number, y: number][] = [];
+  for (let x = c.x0; x < c.s; x += 12) at.push([x, c.y0]);
+  for (let i = 0; i <= 24; i++) {
+    const u = i / 24, k = 1.5 * u * (1 - u);
+    at.push([c.s * ((1 - u) ** 3 + k) + c.e * (u ** 3 + k), c.y0 + (c.y1 - c.y0) * u * u * (3 - 2 * u)]);
+  }
+  for (let x = c.e; x < c.x1; x += 12) at.push([x, c.y1]);
+  return { at, mid: c, bend: at.filter(([x]) => x >= c.s && x <= c.e), box: { x0: c.x0, x1: c.x1, y0: Math.min(c.y0, c.y1), y1: Math.max(c.y0, c.y1) } };
+}
+/** whether a ribbon's middle line runs through a box */
+const runs = ({ mid: c, bend }: ReturnType<typeof lineOf>, b: Box) => (c.y0 > b.y0 && c.y0 < b.y1 && c.x0 < b.x1 && c.s > b.x0) || (c.y1 > b.y0 && c.y1 < b.y1 && c.e < b.x1 && c.x1 > b.x0)
+  || (c.s < b.x1 && c.e > b.x0 && bend.some(([x, y]) => x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1));
+const hits = (a: Box, b: Box, by = 0) => a.x0 < b.x1 + by && a.x1 > b.x0 - by && a.y0 < b.y1 + by && a.y1 > b.y0 - by;
+/** how far from its place a badge may go, px: past one card and the gap beside it */
+const FAR = 420;
+/** Moves a badge that would lie on another one, or on a card, to the nearest free place along its own ribbon: clear of the
+    cards and the badges, with the ribbon's middle line passing behind it. Where there is none it stays. `area` is where
+    a badge may stand. The smallest keep their places: a tall one has more ways to stand on its ribbon. A place over another ribbon of its kind counts as further off, as it would read as that one's, and so
+    does one that puts two badges in another order than the rows their ribbons reach */
+export function placeBadges(all: { r: RibbonLink; s: RibbonShape }[], cards: Iterable<Box>, area: Box, detail: RibbonDetail) {
+  const walls = [...cards], put: (Box & { to: number })[] = [], isBack = (r: RibbonLink) => r.variant === 'returned';
+  let lines: { s: RibbonShape; back: boolean; line: ReturnType<typeof lineOf> }[] | null = null;   /* worked out at the first badge that has to move */
+  const list = all.filter((x) => x.r.badge).map(({ r, s }) => {
+    const text = Math.max(...badgeText(r.badge!, detail).map((t) => textWidth(t, 12)));
+    return { r, s, w: detail === 'compact' ? text + 12 : Math.min(BADGE, text) + 20, h: badgeHeight(r.badge!, detail) };
+  }).sort((p, q) => p.w * p.h - q.w * q.h || (p.r.id < q.r.id ? -1 : 1));
+  for (const { r, s, w, h } of list) {
+    const box = (x: number, y: number): Box => ({ x0: x - w / 2, x1: x + w / 2, y0: y - h / 2, y1: y + h / 2 });
+    s.y = n(Math.max(area.y0 + h / 2, Math.min(s.y, area.y1 - h / 2)));
+    const from = box(s.x, s.y);
+    if (put.some((p) => hits(from, p)) || walls.some((c) => hits(from, c))) {
+      lines ??= all.map((x) => ({ s: x.s, back: isBack(x.r), line: lineOf(x.s.mid) }));
+      const near = (b: Box) => hits(b, from, FAR + Math.max(w, h)), own = lines.find((l) => l.s === s)!.line.at;
+      const others = lines.filter((l) => l.s !== s && l.back === isBack(r) && near(l.line.box)).map((l) => l.line), stones = [...put.filter(near).map((p) => ({ b: p as Box, by: 4 })), ...walls.filter(near).map((b) => ({ b, by: 2 }))];
+      const dx = Math.max(0, w / 2 - 14), dy = Math.max(0, h / 2 - 9);
+      const ways: { x: number; y: number; d: number }[] = [];
+      for (const [px, py] of own) {
+        for (const [a, b] of [-dx, 0, dx].flatMap((a) => [-dy, 0, dy].map((b) => [a, b]))) {
+          const far = Math.hypot(px + a - s.x, py + b - s.y);
+          if (far <= FAR) ways.push({ x: px + a, y: py + b, d: far + Math.hypot(a, b) / 4 });
+        }
+      }
+      let best = Infinity, to: [number, number] | null = null;
+      for (const { x, y, d } of ways.sort((p, q) => p.d - q.d)) {
+        if (d >= best) break;   /* nearest first: none further off can be better */
+        const at = box(x, y);
+        if (at.x0 < area.x0 || at.x1 > area.x1 || at.y0 < area.y0 || at.y1 > area.y1 || stones.some((o) => hits(at, o.b, o.by))) continue;
+        const turned = put.filter((p) => p.x0 < at.x1 && p.x1 > at.x0 && ((p.y0 + p.y1) / 2 - y) * (p.to - s.mid.y1) < 0).length;
+        let cost = d + 60 * turned;
+        for (const l of others) { if (cost >= best) break; if (runs(l, at)) cost += 60; }
+        if (cost < best) { best = cost; to = [x, y]; }
+      }
+      if (to) { s.x = n(to[0]); s.y = n(to[1]); }
+    }
+    put.push({ ...box(s.x, s.y), to: s.mid.y1 });
+  }
 }

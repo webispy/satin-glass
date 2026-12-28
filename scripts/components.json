@@ -7650,7 +7650,7 @@
    ]
   },
   "RibbonChart": {
-   "src": "ribbonchart.tsx:423-433",
+   "src": "ribbonchart.tsx:424-434",
    "category": "data",
    "uses": [
     "RibbonHeader",
@@ -7672,6 +7672,7 @@
     "messages:useMessages",
     "messages:useWordLang",
     "ribbonchart-layout:BADGE",
+    "ribbonchart-layout:FAR",
     "ribbonchart-layout:SIZES",
     "ribbonchart-layout:badgeHeight",
     "ribbonchart-layout:badgeLines",
@@ -7680,9 +7681,13 @@
     "ribbonchart-layout:first",
     "ribbonchart-layout:firstPast",
     "ribbonchart-layout:gapsOf",
+    "ribbonchart-layout:hits",
+    "ribbonchart-layout:lineOf",
     "ribbonchart-layout:n",
+    "ribbonchart-layout:placeBadges",
     "ribbonchart-layout:quote",
     "ribbonchart-layout:readRibbons",
+    "ribbonchart-layout:runs",
     "ribbonchart-layout:shapeOf",
     "ribbonchart-layout:textWidth",
     "ribbonchart:CONTROLS",
@@ -19608,14 +19613,49 @@
    },
    {
     "name": "n",
-    "lines": "208",
+    "lines": "209",
     "owners": [
      "RibbonChart"
     ]
    },
    {
     "name": "shapeOf",
-    "lines": "210-237",
+    "lines": "211-237",
+    "owners": [
+     "RibbonChart"
+    ]
+   },
+   {
+    "name": "lineOf",
+    "lines": "239-249",
+    "owners": [
+     "RibbonChart"
+    ]
+   },
+   {
+    "name": "runs",
+    "lines": "250-252",
+    "owners": [
+     "RibbonChart"
+    ]
+   },
+   {
+    "name": "hits",
+    "lines": "253",
+    "owners": [
+     "RibbonChart"
+    ]
+   },
+   {
+    "name": "FAR",
+    "lines": "254-255",
+    "owners": [
+     "RibbonChart"
+    ]
+   },
+   {
+    "name": "placeBadges",
+    "lines": "256-297",
     "owners": [
      "RibbonChart"
     ]
@@ -19690,35 +19730,35 @@
    },
    {
     "name": "RibbonChartImpl",
-    "lines": "109-412",
+    "lines": "109-413",
     "owners": [
      "RibbonChart"
     ]
    },
    {
     "name": "NONE",
-    "lines": "413",
+    "lines": "414",
     "owners": [
      "RibbonChart"
     ]
    },
    {
     "name": "Frame",
-    "lines": "414-417",
+    "lines": "415-418",
     "owners": [
      "RibbonChart"
     ]
    },
    {
     "name": "CardItem",
-    "lines": "418-421",
+    "lines": "419-422",
     "owners": [
      "RibbonChart"
     ]
    },
    {
     "name": "RibbonChart",
-    "lines": "423-433",
+    "lines": "424-434",
     "owners": [
      "RibbonChart"
     ]
