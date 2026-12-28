@@ -17,7 +17,8 @@
 // ring; at 390 px the row wraps with the button whole at the end and no page scroll, 48 px with a coarse pointer; right
 // to left mirrors the row and keeps the arrow upright; the card's edge in the four themes and by the nearest theme
 // boundary; forced colours; where the browser cannot size the field itself, an answer streaming beside it reads no
-// layout.
+// layout; a press on an empty part of the card (its rim, the gap beside Send) focuses the field with its selection and
+// keeps the focus there, by mouse and by touch, while a control's press and a drag leave it alone.
 // usage: node tests/e2e/run.mjs with E2E_FILES=spec/composer.spec.mjs; or by hand against a served docs build, one case:
 //   BROWSER=webkit npx playwright test --config tests/e2e/playwright.config.mjs spec/composer -g 'the row of controls' --trace on
 //   (Q for settings: Q='?mode=dark&hc=1&rt=1'; every test sets its own motion and language, as the suite did, and the
@@ -742,6 +743,84 @@ test('the row: one height, the card\'s corner, the focus ring', async ({ newPage
   await send.focus();
   const onSend = await ringOf();
   check('the field focused: the card takes the focus ring; a button focused: it does not', focused !== rest && focused.includes('1.5px') && onSend === rest, JSON.stringify({ rest, focused, onSend }));
+});
+
+/* ---------------------------------------------------------------- a press on an empty part of the card goes to the field */
+for (const width of [1280, 390]) test(`a press on an empty part, ${width} px`, async ({ newPage }) => {
+  const { p } = await open(newPage, 'lang=ko', width);
+  for (const name of ['composer', 'composer-minimal', 'composer-inline']) {
+    const root = p.locator(`[data-demo="${name}"]`), f = root.locator('textarea:not([aria-hidden])');
+    await f.fill('물은 언제 주나요');
+    await f.evaluate((t) => { t.setSelectionRange(2, 5); t.addEventListener('blur', () => { t.dataset.blurs = String(Number(t.dataset.blurs) + 1); }); });
+    await root.locator('.sg-composer').evaluate((c) => c.scrollIntoView({ block: 'center' }));
+    await settle(p);
+    /* the rim's middle at the top, and the gap beside Send at the button's middle */
+    /* (at 390 px the first one's row is full and scrolls: a control is there) */
+    const at = await root.locator('.sg-composer').evaluate((c, full) => {
+      const r = c.getBoundingClientRect(), s = c.querySelector('.sg-composer__send').getBoundingClientRect();
+      const points = { rim: [r.left + r.width / 2, r.top + 3], ...(full ? {} : { gap: [s.left - 3, s.top + s.height / 2] }) };
+      const under = Object.values(points).map(([x, y]) => getComputedStyle(document.elementFromPoint(x, y)).cursor);
+      return { points, under, send: getComputedStyle(c.querySelector('.sg-composer__send')).cursor };
+    }, width === 390 && name === 'composer');
+    check(`${name}: the rim and the gap show the field's pointer, Send its own`, at.under.every((c) => c === 'text') && at.send !== 'text', JSON.stringify(at));
+    const read = () => f.evaluate((t) => ({ on: document.activeElement === t, sel: [t.selectionStart, t.selectionEnd].join(), blurs: t.dataset.blurs }));
+    for (const [where, xy] of Object.entries(at.points)) {
+      await f.evaluate((t) => { t.blur(); t.dataset.blurs = '0'; });
+      await p.mouse.click(...xy);
+      const first = await read();
+      await settle(p);
+      await p.mouse.click(...xy);
+      const again = await read();
+      check(`${name}, ${where}: the field takes the focus with its selection, and keeps both on a second press`, first.on && first.sel === '2,5' && again.on && again.sel === '2,5' && again.blurs === '0', JSON.stringify({ first, again }));
+      await settle(p);
+    }
+  }
+});
+/* (away from the field and the button: a browser moves a finger's tap to a control close by) */
+test('a tap on an empty part, and a swipe from one', async ({ newPage }) => {
+  if (engine === 'firefox') return skip('a tap on an empty part', 'no touch context in Firefox');
+  const { p, ctx, mini } = await open(newPage, 'lang=ko', 390, { hasTouch: true, isMobile: true });
+  const f = mini.locator('textarea:not([aria-hidden])');
+  await mini.locator('.sg-composer').evaluate((c) => c.scrollIntoView({ block: 'center' }));
+  await settle(p);
+  const row = () => mini.locator('.sg-composer').evaluate((c) => { const r = c.getBoundingClientRect(), s = c.querySelector('.sg-composer__send').getBoundingClientRect(); return [(r.left + s.left) / 2, s.top + s.height / 2 + 8]; });
+  const on = () => f.evaluate((t) => document.activeElement === t);
+  if (engine === 'chromium') {
+    const cdp = await ctx.newCDPSession(p), [x, y] = await row(), y0 = await p.evaluate(() => scrollY);
+    const touch = (type, dy) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: y - dy }] });
+    await touch('touchStart', 0);
+    for (let d = 10; d <= 120; d += 10) await touch('touchMove', d);
+    await touch('touchEnd');
+    await settle(p);
+    const moved = (await p.evaluate(() => scrollY)) - y0;
+    check('a swipe from the empty row scrolls the page and does not focus the field', moved > 40 && !(await on()), String(moved));
+  }
+  await p.touchscreen.tap(...await row());
+  const first = await on();
+  await settle(p);
+  await f.evaluate((t) => { t.dataset.blurs = '0'; t.addEventListener('blur', () => { t.dataset.blurs = '1'; }); });
+  await p.touchscreen.tap(...await row());
+  check('a tap there focuses the field; a second one keeps the focus', first && await on() && (await f.getAttribute('data-blurs')) === '0', String(first));
+});
+test('what is not a press on an empty part: a control, a drag from one, a drag across', async ({ newPage }) => {
+  const { p, mini } = await open(newPage, 'lang=ko');
+  const f = mini.locator('textarea:not([aria-hidden])');
+  await mini.locator('.sg-composer').evaluate((c) => c.scrollIntoView({ block: 'center' }));
+  await settle(p);
+  const [card, send] = [await mini.locator('.sg-composer').boundingBox(), await mini.locator('.sg-composer__send').boundingBox()];
+  const on = () => f.evaluate((t) => document.activeElement === t);
+  const drag = async (a, b) => { await p.mouse.move(...a); await p.mouse.down(); await p.mouse.move(...b, { steps: 4 }); await p.mouse.up(); };
+  const onSend = [send.x + send.width / 2, send.y + send.height / 2], rim = [card.x + card.width / 2, card.y + 3];
+  await p.mouse.click(...onSend);
+  const control = await on();
+  await drag(onSend, [send.x - 4, onSend[1]]);
+  const from = await on();
+  await drag(rim, [rim[0] - 120, rim[1]]);
+  const across = await on();
+  await p.mouse.move(...rim); await p.mouse.down(); await p.mouse.move(rim[0], rim[1] - 60, { steps: 4 }); await p.mouse.move(...rim, { steps: 4 }); await p.mouse.up();
+  const back = await on();
+  await p.mouse.click(...rim);
+  check('Send, a press from Send let go beside it, and a drag along the rim, or out and back, leave the field alone; a plain press does not', !control && !from && !across && !back && await on(), JSON.stringify({ control, from, across, back }));
 });
 
 /* a coarse pointer (a touch screen): every control in the row is 48 px, and the card's corner 30 px */
