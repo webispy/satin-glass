@@ -1707,6 +1707,7 @@
     "LogView",
     "Select",
     "Thinking",
+    "Toaster",
     "ToolCall"
    ],
    "consumers": [],
@@ -1717,25 +1718,7 @@
    "classes": [],
    "stylesheets": [],
    "pages": [
-    "a2ui",
-    "buttons",
-    "charts",
-    "conversation",
-    "conversation-example",
-    "dashboard",
-    "display",
-    "evaluation",
-    "feedback",
-    "form",
-    "inputs",
-    "lab",
-    "lists",
-    "navigation",
-    "overlays",
-    "selection",
-    "table",
-    "type",
-    "workspace"
+    "*"
    ],
    "suites": []
   },
@@ -11156,10 +11139,11 @@
    ]
   },
   "Toaster": {
-   "src": "overlays.tsx:1025-1247",
+   "src": "overlays.tsx:1044-1296",
    "category": "overlays",
    "uses": [
     "Button",
+    "ChevronDownIcon",
     "CloseIcon",
     "ErrorIcon",
     "IconButton",
@@ -11184,16 +11168,20 @@
     "messages:useMessages",
     "messages:useWordLang",
     "overlays:KEEP_CLEAR",
+    "overlays:PileButton",
     "overlays:SHOWN",
     "overlays:ToastCtx",
     "overlays:ToastView",
+    "overlays:admit",
     "overlays:clearance",
+    "overlays:closeOne",
+    "overlays:hasPlace",
     "overlays:hearLeft",
     "overlays:lastLeft",
     "overlays:layoutBox",
     "overlays:onLeft",
+    "overlays:refill",
     "overlays:sameStyle",
-    "overlays:seat",
     "overlays:spoken",
     "overlays:stays",
     "overlays:topModal",
@@ -11217,6 +11205,7 @@
     "words:wordsScope"
    ],
    "core": [
+    "activeIn",
     "animate",
     "canFocus",
     "closestDeep",
@@ -11243,6 +11232,9 @@
     "sg-portal--toasts",
     "sg-pressable",
     "sg-toast",
+    "sg-toast-pile",
+    "sg-toast-pile--more",
+    "sg-toast-pile__card",
     "sg-toast__close",
     "sg-toast__desc",
     "sg-toast__icon",
@@ -11283,6 +11275,7 @@
     "spec/rtl.spec.mjs",
     "spec/settings.spec.mjs",
     "spec/toast-clear.spec.mjs",
+    "spec/toast-pile.spec.mjs",
     "spec/treeview.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/visual.spec.mjs"
@@ -12509,7 +12502,7 @@
    "suites": []
   },
   "useToast": {
-   "src": "overlays.tsx:926-929",
+   "src": "overlays.tsx:941-944",
    "category": "overlays",
    "uses": [],
    "usedBy": [],
@@ -12536,6 +12529,7 @@
     "workspace"
    ],
    "suites": [
+    "spec/toast-pile.spec.mjs",
     "spec/visual.spec.mjs"
    ]
   }
@@ -19237,28 +19231,49 @@
    },
    {
     "name": "SHOWN",
-    "lines": "907",
+    "lines": "909",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "stays",
-    "lines": "908-909",
+    "lines": "910-911",
     "owners": [
      "Toaster"
     ]
    },
    {
-    "name": "seat",
-    "lines": "910-924",
+    "name": "hasPlace",
+    "lines": "912",
+    "owners": [
+     "Toaster"
+    ]
+   },
+   {
+    "name": "admit",
+    "lines": "913-925",
+    "owners": [
+     "Toaster"
+    ]
+   },
+   {
+    "name": "refill",
+    "lines": "926-932",
+    "owners": [
+     "Toaster"
+    ]
+   },
+   {
+    "name": "closeOne",
+    "lines": "933-939",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "ToastCtx",
-    "lines": "925",
+    "lines": "940",
     "owners": [
      "Toaster",
      "useToast"
@@ -19266,84 +19281,91 @@
    },
    {
     "name": "useToast",
-    "lines": "926-929",
+    "lines": "941-944",
     "owners": [
      "useToast"
     ]
    },
    {
     "name": "lastLeft,leftHeard",
-    "lines": "934-936",
+    "lines": "949-951",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "onLeft",
-    "lines": "937",
+    "lines": "952",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "hearLeft",
-    "lines": "938-941",
+    "lines": "953-956",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "KEEP_CLEAR",
-    "lines": "942-952",
+    "lines": "957-967",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "layoutBox",
-    "lines": "954-965",
+    "lines": "969-980",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "topModal",
-    "lines": "966-971",
+    "lines": "981-986",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "clearance",
-    "lines": "972-1016",
+    "lines": "987-1035",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "sameStyle",
-    "lines": "1017-1023",
+    "lines": "1036-1042",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "Toaster",
-    "lines": "1025-1247",
+    "lines": "1044-1296",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "spoken",
-    "lines": "1249-1262",
+    "lines": "1298-1311",
+    "owners": [
+     "Toaster"
+    ]
+   },
+   {
+    "name": "PileButton",
+    "lines": "1313-1332",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "ToastView",
-    "lines": "1264-1344",
+    "lines": "1334-1442",
     "owners": [
      "Toaster"
     ]
@@ -23213,7 +23235,7 @@
    },
    {
     "name": "en",
-    "lines": "10-319",
+    "lines": "10-323",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -23291,7 +23313,7 @@
    },
    {
     "name": "ko",
-    "lines": "324-480",
+    "lines": "328-484",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -23369,7 +23391,7 @@
    },
    {
     "name": "cached",
-    "lines": "482-494",
+    "lines": "486-498",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -23447,7 +23469,7 @@
    },
    {
     "name": "languageOf",
-    "lines": "495-499",
+    "lines": "499-503",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -23525,12 +23547,12 @@
    },
    {
     "name": "freeze",
-    "lines": "501-502",
+    "lines": "505-506",
     "owners": []
    },
    {
     "name": "messagesFor",
-    "lines": "505-506",
+    "lines": "509-510",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -23608,7 +23630,7 @@
    },
    {
     "name": "wordsScope",
-    "lines": "508-512",
+    "lines": "512-516",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -23685,7 +23707,7 @@
    },
    {
     "name": "clean",
-    "lines": "522-537",
+    "lines": "526-541",
     "owners": [
      "ThemeProvider",
      "describeWeekdays"
@@ -23693,21 +23715,21 @@
    },
    {
     "name": "deepMerge",
-    "lines": "538-542",
+    "lines": "542-546",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "addMessages",
-    "lines": "543-549",
+    "lines": "547-553",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "supplied",
-    "lines": "551-552",
+    "lines": "555-556",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -23758,7 +23780,7 @@
    },
    {
     "name": "isSupplied",
-    "lines": "553-554",
+    "lines": "557-558",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -23807,7 +23829,7 @@
    },
    {
     "name": "mergeMessages",
-    "lines": "556-577",
+    "lines": "560-581",
     "owners": [
      "ThemeProvider",
      "describeWeekdays"
@@ -23815,7 +23837,7 @@
    },
    {
     "name": "<module>",
-    "lines": "503,503",
+    "lines": "507,507",
     "owners": []
    }
   ]

@@ -77,6 +77,10 @@ const en = {
   mediaViewer: 'Media viewer',
   /** the Toaster's region, where toasts are announced */
   notifications: 'Notifications',
+  /** the Toaster's button for the toasts behind the ones shown: how many, and whether they are all errors */
+  earlierToasts: (n: number, errors: boolean) => (errors ? plural(n, 'earlier error', 'earlier errors') : plural(n, 'earlier notification', 'earlier notifications')),
+  /** the same button once it has shown them */
+  showLess: 'Show less',
   /** Pagination: its name, its previous and next buttons, and each page button (keep the page number a separate
       word in `page`: "3 페이지", not "3페이지") */
   pagination: { nav: 'Pagination', previous: 'Previous page', next: 'Next page', page: (n: number) => `Page ${n}` },
@@ -338,7 +342,7 @@ const ko: Messages = {
   combobox: { empty: '결과 없음', loading: '불러오는 중…', toggle: '목록 보기', count: (n) => `${n}개 선택됨` },
   filters: { clear: '초기화', applied: (n) => `${n}개 적용됨` },
   mediaViewer: '미디어 뷰어',
-  notifications: '알림',
+  notifications: '알림', earlierToasts: (n, errors) => `이전 ${errors ? '오류' : '알림'} ${n}개`, showLess: '접기',
   /* "3 페이지", spaced: the name must contain the visible "3" as a word (WCAG 2.5.3 label in name) */
   pagination: { nav: '페이지 이동', previous: '이전 페이지', next: '다음 페이지', page: (n) => `${n} 페이지` },
   stat: { up: '증가', down: '감소', flat: '변화 없음' },

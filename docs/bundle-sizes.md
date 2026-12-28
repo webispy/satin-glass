@@ -11,24 +11,24 @@ components pays for what they share once, so the rows do not add up.
 
 | Import | esbuild | Vite (Rolldown) |
 |---|---:|---:|
-| `ThemeProvider`, `Button` | 17.9 | 17.6 |
-| `Select` | 37.2 | 35.6 |
-| `DatePicker` | 52.2 | 49.8 |
-| `Dialog` | 27.5 | 26.7 |
-| `LineChart` | 24.5 | 22.9 |
-| `DataTable` | 67.7 | 63.1 |
-| `ThemeProvider`, `Button`, `DataTable` | 68.7 | 64.1 |
-| `LogView` | 31.5 | 29.5 |
-| `Composer` | 33.4 | 31.0 |
-| Everything in `controls` | 40.9 | 39.3 |
-| Everything in `data` | 218.2 | 201.6 |
-| Everything in `feedback` | 23.9 | 23.4 |
-| Everything in `foundation` | 22.5 | 22.1 |
-| Everything in `layout` | 52.7 | 49.6 |
-| Everything in `navigation` | 54.3 | 51.7 |
-| Everything in `overlays` | 58.6 | 55.4 |
-| Everything in `selection` | 74.5 | 70.6 |
-| Every component | 313.6 | 289.4 |
+| `ThemeProvider`, `Button` | 18.0 | 17.6 |
+| `Select` | 37.3 | 35.7 |
+| `DatePicker` | 52.3 | 49.8 |
+| `Dialog` | 27.6 | 26.8 |
+| `LineChart` | 24.6 | 23.0 |
+| `DataTable` | 67.8 | 63.2 |
+| `ThemeProvider`, `Button`, `DataTable` | 68.8 | 64.2 |
+| `LogView` | 31.6 | 29.6 |
+| `Composer` | 33.8 | 31.4 |
+| Everything in `controls` | 41.0 | 39.4 |
+| Everything in `data` | 219.8 | 203.0 |
+| Everything in `feedback` | 24.0 | 23.5 |
+| Everything in `foundation` | 22.6 | 22.2 |
+| Everything in `layout` | 52.8 | 49.7 |
+| Everything in `navigation` | 54.4 | 51.7 |
+| Everything in `overlays` | 59.6 | 56.3 |
+| Everything in `selection` | 74.6 | 70.7 |
+| Every component | 316.1 | 291.6 |
 
 ## Stylesheets
 
@@ -37,13 +37,13 @@ bundler does for you. A category file comes on top of `css/foundation.css`.
 
 | File | Size |
 |---|---:|
-| `styles.css` | 148.7 |
-| `styles.min.css` | 64.3 |
+| `styles.css` | 149.4 |
+| `styles.min.css` | 64.7 |
 | `css/controls.css` | 15.8 |
-| `css/data.css` | 63.8 |
+| `css/data.css` | 64.0 |
 | `css/feedback.css` | 6.5 |
 | `css/foundation.css` | 24.1 |
 | `css/layout.css` | 11.7 |
 | `css/navigation.css` | 15.4 |
-| `css/overlays.css` | 6.8 |
+| `css/overlays.css` | 7.3 |
 | `css/selection.css` | 12.8 |

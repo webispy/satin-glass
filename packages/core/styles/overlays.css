@@ -183,6 +183,29 @@ a.sg-menu__item { text-decoration: none; }
 /* the dismiss button: the end of the row, its glyph quieter than the action beside it */
 .sg-button.sg-toast__close { flex: none; margin-inline-start: -4px; color: var(--sg-label-secondary); }   /* .sg-button.: beats the button's own margin in any load order */
 
+.sg-toast[hidden] { display: none; }   /* in the pile */
+/* the pile: the older toasts behind the first one, as the edge of a card past it. The edge is inset beyond the card's
+   corners, so it meets a straight side, and ends there: under the card, which is glass, it would show through */
+.sg-toast-pile {
+  pointer-events: auto; appearance: none; background: none; border: 0; padding: 6px 0 0; margin: 0 0 -8px; font: inherit; font-size: 13px; line-height: 18px; font-weight: 520;
+  flex: none; position: relative; z-index: -1; width: calc(min(400px, 100%) - 40px); color: var(--sg-label); cursor: pointer;
+}
+.sg-toast-pile__card { position: relative; display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 30px; border-radius: var(--sg-radius-md) var(--sg-radius-md) 0 0; }
+.sg-toast-pile__card svg { width: 16px; height: 16px; color: var(--sg-label-secondary); transition: rotate var(--sg-duration-fast) ease; }
+/* more than one: a second card behind that one */
+.sg-toast-pile--more::before { content: ""; position: absolute; inset-block-start: 0; inset-inline: 14px; block-size: 6px; box-sizing: border-box; border-radius: var(--sg-radius-sm) var(--sg-radius-sm) 0 0; background: var(--sg-bg-elevated); border: 1px solid var(--sg-separator-strong); border-block-end: 0; }
+.sg-toast-pile:focus-visible { outline: none; }
+.sg-toast-pile:focus-visible > .sg-toast-pile__card { outline: var(--sg-focus-outline); outline-offset: -2px; }
+.sg-toaster:not(.sg-toaster--bottom) .sg-toast-pile[aria-expanded="true"] svg, .sg-toaster--bottom .sg-toast-pile[aria-expanded="false"] svg { rotate: 180deg; }
+.sg-toaster--bottom .sg-toast-pile { padding: 0 0 6px; margin: -8px 0 0; }
+.sg-toaster--bottom .sg-toast-pile__card { border-radius: 0 0 var(--sg-radius-md) var(--sg-radius-md); }
+.sg-toaster--bottom .sg-toast-pile--more::before { inset-block: auto 0; border-radius: 0 0 var(--sg-radius-sm) var(--sg-radius-sm); border-block-width: 0 1px; border-block-end: 1px solid var(--sg-separator-strong); }
+/* opened, the stack takes at most this much of the window and scrolls; the room at its inner end is for the last shadow */
+.sg-toaster[data-open] { max-height: min(60dvh, 560px, 100dvh - max(12px, var(--_toast-inset, var(--sg-toaster-inset, 0px)), env(safe-area-inset-top), env(safe-area-inset-bottom)) - 12px); overflow-y: auto; overscroll-behavior-y: contain; padding-block-end: 24px; box-sizing: border-box; }
+.sg-toaster--bottom[data-open] { padding-block: 24px 0; }
+.sg-toaster[data-open] > .sg-toast { flex: none; }
+.sg-toaster[data-open] > .sg-toast-pile { z-index: auto; }
+
 /* anchored panels clip but never scroll themselves (their content does): while the bloom's content offset overhangs
    the panel, nothing (scrollIntoView, focus(), find-in-page) can scroll it and drag the glass rim along */
 .sg-menu, .sg-popover, .sg-listbox, .sg-datepicker-panel, .sg-datetimepicker-panel { overflow: hidden; overflow: clip; }

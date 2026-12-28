@@ -9,8 +9,9 @@ function Show({ list, out }: { list: ToastOptions[]; out?: (() => void)[] }) {
   useEffect(() => { for (const t of list) { const d = toast(t); out?.push(d); } }, []);
   return null;
 }
+const pile = () => document.querySelector<HTMLButtonElement>('.sg-toast-pile');
 const flush = () => act(async () => { await Promise.resolve(); });
-const shown = () => [...document.querySelectorAll('.sg-toast')].map((e) => e.querySelector('.sg-toast__title')!.textContent);
+const shown = () => [...document.querySelectorAll('.sg-toast:not([hidden])')].map((e) => e.querySelector('.sg-toast__title')!.textContent);
 afterEach(() => vi.useRealTimers());
 
 describe('Toaster', () => {
@@ -67,20 +68,22 @@ describe('Toaster', () => {
     expect(shown()).toEqual([]);
   });
 
-  it('a fourth sends away the oldest that would leave anyway; toasts that stay are not pushed out, and arrivals wait', async () => {
+  it('a new toast always shows: a fourth sends away the oldest timed one, else the oldest that stays goes to the pile', async () => {
     const out: (() => void)[] = [];
     const act1 = { label: 'Undo', onClick: () => {} };
     render(<Toaster><Show out={out} list={[
       { title: 'A', action: act1 }, { title: 'B' }, { title: 'C', duration: Infinity }, { title: 'D', duration: Infinity }, { title: 'E' },
     ]} /></Toaster>);
     await flush();
-    /* D sends B away (A and C stay until dismissed); E waits, as every one shown stays */
-    const live = shown;
-    expect(live()).toEqual(['A', 'C', 'D']);
-    /* dismissing a shown toast gives its place to the first waiting */
-    await act(async () => out[0]()); await flush();
-    expect(live()).toEqual(['C', 'D', 'E']);
+    /* D sends B away; E finds only toasts that stay, and the oldest, A, goes behind them */
+    expect(shown()).toEqual(['C', 'D', 'E']);
+    expect(pile()!.textContent).toBe('1 earlier notification');
+    /* one that stays is dismissed: the pile gives its newest back, in its own place */
+    await act(async () => out[2]()); await flush();
+    expect(shown()).toEqual(['A', 'D', 'E']);
+    expect(pile()).toBeNull();
   });
+
 
   it('the toast the focus is in is not sent away by a newer one', async () => {
     function App() {
@@ -98,16 +101,17 @@ describe('Toaster', () => {
     expect(live()).toEqual(['T1', 'T3', 'T4']);
   });
 
-  it('a waiting toast dismissed by the app never shows', async () => {
+  it('a toast in the pile dismissed by the app is gone from it', async () => {
     const out: (() => void)[] = [];
     render(<Toaster><Show out={out} list={[
-      { title: 'A', duration: Infinity }, { title: 'B', duration: Infinity }, { title: 'C', duration: Infinity }, { title: 'D' },
+      { title: 'A', duration: Infinity }, { title: 'B', duration: Infinity }, { title: 'C', duration: Infinity }, { title: 'D', duration: Infinity },
     ]} /></Toaster>);
     await flush();
-    expect(shown()).toEqual(['A', 'B', 'C']);
-    await act(async () => out[3]()); await act(async () => out[0]()); await flush();
-    expect(shown()).not.toContain('D');
+    expect(shown()).toEqual(['B', 'C', 'D']);
+    await act(async () => out[0]()); await flush();
+    expect([shown(), pile()]).toEqual([['B', 'C', 'D'], null]);
   });
+
 });
 
 describe('Toaster, announcing and leaving', () => {
@@ -190,13 +194,15 @@ describe('Toaster, the stack', () => {
     expect([...seen].sort()).toEqual(['4', '5', '6']);
   });
 
-  it('a waiting toast takes the place of one dismissed by its button once that one has gone', async () => {
-    render(<Toaster><Show list={[{ title: 'A', duration: Infinity }, { title: 'B', duration: Infinity }, { title: 'C', duration: Infinity }, { title: 'D' }]} /></Toaster>);
+  it('a toast dismissed by its button gives its place to the newest of the pile', async () => {
+    render(<Toaster><Show list={['A', 'B', 'C', 'D', 'E'].map((title) => ({ title, duration: Infinity }))} /></Toaster>);
     await flush();
-    expect(shown()).toEqual(['A', 'B', 'C']);
-    fireEvent.click(document.querySelector('[data-toast="2"] .sg-toast__close')!); await flush();
-    expect(shown()).toEqual(['A', 'C', 'D']);
+    expect(shown()).toEqual(['C', 'D', 'E']);
+    fireEvent.click(document.querySelector('.sg-toast:not([hidden]) .sg-toast__close')!); await flush();
+    expect(shown()).toEqual(['B', 'D', 'E']);
+    expect(pile()!.textContent).toBe('1 earlier notification');
   });
+
 
   it('a description of 0 is shown and said, not left bare', async () => {
     vi.useFakeTimers();
@@ -268,5 +274,181 @@ describe('Toaster, with a modal open', () => {
     render(<Toaster><Show list={[{ title: 'Deleted', action: { label: 'Undo', onClick: () => {} } }]} /></Toaster>);
     await flush();
     expect(screen.getByRole('button', { name: 'Undo' }).getAttribute('aria-describedby')).toBe(document.querySelector('.sg-toast__title')!.id);
+  });
+});
+
+describe('Toaster, the pile', () => {
+  /* jsdom lays nothing out: an element in the page is taken to have a box */
+  const laid = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetParent')!;
+  beforeEach(() => { Object.defineProperty(HTMLElement.prototype, 'offsetParent', { configurable: true, get(this: HTMLElement) { return this.isConnected ? this.parentElement : null; } }); });
+  afterEach(() => { Object.defineProperty(HTMLElement.prototype, 'offsetParent', laid); });
+  const retry = { label: 'Try again', onClick: () => {} };
+  const errors = (...titles: string[]): ToastOptions[] => titles.map((title) => ({ title, tone: 'danger', action: retry }));
+  /* one toast at each press, so that each is drawn before the next comes */
+  function App({ list, dismissers }: { list: ToastOptions[]; dismissers?: (() => void)[] }) {
+    const toast = useToast(), [n, setN] = useState(0);
+    return <button onClick={() => { const d = toast(list[n]); dismissers?.push(d); setN(n + 1); }}>next</button>;
+  }
+  const next = async (times = 1) => { for (let i = 0; i < times; i++) { fireEvent.click(screen.getByRole('button', { name: 'next' })); await flush(); await flush(); } };
+  const close = async (title: string) => {
+    const e = [...document.querySelectorAll('.sg-toast')].find((x) => x.querySelector('.sg-toast__title')!.textContent === title)!;
+    fireEvent.click(e.querySelector('.sg-toast__close')!); await flush(); await flush();
+  };
+
+  it('counts the older ones and says when they are all errors, in English and Korean', async () => {
+    const { unmount } = render(<Toaster><App list={[...errors('A', 'B', 'C', 'D', 'E')]} /></Toaster>);
+    await next(3); expect(pile()).toBeNull();
+    await next(); expect(pile()!.textContent).toBe('1 earlier error');
+    await next(); expect(pile()!.textContent).toBe('2 earlier errors');
+    unmount();
+    render(<ThemeProvider theme={createTheme({ locale: 'ko-KR' })}><Toaster><App list={[{ title: '가', duration: Infinity }, ...errors('나', '다', '라', '마')]} /></Toaster></ThemeProvider>);
+    await next(5); expect(pile()!.textContent).toBe('이전 알림 2개');
+    fireEvent.click(pile()!); expect(pile()!.textContent).toBe('접기');
+  });
+
+  it('opened, shows them in the order they came, and closes again', async () => {
+    render(<Toaster><App list={errors('A', 'B', 'C', 'D', 'E')} /></Toaster>);
+    await next(5);
+    expect(shown()).toEqual(['C', 'D', 'E']);
+    expect(pile()!.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(pile()!); await flush();
+    expect(shown()).toEqual(['A', 'B', 'C', 'D', 'E']);
+    expect([pile()!.getAttribute('aria-expanded'), pile()!.textContent]).toEqual(['true', 'Show less']);
+    fireEvent.click(pile()!); await flush();
+    expect(shown()).toEqual(['C', 'D', 'E']);
+  });
+
+  it('a plain toast shows over three errors, and nothing comes back when it leaves by itself', async () => {
+    vi.useFakeTimers();
+    render(<Toaster><App list={[...errors('A', 'B', 'C'), { title: 'Saved' }]} /></Toaster>);
+    await next(4);
+    expect(shown()).toEqual(['B', 'C', 'Saved']);
+    await act(async () => { await vi.advanceTimersByTimeAsync(4100); });
+    expect(shown()).toEqual(['B', 'C']);
+    expect(pile()!.textContent).toBe('1 earlier error');
+    await close('B');
+    expect([shown(), pile()]).toEqual([['A', 'C'], null]);
+  });
+
+  it('its action works from the opened pile, and the pile closes once it is empty', async () => {
+    const onClick = vi.fn();
+    render(<Toaster><App list={[{ title: 'A', tone: 'danger', action: { label: 'Retry A', onClick } }, ...errors('B', 'C', 'D', 'E')]} /></Toaster>);
+    await next(5);
+    fireEvent.click(pile()!); await flush();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry A' })); await flush(); await flush();
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(shown()).toEqual(['B', 'C', 'D', 'E']);
+    await close('B');
+    expect([shown(), pile()]).toEqual([['C', 'D', 'E'], null]);
+    await next(0);
+    expect(document.querySelector('.sg-toaster')!.hasAttribute('data-open')).toBe(false);
+  });
+
+  it('keeps the focus: from a toast of the opened pile to the pile’s button, then to where it came from', async () => {
+    render(<Toaster><App list={errors('A', 'B', 'C', 'D', 'E')} /></Toaster>);
+    await next(5);
+    const from = screen.getByRole('button', { name: 'next' });
+    from.focus();
+    act(() => pile()!.focus());
+    fireEvent.click(pile()!); await flush();
+    const first = () => document.querySelector<HTMLElement>('.sg-toast .sg-toast__close')!;
+    act(() => first().focus()); await close('A');
+    expect(document.activeElement).toBe(pile());
+    act(() => first().focus()); await close('B');
+    expect(pile()).toBeNull();
+    expect(document.activeElement).toBe(from);
+  });
+
+  it('the toast that holds the focus is not put in the pile', async () => {
+    render(<Toaster><App list={errors('A', 'B', 'C', 'D')} /></Toaster>);
+    await next(3);
+    act(() => document.querySelector<HTMLElement>('.sg-toast__close')!.focus());
+    await next();
+    expect(shown()).toEqual(['A', 'C', 'D']);
+  });
+
+  it('says each once: also those of a burst that go straight to the pile, and not again when shown', async () => {
+    vi.useFakeTimers();
+    render(<Toaster><Show list={errors('A', 'B', 'C', 'D')} /></Toaster>);
+    await act(async () => { await vi.advanceTimersByTimeAsync(150); });
+    const said = () => [...document.querySelectorAll('.sg-portal--toasts [role="alert"] p')].map((p) => p.textContent!.split('.')[0]);
+    expect(shown()).toEqual(['B', 'C', 'D']);
+    expect(said()).toEqual(['A', 'B', 'C', 'D']);
+    fireEvent.click(pile()!); await act(async () => { await vi.advanceTimersByTimeAsync(150); });
+    fireEvent.click(pile()!); await close('B'); await act(async () => { await vi.advanceTimersByTimeAsync(150); });
+    expect(shown()).toEqual(['A', 'C', 'D']);
+    expect(said()).toEqual(['A', 'B', 'C', 'D'].filter((x) => said().includes(x)));
+  });
+
+  /* exits held until told, as in a browser (jsdom has no animations: they end at once) */
+  const held = () => {
+    const ends: (() => void)[] = [], real = Element.prototype.animate;
+    Element.prototype.animate = function () { let end!: () => void; const finished = new Promise<void>((r) => { end = r; }); ends.push(end); return { finished, cancel() {}, onfinish: null, effect: null } as unknown as Animation; };
+    return { end: async () => { for (const e of ends.splice(0)) e(); await flush(); await flush(); }, restore: () => { Element.prototype.animate = real; } };
+  };
+  const live = () => [...document.querySelectorAll<HTMLElement>('.sg-toast:not([hidden])')].filter((e) => !e.inert).map((e) => e.querySelector('.sg-toast__title')!.textContent);
+
+  it('with the pile open, one a new toast displaces stays in the column, to be used', async () => {
+    const h = held();
+    try {
+      render(<Toaster><App list={errors('A', 'B', 'C', 'D', 'E')} /></Toaster>);
+      await next(4); await h.end();
+      fireEvent.click(pile()!); await flush();
+      await next(); await h.end();
+      expect(live()).toEqual(['A', 'B', 'C', 'D', 'E']);
+    } finally { h.restore(); }
+  });
+
+  it('one dismissed while another is on its way to the pile calls that one back', async () => {
+    const h = held();
+    try {
+      render(<Toaster><App list={errors('A', 'B', 'C', 'D')} /></Toaster>);
+      await next(3); await h.end(); await next();   /* A is leaving for the pile */
+      expect(live()).toEqual(['B', 'C', 'D']);
+      await close('B'); await h.end();
+      expect([live(), pile()]).toEqual([['A', 'C', 'D'], null]);
+    } finally { h.restore(); }
+  });
+
+  it('a swipe under way when its toast is sent to the pile is over, also when the toast is called back', async () => {
+    const h = held();
+    try {
+      render(<Toaster><App list={errors('A', 'B', 'C', 'D')} /></Toaster>);
+      await next(3); await h.end();
+      const a = screen.getByText('A').closest<HTMLElement>('.sg-toast')!;
+      const at = (type: string, y: number, on: Element | Window = window) => fireEvent(on, Object.assign(new MouseEvent(type, { bubbles: true, clientX: 50, clientY: y }), { pointerId: 1, pointerType: 'touch' }));
+      at('pointerdown', 100, a); at('pointermove', 90);
+      expect(a.style.transform).toBe('translateY(-10px)');
+      await next(); await close('B'); await h.end();   /* A left for the pile, and is back before it got there */
+      expect([live(), a.style.transform]).toEqual([['A', 'C', 'D'], '']);
+      at('pointermove', 40); at('pointerup', 40); await flush();
+      expect([live(), a.style.transform]).toEqual([['A', 'C', 'D'], '']);
+    } finally { h.restore(); }
+  });
+
+  it('an action that shows a toast is done with, though the new one sent its toast to the pile', async () => {
+    function Retry() {
+      const toast = useToast();
+      return <button onClick={() => { for (const title of ['A', 'B', 'C']) toast({ title, tone: 'danger', action: { label: `Retry ${title}`, onClick: () => { toast({ title: 'Trying', duration: Infinity }); } } }); }}>start</button>;
+    }
+    const h = held();
+    try {
+      render(<Toaster><Retry /></Toaster>);
+      fireEvent.click(screen.getByRole('button', { name: 'start' })); await flush(); await h.end();
+      fireEvent.click(screen.getByRole('button', { name: 'Retry A' })); await flush(); await h.end();   /* the focus is not in it, as in Safari */
+      expect([live(), pile()]).toEqual([['B', 'C', 'Trying'], null]);
+      expect(screen.queryByText('A')).toBeNull();
+    } finally { h.restore(); }
+  });
+
+  it('a press on the pile’s button does not stop the clock of the others', async () => {
+    vi.useFakeTimers();
+    render(<Toaster><App list={[...errors('A', 'B', 'C'), { title: 'Saved' }]} /></Toaster>);
+    await next(4);
+    const real = pile()!.matches.bind(pile()!);
+    pile()!.matches = (q: string) => (q === ':focus-visible' ? false : real(q));
+    act(() => pile()!.focus());
+    await act(async () => { await vi.advanceTimersByTimeAsync(4100); });
+    expect(shown()).toEqual(['B', 'C']);
   });
 });
