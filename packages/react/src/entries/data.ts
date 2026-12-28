@@ -6,6 +6,7 @@ export * from '../heatmap';
 export * from '../calendar-heatmap';
 export * from '../transitiongraph';
 export * from '../sequencechart';
+export * from '../ribbonchart';
 export * from '../stat';
 export * from '../keyvalue';
 export * from '../codeblock';

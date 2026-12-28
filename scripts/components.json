@@ -7646,6 +7646,162 @@
     "spec/range.spec.mjs"
    ]
   },
+  "RibbonChart": {
+   "src": "ribbonchart.tsx:397-401",
+   "category": "data",
+   "uses": [
+    "RibbonHeader",
+    "useControllable",
+    "useLocale"
+   ],
+   "usedBy": [],
+   "consumers": [
+    "RibbonHeader",
+    "RibbonRow"
+   ],
+   "internals": [
+    "context:COPY",
+    "context:countCopy",
+    "context:counted",
+    "context:createContext",
+    "elapsed:wordsLocale",
+    "messages:useLocaleOf",
+    "messages:useMessages",
+    "messages:useWordLang",
+    "ribbonchart-layout:SIZES",
+    "ribbonchart-layout:badgeText",
+    "ribbonchart-layout:bundleOf",
+    "ribbonchart-layout:first",
+    "ribbonchart-layout:firstPast",
+    "ribbonchart-layout:gapsOf",
+    "ribbonchart-layout:n",
+    "ribbonchart-layout:quote",
+    "ribbonchart-layout:readRibbons",
+    "ribbonchart-layout:shapeOf",
+    "ribbonchart-layout:textWidth",
+    "ribbonchart:CONTROLS",
+    "ribbonchart:CardContext",
+    "ribbonchart:CardItem",
+    "ribbonchart:Frame",
+    "ribbonchart:KeepPlace",
+    "ribbonchart:NONE",
+    "ribbonchart:RibbonChartImpl",
+    "ribbonchart:alike",
+    "ribbonchart:rowKey",
+    "ribbonchart:same",
+    "ribbonchart:up",
+    "utils:MessagesCtx",
+    "utils:cx",
+    "utils:idSafe",
+    "utils:useIsoLayoutEffect",
+    "utils:useLatest",
+    "utils:useStableId",
+    "words:cached",
+    "words:en",
+    "words:isSupplied",
+    "words:ko",
+    "words:languageOf",
+    "words:messagesFor",
+    "words:objectParticle",
+    "words:plural",
+    "words:supplied",
+    "words:wordsScope"
+   ],
+   "core": [],
+   "classes": [
+    "sg-chart",
+    "sg-chart__caption",
+    "sg-rib",
+    "sg-ribbonchart",
+    "sg-ribbonchart__badge",
+    "sg-ribbonchart__band",
+    "sg-ribbonchart__card",
+    "sg-ribbonchart__cell",
+    "sg-ribbonchart__edge",
+    "sg-ribbonchart__empty",
+    "sg-ribbonchart__gutter",
+    "sg-ribbonchart__halo",
+    "sg-ribbonchart__hatch",
+    "sg-ribbonchart__hatch-ground",
+    "sg-ribbonchart__lane",
+    "sg-ribbonchart__name",
+    "sg-ribbonchart__note",
+    "sg-ribbonchart__plot",
+    "sg-ribbonchart__ribbon",
+    "sg-ribbonchart__rule",
+    "sg-ribbonchart__scroller",
+    "sg-ribbonchart__svg",
+    "sg-ribbonchart__tick",
+    "sg-visually-hidden"
+   ],
+   "stylesheets": [
+    "data.css",
+    "foundation.css"
+   ],
+   "pages": [
+    "charts"
+   ],
+   "suites": [
+    "spec/data.spec.mjs",
+    "spec/interact.spec.mjs",
+    "spec/matrix.spec.mjs",
+    "spec/ribbonchart.spec.mjs"
+   ]
+  },
+  "RibbonHeader": {
+   "src": "ribbonchart.tsx:61-66",
+   "category": "data",
+   "uses": [],
+   "usedBy": [
+    "RibbonChart"
+   ],
+   "consumers": [],
+   "internals": [
+    "ribbonchart:CardContext",
+    "utils:cx"
+   ],
+   "core": [],
+   "classes": [
+    "sg-ribbonchart__header"
+   ],
+   "stylesheets": [
+    "data.css"
+   ],
+   "pages": [
+    "charts"
+   ],
+   "suites": [
+    "spec/ribbonchart.spec.mjs"
+   ]
+  },
+  "RibbonRow": {
+   "src": "ribbonchart.tsx:80-91",
+   "category": "data",
+   "uses": [],
+   "usedBy": [],
+   "consumers": [],
+   "internals": [
+    "ribbonchart:CardContext",
+    "ribbonchart:rowKey",
+    "utils:cx",
+    "utils:mergeRefs",
+    "utils:refInProps",
+    "utils:useMergedRefs"
+   ],
+   "core": [],
+   "classes": [
+    "sg-ribbonchart__row"
+   ],
+   "stylesheets": [
+    "data.css"
+   ],
+   "pages": [
+    "charts"
+   ],
+   "suites": [
+    "spec/ribbonchart.spec.mjs"
+   ]
+  },
   "ScatterChart": {
    "src": "charts.tsx:829-1088",
    "category": "data",
@@ -10387,6 +10543,7 @@
     "Progress",
     "QuestionRequest",
     "RangeCalendar",
+    "RibbonChart",
     "ScatterChart",
     "SearchField",
     "Select",
@@ -12063,6 +12220,7 @@
     "LogView",
     "MediaViewer",
     "PageControl",
+    "RibbonChart",
     "SegmentedControl",
     "SequenceChart",
     "Slider",
@@ -12199,6 +12357,7 @@
     "Progress",
     "QuestionRequest",
     "RangeCalendar",
+    "RibbonChart",
     "ScatterChart",
     "SearchField",
     "Select",
@@ -14177,6 +14336,7 @@
      "Radio",
      "RadioGroup",
      "RangeCalendar",
+     "RibbonChart",
      "ScatterChart",
      "SearchField",
      "Select",
@@ -14282,6 +14442,7 @@
      "Radio",
      "RadioGroup",
      "RangeCalendar",
+     "RibbonChart",
      "ScatterChart",
      "SearchField",
      "Select",
@@ -14387,6 +14548,7 @@
      "Radio",
      "RadioGroup",
      "RangeCalendar",
+     "RibbonChart",
      "ScatterChart",
      "SearchField",
      "Select",
@@ -14492,6 +14654,7 @@
      "Radio",
      "RadioGroup",
      "RangeCalendar",
+     "RibbonChart",
      "ScatterChart",
      "SearchField",
      "Select",
@@ -15550,6 +15713,7 @@
      "NavigationStack",
      "Pagination",
      "QuestionRequest",
+     "RibbonChart",
      "SearchField",
      "SequenceChart",
      "SourceList",
@@ -17440,6 +17604,7 @@
      "Progress",
      "QuestionRequest",
      "RangeCalendar",
+     "RibbonChart",
      "ScatterChart",
      "SearchField",
      "Select",
@@ -17516,6 +17681,7 @@
      "Progress",
      "QuestionRequest",
      "RangeCalendar",
+     "RibbonChart",
      "ScatterChart",
      "SearchField",
      "Select",
@@ -17578,6 +17744,7 @@
      "Meter",
      "NavigationStack",
      "Pagination",
+     "RibbonChart",
      "SearchField",
      "Stat",
      "StatusBar",
@@ -19344,6 +19511,188 @@
     "lines": "324-445",
     "owners": [
      "QuestionRequest"
+    ]
+   }
+  ],
+  "ribbonchart-layout.ts": [
+   {
+    "name": "SIZES",
+    "lines": "73-79",
+    "owners": [
+     "RibbonChart"
+    ]
+   },
+   {
+    "name": "quote",
+    "lines": "102",
+    "owners": [
+     "RibbonChart"
+    ]
+   },
+   {
+    "name": "first",
+    "lines": "103-106",
+    "owners": [
+     "RibbonChart"
+    ]
+   },
+   {
+    "name": "bundleOf",
+    "lines": "107",
+    "owners": [
+     "RibbonChart"
+    ]
+   },
+   {
+    "name": "readRibbons",
+    "lines": "109-160",
+    "owners": [
+     "RibbonChart"
+    ]
+   },
+   {
+    "name": "textWidth",
+    "lines": "162-163",
+    "owners": [
+     "RibbonChart"
+    ]
+   },
+   {
+    "name": "badgeText",
+    "lines": "164",
+    "owners": [
+     "RibbonChart"
+    ]
+   },
+   {
+    "name": "firstPast",
+    "lines": "166-167",
+    "owners": [
+     "RibbonChart"
+    ]
+   },
+   {
+    "name": "gapsOf",
+    "lines": "169-186",
+    "owners": [
+     "RibbonChart"
+    ]
+   },
+   {
+    "name": "n",
+    "lines": "190",
+    "owners": [
+     "RibbonChart"
+    ]
+   },
+   {
+    "name": "shapeOf",
+    "lines": "192-219",
+    "owners": [
+     "RibbonChart"
+    ]
+   }
+  ],
+  "ribbonchart.tsx": [
+   {
+    "name": "CardContext",
+    "lines": "57",
+    "owners": [
+     "RibbonChart",
+     "RibbonHeader",
+     "RibbonRow"
+    ]
+   },
+   {
+    "name": "rowKey",
+    "lines": "58",
+    "owners": [
+     "RibbonChart",
+     "RibbonRow"
+    ]
+   },
+   {
+    "name": "RibbonHeader",
+    "lines": "61-66",
+    "owners": [
+     "RibbonHeader"
+    ]
+   },
+   {
+    "name": "RibbonRow",
+    "lines": "80-91",
+    "owners": [
+     "RibbonRow"
+    ]
+   },
+   {
+    "name": "KeepPlace",
+    "lines": "96-100",
+    "owners": [
+     "RibbonChart"
+    ]
+   },
+   {
+    "name": "CONTROLS",
+    "lines": "101-102",
+    "owners": [
+     "RibbonChart"
+    ]
+   },
+   {
+    "name": "up",
+    "lines": "103-104",
+    "owners": [
+     "RibbonChart"
+    ]
+   },
+   {
+    "name": "same",
+    "lines": "106",
+    "owners": [
+     "RibbonChart"
+    ]
+   },
+   {
+    "name": "alike",
+    "lines": "107",
+    "owners": [
+     "RibbonChart"
+    ]
+   },
+   {
+    "name": "RibbonChartImpl",
+    "lines": "109-386",
+    "owners": [
+     "RibbonChart"
+    ]
+   },
+   {
+    "name": "NONE",
+    "lines": "387",
+    "owners": [
+     "RibbonChart"
+    ]
+   },
+   {
+    "name": "Frame",
+    "lines": "388-391",
+    "owners": [
+     "RibbonChart"
+    ]
+   },
+   {
+    "name": "CardItem",
+    "lines": "392-395",
+    "owners": [
+     "RibbonChart"
+    ]
+   },
+   {
+    "name": "RibbonChart",
+    "lines": "397-401",
+    "owners": [
+     "RibbonChart"
     ]
    }
   ],
@@ -21416,6 +21765,7 @@
      "Progress",
      "QuestionRequest",
      "RangeCalendar",
+     "RibbonChart",
      "ScatterChart",
      "SearchField",
      "Select",
@@ -21516,6 +21866,7 @@
      "Progress",
      "QuestionRequest",
      "RadioGroup",
+     "RibbonChart",
      "ScatterChart",
      "ScrollArea",
      "SegmentedControl",
@@ -21668,6 +22019,9 @@
      "Radio",
      "RadioGroup",
      "RangeCalendar",
+     "RibbonChart",
+     "RibbonHeader",
+     "RibbonRow",
      "ScatterChart",
      "ScrollArea",
      "ScrollFade",
@@ -21781,6 +22135,7 @@
      "Popover",
      "RadioGroup",
      "RangeCalendar",
+     "RibbonChart",
      "SegmentedControl",
      "Select",
      "SequenceChart",
@@ -21894,6 +22249,7 @@
      "Progress",
      "QuestionRequest",
      "RadioGroup",
+     "RibbonRow",
      "ScrollArea",
      "SegmentedControl",
      "Select",
@@ -21973,6 +22329,7 @@
      "Progress",
      "QuestionRequest",
      "RadioGroup",
+     "RibbonRow",
      "ScrollArea",
      "SegmentedControl",
      "Select",
@@ -22012,6 +22369,7 @@
      "PageControl",
      "Pagination",
      "QuestionRequest",
+     "RibbonRow",
      "Sidebar",
      "Slider",
      "Stepper",
@@ -22075,6 +22433,7 @@
      "QuestionRequest",
      "Radio",
      "RadioGroup",
+     "RibbonChart",
      "Select",
      "SequenceChart",
      "Sheet",
@@ -22140,6 +22499,7 @@
      "QuestionRequest",
      "Radio",
      "RadioGroup",
+     "RibbonChart",
      "Select",
      "SequenceChart",
      "Sheet",
@@ -22675,6 +23035,7 @@
      "Progress",
      "QuestionRequest",
      "RangeCalendar",
+     "RibbonChart",
      "ScatterChart",
      "SearchField",
      "Select",
@@ -22752,6 +23113,7 @@
      "Progress",
      "QuestionRequest",
      "RangeCalendar",
+     "RibbonChart",
      "ScatterChart",
      "SearchField",
      "Select",
@@ -22783,7 +23145,7 @@
    },
    {
     "name": "en",
-    "lines": "10-311",
+    "lines": "10-319",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -22829,6 +23191,7 @@
      "Progress",
      "QuestionRequest",
      "RangeCalendar",
+     "RibbonChart",
      "ScatterChart",
      "SearchField",
      "Select",
@@ -22860,7 +23223,7 @@
    },
    {
     "name": "ko",
-    "lines": "316-466",
+    "lines": "324-480",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -22906,6 +23269,7 @@
      "Progress",
      "QuestionRequest",
      "RangeCalendar",
+     "RibbonChart",
      "ScatterChart",
      "SearchField",
      "Select",
@@ -22937,7 +23301,7 @@
    },
    {
     "name": "cached",
-    "lines": "468-480",
+    "lines": "482-494",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -22983,6 +23347,7 @@
      "Progress",
      "QuestionRequest",
      "RangeCalendar",
+     "RibbonChart",
      "ScatterChart",
      "SearchField",
      "Select",
@@ -23014,7 +23379,7 @@
    },
    {
     "name": "languageOf",
-    "lines": "481-485",
+    "lines": "495-499",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -23060,6 +23425,7 @@
      "Progress",
      "QuestionRequest",
      "RangeCalendar",
+     "RibbonChart",
      "ScatterChart",
      "SearchField",
      "Select",
@@ -23091,12 +23457,12 @@
    },
    {
     "name": "freeze",
-    "lines": "487-488",
+    "lines": "501-502",
     "owners": []
    },
    {
     "name": "messagesFor",
-    "lines": "491-492",
+    "lines": "505-506",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -23142,6 +23508,7 @@
      "Progress",
      "QuestionRequest",
      "RangeCalendar",
+     "RibbonChart",
      "ScatterChart",
      "SearchField",
      "Select",
@@ -23173,7 +23540,7 @@
    },
    {
     "name": "wordsScope",
-    "lines": "494-498",
+    "lines": "508-512",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -23219,6 +23586,7 @@
      "Progress",
      "QuestionRequest",
      "RangeCalendar",
+     "RibbonChart",
      "ScatterChart",
      "SearchField",
      "Select",
@@ -23249,7 +23617,7 @@
    },
    {
     "name": "clean",
-    "lines": "508-523",
+    "lines": "522-537",
     "owners": [
      "ThemeProvider",
      "describeWeekdays"
@@ -23257,21 +23625,21 @@
    },
    {
     "name": "deepMerge",
-    "lines": "524-528",
+    "lines": "538-542",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "addMessages",
-    "lines": "529-535",
+    "lines": "543-549",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "supplied",
-    "lines": "537-538",
+    "lines": "551-552",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -23298,6 +23666,7 @@
      "NavigationStack",
      "Pagination",
      "QuestionRequest",
+     "RibbonChart",
      "SearchField",
      "SequenceChart",
      "SourceList",
@@ -23321,7 +23690,7 @@
    },
    {
     "name": "isSupplied",
-    "lines": "539-540",
+    "lines": "553-554",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -23348,6 +23717,7 @@
      "NavigationStack",
      "Pagination",
      "QuestionRequest",
+     "RibbonChart",
      "SearchField",
      "SequenceChart",
      "SourceList",
@@ -23369,7 +23739,7 @@
    },
    {
     "name": "mergeMessages",
-    "lines": "542-563",
+    "lines": "556-577",
     "owners": [
      "ThemeProvider",
      "describeWeekdays"
@@ -23377,7 +23747,7 @@
    },
    {
     "name": "<module>",
-    "lines": "489,489",
+    "lines": "503,503",
     "owners": []
    }
   ]

@@ -555,6 +555,15 @@
  "TransitionGraph": {
   "target": "figure.sg-chart.sg-transitiongraph"
  },
+ "RibbonChart": {
+  "target": "figure.sg-chart.sg-ribbonchart"
+ },
+ "RibbonHeader": {
+  "target": "div.sg-ribbonchart__header"
+ },
+ "RibbonRow": {
+  "target": "div.sg-ribbonchart__row"
+ },
  "SequenceChart": {
   "target": "figure.sg-chart.sg-sequencechart"
  },

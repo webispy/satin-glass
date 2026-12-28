@@ -288,6 +288,14 @@ const en = {
     read: (label: string, details: string) => `${label}: ${details}`,
     hint: 'Up and down arrow keys read the messages', noData: 'No data',
   },
+  /** RibbonChart (#575): its table's headings and caption, and the mark of a card or a ribbon it could not draw; what a card
+      sends on and what came to it, read with the card; the hint read with the cards; a chart with no cards to draw */
+  ribbonChart: {
+    from: 'From', to: 'To', what: 'Carried on', state: 'State',
+    ribbons: (chart: string) => `${chart} — ribbons`, notDrawn: 'Not drawn',
+    outgoing: (to: string, what: string) => `to ${to}: ${what}`, incoming: (from: string, what: string) => `from ${from}: ${what}`,
+    hint: 'Arrow keys move between cards', choose: 'Enter or Space selects a card', noData: 'No data',
+  },
   /** WeekdayPicker and describeWeekdays: no day, every day, Monday to Friday, Saturday and Sunday */
   weekdays: { never: 'Never', every: 'Every day', weekdays: 'Weekdays', weekends: 'Weekends' },
   /** TimePicker and TimeWheel: the wheels' names, the panel's name, the field's text while empty, its done button and
@@ -451,6 +459,12 @@ const ko: Messages = {
     exchange: (i, n) => `같은 교환의 ${n}개 중 ${i}번째`,
     read: (label, details) => `${label}: ${details}`,
     hint: '위아래 방향키로 메시지를 읽습니다', noData: '데이터 없음',
+  },
+  ribbonChart: {
+    from: '출발', to: '도착', what: '이어진 내용', state: '상태',
+    ribbons: (chart) => `${chart} — 리본`, notDrawn: '그리지 않음',
+    outgoing: (to, what) => `나가는 리본, ${to}: ${what}`, incoming: (from, what) => `들어오는 리본, ${from}: ${what}`,
+    hint: '방향키로 카드 사이를 이동합니다', choose: 'Enter나 Space로 카드를 선택합니다', noData: '데이터 없음',
   },
   weekdays: { never: '안 함', every: '매일', weekdays: '주중', weekends: '주말' },
   time: { hour: '시', minute: '분', period: '오전/오후', choose: '시간 선택', placeholder: '시간 선택', done: '완료', required: '시간을 선택하세요' },

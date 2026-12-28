@@ -62,8 +62,14 @@ for (const c of combos) for (const width of WIDTHS) {
       /* settled before it is read (the suite waited 450 ms): the page still for two frames, 3 s at most */
       await replayed(p); await pw.quiet(p, { max: 3000 });
       const r = await p.evaluate(({ hc, rt }) => {
-        /* rgb()/rgba() (0–255), and color(srgb r g b / a) (0–1) — what color-mix() computes to */
+        /* rgb()/rgba() (0–255), and color(srgb r g b / a) (0–1) — what color-mix() in srgb computes to; one mixed in another
+           space (oklab(l a b / a)) is painted on a pixel and read back */
+        const pixel = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true }), read = new Map();
         const parse = (s) => {
+          if (/^(ok)?(lab|lch)\(/.test(s)) {
+            if (!read.has(s)) { pixel.clearRect(0, 0, 1, 1); pixel.fillStyle = s; pixel.fillRect(0, 0, 1, 1); const [r, g, b, a] = pixel.getImageData(0, 0, 1, 1).data; read.set(s, { r, g, b, a: a / 255 }); }
+            return read.get(s);
+          }
           const m = s.match(/[\d.]+/g); if (!m) return null;
           const n = m.map(Number);
           if (/^color\(srgb/.test(s)) { const [r, g, b, a] = n; return { r: r * 255, g: g * 255, b: b * 255, a: a ?? 1 }; }
