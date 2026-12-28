@@ -713,7 +713,7 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
   const [narrow, setNarrow] = useState(false);
   const inline = wantsInline && !narrow;
   const cardRef = useRef<HTMLDivElement>(null), bodyRef = useRef<HTMLDivElement>(null);
-  const blankPress = useRef<{ x: number; y: number; slop: number; picked: string } | null>(null);
+  const blankPress = useRef<{ x: number; y: number; slop: number; picked: string; mouse: boolean } | null>(null);
   useEffect(() => {
     const body = bodyRef.current;
     if (!wantsInline || !body) { setNarrow(false); return; }
@@ -1318,7 +1318,7 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
     onPointerDownCapture: () => { blankPress.current = null; },
     onPointerDown: (e: ReactPointerEvent<HTMLDivElement>) => {
       blankPress.current = e.button === 0 && e.isPrimary !== false && !e.defaultPrevented && !(e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) && blank(e.target)
-        ? { x: e.clientX, y: e.clientY, slop: e.pointerType === 'touch' ? 10 : 4, picked: picked(e.currentTarget) } : null;
+        ? { x: e.clientX, y: e.clientY, slop: e.pointerType === 'touch' ? 10 : 4, picked: picked(e.currentTarget), mouse: e.pointerType === 'mouse' } : null;
     },
     onPointerMove: (e: ReactPointerEvent<HTMLDivElement>) => {
       const was = blankPress.current;
@@ -1340,7 +1340,9 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
       if (Math.hypot(e.clientX - was.x, e.clientY - was.y) > was.slop) return;
       const now = picked(e.currentTarget);
       if (now && now !== was.picked) return;
-      if (activeIn(area.current!) !== area.current) area.current!.focus({ preventScroll: true });
+      /* a mouse press moves nothing; after a touch or a pen the browser brings the field above the keyboard it opens, as
+         it does for a tap in the field itself, which `preventScroll` would stop (iOS) */
+      if (activeIn(area.current!) !== area.current) area.current!.focus({ preventScroll: was.mouse });
     },
   };
   const group = { role: 'group', 'aria-labelledby': ids.group } as const;

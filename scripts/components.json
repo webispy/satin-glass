@@ -2601,7 +2601,7 @@
    ]
   },
   "Composer": {
-   "src": "composer.tsx:216-1406",
+   "src": "composer.tsx:216-1408",
    "category": "data",
    "uses": [
     "Button",
@@ -14247,7 +14247,7 @@
    },
    {
     "name": "Composer",
-    "lines": "216-1406",
+    "lines": "216-1408",
     "owners": [
      "Composer"
     ]
