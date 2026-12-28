@@ -1319,15 +1319,17 @@ function ToastView({ t, edge, toaster, onDone }: { t: ToastItem; edge: 'top' | '
   /* pushed out by a newer toast, or dismissed by the app */
   useEffect(() => { if (t.out) leaveNow.current(); }, [t.out]);
   /* the stack reflows when a toast arrives or leaves: glide from the old slot instead of jumping */
-  const lastTop = useRef<number | null>(null);
+  const last = useRef<{ edge: 'top' | 'bottom'; at: number } | null>(null);
   useIsoLayoutEffect(() => {
     const e = el.current;
     if (!e) return;
-    const top = e.offsetTop;
-    if (lastTop.current !== null && lastTop.current !== top && !leaving.current) {
-      animate(e, [{ translate: `0 ${lastTop.current - top}px` }, { translate: '0 0' }], 'smooth', { composite: 'add' });
+    /* its slot, measured from the edge the stack stands on: a bottom stack grows upwards, so from its top every slot
+       changes as a toast comes, and none as the one at the edge leaves */
+    const at = e.offsetTop - (edge === 'bottom' ? (e.offsetParent as HTMLElement | null)?.offsetHeight ?? 0 : 0), was = last.current;
+    if (was && was.edge === edge && was.at !== at && !leaving.current) {
+      animate(e, [{ translate: `0 ${was.at - at}px` }, { translate: '0 0' }], 'smooth', { composite: 'add' });
     }
-    lastTop.current = top;
+    last.current = { edge, at };
   });
   const icon = t.icon ?? (t.tone === 'success' ? <SuccessIcon /> : t.tone === 'danger' ? <ErrorIcon /> : <InfoIcon />);
   return (
