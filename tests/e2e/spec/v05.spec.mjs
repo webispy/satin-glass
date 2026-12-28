@@ -13,7 +13,7 @@
 // usage: node tests/e2e/run.mjs with E2E_FILES=spec/v05.spec.mjs (Q for settings); or by hand against a served docs
 //   build, one case:   BROWSER=webkit npx playwright test --config tests/e2e/playwright.config.mjs -g 'drawer' --trace on
 // covers: data, controls, layout, overlays, selection
-// components: AvatarGroup, Button, Combobox, Dialog, Drawer, Meter, Slider, Timeline   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
+// components: AvatarGroup, Button, Combobox, Dialog, Drawer, Meter, Select, Slider, Timeline   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
 //
 // Playwright Test (#60), as edge.spec.mjs: each test is one scenario on a page of its own; steps that start from what
 // the one before left are one test, in the suite's order. The checks are the suite's own lines (fixtures.mjs's
@@ -272,6 +272,15 @@ test.describe('drawer', () => {
   /* by its exact accessible name too: a drawer that loses its name is not found */
   const filters = (p) => hook(p, 'dialog', 'filters', { name: L('Filters', '필터'), exact: true });
 
+  test('another library\'s panel over it keeps the focus and is not hidden while a list in it opens and closes (#768)', async ({ newPage }) => {
+    const p = await newPage(); await open(p, 'overlays'); await buttons(p).opener.click(); await settle(p, 900);
+    await p.evaluate(() => { const d = document.createElement('div'); d.id = 'foreign'; d.style.cssText = 'position:fixed;left:8px;top:8px;z-index:2147483647'; d.innerHTML = '<input aria-label="Day">'; document.body.append(d); });
+    const at = () => p.evaluate(() => [document.getElementById('foreign').getAttribute('aria-hidden'), document.activeElement.getAttribute('aria-label')]);
+    await filters(p).getByRole('combobox').first().click(); await p.getByRole('listbox').waitFor(); await settle(p, 500); const open1 = await at();
+    await p.locator('#foreign input').click(); await settle(p, 700); const pressed = await at();
+    check('exposed with the list open, and has the focus once pressed', open1[0] === null && pressed[0] === null && pressed[1] === 'Day' && await p.getByRole('listbox').count() === 0, JSON.stringify([open1, pressed]));
+    check('the drawer stays open', await filters(p).count() === 1);
+  });
   test('end', async ({ newPage }) => {
     const p = await newPage();
     await go(p, 'overlays');

@@ -381,6 +381,8 @@ type Shared = {
   beside?: Set<HTMLElement>;
   nextRank: number; seq?: number; ranks: WeakMap<LayerOrder, number>; hostOrder: WeakMap<HTMLElement, LayerOrder>; orderedHosts: Set<HTMLElement>; closed: WeakSet<LayerOrder>;
   locked: boolean; savedPad: string; savedOverflow: string; holds: number; madeHidden: Set<HTMLElement>;
+  /* (since 0.12: missing where an older copy of this module made the state) */
+  under?: WeakMap<LayerOrder, Under>; shown?: Set<Under>; hosts?: WeakSet<Element>;
   /** the scrollbar's width published as --sg-scroll-lock-gap for the lock now held, 0 or unset for none (a later
       field, kept by an accessor on `locked`: see the scroll lock) */
   gap?: number;
@@ -1067,7 +1069,12 @@ type Layer = { onEscape: () => void; modal: boolean; el: HTMLElement | null; ine
   /* registered after every layer with a smaller one (see pushLayer's removal) */
   seq: number;
   /* set aside, and its overlay closed while hidden: it is let go once shown again (closeHidden), and is closed until then */
-  retired?: boolean };
+  retired?: boolean;
+  /* of a layer that hides the page, until it has an order (S.under then) */
+  under?: Under };
+/* what is under an opening that hides the page. `had`: the children of <body> there as it began to. `late`, while it is
+   set aside: those that had come since and stay over it, so that what comes meanwhile is told apart (see syncHidden) */
+type Under = { had: WeakSet<Element>; late?: WeakSet<Element> };
 const stack = S.stack;
 
 /* ---- the order of layers (#104). A layer's place is its opening's rank: openings are ranked in the order they are
@@ -1101,9 +1108,13 @@ const closed = S.closed;
     `pushLayer` is given its own, a layer pushed from inside it before this was called too. null forgets it. */
 export function setLayerOrder(host: HTMLElement, order: LayerOrder | null) {
   if (!order) {
+    const was = hostOrder.get(host);
     hostOrder.delete(host); orderedHosts.delete(host);
-    /* the layers it holds no longer belong to that opening: they keep their place, as layers without an order */
-    for (const l of stack) if (!l.own && l.el && hostOf(l.el) === host) l.order = undefined;
+    /* the layers it holds no longer belong to that opening: they keep their place, as layers without an order (and what
+       they have under them, which that opening lets go with the last of them) */
+    let left = false;
+    for (const l of stack) if (!l.own && l.el && hostOf(l.el) === host) { left ||= l.inert && !l.paused; l.order = undefined; }
+    if (was && left && !stack.some((l) => l.inert && l.order === was)) S.under?.delete(was);
     return;
   }
   hostOrder.set(host, order); orderedHosts.add(host);
@@ -1303,17 +1314,39 @@ function hidingIndex(): number {
   for (let i = stack.length - 1; i >= 0; i--) if (stack[i].inert && !stack[i].paused && hostOf(stack[i].el)) return i;
   return -1;
 }
+const children = () => Array.from(document.body.children);
+/* the record of a layer's opening: kept by its order, so that a new layer of the same opening (Activity takes its layers
+   down and pushes them anew) goes on with it */
+function underOf(l: Layer): Under {
+  const by = (S.under ??= new WeakMap()), known = (l.order && by.get(l.order)) ?? l.under ?? { had: new WeakSet(children()) };
+  l.under = known;
+  if (l.order) by.set(l.order, known);
+  return known;
+}
+/* brings the records up to date with the openings that hide the page now: begun, set aside, shown again */
+function syncUnder() {
+  const now = new Set(stack.filter((l) => l.inert && !l.paused && hostOf(l.el)).map(underOf)), was = S.shown;
+  for (const u of was ?? []) if (!now.has(u)) u.late = new WeakSet(children().filter((c) => !u.had.has(c)));
+  for (const u of now) if (u.late) { for (const c of children()) if (!u.late.has(c)) u.had.add(c); u.late = undefined; }
+  S.shown = now;
+}
+/* a portal of this library's (or of an app's own on this module), whether or not a layer in it is on the stack now */
+const ours = (c: HTMLElement) => !!S.hosts?.has(c) || hostOrder.has(c) || c.classList.contains('sg-portal');
 function syncHidden() {
-  const m = hidingIndex();
+  syncUnder();
+  const m = hidingIndex(), under = m >= 0 ? stack[m].under : undefined;
   const keep = new Set<Element>();
   if (m >= 0) for (let i = m; i < stack.length; i++) { const h = hostOf(stack[i].el); if (h && !stack[i].paused) keep.add(h); }
   const want = new Set<HTMLElement>();
   if (m >= 0) for (const c of Array.from(document.body.children) as HTMLElement[]) {
     if (keep.has(c) || c.matches('script, style, link, template, [aria-live], [role="status"], [role="alert"], [role="log"], .sg-portal--toasts') || c.querySelector(':scope > .sg-toaster')) continue;
+    /* what joined <body> since the modal opened is not hidden: it is most often something opened over it, another
+       library's picker or a payment frame, which would be taken away from the keyboard and the screen reader (#733 R-350),
+       also when a menu opens or closes above that modal (#768). A modal opened after it has it underneath, and hides it
+       until it closes. The price: a part of the page that joins late stays exposed as long */
+    if (under && !under.had.has(c) && !ours(c)) continue;
     if (c.getAttribute('aria-hidden') !== 'true' || madeHidden.has(c)) want.add(c);
   }
-  /* (what joins <body> later is not hidden: with a modal open it is most often something opened over it, another library's
-     picker or a payment frame, which would be taken away from the keyboard and the screen reader, #733 R-350) */
   for (const c of madeHidden) if (!want.has(c)) { c.removeAttribute('aria-hidden'); madeHidden.delete(c); }
   for (const c of want) if (!madeHidden.has(c)) { c.setAttribute('aria-hidden', 'true'); madeHidden.add(c); }
 }
@@ -1350,6 +1383,7 @@ export function pushLayer(onEscape: () => void, modal: boolean, el: HTMLElement 
   /* its opening was closed (every layer removed), as when re-opened during its exit: a new opening, a new place, and
      the overlays still open inside it come along above it */
   if (order && closed.has(order)) { closed.delete(order); renew(order); }
+  if (host) (S.hosts ??= new WeakSet()).add(host);
   /* opened again: what it recorded as it closed before is not this opening's way back */
   if (el) gone.delete(el);
   const layer: Layer = { onEscape, modal, el, inert: opts.inert ?? modal, back: opts.back, tab: opts.tab, rank: order ? rankOf(order) : S.nextRank++, own: !!opts.order, order, seq: (S.seq = (S.seq ?? 0) + 1) };
@@ -1360,8 +1394,9 @@ export function pushLayer(onEscape: () => void, modal: boolean, el: HTMLElement 
   while (at > 0 && stack[at - 1].rank > layer.rank) at--;
   stack.splice(at, 0, layer); placeHosts(host); syncLock(); syncHidden();
   const remove = () => {
-    const i = stack.indexOf(layer);
+    const i = stack.indexOf(layer), h = hostOf(layer.el);
     if (i < 0) return;
+    if (h) (S.hosts ??= new WeakSet()).add(h);   /* (one put in <body> after its layer was pushed) */
     stack.splice(i, 1);
     /* closed: unless set aside, or another registration still shown holds its element (that one decides when it
        goes; one set aside does not, and will leave no record of its own). Set aside, it is closed too when it is
@@ -1375,6 +1410,8 @@ export function pushLayer(onEscape: () => void, modal: boolean, el: HTMLElement 
     /* closed, unless taken down while set aside (to be shown again in its place), outside a close (closeHidden) */
     const o = layer.order;
     if (o && (!layer.paused || S.closingHidden) && !stack.some((l) => l.order === o)) closed.add(o);
+    /* the next to hide the page from this order is a new opening, with everything there under it */
+    if (o && layer.inert && (!layer.paused || S.closingHidden) && !stack.some((l) => l.inert && l.order === o)) S.under?.delete(o);
     if (!stack.length && S.keydown) { document.removeEventListener('keydown', S.keydown); S.keydown = null; }
     placeHosts(); syncLock(); syncHidden();
   };

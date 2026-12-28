@@ -1188,10 +1188,95 @@ describe('a modal trap holds the focus', () => {
     popM(); pop(); trap();
   });
 
+  /* a panel of another library's, opened from the modal into <body> (#768) */
+  const hidden = (e: Element) => e.getAttribute('aria-hidden') === 'true';
+  it('leaves what joined <body> since it opened exposed, whatever opens and closes above it', async () => {
+    const { page, pop, trap, $ } = setup();
+    const picker = html('<input id="day">');
+    const menu = html('<button id="m">m</button>'), popM = pushLayer(() => {}, false, menu, { inert: false });
+    expect([hidden(picker), hidden(page)]).toEqual([false, true]);
+    $('day').focus(); await flush();
+    expect(document.activeElement).toBe($('day'));
+    popM(); await flush();
+    expect(hidden(picker)).toBe(false); expect(document.activeElement).toBe($('day'));
+    /* moved within <body>, it is still the same one; what stands in for it is new, and over the modal too */
+    document.body.prepend(picker); const other = html('<input>'); pushLayer(() => {}, false, menu, { inert: false })();
+    expect([hidden(picker), hidden(other)]).toEqual([false, false]);
+    /* a part of the page there from the start is still taken back from */
+    $('p').focus(); await flush(); expect($('d').contains(document.activeElement)).toBe(true);
+    pop(); trap(); expect([picker, other, page].map(hidden)).toEqual([false, false, false]);
+  });
+  it('a modal opened after it has it underneath, until that one closes', () => {
+    const { pop, trap } = setup();
+    const picker = html('<input>'), second = html('<div><button>x</button></div>'), pop2 = pushLayer(() => {}, true, second);
+    expect(hidden(picker)).toBe(true);
+    pop2(); expect(hidden(picker)).toBe(false);
+    pop(); trap();
+  });
+  it('set aside and shown again, by its removal or by a new layer of the same opening, it keeps what was over it; opened again, it starts anew', () => {
+    const order = createLayerOrder(), page = html('<p>page</p>'), portal = html('<div><button>a</button></div>'); setLayerOrder(portal, order);
+    let pop = pushLayer(() => {}, true, portal.firstElementChild as HTMLElement);
+    const picker = html('<input>');
+    pop.pause(true); const meanwhile = html('<p>came while it was hidden</p>'); pop.pause(false);
+    expect([page, picker, meanwhile].map(hidden)).toEqual([true, false, true]);
+    pop.pause(true); pop(); const again = html('<p>and this</p>');
+    pop = pushLayer(() => {}, true, portal.firstElementChild as HTMLElement);
+    expect([page, picker, meanwhile, again].map(hidden)).toEqual([true, false, true, true]);
+    pop(); pop = pushLayer(() => {}, true, portal.firstElementChild as HTMLElement);
+    expect(hidden(picker)).toBe(true);
+    pop();
+  });
+  it('the order given to the portal after its layer was pushed (as React runs effects): the same', () => {
+    const order = createLayerOrder(), portal = html('<div><button>a</button></div>'), el = portal.firstElementChild as HTMLElement;
+    let pop = pushLayer(() => {}, true, el); setLayerOrder(portal, order);
+    const picker = html('<input>');
+    pop.pause(true); pop(); setLayerOrder(portal, null);
+    pop = pushLayer(() => {}, true, el); setLayerOrder(portal, order);
+    expect(hidden(picker)).toBe(false);
+    pop();
+  });
+  it('two layers of one opening: set aside only once neither is shown; closed, though a layer that hides nothing goes on, the next starts anew', () => {
+    const order = createLayerOrder(), portal = html('<div></div><div></div><div></div>'); setLayerOrder(portal, order);
+    const [a, b, c] = Array.from(portal.children) as HTMLElement[];
+    const popA = pushLayer(() => {}, true, a), popB = pushLayer(() => {}, true, b), popC = pushLayer(() => {}, false, c, { inert: false });
+    popA.pause(true); const picker = html('<input>'); popA.pause(false);
+    expect(hidden(picker)).toBe(false);
+    popA.pause(true); popB.pause(true); setLayerOrder(portal, order); const page = html('<p>page</p>'); popA.pause(false);
+    expect([picker, page].map(hidden)).toEqual([false, true]);
+    popA(); popB.pause(false); popB();
+    const again = pushLayer(() => {}, true, a); expect(hidden(picker)).toBe(true);
+    again(); popC();
+  });
+  it('a layer pushed before its portal is in <body>: what is there once it is, is under it', () => {
+    const portal = document.createElement('div'); portal.innerHTML = '<div></div>';
+    const pop = pushLayer(() => {}, true, portal.firstElementChild as HTMLElement);
+    const page = html('<p>page</p>'); document.body.append(portal); setLayerOrder(portal, createLayerOrder());
+    expect(hidden(page)).toBe(true); pop();
+  });
+  it('a portal put in <body> after its layer was pushed is the library\'s all the same as it closes', () => {
+    const { pop, trap } = setup();
+    const late = document.createElement('div'); late.innerHTML = '<div></div>';
+    const popL = pushLayer(() => {}, false, late.firstElementChild as HTMLElement, { inert: false }); document.body.append(late); popL();
+    expect(hidden(late)).toBe(true); pop(); trap();
+  });
+  it('an order its portal gave up while shown keeps nothing for the next opening', () => {
+    const order = createLayerOrder(), portal = html('<div></div>'), el = portal.firstElementChild as HTMLElement; setLayerOrder(portal, order);
+    let pop = pushLayer(() => {}, true, el); const picker = html('<input>'); setLayerOrder(portal, null);
+    expect(hidden(picker)).toBe(false);
+    pop(); setLayerOrder(portal, order); pop = pushLayer(() => {}, true, el);
+    expect(hidden(picker)).toBe(true); pop();
+  });
+  it('a portal of the library\'s with no layer shown is hidden as before, unlike another library\'s', () => {
+    const { pop, trap } = setup(); const foreign = html('<input>');
+    const plain = html('<i></i>'); plain.className = 'sg-portal';
+    const left = html('<div></div>'), popL = pushLayer(() => {}, false, left.firstElementChild as HTMLElement, { inert: false }); popL();
+    expect([plain, left, foreign].map(hidden)).toEqual([true, true, false]);
+    pop(); trap();
+  });
+
   it('lets an overlay opened above it take the focus before its layer is pushed (its trap first, an autoFocus field)', async () => {
     const { pop, trap, $ } = setup();
-    const sheet = html('<input id="s0"><button id="s1">s1</button>');
-    pop.pause(true); pop.pause(false);   /* the sheet's portal is there as the page is hidden again */
+    pop.pause(true); const sheet = html('<input id="s0"><button id="s1">s1</button>'); pop.pause(false);   /* the sheet's portal is there as the page is hidden again */
     expect(sheet.getAttribute('aria-hidden')).toBe('true');
     $('s0').focus();   /* an autoFocus field as it mounts */
     const trapS = trapFocus(sheet, $('s0')), popS = pushLayer(() => {}, true, sheet);
