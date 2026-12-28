@@ -11,7 +11,7 @@
 import { Component, createContext, forwardRef, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type ForwardedRef, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type MouseEventHandler, type ReactElement, type ReactNode, type Ref } from 'react';
 import { cx, useControllable, useIsoLayoutEffect, useLatest, useMergedRefs, useStableId } from './utils';
 import { useLocaleOf, useMessages, useWordLang } from './messages';
-import { badgeText, gapsOf, readRibbons, shapeOf, SIZES, type Box, type RibbonColumn, type RibbonDetail, type RibbonEnd, type RibbonItem, type RibbonLane, type RibbonLink, type RibbonShape } from './ribbonchart-layout';
+import { badgeHeight, badgeLines, badgeText, gapsOf, readRibbons, shapeOf, SIZES, type Box, type RibbonColumn, type RibbonDetail, type RibbonEnd, type RibbonItem, type RibbonLane, type RibbonLink, type RibbonShape } from './ribbonchart-layout';
 
 export type { RibbonBadge, RibbonColumn, RibbonDetail, RibbonEnd, RibbonItem, RibbonLane, RibbonLink } from './ribbonchart-layout';
 
@@ -115,6 +115,9 @@ function RibbonChartImpl<T extends RibbonItem>({
   const links = ribbons ?? NONE;
   const d = useMemo(() => readRibbons(lanes, columns, items, links), [lanes, columns, items, links]);
   const gaps = useMemo(() => gapsOf(d, detail), [d, detail]);
+  /* a badge stays between the columns' names and the chart's lower edge, and a chart lower than its tallest badge is made as tall */
+  const names = d.columns.some((c) => c.label !== undefined) ? 32 : 2;
+  const tallest = useMemo(() => Math.max(0, ...d.rows.map(({ ribbon: r, drawn }) => (drawn && r.badge ? badgeHeight(r.badge, detail) : 0))), [d, detail]);
   const byId = useMemo(() => new Map(d.items.map((x, i) => [x.id, { item: x, i }])), [d]);
   const scroller = useRef<HTMLDivElement>(null), plot = useRef<HTMLDivElement>(null);
 
@@ -203,9 +206,10 @@ function RibbonChartImpl<T extends RibbonItem>({
   const [near, setNear] = useState<string | null>(null), [held, setHeld] = useState<string | null>(null);   /* under the pointer; with the keyboard's focus */
   const lit = [near, held, chosenNow].find((x) => x !== null && byId.has(x)) ?? null;
   const labelOf = useMemo(() => { const all = new Map(d.lost.map((x) => [x.id, x.label])); for (const x of d.items) all.set(x.id, x.label); return (id: string) => all.get(id) ?? id; }, [d]);
+  /* a ribbon in words, with its badge's */
+  const what = (r: RibbonLink) => (r.badge ? `${r.label} (${[r.badge.title, ...badgeLines(r.badge)].join(', ')})` : r.label);
   const about = useMemo(() => {
     const out = new Map<string, string[]>(), add = (id: string, t: string) => { out.set(id, [...(out.get(id) ?? []), t]); };
-    const what = (r: RibbonLink) => (r.badge ? `${r.label} (${[r.badge.title, r.badge.description].filter(Boolean).join(', ')})` : r.label);
     for (const { ribbon: r, drawn } of d.rows) if (drawn && !missing.has(r.id)) { add(r.to.itemId, W.incoming(labelOf(r.from.itemId), what(r))); add(r.from.itemId, W.outgoing(labelOf(r.to.itemId), what(r))); }
     return out;
   }, [d, missing, W, labelOf]);
@@ -339,7 +343,7 @@ function RibbonChartImpl<T extends RibbonItem>({
           <caption>{W.ribbons(label)}</caption>
           <thead><tr>{(['from', 'to', 'what', 'state'] as const).map((k) => <th key={k} scope="col" lang={fb(k)}>{W[k]}</th>)}</tr></thead>
           <tbody>
-            {d.rows.map(({ ribbon: r, drawn }, i) => <tr key={i}><td>{name(r.from)}</td><td>{name(r.to)}</td><th scope="row">{r.label}</th><td>{(!drawn || missing.has(r.id)) && not}</td></tr>)}
+            {d.rows.map(({ ribbon: r, drawn }, i) => <tr key={i}><td>{name(r.from)}</td><td>{name(r.to)}</td><th scope="row">{what(r)}</th><td>{(!drawn || missing.has(r.id)) && not}</td></tr>)}
             {d.lost.map((x, i) => <tr key={`x${i}`}><td>{x.label}</td><td /><th scope="row">{x.description ?? x.label}</th><td>{not}</td></tr>)}
           </tbody>
         </table>
@@ -354,7 +358,7 @@ function RibbonChartImpl<T extends RibbonItem>({
         <div ref={scroller} className="sg-ribbonchart__scroller" onScroll={onScroll}>
           <div ref={plot} className="sg-ribbonchart__plot" style={{
             gridTemplateColumns: `var(--_gutter) ${gaps.map((g, i) => `${i ? `${g}px ` : ''}${S.card}px`).join(' ')} 20px`,
-            gridTemplateRows: `auto repeat(${d.lanes.length}, auto auto)`,
+            gridTemplateRows: `auto repeat(${d.lanes.length}, auto auto)`, minHeight: tallest ? names + tallest + 2 : undefined,
           }}>
             <div className={cx('sg-ribbonchart__gutter', moved && 'is-moved')} aria-hidden="true" />
             {d.lanes.map((l, i) => <div key={l.id} className="sg-ribbonchart__lane" aria-hidden="true" style={{ gridRow: rowOf(i) }}><span dir="auto">{l.label}</span></div>)}
@@ -392,8 +396,8 @@ function RibbonChartImpl<T extends RibbonItem>({
               </svg>
             )}
             {shapes.map(({ r, s }) => r.badge && (
-              <div key={r.id} className={cx('sg-ribbonchart__badge', detail === 'compact' && 'is-compact')} aria-hidden="true" title={detail === 'compact' ? [r.badge.title, r.badge.description].filter(Boolean).join(', ') : undefined} style={{ insetInlineStart: s.x, top: s.y }}>
-                <b>{badgeText(r.badge, detail)[0]}</b>{detail !== 'compact' && r.badge.description}
+              <div key={r.id} className={cx('sg-ribbonchart__badge', detail === 'compact' && 'is-compact')} aria-hidden="true" title={detail === 'compact' ? [r.badge.title, ...badgeLines(r.badge)].join(', ') : undefined} style={{ insetInlineStart: s.x, top: Math.max(names + badgeHeight(r.badge, detail) / 2, Math.min(s.y, (m?.h ?? Infinity) - 2 - badgeHeight(r.badge, detail) / 2)) }}>
+                {badgeText(r.badge, detail).map((x, i) => (i ? <span key={i}>{x}</span> : <b key={i}>{x}</b>))}
               </div>
             ))}
           </div>
@@ -423,5 +427,7 @@ function CardItem({ itemId, detail, put, current, children }: Card & { children:
     on below the view (the window, or the app's scroll area around the chart), its scrollbar stays at the bottom of the view;
     where the app fixes a bar of its own there, set the CSS variable `--sg-ribbonchart-bottom-inset` to that bar's height. A
     box around the chart that only clips it (for rounded corners, say) needs `overflow: clip`: inside `overflow: hidden` the
-    scrollbar stays at the chart's end. */
+    scrollbar stays at the chart's end. For a legend outside the chart,
+    read the ribbons' colours from the CSS variables `--sg-ribbonchart-carried`, `--sg-ribbonchart-returned` and, for its
+    stripes, `--sg-ribbonchart-returned-hatch`: at the theme they are mixed into its `--sg-surface`. */
 export const RibbonChart = /* @__PURE__ */ forwardRef(RibbonChartImpl) as <T extends RibbonItem = RibbonItem>(props: RibbonChartProps<T> & { ref?: Ref<HTMLElement> }) => ReactElement;

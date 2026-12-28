@@ -47,8 +47,9 @@ export type RibbonEnd = {
 export type RibbonBadge = {
   /** the first line, in bold: what ran, or how long it took */
   title: string;
-  /** a second, quieter line */
-  description?: string;
+  /** quieter text under the title: a string, or a list with a line for each entry (the tools that ran). A line wider than 200 px
+      wraps; an empty one is left out. Not shown at `detail="compact"`, where it is still read */
+  description?: string | readonly string[];
   /** what it says at `detail="compact"`, a word or a number (default: `title`) */
   short?: string;
 };
@@ -161,7 +162,23 @@ export function readRibbons<T extends RibbonItem>(lanes: readonly RibbonLane[], 
 
 /** near enough for a gap to hold a badge before any font is known, so that the server and the browser lay out the same */
 const textWidth = (t: string, px: number) => [...t].reduce((w, c) => w + (c.charCodeAt(0) > 0x1100 ? 1 : 0.6) * px, 0);
-export const badgeText = (b: RibbonBadge, detail: RibbonDetail) => (detail === 'compact' ? [b.short ?? b.title] : [b.title, b.description ?? '']);
+/** the lines under a badge's title */
+export const badgeLines = (b: RibbonBadge): readonly string[] => (typeof b.description === 'string' ? [b.description] : b.description ?? []).filter(Boolean);
+export const badgeText = (b: RibbonBadge, detail: RibbonDetail) => (detail === 'compact' ? [b.short ?? b.title] : [b.title, ...badgeLines(b)]);
+/** the widest a badge's text gets before it wraps, px (the stylesheet's `max-width` of the badge, less its sides) */
+const BADGE = 200;
+/** a badge's height, px, near enough: its lines as they wrap between words */
+export function badgeHeight(b: RibbonBadge, detail: RibbonDetail): number {
+  if (detail === 'compact') return 18;
+  return badgeText(b, detail).reduce((h, t) => {
+    let lines = 1, at = 0;
+    for (const word of t.split(/\s+/)) {
+      const w = textWidth(word, 12), on = at ? at + 7.2 + w : w;
+      if (on <= BADGE) at = on; else { const fit = w > BADGE ? BADGE - 12 : BADGE, of = Math.ceil(w / fit); lines += (at ? 1 : 0) + of - 1; at = w - (of - 1) * fit; }   /* a word wider than a line breaks after the last letter that fits */
+    }
+    return h + lines * 16;
+  }, 10);
+}
 
 /** the column of the first card after `a` on its lane, up to column `end`: a ribbon along the lane goes under it */
 const firstPast = (d: ReadRibbons, a: Place, end: number) => [...d.place.values()].reduce((c, p) => (p.lane === a.lane && p.col > a.col ? Math.min(c, p.col) : c), end);
@@ -178,7 +195,8 @@ export function gapsOf(d: ReadRibbons, detail: RibbonDetail): number[] {
     if (!drawn || !r.badge) continue;
     const a = d.place.get(r.from.itemId)!, b = d.place.get(r.to.itemId)!, there = a.col + 1;
     if (b.col !== there && !(a.lane === b.lane && firstPast(d, a, b.col) === there)) continue;
-    const w = Math.max(...badgeText(r.badge, detail).map((t) => textWidth(t, 12))) + (detail === 'compact' ? 12 : 20) + 12;
+    const text = Math.max(...badgeText(r.badge, detail).map((t) => textWidth(t, 12)));
+    const w = (detail === 'compact' ? text : Math.min(BADGE, text)) + (detail === 'compact' ? 12 : 20) + 12;
     const past = a.lane === b.lane && d.bundles[there] ? S.gap + (d.bundles[there] - 1) * S.slot : 0;
     out[there] = Math.max(out[there], Math.ceil(past + w));
   }

@@ -1991,10 +1991,15 @@ button.sg-sequencechart__item { cursor: pointer; }
    card's surface, so that the band reads as one on the card and off it. --sg-ribbonchart-ground is what the chart
    lies on: the lanes' names, which cards go under, and the line round a ribbon where it crosses another are painted in
    it */
+/* the ribbons' colours: at the theme, for an app's legend outside the chart to read, and at the chart, mixed into the surface it has */
+:where(:root, [data-sg-theme], .sg-ribbonchart) {
+  --sg-ribbonchart-carried: color-mix(in oklab, color-mix(in oklab, var(--sg-iris-500), var(--sg-orchid-500)) 22%, var(--sg-surface));
+  --sg-ribbonchart-returned: color-mix(in oklab, var(--sg-success) 12%, var(--sg-surface)); --sg-ribbonchart-returned-hatch: color-mix(in oklab, var(--sg-success) 26%, var(--sg-surface));
+}
 .sg-ribbonchart {
   --sg-ribbonchart-ground: var(--sg-bg); --_violet: color-mix(in oklab, var(--sg-iris-500), var(--sg-orchid-500)); --_gutter: 88px;
-  --_carried: color-mix(in oklab, var(--_violet) 22%, var(--sg-surface)); --_carried-ink: color-mix(in oklab, var(--_violet) 45%, var(--sg-label)); --_carried-line: var(--_violet);
-  --_returned: color-mix(in oklab, var(--sg-success) 8%, var(--sg-surface)); --_returned-ground: color-mix(in oklab, var(--sg-success) 12%, var(--sg-surface)); --_returned-hatch: color-mix(in oklab, var(--sg-success) 26%, var(--sg-surface)); --_returned-line: var(--sg-success);
+  --_carried: var(--sg-ribbonchart-carried); --_carried-ink: color-mix(in oklab, var(--_violet) 45%, var(--sg-label)); --_carried-line: var(--_violet);
+  --_returned: color-mix(in oklab, var(--sg-success) 8%, var(--sg-surface)); --_returned-ground: var(--sg-ribbonchart-returned); --_returned-hatch: var(--sg-ribbonchart-returned-hatch); --_returned-line: var(--sg-success);
   --_added: color-mix(in oklab, var(--sg-accent) 12%, var(--sg-surface)); --_changed: color-mix(in oklab, var(--sg-warning) 16%, var(--sg-surface));
   container-type: inline-size; color: var(--sg-label); font-size: 13px; line-height: 18px;
 }
@@ -2054,9 +2059,9 @@ button.sg-ribbonchart__row:active:not(:disabled) { box-shadow: inset 0 0 0 1.5px
 .sg-ribbonchart__edge { fill: none; stroke: var(--_carried-line); stroke-width: 1.5; opacity: var(--_hc, 0)var(--_std, 1); transition: var(--_rm-none, opacity var(--sg-duration-fast) ease); }
 .sg-ribbonchart__ribbon.is-returned > .sg-ribbonchart__edge { stroke: var(--_returned-line); }
 .sg-ribbonchart__ribbon.is-lit > .sg-ribbonchart__edge { opacity: 1; stroke-width: var(--_hc, 1.5)var(--_std, 3); }
-.sg-ribbonchart__badge { position: absolute; z-index: 7; transform: translate(calc(-50% * var(--_sg-flip, 1)), -50%); padding: 4px 9px; border: 1px solid var(--sg-success); border-radius: var(--sg-radius-sm); background: var(--sg-surface); box-shadow: var(--sg-shadow-sm); color: var(--sg-label-secondary); font-size: 12px; line-height: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.sg-ribbonchart__badge > b { display: block; font-weight: 600; color: var(--sg-success-text); }
-.sg-ribbonchart__badge.is-compact { padding: 0 5px; border-radius: var(--sg-radius-xs); }
+.sg-ribbonchart__badge { position: absolute; z-index: 7; transform: translate(calc(-50% * var(--_sg-flip, 1)), -50%); padding: 4px 9px; border: 1px solid var(--sg-success); border-radius: var(--sg-radius-sm); background: var(--sg-surface); box-shadow: var(--sg-shadow-sm); color: var(--sg-label-secondary); font-size: 12px; line-height: 16px; box-sizing: border-box; width: max-content; max-width: 220px; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.sg-ribbonchart__badge > * { display: block; } .sg-ribbonchart__badge > b { font-weight: 600; color: var(--sg-success-text); }
+.sg-ribbonchart__badge.is-compact { max-width: none; padding: 0 5px; white-space: nowrap; border-radius: var(--sg-radius-xs); }
 .sg-ribbonchart__empty { padding: 24px 0; text-align: center; color: var(--sg-label-secondary); font-size: 13px; }
 /* a narrow chart: the lanes' names above their lanes, not beside them */
 @container (max-width: 639.98px) {
@@ -2064,10 +2069,11 @@ button.sg-ribbonchart__row:active:not(:disabled) { box-shadow: inset 0 0 0 1.5px
   .sg-ribbonchart__plot { --_gutter: 14px; }
   .sg-ribbonchart__gutter, .sg-ribbonchart__lane { visibility: hidden; height: 0; overflow: hidden; padding: 0; }
   .sg-ribbonchart__rule { height: auto; margin-bottom: 6px; padding-top: 8px; } .sg-ribbonchart__rule.is-first { margin-bottom: 6px; padding: 0; }
-  .sg-ribbonchart__rule > span { display: inline-block; position: sticky; inset-inline-start: 14px; font-weight: 600; color: var(--sg-label-secondary); }
+  .sg-ribbonchart__rule > span { display: inline-block; position: sticky; inset-inline-start: 14px; z-index: 8; background: var(--sg-ribbonchart-ground); box-shadow: 0 0 0 3px var(--sg-ribbonchart-ground); font-weight: 600; color: var(--sg-label-secondary); }
 }
 @media (forced-colors: active) {
-  .sg-ribbonchart { --sg-ribbonchart-ground: Canvas; --_carried: Canvas; --_returned-ground: Canvas; --_returned-hatch: CanvasText; --_carried-line: CanvasText; --_returned-line: CanvasText; }
+  :where(:root, [data-sg-theme], .sg-ribbonchart) { --sg-ribbonchart-carried: Canvas; --sg-ribbonchart-returned: Canvas; --sg-ribbonchart-returned-hatch: CanvasText; }
+  .sg-ribbonchart { --sg-ribbonchart-ground: Canvas; --_carried-line: CanvasText; --_returned-line: CanvasText; }
   .sg-ribbonchart__svg { forced-color-adjust: none; }
   .sg-ribbonchart__edge { opacity: 1; stroke-width: 1; } .sg-ribbonchart__ribbon.is-lit > .sg-ribbonchart__edge { stroke: Highlight; stroke-width: 3; }
   .sg-ribbonchart__card { border: 1px solid CanvasText; } .sg-ribbonchart__card.is-selected { border-color: Highlight; box-shadow: inset 0 0 0 1px Highlight; forced-color-adjust: preserve-parent-color; }

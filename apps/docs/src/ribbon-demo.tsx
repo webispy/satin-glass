@@ -55,7 +55,7 @@ export function tripRuns(t: T): Run[] {
       ],
       ribbons: [
         link('a1 1 2', 'a2 in', went), link('b1 1', 'b2 in', went), link('c1 1', 'c2 in', went),
-        link('a1 out', 'a2 4 5', result, { variant: 'returned', badge: { title: t({ en: 'Research, 16.6 s', ko: '조사 16.6초' }), description: t({ en: 'stays, routes', ko: '숙소, 동선' }), short: sec('16.6') } }),
+        link('a1 out', 'a2 4 5', result, { variant: 'returned', badge: { title: t({ en: 'Research, 16.6 s', ko: '조사 16.6초' }), description: [t({ en: 'Stays, 9.8 s', ko: '숙소 9.8초' }), t({ en: 'Routes, 6.8 s', ko: '동선 6.8초' })], short: sec('16.6') } }),
         link('b1 out', 'b2 4', result, { variant: 'returned', badge: { title: t({ en: 'Search, 12.4 s', ko: '검색 12.4초' }), description: t({ en: 'twice', ko: '2번' }), short: sec('12.4') } }),
         link('c1 out', 'c2 4', result, { variant: 'returned', badge: { title: t({ en: 'Routes, 3.1 s', ko: '길 찾기 3.1초' }), description: t({ en: '3 times', ko: '3번' }), short: sec('3.1') } }),
       ],
