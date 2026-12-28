@@ -190,3 +190,15 @@ test('in forced colours a mark has an edge and the field shows it', async ({ new
   const r = await p.locator(DEMO).evaluate((d) => ({ edge: getComputedStyle(d.querySelector('.sg-composer__token')).boxShadow, field: getComputedStyle(d.querySelector('textarea')).backgroundColor }));
   check('an edge, and nothing over it', / 1px(,|$)/.test(r.edge) && /, 0\)$|transparent/.test(r.field), say(r));
 });
+
+test('a press on an empty part of the card closes the list and keeps the focus and the caret', async ({ newPage }) => {
+  const p = await open(newPage);
+  await empty(p);
+  await p.keyboard.type('@');
+  await rows(p).first().waitFor();
+  const card = await p.locator(`${DEMO} .sg-composer`).boundingBox();
+  await p.mouse.click(card.x + card.width / 2, card.y + card.height - 3);
+  await rows(p).first().waitFor({ state: 'detached' });
+  const at = await field(p).evaluate((t) => ({ on: document.activeElement === t, caret: t.selectionStart, value: t.value }));
+  check('closed, the field focused, the draft and the caret as they were', at.on && at.caret === 1 && at.value === '@', say(at));
+});

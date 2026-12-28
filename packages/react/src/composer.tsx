@@ -14,7 +14,7 @@
    in it). */
 import {
   Children, Component, Fragment, forwardRef, isValidElement, memo, useEffect, useMemo, useRef, useState,
-  type AriaAttributes, type ChangeEvent, type ClipboardEvent, type CompositionEvent, type CSSProperties, type DragEvent, type FocusEvent, type KeyboardEvent, type ReactNode, type TextareaHTMLAttributes,
+  type AriaAttributes, type ChangeEvent, type ClipboardEvent, type CompositionEvent, type CSSProperties, type DragEvent, type FocusEvent, type KeyboardEvent, type MouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type TextareaHTMLAttributes,
 } from 'react';
 import { createOverflowStrip, easing, glide, motionFor, prefersReducedMotion, springTiming, timing, type OverflowStrip, activeIn } from '@satin-glass/core';
 import { ComposerSlot, type ComposerPlug } from './composer-slot';
@@ -713,6 +713,7 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
   const [narrow, setNarrow] = useState(false);
   const inline = wantsInline && !narrow;
   const cardRef = useRef<HTMLDivElement>(null), bodyRef = useRef<HTMLDivElement>(null);
+  const blankPress = useRef<{ x: number; y: number; slop: number; picked: string } | null>(null);
   useEffect(() => {
     const body = bodyRef.current;
     if (!wantsInline || !body) { setNarrow(false); return; }
@@ -1293,13 +1294,62 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
   const notice = { reason, parts: hasSummary ? parts : [], limit: limitShown ? attachmentsLimit : undefined };
   useIsoLayoutEffect(() => { if (hasNotice) lastLedge.current = notice; });
   /* the controls' group: the part of the card that holds the field and the controls, in either layout */
+  /* A press on an empty part of the card goes to the field: the card looks like one input, and its rim, its gaps and the
+     rest of the controls' row are most of it when the draft is short. Empty is one of the composer's own boxes, hit
+     itself: whatever the app puts in (controls, words, cards, a portal's content) is another element and keeps its
+     press, as does the ledge, whose words are to be selected. A strip that scrolls (it has a tabindex then) keeps its
+     own: its scrollbar is in it. A slot's bare text has no
+     element of its own, so a box holding some is left alone. A pointer convenience: no role, key or Tab stop */
+  const blank = (t: EventTarget): boolean => {
+    const f = area.current, el = t as Element;
+    if (!f || f.matches(':disabled')) return false;
+    if (el !== cardRef.current && el !== bodyRef.current && el !== rowList.current && el !== listRef.current
+      && !((el === rowRef.current || el === trayRef.current) && !el.hasAttribute('tabindex'))
+      && el !== f.closest('.sg-composer__field') && el !== f.closest('.sg-field__control')
+      && !(el.parentNode === bodyRef.current && el.classList.contains('sg-composer__bar'))) return false;
+    return !Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.nodeValue!.trim());
+  };
+  const picked = (el: Element) => { const s = el.ownerDocument.getSelection(); return s && !s.isCollapsed ? s.toString() : ''; };
+  const pressing = {
+    /* the whole press is judged, not the click alone: one that began on a control or in words and ended here clicks
+       on the card too. One that moved is a drag, wherever it ends, and so is one that left the card with the button
+       down (its click, if any, is not ours). A touch that turns into a scroll is cancelled and never clicks. Every new
+       press ends the last one's record, on its way down: a control may stop it on its way up */
+    onPointerDownCapture: () => { blankPress.current = null; },
+    onPointerDown: (e: ReactPointerEvent<HTMLDivElement>) => {
+      blankPress.current = e.button === 0 && e.isPrimary !== false && !e.defaultPrevented && !(e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) && blank(e.target)
+        ? { x: e.clientX, y: e.clientY, slop: e.pointerType === 'touch' ? 10 : 4, picked: picked(e.currentTarget) } : null;
+    },
+    onPointerMove: (e: ReactPointerEvent<HTMLDivElement>) => {
+      const was = blankPress.current;
+      if (was && Math.hypot(e.clientX - was.x, e.clientY - was.y) > was.slop) blankPress.current = null;
+    },
+    /* (a finger leaves as it is lifted, before its click: no button is down then) */
+    onPointerLeave: (e: ReactPointerEvent<HTMLDivElement>) => { if (e.buttons) blankPress.current = null; },
+    onPointerCancel: () => { blankPress.current = null; },
+    /* while the field has the focus it keeps it, with its selection and a phone's keyboard */
+    onMouseDown: (e: MouseEvent<HTMLDivElement>) => {
+      if (blankPress.current && !e.defaultPrevented && blank(e.target) && activeIn(area.current!) === area.current) e.preventDefault();
+    },
+    /* otherwise it takes it as the press ends, in the click itself (iOS opens the keyboard only from there); the caret
+       is where the field last had it */
+    onClick: (e: MouseEvent<HTMLDivElement>) => {
+      const was = blankPress.current;
+      blankPress.current = null;
+      if (!was || e.defaultPrevented || e.detail === 0 || !blank(e.target)) return;
+      if (Math.hypot(e.clientX - was.x, e.clientY - was.y) > was.slop) return;
+      const now = picked(e.currentTarget);
+      if (now && now !== was.picked) return;
+      if (activeIn(area.current!) !== area.current) area.current!.focus({ preventScroll: true });
+    },
+  };
   const group = { role: 'group', 'aria-labelledby': ids.group } as const;
   /* where `leading` ends and `trailing` begins, where they share a parent (for measuring the one-line layout) */
   const split = <span className="sg-composer__split" hidden />;
   return (
     <div ref={cardRef} className={cx('sg-composer', className)} style={style} data-sg-layout={inline ? 'inline' : 'stacked'}
       data-sg-controls={inline ? undefined : overflow} data-sg-ledge={ledgeShown ? '' : undefined}
-      data-dropping={(over && takesFiles) || undefined} data-disabled={disabled || undefined} {...drag}>
+      data-dropping={(over && takesFiles) || undefined} data-disabled={disabled || undefined} {...drag} {...pressing}>
       {/* the notice area first: the ledge above the card (the reason, then the app's note and the limit) */}
       {ledgeShown && (
         <div ref={ledgeRef} className="sg-composer__ledge" aria-hidden={hasNotice ? undefined : true}>

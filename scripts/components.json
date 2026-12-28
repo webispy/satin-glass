@@ -2601,7 +2601,7 @@
    ]
   },
   "Composer": {
-   "src": "composer.tsx:216-1356",
+   "src": "composer.tsx:216-1406",
    "category": "data",
    "uses": [
     "Button",
@@ -2716,6 +2716,7 @@
     "sg-composer__summary-sep",
     "sg-composer__tray",
     "sg-composer__tray-list",
+    "sg-field__control",
     "sg-fit",
     "sg-portal",
     "sg-visually-hidden"
@@ -2725,7 +2726,8 @@
     "data.css",
     "foundation.css",
     "navigation.css",
-    "overlays.css"
+    "overlays.css",
+    "selection.css"
    ],
    "pages": [
     "conversation",
@@ -14240,7 +14242,7 @@
    },
    {
     "name": "Composer",
-    "lines": "216-1356",
+    "lines": "216-1406",
     "owners": [
      "Composer"
     ]
