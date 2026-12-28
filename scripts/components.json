@@ -5736,7 +5736,8 @@
     "spec/logview.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/parts.spec.mjs",
-    "spec/rtl.spec.mjs"
+    "spec/rtl.spec.mjs",
+    "spec/workspace.spec.mjs"
    ]
   },
   "MediaViewer": {

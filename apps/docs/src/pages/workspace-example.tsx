@@ -315,7 +315,7 @@ function Inspector({ lang, running, statusOf, times, lines, tab, setTab }: {
             })}
           </TaskList>
         ) : none },
-        { value: 'log', label: t({ en: 'Log', ko: '로그' }), dataAttributes: { 'data-case': 'log' }, content: running ? <LogView className="ws__log" lines={lines} label={t({ en: 'Run log', ko: '실행 로그' })} /> : none },
+        { value: 'log', label: t({ en: 'Log', ko: '로그' }), dataAttributes: { 'data-case': 'log' }, content: running ? <LogView className="ws__log" maxHeight="none" lines={lines} label={t({ en: 'Run log', ko: '실행 로그' })} /> : none },
       ]} />
     </div>
   );
