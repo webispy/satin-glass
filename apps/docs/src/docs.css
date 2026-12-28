@@ -834,7 +834,10 @@ html[lang='ko'] .home, html[lang='ko'] .docs__content > header { word-break: kee
 .ws:not([data-full])::after { content: ""; position: absolute; inset: 0; z-index: 30; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--sg-separator); pointer-events: none; }
 .ws__body { flex: 1; min-height: 0; display: flex; }
 .ws__sidebar { flex: none; }
-.ws__split { flex: 1; min-width: 0; height: 100%; }
+.ws__panes { flex: 1; min-width: 0; min-height: 0; box-sizing: border-box; }
+/* rounded panels stand on the page's grouped background, 12 px in (the example's PANELS_INSET) */
+.ws__panes[data-panes="panels"] { padding: 12px; background: var(--sg-bg-grouped); }
+.ws__split { height: 100%; }
 .ws__list { flex: 1; min-height: 0; }
 .ws__tools { margin-top: 8px; }
 .ws__composer { padding: 8px 12px 12px; }
@@ -849,8 +852,9 @@ html[lang='ko'] .home, html[lang='ko'] .docs__content > header { word-break: kee
    a frame later): the threshold is the example's SIDEBAR + SPLIT */
 .ws { container-type: inline-size; }
 @container (width < 888px) { .ws__sidebar { display: none; } }
-/* the agent workspace's composer control, above it; with the composer floating, the list fills the pane under it */
-.ws-layout { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
+/* the agent workspace's controls (the composer's place, the panes' look), above it; with the composer floating, the list fills the pane under it */
+.ws-layout { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; margin-bottom: 12px; }
+.ws-layout__item { display: flex; align-items: center; gap: 12px; }
 .ws__dock { flex: 1 1 0; min-height: 0; }
 /* full screen, as an app's screen: the visible part of the window, the bars clear of a phone's notch and home
    indicator (not above a keyboard) */
