@@ -38,6 +38,10 @@ const TICK = 1400;
 /* the sidebar's width and the split view's breakpoint: as the workspace narrows, the sidebar moves into its drawer
    while the inspector can still sit beside the conversation, and the inspector becomes a sheet after that */
 const SIDEBAR = 248, SPLIT = 640;
+/* the room around rounded panels, on each side (docs.css): the split view is that much narrower, and so is its
+   breakpoint, so the inspector becomes a sheet at the same width of the workspace in both looks */
+const PANELS_INSET = 12;
+type Panes = 'attached' | 'panels';
 
 type Turn = { id: string; speaker: 'user' | 'assistant'; text: Pair; tools?: boolean; ask?: boolean };
 type Conversation = { id: string; title: Pair; when?: Pair; turns: Turn[] };
@@ -70,23 +74,34 @@ export function WorkspaceExample() {
   const t = useT();
   /* where the composer sits, as in the conversation example: under the list, or floating over its bottom (ComposerDock) */
   const [layout, setLayout] = useState<'flow' | 'float'>('flow');
+  /* the split view's look: panes on one surface, or two rounded panels */
+  const [panes, setPanes] = useState<Panes>('attached');
   return (
     <Page title={t({ en: 'Agent workspace', ko: '에이전트 작업 화면' })} intro={<L
       en="The screen of a made-up agent app, built only from the library's parts: a list of conversations in a sidebar, the open conversation, an inspector beside it that can be resized or collapsed, and a status bar. When the workspace has less room, as on a phone, the sidebar moves into a drawer, and then the inspector into a sheet. Full screen, in the app bar, shows the workspace as an app's screen. The agent's run is scripted, and every name and number is made up."
       ko="라이브러리의 컴포넌트만 조합해 만든 가상 에이전트 앱 화면입니다. 사이드바의 대화 목록, 열린 대화, 크기를 조절하거나 접을 수 있는 인스펙터, 상태 표시줄로 이루어져 있습니다. 휴대폰처럼 작업 화면이 좁아지면 사이드바가 먼저 드로어로, 이어서 인스펙터가 시트로 바뀝니다. 앱 바의 전체 화면 버튼을 누르면 앱 화면처럼 볼 수 있습니다. 에이전트 실행은 미리 짜 둔 것이고, 이름과 숫자는 모두 지어낸 것입니다." />}>
       <div className="ws-layout">
-        <Text variant="subhead" tone="secondary" as="span" aria-hidden="true">{t({ en: 'Composer', ko: '입력란' })}</Text>
-        <SegmentedControl data-case="composer-layout" aria-label={t({ en: 'Composer', ko: '입력란' })} value={layout} onChange={setLayout} size="sm" options={[
-          { value: 'flow', label: t({ en: 'Under the list', ko: '목록 아래' }), dataAttributes: { 'data-case': 'flow' } },
-          { value: 'float', label: t({ en: 'Floating', ko: '떠 있음' }), dataAttributes: { 'data-case': 'float' } },
-        ]} />
+        <div className="ws-layout__item">
+          <Text variant="subhead" tone="secondary" as="span" aria-hidden="true">{t({ en: 'Composer', ko: '입력란' })}</Text>
+          <SegmentedControl data-case="composer-layout" aria-label={t({ en: 'Composer', ko: '입력란' })} value={layout} onChange={setLayout} size="sm" options={[
+            { value: 'flow', label: t({ en: 'Under the list', ko: '목록 아래' }), dataAttributes: { 'data-case': 'flow' } },
+            { value: 'float', label: t({ en: 'Floating', ko: '떠 있음' }), dataAttributes: { 'data-case': 'float' } },
+          ]} />
+        </div>
+        <div className="ws-layout__item">
+          <Text variant="subhead" tone="secondary" as="span" aria-hidden="true">{t({ en: 'Panes', ko: '패널 모양' })}</Text>
+          <SegmentedControl data-case="panes" aria-label={t({ en: 'Panes', ko: '패널 모양' })} value={panes} onChange={setPanes} size="sm" options={[
+            { value: 'attached', label: t({ en: 'Attached', ko: '붙은 패널' }), dataAttributes: { 'data-case': 'attached' } },
+            { value: 'panels', label: t({ en: 'Panels', ko: '둥근 패널' }), dataAttributes: { 'data-case': 'panels' } },
+          ]} />
+        </div>
       </div>
-      <Workspace floating={layout === 'float'} />
+      <Workspace floating={layout === 'float'} panes={panes} />
     </Page>
   );
 }
 
-function Workspace({ floating }: { floating: boolean }) {
+function Workspace({ floating, panes }: { floating: boolean; panes: Panes }) {
   const t = useT(), lang = useLang();
   const toast = useToast();
 
@@ -238,15 +253,17 @@ function Workspace({ floating }: { floating: boolean }) {
     <div className="ws" ref={root} data-demo="workspace" data-roomy={roomy || undefined} data-full={full ? '' : undefined}>
       <div className="ws__body">
         {roomy && <Sidebar ref={side} attached className="ws__sidebar" style={{ width: SIDEBAR }} aria-label={names.list} footer={newButton}>{list(setCurrent)}</Sidebar>}
-        <SplitView className="ws__split" variant="attached" resizable breakpoint={SPLIT} sideSize={340} minSideSize={260} minMainSize={320}
-          collapsed={collapsed} onCollapsedChange={setCollapsed} open={sheet} onOpenChange={setSheet}
-          sideLabel={t({ en: 'Inspector', ko: '인스펙터' })}
-          side={<Inspector lang={lang} running={current === 'units'} statusOf={statusOf} times={times} lines={lines} tab={tab} setTab={setTab} />}>
-          <Head title={conversation.title[lang]} roomy={roomy} opener={opener} onMenu={() => setDrawer(true)} onCreate={create} collapsed={collapsed} setCollapsed={setCollapsed} full={full} toggleFull={toggleFull} />
-          {floating
-            ? <ComposerDock className="ws__dock" composer={composer}>{messages}</ComposerDock>
-            : <>{messages}<div className="ws__composer">{composer}</div></>}
-        </SplitView>
+        <div className="ws__panes" data-panes={panes}>
+          <SplitView className="ws__split" variant={panes} resizable breakpoint={panes === 'panels' ? SPLIT - 2 * PANELS_INSET : SPLIT} sideSize={340} minSideSize={260} minMainSize={320}
+            collapsed={collapsed} onCollapsedChange={setCollapsed} open={sheet} onOpenChange={setSheet}
+            sideLabel={t({ en: 'Inspector', ko: '인스펙터' })}
+            side={<Inspector lang={lang} running={current === 'units'} statusOf={statusOf} times={times} lines={lines} tab={tab} setTab={setTab} />}>
+            <Head title={conversation.title[lang]} roomy={roomy} opener={opener} onMenu={() => setDrawer(true)} onCreate={create} collapsed={collapsed} setCollapsed={setCollapsed} full={full} toggleFull={toggleFull} />
+            {floating
+              ? <ComposerDock className="ws__dock" composer={composer}>{messages}</ComposerDock>
+              : <>{messages}<div className="ws__composer">{composer}</div></>}
+          </SplitView>
+        </div>
       </div>
       <StatusBar dividers trailing={<>
         <StatusButton ref={modelBtn} icon={<Cpu />} aria-haspopup="menu" aria-expanded={modelMenu} onClick={() => setModelMenu((v) => !v)}>{models[model]}</StatusButton>

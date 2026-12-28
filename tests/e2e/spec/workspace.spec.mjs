@@ -4,8 +4,8 @@
 // inspector with nothing to show in one without a run; the inspector's tab kept as it moves into its sheet; the run's
 // last step asks in the conversation, the status bar says so, and the answer becomes the reader's message with the
 // focus on the composer (said in a toast too when it arrives under the drawer); a draft per conversation; the composer
-// floating over the list's bottom (ComposerDock) when chosen; the log filling the inspector before it scrolls; full
-// screen on a phone: the window filled, the page
+// floating over the list's bottom (ComposerDock) when chosen; the log filling the inspector before it scrolls; the
+// panes attached or as rounded panels, the breakpoints at the same widths; full screen on a phone: the window filled, the page
 // behind inert and still, and back where it was afterwards; at phone width, in both languages, nothing scrolls
 // sideways and no status text is cut off.
 // usage: node tests/e2e/run.mjs with E2E_FILES=spec/workspace.spec.mjs; or by hand against a served docs build:
@@ -227,6 +227,30 @@ test('the log wrapped: it grows into the panel before it scrolls', async ({ newP
   await p.locator(WS).evaluate((el) => { el.style.minHeight = '0'; el.style.height = '400px'; }); await settle(p);
   const short = await box();
   check('in a panel too short for them: the log scrolls, its scroller down to the card’s bottom and the card to the panel’s (12 px in)', short.content > short.view + 1 && short.spare >= 0 && short.spare <= 8 && short.under === 12, JSON.stringify(short));
+});
+
+/* ---- the split view's look: attached panes or rounded panels, crossing the breakpoints at the same widths */
+test('the panes attached, and as rounded panels', async ({ newPage }) => {
+  const p = await open(newPage);
+  const look = () => p.locator(WS).evaluate((el) => {
+    const s = el.querySelector('.sg-splitview'), r = s.getBoundingClientRect(), o = el.querySelector('.ws__panes').getBoundingClientRect();
+    const main = s.querySelector('.sg-splitview__main').getBoundingClientRect(), side = s.querySelector('.sg-splitview__side')?.getBoundingClientRect();
+    return { variant: s.dataset.variant, inset: [r.left - o.left, r.top - o.top, o.right - r.right, o.bottom - r.bottom].map(Math.round).join(), gap: side ? Math.round(side.left - main.right) : null };
+  });
+  const pick = async (which) => { await hook(hook(p.locator('.ws-layout'), 'radiogroup', 'panes'), 'radio', which).click(); await settle(p); };
+  await width(p, 1000);
+  await tabOf(p, 'log').click();
+  const attached = await look();
+  await pick('panels');
+  const panels = await look();
+  check('attached: the panes to the edges, no gap; panels: 12 px round them and between them', attached.variant === 'attached' && attached.inset === '0,0,0,0' && attached.gap === 0
+    && panels.variant === 'panels' && panels.inset === '12,12,12,12' && panels.gap === 12, JSON.stringify({ attached, panels }));
+  check('the inspector keeps its tab as the look changes', (await tabOf(p, 'log').getAttribute('aria-selected')) === 'true');
+  const seen = [];
+  for (const w of [888, 887, 640, 639, 640, 888]) { await width(p, w); const s = await state(p); seen.push(`${w}:${+s.sidebar}${+s.narrow}`); }
+  check('panels cross both breakpoints at the attached panes’ widths', seen.join(' ') === '888:10 887:00 640:00 639:01 640:00 888:10', seen.join(' '));
+  await pick('attached');
+  check('and back to attached', (await look()).variant === 'attached');
 });
 
 /* ---- full screen on a phone: the window filled, the page behind inert and still, and back where it was */
