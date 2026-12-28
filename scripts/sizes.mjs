@@ -1,11 +1,11 @@
 // node scripts/sizes.mjs [--check] — what a few usual imports weigh in an app (#718), from the built packages (run
-// `pnpm build` first). Writes scripts/sizes.json; with --check compares with it instead, and fails when a size has
+// `pnpm build` first). Writes scripts/sizes.json and, from it, docs/bundle-sizes.md for people to read; with --check compares with the JSON instead, and fails when a size has
 // moved by more than 0.5 kB and 2%, up or down. When a change is meant to move a size, run this without --check and
-// commit the file, so that the pull request shows what it costs or saves.
+// commit both files, so that the pull request shows what it costs or saves.
 //
 // Each import uses the package's public name, resolved as for the docs app. It is bundled and minified as in an app,
 // with React left out, gzipped (-9) and given in kB (1000 bytes) to one decimal place, with two bundlers:
-//   esbuild    with `splitting`, which gives the README's figures while no code is loaded on demand
+//   esbuild    with `splitting`
 //   rolldown   what Vite builds with
 // Only what loads at first counts: the entry and the chunks it imports statically. What an import() brings later is
 // printed at the end, not recorded. Both bundlers are measured since they need not agree: with esbuild, an import()
@@ -16,7 +16,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
-const OUT = 'scripts/sizes.json';
+const OUT = 'scripts/sizes.json', PAGE = 'docs/bundle-sizes.md';
 const APP = `${ROOT}apps/docs`;
 
 /* the bundlers the workspace already has: tsup's esbuild, and Vite's rolldown (the docs app's) */
@@ -87,6 +87,36 @@ export const moved = (was, is) => [...new Set([...Object.keys(was), ...Object.ke
   .filter((k) => was[k] === undefined || is[k] === undefined || Math.abs(is[k] - was[k]) > Math.max(0.5, was[k] * 0.02) + 1e-9)
   .map((k) => [k, was[k], is[k]]);
 
+/** docs/bundle-sizes.md: the JSON's figures as two tables. */
+export const page = (sizes) => {
+  const js = Object.entries(sizes).filter(([, v]) => typeof v !== 'number'), css = Object.entries(sizes).filter(([, v]) => typeof v === 'number');
+  const n = (v) => v.toFixed(1);
+  return `# Bundle sizes
+
+Written by \`node scripts/sizes.mjs\`; do not edit it by hand. Sizes are in kB (1000 bytes) after gzip, for the code in
+this tree. For a release, read this file at the release's tag (the README's Size
+line up to 0.11.0).
+
+## Components
+
+What an import from \`@satin-glass/react\` adds to an app, bundled and minified, without React. An app that uses several
+components pays for what they share once, so the rows do not add up.
+
+| Import | esbuild | Vite (Rolldown) |
+|---|---:|---:|
+${js.map(([k, v]) => `| ${k.startsWith('all of ') ? `Everything in \`${k.slice(7)}\`` : k === 'everything' ? 'Every component' : k.split(', ').map((x) => `\`${x}\``).join(', ')} | ${n(v.esbuild)} | ${n(v.rolldown)} |`).join('\n')}
+
+## Stylesheets
+
+The files as they are published. \`styles.min.css\` is \`styles.css\` minified; the others are not minified, which a
+bundler does for you. A category file comes on top of \`css/foundation.css\`.
+
+| File | Size |
+|---|---:|
+${css.map(([k, v]) => `| \`${k}\` | ${n(v)} |`).join('\n')}
+`;
+};
+
 /** { name: { bundler: kB } } as one level: 'name (bundler)'. */
 const flat = (sizes) => Object.fromEntries(Object.entries(sizes).flatMap(([n, by]) => (typeof by === 'number' ? [[n, by]] : Object.entries(by).map(([b, v]) => [`${n} (${b})`, v]))));
 
@@ -104,12 +134,16 @@ if (process.argv[1] && import.meta.filename === process.argv[1]) {
 
   if (!process.argv.includes('--check')) {
     writeFileSync(`${ROOT}${OUT}`, `{\n${Object.entries(is).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v).replace(/([:,{])(?=.)/g, '$1 ').replace(/}$/, ' }')}`).join(',\n')}\n}\n`);
+    writeFileSync(`${ROOT}${PAGE}`, page(JSON.parse(readFileSync(`${ROOT}${OUT}`, 'utf8'))));
     console.log(readFileSync(`${ROOT}${OUT}`, 'utf8').trimEnd());
   } else {
+    let doc = '';
+    try { doc = readFileSync(`${ROOT}${PAGE}`, 'utf8'); } catch { /* none yet */ }
+    if (doc !== page(JSON.parse(readFileSync(`${ROOT}${OUT}`, 'utf8')))) { console.error(`${PAGE} does not match ${OUT}: run \`pnpm build && node scripts/sizes.mjs\` and commit both`); process.exitCode = 1; }
     const off = moved(flat(JSON.parse(readFileSync(`${ROOT}${OUT}`, 'utf8'))), flat(is));
     for (const [k, a, b] of off) console.error(`${k}: ${a === undefined ? 'not recorded' : `${a} kB`} -> ${b === undefined ? 'gone' : `${b} kB (${b > a ? '+' : ''}${a === undefined ? 'new' : (b - a).toFixed(1)})`}`);
     if (off.length) {
-      console.error(`\n${OUT} no longer says what the packages weigh. If the change is meant to cost (or save) this, run \`pnpm build && node scripts/sizes.mjs\`, commit the file and say why in the commit message.`);
+      console.error(`\n${OUT} no longer says what the packages weigh. If the change is meant to cost (or save) this, run \`pnpm build && node scripts/sizes.mjs\`, commit the files and say why in the commit message.`);
       process.exitCode = 1;
     } else console.log(`${Object.keys(flat(is)).length} sizes within 0.5 kB or 2% of ${OUT}`);
   }

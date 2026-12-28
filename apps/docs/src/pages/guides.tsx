@@ -3,6 +3,33 @@ import { Banner, Button, Code, Link, Menu, MenuItem, Switch, Text, ThemeProvider
 import { Demo, Snippet, Page, Section } from '../shared';
 import { L, useT } from '../i18n';
 import { useSite } from '../frame';
+import { ALL } from '../api';
+import CSS_NEEDS from '../css-needs.json';
+
+const REPO = 'https://github.com/webispy/satin-glass/blob/main';
+
+/* every category, what it holds (the reference's own inventory) and the stylesheets it needs besides foundation's
+   (css-needs.json, which the e2e suites read too: css-split checks it) */
+function Categories() {
+  const t = useT();
+  const inside = (c: string) => Object.keys(ALL).filter((n) => ALL[n].category === c && ['component', 'hook', 'function'].includes(ALL[n].kind) && !/Icon$/.test(n)).sort((a, b) => a.localeCompare(b, 'en'));
+  const css = (names: readonly string[]) => names.map((n) => <Code key={n}>{n}</Code>).flatMap((x, i) => (i ? [' ', x] : [x]));
+  return (
+    <div className="api__scroll" tabIndex={0} role="region" aria-label={t({ en: 'Categories and their stylesheets', ko: '카테고리와 스타일시트' })}>
+      <table className="api__table guide__categories">
+        <thead><tr>
+          <th scope="col">{t({ en: 'Category', ko: '카테고리' })}</th><th scope="col">{t({ en: 'CSS to load as well', ko: '함께 불러올 CSS' })}</th>
+          <th scope="col">{t({ en: 'What it holds', ko: '들어 있는 것' })}</th>
+        </tr></thead>
+        <tbody>{Object.entries(CSS_NEEDS).map(([c, needs]) => (
+          <tr key={c} data-category={c}><th scope="row"><code>{c}</code></th>
+            <td>{c === 'foundation' ? t({ en: <>none (<Code>overlays</Code> for <Code>Portal</Code>)</>, ko: <>없음(<Code>Portal</Code>을 쓰면 <Code>overlays</Code>)</> }) : needs.length ? css(needs) : t({ en: 'none', ko: '없음' })}</td>
+            <td>{inside(c).flatMap((n, i) => [i ? ', ' : '', <a key={n} className="api__ref" href={`#/${n}`}>{n}</a>])}{c === 'foundation' && t({ en: ', and the icons', ko: ', 아이콘' })}</td></tr>
+        ))}</tbody>
+      </table>
+    </div>
+  );
+}
 
 export function GettingStarted() {
   const t = useT(), site = useSite();
@@ -24,21 +51,30 @@ export function GettingStarted() {
         <div className="guide">
           <p><L en="The simplest start is one stylesheet with every component's styles." ko="가장 간단하게는 모든 컴포넌트의 스타일이 든 파일 하나를 불러옵니다." /></p>
           <Snippet lang="tsx">{`import '@satin-glass/react/styles.css';`}</Snippet>
-          <p><L en={<>Or load only the categories you use. <Code>foundation.css</Code> comes first (it holds the tokens); the others load in any order. Selection needs controls and overlays; data needs controls, selection, overlays and layout.</>}
-            ko={<>쓰는 카테고리만 불러올 수도 있습니다. <Code>foundation.css</Code>가 맨 먼저 오고(토큰이 들어 있음), 나머지는 순서와 상관없습니다. selection에는 controls와 overlays가, data에는 controls, selection, overlays, layout이 함께 필요합니다.</>} /></p>
+          <p><L en={<>You can also load only the categories you use. <Code>foundation.css</Code> comes first, since it holds the tokens; the order of the others does not matter. Some categories are built from the components of others and need their stylesheets too, as the table shows.</>}
+            ko={<>쓰는 카테고리의 CSS만 불러올 수도 있습니다. 토큰이 들어 있는 <Code>foundation.css</Code>를 맨 먼저 불러오고, 나머지 순서는 상관없습니다. 다른 카테고리의 컴포넌트를 쓰는 카테고리는 그쪽 CSS도 필요합니다. 필요한 CSS는 아래 표에 있습니다.</>} /></p>
           <Snippet lang="tsx">{`import '@satin-glass/react/css/foundation.css';   // always first
 import '@satin-glass/react/css/controls.css';
-import '@satin-glass/react/css/overlays.css';     // needed by selection and data
-import '@satin-glass/react/css/layout.css';       // needed by data
-import '@satin-glass/react/css/selection.css';    // needed by data
-import '@satin-glass/react/css/data.css';`}</Snippet>
-          <p><L en={<>If your app orders its own CSS layers (a utility framework, for example), use <Code>styles.layer.css</Code>: everything sits in <Code>@layer satin-glass</Code>, so your unlayered styles win whatever their specificity.</>}
-            ko={<>앱에서 CSS 레이어 순서를 직접 관리한다면(유틸리티 CSS 프레임워크 등) <Code>styles.layer.css</Code>를 쓰세요. 모든 스타일이 <Code>@layer satin-glass</Code> 안에 들어 있어서, 레이어 밖의 앱 스타일이 명시도와 상관없이 우선합니다.</>} /></p>
+import '@satin-glass/react/css/overlays.css';     // needed by navigation
+import '@satin-glass/react/css/navigation.css';
+
+import { ThemeProvider } from '@satin-glass/react/foundation';
+import { Button } from '@satin-glass/react/controls';
+import { TabBar } from '@satin-glass/react/navigation';`}</Snippet>
+          <Categories />
+          <p><L en={<>You can import components from the package root or from a category path; bundlers drop what you do not use either way. The category paths make it easier to match components with their stylesheets. <Link href={`${REPO}/docs/bundle-sizes.md`}>Bundle sizes</Link> lists what common imports and each stylesheet weigh.</>}
+            ko={<>컴포넌트는 패키지 루트에서 가져와도 되고 카테고리 경로에서 가져와도 됩니다. 어느 쪽이든 번들러가 쓰지 않는 코드를 뺍니다. 카테고리 경로로 가져오면 어떤 CSS를 함께 불러와야 하는지 알기 쉽습니다. 자주 쓰는 컴포넌트와 CSS 파일의 크기는 <Link href={`${REPO}/docs/bundle-sizes.md`}>번들 크기</Link>(영어)에 있습니다.</>} /></p>
+          <p><L en={<>If your app orders its own CSS layers, for example with a utility framework, use <Code>styles.layer.css</Code>. All its rules are in <Code>@layer satin-glass</Code>, so unlayered styles of your own win whatever their specificity.</>}
+            ko={<>유틸리티 CSS 프레임워크를 쓰는 등 앱에서 CSS 레이어 순서를 직접 정한다면 <Code>styles.layer.css</Code>를 쓰세요. 모든 스타일이 <Code>@layer satin-glass</Code> 안에 있어서, 레이어 밖에 둔 앱 스타일이 명시도와 상관없이 우선합니다.</>} /></p>
           <Snippet lang="css">{`@import '@satin-glass/react/styles.layer.css';
 /* or one category, in the layer yourself */
 @import '@satin-glass/react/css/controls.css' layer(satin-glass);`}</Snippet>
+          <p><L en={<>A few declarations are marked <Code>!important</Code>, such as those for a hidden tab panel, visually hidden text and forced colours. In a layer, these also win over an unlayered <Code>!important</Code> of yours. To override one, put your own <Code>!important</Code> in a layer ordered before <Code>satin-glass</Code>. <Link href={`${REPO}/packages/core/test/css-allowlist.json`}>The list</Link> gives the reason for each.</>}
+            ko={<>숨긴 탭 패널, 화면에서 숨긴 텍스트, 강제 색상 모드 등에 쓰는 몇 가지 선언에는 <Code>!important</Code>가 붙어 있습니다. 레이어 안의 <Code>!important</Code>는 레이어 밖에 둔 앱의 <Code>!important</Code>보다도 우선합니다. 이런 선언을 덮어쓰려면 <Code>satin-glass</Code>보다 앞에 둔 레이어에서 <Code>!important</Code>를 쓰세요. 선언마다 붙인 이유는 <Link href={`${REPO}/packages/core/test/css-allowlist.json`}>목록</Link>(영어)에 있습니다.</>} /></p>
           <p><L en={<>Without a bundler (a <Code>&lt;link&gt;</Code> tag or a CDN), use <Code>styles.min.css</Code>. It is <Code>styles.css</Code> minified, under half its size once both are gzipped, with a source map back to it. A bundler minifies <Code>styles.css</Code> for you.</>}
             ko={<>번들러 없이(<Code>&lt;link&gt;</Code> 태그나 CDN) 쓴다면 <Code>styles.min.css</Code>를 쓰세요. <Code>styles.css</Code>를 minify한 파일로, 둘 다 gzip으로 압축하면 크기가 절반이 안 되고, <Code>styles.css</Code>를 가리키는 소스맵이 있습니다. 번들러는 <Code>styles.css</Code>를 직접 minify합니다.</>} /></p>
+          <p><L en={<>Without React, use the CSS variables in <Link href={`${REPO}/packages/tokens/README.md`}><Code>@satin-glass/tokens</Code></Link>, and the same component styles with the behaviour behind them in <Link href={`${REPO}/packages/core/README.md`}><Code>@satin-glass/core</Code></Link>.</>}
+            ko={<>React 없이 쓴다면 CSS 변수는 <Link href={`${REPO}/packages/tokens/README.md`}><Code>@satin-glass/tokens</Code></Link>에, 같은 컴포넌트 스타일과 그 동작 코드는 <Link href={`${REPO}/packages/core/README.md`}><Code>@satin-glass/core</Code></Link>에 있습니다.</>} /></p>
         </div>
       </Section>
 
@@ -66,8 +102,6 @@ export function App() {
     <YourApp />
   </Toaster>
 </ThemeProvider>`}</Snippet>
-          <p><L en={<>Import components from the package root or from their category path (<Code>@satin-glass/react/controls</Code>, <Code>/data</Code> …); bundlers drop what you do not use either way.</>}
-            ko={<>컴포넌트는 패키지 루트에서 가져오거나 카테고리 경로(<Code>@satin-glass/react/controls</Code>, <Code>/data</Code> …)에서 가져옵니다. 어느 쪽이든 번들러가 쓰지 않는 것은 뺍니다.</>} /></p>
         </div>
       </Section>
 
@@ -79,11 +113,20 @@ export function App() {
         </div>
       </Section>
 
+      <Section title={t({ en: 'Browsers and versions', ko: '브라우저와 버전' })}>
+        <div className="guide">
+          <p><L en={<>The library supports current Chrome, Edge, Safari and Firefox. Its styles use <Code>linear()</Code> easing, <Code>color-mix()</Code>, <Code>:has()</Code> and container queries, so the oldest versions that work are about Chrome and Edge 113, Safari 17.2 and Firefox 121. Where <Code>backdrop-filter</Code> is missing, glass is drawn as an opaque surface.</>}
+            ko={<>최신 Chrome, Edge, Safari, Firefox를 지원합니다. 스타일에 <Code>linear()</Code> 이징, <Code>color-mix()</Code>, <Code>:has()</Code>, 컨테이너 쿼리를 쓰기 때문에 대략 Chrome·Edge 113, Safari 17.2, Firefox 121 이상이 필요합니다. <Code>backdrop-filter</Code>를 지원하지 않는 브라우저에서는 유리를 불투명한 면으로 그립니다.</>} /></p>
+          <p><L en={<>Before 1.0, a minor release (0.x) can change or remove APIs. The <Link href={`${REPO}/CHANGELOG.md`}>changelog</Link> lists each change under Changed or Breaking changes, with what to use instead. Patch releases only fix bugs.</>}
+            ko={<>1.0 전에는 마이너 릴리스(0.x)에서 API가 바뀌거나 없어질 수 있습니다. 바뀐 내용과 대신 쓸 방법은 <Link href={`${REPO}/CHANGELOG.md`}>변경 내역</Link>(영어)의 Changed와 Breaking changes에 적습니다. 패치 릴리스에서는 버그만 고칩니다.</>} /></p>
+        </div>
+      </Section>
+
       <Section title={t({ en: 'Next', ko: '다음' })}>
         <div className="guide">
           <Banner tone="info" title={t({ en: 'The gallery shows each component working, with the code to use it; this reference lists every option and the values each component is drawn with.', ko: '갤러리에는 컴포넌트마다 실제로 동작하는 데모와 쓰는 코드가, 이 레퍼런스에는 모든 옵션과 컴포넌트를 그리는 값이 있습니다.' })} />
-          <Text variant="subhead" tone="secondary" as="p"><L en={<>Start with <Link href={site('gallery', '#/buttons')}>Buttons</Link> or <Link href={site('gallery', '#/table')}>Tables</Link>; the <Link href={site('gallery', '#/material')}>Material</Link> page explains the glass and its light. <Link href="#/guide/theming">Theming</Link> covers the settings and colours, <Link href="#/guide/a11y">Accessibility</Link> what the components do and what they need from you.</>}
-            ko={<><Link href={site('gallery', '#/buttons')}>버튼</Link>이나 <Link href={site('gallery', '#/table')}>표</Link>부터 보세요. <Link href={site('gallery', '#/material')}>재질</Link> 페이지에서 유리와 빛을 설명합니다. 설정과 색은 <Link href="#/guide/theming">테마</Link>에, 컴포넌트가 하는 것과 앱이 해 줘야 하는 것은 <Link href="#/guide/a11y">접근성</Link>에 있습니다.</>} /></Text>
+          <Text variant="subhead" tone="secondary" as="p"><L en={<>Start with <Link href={site('gallery', '#/buttons')}>Buttons</Link> or <Link href={site('gallery', '#/table')}>Tables</Link>; the <Link href={site('gallery', '#/material')}>Material</Link> page explains the glass and its light. <Link href="#/guide/theming">Theming</Link> covers the settings and colours. <Link href="#/guide/a11y">Accessibility</Link> says what the components do and what they need from you, and <Link href="#/guide/integration">Integration</Link> covers server rendering and shadow DOM.</>}
+            ko={<><Link href={site('gallery', '#/buttons')}>버튼</Link>이나 <Link href={site('gallery', '#/table')}>표</Link>부터 보세요. <Link href={site('gallery', '#/material')}>재질</Link> 페이지에서 유리와 빛을 설명합니다. 설정과 색은 <Link href="#/guide/theming">테마</Link>에, 컴포넌트가 하는 것과 앱이 해 줘야 하는 것은 <Link href="#/guide/a11y">접근성</Link>에, 서버 렌더링과 Shadow DOM은 <Link href="#/guide/integration">연동</Link>에 있습니다.</>} /></Text>
         </div>
       </Section>
     </Page>
@@ -163,6 +206,27 @@ const theme = createTheme({ reduceMotion: true, reduceTransparency: true, motion
         </div>
       </Section>
 
+      <Section title={t({ en: 'Language and words', ko: '언어와 문구' })}>
+        <div className="guide">
+          <p><L en={<>Set <Code>locale</Code> once in the theme. It decides how dates, times and numbers are written and how tables sort text, and can be any locale. The words components write themselves come in English and Korean; under any other language they are in English until you supply your own in <Code>messages</Code>.</>}
+            ko={<><Code>locale</Code>은 테마에서 한 번만 정하면 됩니다. 날짜, 시간, 숫자의 표기와 표의 정렬 순서가 이 로케일을 따르며, 어떤 로케일이든 쓸 수 있습니다. 컴포넌트 내장 문구는 영어와 한국어로 제공합니다. 다른 언어에서는 <Code>messages</Code>에 문구를 넣기 전까지 영어로 나옵니다.</>} /></p>
+          <Snippet lang="tsx">{`const theme = createTheme({
+  locale: 'ja-JP',
+  messages: { cancel: 'キャンセル', time: { hour: '時', minute: '分', done: '完了' } },
+});`}</Snippet>
+          <p><L en={<>You can supply only the words you need; the type <Link href="#/MessagesOverride"><Code>MessagesOverride</Code></Link> lists every key. A component looks for each word in this order:</>}
+            ko={<>전체를 다 넣지 않고 필요한 문구만 넣어도 됩니다. 모든 키는 <Link href="#/MessagesOverride"><Code>MessagesOverride</Code></Link> 타입에 있습니다. 컴포넌트는 다음 순서로 문구를 찾습니다.</>} /></p>
+          <ol>
+            <li><L en={<>the component's own <Code>labels</Code>;</>} ko={<>컴포넌트에 직접 준 <Code>labels</Code></>} /></li>
+            <li><L en={<>the <Code>messages</Code> of the nearest <Code>ThemeProvider</Code>;</>} ko={<>가장 가까운 <Code>ThemeProvider</Code>의 <Code>messages</Code></>} /></li>
+            <li><L en={<>the <Code>messages</Code> of the providers outside that one, going outwards until the language or script changes;</>} ko={<>그 바깥 <Code>ThemeProvider</Code>들의 <Code>messages</Code>. 언어나 문자 체계가 달라지는 곳까지만 찾습니다.</>} /></li>
+            <li><L en="the built-in words." ko="내장 문구" /></li>
+          </ol>
+          <p><L en={<>A blank string counts as left out, and when a function returns a blank word, the built-in word is used. A component whose own <Code>locale</Code> has another language or script uses the built-in words for it, not the theme's. Built-in English shown under another language is marked with <Code>lang</Code>, so that a screen reader reads it as English.</>}
+            ko={<>빈 문자열은 넣지 않은 것으로 봅니다. 함수가 빈 문자열을 돌려주면 내장 문구를 씁니다. 컴포넌트에 직접 준 <Code>locale</Code>의 언어나 문자 체계가 테마와 다르면 테마의 문구 대신 그 로케일의 내장 문구를 씁니다. 다른 언어의 화면에 내장 영어 문구가 나올 때는 스크린 리더가 영어로 읽도록 <Code>lang</Code> 속성을 붙입니다.</>} /></p>
+        </div>
+      </Section>
+
       <Section title={t({ en: 'Nesting', ko: '중첩' })}>
         <div className="guide">
           <p><L en={<>Themes nest: a provider inside another sets its own part of the page, such as a dark panel in a light app. An unset <Code>motion</Code>, <Code>grooves</Code> or <Code>locale</Code> inherits from the provider outside. Menus, dialogs and toasts render at the end of the page but keep the theme of the provider they were opened from.</>}
@@ -224,8 +288,8 @@ export function Accessibility() {
               ko="대화상자·시트·드로어는 열려 있는 동안 포커스를 안에 두고, 닫히면 연 컨트롤로 돌려줍니다. 메뉴는 Safari에서도 포커스를 버튼으로 돌려줍니다." /></li>
             <li><L en="Focus is always visible, in every theme and with forced colours."
               ko="포커스는 모든 테마와 강제 색상 모드에서 언제나 보입니다." /></li>
-            <li><L en="The system's reduced motion, reduced transparency, increased contrast and forced colours are followed. Each can also be set in the app (see Theming), for remote desktops where motion and blur stutter."
-              ko="시스템의 동작 줄이기, 투명도 줄이기, 대비 높이기, 강제 색상 모드를 따릅니다. 움직임과 블러가 끊기는 원격 데스크톱 등을 위해 앱에서 직접 켤 수도 있습니다(테마 참고)." /></li>
+            <li><L en="The system's reduced motion, reduced transparency, increased contrast and forced colours are followed. The app can also set the first three itself (see Theming), for remote desktops where motion and blur stutter."
+              ko="시스템의 동작 줄이기, 투명도 줄이기, 대비 높이기, 강제 색상 모드를 따릅니다. 강제 색상 모드를 뺀 세 가지는 앱에서 직접 켤 수도 있어서, 움직임과 블러가 끊기는 원격 데스크톱 등에서 쓸 수 있습니다(테마 참고)." /></li>
             <li><L en="Charts keep their data as a table for screen readers and announce the point under the keyboard."
               ko="차트는 스크린 리더용으로 데이터를 표로 갖고 있고, 키보드로 고른 점을 읽어 줍니다." /></li>
             <li><L en="Text colours meet WCAG contrast in every built-in theme; the token build fails otherwise."
@@ -245,8 +309,8 @@ export function Accessibility() {
               ko={<>보이는 라벨이 짧은 필드에 더 긴 이름이 필요하면 <Code>aria-label</Code>을 지정합니다. 모든 폼 컨트롤에서 <Code>label</Code> 대신 접근성 이름이 되며, 라벨 텍스트를 단어로 포함해야 합니다("B" 라벨이면 "비교할 호출 (B)").</>} /></li>
             <li><L en="Not colour alone: a status shown in colour also shows in text or an icon (Tag and Banner take both)."
               ko="색에만 기대지 않기: 색으로 나타내는 상태는 텍스트나 아이콘으로도 함께 보여 줍니다(Tag와 Banner는 둘 다 받습니다)." /></li>
-            <li><L en={<>The page's language on <Code>{'<html lang>'}</Code>, and the same language once in <Code>{"createTheme({ locale })"}</Code>: dates, times, numbers and sorting follow any locale; the words components write themselves come in English and Korean. For another language, pass your words as <Code>{"createTheme({ locale, messages })"}</Code>; the ones you leave out stay English. When your words name a control that shows a label (a page number, say), keep that label inside the name as a word.</>}
-              ko={<><Code>{'<html lang>'}</Code>에 페이지 언어를 적고, 같은 언어를 <Code>{"createTheme({ locale })"}</Code>에 한 번 정합니다. 날짜·시간·숫자·정렬은 어떤 로케일이든 따르고, 컴포넌트 내장 문구는 영어와 한국어를 지원합니다. 다른 언어에서는 <Code>{"createTheme({ locale, messages })"}</Code>로 문구를 넣고, 넣지 않은 문구는 영어로 표시됩니다. 보이는 라벨이 있는 컨트롤의 접근성 이름에는 그 라벨이 단어로 들어가야 합니다.</>} /></li>
+            <li><L en={<>The page's language on <Code>{'<html lang>'}</Code>, and the same language once in <Code>{"createTheme({ locale })"}</Code>: dates, times, numbers and sorting follow any locale; the words components write themselves come in English and Korean. For another language, pass your words as <Code>{"createTheme({ locale, messages })"}</Code>; <Link href="#/guide/theming">Theming</Link> says what is shown for the ones you leave out. When your words name a control that shows a label (a page number, say), keep that label inside the name as a word.</>}
+              ko={<><Code>{'<html lang>'}</Code>에 페이지 언어를 적고, 같은 언어를 <Code>{"createTheme({ locale })"}</Code>에 한 번 정합니다. 날짜, 시간, 숫자 표기와 표의 정렬은 어떤 로케일이든 그 방식을 따르고, 컴포넌트 내장 문구는 영어와 한국어를 지원합니다. 다른 언어에서는 <Code>{"createTheme({ locale, messages })"}</Code>로 문구를 넣습니다. 넣지 않은 문구를 어떻게 정하는지는 <Link href="#/guide/theming">테마</Link>에 있습니다. 보이는 라벨이 있는 컨트롤의 접근성 이름에는 그 라벨이 독립된 단어로 들어가야 합니다.</>} /></li>
           </ul>
         </div>
       </Section>
@@ -315,6 +379,92 @@ export function Forms() {
             ko={<><Code>required</Code>는 필드가 비어 있는 동안 제출을 막습니다. TextField와 Checkbox는 브라우저가 안내 문구를 보여 주고, Select, Combobox, ChipGroup, DatePicker, DateRangePicker, TimePicker, DateTimePicker는 필드 아래에 안내 문구를 보여 줍니다(<Code>requiredMessage</Code>로 문구를 바꿀 수 있습니다). <Code>form</Code>은 form 요소 밖에 있는 필드를 id로 그 폼에 연결합니다. RadioGroup은 각 Radio에 지정합니다. 앱이 취소하지 않은 초기화는 폼 데이터에 값을 넣는 각 필드를 <Code>onChange</Code> 호출 없이 기본값(<Code>defaultValue</Code>, Checkbox는 <Code>defaultChecked</Code>)으로 되돌립니다. 제어 컴포넌트로 쓰는 필드는 앱이 가진 값을 다시 보여 주고, 상태는 앱이 되돌립니다.</>} /></p>
           <p><L en={<>A working example is on <a href={site('gallery', '#/form')}>the gallery's Form page</a>.</>}
             ko={<>동작하는 예제는 <a href={site('gallery', '#/form')}>갤러리의 폼 페이지</a>에서 볼 수 있습니다.</>} /></p>
+        </div>
+      </Section>
+    </Page>
+  );
+}
+
+/** Where the app is more than a page the browser draws by itself: a server, a locked page's fixed parts, a shadow root */
+export function Integration() {
+  const t = useT(), site = useSite();
+  return (
+    <Page title={t({ en: 'Integration', ko: '연동' })}
+      intro={<L en="What to set up when an app renders on a server, fixes its own bars to the window, or puts components inside a shadow root."
+        ko="서버에서 렌더링하거나, 창에 고정한 요소가 있거나, shadow root 안에서 컴포넌트를 쓸 때 앱에서 해야 할 일입니다." />}>
+      <Section title={t({ en: 'Server rendering', ko: '서버 렌더링' })}>
+        <div className="guide">
+          <p><L en={<>The components can be rendered on a server with <Code>renderToString</Code>. The tests render a page of components from each category this way, check that the HTML is the same every time, and hydrate it in jsdom without a mismatch. If a page has several roots, such as islands, give each its own <Code>identifierPrefix</Code> and pass the same one to <Code>renderToString</Code> and <Code>hydrateRoot</Code>. The ids come from React's <Code>useId</Code>, so two roots with the same prefix would produce the same ids.</>}
+            ko={<>컴포넌트는 서버에서 <Code>renderToString</Code>으로 렌더링할 수 있습니다. 카테고리마다 대표 컴포넌트를 모은 페이지를 이렇게 렌더링해, 매번 같은 HTML이 나오는지와 jsdom에서 불일치 없이 하이드레이션되는지 테스트합니다. 아일랜드처럼 한 페이지에 루트가 여럿이면 루트마다 다른 <Code>identifierPrefix</Code>를 정하고, <Code>renderToString</Code>과 <Code>hydrateRoot</Code>에 같은 값을 넘기세요. id를 React의 <Code>useId</Code>로 만들기 때문에, 접두사가 같으면 id가 겹칩니다.</>} /></p>
+          <Snippet lang="tsx">{`// on the server
+renderToString(<App />, { identifierPrefix: 'cart-' });
+
+// in the browser
+hydrateRoot(element, <App />, { identifierPrefix: 'cart-' });`}</Snippet>
+          <p><L en={<>The server does not know the user's system settings. It draws a theme set to <Code>'system'</Code> as light, with standard contrast, and the page changes to the browser's settings once it has hydrated. To avoid that change, pass the user's choice yourself, from a cookie for example.</>}
+            ko={<>서버는 사용자의 시스템 설정을 알 수 없습니다. 그래서 <Code>'system'</Code>으로 둔 테마는 라이트와 기본 대비로 먼저 그려지고, 하이드레이션이 끝나면 브라우저 설정에 맞게 바뀝니다. 이 변화를 피하려면 쿠키 등에 저장해 둔 사용자의 선택을 직접 넘기세요.</>} /></p>
+          <p><L en={<>Reduced motion and reduced transparency need no such care: the CSS follows the browser's setting from the start. For reduced transparency, the browser has to report the setting. Chrome and Edge do from version 118; Safari does not yet, and Firefox only behind a preference.</>}
+            ko={<>동작 줄이기와 투명도 줄이기는 CSS가 처음부터 브라우저 설정을 따르므로 따로 할 일이 없습니다. 다만 투명도 줄이기는 브라우저가 이 설정을 알려 줄 때만 적용됩니다. Chrome과 Edge는 118부터 지원하고, Safari는 아직 지원하지 않으며, Firefox는 별도 설정을 켜야 합니다.</>} /></p>
+          <p><L en={<>Pass the date components a local date, built from its parts on each side. JavaScript reads <Code>new Date('2026-12-01')</Code> as midnight UTC, which can be a different day on the server and in the browser.</>}
+            ko={<>날짜 컴포넌트에 넘기는 날짜는 서버와 브라우저에서 각각 연, 월, 일을 나눠 로컬 날짜로 만드세요. JavaScript는 <Code>new Date('2026-12-01')</Code>을 UTC 자정으로 읽기 때문에, 서버와 브라우저에서 서로 다른 날이 될 수 있습니다.</>} /></p>
+          <Snippet lang="tsx">{`const [y, m, d] = '2026-12-01'.split('-').map(Number);
+const date = new Date(y, m - 1, d, 12);`}</Snippet>
+        </div>
+      </Section>
+
+      <Section title={t({ en: 'React Server Components', ko: 'React 서버 컴포넌트' })}>
+        <div className="guide">
+          <p><L en={<>In a framework with server components, such as the Next.js App Router, the library's components are client components. A server component can render them and pass them data, but not functions.</>}
+            ko={<>Next.js App Router처럼 서버 컴포넌트를 쓰는 환경에서 이 라이브러리의 컴포넌트는 클라이언트 컴포넌트입니다. 서버 컴포넌트에서 렌더링하고 데이터를 넘길 수 있지만, 함수는 넘길 수 없습니다.</>} /></p>
+          <p><L en={<>Plain functions such as <Code>createTheme</Code>, <Code>tableToCSV</Code>, <Code>niceTicks</Code> and <Code>pageWindow</Code> are not limited to the client, so a server component can import them, from the package root or a category path, and call them. It can also make a theme whose <Code>messages</Code> are all strings. Some words are functions, as below. A theme that has one must be made in a client module, the one that renders the <Code>ThemeProvider</Code>.</>}
+            ko={<><Code>createTheme</Code>, <Code>tableToCSV</Code>, <Code>niceTicks</Code>, <Code>pageWindow</Code> 같은 일반 함수는 서버 컴포넌트에서도 패키지 루트나 카테고리 경로에서 가져와 호출할 수 있습니다. <Code>messages</Code>가 모두 문자열이면 테마도 서버 컴포넌트에서 만들 수 있습니다. 아래처럼 함수로 된 문구가 있으면 <Code>ThemeProvider</Code>를 렌더링하는 클라이언트 모듈에서 테마를 만드세요.</>} /></p>
+          <Snippet lang="tsx">{`'use client';
+import { ThemeProvider, createTheme } from '@satin-glass/react';
+
+const theme = createTheme({ locale: 'ja-JP', messages: { date: { days: (n) => \`\${n}日\` } } });
+
+export function Providers({ children }) {
+  return <ThemeProvider theme={theme}>{children}</ThemeProvider>;
+}`}</Snippet>
+        </div>
+      </Section>
+
+      <Section title={t({ en: 'Fixed elements while a modal is open', ko: '모달이 열려 있을 때의 고정 요소' })}>
+        <div className="guide">
+          <p><L en={<>A modal locks the page's scroll. Where scrollbars take up room (with a mouse on Windows, or on a Mac set to always show them), the page's scrollbar then disappears and the page becomes that much wider. The library holds the page's content still, but not what your app fixes to the window with <Code>position: fixed</Code> and places or sizes from the right edge: a bar across the window, a centred box or a button on the right.</>}
+            ko={<>모달이 열리면 페이지 스크롤이 잠깁니다. 스크롤바가 자리를 차지하는 환경(마우스를 쓰는 Windows, 스크롤바를 항상 표시하는 macOS)에서는 이때 페이지의 스크롤바가 사라지고 그만큼 페이지가 넓어집니다. 페이지 내용은 라이브러리가 제자리에 두지만, 앱이 <Code>position: fixed</Code>로 창에 고정하고 오른쪽 끝을 기준으로 위치나 크기를 정한 요소는 그대로 두면 밀립니다. 창 너비를 채우는 바, 가운데에 둔 상자, 오른쪽 버튼이 그렇습니다.</>} /></p>
+          <p><L en={<>Add <Code>--sg-scroll-lock-gap</Code> to the right inset of such an element, or it shifts each time a modal opens and closes.</>}
+            ko={<>이런 요소의 <Code>right</Code> 값에 <Code>--sg-scroll-lock-gap</Code>을 더하면 모달을 열고 닫아도 움직이지 않습니다.</>} /></p>
+          <Snippet lang="css">{`.toolbar { position: fixed; left: 0; right: var(--sg-scroll-lock-gap, 0px); }
+.help-button { position: fixed; right: calc(20px + var(--sg-scroll-lock-gap, 0px)); }`}</Snippet>
+          <p><L en={<>When hiding the scrollbar widens the page, the library sets this variable on the root element to the width gained. The rest of the time it is not set, nor on a page that keeps the scrollbar's room while locked, which is why the examples fall back to <Code>0px</Code>. Read it, but do not set it.</>}
+            ko={<>이 변수는 스크롤바를 숨겨 페이지가 넓어진 동안에만 라이브러리가 루트 요소에 설정하며, 값은 넓어진 만큼의 폭입니다. 그 밖에는, 그리고 스크롤을 잠가도 스크롤바 자리가 남는 페이지에서는 설정하지 않으므로 예제처럼 기본값 <Code>0px</Code>을 함께 쓰세요. 앱에서는 읽기만 하고 값을 정하지 마세요.</>} /></p>
+        </div>
+      </Section>
+
+      <Section title={t({ en: 'Shadow DOM', ko: 'Shadow DOM' })}>
+        <div className="guide">
+          <p><L en={<>The components work inside an open shadow root in the same document, as in a web component. Two things need setting up:</>}
+            ko={<>웹 컴포넌트처럼 같은 문서 안의 열린(open) shadow root에서도 컴포넌트를 쓸 수 있습니다. 두 가지를 준비해야 합니다.</>} /></p>
+          <ul>
+            <li><L en={<>Load the stylesheet both inside the shadow root and in the document. Menus, dialogs, sheets, popovers, pickers' panels and toasts open in the document's <Code>{'<body>'}</Code>, and the shadow root inherits the tokens from the document.</>}
+              ko={<>스타일시트를 shadow root 안과 문서 양쪽에 불러옵니다. 메뉴, 대화상자, 시트, 팝오버, 선택 컴포넌트의 패널, 토스트는 문서의 <Code>{'<body>'}</Code>에 열리고, shadow root는 문서에서 토큰을 상속받습니다.</>} /></li>
+            <li><L en={<>Wrap the tree inside the shadow root in its own <Code>ThemeProvider</Code>. Overlays take its theme, language and <Code>tokens</Code>, but not CSS variables the page sets on elements around the host.</>}
+              ko={<>shadow root 안의 트리를 별도의 <Code>ThemeProvider</Code>로 감쌉니다. 오버레이는 이 테마와 언어, <Code>tokens</Code>를 따르지만, 페이지가 호스트 바깥 요소에 정한 CSS 변수는 따르지 않습니다.</>} /></li>
+          </ul>
+          <p><L en={<>Keyboard and focus work across the shadow root. Arrow keys move within a component. Tab stays in an open dialog and also reaches the controls of a custom element inside it. When an overlay closes, focus returns to the control that opened it, if that control can still take focus. A press outside a menu or another anchored panel closes it, and a form's submit and reset reach the fields inside the shadow root.</>}
+            ko={<>키보드와 포커스는 shadow root 경계를 넘어서도 동작합니다. 컴포넌트 안에서 방향키로 이동할 수 있습니다. 대화상자가 열려 있으면 Tab은 그 안에서만 움직이고, 안에 있는 커스텀 요소의 컨트롤에도 포커스를 옮길 수 있습니다. 오버레이가 닫히면 이를 연 컨트롤이 아직 포커스를 받을 수 있을 때 그곳으로 포커스가 돌아갑니다. 메뉴처럼 기준 요소에 붙어 열리는 패널은 바깥을 누르면 닫힙니다. 폼의 제출과 초기화도 shadow root 안의 필드에 전달됩니다.</>} /></p>
+          <p><L en={<>Ids do not reach across a shadow root. An id you give an overlay in <Code>aria-labelledby</Code> or <Code>aria-describedby</Code> has to be in the document, where the overlay opens, and a field has to be in the same tree as its form.</>}
+            ko={<>id는 shadow root 경계를 넘어 참조할 수 없습니다. 오버레이의 <Code>aria-labelledby</Code>나 <Code>aria-describedby</Code>에 주는 id는 오버레이가 열리는 문서 쪽에 있어야 하고, 필드와 폼은 같은 트리에 있어야 합니다.</>} /></p>
+          <p><L en="These are not supported yet:" ko="아직 지원하지 않는 것도 있습니다." /></p>
+          <ul>
+            <li><L en={<><Code>Select</Code>, <Code>Combobox</Code>, <Code>Tooltip</Code>, <Code>HoverCard</Code>, <Code>Citation</Code> (which opens a <Code>HoverCard</Code>) and <Code>ComposerSuggestions</Code> inside a shadow root. The control and its panel refer to each other by id, and a screen reader cannot follow that across the shadow root.</>}
+              ko={<>shadow root 안의 <Code>Select</Code>, <Code>Combobox</Code>, <Code>Tooltip</Code>, <Code>HoverCard</Code>, <Code>Citation</Code>(<Code>HoverCard</Code>를 엽니다), <Code>ComposerSuggestions</Code>. 컨트롤과 패널이 id로 서로를 가리키는데, 스크린 리더가 shadow root 경계를 넘어 따라가지 못합니다.</>} /></li>
+            <li><L en="Closed shadow roots." ko="닫힌(closed) shadow root." /></li>
+            <li><L en={<>Rendering into an <Code>{'<iframe>'}</Code> from the page around it.</>} ko={<>바깥 페이지에서 <Code>{'<iframe>'}</Code> 안으로 렌더링하는 것.</>} /></li>
+          </ul>
+          <p><L en={<>The gallery's <Link href={site('gallery', '#/lab')}>edge-case lab</Link> has a working example, "Inside a shadow root".</>}
+            ko={<>갤러리의 <Link href={site('gallery', '#/lab')}>예외 상황 랩</Link>에 있는 'shadow root 안에서' 데모에서 동작을 볼 수 있습니다.</>} /></p>
         </div>
       </Section>
     </Page>

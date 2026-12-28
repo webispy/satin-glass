@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parse } from './components.mjs';
@@ -36,7 +36,7 @@ test('the selection, the runner or CI: everything', () => {
 });
 /* layout needs the controls and overlays stylesheets (SplitView opens a Sheet or a Drawer): a change confined to
    one of them once left the layout suites out */
-test('a stylesheet: the suites of the categories that need it too, as the README lists them', async () => {
+test('a stylesheet: the suites of the categories that need it too, as the Getting started guide lists them', async () => {
   const { CATS, DEPS, dependents } = await import('../tests/e2e/categories.mjs');
   for (const f of ['packages/core/styles/controls.css', 'packages/core/styles/overlays.css']) {
     const p = pick(f);
@@ -47,12 +47,14 @@ test('a stylesheet: the suites of the categories that need it too, as the README
   assert.ok(!pick('packages/core/styles/navigation.css').files.includes('spec/splitview.spec.mjs'));
   assert.deepEqual(dependents('controls'), ['layout', 'navigation', 'selection', 'overlays', 'feedback', 'data']);
   assert.deepEqual(dependents('overlays'), ['layout', 'navigation', 'selection', 'data']);
-  /* the table is the README's, in both languages: "CSS to load as well (besides foundation)" */
-  for (const readme of ['README.md', 'README.ko.md']) {
-    const rows = Object.fromEntries([...readFileSync(readme, 'utf8').matchAll(/^\| `(\w+)` \|.*\| ([^|]*) \|$/gm)].filter(([, c]) => CATS.includes(c)).map(([, c, needs]) => [c, [...needs.matchAll(/`(\w+)`/g)].map((m) => m[1])]));
-    assert.deepEqual(Object.keys(rows), CATS, readme);
-    for (const c of CATS.slice(1)) assert.deepEqual(rows[c], DEPS[c], `${readme}: ${c}`);
-  }
+  /* the graph as it is meant to be, apart from the file it is read from (apps/docs/src/css-needs.json, which the guide's
+     table draws): foundation first, the others in the docs' order, and every entry of the package */
+  assert.deepEqual(CATS, ['foundation', 'controls', 'layout', 'navigation', 'selection', 'overlays', 'feedback', 'data']);
+  assert.deepEqual(DEPS, {
+    controls: [], layout: ['controls', 'overlays'], navigation: ['controls', 'overlays'], selection: ['controls', 'overlays', 'layout', 'navigation'],
+    overlays: ['controls'], feedback: ['controls'], data: ['controls', 'selection', 'overlays', 'layout'],
+  });
+  assert.deepEqual([...CATS].sort(), readdirSync('packages/react/src/entries').map((f) => f.replace(/\.tsx?$/, '')).sort());
 });
 test('a file traced by component and one by category: both picks, joined', () => {
   const p = pick('tests/e2e/spec/link.spec.mjs', 'packages/core/styles/controls.css');

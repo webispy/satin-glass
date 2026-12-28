@@ -97,8 +97,12 @@ test('outside packages/: the root configuration, the scripts, the workflows, a f
   }
   /* the release notes test reads the changelog (its 0.7.0 section) */
   assert.deepEqual(plan(['CHANGELOG.md'], tests), { packages: [], scripts: true, workflows: false });
-  /* and the other files a script's test reads: the READMEs' table, the glossary, the hook */
-  for (const f of ['README.md', 'README.ko.md', 'docs/glossary.json', '.githooks/commit-msg']) assert.deepEqual(plan([f], tests), { packages: [], scripts: true, workflows: false }, f);
+  /* and the other files a script's test reads: the glossary, the hook, the categories' stylesheets */
+  const needs = plan(['apps/docs/src/css-needs.json'], tests);
+  assert.equal(needs.scripts, true); assert.deepEqual(needs.packages.map((j) => [j.pkg, j.extra]), [['react', ['test/category-css.test.tsx']]]);
+  assert.deepEqual(of('react', 'apps/docs/src/pages/guides.tsx').extra, ['test/category-css.test.tsx']);
+  assert.equal(plan(['packages/react/src/entries/data.ts'], tests).scripts, true);   /* (the selection's test lists the entries) */
+  for (const f of ['docs/glossary.json', '.githooks/commit-msg']) assert.deepEqual(plan([f], tests), { packages: [], scripts: true, workflows: false }, f);
   /* the built-in words are react's source too: its tests, a2ui's, and the glossary check's */
   assert.equal(plan(['packages/react/src/words.ts'], tests).scripts, true);
   /* what only the glossary check reads: its test alone */

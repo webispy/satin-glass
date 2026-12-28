@@ -697,3 +697,15 @@ test('reference entry at 390 px and at 1280 px: the options', async ({ newPage }
   const wide = await p.evaluate(() => { const api = document.querySelector('.docs__page .api'); return [getComputedStyle(api.querySelector('.api__scroll')).display !== 'none', getComputedStyle(api.querySelector('.api__list')).display !== 'none']; });
   check('reference at 1280 px: the options are the table', wide[0] && !wide[1], JSON.stringify(wide));
 });
+
+/* Getting started's table of categories: what is drawn, against the package's own exports and what the suites load */
+for (const lang of ['en', 'ko']) test(`the guide's table of categories, ${lang}`, async ({ newPage }) => {
+  const { CATS, DEPS } = await import('../categories.mjs'), { readFileSync } = await import('node:fs');
+  const has = JSON.parse(readFileSync(new URL('../../../packages/react/test/exports.json', import.meta.url), 'utf8'));
+  const p = await newPage({ viewport: { width: 1280, height: 900 } }); await p.goto(`${pw.REFERENCE}/?lang=${lang}#/guide/start`);
+  await p.locator('.guide__categories').waitFor(); await pw.quiet(p);
+  const rows = await p.locator('.guide__categories tbody tr').evaluateAll((l) => l.map((r) => ({ c: r.dataset.category, css: [...r.cells[1].querySelectorAll('code')].map((x) => x.textContent), names: [...r.cells[2].querySelectorAll('a')].map((a) => (a.getAttribute('href') === `#/${a.textContent}` ? a.textContent : `? ${a.textContent}`)) })));
+  check('every category, in order', JSON.stringify(rows.map((r) => r.c)) === JSON.stringify(CATS), JSON.stringify(rows.map((r) => r.c)));
+  const wrong = rows.flatMap((r) => { const want = has[`./${r.c}`].values.filter((n) => !/Icon$/.test(n)), css = r.c === 'foundation' ? ['overlays', 'Portal'] : DEPS[r.c]; return [...want.filter((n) => !r.names.includes(n)).map((n) => `${r.c}: no ${n}`), ...r.names.filter((n) => !want.includes(n)).map((n) => `${r.c}: ${n}?`), ...(JSON.stringify([...css].sort()) === JSON.stringify([...r.css].sort()) ? [] : [`${r.c}: css ${r.css}`])]; });
+  check('each with its exports and the stylesheets it needs', wrong.length === 0, wrong.join(', '));
+});

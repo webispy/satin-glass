@@ -107,7 +107,7 @@ const escapedImportant = (value: string) => {
 /* `!important` only where a rule holds a state the library must keep (a hidden panel, a row while it moves, a theme
    switch's single frame, forced colours), each listed in css-allowlist.json by file, enclosing at-rules, exact
    selector and property, with its reason. Inside styles.layer.css an `!important` beats an app's unlayered
-   `!important`, so any other rule raises its specificity instead, and the README's promise (unlayered app styles
+   `!important`, so any other rule raises its specificity instead, and the Getting started guide's promise (unlayered app styles
    win) holds for it (#460 L3). */
 describe('!important only for states, each listed with its reason', () => {
   type Important = { file: string; at: string; selector: string; property: string };
@@ -135,7 +135,7 @@ describe('!important only for states, each listed with its reason', () => {
     expect(list.flatMap((a) => a.properties.filter((p) => !found.some((h) => matches({ ...a, properties: [p] }, h))).map((p) => `${a.selector} ${p}`))).toEqual([]));
 });
 
-/* No `:dir()`: Chrome and Edge before 120 (the README's floor is 113) drop a rule that has it, and bundlers' CSS
+/* No `:dir()`: Chrome and Edge before 120 (the oldest the Getting started guide names is 113) drop a rule that has it, and bundlers' CSS
    minifiers (lightningcss, in Vite) rewrite it into a list of right-to-left languages, so `dir="rtl"` alone would not
    match. Directional rules use logical properties, or the --_sg-start / --_sg-end keywords that the nearest `[dir]` sets
    (foundation.css), or a mark a component sets from its computed direction (data-sg-rtl). */
