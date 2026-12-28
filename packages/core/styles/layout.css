@@ -300,6 +300,7 @@
 @media (forced-colors: active) {
   .sg-timeline__item:not(:last-child)::before { background: CanvasText; }
   [data-kind="step"] > .sg-timeline__marker::after { border: 2px solid CanvasText; }
+  [data-look="event"] > .sg-timeline__marker::after { background: CanvasText; forced-color-adjust: none; }
   [data-look="done"] > .sg-timeline__marker::after, [data-kind="step"] > .sg-timeline__marker::before, .sg-timeline__bead { background: Highlight; forced-color-adjust: none; }
 }
 /* ============================================================================================

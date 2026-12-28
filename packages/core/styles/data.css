@@ -502,6 +502,7 @@
 }
 @media (hover: hover) { .sg-citation:hover > .sg-citation__pill { background: var(--sg-fill-strong); color: var(--sg-label); } }
 .sg-citation:active > .sg-citation__pill, .sg-citation[aria-expanded="true"] > .sg-citation__pill { background: var(--sg-fill-strong); color: var(--sg-label); }
+.sg-citation.sg-citation:focus-visible { outline: none; }   /* over the ring every button gets (in any order of the stylesheets): the pill's own is the one */
 .sg-citation:focus-visible > .sg-citation__pill { outline: var(--sg-focus-width) solid var(--sg-focus-ring); outline-offset: 1px; }
 /* higher contrast (#600): the pill has only a pale fill, so it takes the surface's 1 px edge */
 @media (forced-colors: active) {
@@ -2105,6 +2106,7 @@ button.sg-sequencechart__item { cursor: pointer; }
 .sg-table [data-r] a:focus-visible, .sg-table [data-r] button:focus-visible, .sg-table [data-r] input:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); border-radius: var(--sg-radius-xs); }
 /* a linked Tag (#547) draws its ring round the tag it paints, not round its 24 px box (feedback.css) */
 .sg-table [data-r] a.sg-tag--link:focus-visible { outline: none; }
+.sg-table [data-r] button.sg-citation:focus-visible { outline: none; }   /* a citation, on its pill */
 .sg-table__pinned th:where(.sg-table__pinned > tr > *), .sg-table__pinned td:where(.sg-table__pinned > tr > *) { --_row-bg: color-mix(in srgb, var(--sg-surface), var(--sg-label) 2.5%); color: var(--sg-label-secondary); }
 .sg-table__pinned tr:last-child > * { --_hline: var(--sg-separator-strong); }
 .sg-table__pinned th:where(.sg-table__pinned > tr > *), .sg-table__pinned td:where(.sg-table__pinned > tr > *) { position: sticky; top: calc(var(--_head-h, 0px) + var(--_pi, 0) * var(--_rh)); z-index: 2; }

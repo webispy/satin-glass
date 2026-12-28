@@ -921,7 +921,7 @@
    ]
   },
   "BarMeter": {
-   "src": "charts.tsx:2294-2302",
+   "src": "charts.tsx:2295-2303",
    "category": "data",
    "uses": [],
    "usedBy": [],
@@ -1105,6 +1105,7 @@
     "spec/edge.spec.mjs",
     "spec/forced-colours.spec.mjs",
     "spec/interact.spec.mjs",
+    "spec/look-review.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/messagelist.spec.mjs",
     "spec/parts.spec.mjs",
@@ -1163,6 +1164,7 @@
    "suites": [
     "spec/blur-budget.spec.mjs",
     "spec/interact.spec.mjs",
+    "spec/look-review.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/reduce-motion.spec.mjs"
    ]
@@ -1308,6 +1310,7 @@
     "spec/edge.spec.mjs",
     "spec/forced-colours.spec.mjs",
     "spec/interact.spec.mjs",
+    "spec/look-review.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/pickers.spec.mjs",
     "spec/range.spec.mjs",
@@ -2094,6 +2097,7 @@
    ],
    "suites": [
     "spec/a2ui-agent.spec.mjs",
+    "spec/look-review.spec.mjs",
     "spec/sources.spec.mjs"
    ]
   },
@@ -3595,6 +3599,7 @@
     "spec/edge.spec.mjs",
     "spec/forced-colours.spec.mjs",
     "spec/interact.spec.mjs",
+    "spec/look-review.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/pickers.spec.mjs",
     "spec/range.spec.mjs",
@@ -4329,7 +4334,7 @@
    ]
   },
   "DonutChart": {
-   "src": "charts.tsx:2051-2196",
+   "src": "charts.tsx:2051-2197",
    "category": "data",
    "uses": [
     "useLocale"
@@ -4712,6 +4717,7 @@
     "spec/blur-budget.spec.mjs",
     "spec/data.spec.mjs",
     "spec/interact.spec.mjs",
+    "spec/look-review.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/messagelist.spec.mjs",
     "spec/parts.spec.mjs",
@@ -5137,7 +5143,7 @@
    "suites": []
   },
   "IntervalPlot": {
-   "src": "charts.tsx:2324-2335",
+   "src": "charts.tsx:2325-2336",
    "category": "data",
    "uses": [],
    "usedBy": [],
@@ -6039,6 +6045,7 @@
     "spec/display.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
+    "spec/look-review.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/messagelist.spec.mjs",
     "spec/parts.spec.mjs",
@@ -6943,7 +6950,7 @@
    ]
   },
   "Pagination": {
-   "src": "pagination.tsx:27-60",
+   "src": "pagination.tsx:28-82",
    "category": "navigation",
    "uses": [
     "ChevronLeftIcon",
@@ -6965,6 +6972,10 @@
     "page-window:wholeSiblings",
     "utils:MessagesCtx",
     "utils:cx",
+    "utils:mergeRefs",
+    "utils:refInProps",
+    "utils:useIsoLayoutEffect",
+    "utils:useMergedRefs",
     "words:cached",
     "words:en",
     "words:isSupplied",
@@ -7172,6 +7183,7 @@
     "spec/conversation-example.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
+    "spec/look-review.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/messagelist.spec.mjs",
     "spec/parts.spec.mjs",
@@ -8501,6 +8513,7 @@
     "spec/diffview.spec.mjs",
     "spec/forced-colours.spec.mjs",
     "spec/interact.spec.mjs",
+    "spec/look-review.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/messagelist.spec.mjs",
     "spec/overflow.spec.mjs",
@@ -9014,7 +9027,7 @@
    ]
   },
   "Sparkline": {
-   "src": "charts.tsx:2213-2278",
+   "src": "charts.tsx:2214-2279",
    "category": "data",
    "uses": [],
    "usedBy": [
@@ -10906,6 +10919,7 @@
    ],
    "suites": [
     "spec/edge.spec.mjs",
+    "spec/look-review.spec.mjs",
     "spec/v05.spec.mjs"
    ]
   },
@@ -11090,6 +11104,7 @@
     "spec/display.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
+    "spec/look-review.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/messagelist.spec.mjs",
     "spec/parts.spec.mjs",
@@ -13586,28 +13601,28 @@
    },
    {
     "name": "DonutChart",
-    "lines": "2051-2196",
+    "lines": "2051-2197",
     "owners": [
      "DonutChart"
     ]
    },
    {
     "name": "Sparkline",
-    "lines": "2213-2278",
+    "lines": "2214-2279",
     "owners": [
      "Sparkline"
     ]
    },
    {
     "name": "BarMeter",
-    "lines": "2294-2302",
+    "lines": "2295-2303",
     "owners": [
      "BarMeter"
     ]
    },
    {
     "name": "IntervalPlot",
-    "lines": "2324-2335",
+    "lines": "2325-2336",
     "owners": [
      "IntervalPlot"
     ]
@@ -19175,7 +19190,7 @@
   "pagination.tsx": [
    {
     "name": "Pagination",
-    "lines": "27-60",
+    "lines": "28-82",
     "owners": [
      "Pagination"
     ]
@@ -21496,6 +21511,7 @@
      "NavigationStack",
      "NumberField",
      "PageControl",
+     "Pagination",
      "Popover",
      "Progress",
      "QuestionRequest",
@@ -21872,6 +21888,7 @@
      "NavigationStack",
      "NumberField",
      "PageControl",
+     "Pagination",
      "Popover",
      "Portal",
      "Progress",
@@ -21950,6 +21967,7 @@
      "NavigationStack",
      "NumberField",
      "PageControl",
+     "Pagination",
      "Popover",
      "Portal",
      "Progress",
@@ -21992,6 +22010,7 @@
      "Message",
      "NumberField",
      "PageControl",
+     "Pagination",
      "QuestionRequest",
      "Sidebar",
      "Slider",

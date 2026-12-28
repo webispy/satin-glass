@@ -104,8 +104,7 @@
      focused field keeps its focus surface, and a disabled one does not answer, as a disabled glass button does not */
   .sg-search--glass :where(.sg-field:not([data-disabled="true"])) .sg-field__control:hover:not(:focus-within) { background-color: var(--_glass-hover); }
 }
-.sg-button--glass { color: var(--_off-ink, var(--sg-glass-ink)); --_radius: var(--sg-radius-md); --_shadow: var(--sg-shadow-sm); box-shadow: var(--_off-line, var(--_shadow)); }
-.sg-glass--clear.sg-button--glass, .sg-glass--clear .sg-button--glass { color: #fff; }
+.sg-button--glass { color: var(--_clear-ink, var(--_off-ink, var(--sg-glass-ink))); --_radius: var(--sg-radius-md); --_shadow: var(--sg-shadow-sm); box-shadow: var(--_off-line, var(--_shadow)); }
 .sg-button--glass.sg-button--sm { --_radius: var(--sg-radius-sm); }
 .sg-button--glass.sg-button--round { --_radius: var(--sg-radius-full); }
 
@@ -143,8 +142,7 @@
 .sg-button-group--lg { --_gh: var(--sg-size-control-lg); }   /* buttons are 12 at every size (9.) */
 .sg-button-group > .sg-button { --_h: calc(var(--_gh) - 2 * var(--_nest)); border-radius: calc(var(--_radius) - var(--_nest)); }
 /* on the shared glass, the ink of a glass button; as heavy as the plain button's own colour, so a disabled one's wins */
-:where(.sg-button-group.sg-glass) > .sg-button--plain:where(:not([data-tone="danger"], [aria-pressed="true"])) { color: var(--_off-ink, var(--sg-glass-ink)); }
-:where(.sg-glass--clear .sg-button-group.sg-glass, .sg-button-group.sg-glass--clear) > .sg-button--plain:where(:not([data-tone="danger"], [aria-pressed="true"])) { color: #fff; }
+:where(.sg-button-group.sg-glass) > .sg-button--plain:where(:not([data-tone="danger"], [aria-pressed="true"])) { color: var(--_clear-ink, var(--_off-ink, var(--sg-glass-ink))); }
 .sg-button-group > .sg-button--icon { width: calc(var(--_gh) - 2 * var(--_nest)); }
 @media (hover: hover) { .sg-button-group > .sg-button:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--_sg-pressed, var(--sg-fill)); } }
 .sg-button-group--vertical { flex-direction: column; height: auto; }

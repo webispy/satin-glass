@@ -1,7 +1,8 @@
 /* Pagination (0.3): pages with first / last always in reach and the neighbourhood of the current one; gaps
-   fold into three dots. Narrow containers switch to "3 / 20" between the arrows (a container query, no measuring). */
-import { forwardRef, type CSSProperties, type HTMLAttributes } from 'react';
-import { cx } from './utils';
+   fold into three dots. Narrow containers switch to "3 / 20" between the arrows (a container query; measured only
+   with more than two neighbours a side). */
+import { forwardRef, useRef, useState, type CSSProperties, type HTMLAttributes } from 'react';
+import { cx, useIsoLayoutEffect, useMergedRefs } from './utils';
 import { ChevronLeftIcon, ChevronRightIcon } from './icons';
 import { useLocaleOf, useMessages, useWordLang } from './messages';
 export { pageWindow } from './page-window';
@@ -38,9 +39,30 @@ export const Pagination = /* @__PURE__ */ forwardRef<HTMLElement, PaginationProp
   /* longer numbers widen every slot, so the switch to the compact form moves out with them (the stylesheet has one
      width for each count of digits from 3 to 7) */
   const digits = String(count).length;
+  /* with more than two neighbours a side, the stylesheet has no width for the switch: it is measured */
+  const whole = wholeSiblings(siblings), many = whole > 2, nav = useRef<HTMLElement>(null), refs = useMergedRefs(ref, nav);
+  const [compact, setCompact] = useState(false), slots = many ? pageWindow(cur, count, siblings).length : 0;
+  useIsoLayoutEffect(() => {
+    const el = nav.current, arrow = el?.querySelector<HTMLElement>('.sg-pagination__step');
+    if (!many || !el || !arrow) { setCompact(false); return; }
+    const read = () => {
+      const list = el.querySelector('.sg-pagination__pages')!;
+      /* every slot is as wide as an arrow, which shows in both forms; 2 px between the pages, 4 beside the arrows. The
+         width as laid out: a transform (a press, a scaled page) does not count */
+      const need = (slots + 2) * (parseFloat(getComputedStyle(arrow).width) || 0) + (slots - 1) * 2 + 8, box = getComputedStyle(el);
+      const room = el.clientWidth - (parseFloat(box.paddingLeft) || 0) - (parseFloat(box.paddingRight) || 0), over = el.clientWidth > 0 && room < need - 0.5;
+      setCompact(over);
+      /* a page about to be hidden, here or by the stylesheet, hands the focus to an arrow */
+      if ((over || getComputedStyle(list).display === 'none') && list.contains((el.getRootNode() as Document | ShadowRoot).activeElement)) el.querySelector<HTMLElement>('.sg-pagination__step:not(:disabled)')?.focus({ preventScroll: true });
+    };
+    read();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(read); ro.observe(el);
+    return () => ro.disconnect();
+  }, [many, slots, digits]);
   return (
     /* --_digits: every slot as wide as the widest page number, so nothing shifts while the window moves */
-    <nav ref={ref} lang={navLang} {...rest} aria-label={label} className={cx('sg-pagination', className)} data-wide={wholeSiblings(siblings) > 1 || undefined} data-digits={digits > 2 ? Math.min(digits, 7) : undefined} style={{ ...style, ['--_digits' as string]: digits } as CSSProperties}>
+    <nav ref={refs} lang={navLang} {...rest} aria-label={label} className={cx('sg-pagination', className)} data-wide={whole > 1 || undefined} data-compact={compact || undefined} data-digits={digits > 2 ? Math.min(digits, 7) : undefined} style={{ ...style, ['--_digits' as string]: digits } as CSSProperties}>
       <button type="button" className="sg-pagination__step" lang={langOf(labels.previous, m, 'previous')} aria-label={labels.previous ?? m.previous} disabled={cur <= 1} onClick={() => go(cur - 1)}><ChevronLeftIcon /></button>
       <ol className="sg-pagination__pages">
         {pageWindow(cur, count, siblings).map((n, i) => (

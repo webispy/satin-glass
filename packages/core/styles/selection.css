@@ -218,6 +218,11 @@
 .sg-day[aria-pressed="true"] { background: var(--sg-accent); background-image: var(--sg-depth-sheen-accent); box-shadow: var(--sg-depth-raised-accent); color: var(--sg-on-accent); font-weight: 700; }
 .sg-day[aria-pressed="true"]::after { background: var(--sg-on-accent); }
 .sg-day[aria-disabled="true"] { color: var(--sg-label-disabled); cursor: default; text-decoration: line-through; text-decoration-thickness: 1px; }
+/* chosen, and since made unavailable: struck through in the ink of the accent, which lies flat */
+.sg-day[aria-pressed="true"][aria-disabled="true"] { color: var(--sg-on-accent); background-image: none; }
+.sg-day[aria-pressed="true"][aria-disabled="true"]:not(:focus-visible) { box-shadow: none; }
+.sg-day[aria-pressed="true"][aria-disabled="true"]:focus-visible { box-shadow: 0 0 0 4px var(--_sg-focus-back, var(--sg-bg-elevated)); }
+.sg-day.sg-day[aria-disabled="true"] > .sg-day__face { background-image: none; box-shadow: none; }   /* focused too (below) */
 .sg-calendar__grid td { position: relative; }
 .sg-day { z-index: 1; }
 /* a range: the start and end are chosen days; the days between sit on one band of the accent's soft tint, as tall

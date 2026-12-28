@@ -2120,8 +2120,9 @@ export const DonutChart = /* @__PURE__ */ forwardRef<HTMLElement, DonutChartProp
     return () => { ro.disconnect(); cancelAnimationFrame(frame); };
   }, []);
   const arc = (a0: number, a1: number) => {
-    if (a1 - a0 <= gap * 2) return '';
-    const s = a0 + gap, e = a1 - gap;
+    if (!(a1 > a0)) return '';
+    /* a slice too thin for the gap gives up half of itself to it, so that a small share still shows */
+    const g = Math.min(gap, (a1 - a0) / 4), s = a0 + g, e = a1 - g;
     const p = (rad: number, a: number) => `${(c + Math.sin(a) * rad).toFixed(2)},${(c - Math.cos(a) * rad).toFixed(2)}`;
     const large = e - s > Math.PI ? 1 : 0;
     if (e - s >= Math.PI * 2 - 0.001) return `M${p(r, 0)}A${r},${r} 0 1 1 ${p(r, Math.PI)}A${r},${r} 0 1 1 ${p(r, 0)}M${p(ri, 0)}A${ri},${ri} 0 1 0 ${p(ri, Math.PI)}A${ri},${ri} 0 1 0 ${p(ri, 0)}Z`;

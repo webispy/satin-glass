@@ -501,6 +501,7 @@ a.sg-crumb__item:active, button.sg-crumb__item:active { background: var(--sg-fil
 .sg-pagination__gap { display: inline-grid; place-items: center; min-width: var(--_slot); height: var(--sg-size-control-sm); color: var(--sg-label-tertiary); }
 .sg-pagination__gap svg { width: 18px; height: 18px; fill: currentColor; }   /* the breadcrumbs' three dots, at the numbers' middle: the "…" character sits on the baseline */
 .sg-pagination__compact { display: none; min-width: 64px; text-align: center; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--sg-label-secondary); }
+.sg-pagination[data-compact] .sg-pagination__pages { display: none; } .sg-pagination[data-compact] .sg-pagination__compact { display: inline; }   /* more than two neighbours a side: measured (Pagination) */
 @container (max-width: 400px) { .sg-pagination__pages { display: none; } .sg-pagination__compact { display: inline; } }
 @container (max-width: 480px) { .sg-pagination[data-wide] .sg-pagination__pages { display: none; } .sg-pagination[data-wide] .sg-pagination__compact { display: inline; } }
 /* longer page numbers widen every slot (--_digits, 0.72em = 10.08 px a digit at 14 px), so the switch moves out by

@@ -367,6 +367,8 @@ a.sg-link:not([href]) { color: inherit; text-decoration: none; cursor: auto; }
   --_rt-none: var(--_rt) none;
   --_rt-bg: var(--_rt) var(--_fill);   /* where backdrop filters are missing too: the reduced fill (clear glass's plate) */
   --_solid: var(--sg-bg-elevated);   /* without backdrop filters (and transparency not reduced): a solid fill */
+  --_base: var(--sg-glass-fill);   /* the variant's fill, which a tint is mixed into */
+  --_clear-ink: initial;   /* the ink of clear glass, for it and the buttons on it */
   --_fill: var(--_rt-fill, var(--sg-glass-fill));
   --_blur: var(--sg-blur);
   --_shadow: var(--sg-shadow-md);
@@ -374,7 +376,7 @@ a.sg-link:not([href]) { color: inherit; text-decoration: none; cursor: auto; }
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  color: var(--sg-glass-ink);
+  color: var(--_clear-ink, var(--sg-glass-ink));
   border-radius: var(--_radius);
   --_glass-bg: var(--_rt-bg, var(--_solid));   /* the fill the glass shows: solid here, its glass fill where backdrop filters work */
   background-color: var(--_glass-bg);
@@ -443,6 +445,7 @@ a.sg-link:not([href]) { color: inherit; text-decoration: none; cursor: auto; }
    slider's value bubble). design-language.md 3. 성능 규칙; e2e blur-budget checks it */
 .sg-glass:not(:where(.sg-appbar[data-transparent-top][data-at-top]) > *) .sg-glass:not(.sg-slider__bubble) {
   --_fill: transparent; --_solid: transparent; --_shadow: none; background-image: none;   /* flat without backdrop filters too */
+  --_clear-ink: inherit;   /* and its ink is that of the glass it is drawn on: clear glass's white is for its dark fill */
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 .sg-glass:not(:where(.sg-appbar[data-transparent-top][data-at-top]) > *) .sg-glass:not(.sg-slider__bubble)::before,
@@ -451,12 +454,12 @@ a.sg-link:not([href]) { color: inherit; text-decoration: none; cursor: auto; }
 /* the variant sets how dense the glass is (readability); its height is set apart: floating glass (level 3) casts
    --sg-shadow-md, an overlay (level 4: sheet, dialog, action sheet) .sg-glass--overlay casts --sg-shadow-lg. A menu
    is dense glass that floats; a sheet is dense glass over a scrim */
-.sg-glass--strong { --_fill: var(--_rt-fill, var(--sg-glass-fill-strong)); --_blur: var(--sg-blur-strong); }
-.sg-glass--subtle { --_fill: var(--_rt-fill, var(--sg-glass-fill-subtle)); --_blur: var(--sg-blur-subtle); }
+.sg-glass--strong { --_base: var(--sg-glass-fill-strong); --_fill: var(--_rt-fill, var(--sg-glass-fill-strong)); --_blur: var(--sg-blur-strong); }
+.sg-glass--subtle { --_base: var(--sg-glass-fill-subtle); --_fill: var(--_rt-fill, var(--sg-glass-fill-subtle)); --_blur: var(--sg-blur-subtle); }
 .sg-glass--overlay { --_shadow: var(--sg-shadow-lg); }
 /* over photos and video: clear fill, white ink, a darker shaded rim; pair with .sg-dimming when the media is bright.
    Density only: the level (float / overlay) still sets the shadow, and high contrast keeps its solid rims */
-.sg-glass--clear { --_fill: var(--_rt-clear, var(--sg-glass-fill-clear)); --_solid: var(--_plate); --_blur: var(--sg-blur-subtle); color: #fff; }   /* solid without backdrop filters too: the plate, not the white elevated fill under white ink (#92) */
+.sg-glass--clear { --_fill: var(--_rt-clear, var(--sg-glass-fill-clear)); --_solid: var(--_plate); --_blur: var(--sg-blur-subtle); --_clear-ink: #fff; }   /* solid without backdrop filters too: the plate, not the white elevated fill under white ink (#92) */
 /* its own rim, depth and light, except in high contrast: there the theme's, kept under other names at its boundary (a
    token cannot be set to itself). Clear glass that is itself the boundary has no other element to keep them on: its own
    in a default theme, and nothing to set in high contrast */
@@ -469,7 +472,7 @@ a.sg-link:not([href]) { color: inherit; text-decoration: none; cursor: auto; }
   --sg-glass-rim-lit: rgba(255, 255, 255, 0.55); --sg-glass-rim-shade: rgba(0, 0, 0, 0.25); --sg-glass-depth: rgba(255, 255, 255, 0.12); --sg-glass-highlight: rgba(255, 255, 255, 0.35);
 }
 /* tinted glass: the content's colour seeps into the fill (set --sg-tint, e.g. from useImageTint) */
-.sg-glass[data-tint] { --_fill: var(--_rt-fill, color-mix(in oklab, var(--sg-glass-fill) 84%, var(--sg-tint, transparent))); }
+.sg-glass[data-tint] { --_fill: var(--_rt-fill, color-mix(in oklab, var(--_base) 84%, var(--sg-tint, transparent))); }
 .sg-glass--clear[data-tint] { --_fill: var(--_rt-clear, color-mix(in oklab, var(--sg-glass-fill-clear) 84%, var(--sg-tint, transparent))); }   /* white ink: the tint goes into the clear (dark) fill (#600); the dark plate when solid */
 
 .sg-dimming { position: absolute; inset: 0; pointer-events: none; background: rgba(0, 0, 0, 0.32); }
