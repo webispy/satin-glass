@@ -994,10 +994,9 @@ function clearance(region: HTMLElement, edge: 'top' | 'bottom', now: number): { 
   if (!keep.length) return { by: 0, clear: true };
   /* the cards where they would be with no move (the stack is now `now` px in from its edge) */
   const back = edge === 'top' ? -now : now;
-  /* (opened and scrolling, any card can come to any place in the stack's box: the box counts, as wide as the widest) */
+  /* (opened, the stack takes the pointer and scrolls: its whole box counts) */
   const boxes = [...region.children].filter((c): c is HTMLElement => c instanceof HTMLElement && c.offsetWidth > 0).map(layoutBox);
-  const whole = boxes.length && region.hasAttribute('data-open') && region.scrollHeight > region.clientHeight ? layoutBox(region) : null;
-  if (whole) boxes.splice(0, boxes.length, { ...whole, l: Math.min(...boxes.map((b) => b.l)), r: Math.max(...boxes.map((b) => b.r)) });
+  if (boxes.length && region.hasAttribute('data-open')) boxes.splice(0, boxes.length, layoutBox(region));
   const cards = boxes.map((c) => ({ ...c, t: c.t + back, b: c.b + back }));
   if (!cards.length) return { by: 0, clear: true };
   /* moved only where a card covers a handle, then 8 px past it; each move can bring a card onto another handle, so

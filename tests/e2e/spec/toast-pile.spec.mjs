@@ -43,6 +43,10 @@ for (const [at, width] of [['top', 390], ['bottom', 390], ['top', 1280]]) {
     await pile(p).click(); await settle(p);
     const all = await read(p, at);
     check(`${at} ${width}: opened, every toast in the order it came, the button where it was`, same(all.ids, [1, 2, 3, 4, 5]) && all.text === L('Show less', '접기') && Math.abs(all.pile.t - five.pile.t) < 1, JSON.stringify(all));
+    if (width > 600) {
+      const beside = await p.evaluate(({ l, r, t }) => [l - 14, r + 14].map((x) => !!document.elementFromPoint(x, t + 60)?.closest('.sg-toaster')), all.first);
+      check(`${at} ${width}: opened, the page beside the cards still takes the pointer; the cards where they were`, same(beside, [false, false]) && Math.abs(all.first.l - five.first.l) < 1 && Math.abs(all.first.r - five.first.r) < 1, JSON.stringify({ beside, all: all.first, five: five.first }));
+    }
     /* its action is there to be pressed (from the keyboard: a click does not focus a button in Safari) */
     await p.locator('[data-toast="1"]').getByRole('button').first().focus(); await p.keyboard.press('Enter'); await settle(p);
     check(`${at} ${width}: an action in the opened pile answers and takes its toast away, the focus on the pile's button`, same((await read(p, at)).ids, [2, 3, 4, 5]) && await pile(p).evaluate((e) => e === document.activeElement), JSON.stringify(await read(p, at)));

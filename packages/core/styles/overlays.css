@@ -200,8 +200,10 @@ a.sg-menu__item { text-decoration: none; }
 .sg-toaster--bottom .sg-toast-pile { padding: 0 0 6px; margin: -8px 0 0; }
 .sg-toaster--bottom .sg-toast-pile__card { border-radius: 0 0 var(--sg-radius-md) var(--sg-radius-md); }
 .sg-toaster--bottom .sg-toast-pile--more::before { inset-block: auto 0; border-radius: 0 0 var(--sg-radius-sm) var(--sg-radius-sm); border-block-width: 0 1px; border-block-end: 1px solid var(--sg-separator-strong); }
-/* opened, the stack takes at most this much of the window and scrolls; the room at its inner end is for the last shadow */
-.sg-toaster[data-open] { max-height: min(60dvh, 560px, 100dvh - max(12px, var(--_toast-inset, var(--sg-toaster-inset, 0px)), env(safe-area-inset-top), env(safe-area-inset-bottom)) - 12px); overflow-y: auto; overscroll-behavior-y: contain; padding-block-end: 24px; box-sizing: border-box; }
+/* opened, the stack takes at most this much of the window and scrolls; the room at its inner end is for the last shadow.
+   It takes the pointer itself, as WebKit scrolls no box that lets the pointer through (not even from the cards in it), so
+   it is only as wide as the cards and its padding: the page beside it is still there to be pressed */
+.sg-toaster[data-open] { max-height: min(60dvh, 560px, 100dvh - max(12px, var(--_toast-inset, var(--sg-toaster-inset, 0px)), env(safe-area-inset-top), env(safe-area-inset-bottom)) - 12px); overflow-y: auto; overscroll-behavior-y: contain; padding-block-end: 24px; box-sizing: border-box; pointer-events: auto; width: min(424px, 100% - var(--sg-scroll-lock-gap, 0px)); margin-inline: auto; }
 .sg-toaster--bottom[data-open] { padding-block: 24px 0; }
 .sg-toaster[data-open] > .sg-toast { flex: none; }
 .sg-toaster[data-open] > .sg-toast-pile { z-index: auto; }
