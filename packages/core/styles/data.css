@@ -1986,6 +1986,86 @@ button.sg-sequencechart__item { cursor: pointer; }
   .sg-sequencechart__item.is-chosen .sg-sequencechart__label { forced-color-adjust: none; background: Highlight; color: HighlightText; border-radius: var(--sg-radius-xs); }
 }
 
+/* ---------------------------------------------------------------- RibbonChart */
+/* (#575) cards on lanes and columns, joined by ribbons. A row and its ribbon have one opaque colour, mixed into the
+   card's surface, so that the band reads as one on the card and off it. --sg-ribbonchart-ground is what the chart
+   lies on: the lanes' names, which cards go under, and the line round a ribbon where it crosses another are painted in
+   it */
+.sg-ribbonchart {
+  --sg-ribbonchart-ground: var(--sg-bg); --_violet: color-mix(in oklab, var(--sg-iris-500), var(--sg-orchid-500)); --_gutter: 88px;
+  --_carried: color-mix(in oklab, var(--_violet) 22%, var(--sg-surface)); --_carried-ink: color-mix(in oklab, var(--_violet) 45%, var(--sg-label)); --_carried-line: var(--_violet);
+  --_returned: color-mix(in oklab, var(--sg-success) 8%, var(--sg-surface)); --_returned-ground: color-mix(in oklab, var(--sg-success) 12%, var(--sg-surface)); --_returned-hatch: color-mix(in oklab, var(--sg-success) 26%, var(--sg-surface)); --_returned-line: var(--sg-success);
+  --_added: color-mix(in oklab, var(--sg-accent) 12%, var(--sg-surface)); --_changed: color-mix(in oklab, var(--sg-warning) 16%, var(--sg-surface));
+  container-type: inline-size; color: var(--sg-label); font-size: 13px; line-height: 18px;
+}
+.sg-ribbonchart__scroller { overflow: auto hidden; overscroll-behavior-x: contain; scroll-padding-inline: 104px 20px; border-radius: var(--sg-radius-md); background: var(--sg-ribbonchart-ground); }
+.sg-ribbonchart__plot { position: relative; isolation: isolate; display: grid; width: max-content; min-width: 100%; box-sizing: border-box; padding-bottom: 22px; }
+/* the lanes' names stay at the start; cards and ribbons go under them */
+.sg-ribbonchart__gutter { grid-column: 1; grid-row: 1 / -1; position: sticky; inset-inline-start: 0; z-index: 8; margin-inline-end: 12px; margin-bottom: -22px; background: var(--sg-ribbonchart-ground); border-inline-end: 1px solid var(--sg-separator); transition: var(--_rm-none, box-shadow var(--sg-duration-fast) ease); }
+.sg-ribbonchart__gutter.is-moved { box-shadow: var(--sg-shadow-md); clip-path: inset(0 -16px); }
+.sg-ribbonchart__lane { grid-column: 1; position: sticky; inset-inline-start: 0; z-index: 9; align-self: start; margin-inline-end: 12px; padding-block: 13px 0; padding-inline: 14px 8px; font-weight: 600; color: var(--sg-label-secondary); word-break: keep-all; overflow-wrap: anywhere; }
+.sg-ribbonchart__rule { grid-column: 1 / -1; height: 0; margin: 22px 0 11px; border-top: 1px dashed var(--sg-separator); }
+.sg-ribbonchart__rule.is-first { margin: 0; border: 0; }
+.sg-ribbonchart__rule > span { display: none; }
+.sg-ribbonchart__tick { grid-row: 1; z-index: 7; padding: 6px 2px 6px; color: var(--sg-label-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sg-ribbonchart__cell { display: grid; align-content: start; gap: 12px; min-width: 0; }
+.sg-ribbonchart__card { position: relative; z-index: 1; box-sizing: border-box; min-width: 0; padding-bottom: 12px; overflow: clip; border-radius: var(--sg-radius-md); background: var(--sg-surface); box-shadow: var(--sg-shadow-sm), var(--sg-surface-outline); word-break: keep-all; overflow-wrap: anywhere; transition: var(--_rm-none, box-shadow var(--sg-duration-fast) ease); }
+.sg-ribbonchart__card.is-selectable { cursor: pointer; }
+@media (hover: hover) { .sg-ribbonchart__card.is-selectable:hover { z-index: 4; box-shadow: var(--sg-shadow-md), var(--sg-surface-outline); } }
+.sg-ribbonchart__card.is-selected { z-index: 5; box-shadow: var(--sg-shadow-lg), var(--_hc, var(--sg-surface-outline))var(--_std, var(--sg-selection-outline)); }
+.sg-ribbonchart__card:focus-visible { z-index: 7; outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }   /* its ring over the ribbons */
+.sg-ribbonchart__header { padding: 10px 14px 9px; border-bottom: 1px solid var(--sg-separator); }
+.sg-ribbonchart__header + .sg-ribbonchart__row { margin-top: 6px; }
+.sg-ribbonchart__name { display: block; font-weight: 650; } .sg-ribbonchart__note { display: block; color: var(--sg-label-secondary); }
+.sg-ribbonchart__row { appearance: none; display: block; box-sizing: border-box; width: 100%; margin: 0; padding: 6px 14px 6px 11px; padding-inline: 11px 14px; border: 0; border-inline-start: 3px solid transparent; font: inherit; color: inherit; text-align: start; background: none; }
+.sg-ribbonchart__row[hidden] { display: none; }
+button.sg-ribbonchart__row { min-height: 24px; cursor: pointer; } button.sg-ribbonchart__row:disabled { cursor: default; }
+.sg-ribbonchart__row[data-tone="carried"] { margin-block: 4px; background: var(--_carried); color: var(--_carried-ink); }
+.sg-ribbonchart__row[data-tone="returned"] { margin-top: 6px; background: var(--_returned); border-color: var(--sg-success); color: var(--sg-success-text); }
+.sg-ribbonchart__row[data-tone="added"] { margin-block: 2px; background: var(--_added); border-color: var(--sg-accent); }
+.sg-ribbonchart__row[data-tone="changed"] { margin-block: 2px; background: var(--_changed); border-color: var(--sg-warning); }
+/* pressed or pointed at, an inner line: another fill would part the row from its ribbon */
+@media (hover: hover) { button.sg-ribbonchart__row:hover:not(:disabled, [aria-expanded="true"]) { box-shadow: inset 0 0 0 1px var(--sg-separator-strong); } }
+button.sg-ribbonchart__row:active:not(:disabled) { box-shadow: inset 0 0 0 1.5px var(--sg-label-secondary); }
+.sg-ribbonchart__row:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }
+.sg-ribbonchart__row[aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--sg-accent); }
+/* narrow cards: the rows' colours alone, as bars */
+.sg-ribbonchart__header.is-compact { padding: 7px 10px 6px; border: 0; }
+.sg-ribbonchart__header + .sg-ribbonchart__row.is-compact { margin-top: 0; }
+.sg-ribbonchart__row.is-compact { padding: 5px 6px 5px 7px; padding-inline: 7px 6px; font-size: 12px; line-height: 15px; }
+.sg-ribbonchart__row.is-mark.is-compact { width: auto; height: 4px; margin: 0 8px 2px; padding: 0; border: 0; border-radius: var(--sg-radius-full); background: var(--sg-separator-strong); }
+.sg-ribbonchart__row.is-mark.is-compact[data-tone="carried"] { height: 10px; margin: 0 0 4px; border-radius: 0; background: var(--_carried); }
+.sg-ribbonchart__row.is-mark.is-compact[data-tone="added"] { background: var(--sg-accent); }
+.sg-ribbonchart__row.is-mark.is-compact[data-tone="changed"] { background: var(--sg-warning); }
+.sg-ribbonchart__row.is-compact[data-tone="returned"] { margin-top: 4px; }
+.sg-ribbonchart__svg { position: absolute; top: 0; inset-inline-start: 0; z-index: 6; transform: scaleX(var(--_sg-flip, 1)); pointer-events: none; }   /* drawn in the reading direction */
+.sg-ribbonchart__band { fill: var(--_carried); }
+.sg-ribbonchart__hatch-ground { fill: var(--_returned-ground); } .sg-ribbonchart__hatch { fill: var(--_returned-hatch); }
+.sg-ribbonchart__halo { fill: none; stroke: var(--sg-ribbonchart-ground); stroke-width: 4; }
+.sg-ribbonchart__edge { fill: none; stroke: var(--_carried-line); stroke-width: 1.5; opacity: var(--_hc, 0)var(--_std, 1); transition: var(--_rm-none, opacity var(--sg-duration-fast) ease); }
+.sg-ribbonchart__ribbon.is-returned > .sg-ribbonchart__edge { stroke: var(--_returned-line); }
+.sg-ribbonchart__ribbon.is-lit > .sg-ribbonchart__edge { opacity: 1; stroke-width: var(--_hc, 1.5)var(--_std, 3); }
+.sg-ribbonchart__badge { position: absolute; z-index: 7; transform: translate(calc(-50% * var(--_sg-flip, 1)), -50%); padding: 4px 9px; border: 1px solid var(--sg-success); border-radius: var(--sg-radius-sm); background: var(--sg-surface); box-shadow: var(--sg-shadow-sm); color: var(--sg-label-secondary); font-size: 12px; line-height: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sg-ribbonchart__badge > b { display: block; font-weight: 600; color: var(--sg-success-text); }
+.sg-ribbonchart__badge.is-compact { padding: 0 5px; border-radius: var(--sg-radius-xs); }
+.sg-ribbonchart__empty { padding: 24px 0; text-align: center; color: var(--sg-label-secondary); font-size: 13px; }
+/* a narrow chart: the lanes' names above their lanes, not beside them */
+@container (max-width: 639.98px) {
+  .sg-ribbonchart__scroller { scroll-padding-inline: 14px; }
+  .sg-ribbonchart__plot { --_gutter: 14px; }
+  .sg-ribbonchart__gutter, .sg-ribbonchart__lane { visibility: hidden; height: 0; overflow: hidden; padding: 0; }
+  .sg-ribbonchart__rule { height: auto; margin-bottom: 6px; padding-top: 8px; } .sg-ribbonchart__rule.is-first { margin-bottom: 6px; padding: 0; }
+  .sg-ribbonchart__rule > span { display: inline-block; position: sticky; inset-inline-start: 14px; font-weight: 600; color: var(--sg-label-secondary); }
+}
+@media (forced-colors: active) {
+  .sg-ribbonchart { --sg-ribbonchart-ground: Canvas; --_carried: Canvas; --_returned-ground: Canvas; --_returned-hatch: CanvasText; --_carried-line: CanvasText; --_returned-line: CanvasText; }
+  .sg-ribbonchart__svg { forced-color-adjust: none; }
+  .sg-ribbonchart__edge { opacity: 1; stroke-width: 1; } .sg-ribbonchart__ribbon.is-lit > .sg-ribbonchart__edge { stroke: Highlight; stroke-width: 3; }
+  .sg-ribbonchart__card { border: 1px solid CanvasText; } .sg-ribbonchart__card.is-selected { border-color: Highlight; box-shadow: inset 0 0 0 1px Highlight; forced-color-adjust: preserve-parent-color; }
+  .sg-ribbonchart__row[data-tone="carried"] { border-block: 1px solid CanvasText; } .sg-ribbonchart__row:is([data-tone="added"], [data-tone="returned"]) { border-inline-start-color: Highlight; } .sg-ribbonchart__row[data-tone="changed"] { border-inline-start: 3px double CanvasText; }
+  .sg-ribbonchart__row.is-mark.is-mark { forced-color-adjust: none; } .sg-ribbonchart__row.is-mark.is-mark:not([data-tone="carried"]) { background: GrayText; } .sg-ribbonchart__row.is-mark.is-mark[data-tone="added"] { background: Highlight; }
+}
+
 /* ---------------------------------------------------------------- DataTable */
 /* isolation: the sticky header, columns and summary rows stack inside the table only — without it their z-index
    reached past the scroller, over the scroll indicator iOS draws on it (it looked cut in two by the frozen column) */

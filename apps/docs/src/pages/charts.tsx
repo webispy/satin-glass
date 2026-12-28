@@ -27,6 +27,9 @@ import ChartsTransition from '../examples/charts-transition';
 import chartsTransitionSrc from '../examples/charts-transition?raw';
 import ChartsSequence from '../examples/charts-sequence';
 import chartsSequenceSrc from '../examples/charts-sequence?raw';
+import ChartsRibbon from '../examples/charts-ribbon';
+import chartsRibbonSrc from '../examples/charts-ribbon?raw';
+import { releaseRun, RibbonDemo, tripRuns } from '../ribbon-demo';
 
 type Day = ShopData['DAYS'][number];
 type Key = 'visits' | 'orders' | 'revenue';
@@ -51,6 +54,7 @@ export function ChartsPage() {
       <CalendarHeatmaps />
       <Transitions />
       <Sequences />
+      <Ribbons />
       <Donut />
       <Small />
     </Page>
@@ -542,6 +546,19 @@ function Sequences() {
           caption={<bdi>{t({ en: 'One turn of a shopping assistant. The proxy did not record what the page container sent back (open arrowhead).', ko: '쇼핑 어시스턴트의 한 턴입니다. 페이지 컨테이너가 돌려준 내용은 프록시가 기록하지 못했습니다(속이 빈 화살촉).' })}</bdi>} />
       </Demo>
       <Usage example={ChartsSequence} code={chartsSequenceSrc} />
+    </Section>
+  );
+}
+
+function Ribbons() {
+  const t = useT();
+  return (
+    <Section id="ribbon-chart" refs={['RibbonChart', 'RibbonHeader', 'RibbonRow']} title={t({ en: 'Ribbon chart', ko: '리본 차트 (RibbonChart)' })} intro={<L
+      en={<>Steps are cards on lanes and columns, and a ribbon joins a part of one card to a part of a later one. Each card draws its own rows with <Code>RibbonRow</Code>, painted in the colour of their ribbon. A plain band shows what carried on; a hatched one, what was asked for and came back. Press a card to follow its ribbons, or a row to read it in full.</>}
+      ko={<>단계마다 카드를 레인과 열에 놓고, 카드의 한 부분이 뒤 카드의 어느 부분으로 이어졌는지 리본으로 보여 줍니다. 카드 안의 행은 <Code>RibbonRow</Code>로 그리며, 이어진 리본과 같은 색으로 칠합니다. 민무늬 리본은 그대로 이어진 것이고, 빗금 리본은 요청해서 돌려받은 것입니다. 카드를 누르면 이어진 리본이 강조되고, 행을 누르면 전체 내용이 열립니다.</>} />}>
+      <Demo col data-demo="ribbon-chart"><RibbonDemo runs={tripRuns(t)} label={t({ en: 'How a trip was planned', ko: '여행 일정을 만든 과정' })} initial="full" /></Demo>
+      <Demo col data-demo="ribbon-lanes"><RibbonDemo runs={[releaseRun(t)]} label={t({ en: 'Release 214', ko: '배포 214' })} initial="summary" /></Demo>
+      <Usage example={ChartsRibbon} code={chartsRibbonSrc} />
     </Section>
   );
 }

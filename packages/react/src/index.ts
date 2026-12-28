@@ -31,6 +31,7 @@ export * from './heatmap';
 export * from './calendar-heatmap';
 export * from './transitiongraph';
 export * from './sequencechart';
+export * from './ribbonchart';
 export * from './meter';
 export * from './tag';
 export * from './accordion';
