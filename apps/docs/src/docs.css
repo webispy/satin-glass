@@ -841,6 +841,7 @@ html[lang='ko'] .home, html[lang='ko'] .docs__content > header { word-break: kee
 .ws__inspector { display: flex; flex-direction: column; height: 100%; min-height: 0; padding: 8px 12px 0; }
 .ws__inspector > .sg-tabs { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .ws__panel { flex: 1; min-height: 0; overflow: auto; padding: 12px 0; }
+/* the log fills the panel: its scroller has no height limit of its own (maxHeight="none") and scrolls only once the panel is full */
 .ws__log { height: 100%; }
 .ws__drawer { display: flex; flex-direction: column; gap: 12px; }
 .ws__ask { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }

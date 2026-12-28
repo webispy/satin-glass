@@ -4,7 +4,8 @@
 // inspector with nothing to show in one without a run; the inspector's tab kept as it moves into its sheet; the run's
 // last step asks in the conversation, the status bar says so, and the answer becomes the reader's message with the
 // focus on the composer (said in a toast too when it arrives under the drawer); a draft per conversation; the composer
-// floating over the list's bottom (ComposerDock) when chosen; full screen on a phone: the window filled, the page
+// floating over the list's bottom (ComposerDock) when chosen; the log filling the inspector before it scrolls; full
+// screen on a phone: the window filled, the page
 // behind inert and still, and back where it was afterwards; at phone width, in both languages, nothing scrolls
 // sideways and no status text is cut off.
 // usage: node tests/e2e/run.mjs with E2E_FILES=spec/workspace.spec.mjs; or by hand against a served docs build:
@@ -207,6 +208,25 @@ test('the composer floating, and under the list', async ({ newPage }) => {
   await hook(hook(p.locator('.ws-layout'), 'radiogroup', 'composer-layout'), 'radio', 'flow').click(); await settle(p);
   const flow = await place();
   check('floating: the composer over the list\'s bottom (the list runs on under it); under the list: below it', float.dock && float.under > 0 && float.inside && !flow.dock && flow.under <= 0, JSON.stringify({ float, flow }));
+});
+
+/* ---- the log fills the inspector: it scrolls only once the panel has no more room */
+test('the log wrapped: it grows into the panel before it scrolls', async ({ newPage }) => {
+  const p = await newPage({ viewport: { width: 1600, height: 1000 } });
+  /* the run's tick (1.4 s) shortened, so the whole log is there at once */
+  await p.addInitScript(() => { const every = window.setInterval; window.setInterval = (fn, ms, ...a) => every(fn, ms === 1400 ? 20 : ms, ...a); });
+  await p.goto(`${pw.GALLERY}/${withQ('lang=ko')}#/workspace`);
+  await p.locator(`${WS} .ws__ask`).waitFor();
+  await tabOf(p, 'log').click(); await settle(p);
+  const log = p.locator(`${WS} .ws__log`);
+  await log.getByRole('button', { name: words('ko-KR').logView.wrap, exact: true }).click(); await settle(p);
+  const box = () => log.evaluate((el) => { const s = el.querySelector('.sg-logview__scroll'), r = s.getBoundingClientRect(), c = el.getBoundingClientRect(), panel = el.closest('.ws__panel').getBoundingClientRect();
+    return { content: s.scrollHeight, view: s.clientHeight, spare: Math.round(c.bottom - r.bottom), under: Math.round(panel.bottom - c.bottom) }; });
+  const tall = await box();
+  check('wrapped lines with room below them: every line in view, nothing to scroll', tall.view > 308 && tall.content <= tall.view + 1, JSON.stringify(tall));
+  await p.locator(WS).evaluate((el) => { el.style.minHeight = '0'; el.style.height = '400px'; }); await settle(p);
+  const short = await box();
+  check('in a panel too short for them: the log scrolls, its scroller down to the card’s bottom and the card to the panel’s (12 px in)', short.content > short.view + 1 && short.spare >= 0 && short.spare <= 8 && short.under === 12, JSON.stringify(short));
 });
 
 /* ---- full screen on a phone: the window filled, the page behind inert and still, and back where it was */
