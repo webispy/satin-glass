@@ -208,12 +208,13 @@ test('button loading', async ({ newPage }) => {
     else { await hook(p, 'button', 'large').focus(); await p.keyboard.press('Tab'); }
     const before = await state();
     await p.keyboard.press(key);
-    /* until it is loading, dimmed and its label faded (3 s at most), then read */
-    await pw.until(p, (e) => e.getAttribute('aria-busy') === 'true' && getComputedStyle(e).opacity === '1'
-      && parseFloat(getComputedStyle(e.querySelector(':scope > span:not(.sg-button__spinner)')).opacity) < 0.05, await dl.elementHandle());
+    /* until it is loading, dimmed and its label faded, the fade over (3 s at most), then read: under load, as the fade
+       ends, WebKit can report the label's opacity near 1 again for a moment, its animation all but done */
+    const faded = await pw.until(p, (e) => { const l = e.querySelector(':scope > span:not(.sg-button__spinner)');
+      return e.getAttribute('aria-busy') === 'true' && getComputedStyle(e).opacity === '1' && parseFloat(getComputedStyle(l).opacity) < 0.05 && !l.getAnimations().length; }, await dl.elementHandle());
     const s = await state();
     check(`button loading (${key}): keeps the focus and its ring, says aria-disabled and aria-busy, the ring whole, the label hidden`,
-      before.focused && (webkit || before.ring) && s.focused && s.ring && !s.disabled && s.ariaDisabled === 'true' && s.busy === 'true' && s.opacity === '1' && parseFloat(s.label) < 0.05, JSON.stringify(s));
+      before.focused && (webkit || before.ring) && s.focused && s.ring && !s.disabled && s.ariaDisabled === 'true' && s.busy === 'true' && s.opacity === '1' && faded && parseFloat(s.label) < 0.05, JSON.stringify({ ...s, faded }));
   }
   /* pressing again while loading does nothing (its click is cancelled before the demo's handler could see it); Tab
      moves on to the next control (the disabled button is skipped) */
