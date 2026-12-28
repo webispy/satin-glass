@@ -1,8 +1,8 @@
 /* #733: the overlays' items of the second whole-library review. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { useState, type ReactNode } from 'react';
-import { ActionSheet, createTheme, Dialog, Drawer, HoverCard, Menu, MenuItem, Portal, Sheet, ThemeProvider, Toaster, useToast, type ToastOptions } from '../src';
+import { StrictMode, useState, type ReactNode } from 'react';
+import { ActionSheet, createTheme, Dialog, Drawer, HoverCard, Menu, MenuItem, Portal, Select, Sheet, ThemeProvider, Toaster, useToast, type ToastOptions } from '../src';
 
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); document.body.removeAttribute('style'); });
 const noop = () => {};
@@ -193,4 +193,22 @@ it('Menu: an item whose focus handler sends the focus on keeps it there, on open
   expect(document.activeElement!.textContent).toContain('one');
   fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
   expect(document.activeElement!.hasAttribute('data-to')).toBe(true);
+});
+
+it('another library\'s panel over a Dialog stays exposed and keeps the focus while a Select in the dialog opens and closes (#768)', async () => {
+  const hidden = (e: Element) => e.closest('[aria-hidden="true"]') !== null, tick = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+  const dialogs = (second: boolean) => <StrictMode><p>page</p><Dialog open onClose={noop} title="Trip"><Select label="Sort" defaultValue="a" options={[{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }]} /></Dialog><Dialog open={second} onClose={noop} title="Sure?">x</Dialog></StrictMode>;
+  const { container, rerender } = render(dialogs(false)); await tick();
+  const picker = document.body.appendChild(document.createElement('div')); picker.innerHTML = '<input>';
+  try {
+    const field = screen.getByLabelText('Sort');
+    fireEvent.click(field); await tick(); expect(screen.getByRole('listbox')).toBeTruthy();
+    expect([hidden(picker), hidden(container)]).toEqual([false, true]);
+    picker.querySelector('input')!.focus(); await tick(); expect(document.activeElement).toBe(picker.firstChild);
+    fireEvent.pointerDown(document.body); await act(async () => { await new Promise((r) => setTimeout(r, 700)); });
+    expect(screen.queryByRole('listbox')).toBeNull(); expect(hidden(picker)).toBe(false); expect(document.activeElement).toBe(picker.firstChild);
+    rerender(dialogs(true)); await tick(); expect(hidden(picker)).toBe(true);
+    rerender(dialogs(false)); await tick(); await act(async () => { await new Promise((r) => setTimeout(r, 700)); });
+    expect(hidden(picker)).toBe(false);
+  } finally { picker.remove(); }
 });

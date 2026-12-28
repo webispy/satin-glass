@@ -390,8 +390,8 @@ export function Integration() {
   const t = useT(), site = useSite();
   return (
     <Page title={t({ en: 'Integration', ko: '연동' })}
-      intro={<L en="What to set up when an app renders on a server, fixes its own bars to the window, or puts components inside a shadow root."
-        ko="서버에서 렌더링하거나, 창에 고정한 요소가 있거나, shadow root 안에서 컴포넌트를 쓸 때 앱에서 해야 할 일입니다." />}>
+      intro={<L en="What to set up when an app renders on a server, fixes its own bars to the window, opens another library's panels over a dialog, or puts components inside a shadow root."
+        ko="서버에서 렌더링하거나, 창에 고정한 요소가 있거나, 대화상자 위에 다른 라이브러리의 패널을 띄우거나, shadow root 안에서 컴포넌트를 쓸 때 앱에서 해야 할 일입니다." />}>
       <Section title={t({ en: 'Server rendering', ko: '서버 렌더링' })}>
         <div className="guide">
           <p><L en={<>The components can be rendered on a server with <Code>renderToString</Code>. The tests render a page of components from each category this way, check that the HTML is the same every time, and hydrate it in jsdom without a mismatch. If a page has several roots, such as islands, give each its own <Code>identifierPrefix</Code> and pass the same one to <Code>renderToString</Code> and <Code>hydrateRoot</Code>. The ids come from React's <Code>useId</Code>, so two roots with the same prefix would produce the same ids.</>}
@@ -439,6 +439,15 @@ export function Providers({ children }) {
 .help-button { position: fixed; right: calc(20px + var(--sg-scroll-lock-gap, 0px)); }`}</Snippet>
           <p><L en={<>When hiding the scrollbar widens the page, the library sets this variable on the root element to the width gained. The rest of the time it is not set, nor on a page that keeps the scrollbar's room while locked, which is why the examples fall back to <Code>0px</Code>. Read it, but do not set it.</>}
             ko={<>이 변수는 스크롤바를 숨겨 페이지가 넓어진 동안에만 라이브러리가 루트 요소에 설정하며, 값은 넓어진 만큼의 폭입니다. 그 밖에는, 그리고 스크롤을 잠가도 스크롤바 자리가 남는 페이지에서는 설정하지 않으므로 예제처럼 기본값 <Code>0px</Code>을 함께 쓰세요. 앱에서는 읽기만 하고 값을 정하지 마세요.</>} /></p>
+        </div>
+      </Section>
+
+      <Section title={t({ en: 'Panels from other libraries', ko: '다른 라이브러리의 패널' })}>
+        <div className="guide">
+          <p><L en={<>An open dialog, sheet or drawer hides the rest of the page from screen readers and keeps the focus. The exception is a new container added directly under <Code>{'<body>'}</Code> while it is shown, as other libraries do for a date picker or a payment frame: it is not hidden, and it can take the focus. A second dialog opened later hides it too, until that dialog closes.</>}
+            ko={<>대화상자, 시트, 드로어가 열려 있는 동안에는 나머지 페이지가 스크린 리더에서 숨겨지고 포커스도 그 안에 머뭅니다. 단, 화면에 떠 있는 동안 <Code>{'<body>'}</Code> 바로 아래에 새로 추가된 컨테이너는 숨기지 않으며 포커스도 받을 수 있습니다. 다른 라이브러리의 날짜 선택기나 결제 창이 보통 이렇게 추가됩니다. 나중에 두 번째 대화상자를 열면 그 대화상자가 닫힐 때까지는 이 컨테이너도 숨겨집니다.</>} /></p>
+          <p><L en={<>A panel in a container that was already under <Code>{'<body>'}</Code>, outside the dialog, when the dialog opened is hidden with the page. If the other library lets you choose, have it add a new container directly under <Code>{'<body>'}</Code> each time the panel opens, or put the panel inside the dialog.</>}
+            ko={<>대화상자를 열 때 이미 <Code>{'<body>'}</Code> 아래에 있던 대화상자 밖의 컨테이너에 든 패널은 페이지와 함께 숨겨집니다. 그 라이브러리에서 설정할 수 있다면 패널을 열 때마다 <Code>{'<body>'}</Code> 바로 아래에 새 컨테이너를 추가하거나, 패널을 대화상자 안에 넣으세요.</>} /></p>
         </div>
       </Section>
 
