@@ -7633,7 +7633,7 @@
    ]
   },
   "RibbonChart": {
-   "src": "ribbonchart.tsx:424-434",
+   "src": "ribbonchart.tsx:425-438",
    "category": "data",
    "uses": [
     "RibbonHeader",
@@ -19752,35 +19752,35 @@
    },
    {
     "name": "RibbonChartImpl",
-    "lines": "109-413",
+    "lines": "109-414",
     "owners": [
      "RibbonChart"
     ]
    },
    {
     "name": "NONE",
-    "lines": "414",
+    "lines": "415",
     "owners": [
      "RibbonChart"
     ]
    },
    {
     "name": "Frame",
-    "lines": "415-418",
+    "lines": "416-419",
     "owners": [
      "RibbonChart"
     ]
    },
    {
     "name": "CardItem",
-    "lines": "419-422",
+    "lines": "420-423",
     "owners": [
      "RibbonChart"
     ]
    },
    {
     "name": "RibbonChart",
-    "lines": "424-434",
+    "lines": "425-438",
     "owners": [
      "RibbonChart"
     ]

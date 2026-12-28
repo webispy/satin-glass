@@ -2001,13 +2001,13 @@ button.sg-sequencechart__item { cursor: pointer; }
   --sg-ribbonchart-returned: color-mix(in oklab, var(--sg-success) 12%, var(--sg-surface)); --sg-ribbonchart-returned-hatch: color-mix(in oklab, var(--sg-success) 26%, var(--sg-surface));
 }
 .sg-ribbonchart {
-  --sg-ribbonchart-ground: var(--sg-bg); --_violet: color-mix(in oklab, var(--sg-iris-500), var(--sg-orchid-500)); --_gutter: 88px;
+  --sg-ribbonchart-ground: var(--sg-bg); --_violet: color-mix(in oklab, var(--sg-iris-500), var(--sg-orchid-500)); --_gutter: var(--sg-ribbonchart-lane-width, 112px);
   --_carried: var(--sg-ribbonchart-carried); --_carried-ink: color-mix(in oklab, var(--_violet) 45%, var(--sg-label)); --_carried-line: var(--_violet);
   --_returned: color-mix(in oklab, var(--sg-success) 8%, var(--sg-surface)); --_returned-ground: var(--sg-ribbonchart-returned); --_returned-hatch: var(--sg-ribbonchart-returned-hatch); --_returned-line: var(--sg-success);
   --_added: color-mix(in oklab, var(--sg-accent) 12%, var(--sg-surface)); --_changed: color-mix(in oklab, var(--sg-warning) 16%, var(--sg-surface));
   container-type: inline-size; color: var(--sg-label); font-size: 13px; line-height: 18px;
 }
-.sg-ribbonchart__scroller { overflow: auto hidden; scroll-behavior: auto; overscroll-behavior-x: contain; scroll-padding-inline: 104px 20px; border-radius: var(--sg-radius-md); background: var(--sg-ribbonchart-ground); }
+.sg-ribbonchart__scroller { overflow: auto hidden; scroll-behavior: auto; overscroll-behavior-x: contain; scroll-padding-inline: calc(var(--_gutter) + 16px) 20px; border-radius: var(--sg-radius-md); background: var(--sg-ribbonchart-ground); }
 .sg-ribbonchart__plot { position: relative; isolation: isolate; display: grid; width: max-content; min-width: 100%; box-sizing: border-box; padding-bottom: 22px; }
 /* its scrollbar: at the bottom of the view while the chart goes on below it (--sg-ribbonchart-bottom-inset above it, for an
    app's own bar fixed there), then at the chart's own bottom. A strip of its own height also where the system draws its
@@ -2018,7 +2018,8 @@ button.sg-sequencechart__item { cursor: pointer; }
 .sg-ribbonchart__bar { position: sticky; bottom: var(--sg-ribbonchart-bottom-inset, 0px); box-sizing: border-box; min-height: 14px; z-index: 1; overflow: auto hidden; scroll-behavior: auto; overscroll-behavior-x: contain; background: var(--sg-ribbonchart-ground); }
 .sg-ribbonchart__bar > div { width: var(--_w); height: 1px; }
 @media print { .sg-ribbonchart__bar { display: none; } }
-/* the lanes' names stay at the start; cards and ribbons go under them */
+/* the lanes' names stay at the start; cards and ribbons go under them. Their column is one width whatever they say, so that
+   charts one above another line up */
 .sg-ribbonchart__gutter { grid-column: 1; grid-row: 1 / -1; position: sticky; inset-inline-start: 0; z-index: 8; margin-inline-end: 12px; margin-bottom: -22px; background: var(--sg-ribbonchart-ground); border-inline-end: 1px solid var(--sg-separator); transition: var(--_rm-none, box-shadow var(--sg-duration-fast) ease); }
 .sg-ribbonchart__gutter.is-moved { box-shadow: var(--sg-shadow-md); clip-path: inset(0 -16px); }
 .sg-ribbonchart__lane { grid-column: 1; position: sticky; inset-inline-start: 0; z-index: 9; align-self: start; margin-inline-end: 12px; padding-block: 13px 0; padding-inline: 14px 8px; font-weight: 600; color: var(--sg-label-secondary); word-break: keep-all; overflow-wrap: anywhere; }
