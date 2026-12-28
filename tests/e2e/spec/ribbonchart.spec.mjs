@@ -1,6 +1,7 @@
 // RibbonChart (#575) laid out: its ribbons meet the rows they join, left to right, right to left and at half size; none
 // is drawn over a card; the lanes' names stay at the start; the card in the middle stays there when the detail changes;
-// on a narrow chart the names stand above their lanes; and a card is reached and chosen with the keyboard.
+// on a narrow chart the names stand above their lanes; a card is reached and chosen with the keyboard; and the scrollbar
+// stays at the bottom of the view (#770).
 // usage: node tests/e2e/run.mjs with E2E_FILES=spec/ribbonchart.spec.mjs
 // covers: data
 // components: RibbonChart, RibbonHeader, RibbonRow   (for `pnpm e2e:affected`: an export this suite finds by role or text)
@@ -113,4 +114,48 @@ test('forced colours: every ribbon has its outline', async ({ newPage }) => {
   await p.emulateMedia({ forcedColors: 'active' }); await pw.quiet(p);
   const r = await box.evaluate((e) => [...e.querySelectorAll('.sg-ribbonchart__edge')].map((g) => { const c = getComputedStyle(g); return `${c.opacity} ${c.stroke}`; }));
   check('drawn, in one colour of the system\'s', r.length > 0 && new Set(r).size === 1 && r[0].startsWith('1 rgb'), JSON.stringify([...new Set(r)]));
+});
+
+/* the first chart, taller than the view: its scrollbar's strip and the view's bottom */
+const strip = (box) => box.evaluate((e) => {
+  const f = e.querySelector('.sg-ribbonchart'), s = f.querySelector('.sg-ribbonchart__scroller'), b = f.querySelector('.sg-ribbonchart__bar'); if (!b) return null;
+  const c = s.getBoundingClientRect(), r = b.getBoundingClientRect();
+  return { top: Math.round(r.top), bottom: Math.round(r.bottom), chart: Math.round(c.bottom), view: innerHeight, at: [Math.round(s.scrollLeft), Math.round(b.scrollLeft)], room: [s.scrollWidth - s.clientWidth, b.scrollWidth - b.clientWidth], own: getComputedStyle(s).scrollbarWidth };
+});
+test('the scrollbar stays at the bottom of the view, then at the end of the chart', async ({ newPage }) => {
+  const { p, box } = await open(newPage, 'ribbon-chart');
+  await p.setViewportSize({ width: 1280, height: 600 }); const fig = box.locator('.sg-ribbonchart').first();
+  await fig.evaluate((e) => e.scrollIntoView({ block: 'start' })); await pw.quiet(p); const over = await strip(box);
+  check('at the bottom of the view, over the chart', over.bottom === over.view && over.chart > over.view, JSON.stringify(over));
+  check('the only one, and it scrolls as far as the chart', over.own === 'none' && Math.abs(over.room[0] - over.room[1]) <= 1 && over.room[0] > 0, JSON.stringify(over));
+  await fig.evaluate((e) => { e.style.setProperty('--sg-ribbonchart-bottom-inset', '64px'); }); await pw.quiet(p); const up = await strip(box);
+  check('above a bar of the app\'s own', up.bottom === up.view - 64, JSON.stringify(up));
+  await fig.evaluate((e) => { e.style.removeProperty('--sg-ribbonchart-bottom-inset'); e.scrollIntoView({ block: 'end' }); scrollBy(0, 60); }); await pw.quiet(p); const end = await strip(box);
+  check('at the end of the chart once that is in view', Math.abs(end.top - end.chart) <= 1 && end.bottom < end.view, JSON.stringify(end));
+});
+test('the scrollbar and the chart scroll together, mirrored too', async ({ newPage }) => {
+  const { p, box } = await open(newPage, 'ribbon-chart'), out = [];
+  for (const dir of ['ltr', 'rtl']) {
+    const k = dir === 'rtl' ? -1 : 1; await box.evaluate((e, d) => { e.dir = d; }, dir); await pw.quiet(p);
+    for (const [who, x] of [['scroller', 240], ['bar', 90], ['bar', 410], ['scroller', 0]]) { await box.locator(`.sg-ribbonchart__${who}`).first().evaluate((e, v) => { e.scrollLeft = v; }, x * k); await pw.quiet(p); out.push([x * k, ...(await strip(box)).at]); }
+  }
+  check('both are where one was sent', out.every(([x, a, b]) => Math.abs(a - x) <= 1 && Math.abs(b - x) <= 1), JSON.stringify(out));
+  /* turned back while a smooth scroll is on its way: neither pulls the other back */
+  await box.evaluate((e) => { e.dir = 'ltr'; }); await pw.quiet(p);
+  const s = box.locator('.sg-ribbonchart__scroller').first(); await s.evaluate((e) => new Promise((r) => { e.scrollTo({ left: 500, behavior: 'smooth' }); setTimeout(() => { e.scrollTo({ left: 60, behavior: 'smooth' }); setTimeout(r, 1200); }, 120); })); await pw.quiet(p);
+  const back = (await strip(box)).at; check('a scroll turned back ends where it was sent', Math.abs(back[0] - 60) <= 1 && Math.abs(back[1] - 60) <= 1, JSON.stringify(back));
+});
+test('a card reached with the keyboard is clear of the scrollbar, which takes no focus', async ({ newPage }) => {
+  const { p, box } = await open(newPage, 'ribbon-chart'); await p.setViewportSize({ width: 1280, height: 600 });
+  await box.locator('.sg-ribbonchart__card').first().focus(); const gaps = [];
+  for (let i = 0; i < 2; i++) { await p.keyboard.press('ArrowDown'); await pw.quiet(p); gaps.push(await box.evaluate((e) => [document.activeElement.getAttribute('aria-label').slice(0, 2), Math.round(e.querySelector('.sg-ribbonchart__bar').getBoundingClientRect().top - document.activeElement.getBoundingClientRect().bottom)])); }
+  check('its lower edge is above it', gaps.map((g) => g[0]).join() === '#2,#3' && gaps.every((g) => g[1] >= 2), JSON.stringify(gaps));
+  const b = await box.locator('.sg-ribbonchart__bar').first().boundingBox(); await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await pw.quiet(p);
+  check('a press on it leaves the focus on the card', await p.evaluate(() => document.activeElement.getAttribute('aria-label')?.startsWith('#3') === true));
+});
+test('a chart that fits has no scrollbar, and gets one when it no longer does', async ({ newPage }) => {
+  const { p, box } = await open(newPage, 'ribbon-chart'); const n = () => box.locator('.sg-ribbonchart').first().locator('.sg-ribbonchart__bar').count();
+  const w = (x) => box.locator('.sg-ribbonchart').first().evaluate((e, v) => { e.style.width = v; }, x);
+  const a = await n(); await w('2600px'); await pw.quiet(p); const b = await n(); await w(''); await pw.quiet(p); const c = await n();
+  check('one, none, one', a === 1 && b === 0 && c === 1, JSON.stringify([a, b, c]));
 });

@@ -260,7 +260,28 @@ function RibbonChartImpl<T extends RibbonItem>({
 
   /* ---- scrolling: the lanes' names get a shadow once cards go under them; to a card; and the place kept across `detail` */
   const [moved, setMoved] = useState(false);
-  const onScroll = () => setMoved(Math.abs(scroller.current?.scrollLeft ?? 0) > 1);
+  /* its scrollbar is that of a second, empty scroller under it, which stays at the bottom of the view while the chart goes on
+     below; each follows the other. `sent` is where one was last sent, so that its answer does not send the other back */
+  const bar = useRef<HTMLDivElement>(null), sent = useRef(new Map<Element, number>());
+  const follow = (from: HTMLElement | null, to: HTMLElement | null) => {
+    if (!from || !to) return;
+    const at = sent.current.get(from); sent.current.delete(from);
+    if (at !== undefined && Math.abs(at - from.scrollLeft) < 1) return;
+    if (Math.abs(to.scrollLeft - from.scrollLeft) < 1) return;
+    const was = to.scrollLeft; to.scrollLeft = from.scrollLeft;
+    if (to.scrollLeft !== was) sent.current.set(to, to.scrollLeft);
+  };
+  const onScroll = () => { setMoved(Math.abs(scroller.current?.scrollLeft ?? 0) > 1); follow(scroller.current, bar.current); };
+  const [wide, setWide] = useState(0);   /* the width of what it scrolls; 0 when all of it fits */
+  const measure = useCallback(() => { const s = scroller.current; if (s?.clientWidth) setWide(s.scrollWidth > s.clientWidth + 1 ? s.scrollWidth : 0); }, []);
+  useIsoLayoutEffect(measure, [measure, m, d, detail]);
+  useIsoLayoutEffect(() => {
+    if (!scroller.current || typeof ResizeObserver === 'undefined') return;
+    const r = new ResizeObserver(measure);
+    r.observe(scroller.current);
+    return () => r.disconnect();
+  }, [empty, measure]);
+  useIsoLayoutEffect(() => { sent.current.clear(); follow(scroller.current, bar.current); }, [wide]);
   const goId = scrollTo?.itemId, goKey = scrollTo?.key;
   const went = useRef<{ ask: string | null; met: boolean }>({ ask: null, met: true });   /* the last request, and whether it was met: not again when the chart is shown again */
   useIsoLayoutEffect(() => {
@@ -327,7 +348,7 @@ function RibbonChartImpl<T extends RibbonItem>({
   }, [d, missing, W, label, locale, labelOf]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <figure ref={ref} {...rest} className={cx('sg-chart sg-ribbonchart', className)} style={style} aria-label={empty ? words.chartEmpty(label) : label}>
+    <figure ref={ref} {...rest} className={cx('sg-chart sg-ribbonchart', wide > 0 && 'is-wide', className)} style={style} aria-label={empty ? words.chartEmpty(label) : label}>
       <KeepPlace detail={detail} read={snapRead} keep={snapKeep} />
       {empty ? <div className="sg-ribbonchart__empty" lang={fb('noData')}>{W.noData}</div> : (
         <div ref={scroller} className="sg-ribbonchart__scroller" onScroll={onScroll}>
@@ -378,6 +399,7 @@ function RibbonChartImpl<T extends RibbonItem>({
           </div>
         </div>
       )}
+      {wide > 0 && !empty && <div ref={bar} className="sg-ribbonchart__bar" aria-hidden="true" tabIndex={-1} onMouseDown={(e) => e.preventDefault()} onScroll={() => follow(bar.current, scroller.current)}><div style={{ ['--_w' as string]: `${wide}px` }} /></div>}
       {caption && <figcaption className="sg-chart__caption">{caption}</figcaption>}
       {!empty && <span id={hint} className="sg-visually-hidden" lang={fb('hint')}>{selectable ? `${W.hint}. ${W.choose}` : W.hint}</span>}
       {table}
@@ -397,5 +419,9 @@ function CardItem({ itemId, detail, put, current, children }: Card & { children:
 /** Steps as cards on lanes and columns, joined by ribbons that show which part of one card carried on into which part of a
     later one: an agent's calls, a deployment, a document's review. A ribbon's width stands for no value (a Sankey diagram's
     does). For bars on a time axis use SpanChart; for who sent what to whom, SequenceChart. One chart is one block with its
-    own sideways scroll; several (one for each turn) stand under one another with the app's own headings. */
+    own sideways scroll; several (one for each turn) stand under one another with the app's own headings. While a chart goes
+    on below the view (the window, or the app's scroll area around the chart), its scrollbar stays at the bottom of the view;
+    where the app fixes a bar of its own there, set the CSS variable `--sg-ribbonchart-bottom-inset` to that bar's height. A
+    box around the chart that only clips it (for rounded corners, say) needs `overflow: clip`: inside `overflow: hidden` the
+    scrollbar stays at the chart's end. */
 export const RibbonChart = /* @__PURE__ */ forwardRef(RibbonChartImpl) as <T extends RibbonItem = RibbonItem>(props: RibbonChartProps<T> & { ref?: Ref<HTMLElement> }) => ReactElement;
