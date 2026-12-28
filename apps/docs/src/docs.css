@@ -185,7 +185,7 @@ body { background: var(--sg-bg); }
 
 .guide { display: flex; flex-direction: column; gap: 14px; max-width: 760px; }
 .guide p { margin: 0; color: var(--sg-label-secondary); line-height: 1.6; }
-.guide ul { margin: 0; padding-inline-start: 20px; display: flex; flex-direction: column; gap: 8px; color: var(--sg-label-secondary); line-height: 1.6; }
+.guide :is(ul, ol) { margin: 0; padding-inline-start: 20px; display: flex; flex-direction: column; gap: 8px; color: var(--sg-label-secondary); line-height: 1.6; }
 
 /* palette */
 .swatches { display: grid; grid-template-columns: 80px repeat(11, 1fr); gap: 4px; align-items: center; font-size: 11px; color: var(--sg-label-tertiary); }
@@ -554,6 +554,8 @@ body { background: var(--sg-bg); }
 .api__type { color: var(--sg-accent-text); overflow-wrap: anywhere; }
 .api__table td:nth-child(2) { width: 32%; }
 .api__table td:nth-child(3) { white-space: nowrap; }
+.guide__categories td:nth-child(2) { width: 24%; }
+.guide__categories td:nth-child(3) { white-space: normal; }
 .api__req { margin-inline-start: 6px; font-size: 11px; font-weight: 600; color: var(--sg-warning-text); }
 .api__none { color: var(--sg-label-tertiary); }
 /* narrower than the table (640 px, a phone): the options as a list, one under another, so what each does is in view

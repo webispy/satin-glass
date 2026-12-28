@@ -95,8 +95,8 @@ import { ThemeProvider, createTheme, Button } from '@satin-glass/react';
   <Button>Save</Button>
 </ThemeProvider>`}</Snippet>
           </div>
-          <Text tone="secondary"><L en={<>Setting up a theme, importing a category on its own and server rendering are in <Link href={site('reference', '#/guide/start')}>Getting started</Link>.</>}
-            ko={<>테마 설정, 카테고리별로 따로 불러오기, 서버 렌더링은 <Link href={site('reference', '#/guide/start')}>시작하기</Link>에 있습니다.</>} /></Text>
+          <Text tone="secondary"><L en={<><Link href={site('reference', '#/guide/start')}>Getting started</Link> covers setting up a theme and loading one category at a time; <Link href={site('reference', '#/guide/integration')}>Integration</Link> covers server rendering.</>}
+            ko={<>테마를 설정하고 카테고리별로 불러오는 방법은 <Link href={site('reference', '#/guide/start')}>시작하기</Link>에, 서버 렌더링은 <Link href={site('reference', '#/guide/integration')}>연동</Link>에 있습니다.</>} /></Text>
         </section>
 
         <section className="home__band" aria-labelledby="home-principles">
@@ -117,7 +117,7 @@ import { ThemeProvider, createTheme, Button } from '@satin-glass/react';
       <footer className="home__foot">
         <a href="https://github.com/webispy/satin-glass">GitHub</a>
         <a href="https://www.npmjs.com/package/@satin-glass/react">npm</a>
-        <a href="https://github.com/webispy/satin-glass/blob/main/CHANGELOG.md">{t({ en: 'Changelog', ko: '변경 기록' })}</a>
+        <a href="https://github.com/webispy/satin-glass/blob/main/CHANGELOG.md">{t({ en: 'Changelog', ko: '변경 내역' })}</a>
         <span>{t({ en: 'Icons from Lucide, ISC License.', ko: '아이콘: Lucide, ISC 라이선스.' })}</span>
       </footer>
     </div>

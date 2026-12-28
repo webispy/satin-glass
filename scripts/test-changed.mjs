@@ -46,10 +46,10 @@ const TESTED = PKGS.filter((p) => p !== 'tokens');
 /** what every package is installed, compiled and run with */
 export const ROOT_CONFIG = ['.nvmrc', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'tsconfig.base.json'];
 /* a change here can break a test of the scripts: they check the e2e pick, the runner's lists and the workflows, and
-   read the changelog (the release notes), the READMEs' table of stylesheets (the e2e pick), the glossary and the
+   read the changelog (the release notes), the categories' stylesheets (the e2e pick), the glossary and the
    built-in words (the glossary check) and the commit-msg hook. A script's test that comes to read another file adds
    it here */
-const SCRIPTED = /^(scripts\/|tests\/e2e\/|\.github\/workflows\/|\.githooks\/|(CHANGELOG|README|README\.ko)\.md$|docs\/glossary\.json$|packages\/(react|a2ui)\/src\/words\.ts$)/;
+const SCRIPTED = /^(scripts\/|tests\/e2e\/|\.github\/workflows\/|\.githooks\/|CHANGELOG\.md$|apps\/docs\/src\/css-needs\.json$|packages\/react\/src\/entries\/|docs\/glossary\.json$|packages\/(react|a2ui)\/src\/words\.ts$)/;
 /* what the glossary check reads besides, and no other script's test: its own test alone (the others take a minute) */
 const GLOSSARY = /^(docs\/design-language\.md$|apps\/docs\/src\/(?!(.*\/)?generated\/).*\.tsx?$)/;
 

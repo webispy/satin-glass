@@ -3,7 +3,9 @@
 **Issues are welcome; pull requests are not accepted for now.** The library is at an early stage and its design and API
 still change quickly, so the maintainer makes all code changes. Pull requests from outside will be closed without
 review. Open an [issue](https://github.com/webispy/satin-glass/issues) for a bug or an idea, and describe the fix there
-if you have one. Report a security problem [privately](SECURITY.md), not in an issue.
+if you have one. Report a security problem [privately](SECURITY.md), not in an issue. The
+[code of conduct](CODE_OF_CONDUCT.md) applies to issues too. The licence does not cover the name "Satin Glass"
+([LICENSE](LICENSE), section 6).
 
 The rest of this file is for whoever works on the code. How work is planned, checked and shown before it lands is in
 [AGENTS.md](AGENTS.md); this file covers setup, commits, adding a component, tests and releases.
@@ -14,6 +16,27 @@ Node 24 (`.nvmrc`) and pnpm (the version in `package.json`). Run `pnpm install`,
 `.githooks` (its `commit-msg` hook checks messages against the rules below), then `pnpm build` once: the docs app
 and the tests use the packages' build output. The e2e suites need Playwright's browsers once:
 `pnpm exec playwright install chromium webkit firefox`.
+
+## Commands
+
+```bash
+pnpm build           # tokens, core, react, a2ui
+pnpm dev             # the docs app, at http://localhost:5173
+pnpm test            # unit tests (Vitest)
+pnpm test:changed    # only the unit and script tests of what changed
+pnpm e2e:affected    # only the e2e suites of what changed, in Chromium, as a pull request's CI picks them
+pnpm e2e:changed     # the e2e suites of the changed categories, in three engines
+pnpm e2e:changed:quick   # the same in Chromium only, without the setting variants
+pnpm e2e             # build, then every e2e suite; before a release
+pnpm perf            # build, then frame pacing with the CPU slowed 4×; before a release
+```
+
+`--dry` on the `changed` and `affected` commands lists what would run, and `--base <ref>` compares with something other
+than the default: the merge base with `main` on a branch, the uncommitted changes on `main`. See
+[Tests while working](#tests-while-working) for how they choose.
+
+The docs app takes its display settings from the URL (`?mode=dark&hc=1&rt=1&rm=1&motion=calm`), and the gallery's
+`#/lab` page collects edge cases. The docs app and the tests run on React 19; CI also runs React's unit tests on 18.
 
 ## Commits
 
@@ -81,7 +104,7 @@ Signed-off-by: Your Name <you@example.com>
 4. Show it in the docs: a section on its category page of the gallery in both languages, with its name in the
    section's `refs` (the section then links to its reference entry, and the entry back to the section), and a usage
    example in `apps/docs/src/examples/`. Run `node scripts/docs-props.mjs`; its reference entry is generated.
-   Add it to the category table in `README.md` and `README.ko.md`.
+   The category table in the Getting started guide is drawn from the same file, so it needs no edit.
 5. Add unit tests for its behaviour. Once the design is chosen, add e2e for interaction and motion (see below).
    The suites that walk every page (`corners`, `target-size`, `blur-budget`, `focus`, `edge` with 320 px reflow, `axe`,
    `matrix`, `sweep`, `css-split`, `i18n`) pick it up by themselves.
@@ -92,11 +115,24 @@ the others. Its commit messages and description are the record; the changelog is
 ## Tests while working
 
 `pnpm test:changed` and `pnpm e2e:affected` run only what covers the change: uncommitted work on `main`, or a branch
-against its merge base (`--base <ref>` to compare with something else; see the [README](README.md#development)).
+against its merge base (or against `--base <ref>`).
 `pnpm e2e:changed` is the broader run, by category and in all three engines.
 A new e2e suite needs two things to run at all: an entry in the phase lists of `tests/e2e/run.mjs` (and its time in
 `EST`), and a `// covers: <categories>` line near its top (category names, `*` for any, `css` for any stylesheet)
 so that `e2e:changed` picks it.
+
+`e2e:changed` maps each changed file to categories: a component by its category entry and imports, a stylesheet by its
+name, a docs page by the category it shows or the components it imports, and the docs stylesheet by the pages that use
+the classes on its changed lines. It runs the suites that cover those categories. A change to something every category
+relies on (tokens, core, foundation), or a file it cannot map, runs everything. The render matrix, edge cases, axe and
+reduced motion run once, in Chromium. `apps/docs/src/css-needs.json` says which stylesheets a category needs besides
+foundation: the guide shows it, and the selection reads it. The `css-split` suite checks it on every gallery page: a
+category's own elements have the same computed styles with only those files as with the single file, and so does the
+whole page with the category files loaded in reverse.
+
+A run writes each suite's full output to `tests/e2e/last-run.log` and names the failed suites last. It serves the docs
+build on port 4173, or on the next free one up to 4189 when another run or a preview holds it (`E2E_PORT` sets it, also
+for a suite run by hand), and says when another e2e run shares the machine.
 
 `test:changed` compares with the commit where the branch left `main` (or `--base`), as Vitest's `--changed` does. It
 lets Vitest pick within a package whose `src/` or `test/` changed, runs the whole suite of one whose configuration or
@@ -110,7 +146,8 @@ that reads a changed or deleted file from disk instead of importing it runs as w
 source quotes (react's exports audit for `src/`, core's stylesheet rules for `apps/docs/src/docs.css`). A change to
 the root configuration (the lockfile, `tsconfig.base.json`) runs every package's tests and the scripts' own
 (`scripts/*.test.mjs`). One to `scripts/`, `tests/e2e/`, the workflows, the commit hook or a file those tests read
-(`CHANGELOG.md`, the READMEs, `docs/glossary.json`, the built-in words) runs the scripts' tests alone; a workflow or
+(`CHANGELOG.md`, `docs/glossary.json`, the built-in words) runs the scripts' tests alone;
+`apps/docs/src/css-needs.json` and `packages/react/src/entries/` run React's tests that read them as well; a workflow or
 `scripts/workflow-scripts.mjs` also runs the check that the workflows' steps parse. `--dry` lists what would run, and
 why.
 
@@ -203,8 +240,8 @@ package.
 ## Releases
 
 The four packages are versioned together. A release is one commit, `release: X.Y.Z`: the version in every
-`packages/*/package.json`, the new section of `CHANGELOG.md` (headed `## X.Y.Z — YYYY-MM-DD`), and the status and
-size lines in both READMEs (the sizes from a fresh `pnpm build && node scripts/sizes.mjs`, using the esbuild figures for JavaScript). The changelog section is written then, from the commits and merged pull requests since the last tag
+`packages/*/package.json`, the new section of `CHANGELOG.md` (headed `## X.Y.Z — YYYY-MM-DD`), and fresh sizes from
+`pnpm build && node scripts/sizes.mjs` (`scripts/sizes.json`, `docs/bundle-sizes.md`). The changelog section is written then, from the commits and merged pull requests since the last tag
 (`git log <last-tag>..main`, `gh pr list --state merged`), as release notes: `Breaking changes` first, each with
 what to do instead, then `Added`, `Changed` and `Fixed` — one line per entry, with its issue or pull request number,
 in what an app sees, not how it was built; the docs site's changes briefly; tests, CI and tooling in a line or two.

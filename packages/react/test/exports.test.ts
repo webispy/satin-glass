@@ -2,7 +2,7 @@
 /* The public API, held to a reviewed list: every name (value or type) the root and each category entry point export,
    as TypeScript resolves them through `export *`. An internal helper that a module exports for its siblings would
    otherwise leak through `export *` and become API (useBridge, glassClass and cx did, in 0.5). To change the list on
-   purpose, run with UPDATE_EXPORTS=1 (exactly 1), and say what changed in the CHANGELOG (and the README's tables). */
+   purpose, run with UPDATE_EXPORTS=1 (exactly 1), and say what changed in the commit message, for the CHANGELOG. */
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

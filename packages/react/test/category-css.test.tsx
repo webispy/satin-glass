@@ -1,4 +1,4 @@
-/* The README's table of categories (#733 R-303): which stylesheets an app that loads them one by one has to load. Every
+/* The Getting started guide's table of categories (#733 R-303; apps/docs/src/css-needs.json): which stylesheets an app that loads them one by one has to load. Every
    component is drawn, open where it opens, and the classes it draws are looked up in the stylesheets: each has to be in
    its own category's, in foundation's or in one the table lists. The e2e suite (css-split) compares computed styles, but
    only of the elements a category owns, so a Button drawn inside a Breadcrumbs went unseen there. */
@@ -49,10 +49,19 @@ for (const c of (CATS as string[]).slice(1)) for (const width of [1024, 390]) it
   expect(Object.fromEntries([...missing].map(([k, v]) => [k, [...v]]))).toEqual({});
 });
 
-for (const f of ['README.md', 'README.ko.md']) it(`${f} names every component of each category, in its row`, () => {
+/* (paths as `pnpm test:changed` finds them: a change to one of these files runs this test) */
+const at = (p: string) => readFileSync(resolve(__dirname, p), 'utf8');
+it('the guide draws its table from the file the checks above read', () => {
+  expect(Object.keys(JSON.parse(at('../../../apps/docs/src/css-needs.json')))).toEqual(CATS);
+  const guide = at('../../../apps/docs/src/pages/guides.tsx');
+  expect(guide).toMatch(/import CSS_NEEDS from '\.\.\/css-needs\.json'/);
+  expect(guide.slice(guide.indexOf('function GettingStarted'), guide.indexOf('function Theming'))).toContain('<Categories />');
+});
+/* the guide lists what each category holds from the reference's inventory */
+it('the reference has every component, hook and function of each category, in its category', () => {
+  const all = Object.entries(JSON.parse(at('../../../apps/docs/src/generated/props.json')) as Record<string, { kind: string; category: string }>);
   for (const c of CATS as string[]) {
-    const row = read(f).split('\n').find((l) => l.startsWith(`| \`${c}\` |`))!.split('|')[2];
-    const named = [...row.matchAll(/`([\w]+)`/g)].map((m) => m[1]), has = entry(c).filter((n) => !/Icon$/.test(n));
-    expect({ missing: has.filter((n) => !named.includes(n)), gone: named.filter((n) => !has.includes(n)) }, `${f}: ${c}`).toEqual({ missing: [], gone: [] });
+    const named = all.filter(([, e]) => e.category === c && ['component', 'hook', 'function'].includes(e.kind)).map(([n]) => n), has = entry(c);
+    expect({ missing: has.filter((n) => !named.includes(n)), gone: named.filter((n) => !has.includes(n)) }, c).toEqual({ missing: [], gone: [] });
   }
 });
