@@ -11,7 +11,7 @@
 import { Component, createContext, forwardRef, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type ForwardedRef, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type MouseEventHandler, type ReactElement, type ReactNode, type Ref } from 'react';
 import { cx, useControllable, useIsoLayoutEffect, useLatest, useMergedRefs, useStableId } from './utils';
 import { useLocaleOf, useMessages, useWordLang } from './messages';
-import { badgeHeight, badgeLines, badgeText, gapsOf, readRibbons, shapeOf, SIZES, type Box, type RibbonColumn, type RibbonDetail, type RibbonEnd, type RibbonItem, type RibbonLane, type RibbonLink, type RibbonShape } from './ribbonchart-layout';
+import { badgeHeight, badgeLines, badgeText, gapsOf, placeBadges, readRibbons, shapeOf, SIZES, type Box, type RibbonColumn, type RibbonDetail, type RibbonEnd, type RibbonItem, type RibbonLane, type RibbonLink, type RibbonShape } from './ribbonchart-layout';
 
 export type { RibbonBadge, RibbonColumn, RibbonDetail, RibbonEnd, RibbonItem, RibbonLane, RibbonLink } from './ribbonchart-layout';
 
@@ -174,10 +174,11 @@ function RibbonChartImpl<T extends RibbonItem>({
       if (!a || !b) { if (m.cards.has(r.from.itemId) && m.cards.has(r.to.itemId)) missing.add(r.id); continue; }
       shapes.push({ r, s: shapeOf(r, a, b, d, gaps, detail), across: d.routes.has(r.id) });
     }
+    if (m) placeBadges(shapes, m.cards.values(), { x0: 0, x1: m.w, y0: names, y1: m.h - 2 }, detail);
     /* what is carried lies under what came back */
     shapes.sort((p, q) => Number(p.r.variant === 'returned') - Number(q.r.variant === 'returned'));
     return { shapes, missing };
-  }, [m, d, gaps, detail]);
+  }, [m, d, gaps, detail, names]);
   /* those to another lane lie over the rest, each bundle with a line of the ground around it where it crosses them */
   const bundles = useMemo(() => {
     const out = new Map<string, typeof shapes>();
@@ -396,7 +397,7 @@ function RibbonChartImpl<T extends RibbonItem>({
               </svg>
             )}
             {shapes.map(({ r, s }) => r.badge && (
-              <div key={r.id} className={cx('sg-ribbonchart__badge', detail === 'compact' && 'is-compact')} aria-hidden="true" title={detail === 'compact' ? [r.badge.title, ...badgeLines(r.badge)].join(', ') : undefined} style={{ insetInlineStart: s.x, top: Math.max(names + badgeHeight(r.badge, detail) / 2, Math.min(s.y, (m?.h ?? Infinity) - 2 - badgeHeight(r.badge, detail) / 2)) }}>
+              <div key={r.id} className={cx('sg-ribbonchart__badge', detail === 'compact' && 'is-compact')} aria-hidden="true" title={detail === 'compact' ? [r.badge.title, ...badgeLines(r.badge)].join(', ') : undefined} style={{ insetInlineStart: s.x, top: s.y }}>
                 {badgeText(r.badge, detail).map((x, i) => (i ? <span key={i}>{x}</span> : <b key={i}>{x}</b>))}
               </div>
             ))}

@@ -1,7 +1,7 @@
 /* RibbonChart (#575), worked out from the data: what can be drawn, where a ribbon to another lane bends, the gaps, and a
    ribbon's shape. */
 import { describe, expect, it } from 'vitest';
-import { badgeHeight, gapsOf, readRibbons, shapeOf, SIZES, type Box, type RibbonLink } from '../src/ribbonchart-layout';
+import { badgeHeight, gapsOf, placeBadges, readRibbons, shapeOf, SIZES, type Box, type RibbonLink } from '../src/ribbonchart-layout';
 
 const lanes = ['a', 'b', 'c'].map((id) => ({ id, label: id })), columns = ['1', '2', '3', '4'].map((id) => ({ id }));
 const it_ = (id: string) => ({ id, laneId: id[0], columnId: id[1], label: id });
@@ -98,4 +98,44 @@ describe('the shape', () => {
     expect(badgeHeight({ title: 'Tools', description: ['a', 'b'] }, 'compact')).toBe(18);
   });
   it('writes no NaN for cards that touch', () => { expect(JSON.stringify(shape(rib('a1', 'a3'), box(0, 0, 0), box(300, 0, 0)))).not.toMatch(/NaN|null/); });
+});
+
+describe('badges that would lie on one another', () => {
+  /* ribbons drawn by hand between two cards 300 px apart: each from y0 to y1, its badge at its middle */
+  type Hand = { id: string; y0: number; y1: number; lines?: string[] };
+  const place = (hands: Hand[], detail: 'full' | 'compact' = 'full') => {
+    const all = hands.map(({ id, y0, y1, lines }) => ({
+      r: { ...rib('a1', 'a2', { variant: 'returned', badge: { title: 'Look it up', description: lines, short: '3 s' } }), id },
+      s: { band: '', top: '', low: '', x: 450, y: (y0 + y1) / 2, mid: { x0: 300, s: 300, e: 600, x1: 600, y0, y1 } },
+    }));
+    const was = all.map(({ s }) => [s.x, s.y]);
+    placeBadges(all, [{ x0: 0, x1: 300, y0: 0, y1: 400 }, { x0: 600, x1: 900, y0: 0, y1: 400 }], { x0: 0, x1: 900, y0: 32, y1: 500 }, detail);
+    const w = detail === 'compact' ? 33.6 : 92;   /* 'Look it up' and '3 s' at 12 px, with the sides */
+    return all.map(({ r, s }, i) => { const h = badgeHeight(r.badge!, detail); return { id: r.id, was: was[i], at: [s.x, s.y], mid: s.mid, box: { x0: s.x - w / 2, x1: s.x + w / 2, y0: s.y - h / 2, y1: s.y + h / 2 } }; });
+  };
+  const meet = (a: Box, b: Box) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+  /* whether the ribbon's middle line runs through the box */
+  const holds = ({ mid, box: b }: ReturnType<typeof place>[number]) => Array.from({ length: 301 }, (_, i) => { const u = i / 300, k = 1.5 * u * (1 - u); return [mid.s * ((1 - u) ** 3 + k) + mid.e * (u ** 3 + k), mid.y0 + (mid.y1 - mid.y0) * u * u * (3 - 2 * u)]; }).some(([x, y]) => x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1);
+  const tall = ['Weather', 'Map', 'Hours'];
+
+  it('stay where they are when they are apart', () => { for (const q of place([{ id: 'p', y0: 100, y1: 100 }, { id: 'q', y0: 200, y1: 200 }])) expect(q.at).toEqual(q.was); });
+  it('the tall one moves, its ribbon still behind it, and they keep the order of the rows they reach', () => {
+    for (const [p, q] of [[140, 176], [176, 140]]) {
+      const [a, b] = place([{ id: 'p', y0: p, y1: p, lines: tall }, { id: 'q', y0: q, y1: q }]);
+      expect(b.at).toEqual(b.was); expect(a.at).not.toEqual(a.was); expect(meet(a.box, b.box)).toBe(false); expect(holds(a)).toBe(true); expect(a.at[1] < b.at[1]).toBe(p < q);
+    }
+  });
+  it('one on a card moves off it', () => {
+    const r = rib('a1', 'a2', { variant: 'returned', badge: { title: 'Look it up' } }), s = { band: '', top: '', low: '', x: 310, y: 100, mid: { x0: 300, s: 300, e: 600, x1: 600, y0: 100, y1: 100 } };
+    placeBadges([{ r, s }], [{ x0: 0, x1: 300, y0: 0, y1: 400 }], { x0: 0, x1: 900, y0: 32, y1: 500 }, 'full');
+    expect(s.x).toBeGreaterThanOrEqual(346);
+  });
+  it('compact, too, they stand on their ribbons', () => {
+    const at = place([{ id: 'p', y0: 100, y1: 100 }, { id: 'q', y0: 110, y1: 110 }], 'compact');
+    expect(meet(at[0].box, at[1].box)).toBe(false); for (const q of at) expect(holds(q)).toBe(true);
+  });
+  it('the order the ribbons are given in moves none', () => {
+    const hands = [{ id: 'p', y0: 100, y1: 120 }, { id: 'q', y0: 110, y1: 110 }], by = (h: Hand[]) => Object.fromEntries(place(h).map((q) => [q.id, q.at]));
+    expect(by([...hands].reverse())).toEqual(by(hands));
+  });
 });

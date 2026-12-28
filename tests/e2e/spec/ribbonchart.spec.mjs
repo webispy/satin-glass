@@ -38,7 +38,7 @@ for (const demo of ['ribbon-chart', 'ribbon-lanes']) test(`${demo}: every ribbon
   check(`${demo}: no end is over 1.5 px from its row and its card's side`, Object.values(out).every(([n, d]) => n >= 36 && d <= 1.5), JSON.stringify(out));
 });
 
-test('a ribbon to another lane passes no card, and a badge touches none', async ({ newPage }) => {
+test('a ribbon to another lane passes no card, and a badge touches none, nor another badge', async ({ newPage }) => {
   const { p, box } = await open(newPage, 'ribbon-lanes');
   for (const name of ['Full', 'Summary', 'Compact']) {
     await step(p, box, name);
@@ -46,7 +46,8 @@ test('a ribbon to another lane passes no card, and a badge touches none', async 
       const plot = e.querySelector('.sg-ribbonchart__plot'), o = plot.getBoundingClientRect(), cards = [...e.querySelectorAll('.sg-ribbonchart__card')].map((c) => c.getBoundingClientRect());
       const inside = (x, y) => cards.some((r) => x > r.left + 2 && x < r.right - 2 && y > r.top + 2 && y < r.bottom - 2);
       let n = 0; for (const g of e.querySelectorAll('.sg-ribbonchart__edge')) for (let l = 0, L = g.getTotalLength(); l < L; l += 6) { const q = g.getPointAtLength(l); if (inside(o.left + q.x, o.top + q.y)) n++; }
-      const badges = [...e.querySelectorAll('.sg-ribbonchart__badge')].map((b) => b.getBoundingClientRect()).filter((b) => cards.some((r) => b.left < r.right && r.left < b.right && b.top < r.bottom && r.top < b.bottom)).length;
+      const all = [...e.querySelectorAll('.sg-ribbonchart__badge')].map((b) => b.getBoundingClientRect()), meet = (b, r) => b.left < r.right && r.left < b.right && b.top < r.bottom && r.top < b.bottom;
+      const badges = all.filter((b, i) => cards.some((r) => meet(b, r)) || all.some((r, j) => j > i && meet(b, r))).length;
       return { n, badges };
     });
     check(`${name}: clear of the cards`, hit.n === 0 && hit.badges === 0, JSON.stringify(hit));
