@@ -98,11 +98,24 @@ test('narrow: the lanes\' names are above their lanes, and the page does not scr
   check('four names, above', r.names === 4 && r.above && r.gutter === 'hidden' && r.page <= 0, JSON.stringify(r));
 });
 
+test('the names\' column takes the width the app sets, the ribbons with it, and a narrow chart leaves it', async ({ newPage }) => {
+  const { p, box } = await open(newPage, 'ribbon-lanes');
+  const read = () => box.evaluate((e) => { const plot = e.querySelector('.sg-ribbonchart__plot'), l = plot.getBoundingClientRect(), c = e.querySelector('.sg-ribbonchart__card').getBoundingClientRect(); return { col: Math.round(c.left - l.left), size: [plot.offsetWidth, plot.offsetHeight] }; });
+  /* room to spare: the plot keeps its size, and nothing but the column's own tells the chart that its cards have moved */
+  await box.locator('.sg-ribbonchart').first().evaluate((e) => { e.style.width = '1200px'; }); await step(p, box, 'Compact');
+  const own = await read(); await box.evaluate((e) => { e.style.setProperty('--sg-ribbonchart-lane-width', '160px'); }); await pw.quiet(p);
+  const set = await read(), d = await ends(box), off = Math.max(...d);
+  check('112 px, then 160 in a plot of the same size, and every ribbon still meets its rows', own.col === 112 && set.col === 160 && `${own.size}` === `${set.size}` && d.length >= 36 && off <= 1.5, JSON.stringify({ own, set, n: d.length, off }));
+  await box.locator('.sg-ribbonchart').first().evaluate((e) => { e.style.width = ''; });
+  await p.setViewportSize({ width: 390, height: 1000 }); await pw.quiet(p); const narrow = (await read()).col;
+  check('14 px in a narrow chart', narrow === 14, JSON.stringify({ narrow }));
+});
+
 test('the keyboard reaches a card out of sight, clear of the names, and chooses it', async ({ newPage }) => {
   const { p, box } = await open(newPage, 'ribbon-chart');
   const first = box.locator('.sg-ribbonchart__card').first(); await first.focus();
   await p.keyboard.press('ArrowRight'); await pw.quiet(p);
-  const r = await box.evaluate((e) => { const a = document.activeElement, c = a.getBoundingClientRect(), s = a.closest('.sg-ribbonchart__scroller').getBoundingClientRect(); return { name: a.getAttribute('aria-label'), in: c.left >= s.left + 87 && c.right <= s.right + 1 }; });
+  const r = await box.evaluate((e) => { const a = document.activeElement, c = a.getBoundingClientRect(), sc = a.closest('.sg-ribbonchart__scroller'), s = sc.getBoundingClientRect(), g = sc.querySelector('.sg-ribbonchart__gutter').getBoundingClientRect(); return { name: a.getAttribute('aria-label'), in: c.left >= g.right && c.right <= s.right + 1 }; });
   check('it is in sight', /^#6/.test(r.name) && r.in, JSON.stringify(r));
   await p.keyboard.press('Enter'); await p.evaluate(() => document.activeElement.blur()); await pw.quiet(p);   /* the outline of the choice, not of the focus */
   const lit = await box.evaluate((e) => ({ on: e.querySelector('[aria-label^="#6"]').getAttribute('aria-current'), lit: e.querySelectorAll('.sg-ribbonchart__ribbon.is-lit').length }));

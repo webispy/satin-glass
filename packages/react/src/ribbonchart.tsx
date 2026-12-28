@@ -119,7 +119,7 @@ function RibbonChartImpl<T extends RibbonItem>({
   const names = d.columns.some((c) => c.label !== undefined) ? 32 : 2;
   const tallest = useMemo(() => Math.max(0, ...d.rows.map(({ ribbon: r, drawn }) => (drawn && r.badge ? badgeHeight(r.badge, detail) : 0))), [d, detail]);
   const byId = useMemo(() => new Map(d.items.map((x, i) => [x.id, { item: x, i }])), [d]);
-  const scroller = useRef<HTMLDivElement>(null), plot = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null), plot = useRef<HTMLDivElement>(null), gutter = useRef<HTMLDivElement>(null);
 
   /* ---- where the cards and rows are, in the reading direction */
   const rows = useRef(new Map<string, HTMLElement>()), cards = useRef(new Map<string, HTMLElement>()), ro = useRef<ResizeObserver | null>(null);
@@ -150,7 +150,8 @@ function RibbonChartImpl<T extends RibbonItem>({
     if (!plot.current) return;
     const r = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(read);
     ro.current = r;
-    r?.observe(plot.current); rows.current.forEach((e) => r?.observe(e)); cards.current.forEach((e) => r?.observe(e));
+    r?.observe(plot.current); if (gutter.current) r?.observe(gutter.current);   /* a new width of the names' column can move the cards without resizing the plot */
+    rows.current.forEach((e) => r?.observe(e)); cards.current.forEach((e) => r?.observe(e));
     /* rows that change places in a card (their order, a style's, a tone's margins), by an update of the app's own inside it, change no size. Not what the
        chart does to its own drawing, as on each hover */
     const moves = typeof MutationObserver === 'undefined' ? null : new MutationObserver((rs) => { if (rs.some((x) => !(x.target as Element).closest('.sg-ribbonchart__svg'))) soon(); });
@@ -361,7 +362,7 @@ function RibbonChartImpl<T extends RibbonItem>({
             gridTemplateColumns: `var(--_gutter) ${gaps.map((g, i) => `${i ? `${g}px ` : ''}${S.card}px`).join(' ')} 20px`,
             gridTemplateRows: `auto repeat(${d.lanes.length}, auto auto)`, minHeight: tallest ? names + tallest + 2 : undefined,
           }}>
-            <div className={cx('sg-ribbonchart__gutter', moved && 'is-moved')} aria-hidden="true" />
+            <div ref={gutter} className={cx('sg-ribbonchart__gutter', moved && 'is-moved')} aria-hidden="true" />
             {d.lanes.map((l, i) => <div key={l.id} className="sg-ribbonchart__lane" aria-hidden="true" style={{ gridRow: rowOf(i) }}><span dir="auto">{l.label}</span></div>)}
             {d.lanes.map((l, i) => <div key={l.id} className={cx('sg-ribbonchart__rule', i === 0 && 'is-first')} aria-hidden="true" style={{ gridRow: rowOf(i) - 1 }}><span dir="auto">{l.label}</span></div>)}
             {d.columns.map((c, i) => c.label !== undefined && <div key={c.id} className="sg-ribbonchart__tick" aria-hidden="true" dir="auto" style={{ gridColumn: colOf(i) }}>{c.label}</div>)}
@@ -428,7 +429,10 @@ function CardItem({ itemId, detail, put, current, children }: Card & { children:
     on below the view (the window, or the app's scroll area around the chart), its scrollbar stays at the bottom of the view;
     where the app fixes a bar of its own there, set the CSS variable `--sg-ribbonchart-bottom-inset` to that bar's height. A
     box around the chart that only clips it (for rounded corners, say) needs `overflow: clip`: inside `overflow: hidden` the
-    scrollbar stays at the chart's end. For a legend outside the chart,
-    read the ribbons' colours from the CSS variables `--sg-ribbonchart-carried`, `--sg-ribbonchart-returned` and, for its
-    stripes, `--sg-ribbonchart-returned-hatch`: at the theme they are mixed into its `--sg-surface`. */
+    scrollbar stays at the chart's end. The lanes' names have a column 112 px wide in every chart, the space before the
+    cards included, so that charts under one another line up. For longer names set the CSS variable
+    `--sg-ribbonchart-lane-width` to another length (`160px`), on the chart or on an element round them all; a chart
+    narrower than 640 px puts the names above their lanes instead. For a legend outside the chart, read the ribbons'
+    colours from the CSS variables `--sg-ribbonchart-carried`, `--sg-ribbonchart-returned` and, for its stripes,
+    `--sg-ribbonchart-returned-hatch`: at the theme they are mixed into its `--sg-surface`. */
 export const RibbonChart = /* @__PURE__ */ forwardRef(RibbonChartImpl) as <T extends RibbonItem = RibbonItem>(props: RibbonChartProps<T> & { ref?: Ref<HTMLElement> }) => ReactElement;
