@@ -4,6 +4,7 @@
    switch follows the SplitView's width, not the window's, and moves nothing: no slide, the layout reflows. A pane can
    hold another SplitView, split again as deep as the app likes. */
 import { createContext, forwardRef, useContext, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { animate, drag, holdsFocus, isFocused, motionFor, prefersReducedMotion } from '@satin-glass/core';
 import { boxed, cx, DirCtx, mergeRefs, useIsoLayoutEffect, useStableId, useLatest } from './utils';
 import { Sheet } from './overlays';
@@ -245,7 +246,7 @@ export const SplitView = /* @__PURE__ */ forwardRef<HTMLDivElement, SplitViewPro
     const ro = new ResizeObserver(([e]) => {
       /* resized mid-motion: the pane's travel is stale; it goes to where it was going, at once */
       const r = run.current, along = /top|bottom/.test(el.dataset.side ?? '') ? e.contentRect.height : e.contentRect.width;
-      if (r.anim && Math.abs(along - r.room) > 0.5) { const a = aside.current; if (a && state.current.collapsed) a.hidden = true; r.end?.(); }
+      if (r.anim && Math.abs(along - r.room) > 0.5) { const a = aside.current; if (a && state.current.collapsed) a.hidden = true; r.end?.(false); }
       if (boxed(el)) applyRef.current(e.contentRect.width);
     });
     ro.observe(el);
@@ -279,7 +280,7 @@ export const SplitView = /* @__PURE__ */ forwardRef<HTMLDivElement, SplitViewPro
   const was = useRef({ hide, narrow });
   /* the render that widens: a collapsed pane mounts hidden (nothing in it measures itself shown first) */
   const widening = was.current.narrow && !narrow;
-  const run = useRef<{ n: number; anim: Animation | null; rest: number; end: (() => void) | null; held: Element[]; room: number }>({ n: 0, anim: null, rest: 0, end: null, held: [], room: 0 });
+  const run = useRef<{ n: number; anim: Animation | null; rest: number; end: ((inFrame: boolean) => void) | null; held: Element[]; room: number }>({ n: 0, anim: null, rest: 0, end: null, held: [], room: 0 });
   const drop = () => {
     const r = run.current; r.n++;
     r.anim?.cancel(); r.anim = null; r.end = null;
@@ -318,15 +319,16 @@ export const SplitView = /* @__PURE__ */ forwardRef<HTMLDivElement, SplitViewPro
     const anim = animate(a, [{ [prop]: `${fromM}px` }, { [prop]: `${toM}px` }], { response: m.smooth.response, damping: 1 }, { fill: 'forwards' });
     run.current.anim = anim; run.current.rest = rest;
     if (!hide) setGone(false);
-    const end = () => {
+    const end = (inFrame: boolean) => {
       if (run.current.n !== n) return;   /* a later change took over */
-      /* hidden in the same frame the motion lets go, before React says so */
-      if (hide) a.hidden = true;
       drop();
-      setGone(hide);
+      /* in the same frame the motion lets go: the pane hidden, and the handle or the gap beside it gone with it (left
+         for React's own time, 12 px of it stood for a frame more, and the main pane stepped back and out again). Not
+         from the resize observer: a layout changed in its callback can make it report a loop */
+      if (hide && inFrame) flushSync(() => setGone(true)); else setGone(hide);
     };
     run.current.end = end;
-    anim.finished.then(end, () => {});
+    anim.finished.then(() => end(true), () => {});
   }, [hide, narrow]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* a new placement, look or size mid-motion: it goes to where it was going, at once */
   const shape = useRef(`${sidePlacement} ${variant} ${resizable} ${sideSize}`);

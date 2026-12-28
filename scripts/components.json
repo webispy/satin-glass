@@ -9293,7 +9293,7 @@
    ]
   },
   "SplitView": {
-   "src": "splitview.tsx:161-473",
+   "src": "splitview.tsx:162-475",
    "category": "layout",
    "uses": [
     "CloseIcon",
@@ -12449,7 +12449,7 @@
    "suites": []
   },
   "useSplitView": {
-   "src": "splitview.tsx:37-47",
+   "src": "splitview.tsx:38-48",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -20539,7 +20539,7 @@
   "splitview.tsx": [
    {
     "name": "SplitCtx",
-    "lines": "35",
+    "lines": "36",
     "owners": [
      "SplitView",
      "useSplitView"
@@ -20547,49 +20547,49 @@
    },
    {
     "name": "useSplitView",
-    "lines": "37-47",
+    "lines": "38-48",
     "owners": [
      "useSplitView"
     ]
    },
    {
     "name": "measure",
-    "lines": "131-143",
+    "lines": "132-144",
     "owners": [
      "SplitView"
     ]
    },
    {
     "name": "contentInline",
-    "lines": "144-145",
+    "lines": "145-146",
     "owners": [
      "SplitView"
     ]
    },
    {
     "name": "contentBlock",
-    "lines": "146",
+    "lines": "147",
     "owners": [
      "SplitView"
     ]
    },
    {
     "name": "GAP",
-    "lines": "147-148",
+    "lines": "148-149",
     "owners": [
      "SplitView"
     ]
    },
    {
     "name": "lengthPx",
-    "lines": "149-159",
+    "lines": "150-160",
     "owners": [
      "SplitView"
     ]
    },
    {
     "name": "SplitView",
-    "lines": "161-473",
+    "lines": "162-475",
     "owners": [
      "SplitView"
     ]

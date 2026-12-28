@@ -315,6 +315,38 @@ test('nested', async ({ newPage }) => {
   check('nested: the button inside the inner split opens the outer split’s sheet', await p.getByRole('dialog', { name: PLAN }).isVisible());
 });
 
+/* ---- every frame of a collapse and a restore, the panels 12 px apart by the handle and by the plain gap: the main pane
+   only widens on the way out and only narrows on the way in (it was 12 px short for one frame as the pane was gone and
+   what stood between them not yet) */
+test('collapse and restore: the main pane never steps back, in any frame', async ({ newPage }) => {
+  const p = await open(newPage, 'lang=ko');
+  for (const between of ['handle', 'gap']) {
+    if (between === 'gap') { await p.locator(DEMO).getByRole('switch').click(); await pw.quiet(p); }
+    const there = await p.locator(`${DEMO} .sg-splitview__${between}`).evaluate((e) => e.offsetWidth);
+    for (const way of ['collapse', 'restore']) {
+      await p.evaluate((sel) => {
+        const r = document.querySelector(`${sel} .sg-splitview`), m = r.querySelector('.sg-splitview__main'), s = window.__w = { rec: [], rested: [], done: false };
+        let moved = false, rest = 0;
+        const f = () => {
+          const w = Math.round(m.getBoundingClientRect().width * 10) / 10;
+          s.rec.push(w);
+          if ('moving' in r.dataset) moved = true; else if (moved) { rest++; s.rested.push(w); }
+          if (rest < 6) requestAnimationFrame(f); else s.done = true;
+        };
+        requestAnimationFrame(f);
+      }, DEMO);
+      await paneButton(p).click();
+      await p.waitForFunction(() => window.__w.done, null, { timeout: 8000 });
+      const { rec, rested } = await p.evaluate(() => window.__w), sign = way === 'collapse' ? 1 : -1;
+      const back = rec.map((w, i) => (i ? (w - rec[i - 1]) * sign : 0)).filter((d) => d < -0.5);
+      /* and the first frame at rest is the last word, however few frames the runner drew on the way */
+      const settled = rested.every((w) => Math.abs(w - rested.at(-1)) < 0.5);
+      check(`${way}, the ${between} between the panels: no frame steps back, at its size from the first frame at rest`, there === 12 && back.length === 0 && settled && (rec.at(-1) - rec[0]) * sign > 100, JSON.stringify({ there, back, rested, from: rec[0], end: rec.slice(-8) }));
+      await pw.quiet(p);
+    }
+  }
+});
+
 /* ---- collapse and restore (#26): the app's button folds the side pane away and brings it back at its size, the
    side pane's size moving with the main pane taking the room; at once under reduced motion */
 for (const q of ['lang=ko', 'lang=ko&rm=1']) {
