@@ -51,6 +51,12 @@ describe('Composer: a press on an empty part', () => {
     press(q('.sg-composer__tray-list'));
     expect(focused()).toBe(true);
   });
+  it.each([['mouse', true], ['touch', false], ['pen', false]])('a %s press: the browser %s kept from bringing the field into view', (pointerType, preventScroll) => {
+    show();
+    const focus = vi.spyOn(field(), 'focus');
+    press(q('.sg-composer'), undefined, { pointerType });
+    expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll });
+  });
   it('leaves the caret where it was, and keeps the focus and the selection of a focused field', () => {
     show();
     field().setSelectionRange(1, 3, 'backward');

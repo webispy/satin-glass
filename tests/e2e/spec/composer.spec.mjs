@@ -802,6 +802,23 @@ test('a tap on an empty part, and a swipe from one', async ({ newPage }) => {
   await p.touchscreen.tap(...await row());
   check('a tap there focuses the field; a second one keeps the focus', first && await on() && (await f.getAttribute('data-blurs')) === '0', String(first));
 });
+/* the field just past the window's lower edge, the card's upper rim in sight: a tap lets the browser bring the field into
+   view, which on a phone is what lifts it above the keyboard; a mouse press moves nothing. (The tap in WebKit alone:
+   Chromium moves a finger's tap this close to the field into the field itself, and Firefox has no touch context) */
+test('a press on the rim with the field out of view: a tap brings it in, a click does not', async ({ newPage }) => {
+  for (const by of engine === 'webkit' ? ['tap', 'click'] : ['click']) {
+    const { p, mini } = await open(newPage, 'lang=ko', 390, by === 'tap' ? { hasTouch: true, isMobile: true } : {});
+    const f = mini.locator('textarea:not([aria-hidden])');
+    const [x, y] = await mini.locator('.sg-composer').evaluate((c) => { scrollBy({ top: c.getBoundingClientRect().top + 8 - innerHeight, behavior: 'instant' }); const r = c.getBoundingClientRect(); return [r.left + r.width / 2, r.top + 4]; });
+    await settle(p);
+    const read = () => f.evaluate((t) => { const r = t.getBoundingClientRect(); return { y: Math.round(scrollY), on: document.activeElement === t, inView: r.top >= 0 && r.bottom <= innerHeight }; });
+    const before = await read();
+    if (by === 'tap') await p.touchscreen.tap(x, y); else await p.mouse.click(x, y);
+    await settle(p);
+    const after = await read();
+    check(`${by} on the rim, the field out of view: ${by === 'tap' ? 'focused and brought in' : 'focused, and the page holds still'}`, !before.inView && !before.on && after.on && (by === 'tap' ? after.inView && after.y > before.y : after.y === before.y), JSON.stringify({ before, after }));
+  }
+});
 test('what is not a press on an empty part: a control, a drag from one, a drag across', async ({ newPage }) => {
   const { p, mini } = await open(newPage, 'lang=ko');
   const f = mini.locator('textarea:not([aria-hidden])');
