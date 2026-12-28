@@ -27,6 +27,11 @@ describe('with nothing set', () => {
     fireEvent.click(card('Read')); card('Read').focus(); key('Enter');
     expect(on).not.toHaveBeenCalled(); expect(card('Read').getAttribute('aria-current')).toBeNull();
   });
+  it('reads every line of a badge, with the cards and in the table', () => {
+    render(chart({ ribbons: [{ ...ribbons[0], badge: { title: '16 s', description: ['Search', '', 'Map'], short: '16' } }], detail: 'compact' }));
+    expect(screen.getByRole('rowheader', { name: 'The answer (16 s, Search, Map)' })).toBeTruthy();
+    for (const name of ['Read', 'Write']) expect(document.getElementById(card(name).getAttribute('aria-describedby')!.split(' ')[0])?.textContent).toContain('The answer (16 s, Search, Map)');
+  });
   it('is drawn on the server with its cards and table, without the ribbons, which need their places', () => {
     const html = renderToString(chart());
     expect(html).toContain('aria-label="Write"'); expect(html).toContain('The answer'); expect(html).not.toContain('<svg');
@@ -93,7 +98,7 @@ describe('what is read', () => {
     const about = (n: string) => document.getElementById(card(n).getAttribute('aria-describedby')!.split(' ')[0])!.textContent;
     expect(about('Read')).toBe('Main. 0 s. to Write: The answer (16 s)'); expect(about('Write')).toBe('Main. from Read: The answer (16 s)');
     const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1).map((r) => r.textContent);
-    expect(rows).toEqual(['ReadWriteThe answer', 'WriteReadBackNot drawn']);
+    expect(rows).toEqual(['ReadWriteThe answer (16 s)', 'WriteReadBackNot drawn']);
     expect(console.warn).toHaveBeenCalledOnce();
   });
   it('in Korean from the theme, and says so when there is nothing to draw', () => {

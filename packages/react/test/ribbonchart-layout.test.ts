@@ -1,7 +1,7 @@
 /* RibbonChart (#575), worked out from the data: what can be drawn, where a ribbon to another lane bends, the gaps, and a
    ribbon's shape. */
 import { describe, expect, it } from 'vitest';
-import { gapsOf, readRibbons, shapeOf, SIZES, type Box, type RibbonLink } from '../src/ribbonchart-layout';
+import { badgeHeight, gapsOf, readRibbons, shapeOf, SIZES, type Box, type RibbonLink } from '../src/ribbonchart-layout';
 
 const lanes = ['a', 'b', 'c'].map((id) => ({ id, label: id })), columns = ['1', '2', '3', '4'].map((id) => ({ id }));
 const it_ = (id: string) => ({ id, laneId: id[0], columnId: id[1], label: id });
@@ -86,6 +86,16 @@ describe('the shape', () => {
     const along = rib('b1', 'b2', { variant: 'returned', badge: { title: 'A rather long badge here' } }), down = rib('a1', 'c2', { variant: 'returned' }), d = read(['a1', 'b1', 'b2', 'c2'], [along, down]), g = gapsOf(d, 'full'), end = 300 + g[1];
     const s = shapeOf(down, box(0, 0, 30), box(end, 800, 30), d, g, 'full'), b = shapeOf(along, box(0, 400, 30), box(end, 400, 30), d, g, 'full');
     expect(Math.max(...xs(s.top.split('L')[1]))).toBe(356); expect(b.x).toBe((356 + end) / 2);
+  });
+  it('a list in a badge makes the gap as wide as its longest line, and no line makes it wider than 200 px of text', () => {
+    const gap = (description?: string | string[]) => { const r = rib('a1', 'a2', { badge: { title: 'Tools', description } }); return gapsOf(read(['a1', 'a2'], [r]), 'full')[1]; };
+    const lines = ['Look up the way', 'Check the opening hours', 'Weather'];
+    expect(gap(lines)).toBe(gap(lines[1])); expect(gap(lines.join(', '))).toBe(232); expect(gap('x'.repeat(400))).toBe(232); expect(gap([])).toBe(gap());
+  });
+  it('a badge is as tall as its lines, wrapped between words; empty ones are left out', () => {
+    const tall = (description?: string | string[]) => badgeHeight({ title: 'Tools', description }, 'full');
+    expect(tall()).toBe(26); expect(tall(['a', '', 'b'])).toBe(58); expect(tall(['x'.repeat(16), 'x'.repeat(16), 'x'.repeat(16)].join(' '))).toBe(74); expect(tall('x'.repeat(40))).toBe(58); expect(tall('가'.repeat(33))).toBe(74);
+    expect(badgeHeight({ title: 'Tools', description: ['a', 'b'] }, 'compact')).toBe(18);
   });
   it('writes no NaN for cards that touch', () => { expect(JSON.stringify(shape(rib('a1', 'a3'), box(0, 0, 0), box(300, 0, 0)))).not.toMatch(/NaN|null/); });
 });

@@ -12,23 +12,23 @@ components pays for what they share once, so the rows do not add up.
 | Import | esbuild | Vite (Rolldown) |
 |---|---:|---:|
 | `ThemeProvider`, `Button` | 17.9 | 17.6 |
-| `Select` | 36.9 | 35.3 |
-| `DatePicker` | 51.9 | 49.5 |
-| `Dialog` | 27.2 | 26.4 |
+| `Select` | 37.2 | 35.6 |
+| `DatePicker` | 52.2 | 49.8 |
+| `Dialog` | 27.5 | 26.7 |
 | `LineChart` | 24.5 | 22.9 |
-| `DataTable` | 67.4 | 62.9 |
-| `ThemeProvider`, `Button`, `DataTable` | 68.4 | 63.9 |
+| `DataTable` | 67.7 | 63.1 |
+| `ThemeProvider`, `Button`, `DataTable` | 68.7 | 64.1 |
 | `LogView` | 31.5 | 29.5 |
 | `Composer` | 33.4 | 31.0 |
 | Everything in `controls` | 40.9 | 39.3 |
-| Everything in `data` | 217.5 | 201.0 |
+| Everything in `data` | 218.2 | 201.6 |
 | Everything in `feedback` | 23.9 | 23.4 |
-| Everything in `foundation` | 22.2 | 21.9 |
-| Everything in `layout` | 52.4 | 49.3 |
-| Everything in `navigation` | 54.0 | 51.4 |
-| Everything in `overlays` | 58.3 | 55.1 |
-| Everything in `selection` | 74.2 | 70.3 |
-| Every component | 312.9 | 288.9 |
+| Everything in `foundation` | 22.5 | 22.1 |
+| Everything in `layout` | 52.7 | 49.6 |
+| Everything in `navigation` | 54.3 | 51.7 |
+| Everything in `overlays` | 58.6 | 55.4 |
+| Everything in `selection` | 74.5 | 70.6 |
+| Every component | 313.6 | 289.4 |
 
 ## Stylesheets
 
@@ -37,10 +37,10 @@ bundler does for you. A category file comes on top of `css/foundation.css`.
 
 | File | Size |
 |---|---:|
-| `styles.css` | 148.6 |
-| `styles.min.css` | 64.2 |
+| `styles.css` | 148.7 |
+| `styles.min.css` | 64.3 |
 | `css/controls.css` | 15.8 |
-| `css/data.css` | 63.7 |
+| `css/data.css` | 63.8 |
 | `css/feedback.css` | 6.5 |
 | `css/foundation.css` | 24.1 |
 | `css/layout.css` | 11.7 |

@@ -9447,7 +9447,7 @@
  "RibbonChart": {
   "kind": "component",
   "category": "data",
-  "description": "Steps as cards on lanes and columns, joined by ribbons that show which part of one card carried on into which part of a later one: an agent's calls, a deployment, a document's review. A ribbon's width stands for no value (a Sankey diagram's does). For bars on a time axis use SpanChart; for who sent what to whom, SequenceChart. One chart is one block with its own sideways scroll; several (one for each turn) stand under one another with the app's own headings. While a chart goes on below the view (the window, or the app's scroll area around the chart), its scrollbar stays at the bottom of the view; where the app fixes a bar of its own there, set the CSS variable `--sg-ribbonchart-bottom-inset` to that bar's height. A box around the chart that only clips it (for rounded corners, say) needs `overflow: clip`: inside `overflow: hidden` the scrollbar stays at the chart's end.",
+  "description": "Steps as cards on lanes and columns, joined by ribbons that show which part of one card carried on into which part of a later one: an agent's calls, a deployment, a document's review. A ribbon's width stands for no value (a Sankey diagram's does). For bars on a time axis use SpanChart; for who sent what to whom, SequenceChart. One chart is one block with its own sideways scroll; several (one for each turn) stand under one another with the app's own headings. While a chart goes on below the view (the window, or the app's scroll area around the chart), its scrollbar stays at the bottom of the view; where the app fixes a bar of its own there, set the CSS variable `--sg-ribbonchart-bottom-inset` to that bar's height. A box around the chart that only clips it (for rounded corners, say) needs `overflow: clip`: inside `overflow: hidden` the scrollbar stays at the chart's end. For a legend outside the chart, read the ribbons' colours from the CSS variables `--sg-ribbonchart-carried`, `--sg-ribbonchart-returned` and, for its stripes, `--sg-ribbonchart-returned-hatch`: at the theme they are mixed into its `--sg-surface`.",
   "props": [
    {
     "name": "className",
@@ -15154,10 +15154,10 @@
    },
    {
     "name": "description",
-    "type": "string",
+    "type": "string | readonly string[]",
     "required": false,
     "default": null,
-    "description": "A second, quieter line."
+    "description": "Quieter text under the title: a string, or a list with a line for each entry (the tools that ran). A line wider than 200 px wraps; an empty one is left out. Not shown at `detail=\"compact\"`, where it is still read."
    },
    {
     "name": "short",
