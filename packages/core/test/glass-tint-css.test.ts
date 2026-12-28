@@ -15,15 +15,16 @@ import { parse, mix, over, contrast, type Rgba } from './colour';
 const css = readFileSync(join(import.meta.dirname, '../styles/foundation.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selector: m[1].trim().replace(/\s+/g, ' '), body: m[2].trim().replace(/\s+/g, ' ') }));
 const at = (selector: string) => rules.findIndex((r) => r.selector === selector);
-const MIX = /^--_fill: var\((--_rt-[\w-]+), color-mix\(in oklab, var\(--sg-([\w-]+)\) (\d+)%, var\(--sg-tint, transparent\)\)\);$/;
+const MIX = /^--_fill: var\((--_rt-[\w-]+), color-mix\(in oklab, var\(--(?:sg-)?([\w-]+)\) (\d+)%, var\(--sg-tint, transparent\)\)\);$/;
 const WHITE: Rgba = [255, 255, 255, 1];
 /* the docs' six scene tints (apps/docs/src/shared.tsx, sceneTint); white is the lightest opaque tint there is */
 const SCENES = ['#6f7be0', '#e07a55', '#3fb39a', '#5b3f8f', '#86aee0', '#e0a53a'];
 
 describe('tinted glass', () => {
   const regular = rules[at('.sg-glass[data-tint]')], clear = rules[at('.sg-glass--clear[data-tint]')];
-  it('clear glass mixes the tint into the clear fill, regular glass into its own, by the same share', () => {
-    expect(MIX.exec(regular.body)?.slice(1)).toEqual(['--_rt-fill', 'glass-fill', '84']);
+  it('clear glass mixes the tint into the clear fill, any other into that of its variant (R-412), by the same share', () => {
+    expect(MIX.exec(regular.body)?.slice(1)).toEqual(['--_rt-fill', '_base', '84']);
+    for (const [variant, fill] of [['', 'glass-fill'], ['--strong', 'glass-fill-strong'], ['--subtle', 'glass-fill-subtle']]) expect(rules[at(`.sg-glass${variant}`)].body).toContain(`--_base: var(--sg-${fill});`);
     expect(MIX.exec(clear.body)?.slice(1)).toEqual(['--_rt-clear', 'glass-fill-clear', '84']);
   });
   it('the clear rule comes after the regular one, which weighs the same, and is the only other tint rule', () => {
