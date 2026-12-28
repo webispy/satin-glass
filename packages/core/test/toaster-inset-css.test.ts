@@ -33,9 +33,12 @@ describe('Toaster: the inset', () => {
   });
   it('the stack has its two rules in all the stylesheets, and what places it is declared once each', () => {
     /* (the third holds its right edge clear of a scrollbar the scroll lock hid, at either edge: nothing of its place from the top or the bottom) */
-    expect(stackRules.map((r) => `${r.file}: ${r.selector}`)).toEqual(['overlays.css: .sg-toaster', 'overlays.css: .sg-toaster--bottom', 'overlays.css: .sg-toaster, .sg-toaster--bottom']);
-    expect(decls(stackRules[2].body).map(([name]) => name)).toEqual(['right']);
-    const placing = stackRules.flatMap((r) => decls(r.body).filter(([name]) => PLACES.test(name)).map(([name, value]) => `${r.selector} { ${name}: ${value} }`));
+    /* (the pile's own rules, and the opened stack's height and scrolling, are not about its place: they set none of it) */
+    const pile = /\.sg-toast-pile|\[data-open\]/, own = stackRules.filter((r) => !pile.test(r.selector));
+    expect(stackRules.filter((r) => pile.test(r.selector) && !r.selector.includes('.sg-toast-pile')).flatMap((r) => decls(r.body)).filter(([name]) => PLACES.test(name))).toEqual([]);
+    expect(own.map((r) => `${r.file}: ${r.selector}`)).toEqual(['overlays.css: .sg-toaster', 'overlays.css: .sg-toaster--bottom', 'overlays.css: .sg-toaster, .sg-toaster--bottom']);
+    expect(decls(own[2].body).map(([name]) => name)).toEqual(['right']);
+    const placing = own.flatMap((r) => decls(r.body).filter(([name]) => PLACES.test(name)).map(([name, value]) => `${r.selector} { ${name}: ${value} }`));
     expect(placing).toEqual([
       '.sg-toaster { position: fixed }',
       /* at the top: the largest of 12 px, the inset (the Toaster's, else the app's) and the safe-area inset, then the Toaster's own move */
