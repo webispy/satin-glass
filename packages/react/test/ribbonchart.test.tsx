@@ -119,4 +119,14 @@ it('scrollTo: to a card, again with another key, and nowhere for one that is not
   expect(to.mock.results.at(-1)!.value).toBe('Pick'); expect(to).toHaveBeenCalledTimes(4); delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
 });
 
+it('its scrollbar is not read, is no stop of the keyboard\'s, and is there only while something overflows', () => {
+  const w = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300), all = vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(900);
+  const { container, rerender } = render(chart()), bar = () => container.querySelector<HTMLElement>('.sg-ribbonchart__bar');
+  expect(bar()!.getAttribute('aria-hidden')).toBe('true'); expect(bar()!.tabIndex).toBe(-1);
+  const s = container.querySelector('.sg-ribbonchart__scroller')!;
+  s.scrollLeft = 120; fireEvent.scroll(s); expect(bar()!.scrollLeft).toBe(120); fireEvent.scroll(bar()!);
+  bar()!.scrollLeft = 40; fireEvent.scroll(bar()!); expect(s.scrollLeft).toBe(40);
+  all.mockReturnValue(300); rerender(chart({ detail: 'compact' })); expect(bar()).toBeNull(); w.mockRestore();
+});
+
 it('RibbonRow and RibbonHeader stand on their own', () => { render(<><RibbonHeader>h</RibbonHeader><RibbonRow rowId="x" id="mine" onClick={() => {}}>r</RibbonRow></>); expect(screen.getByRole('button', { name: 'r' }).id).toBe('mine'); });
