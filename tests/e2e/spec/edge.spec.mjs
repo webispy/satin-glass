@@ -540,11 +540,11 @@ test('selection components', async ({ newPage }) => {
   const dp = hook(box, 'button', 'this-month');
   await test.step('date picker within this month', async () => {
     await dp.click(); await settle(p, 500);
-    const navOff = await p.locator('.sg-datepicker-panel .sg-calendar__nav button').evaluateAll((bs) => bs.map((x) => x.disabled));
+    const navOff = await p.locator('.sg-datepicker-panel .sg-calendar__nav button').evaluateAll((bs) => bs.map((x) => x.getAttribute('aria-disabled') === 'true' && !x.disabled));
     await p.keyboard.press('PageDown'); await settle(p, 300);
     const stillHere = await p.evaluate(() => document.activeElement?.getAttribute('data-date'));
     const lastDay = await p.evaluate(() => { const n = new Date(); const l = new Date(n.getFullYear(), n.getMonth() + 1, 0); return `${l.getFullYear()}-${String(l.getMonth() + 1).padStart(2, '0')}-${String(l.getDate()).padStart(2, '0')}`; });
-    check('date picker (min/max = this month): month buttons disabled; PageDown stops at the last allowed day, focus kept', navOff.every(Boolean) && stillHere === lastDay, `${navOff} ${stillHere} (max ${lastDay})`);
+    check('date picker (min/max = this month): month buttons unavailable, and still focusable; PageDown stops at the last allowed day, focus kept', navOff.every(Boolean) && stillHere === lastDay, `${navOff} ${stillHere} (max ${lastDay})`);
     await p.keyboard.press('Escape'); await settle(p, 300);
   });
   /* an anchor inside an inner scroll area: the panel follows that scrolling too */

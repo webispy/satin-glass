@@ -148,9 +148,11 @@
     "easing",
     "holdScrollLock",
     "prefersReducedMotion",
+    "pressBefore",
     "pressedNow",
     "pushLayer",
     "retireHidden",
+    "samePlace",
     "timing",
     "trapFocus",
     "withPress"
@@ -493,7 +495,7 @@
    ]
   },
   "Avatar": {
-   "src": "controls.tsx:1662-1692",
+   "src": "controls.tsx:1673-1703",
    "category": "controls",
    "uses": [],
    "usedBy": [],
@@ -526,7 +528,7 @@
    ]
   },
   "AvatarGroup": {
-   "src": "controls.tsx:1714-1734",
+   "src": "controls.tsx:1725-1745",
    "category": "controls",
    "uses": [
     "useLocale"
@@ -572,7 +574,7 @@
    ]
   },
   "Badge": {
-   "src": "controls.tsx:1586-1636",
+   "src": "controls.tsx:1597-1647",
    "category": "controls",
    "uses": [],
    "usedBy": [
@@ -631,7 +633,7 @@
    ]
   },
   "BadgeAnchor": {
-   "src": "controls.tsx:1645-1648",
+   "src": "controls.tsx:1656-1659",
    "category": "controls",
    "uses": [],
    "usedBy": [],
@@ -1051,7 +1053,7 @@
    ]
   },
   "Button": {
-   "src": "controls.tsx:79-131",
+   "src": "controls.tsx:80-132",
    "category": "controls",
    "uses": [
     "Spinner",
@@ -1142,7 +1144,7 @@
    ]
   },
   "ButtonGroup": {
-   "src": "controls.tsx:160-172",
+   "src": "controls.tsx:161-173",
    "category": "controls",
    "uses": [
     "useGlassLight"
@@ -1185,7 +1187,7 @@
    ]
   },
   "Calendar": {
-   "src": "date.tsx:155-704",
+   "src": "date.tsx:156-706",
    "category": "selection",
    "uses": [
     "ChevronDownIcon",
@@ -1244,6 +1246,8 @@
     "date:ymd",
     "date:zone",
     "elapsed:wordsLocale",
+    "limit-press:records",
+    "limit-press:useLimitPress",
     "messages:fallbackLang",
     "messages:useLocaleOf",
     "messages:useMessages",
@@ -1460,7 +1464,7 @@
    ]
   },
   "Card": {
-   "src": "controls.tsx:1832-1899",
+   "src": "controls.tsx:1843-1910",
    "category": "layout",
    "uses": [
     "useLocale"
@@ -1523,7 +1527,7 @@
    ]
   },
   "CardBody": {
-   "src": "controls.tsx:1905-1911",
+   "src": "controls.tsx:1916-1922",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -1557,7 +1561,7 @@
    ]
   },
   "CardHeader": {
-   "src": "controls.tsx:1922-1933",
+   "src": "controls.tsx:1933-1944",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -1588,7 +1592,7 @@
    ]
   },
   "CardMedia": {
-   "src": "controls.tsx:1900-1904",
+   "src": "controls.tsx:1911-1915",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -1808,7 +1812,7 @@
    "suites": []
   },
   "Chip": {
-   "src": "controls.tsx:1357-1378",
+   "src": "controls.tsx:1368-1389",
    "category": "controls",
    "uses": [
     "CloseIcon",
@@ -1878,7 +1882,7 @@
    ]
   },
   "ChipGroup": {
-   "src": "controls.tsx:1465-1545",
+   "src": "controls.tsx:1476-1556",
    "category": "controls",
    "uses": [
     "Chip",
@@ -2538,9 +2542,11 @@
     "overlayAround",
     "pastClosed",
     "place",
+    "pressBefore",
     "pressedNow",
     "pushLayer",
     "retireHidden",
+    "samePlace",
     "shadowRootsOf",
     "tabFrom",
     "viewRect",
@@ -2963,9 +2969,11 @@
     "overlayAround",
     "pastClosed",
     "place",
+    "pressBefore",
     "pressedNow",
     "pushLayer",
     "retireHidden",
+    "samePlace",
     "shadowRootsOf",
     "tabFrom",
     "viewRect",
@@ -3405,7 +3413,7 @@
    ]
   },
   "DatePicker": {
-   "src": "date.tsx:894-968",
+   "src": "date.tsx:896-970",
    "category": "selection",
    "uses": [
     "Button",
@@ -3568,9 +3576,11 @@
     "overlayAround",
     "pastClosed",
     "place",
+    "pressBefore",
     "pressedNow",
     "pushLayer",
     "retireHidden",
+    "samePlace",
     "shadowRootsOf",
     "tabFrom",
     "viewRect",
@@ -3647,7 +3657,7 @@
    ]
   },
   "DateRangePicker": {
-   "src": "date.tsx:1165-1264",
+   "src": "date.tsx:1167-1266",
    "category": "selection",
    "uses": [
     "Button",
@@ -3815,9 +3825,11 @@
     "overlayAround",
     "pastClosed",
     "place",
+    "pressBefore",
     "pressedNow",
     "pushLayer",
     "retireHidden",
+    "samePlace",
     "shadowRootsOf",
     "tabFrom",
     "timing",
@@ -4068,9 +4080,11 @@
     "overlayAround",
     "pastClosed",
     "place",
+    "pressBefore",
     "pressedNow",
     "pushLayer",
     "retireHidden",
+    "samePlace",
     "shadowRootsOf",
     "tabFrom",
     "viewRect",
@@ -4196,9 +4210,11 @@
     "holdScrollLock",
     "isFocused",
     "prefersReducedMotion",
+    "pressBefore",
     "pressedNow",
     "pushLayer",
     "retireHidden",
+    "samePlace",
     "timing",
     "trapFocus",
     "withPress"
@@ -4555,9 +4571,11 @@
     "isFocused",
     "motionFor",
     "prefersReducedMotion",
+    "pressBefore",
     "pressedNow",
     "pushLayer",
     "retireHidden",
+    "samePlace",
     "springTiming",
     "timing",
     "trapFocus",
@@ -5071,9 +5089,11 @@
     "overlayAround",
     "pastClosed",
     "place",
+    "pressBefore",
     "pressedNow",
     "pushLayer",
     "retireHidden",
+    "samePlace",
     "shadowRootsOf",
     "tabFrom",
     "viewRect",
@@ -5121,7 +5141,7 @@
    ]
   },
   "IconButton": {
-   "src": "controls.tsx:153-158",
+   "src": "controls.tsx:154-159",
    "category": "controls",
    "uses": [
     "Button"
@@ -5887,9 +5907,11 @@
     "loop",
     "nativeDragWins",
     "prefersReducedMotion",
+    "pressBefore",
     "pressedNow",
     "pushLayer",
     "retireHidden",
+    "samePlace",
     "timing",
     "trapFocus",
     "withPress"
@@ -6056,9 +6078,11 @@
     "overlayAround",
     "pastClosed",
     "place",
+    "pressBefore",
     "pressedNow",
     "pushLayer",
     "retireHidden",
+    "samePlace",
     "shadowRootsOf",
     "tabFrom",
     "viewRect",
@@ -6957,7 +6981,7 @@
    ]
   },
   "PageControl": {
-   "src": "controls.tsx:1996-2055",
+   "src": "controls.tsx:2007-2066",
    "category": "controls",
    "uses": [
     "useControllable",
@@ -7028,7 +7052,7 @@
    ]
   },
   "Pagination": {
-   "src": "pagination.tsx:38-96",
+   "src": "pagination.tsx:39-99",
    "category": "navigation",
    "uses": [
     "ChevronLeftIcon",
@@ -7044,6 +7068,8 @@
     "context:counted",
     "context:createContext",
     "elapsed:wordsLocale",
+    "limit-press:records",
+    "limit-press:useLimitPress",
     "messages:useLocaleOf",
     "messages:useMessages",
     "messages:useWordLang",
@@ -7065,7 +7091,9 @@
     "words:supplied",
     "words:wordsScope"
    ],
-   "core": [],
+   "core": [
+    "eventWithin"
+   ],
    "classes": [
     "sg-pagination",
     "sg-pagination__compact",
@@ -7222,9 +7250,11 @@
     "overlayAround",
     "pastClosed",
     "place",
+    "pressBefore",
     "pressedNow",
     "pushLayer",
     "retireHidden",
+    "samePlace",
     "shadowRootsOf",
     "tabFrom",
     "viewRect",
@@ -7375,7 +7405,7 @@
    ]
   },
   "Progress": {
-   "src": "controls.tsx:1950-1971",
+   "src": "controls.tsx:1961-1982",
    "category": "controls",
    "uses": [
     "useLocale"
@@ -7654,7 +7684,7 @@
    ]
   },
   "RangeCalendar": {
-   "src": "date.tsx:1042-1108",
+   "src": "date.tsx:1044-1110",
    "category": "selection",
    "uses": [
     "Calendar",
@@ -8083,7 +8113,7 @@
    ]
   },
   "SearchField": {
-   "src": "controls.tsx:1313-1342",
+   "src": "controls.tsx:1324-1353",
    "category": "controls",
    "uses": [
     "Button",
@@ -8196,7 +8226,7 @@
    "suites": []
   },
   "SegmentedControl": {
-   "src": "controls.tsx:963-985",
+   "src": "controls.tsx:974-996",
    "category": "controls",
    "uses": [
     "useControllable"
@@ -8429,9 +8459,11 @@
     "overlayAround",
     "pastClosed",
     "place",
+    "pressBefore",
     "pressedNow",
     "pushLayer",
     "retireHidden",
+    "samePlace",
     "shadowRootsOf",
     "tabFrom",
     "viewRect",
@@ -8692,9 +8724,11 @@
     "holdScrollLock",
     "isFocused",
     "prefersReducedMotion",
+    "pressBefore",
     "pressedNow",
     "pushLayer",
     "retireHidden",
+    "samePlace",
     "springTiming",
     "timing",
     "trapFocus",
@@ -8953,7 +8987,7 @@
    ]
   },
   "Slider": {
-   "src": "controls.tsx:457-722",
+   "src": "controls.tsx:458-723",
    "category": "controls",
    "uses": [
     "useControllable"
@@ -9392,7 +9426,7 @@
    ]
   },
   "Spinner": {
-   "src": "controls.tsx:29-39",
+   "src": "controls.tsx:30-40",
    "category": "controls",
    "uses": [
     "useLocale"
@@ -9718,7 +9752,7 @@
    ]
   },
   "StatusDot": {
-   "src": "controls.tsx:1400-1424",
+   "src": "controls.tsx:1411-1435",
    "category": "controls",
    "uses": [],
    "usedBy": [
@@ -9797,7 +9831,7 @@
    ]
   },
   "Stepper": {
-   "src": "controls.tsx:745-906",
+   "src": "controls.tsx:746-917",
    "category": "controls",
    "uses": [
     "MinusIcon",
@@ -9813,6 +9847,8 @@
     "context:counted",
     "context:createContext",
     "controls:validStep",
+    "limit-press:records",
+    "limit-press:useLimitPress",
     "messages:useLocaleOf",
     "messages:useMessages",
     "number-format:decimals",
@@ -9834,6 +9870,7 @@
     "words:wordsScope"
    ],
    "core": [
+    "eventWithin",
     "prefersReducedMotion"
    ],
    "classes": [
@@ -9948,7 +9985,7 @@
    "suites": []
   },
   "Switch": {
-   "src": "controls.tsx:188-422",
+   "src": "controls.tsx:189-423",
    "category": "controls",
    "uses": [
     "useControllable"
@@ -10002,7 +10039,7 @@
    ]
   },
   "Tab": {
-   "src": "controls.tsx:1003-1009",
+   "src": "controls.tsx:1014-1020",
    "category": "navigation",
    "uses": [],
    "usedBy": [
@@ -10042,7 +10079,7 @@
    ]
   },
   "TabBar": {
-   "src": "controls.tsx:1040-1077",
+   "src": "controls.tsx:1051-1088",
    "category": "navigation",
    "uses": [
     "Tab",
@@ -10150,7 +10187,7 @@
    ]
   },
   "TabBarAction": {
-   "src": "controls.tsx:1079-1094",
+   "src": "controls.tsx:1090-1105",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -10563,7 +10600,7 @@
    ]
   },
   "TextField": {
-   "src": "controls.tsx:1204-1293",
+   "src": "controls.tsx:1215-1304",
    "category": "controls",
    "uses": [
     "ClearIcon",
@@ -11057,9 +11094,11 @@
     "overlayAround",
     "pastClosed",
     "place",
+    "pressBefore",
     "pressedNow",
     "pushLayer",
     "retireHidden",
+    "samePlace",
     "shadowRootsOf",
     "tabFrom",
     "viewRect",
@@ -14923,21 +14962,21 @@
   "controls.tsx": [
    {
     "name": "Spinner",
-    "lines": "29-39",
+    "lines": "30-40",
     "owners": [
      "Spinner"
     ]
    },
    {
     "name": "Button",
-    "lines": "79-131",
+    "lines": "80-132",
     "owners": [
      "Button"
     ]
    },
    {
     "name": "named",
-    "lines": "133-138",
+    "lines": "134-139",
     "owners": [
      "ChipGroup",
      "IconButton",
@@ -14948,7 +14987,7 @@
    },
    {
     "name": "nameless",
-    "lines": "139-145",
+    "lines": "140-146",
     "owners": [
      "IconButton",
      "TabBarAction"
@@ -14956,21 +14995,21 @@
    },
    {
     "name": "IconButton",
-    "lines": "153-158",
+    "lines": "154-159",
     "owners": [
      "IconButton"
     ]
    },
    {
     "name": "ButtonGroup",
-    "lines": "160-172",
+    "lines": "161-173",
     "owners": [
      "ButtonGroup"
     ]
    },
    {
     "name": "drawnRtl",
-    "lines": "183-186",
+    "lines": "184-187",
     "owners": [
      "Slider",
      "Switch"
@@ -14978,14 +15017,14 @@
    },
    {
     "name": "Switch",
-    "lines": "188-422",
+    "lines": "189-423",
     "owners": [
      "Switch"
     ]
    },
    {
     "name": "validStep",
-    "lines": "449-451",
+    "lines": "450-452",
     "owners": [
      "Slider",
      "Stepper"
@@ -14993,35 +15032,35 @@
    },
    {
     "name": "KEYED_BUBBLE_MS",
-    "lines": "453-454",
+    "lines": "454-455",
     "owners": [
      "Slider"
     ]
    },
    {
     "name": "TOUCH_SLOP",
-    "lines": "455-456",
+    "lines": "456-457",
     "owners": [
      "Slider"
     ]
    },
    {
     "name": "Slider",
-    "lines": "457-722",
+    "lines": "458-723",
     "owners": [
      "Slider"
     ]
    },
    {
     "name": "Stepper",
-    "lines": "745-906",
+    "lines": "746-917",
     "owners": [
      "Stepper"
     ]
    },
    {
     "name": "rovingKeys",
-    "lines": "937-961",
+    "lines": "948-972",
     "owners": [
      "SegmentedControl",
      "TabBar"
@@ -15029,21 +15068,21 @@
    },
    {
     "name": "SegmentedControl",
-    "lines": "963-985",
+    "lines": "974-996",
     "owners": [
      "SegmentedControl"
     ]
    },
    {
     "name": "Tab",
-    "lines": "1003-1009",
+    "lines": "1014-1020",
     "owners": [
      "Tab"
     ]
    },
    {
     "name": "elements",
-    "lines": "1028-1033",
+    "lines": "1039-1044",
     "owners": [
      "AvatarGroup",
      "TabBar"
@@ -15051,63 +15090,63 @@
    },
    {
     "name": "isTab",
-    "lines": "1034-1037",
+    "lines": "1045-1048",
     "owners": [
      "TabBar"
     ]
    },
    {
     "name": "typeName",
-    "lines": "1038",
+    "lines": "1049",
     "owners": [
      "TabBar"
     ]
    },
    {
     "name": "TabBar",
-    "lines": "1040-1077",
+    "lines": "1051-1088",
     "owners": [
      "TabBar"
     ]
    },
    {
     "name": "TabBarAction",
-    "lines": "1079-1094",
+    "lines": "1090-1105",
     "owners": [
      "TabBarAction"
     ]
    },
    {
     "name": "rowCount",
-    "lines": "1144-1145",
+    "lines": "1155-1156",
     "owners": [
      "TextField"
     ]
    },
    {
     "name": "shows",
-    "lines": "1146-1147",
+    "lines": "1157-1158",
     "owners": [
      "TextField"
     ]
    },
    {
     "name": "sizesItself",
-    "lines": "1148",
+    "lines": "1159",
     "owners": [
      "TextField"
     ]
    },
    {
     "name": "TWIN",
-    "lines": "1150-1156",
+    "lines": "1161-1167",
     "owners": [
      "TextField"
     ]
    },
    {
     "name": "px",
-    "lines": "1157",
+    "lines": "1168",
     "owners": [
      "Slider",
      "TextField"
@@ -15115,98 +15154,98 @@
    },
    {
     "name": "useGrowFallback",
-    "lines": "1158-1202",
+    "lines": "1169-1213",
     "owners": [
      "TextField"
     ]
    },
    {
     "name": "TextField",
-    "lines": "1204-1293",
+    "lines": "1215-1304",
     "owners": [
      "TextField"
     ]
    },
    {
     "name": "SearchField",
-    "lines": "1313-1342",
+    "lines": "1324-1353",
     "owners": [
      "SearchField"
     ]
    },
    {
     "name": "Chip",
-    "lines": "1357-1378",
+    "lines": "1368-1389",
     "owners": [
      "Chip"
     ]
    },
    {
     "name": "StatusDot",
-    "lines": "1400-1424",
+    "lines": "1411-1435",
     "owners": [
      "StatusDot"
     ]
    },
    {
     "name": "ChipGroup",
-    "lines": "1465-1545",
+    "lines": "1476-1556",
     "owners": [
      "ChipGroup"
     ]
    },
    {
     "name": "renderedText",
-    "lines": "1548-1565",
+    "lines": "1559-1576",
     "owners": [
      "Badge"
     ]
    },
    {
     "name": "Badge",
-    "lines": "1586-1636",
+    "lines": "1597-1647",
     "owners": [
      "Badge"
     ]
    },
    {
     "name": "BadgeAnchor",
-    "lines": "1645-1648",
+    "lines": "1656-1659",
     "owners": [
      "BadgeAnchor"
     ]
    },
    {
     "name": "AVATAR_HUES",
-    "lines": "1650",
+    "lines": "1661",
     "owners": [
      "Avatar"
     ]
    },
    {
     "name": "Avatar",
-    "lines": "1662-1692",
+    "lines": "1673-1703",
     "owners": [
      "Avatar"
     ]
    },
    {
     "name": "AvatarGroup",
-    "lines": "1714-1734",
+    "lines": "1725-1745",
     "owners": [
      "AvatarGroup"
     ]
    },
    {
     "name": "CARD_TAGS",
-    "lines": "1744",
+    "lines": "1755",
     "owners": [
      "Card"
     ]
    },
    {
     "name": "CardInButton",
-    "lines": "1823-1824",
+    "lines": "1834-1835",
     "owners": [
      "Card",
      "CardBody"
@@ -15214,42 +15253,42 @@
    },
    {
     "name": "Card",
-    "lines": "1832-1899",
+    "lines": "1843-1910",
     "owners": [
      "Card"
     ]
    },
    {
     "name": "CardMedia",
-    "lines": "1900-1904",
+    "lines": "1911-1915",
     "owners": [
      "CardMedia"
     ]
    },
    {
     "name": "CardBody",
-    "lines": "1905-1911",
+    "lines": "1916-1922",
     "owners": [
      "CardBody"
     ]
    },
    {
     "name": "CardHeader",
-    "lines": "1922-1933",
+    "lines": "1933-1944",
     "owners": [
      "CardHeader"
     ]
    },
    {
     "name": "Progress",
-    "lines": "1950-1971",
+    "lines": "1961-1982",
     "owners": [
      "Progress"
     ]
    },
    {
     "name": "PageControl",
-    "lines": "1996-2055",
+    "lines": "2007-2066",
     "owners": [
      "PageControl"
     ]
@@ -15352,7 +15391,7 @@
   "date.tsx": [
    {
     "name": "ymd",
-    "lines": "30-33",
+    "lines": "31-34",
     "owners": [
      "Calendar",
      "DatePicker",
@@ -15362,7 +15401,7 @@
    },
    {
     "name": "day",
-    "lines": "34-35",
+    "lines": "35-36",
     "owners": [
      "Calendar",
      "DatePicker",
@@ -15372,7 +15411,7 @@
    },
    {
     "name": "addDays",
-    "lines": "36",
+    "lines": "37",
     "owners": [
      "Calendar",
      "RangeCalendar"
@@ -15380,35 +15419,35 @@
    },
    {
     "name": "addMonths",
-    "lines": "37-41",
+    "lines": "38-42",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "monthKey",
-    "lines": "42",
-    "owners": [
-     "Calendar"
-    ]
-   },
-   {
-    "name": "fromMonthKey",
     "lines": "43",
     "owners": [
      "Calendar"
     ]
    },
    {
-    "name": "sameMonth",
+    "name": "fromMonthKey",
     "lines": "44",
     "owners": [
      "Calendar"
     ]
    },
    {
+    "name": "sameMonth",
+    "lines": "45",
+    "owners": [
+     "Calendar"
+    ]
+   },
+   {
     "name": "dayWatchers",
-    "lines": "46-52",
+    "lines": "47-53",
     "owners": [
      "Calendar",
      "DatePicker",
@@ -15418,7 +15457,7 @@
    },
    {
     "name": "unwatchDay",
-    "lines": "53",
+    "lines": "54",
     "owners": [
      "Calendar",
      "DatePicker",
@@ -15428,7 +15467,7 @@
    },
    {
     "name": "watchDay",
-    "lines": "54-58",
+    "lines": "55-59",
     "owners": [
      "Calendar",
      "DatePicker",
@@ -15438,7 +15477,7 @@
    },
    {
     "name": "startDayWatch",
-    "lines": "59-74",
+    "lines": "60-75",
     "owners": [
      "Calendar",
      "DatePicker",
@@ -15448,7 +15487,7 @@
    },
    {
     "name": "zone",
-    "lines": "75-79",
+    "lines": "76-80",
     "owners": [
      "Calendar",
      "DatePicker",
@@ -15458,16 +15497,6 @@
    },
    {
     "name": "readZone",
-    "lines": "80",
-    "owners": [
-     "Calendar",
-     "DatePicker",
-     "DateRangePicker",
-     "RangeCalendar"
-    ]
-   },
-   {
-    "name": "todayNow",
     "lines": "81",
     "owners": [
      "Calendar",
@@ -15477,8 +15506,18 @@
     ]
    },
    {
+    "name": "todayNow",
+    "lines": "82",
+    "owners": [
+     "Calendar",
+     "DatePicker",
+     "DateRangePicker",
+     "RangeCalendar"
+    ]
+   },
+   {
     "name": "useToday",
-    "lines": "83-86",
+    "lines": "84-87",
     "owners": [
      "Calendar",
      "DatePicker",
@@ -15488,7 +15527,7 @@
    },
    {
     "name": "fromKey",
-    "lines": "87-88",
+    "lines": "88-89",
     "owners": [
      "Calendar",
      "DatePicker",
@@ -15498,15 +15537,6 @@
    },
    {
     "name": "keyOf",
-    "lines": "89",
-    "owners": [
-     "Calendar",
-     "DatePicker",
-     "RangeCalendar"
-    ]
-   },
-   {
-    "name": "dayOf",
     "lines": "90",
     "owners": [
      "Calendar",
@@ -15515,8 +15545,17 @@
     ]
    },
    {
+    "name": "dayOf",
+    "lines": "91",
+    "owners": [
+     "Calendar",
+     "DatePicker",
+     "RangeCalendar"
+    ]
+   },
+   {
     "name": "useDayValue",
-    "lines": "91-100",
+    "lines": "92-101",
     "owners": [
      "Calendar",
      "DatePicker"
@@ -15524,14 +15563,14 @@
    },
    {
     "name": "shownOnPage",
-    "lines": "101-108",
+    "lines": "102-109",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "PAIR_WIDTH",
-    "lines": "109-110",
+    "lines": "110-111",
     "owners": [
      "Calendar",
      "DateRangePicker"
@@ -15539,14 +15578,14 @@
    },
    {
     "name": "NO_MONTH",
-    "lines": "111-112",
+    "lines": "112-113",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "RangeContext",
-    "lines": "122",
+    "lines": "123",
     "owners": [
      "Calendar",
      "RangeCalendar"
@@ -15554,49 +15593,49 @@
    },
    {
     "name": "Calendar",
-    "lines": "155-704",
+    "lines": "156-706",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "holdsFocus",
-    "lines": "711-712",
+    "lines": "713-714",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "useGridKeys",
-    "lines": "713-767",
+    "lines": "715-769",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "GridCells",
-    "lines": "768-774",
+    "lines": "770-776",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "MonthGrid",
-    "lines": "775-785",
+    "lines": "777-787",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "YearGrid",
-    "lines": "786-839",
+    "lines": "788-841",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "CalendarIcon",
-    "lines": "890-892",
+    "lines": "892-894",
     "owners": [
      "DatePicker",
      "DateRangePicker"
@@ -15604,21 +15643,21 @@
    },
    {
     "name": "DatePicker",
-    "lines": "894-968",
+    "lines": "896-970",
     "owners": [
      "DatePicker"
     ]
    },
    {
     "name": "bandGeometry",
-    "lines": "970-990",
+    "lines": "972-992",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "utcDay",
-    "lines": "999-1000",
+    "lines": "1001-1002",
     "owners": [
      "DateRangePicker",
      "RangeCalendar"
@@ -15626,7 +15665,7 @@
    },
    {
     "name": "spanDays",
-    "lines": "1001",
+    "lines": "1003",
     "owners": [
      "DateRangePicker",
      "RangeCalendar"
@@ -15634,7 +15673,7 @@
    },
    {
     "name": "useRangeValue",
-    "lines": "1004-1011",
+    "lines": "1006-1013",
     "owners": [
      "DateRangePicker",
      "RangeCalendar"
@@ -15642,7 +15681,7 @@
    },
    {
     "name": "PanelMonths",
-    "lines": "1039-1040",
+    "lines": "1041-1042",
     "owners": [
      "DateRangePicker",
      "RangeCalendar"
@@ -15650,14 +15689,14 @@
    },
    {
     "name": "RangeCalendar",
-    "lines": "1042-1108",
+    "lines": "1044-1110",
     "owners": [
      "RangeCalendar"
     ]
    },
    {
     "name": "formatRange",
-    "lines": "1110-1114",
+    "lines": "1112-1116",
     "owners": [
      "Calendar",
      "DateRangePicker",
@@ -15666,7 +15705,7 @@
    },
    {
     "name": "DateRangePicker",
-    "lines": "1165-1264",
+    "lines": "1167-1266",
     "owners": [
      "DateRangePicker"
     ]
@@ -17416,6 +17455,26 @@
     ]
    }
   ],
+  "limit-press.ts": [
+   {
+    "name": "records",
+    "lines": "8-35",
+    "owners": [
+     "Calendar",
+     "Pagination",
+     "Stepper"
+    ]
+   },
+   {
+    "name": "useLimitPress",
+    "lines": "37-63",
+    "owners": [
+     "Calendar",
+     "Pagination",
+     "Stepper"
+    ]
+   }
+  ],
   "link.tsx": [
    {
     "name": "INERT",
@@ -18938,7 +18997,7 @@
    },
    {
     "name": "useOverlayLifecycle",
-    "lines": "449-601",
+    "lines": "449-610",
     "owners": [
      "ActionSheet",
      "Combobox",
@@ -18959,7 +19018,7 @@
    },
    {
     "name": "boxOf",
-    "lines": "608-620",
+    "lines": "617-629",
     "owners": [
      "Combobox",
      "ComposerSuggestions",
@@ -18975,7 +19034,7 @@
    },
    {
     "name": "midView",
-    "lines": "621-625",
+    "lines": "630-634",
     "owners": [
      "Combobox",
      "ComposerSuggestions",
@@ -18991,7 +19050,7 @@
    },
    {
     "name": "rectOf",
-    "lines": "626",
+    "lines": "635",
     "owners": [
      "Combobox",
      "ComposerSuggestions",
@@ -19007,7 +19066,7 @@
    },
    {
     "name": "sameView",
-    "lines": "627-628",
+    "lines": "636-637",
     "owners": [
      "Combobox",
      "ComposerSuggestions",
@@ -19023,7 +19082,7 @@
    },
    {
     "name": "fitIn",
-    "lines": "629-633",
+    "lines": "638-642",
     "owners": [
      "Combobox",
      "ComposerSuggestions",
@@ -19039,7 +19098,7 @@
    },
    {
     "name": "sameRect",
-    "lines": "634",
+    "lines": "643",
     "owners": [
      "Combobox",
      "ComposerSuggestions",
@@ -19055,7 +19114,7 @@
    },
    {
     "name": "anchorOf",
-    "lines": "636-639",
+    "lines": "645-648",
     "owners": [
      "Combobox",
      "Composer",
@@ -19073,7 +19132,7 @@
    },
    {
     "name": "openPanels",
-    "lines": "640-641",
+    "lines": "649-650",
     "owners": [
      "Combobox",
      "Composer",
@@ -19091,7 +19150,7 @@
    },
    {
     "name": "recorded",
-    "lines": "642-644",
+    "lines": "651-653",
     "owners": [
      "Combobox",
      "ComposerSuggestions",
@@ -19107,7 +19166,7 @@
    },
    {
     "name": "anchorsPanelIn",
-    "lines": "645-650",
+    "lines": "654-659",
     "owners": [
      "Composer",
      "MessageList"
@@ -19115,7 +19174,7 @@
    },
    {
     "name": "depthOf",
-    "lines": "651-660",
+    "lines": "660-669",
     "owners": [
      "Combobox",
      "ComposerSuggestions",
@@ -19131,7 +19190,7 @@
    },
    {
     "name": "inOrder",
-    "lines": "661-669",
+    "lines": "670-678",
     "owners": [
      "Combobox",
      "ComposerSuggestions",
@@ -19147,7 +19206,7 @@
    },
    {
     "name": "replacing",
-    "lines": "670",
+    "lines": "679",
     "owners": [
      "Combobox",
      "ComposerSuggestions",
@@ -19163,7 +19222,7 @@
    },
    {
     "name": "replaceOnReveal",
-    "lines": "671-674",
+    "lines": "680-683",
     "owners": [
      "Combobox",
      "ComposerSuggestions",
@@ -19179,7 +19238,7 @@
    },
    {
     "name": "followers",
-    "lines": "689",
+    "lines": "698",
     "owners": [
      "Combobox",
      "ComposerSuggestions",
@@ -19195,7 +19254,7 @@
    },
    {
     "name": "gen,settled,settling,frameId",
-    "lines": "690",
+    "lines": "699",
     "owners": [
      "ActionSheet",
      "Combobox",
@@ -19216,7 +19275,7 @@
    },
    {
     "name": "framed",
-    "lines": "692",
+    "lines": "701",
     "owners": [
      "Combobox",
      "ComposerSuggestions",
@@ -19232,7 +19291,7 @@
    },
    {
     "name": "stale",
-    "lines": "693",
+    "lines": "702",
     "owners": [
      "ActionSheet",
      "Combobox",
@@ -19253,7 +19312,7 @@
    },
    {
     "name": "settle",
-    "lines": "694-723",
+    "lines": "703-732",
     "owners": [
      "Combobox",
      "ComposerSuggestions",
@@ -19269,7 +19328,7 @@
    },
    {
     "name": "toFrame",
-    "lines": "724-726",
+    "lines": "733-735",
     "owners": [
      "Combobox",
      "ComposerSuggestions",
@@ -19285,7 +19344,7 @@
    },
    {
     "name": "inFrame",
-    "lines": "727-730",
+    "lines": "736-739",
     "owners": [
      "Combobox",
      "ComposerSuggestions",
@@ -19301,7 +19360,7 @@
    },
    {
     "name": "dropFrames",
-    "lines": "731-734",
+    "lines": "740-743",
     "owners": [
      "Combobox",
      "ComposerSuggestions",
@@ -19317,7 +19376,7 @@
    },
    {
     "name": "placeTree",
-    "lines": "735-749",
+    "lines": "744-758",
     "owners": [
      "Combobox",
      "ComposerSuggestions",
@@ -19333,7 +19392,7 @@
    },
    {
     "name": "vvState",
-    "lines": "750-753",
+    "lines": "759-762",
     "owners": [
      "Combobox",
      "ComposerSuggestions",
@@ -19349,7 +19408,7 @@
    },
    {
     "name": "gutterOf",
-    "lines": "754",
+    "lines": "763",
     "owners": [
      "Combobox",
      "ComposerSuggestions",
@@ -19365,7 +19424,7 @@
    },
    {
     "name": "classify",
-    "lines": "755-769",
+    "lines": "764-778",
     "owners": [
      "Combobox",
      "ComposerSuggestions",
@@ -19381,7 +19440,7 @@
    },
    {
     "name": "sampleView",
-    "lines": "770-777",
+    "lines": "779-786",
     "owners": [
      "Combobox",
      "ComposerSuggestions",
@@ -19397,7 +19456,7 @@
    },
    {
     "name": "counted",
-    "lines": "778-779",
+    "lines": "787-788",
     "owners": [
      "Combobox",
      "ComposerSuggestions",
@@ -19413,7 +19472,7 @@
    },
    {
     "name": "viewChanged",
-    "lines": "780-784",
+    "lines": "789-793",
     "owners": [
      "Combobox",
      "ComposerSuggestions",
@@ -19429,7 +19488,7 @@
    },
    {
     "name": "onWindowResize",
-    "lines": "785",
+    "lines": "794",
     "owners": [
      "Combobox",
      "ComposerSuggestions",
@@ -19445,7 +19504,7 @@
    },
    {
     "name": "onFollow",
-    "lines": "786-794",
+    "lines": "795-803",
     "owners": [
      "Combobox",
      "ComposerSuggestions",
@@ -19461,7 +19520,7 @@
    },
    {
     "name": "onPanelTab",
-    "lines": "796-814",
+    "lines": "805-823",
     "owners": [
      "DatePicker",
      "DateRangePicker",
@@ -19472,7 +19531,7 @@
    },
    {
     "name": "AnchorSource",
-    "lines": "816-818",
+    "lines": "825-827",
     "owners": [
      "Combobox",
      "ComposerSuggestions",
@@ -19489,7 +19548,7 @@
    },
    {
     "name": "useAnchored",
-    "lines": "820-1627",
+    "lines": "829-1636",
     "owners": [
      "Combobox",
      "ComposerSuggestions",
@@ -19846,7 +19905,7 @@
   "pagination.tsx": [
    {
     "name": "Pagination",
-    "lines": "38-96",
+    "lines": "39-99",
     "owners": [
      "Pagination"
     ]

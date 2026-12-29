@@ -491,13 +491,13 @@ a.sg-crumb__item:active, button.sg-crumb__item:active { background: var(--sg-fil
   transition: transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy), background-color var(--sg-duration-fast) ease, color var(--sg-duration-fast) ease, box-shadow var(--sg-duration-fast) ease;   /* the bead's shadow fades with its colour instead of popping */
 }
 /* pressed in like a button (0.965) */
-.sg-pagination__page:active, .sg-pagination__step:active:not(:disabled) { transform: var(--_rm-none, scale(0.965)); transition-duration: var(--sg-duration-instant), var(--sg-duration-fast), var(--sg-duration-fast), var(--sg-duration-fast); transition-timing-function: var(--sg-ease-out); }
+.sg-pagination__page:active, .sg-pagination__step:active:not(:disabled, [aria-disabled="true"]) { transform: var(--_rm-none, scale(0.965)); transition-duration: var(--sg-duration-instant), var(--sg-duration-fast), var(--sg-duration-fast), var(--sg-duration-fast); transition-timing-function: var(--sg-ease-out); }
 .sg-pagination__step svg { width: 18px; height: 18px; transform: scaleX(var(--_sg-flip, 1)); }   /* previous points to the start, next to the end */
-@media (hover: hover) { .sg-pagination__page:hover, .sg-pagination__step:hover:not(:disabled) { background: var(--sg-fill); } }
-.sg-pagination__page:active, .sg-pagination__step:active:not(:disabled) { background: var(--sg-fill-strong); }   /* touch: the press is the feedback */
+@media (hover: hover) { .sg-pagination__page:hover, .sg-pagination__step:hover:not(:disabled, [aria-disabled="true"]) { background: var(--sg-fill); } }
+.sg-pagination__page:active, .sg-pagination__step:active:not(:disabled, [aria-disabled="true"]) { background: var(--sg-fill-strong); }   /* touch: the press is the feedback */
 .sg-pagination__page[aria-current="page"] { background: var(--sg-accent); background-image: var(--sg-depth-sheen-accent); box-shadow: var(--sg-depth-raised-accent); color: var(--sg-on-accent); font-weight: 650; }   /* the chosen page: an accent bead (8.2) */
 .sg-pagination__page:focus-visible, .sg-pagination__step:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
-.sg-pagination__step:disabled { color: var(--sg-label-disabled); cursor: default; }
+.sg-pagination__step:is(:disabled, [aria-disabled="true"]) { color: var(--sg-label-disabled); cursor: default; }
 .sg-pagination__gap { display: inline-grid; place-items: center; min-width: var(--_slot); height: var(--sg-size-control-sm); color: var(--sg-label-tertiary); }
 .sg-pagination__gap svg { width: 18px; height: 18px; fill: currentColor; }   /* the breadcrumbs' three dots, at the numbers' middle: the "…" character sits on the baseline */
 .sg-pagination__compact { display: none; min-width: 64px; text-align: center; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--sg-label-secondary); }
@@ -594,6 +594,8 @@ a.sg-crumb__item:active, button.sg-crumb__item:active { background: var(--sg-fil
   :is(.sg-tabs--pill > :where(.sg-tabs__list) > .sg-tabs__tab[aria-selected="true"], .sg-pagination__page[aria-current="page"]) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   :is(.sg-tabs--pill > :where(.sg-tabs__list) > .sg-tabs__tab[aria-selected="true"], [data-sg-theme] .sg-tabs--pill > :where(.sg-tabs__list) > .sg-tabs__tab[aria-selected="true"], .sg-pagination__page[aria-current="page"]) { box-shadow: none; }   /* no theme shadow, a high-contrast ring included */
   :is(.sg-tabs--pill > :where(.sg-tabs__list) > .sg-tabs__tab[aria-selected="true"], .sg-pagination__page[aria-current="page"]):focus-visible { outline-color: CanvasText; }
+  /* an arrow with no page to go to: GrayText, which the system gives only a natively disabled button */
+  .sg-pagination__step[aria-disabled="true"] { color: GrayText; }
   .sg-tabs--pill > :where(.sg-tabs__list) > .sg-tabs__tab[aria-selected="true"]:disabled { background: Canvas; color: GrayText; }
   /* the held drop's tint and the high-contrast themes' transparent one are overridden: :is() matches their weight */
   :is(.sg-tabbar__track, [data-sg-theme] .sg-tabbar__track[data-sg-pressing]) .sg-tabbar__indicator { background: none; box-shadow: none; outline: 2px solid Highlight; outline-offset: -2px; }

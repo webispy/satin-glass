@@ -1266,14 +1266,14 @@
     "type": "number",
     "required": false,
     "default": "-Infinity",
-    "description": "The lowest value; the − button is disabled there, and a lower `value` or `defaultValue` shows as `min` (default: no limit)."
+    "description": "The lowest value; the − button is unavailable there (it keeps the focus, and pressing it does nothing), and a lower `value` or `defaultValue` shows as `min` (default: no limit)."
    },
    {
     "name": "max",
     "type": "number",
     "required": false,
     "default": "Infinity",
-    "description": "The highest value; the + button is disabled there, and a higher `value` or `defaultValue` shows as `max` (default: no limit)."
+    "description": "The highest value; the + button is unavailable there (it keeps the focus, and pressing it does nothing), and a higher `value` or `defaultValue` shows as `max` (default: no limit)."
    },
    {
     "name": "step",

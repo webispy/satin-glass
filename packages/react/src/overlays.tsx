@@ -51,7 +51,7 @@ export const Dialog = /* @__PURE__ */ forwardRef<HTMLDivElement, DialogProps>(fu
   const release = useRelease(panel);
   /* Escape calls the latest onClose, not the one from the render the dialog opened in */
   const close = useLatest(onClose);
-  const { mounted } = useOverlayLifecycle(open, (from) => {
+  const { mounted, stray, keep } = useOverlayLifecycle(open, (from) => {
     const p = panel.current!;
     scrimIn(scrim.current);
     const pop = pushLayer(() => close.current('escape'), true, p);
@@ -67,7 +67,7 @@ export const Dialog = /* @__PURE__ */ forwardRef<HTMLDivElement, DialogProps>(fu
   const many = Children.count(actions) >= 3;
   return (
     <Portal>
-      <div ref={scrim} className="sg-scrim" onClick={() => dismissible && onClose('backdrop')} />
+      <div ref={scrim} className="sg-scrim" onMouseDown={(e) => keep(e.nativeEvent)} onClick={(e) => dismissible && !stray(e.nativeEvent) && onClose('backdrop')} />
       <div className="sg-dialog-wrap">
         <div ref={panelRef} {...rest} role={role} aria-modal="true" tabIndex={-1} aria-labelledby={`${id}-t`} aria-describedby={cx(!!children && `${id}-b`, appDescribedBy) || undefined} className={cx('sg-dialog', glassClass('strong', false, 'overlay'), className)}>
           <div ref={scroller.ref} className="sg-dialog__scroll">
@@ -129,7 +129,7 @@ export const Sheet = /* @__PURE__ */ forwardRef<HTMLDivElement, SheetProps>(func
   const bloomed = useRef<HTMLElement | null>(null);   /* the panel element that bloomed last (a new mount is a new one) */
   const unbloom = (p: HTMLElement) => { if (bloomed.current === p) { bloomed.current = null; animationsOf(p).forEach((a) => a.cancel()); } };
 
-  const { mounted } = useOverlayLifecycle(open, (from) => {
+  const { mounted, stray, keep } = useOverlayLifecycle(open, (from) => {
     const p = panel.current!;
     swiped.current = false;
     fling.clear();
@@ -191,7 +191,7 @@ export const Sheet = /* @__PURE__ */ forwardRef<HTMLDivElement, SheetProps>(func
   if (!mounted) return null;
   return (
     <Portal>
-      <div ref={scrim} className="sg-scrim" onClick={() => { if (!dismissible) return; fling.decline(); onClose('backdrop'); }} />
+      <div ref={scrim} className="sg-scrim" onMouseDown={(e) => keep(e.nativeEvent)} onClick={(e) => { if (!dismissible || stray(e.nativeEvent)) return; fling.decline(); onClose('backdrop'); }} />
       <div className={cx('sg-sheet-wrap', adaptive && 'sg-sheet-wrap--adaptive')}>
         <div ref={panelRef} {...rest} role="dialog" aria-modal="true" tabIndex={-1} aria-labelledby={shownSlot(title) ? `${id}-t` : labelledBy} aria-label={shownSlot(title) ? undefined : ariaLabel} className={cx('sg-sheet', height === 'full' && 'sg-sheet--full', glassClass('strong', false, 'overlay'), className)}>
           <div data-sg-drag>
@@ -600,7 +600,7 @@ export const ActionSheet = /* @__PURE__ */ forwardRef<HTMLDivElement, ActionShee
   const l1 = useGlassLight();
   const boxRef = useMemo(() => mergeRefs(ref, box, l1), [ref, l1]);
   const close = useLatest(onClose);   /* Escape calls the latest onClose */
-  const { mounted } = useOverlayLifecycle(open, (from) => {
+  const { mounted, stray, keep } = useOverlayLifecycle(open, (from) => {
     const b = box.current!;
     scrimIn(scrim.current);
     const pop = pushLayer(() => close.current('escape'), true, b);
@@ -631,7 +631,7 @@ export const ActionSheet = /* @__PURE__ */ forwardRef<HTMLDivElement, ActionShee
   };
   return (
     <Portal>
-      <div ref={scrim} className="sg-scrim" onClick={() => onClose('backdrop')} />
+      <div ref={scrim} className="sg-scrim" onMouseDown={(e) => keep(e.nativeEvent)} onClick={(e) => { if (!stray(e.nativeEvent)) onClose('backdrop'); }} />
       <div className="sg-actionsheet-wrap">
         {/* one glass panel: a heading, the actions as menu rows, and a quiet close row at the foot. Taller than the screen,
             the heading and the rows scroll together above the close row, which stays */}

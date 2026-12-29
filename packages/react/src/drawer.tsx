@@ -349,7 +349,7 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
     gestures.current = bind(p);
   }, [side, resizable]);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  const { mounted } = useOverlayLifecycle(open, (from) => {
+  const { mounted, stray, keep } = useOverlayLifecycle(open, (from) => {
     const p = panel.current!;
     swiped.current = false;
     fling.clear();
@@ -417,7 +417,7 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
   ) : null;
   return (
     <Portal>
-      <div ref={scrim} className="sg-scrim" onClick={() => { if (!dismissible) return; fling.decline(); onClose('backdrop'); }} />
+      <div ref={scrim} className="sg-scrim" onMouseDown={(e) => keep(e.nativeEvent)} onClick={(e) => { if (!dismissible || stray(e.nativeEvent)) return; fling.decline(); onClose('backdrop'); }} />
       {/* the side it is on follows the drawer's own direction, as its motion does */}
       <div className="sg-drawer-wrap" data-side={side} dir={dir}>
         <div ref={panelRef} {...rest} role="dialog" aria-modal="true" tabIndex={-1} aria-labelledby={shownSlot(title) ? `${id}-t` : labelledBy} aria-label={shownSlot(title) ? undefined : ariaLabel}

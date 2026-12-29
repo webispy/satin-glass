@@ -3,7 +3,7 @@ import { useCallback, useContext, useEffect, useInsertionEffect, useRef, useStat
 import { createContext } from './context';
 import {
   animate, bloomIn, bloomOut, canFocus, easing, prefersReducedMotion, timing, type SpringName, type SpringParams, dirOf,
-  focusables, heldAbove, holdScrollLock, inLayerAbove, modalCover, openedIn, openedInside, pastClosed, place, pushLayer, tabFrom, type Placement, viewRect, wayBackIn, closeHidden, pressedNow, withPress, overlayAround, retireHidden,
+  focusables, heldAbove, holdScrollLock, inLayerAbove, modalCover, openedIn, openedInside, pastClosed, place, pushLayer, tabFrom, type Placement, viewRect, wayBackIn, closeHidden, pressBefore, samePlace, pressedNow, withPress, overlayAround, retireHidden,
   isFocused, deepActive, containsDeep, eventWithin, composedParent, shadowRootsOf, holdsFocus, closestDeep, closestComposed, hearFocusIn,
 } from '@satin-glass/core';
 import { useIsoLayoutEffect, usePresence, useLatest } from './utils';
@@ -467,9 +467,12 @@ export function useOverlayLifecycle(open: boolean, enter: (from: Element | null 
   const stale = useRef(false);
   /* `from` is a control pressed (Safari, #439) rather than one that had the focus */
   const fromPress = useRef(false);
+  /* the press it opened after (#806) */
+  const own = useRef(0);
   useInsertionEffect(() => {
     const opening = open && !wasOpen.current, shutting = !open && wasOpen.current;
     wasOpen.current = open;
+    if (opening) own.current = pressBefore();
     /* inert while it leaves (#369), read from where it stands in each commit, hidden ones too (Activity runs insertion
        effects as it hides and shows). Opened: not inert from this commit on, before its contents' own layout work (an
        autoFocus field, a child's layout effect focusing) and enter's first focus, whether its exit is still under way
@@ -597,7 +600,13 @@ export function useOverlayLifecycle(open: boolean, enter: (from: Element | null 
       if (leavingNow.current === cur) leavingNow.current = null;
     };
   }, [closing]);
-  return { mounted, closing };
+  /* whether an event on the scrim or outside the panel is no press to dismiss it: it falls in the same place as the press
+     the panel opened after, soon after it (that press's own click, which a touch may send late; the second press of a
+     double click or a double tap), so it was aimed at what was there before the panel (#806) */
+  const stray = useCallback((e: MouseEvent) => samePlace(e, own.current), []);
+  /* on mousedown: such a press leaves the focus in the panel too (on a field focused as it opened, a menu's item) */
+  const keep = useCallback((e: MouseEvent) => { if (stray(e)) e.preventDefault(); }, []);
+  return { mounted, closing, stray, keep };
 }
 
 /** what an anchored panel (Menu, Popover) opens next to: an element, which it follows, or a box in viewport
@@ -960,12 +969,12 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
       try { return tabIn(from, back); } finally { tabbing.splice(tabbing.indexOf(step), 1); }
     });
     const pop = pushLayer(() => close.current('escape'), !!opts.lockScroll, p, { inert: false, back: home, tab: tab || undefined });
-    const outside = (e: PointerEvent) => {
+    const outside = (e: MouseEvent) => {
       /* by the event's path: a press inside a shadow root is heard here on its host */
       if (eventWithin(e, p)) return;
       if (el && eventWithin(e, el)) return; /* the anchor toggles itself */
       if (inLayerAbove(p, e.target as Node)) return;   /* a list or dialog opened from inside this panel */
-      shut('backdrop');
+      if (e.type === 'mousedown') life.keep(e); else if (!life.stray(e)) shut('backdrop');
     };
     /* Places the panel against `a` and, for an element, keeps it there.
        Glued to the anchor. Page scrolling needs nothing: the panel sits in document coordinates and the browser
@@ -1506,14 +1515,14 @@ export function useAnchored(open: boolean, anchor: Anchor, placement: Placement,
       return at;
     };
     const at = follow(anchor);
-    document.addEventListener('pointerdown', outside, true);
+    for (const k of ['pointerdown', 'mousedown'] as const) document.addEventListener(k, outside, true);
     release.set(() => {
       leaving.delete(p);
       pop();
       unfollow();
       anchored.current = null;
       anchorOf.delete(p); openPanels.delete(p);
-      document.removeEventListener('pointerdown', outside, true);
+      for (const k of ['pointerdown', 'mousedown'] as const) document.removeEventListener(k, outside, true);
       unhear(); unwatch();
       if (release.quiet()) return;
       const b = home();

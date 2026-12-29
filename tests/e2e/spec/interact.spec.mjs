@@ -1487,6 +1487,55 @@ test('#610: a scrim turned round half-way leaves with its panel all the same', a
   });
   check('it takes the whole of the sheet\'s exit, from how dark it was', r.time.length === 1 && r.time[0] === 260 && r.panel.includes(260) && r.now > 0.05, JSON.stringify(r));
 });
+const need = (ok, what) => { if (!ok) throw new Error(what); };
+/* #806: the second press of a double click on what opened a panel fell on the panel's new scrim and dismissed it */
+test('#806: a double click on the trigger leaves the panel open', async ({ newPage }) => {
+  const p = await openAt(newPage, 'overlays');
+  /* a point of the scrim well away from the panel and from where the trigger was pressed */
+  const far = (sel, [x, y]) => p.evaluate(([sel, x, y]) => {
+    const r = document.querySelector(sel).getBoundingClientRect(), at = [[8, 8], [innerWidth - 8, 8], [8, innerHeight - 8], [innerWidth - 8, innerHeight - 8]];
+    return at.find(([a, b]) => (a < r.left || a > r.right || b < r.top || b > r.bottom) && Math.hypot(a - x, b - y) > 60 && document.elementFromPoint(a, b)?.classList.contains('sg-scrim')) ?? null;
+  }, [sel, x, y]);
+  /* (the action sheet, once up, is over its own trigger: its second press falls on the scrim only while it rises) */
+  for (const [id, sel, covered] of [['share-options', '.sg-actionsheet', true], ['edit-place', '.sg-sheet'], ['open-filters', '.sg-drawer'], ['open-console', '.sg-drawer'], ['open-logs', '.sg-drawer']]) {
+    const btn = hook(p, 'button', id), panel = p.locator(sel);
+    await btn.scrollIntoViewIfNeeded();
+    const at = await center(btn);
+    /* opened once first: the second press of a double click would fall on the scrim, not on the panel or the trigger */
+    await p.mouse.click(...at);
+    await panel.waitFor(); await settle(p);
+    const under = await p.evaluate(([x, y]) => document.elementFromPoint(x, y)?.className ?? '', at);
+    if (!covered) check(`${id}: open, the scrim is over the trigger`, /\bsg-scrim\b/.test(under), under);
+    await p.keyboard.press('Escape');
+    need(await gone(p, panel), `${id} did not close on Escape`);
+    await p.waitForTimeout(600);   /* fixed: past the 500 ms in which a press repeats the last */
+    await p.mouse.dblclick(...at);
+    await p.waitForTimeout(900);
+    await settle(p);
+    const inside = await panel.evaluateAll((els) => els.length === 1 && els[0].contains(document.activeElement));
+    check(`${id}: a double click leaves it open, with the focus inside`, inside, `panels=${await panel.count()}`);
+    const spot = await far(sel, at);
+    if (!spot) { check(`${id}: a place on the scrim away from the panel`, false); continue; }
+    await p.mouse.click(...spot);
+    check(`${id}: a press on the scrim after that closes it`, await gone(p, panel));
+    /* opened, and the scrim pressed elsewhere straight away: closed, with no wait */
+    await p.mouse.click(...at);
+    await panel.waitFor();
+    const spot2 = await far(sel, at);
+    if (spot2) await p.mouse.click(...spot2);
+    check(`${id}: a press elsewhere on the scrim just after opening closes it`, !!spot2 && await gone(p, panel));
+  }
+  /* a trigger that toggles itself is pressed twice: open, then closed */
+  for (const [id, sel] of [['info', '.sg-popover'], ['directions', '.sg-menu']]) {
+    const btn = hook(p, 'button', id);
+    await btn.scrollIntoViewIfNeeded();
+    await p.mouse.dblclick(...await center(btn));
+    await p.waitForTimeout(900);
+    await settle(p);
+    check(`${id}, which toggles: a double click opens it and closes it`, (await p.locator(sel).count()) === 0);
+  }
+});
+
 test('#610: an accordion unfolds from its first line, and swings', async ({ newPage }) => {
   const p = await openAt(newPage, 'display');
   const demo = p.locator('[data-demo="accordion"]');

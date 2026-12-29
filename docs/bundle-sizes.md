@@ -11,24 +11,24 @@ components pays for what they share once, so the rows do not add up.
 
 | Import | esbuild | Vite (Rolldown) |
 |---|---:|---:|
-| `ThemeProvider`, `Button` | 18.0 | 17.6 |
-| `Select` | 37.9 | 36.2 |
-| `DatePicker` | 52.7 | 50.2 |
-| `Dialog` | 27.6 | 26.8 |
-| `LineChart` | 25.0 | 23.3 |
-| `DataTable` | 68.6 | 64.0 |
-| `ThemeProvider`, `Button`, `DataTable` | 69.6 | 65.0 |
-| `LogView` | 32.1 | 30.0 |
-| `Composer` | 34.3 | 31.9 |
-| Everything in `controls` | 41.7 | 40.0 |
-| Everything in `data` | 220.7 | 203.9 |
-| Everything in `feedback` | 24.5 | 23.9 |
-| Everything in `foundation` | 22.6 | 22.2 |
-| Everything in `layout` | 53.2 | 50.1 |
-| Everything in `navigation` | 55.2 | 52.5 |
-| Everything in `overlays` | 61.3 | 57.9 |
-| Everything in `selection` | 75.4 | 71.4 |
-| Every component | 319.1 | 294.6 |
+| `ThemeProvider`, `Button` | 18.2 | 17.8 |
+| `Select` | 38.5 | 36.8 |
+| `DatePicker` | 53.9 | 51.4 |
+| `Dialog` | 28.3 | 27.5 |
+| `LineChart` | 25.4 | 23.6 |
+| `DataTable` | 69.2 | 64.5 |
+| `ThemeProvider`, `Button`, `DataTable` | 70.2 | 65.5 |
+| `LogView` | 32.2 | 30.2 |
+| `Composer` | 34.7 | 32.2 |
+| Everything in `controls` | 42.5 | 40.9 |
+| Everything in `data` | 221.5 | 204.7 |
+| Everything in `feedback` | 24.9 | 24.3 |
+| Everything in `foundation` | 22.8 | 22.4 |
+| Everything in `layout` | 54.1 | 50.7 |
+| Everything in `navigation` | 56.4 | 53.6 |
+| Everything in `overlays` | 62.2 | 58.6 |
+| Everything in `selection` | 76.6 | 72.5 |
+| Every component | 320.5 | 296.0 |
 
 ## Stylesheets
 
@@ -37,13 +37,13 @@ bundler does for you. A category file comes on top of `css/foundation.css`.
 
 | File | Size |
 |---|---:|
-| `styles.css` | 150.2 |
-| `styles.min.css` | 64.9 |
+| `styles.css` | 150.3 |
+| `styles.min.css` | 65.0 |
 | `css/controls.css` | 15.8 |
 | `css/data.css` | 64.1 |
 | `css/feedback.css` | 6.5 |
 | `css/foundation.css` | 24.1 |
 | `css/layout.css` | 11.7 |
-| `css/navigation.css` | 15.4 |
+| `css/navigation.css` | 15.5 |
 | `css/overlays.css` | 8.0 |
 | `css/selection.css` | 12.8 |

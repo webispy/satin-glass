@@ -81,7 +81,7 @@ describe('RangeCalendar months={2} (#5)', () => {
   it('max: the pair ends on its month, which a value there shows second; the next arrow stops there', () => {
     const { container } = render(<RangeCalendar months={2} aria-label="s" max={d(2026, 11, 15)} value={{ start: d(2026, 11, 3), end: d(2026, 11, 5) }} locale="en-US" />);
     expect(grids(container)).toEqual(['November 2026', 'December 2026']);
-    expect((screen.getByRole('button', { name: 'Next month' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole('button', { name: 'Next month' }).getAttribute('aria-disabled')).toBe('true');
   });
 
   it('a range of one day names the day as both its start and its end', () => {
@@ -296,17 +296,16 @@ describe('months={2}: focus races (#138, third review)', () => {
     expect(document.activeElement).toBe(document.body);
   });
 
-  it('the next arrow, disabled as max\'s month comes in on widening, hands the focus to the days', async () => {
-    const { container } = render(<RangeCalendar months={2} aria-label="s" defaultMonth={d(2026, 10, 1)} max={d(2026, 11, 31)} locale="en-US" />);
-    report(400);   /* one month: November, the next arrow enabled */
-    const next = screen.getByRole('button', { name: 'Next month' }) as HTMLButtonElement;
-    expect(next.disabled).toBe(false);
+  it('the next arrow, at its limit as max\'s month comes in on widening, keeps the focus', async () => {
+    render(<RangeCalendar months={2} aria-label="s" defaultMonth={d(2026, 10, 1)} max={d(2026, 11, 31)} locale="en-US" />);
+    report(400);   /* one month: November, the next arrow available */
+    const next = screen.getByRole('button', { name: 'Next month' });
+    expect(next.getAttribute('aria-disabled')).toBe(null);
     act(() => next.focus());
-    report(1280);   /* November and December: the arrow is disabled with the focus on it */
-    expect(next.disabled).toBe(true);
+    report(1280);   /* November and December: the arrow has nowhere to go, with the focus on it */
+    expect(next.getAttribute('aria-disabled')).toBe('true');
     await frame();
-    expect(document.activeElement?.classList.contains('sg-day')).toBe(true);
-    expect(container.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement).toBe(next);
   });
 
   it('bounds alone in one month, no value or defaultMonth: the server writes the month and its name', () => {
