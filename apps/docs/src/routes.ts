@@ -8,6 +8,8 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { Pair } from './i18n';
+import { partsOf } from './address';
+import { fetched } from './boundary';
 
 export type GroupId = 'home' | 'foundations' | 'components' | 'data' | 'examples';
 export const GROUPS: Record<GroupId, Pair> = {
@@ -27,7 +29,7 @@ export type Route = { id: string; label: Pair; group: GroupId; icon: LucideIcon;
 const loaders = new Set<() => Promise<unknown>>();
 const page = <M extends Record<string, unknown>>(load: () => Promise<M>, name: keyof M): ComponentType => {
   let loaded: ComponentType | null = null;
-  const get = () => load().then((m) => (loaded = m[name] as ComponentType));
+  const get = () => fetched(load()).then((m) => (loaded = m[name] as ComponentType));
   loaders.add(get);
   const Lazy = lazy(() => get().then((c) => ({ default: c })));
   /* decided once per mount: a page first drawn through the lazy component stays on it (once loaded it no longer
@@ -83,5 +85,13 @@ export const ROUTES: Route[] = [
   { id: 'a2ui', label: { en: 'A2UI', ko: 'A2UI' }, group: 'examples', icon: Bot, el: page(() => import('./pages/a2ui'), 'A2ui') },
 ];
 
-/* a hash is the page, then an optional section of it: #/table, #/buttons/icon-buttons */
-export const routeFor = (hash: string) => { const id = hash.split('/')[0]; return ROUTES.find((r) => r.id === id || r.aliases?.includes(id)); };
+/* a hash is the page, then an optional section of it: #/table, #/buttons/icon-buttons. Null: it names no page (an
+   unknown one, one in another case, or more than a page and a section). A section the page does not have is not known
+   here (the page draws them): the page opens at its top */
+export type Place = { route: Route; section: string };
+export const placeOf = (hash: string): Place | null => {
+  const parts = partsOf(hash);
+  if (!parts || parts.length > 2) return null;
+  const [id = 'overview', section = ''] = parts, route = ROUTES.find((r) => r.id === id || r.aliases?.includes(id));
+  return route ? { route, section } : null;
+};

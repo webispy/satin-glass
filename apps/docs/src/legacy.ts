@@ -24,3 +24,20 @@ export const LEGACY_GUIDES = ['start', 'theming', 'a11y'];
 /** Every other page, now in the gallery under the same hash. */
 export const LEGACY_GALLERY = ['material', 'colors', 'type', 'motion', 'buttons', 'inputs', 'selection', 'navigation', 'lists', 'feedback',
   'conversation', 'overlays', 'display', 'table', 'charts', 'showcase', 'dashboard', 'evaluation', 'conversation-example', 'lab', 'a2ui'];
+
+/** What legacyLink reads: a copy of it goes into the introduction's page (prerender.mjs). */
+export const LEGACY = { guides: LEGACY_GUIDES, gallery: LEGACY_GALLERY, api: Object.keys(LEGACY_API) };
+
+/** Where an old link at the introduction goes now, by its hash (#/buttons, and #buttons as the old router also took
+    it), relative to the introduction and with its query; null: it is no old link, and the introduction shows (its own
+    #home-install, a word nobody knows). Its source also goes into the page's inline script, so that both agree:
+    nothing from outside the function. */
+export function legacyLink(hash: string, query: string, known: typeof LEGACY): string | null {
+  const [page = '', sub = '', ...rest] = hash.replace(/^#\/?/, '').split('/');
+  const to = (doc: string, at: string) => `./${doc}/${query}#/${at}`;
+  if (page === 'spec') return to('reference', sub);
+  if (known.guides.includes(page)) return to('reference', `guide/${page}`);
+  if (sub === 'api' && known.api.includes(page)) return to('reference', `page/${page}`);
+  if (known.gallery.includes(page)) return to('gallery', [page, sub, ...rest].filter(Boolean).join('/'));
+  return null;
+}

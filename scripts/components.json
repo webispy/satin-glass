@@ -10624,30 +10624,7 @@
     "foundation.css"
    ],
    "pages": [
-    "a2ui",
-    "buttons",
-    "charts",
-    "colors",
-    "conversation",
-    "conversation-example",
-    "dashboard",
-    "display",
-    "evaluation",
-    "feedback",
-    "form",
-    "inputs",
-    "lab",
-    "lists",
-    "material",
-    "motion",
-    "navigation",
-    "overlays",
-    "overview",
-    "selection",
-    "showcase",
-    "table",
-    "type",
-    "workspace"
+    "*"
    ],
    "suites": [
     "spec/display.spec.mjs",

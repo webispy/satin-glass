@@ -117,8 +117,9 @@ for (const mode of ['native', 'fallback']) test(`${mode}: an empty field, the cl
   const after = await f.evaluate((t) => new Promise((r) => requestAnimationFrame(() => r([t.getBoundingClientRect().height, document.activeElement === t, t.value]))));
   check(`${tag}clear: empty, three lines, focus kept`, near(after[0], H(3)) && after[1] && after[2] === '', after.join(' '));
 
-  /* typing does not move the page: every scrolled ancestor stays where it was */
-  await f.evaluate((t) => t.scrollIntoView({ block: 'center' }));
+  /* typing does not move the page: every scrolled ancestor stays where it was. The field at the top of the view (below
+     the site's header), hundreds of px down the page: at the centre it is a few px or none, by how the text above wraps */
+  await f.evaluate((t) => t.scrollIntoView({ block: 'start' }));
   const scrolls = () => f.evaluate((t) => { const out = [document.scrollingElement.scrollTop]; for (let n = t.parentElement; n; n = n.parentElement) if (n.scrollHeight > n.clientHeight) out.push(n.scrollTop); return out.join(','); });
   const s0 = await scrolls();
   /* every frame, not only before and after: a jump that comes back would pass a before-and-after check */

@@ -16,6 +16,10 @@
 //   · the reference's index: components, types, hooks and functions, each a section; its search and category narrow
 //     them all; Back from an entry puts the focus on its row; a hook, a type alias and a declarative child (Tab) open
 //     directly with what their kind has; on a phone a long signature or definition wraps inside its block
+//   · an address that names no page says so (404.html for one outside the three documents), an unknown section opens
+//     its page; a page that throws, as it loads or as it draws, shows its error; Back, Forward and a reload return to
+//     the place, each history entry to its own; the display settings are kept, the address first, and only a choice
+//     writes it; the introduction is drawn before the app's code, and with JavaScript off
 //   · the first Tab stop skips to the page; the window's title names the page; a contents link is the section's own
 //     address; on a phone a reference entry's options are a list and its other tables stay
 //   · narrow screens: the header's menu opens the document's pages in a drawer that starts with the documents, modal
@@ -546,13 +550,331 @@ test('reference: a guide that cannot be loaded leaves the rest in place', async 
   await p.route(/guides[^/]*\.js/, (r) => r.abort());
   const before = pageErrors.length;
   await p.locator('.docs__nav a[href="#/guide/start"]').click();
-  const said = await p.locator('.docs__page[role="alert"] button').waitFor({ timeout: 5000 }).then(() => true, () => false);
+  const alert = p.locator('.docs__page[role="alert"]');
+  await alert.getByRole('button', { name: 'Reload' }).waitFor({ timeout: 5000 }).catch(() => {});
+  const said = await alert.locator('header').innerText().catch(() => '');
   const nav = await p.locator('.docs__nav a[href="#/Button"]').count();
-  check('reference: a guide that cannot be loaded says so, with the list beside it', said && nav === 1, `said ${said}, rail ${nav}`);
+  /* the state of a page not fetched, not that of one that threw: its words are what is checked */
+  check('reference: a guide that cannot be loaded says so, as a matter of the connection, with the list beside it', /^Couldn’t load this page\n/.test(said) && /Check your connection/.test(said) && nav === 1, `${said.replace(/\n/g, ' / ')}, rail ${nav}`);
   /* what the browser and React write of the import made to fail is not an error of the page (Firefox gives it no words) */
   await pw.quiet(p); pageErrors.splice(before);
   await p.locator('.docs__nav a[href="#/Button"]').click();
   check('reference: and another page opens as usual', await entry(p, 'Button'));
+});
+
+/* a page's code that came but threw as it ran: import() fails as it does for a file not fetched, but the connection is
+   not to blame, and the error is there to read (R-560) */
+test('gallery: a page whose code throws as it loads says so, with the error', async ({ newPage, pageErrors }) => {
+  const p = await newPage({ viewport: { width: 1280, height: 900 } });
+  await p.route(/assets\/dashboard-[^/]*\.js/, (r) => r.fulfill({ contentType: 'text/javascript', body: 'throw new RangeError("e2e: broken at its top"); export const Dashboard = null;' }));
+  const before = pageErrors.length;
+  await p.goto(`${pw.GALLERY}/${withQ('lang=en')}#/dashboard`);
+  const alert = p.locator('main .docs__page[role="alert"]');
+  await alert.locator('summary').click({ timeout: 10000 });
+  const said = await alert.locator('header').innerText(), error = await alert.locator('details pre').innerText();
+  check('gallery: code that threw as it loaded: could not be loaded, nothing about the connection, the error in the details', /^Couldn’t load this page\n/.test(said) && !/connection/i.test(said) && error.startsWith('RangeError: e2e: broken at its top') && /dashboard-/.test(error), JSON.stringify({ said, error: error.slice(0, 160) }));
+  await pw.quiet(p); pageErrors.splice(before);
+});
+
+/* a page that throws as it draws is told from one that did not load, and shows its error (R-560) */
+test('gallery: a page that throws says so, with the error; Try again draws it', async ({ newPage, pageErrors }) => {
+  const p = await newPage({ viewport: { width: 1280, height: 900 } });
+  /* the page's own module, its component made to throw until told not to */
+  await p.route(/assets\/dashboard-[^/]*\.js/, async (r) => {
+    const from = await r.fetch(), code = await from.text();
+    const body = code.replace(/([\w$]+) as Dashboard\b/, 'Broken__ as Dashboard') + `;function Broken__(p) { if (!globalThis.__mended) throw new Error("e2e: broken on purpose"); return ${/([\w$]+) as Dashboard\b/.exec(code)?.[1]}(p); }`;
+    await r.fulfill({ response: from, body });
+  });
+  const before = pageErrors.length;
+  await p.goto(`${pw.GALLERY}/${withQ('lang=en')}#/dashboard`);
+  const alert = p.locator('main .docs__page[role="alert"]');
+  await alert.locator('details').waitFor({ timeout: 10000 });
+  const said = await alert.locator('header').innerText(), closed = !(await alert.locator('details pre').isVisible());
+  await alert.locator('summary').click();
+  const text = await alert.locator('details pre').innerText();
+  check('gallery: a page that throws says it stopped, with the error\'s message and the component stack, folded', /^This page stopped working\n/.test(said) && closed && text.startsWith('Error: e2e: broken on purpose') && /\bat Broken__\b|\bBroken__@/.test(text), JSON.stringify({ said, closed, text: text.slice(0, 160) }));
+  await p.evaluate(() => { globalThis.__mended = true; });
+  await alert.getByRole('button', { name: 'Try again' }).click();
+  /* the page itself, drawn: its title and its demos */
+  const back = await p.locator('main .docs__page:not([role="alert"]) header h1').waitFor({ timeout: 5000 }).then(() => true, () => false);
+  const drawn = await p.evaluate(() => ({ alert: !!document.querySelector('main [role="alert"].docs__page'), h1: document.querySelector('main h1')?.textContent, buttons: document.querySelectorAll('main .docs__page button').length, focus: document.activeElement?.id }));
+  check('gallery: Try again draws the page, the focus in it', back && !drawn.alert && drawn.h1 === 'Dashboard' && drawn.buttons > 3 && drawn.focus === 'content', JSON.stringify(drawn));
+  /* what React writes of the error made on purpose is not one of the page's */
+  await pw.quiet(p); pageErrors.splice(before);
+});
+
+/* an address that names no page: said so, with the name and a way on (R-556) */
+for (const [doc, base, hash, name] of [['gallery', pw.GALLERY, '#/nope', 'nope'], ['gallery', pw.GALLERY, '#/Buttons', 'Buttons'], ['gallery', pw.GALLERY, '#/buttons/icon-buttons/more', 'buttons/icon-buttons/more'], ['gallery', pw.GALLERY, '#/%ZZ', '%ZZ'], ['reference', pw.REFERENCE, '#/NoSuchComponent', 'NoSuchComponent'], ['reference', pw.REFERENCE, '#/guide/nope', 'guide/nope'], ['reference', pw.REFERENCE, '#/Button/more', 'Button/more'], ['reference', pw.REFERENCE, '#/Button/%ZZ', 'Button/%ZZ']]) for (const lang of ['en', 'ko']) test(`${doc} ${hash}, ${lang}: not found`, async ({ newPage }) => {
+  const p = await open(newPage, `${base}/${withQ(`lang=${lang}`)}${hash}`);
+  const r = await p.evaluate(() => { const a = document.querySelector('main .docs__page'); return { role: a?.getAttribute('role'), h1: a?.querySelector('h1')?.textContent, name: a?.querySelector('code')?.textContent, title: document.title, marked: document.querySelectorAll('.docs__nav .sg-sidebar__item[aria-current="page"]').length }; });
+  const title = { gallery: ['Page not found · Gallery', '페이지를 찾을 수 없음 · 갤러리'], reference: ['Entry not found · Reference', '항목을 찾을 수 없음 · 레퍼런스'] }[doc][lang === 'en' ? 0 : 1];
+  check(`${doc} ${hash} (${lang}): an alert with a heading and the name asked for, the window's title, no row marked`, r.role === 'alert' && !!r.h1 && r.name === name && r.title === `${title} · Satin Glass` && r.marked === 0, JSON.stringify(r));
+  await p.locator('main .docs__page').getByRole('link').click();
+  check(`${doc} ${hash} (${lang}): its link opens the overview, the focus on the page it opens`, await poll(p, () => location.hash === '#/' && !!document.querySelector('main .docs__page:not([role="alert"]) .specs__list') && !!document.activeElement?.closest('main')), `${at(p)}, focus ${await p.evaluate(() => document.activeElement?.tagName)}`);
+});
+/* an address written another way for a page there is, and a section the page does not have: the page, at its top */
+test('gallery: an encoded address, and an unknown section, open their page at its top', async ({ newPage }) => {
+  const p = await newPage({ viewport: { width: 1280, height: 900 } });
+  for (const hash of ['#/%62uttons', '#/buttons/', '#/buttons/no-such-section']) {
+    await p.goto('about:blank'); await p.goto(`${pw.GALLERY}/${withQ('lang=en')}${hash}`); await loaded(p);
+    const r = await p.evaluate(() => ({ h1: document.querySelector('main h1')?.textContent, alert: !!document.querySelector('main .docs__page[role="alert"]'), marked: document.querySelector('.docs__nav .sg-sidebar__item[aria-current="page"]')?.getAttribute('href'), y: scrollY }));
+    check(`gallery ${hash}: Buttons, at its top`, r.h1 === 'Buttons' && !r.alert && r.marked === '#/buttons' && r.y === 0, JSON.stringify(r));
+  }
+  /* a section is looked for while the page's code loads, not for ten seconds after */
+  const asked = await p.evaluate(async () => {
+    const get = Document.prototype.getElementById; let n = 0;
+    document.getElementById = function (id) { if (id === 'demo-nor-this') n++; return get.call(this, id); };
+    location.hash = '#/buttons/nor-this';
+    await new Promise((r) => { setTimeout(r, 500); });   // fixed: some thirty frames, in each of which it was looked for
+    delete document.getElementById; return n;
+  });
+  check('gallery: an unknown section is looked for once the page is drawn, not over and over', asked >= 1 && asked <= 4, `${asked} times in 500 ms`);
+});
+test('gallery: a demo\'s tag links keep the page', async ({ newPage }) => {
+  const p = await open(newPage, `${pw.GALLERY}/${withQ('lang=ko')}#/feedback`);
+  const links = p.locator('[data-demo="tags-link"] a:not([target])'), n = await links.count();
+  for (let i = 0; i < n; i++) await links.nth(i).click();
+  const r = await p.evaluate(() => ({ hash: location.hash, demo: !!document.querySelector('[data-demo="tags-link"]'), focus: document.activeElement?.id }));
+  check('gallery: a demo\'s tag links keep the page, the focus on what they link to', n > 1 && r.hash === '#/feedback' && r.demo && r.focus === 'tags-subject', JSON.stringify({ n, ...r }));
+  /* with a modifier the click is the browser's (a new tab): left to it, and stopped here once that is known */
+  const left = await links.first().evaluate((a) => ['ctrlKey', 'metaKey', 'shiftKey'].map((key) => {
+    let own = null; const see = (e) => { own = e.defaultPrevented; e.preventDefault(); };
+    addEventListener('click', see, { once: true });
+    a.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, [key]: true })); return own;
+  }));
+  check('gallery: a tag link clicked with Ctrl, Cmd or Shift is left to the browser', left.every((x) => x === false), JSON.stringify(left));
+});
+/* GitHub Pages serves 404.html at any path: its links are absolute, from the path the site was built for (DOCS_BASE in
+   apps/docs/vite.config.ts; the root here, where the run serves the site), and are followed as they are */
+test('404.html: both languages, the three documents, no script', async ({ newPage }) => {
+  const p = await newPage({ javaScriptEnabled: false });
+  await p.goto(`${pw.ORIGIN}/404.html`);
+  const heads = await p.getByRole('heading').allTextContents(), n = await p.getByRole('link').count(), ko = await p.locator('[lang="ko"]').getByRole('link').count();
+  check('404.html: a heading and three links in each language', heads.length === 2 && n === 6 && ko === 3, JSON.stringify({ heads, n, ko }));
+  const seen = [], hrefs = await p.getByRole('link').evaluateAll((l) => l.map((a) => a.getAttribute('href')));
+  for (let i = 0; i < n; i++) {
+    await p.goto(`${pw.ORIGIN}/404.html`); await p.getByRole('link').nth(i).click();
+    await p.waitForURL((u) => u.pathname !== '/404.html', { timeout: 5000 }).catch(() => {});
+    seen.push(`${await p.locator('html').getAttribute('data-doc')} ${new URL(p.url()).searchParams.get('lang')}`);
+  }
+  check('404.html: each link opens its document in its language, from any depth', seen.join() === 'home en,gallery en,reference en,home ko,gallery ko,reference ko' && hrefs.every((h) => h.startsWith('/')), JSON.stringify({ seen, hrefs }));
+});
+
+/* Back and Forward go to where the reader was; a link opens a page at its top (R-557) */
+test('scroll: Back, Forward and a reload return to the place, a link starts at the top', async ({ newPage }) => {
+  const p = await open(newPage, `${pw.GALLERY}/${withQ('lang=ko')}#/inputs`);
+  const to = async (y) => { await p.evaluate((y) => scrollTo(0, y), y); await pw.quiet(p); };
+  const is = (hash, y) => poll(p, ([hash, y]) => location.hash === hash && !!document.querySelector(`.docs__nav a[aria-current="page"][href="${hash}"]`) && Math.abs(scrollY - y) <= 1, [hash, y]);
+  const y = () => p.evaluate(() => `${location.hash} ${Math.round(scrollY)}`);
+  await to(1200);
+  await p.locator('.docs__nav a[href="#/table"]').click();
+  check('scroll: a link opens a page at its top', await is('#/table', 0), await y());
+  await pw.quiet(p); await to(700);
+  await p.goBack();
+  check('scroll: Back returns to the place', await is('#/inputs', 1200), await y());
+  await pw.quiet(p); await p.goForward();
+  check('scroll: Forward too', await is('#/table', 700), await y());
+  await pw.quiet(p); await p.goBack(); await is('#/inputs', 1200); await pw.quiet(p);
+  await p.reload();
+  check('scroll: and a reload', await is('#/inputs', 1200), await y());
+  /* a reader who scrolls while the place is being held is left where they go: still there after the page would have
+     settled. Interrupted in the very frame it is seen held (scroll.ts turns scroll anchoring off as long as it holds) */
+  await pw.quiet(p); await p.goForward();
+  const held = await p.waitForFunction(() => {
+    if (location.hash !== '#/table' || document.documentElement.style.overflowAnchor !== 'none' || Math.abs(scrollY - 700) > 1) return false;
+    scrollTo(0, 300); return true;
+  }, null, { timeout: 5000, polling: 'raf' }).then(() => true, () => false);
+  await p.waitForTimeout(800);   // fixed: longer than the page holds a place it has reached (300 ms still, scroll.ts)
+  check('scroll: a reader who scrolls while Forward holds its place is not pulled back', held && (await y()) === '#/table 300', `held at 700: ${held}, then ${await y()}`);
+});
+/* two entries of one address: from one to the other no hash changes, and each has its own place */
+test('scroll: two entries with the same address each keep their place', async ({ newPage }) => {
+  const p = await open(newPage, `${pw.GALLERY}/${withQ('lang=ko')}#/inputs`);
+  const to = async (y) => { await p.evaluate((y) => scrollTo(0, y), y); await pw.quiet(p); };
+  const link = async (id) => { await p.locator(`.docs__nav a[href="#/${id}"]`).click(); await poll(p, (id) => !!document.querySelector(`.docs__nav a[aria-current="page"][href="#/${id}"]`) && scrollY === 0, id); await pw.quiet(p); };
+  const is = (y) => poll(p, (y) => location.hash === '#/inputs' && Math.abs(scrollY - y) <= 1, y);
+  const y = () => p.evaluate(() => `${location.hash} ${Math.round(scrollY)}`);
+  await to(1200); await link('table'); await link('inputs'); await to(400);
+  await p.evaluate(() => history.go(-2));
+  check('scroll: two entries back, to the same page: where it was left there', await is(1200), await y());
+  await pw.quiet(p); await to(900);
+  await p.evaluate(() => history.go(2));
+  check('scroll: and two forward', await is(400), await y());
+  await pw.quiet(p); await p.evaluate(() => history.go(-2));
+  check('scroll: the place is kept again after it was restored', await is(900), await y());
+});
+/* a reader who leaves before the page has come back does not lose its place: a press and a key that scrolls nothing are
+   not a scroll */
+test('scroll: a page left before its place was restored keeps it', async ({ newPage }) => {
+  const p = await open(newPage, `${pw.GALLERY}/${withQ('lang=ko')}#/table`);
+  await p.evaluate(() => scrollTo(0, 1200)); await pw.quiet(p);
+  /* the place it has is where the page stands as it goes: text above that is laid out again after the scroll moves it a
+     few px with what the reader sees (scroll anchoring), so not always the 1200 asked for */
+  await p.evaluate(() => addEventListener('pagehide', () => sessionStorage.setItem('test-left', String(scrollY))));
+  /* its code held back over a reload, so its place cannot be reached yet */
+  let release; const wait = new Promise((r) => { release = r; });
+  await p.route(/assets\/table-[^/]*\.js/, async (r) => { await wait; await r.continue(); });
+  await p.reload(); await p.locator('.docs__nav a[href="#/charts"]').waitFor();
+  const before = await p.evaluate(() => `${scrollY} ${document.documentElement.style.overflowAnchor}`);
+  const left = await p.evaluate(() => Number(sessionStorage.getItem('test-left')));
+  await p.keyboard.press('Shift');
+  await p.locator('.docs__nav a[href="#/charts"]').click();
+  await poll(p, () => location.hash === '#/charts'); release(); await pw.quiet(p);
+  await p.goBack();
+  const back = await poll(p, (left) => location.hash === '#/table' && Math.abs(scrollY - left) <= 1, left, 10000);
+  check('scroll: a page left while it loads, by a link, comes back to the place it had', left > 1000 && before === '0 none' && back, `reloaded at ${left}, before leaving: ${before}, then ${await p.evaluate(() => `${location.hash} ${Math.round(scrollY)}`)}`);
+});
+
+/* the places of sixty entries are kept, the one used longest ago dropped first: an entry reopened is in use again,
+   though left before its place was restored */
+test('scroll: an entry reopened is not the one a full list drops', async ({ newPage }) => {
+  const p = await open(newPage, `${pw.GALLERY}/${withQ('lang=ko')}#/table`);
+  /* the oldest of a full list, put there as the page leaves */
+  await p.evaluate(() => { const id = history.state.sgEntry; addEventListener('pagehide', () => sessionStorage.setItem('sg-docs-scroll', JSON.stringify([[id, 1200], ...Array.from({ length: 59 }, (_, i) => [`other-${i}`, i])]))); });
+  let release; const wait = new Promise((r) => { release = r; });
+  await p.route(/assets\/table-[^/]*\.js/, async (r) => { await wait; await r.continue(); });
+  await p.reload(); await p.locator('.site-head__nav a[data-case="reference"]').click();
+  await p.waitForURL((u) => u.pathname === '/reference/'); release(); await loaded(p);
+  await p.goBack(); await p.waitForURL((u) => u.pathname === '/gallery/');
+  const back = await poll(p, () => location.hash === '#/table' && Math.abs(scrollY - 1200) <= 1, null, 10000);
+  check('scroll: an entry reopened, then left at once, is not the one a full list drops', back, await p.evaluate(() => `${location.hash} ${Math.round(scrollY)}, ${JSON.parse(sessionStorage.getItem('sg-docs-scroll')).length} kept`));
+});
+
+/* the display settings are kept as the language is; the address wins (R-558) */
+test('settings: a choice is kept across documents with no query; the address wins and is not kept; the default is no choice', async ({ newPage }) => {
+  const p = await open(newPage, `${pw.GALLERY}/?lang=ko#/buttons`);
+  const theme = () => p.evaluate(() => document.querySelector('#root > .sg-root')?.dataset.sgTheme), kept = () => p.evaluate(() => localStorage.getItem('sg-docs-mode'));
+  const mode = (name) => hook(p.locator('.sg-popover'), 'radiogroup', 'mode').getByRole('radio', { name, exact: true });
+  await p.locator('.site-head .docs__settings-btn').click(); await mode('다크').waitFor(); await pw.quiet(p);
+  await mode('다크').click(); await poll(p, () => document.querySelector('#root > .sg-root').dataset.sgTheme === 'dark');
+  const seen = [];
+  for (const url of [`${pw.REFERENCE}/#/Button`, `${pw.ORIGIN}/`, `${pw.GALLERY}/#/inputs`]) { await p.goto(url); await loaded(p); seen.push(await theme()); }
+  check('settings: dark chosen in the gallery holds on the three documents, with no query', seen.join() === 'dark,dark,dark', seen.join());
+  await p.goto(`${pw.REFERENCE}/?mode=light#/Button`); await loaded(p);
+  check('settings: the address wins, and is not kept', (await theme()) === 'light' && (await kept()) === 'dark', `${await theme()}, kept ${await kept()}`);
+  await p.locator('.site-head .docs__settings-btn').click(); await mode('시스템').waitFor(); await pw.quiet(p);
+  await mode('시스템').click(); await poll(p, () => localStorage.getItem('sg-docs-mode') === null);
+  check('settings: System is no choice: nothing kept, nothing in the address', (await kept()) === null && !new URL(p.url()).searchParams.has('mode'), `kept ${await kept()}, ${at(p)}`);
+});
+/* only a choice writes the address: an entry Back returns to keeps its own, whatever is saved since; and another tab's
+   choice holds here where the address says nothing */
+test('settings: reading them never writes the address; another tab\'s choice is taken up', async ({ newPage }) => {
+  const p = await open(newPage, `${pw.GALLERY}/?lang=ko#/buttons`);
+  const theme = () => p.evaluate(() => { const d = document.querySelector('#root > .sg-root').dataset; return d.sgMode ?? d.sgTheme; });
+  const is = (mode) => poll(p, (mode) => { const d = document.querySelector('#root > .sg-root').dataset; return (d.sgMode ?? d.sgTheme) === mode; }, mode);
+  const search = () => new URL(p.url()).search;
+  const settings = async () => { await p.locator('.site-head .docs__settings-btn').click(); await p.locator('.sg-popover').waitFor(); await pw.quiet(p); };
+  /* a second tab of the same browser: what it saves */
+  const other = await p.context().newPage(); await other.goto(`${pw.ORIGIN}/404.html`);
+  const saves = (mode) => other.evaluate((mode) => localStorage.setItem('sg-docs-mode', mode), mode);
+  await p.locator('.docs__nav a[href="#/inputs"]').click(); await poll(p, () => location.hash === '#/inputs'); await pw.quiet(p);
+  await settings(); await hook(p.locator('.sg-popover'), 'radiogroup', 'mode').getByRole('radio', { name: '라이트', exact: true }).click(); await is('light');
+  const chosen = search();
+  await saves('dark'); await pw.quiet(p);
+  check('settings: what the address says holds over another tab\'s choice', chosen === '?lang=ko&mode=light' && (await theme()) === 'light', `${chosen}, ${await theme()}`);
+  await p.goBack(); await poll(p, () => location.hash === '#/buttons');
+  const dark = await is('dark'); await pw.quiet(p);
+  check('settings: an entry before it, which says nothing, shows what is saved, its address as it was', dark && search() === '?lang=ko', `${await theme()}, ${at(p)}`);
+  await saves('light');
+  check('settings: another tab\'s choice shows at once where the address says nothing', await is('light') && search() === '?lang=ko', `${await theme()}, ${at(p)}`);
+  /* a default the address gives outright stays in it when another setting is chosen */
+  await other.evaluate(() => localStorage.clear());
+  await p.goto(`${pw.GALLERY}/?lang=ko&mode=system&hc=0#/buttons`); await loaded(p);
+  await settings(); await p.locator('.sg-popover').getByRole('switch').last().click();
+  await poll(p, () => /[?&](rm|rt)=1/.test(location.search)); await pw.quiet(p);
+  check('settings: a choice writes its own setting alone, and leaves a default the address gives', /^\?lang=ko&mode=system&hc=0&r[mt]=1$/.test(search()), at(p));
+});
+/* storage the browser refuses (a private window, a blocked site): nothing throws, the address carries the choice */
+test('settings: with storage refused, the address still carries a choice', async ({ newPage }) => {
+  const p = await newPage({ viewport: { width: 1280, height: 900 } });
+  await p.addInitScript(() => { for (const k of ['localStorage', 'sessionStorage']) Object.defineProperty(window, k, { get() { throw new DOMException('refused', 'SecurityError'); } }); });
+  await p.goto(`${pw.GALLERY}/?lang=ko#/buttons`); await loaded(p);
+  await p.locator('.site-head .docs__settings-btn').click();
+  const dark = hook(p.locator('.sg-popover'), 'radiogroup', 'mode').getByRole('radio', { name: '다크', exact: true });
+  await dark.waitFor(); await pw.quiet(p); await dark.click();
+  await p.waitForURL((u) => u.searchParams.get('mode') === 'dark', { timeout: 5000 }).catch(() => {});
+  await p.reload(); await loaded(p);
+  check('settings: storage refused, a choice holds across a reload', (await p.evaluate(() => document.querySelector('#root > .sg-root')?.dataset.sgTheme)) === 'dark', at(p));
+});
+
+/* the introduction comes drawn: its text without the app's code, in the reader's language and theme from the first
+   frame, and taken over without a change (R-561) */
+test('introduction: drawn before the app\'s code, in the saved language and theme, and taken over as it is', async ({ newPage }) => {
+  const p = await newPage({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' });
+  await p.addInitScript(() => {
+    localStorage.setItem('sg-docs-lang', 'ko'); localStorage.setItem('sg-docs-mode', 'dark'); localStorage.setItem('sg-docs-hc', '1');
+    window.__looks = [];
+    const look = () => { const r = document.querySelector('#root > .sg-root'); if (r && getComputedStyle(r).visibility === 'visible') { const v = `${r.lang} ${r.dataset.sgTheme}`; if (window.__looks.at(-1) !== v) window.__looks.push(v); } requestAnimationFrame(look); };
+    requestAnimationFrame(look);
+  });
+  let release; const held = new Promise((r) => { release = r; });
+  await p.route(/assets\/[^/]*\.js/, async (r) => { await held; await r.continue(); });
+  await p.goto(`${pw.ORIGIN}/`, { waitUntil: 'commit' });
+  await p.locator('.home__foot').waitFor();
+  const lede = await p.locator('.home__lede').innerText();
+  await poll(p, () => window.__looks.length > 0);
+  await p.evaluate(() => { window.__drawn = ['.home', '.home__lede', '.site-head__bar', '#root > .sg-root'].map((s) => [s, document.querySelector(s)]); });
+  release();
+  /* the app has painted the document's background: it has taken the page over */
+  const taken = await poll(p, () => !!document.documentElement.style.backgroundColor, null, 10000); await pw.quiet(p);
+  const looks = await p.evaluate(() => window.__looks);
+  check('introduction: Korean and dark, high contrast, before any of the app\'s code, and the same after', /[가-힣]/.test(lede) && taken && looks.join() === 'ko-KR dark-hc', JSON.stringify({ taken, looks, lede: lede.slice(0, 30) }));
+  /* taken over, not drawn again: the same nodes, and they answer */
+  const gone = await p.evaluate(() => window.__drawn.filter(([s, el]) => !el?.isConnected || document.querySelector(s) !== el).map(([s]) => s));
+  await p.locator('.home__try').getByRole('switch').click();
+  const answers = await poll(p, () => document.querySelector('.home__try [role="switch"]').getAttribute('aria-checked') === 'false');
+  check('introduction: the app keeps the nodes the page came with, and its controls work', taken && gone.length === 0 && answers, `drawn again: ${gone.join(', ') || 'none'}, switch ${answers}`);
+});
+/* what another tab saves between the drawing and the app's first render is taken up after it, not mixed in: React keeps
+   an attribute it finds other than it expects, and draws the page again over a text that is */
+for (const [what, to, end] of [['theme', { mode: 'light' }, 'en-US light en'], ['language', { lang: 'ko' }, 'ko-KR dark ko']]) test(`introduction: a ${what} saved while the app's code loads is taken up`, async ({ newPage }) => {
+  const p = await newPage({ viewport: { width: 1280, height: 900 }, colorScheme: 'light', locale: 'en-US' });
+  const save = (all) => p.evaluate((all) => { for (const k in all) localStorage.setItem(`sg-docs-${k}`, all[k]); }, all);
+  await p.goto(`${pw.ORIGIN}/404.html`); await save({ mode: 'dark', hc: '0', lang: 'en' });
+  let release; const held = new Promise((r) => { release = r; });
+  await p.route(/assets\/[^/]*\.js/, async (r) => { await held; await r.continue(); });
+  await p.goto(`${pw.ORIGIN}/`, { waitUntil: 'commit' }); await p.locator('.home__foot').waitFor();
+  const look = () => p.evaluate(() => { const r = document.querySelector('#root > .sg-root'); return `${r.lang} ${r.dataset.sgTheme} ${/[가-힣]/.test(document.querySelector('.home__lede').textContent) ? 'ko' : 'en'}`; });
+  const before = await look();
+  await p.evaluate(() => { window.__root = document.querySelector('#root > .sg-root'); });
+  await save(to); release();
+  await poll(p, () => !!document.documentElement.style.backgroundColor, null, 10000); await pw.quiet(p);
+  const after = await look(), same = await p.evaluate(() => document.querySelector('#root > .sg-root') === window.__root);
+  check(`introduction: drawn in the ${what} saved then, taken over, then in the one saved now`, before === 'en-US dark en' && after === end && same, `${before}, then ${after}, ${same ? 'the same' : 'another'} node`);
+});
+/* an address of the introduction's own is no old link: the page stays, with no help from the app's code */
+test('introduction: its own anchors and unknown words keep the drawn page', async ({ newPage }) => {
+  const p = await newPage({ viewport: { width: 1280, height: 900 } });
+  await p.route(/assets\/[^/]*\.js/, (r) => new Promise((done) => { setTimeout(() => { done(r.abort().catch(() => {})); }, 3000); }));
+  for (const hash of ['#home-install', '#typo', '#/nope']) {
+    await p.goto('about:blank'); await p.goto(`${pw.ORIGIN}/${withQ('lang=en')}${hash}`, { waitUntil: 'commit' });
+    const there = await p.locator('.home__lede').waitFor({ timeout: 2000 }).then(() => true, () => false);
+    check(`introduction ${hash}: the page is there before the app's code`, there, at(p));
+  }
+});
+test('with JavaScript off: the introduction reads, in the system\'s theme, the others say what they need', async ({ newPage }) => {
+  const p = await newPage({ javaScriptEnabled: false }), seen = [];
+  for (const url of [`${pw.ORIGIN}/`, `${pw.GALLERY}/`, `${pw.REFERENCE}/`]) {
+    await p.goto(url);
+    seen.push({ lang: await p.locator('html').getAttribute('lang'), title: await p.title(), h1: await p.locator('h1').count(), notes: await p.locator('noscript p').count(), ko: await p.locator('noscript p[lang="ko"]').count() });
+  }
+  check('with JavaScript off: the introduction is there, and each document has its line in both languages, lang as its title', seen[0].h1 === 1 && seen.every((s) => s.lang === 'en' && !/[가-힣]/.test(s.title) && s.notes === 2 && s.ko === 1), JSON.stringify(seen));
+  /* its theme is left to the system in the markup, and the stylesheet answers: dark on a dark system, with no script */
+  const drawn = [];
+  for (const colorScheme of ['light', 'dark']) {
+    await p.emulateMedia({ colorScheme }); await p.goto(`${pw.ORIGIN}/`);
+    drawn.push(await p.locator('#root > .sg-root').evaluate((e) => { const c = getComputedStyle(e); return `${e.dataset.sgTheme} ${c.colorScheme} ${c.getPropertyValue('--sg-bg').trim()}`; }));
+  }
+  check('with JavaScript off: the introduction follows the system, light or dark', /^system light /.test(drawn[0]) && /^system dark /.test(drawn[1]) && drawn[0].split(' ')[2] !== drawn[1].split(' ')[2], drawn.join(', '));
+});
+
+/* nothing scrolls sideways where two columns of small marks are narrowest, nor at an entry whose neighbours have long
+   names (R-559) */
+for (const [what, url, widths] of [['charts', (l) => `${pw.GALLERY}/${withQ(`lang=${l}`)}#/charts`, [390, 561, 600, 640, 700, 768, 901, 960, 1000]], ['tableToCSV', (l) => `${pw.REFERENCE}/${withQ(`lang=${l}`)}#/tableToCSV`, [320, 390, 420]]]) for (const lang of ['en', 'ko']) test(`nothing sideways: ${what}, ${lang}`, async ({ newPage }) => {
+  /* opened at each width, not resized to it: WebKit can keep the last width's overflow until something is laid out again */
+  const wide = [];
+  for (const width of widths) { const p = await open(newPage, url(lang), { width, height: 900 }); const [s, c] = await p.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]); if (s > c) wide.push(`${s}/${c}`); await p.close(); }
+  check(`nothing sideways: ${what} (${lang}) from ${widths[0]} to ${widths.at(-1)} px`, wide.length === 0, wide.join(' '));
 });
 
 /* a demo's right-to-left setting flips the frame's grid: the fixed sidebar goes with it, never over the page */

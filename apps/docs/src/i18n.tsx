@@ -2,6 +2,8 @@
    page reads in one place and nothing hides in a catalogue. The language comes from ?lang=, then the reader's saved
    choice, then the browser's first language (Korean when it is ko / ko-*), else English. Switching keeps the path,
    the other query settings and the hash, saves the choice and sets <html lang>. */
+import { onSavedElsewhere } from './prefs';
+import { drawnWith } from './drawn';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 export type Lang = 'en' | 'ko';
@@ -23,14 +25,21 @@ export function resolveLang(): Lang {
 type Ctx = { lang: Lang; setLang: (l: Lang) => void };
 const LangCtx = createContext<Ctx>({ lang: 'en', setLang: () => {} });
 
-export function LangProvider({ children }: { children: ReactNode }) {
-  const [lang, set] = useState<Lang>(resolveLang);
+/* the language to render first: the one the page was drawn in (drawn.ts), else as it is now */
+const firstLang = (): Lang => { const d = drawnWith('lang'); return valid(d) ? d : resolveLang(); };
+
+/** `initial`: the language to render without a browser (prerender.mjs), which has no address or saved choice. */
+export function LangProvider({ initial, children }: { initial?: Lang; children: ReactNode }) {
+  const [lang, set] = useState<Lang>(() => initial ?? firstLang());
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
-  /* Back and Forward bring an earlier URL, with the language it had (frame.tsx takes up its other settings) */
+  /* Back and Forward bring an earlier URL, with the language it had; another tab or document may have saved another
+     (frame.tsx takes up the other settings, at the same times) */
   useEffect(() => {
     const on = () => set(resolveLang());
+    on();
     addEventListener('popstate', on);
-    return () => removeEventListener('popstate', on);
+    const off = onSavedElsewhere(on);
+    return () => { removeEventListener('popstate', on); off(); };
   }, []);
   const value = useMemo<Ctx>(() => ({
     lang,

@@ -11,11 +11,14 @@ import { SearchField, SidebarItem, SidebarSection } from '@satin-glass/react';
 import { Accessibility, Blocks, ClipboardList, FlaskConical, LayoutGrid, Rocket, Split, SwatchBook, Variable, type LucideIcon } from 'lucide-react';
 import { LangProvider, useLang, useT, type Pair } from '../i18n';
 import { Frame, Themed } from '../frame';
-import { PageBoundary } from '../boundary';
+import { PageBoundary, fetched } from '../boundary';
+import { NotFound } from '../not-found';
+import { keepScroll } from '../scroll';
+import { partsOf } from '../address';
 import { LEGACY_API } from '../legacy';
 import { CallableSheet, GROUPS, Index, NoMatch, Sheet, TypeSheet, groupOf, kept, own } from './entry';
 
-const guides = () => import('../pages/guides');
+const guides = () => fetched(import('../pages/guides'));
 const GUIDES: { id: string; label: Pair; icon: LucideIcon; el: ReturnType<typeof lazy> }[] = [
   { id: 'start', label: { en: 'Getting started', ko: '시작하기' }, icon: Rocket, el: lazy(() => guides().then((m) => ({ default: m.GettingStarted }))) },
   { id: 'choosing', label: { en: 'Choosing a component', ko: '컴포넌트 고르기' }, icon: Split, el: lazy(() => import('../pages/guides-choosing').then((m) => ({ default: m.Choosing }))) },
@@ -34,19 +37,17 @@ const GALLERY_LABELS: Record<string, Pair> = {
   table: { en: 'Tables', ko: '표' }, charts: { en: 'Charts and measures', ko: '차트와 지표' }, type: { en: 'Typography', ko: '타이포그래피' },
 };
 
-const parts = (hash: string) => {
-  const [a = '', b = ''] = hash.replace(/^#\/?/, '').split('/');
-  const dec = (x: string) => { try { return decodeURIComponent(x); } catch { return ''; } };
-  return [dec(a), dec(b)] as const;
-};
-/* the rail's key for what is open: an entry's name, 'guide/<id>', or '' (the index) */
+/* the rail's key for what is open: an entry's name, 'guide/<id>', '' (the index), or null for an address that names
+   nothing here, more after a name included */
 const keyOf = (hash: string) => {
-  const [a, b] = parts(hash);
+  const parts = partsOf(hash);
+  if (!parts || parts.length > 2) return null;
+  const [a = '', b] = parts;
+  if (b === undefined) return !a || groupOf(a) ? a : null;
   if (a === 'guide' && GUIDES.some((g) => g.id === b)) return `guide/${b}`;
-  if (groupOf(a)) return a;
-  /* a former API tab's entries (#/page/table): no row of the rail is that page */
+  /* a former API tab's entries (#/page/table, an old link's): no row of the rail is that page */
   if (a === 'page' && own(LEGACY_API, b)) return `page/${b}`;
-  return '';
+  return null;
 };
 
 function useHashState() {
@@ -55,7 +56,7 @@ function useHashState() {
     const on = () => {
       /* back to the index from an entry: remember which, to put focus on its row */
       const was = keyOf(hash), now = keyOf(location.hash);
-      if (was && !was.startsWith('guide/') && !now) kept.from = was;
+      if (was && !was.startsWith('guide/') && now === '') kept.from = was;
       kept.moved = true;
       setHash(location.hash);
     };
@@ -65,14 +66,16 @@ function useHashState() {
 }
 
 function View({ hash }: { hash: string }) {
-  const [a, b] = parts(hash);
-  if (a === 'guide') { const g = GUIDES.find((x) => x.id === b); if (g) { const G = g.el; return <Suspense fallback={<div className="docs__page" />}><G /></Suspense>; } }
-  if (a === 'page' && own(LEGACY_API, b)) return <Index key={`page/${b}`} only={LEGACY_API[b]} from={{ id: b, label: GALLERY_LABELS[b] ?? { en: b, ko: b } }} />;
+  const key = keyOf(hash);
+  if (key === null) return <NotFound doc="reference" hash={hash} />;
+  if (!key) return <Index />;
+  const [a, b] = key.split('/');
+  if (a === 'guide') { const G = GUIDES.find((x) => x.id === b)!.el; return <Suspense fallback={<div className="docs__page" />}><G /></Suspense>; }
+  if (a === 'page') return <Index key={`page/${b}`} only={LEGACY_API[b]} from={{ id: b, label: GALLERY_LABELS[b] ?? { en: b, ko: b } }} />;
   const g = groupOf(a);
   if (g === 'components') return <Sheet key={a} name={a} />;
   if (g === 'types') return <TypeSheet key={a} name={a} />;
-  if (g) return <CallableSheet key={a} name={a} />;
-  return <Index />;
+  return <CallableSheet key={a} name={a} />;
 }
 
 /* the rail: the guides, then the components, the types, the hooks and the functions, each A to Z, narrowed by its
@@ -81,7 +84,7 @@ function View({ hash }: { hash: string }) {
    the list's view as another opens (from the index, Back, the next entry) or a search that hid it is cleared. The list
    alone scrolls, so the search above it stays in view even when a short window scrolls the whole sidebar. The
    sections are the list's own children (the sidebar watches them for its fades). */
-function Rail({ current, close, q }: { current: string; close: () => void; q: string }) {
+function Rail({ current, close, q }: { current: string | null; close: () => void; q: string }) {
   const t = useT();
   const k = q.trim().toLowerCase().replace(/\s+/g, '');
   const groups = GROUPS.map((g) => ({ ...g, names: g.names.filter((n) => !k || n.toLowerCase().includes(k)) }));
@@ -113,7 +116,8 @@ function Rail({ current, close, q }: { current: string; close: () => void; q: st
 }
 
 /* the open page's name for the window's title: an entry's, a guide's, a former API tab's; none for the index */
-function titleOf(current: string, t: (p: Pair) => string) {
+function titleOf(current: string | null, t: (p: Pair) => string) {
+  if (current === null) return t({ en: 'Entry not found', ko: '항목을 찾을 수 없음' });
   if (current.startsWith('guide/')) { const g = GUIDES.find((x) => `guide/${x.id}` === current); return g ? t(g.label) : undefined; }
   if (current.startsWith('page/')) { const id = current.slice(5); return t(GALLERY_LABELS[id] ?? { en: id, ko: id }); }
   return current || undefined;
@@ -132,10 +136,11 @@ function Reference() {
     </div>
   );
   return (
-    <Frame doc="reference" label={t({ en: 'Reference', ko: '레퍼런스' })} title={titleOf(current, t)} page={hash} extra={search} nav={(close) => <Rail current={current} close={close} q={q} />}>
+    <Frame doc="reference" label={t({ en: 'Reference', ko: '레퍼런스' })} title={titleOf(current, t)} page={hash} hash={hash} extra={search} nav={(close) => <Rail current={current} close={close} q={q} />}>
       <PageBoundary page={hash}><View key={lang} hash={hash} /></PageBoundary>
     </Frame>
   );
 }
 
+keepScroll();
 createRoot(document.getElementById('root')!).render(<StrictMode><LangProvider><Themed><Reference /></Themed></LangProvider></StrictMode>);

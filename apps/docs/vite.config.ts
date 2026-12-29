@@ -80,7 +80,18 @@ const licences = (): Plugin => ({
   },
 });
 
+/* The path the site is served at. The three documents work at any (base './': every address in them is relative), but
+   404.html is shown in place of any path at all, so its links must be absolute: the build writes them from here. The
+   root, as `vite preview` and the e2e run serve it, unless DOCS_BASE says otherwise (.github/workflows/pages.yml: the
+   project's path on GitHub Pages, as GitHub gives it, with no slash at its end). */
+const SITE = `${(process.env.DOCS_BASE ?? '').replace(/\/+$/, '')}/`;
+if (!SITE.startsWith('/')) throw new Error(`DOCS_BASE=${process.env.DOCS_BASE}: give a path that starts with a slash, such as /satin-glass`);
+const notFound = (): Plugin => ({
+  name: 'not-found-page',
+  generateBundle() { this.emitFile({ type: 'asset', fileName: '404.html', source: readFileSync(entry('./404.html'), 'utf8').replaceAll('%SITE%', SITE) }); },
+});
+
 export default defineConfig({
-  plugins: [react(), catalogs(), licences()], base: './', server: { port: 5173 }, define: { __SG_VERSION__: JSON.stringify(version) },
+  plugins: [react(), catalogs(), licences(), notFound()], base: './', server: { port: 5173 }, define: { __SG_VERSION__: JSON.stringify(version) },
   build: { rollupOptions: { input: { home: entry('./index.html'), gallery: entry('./gallery/index.html'), reference: entry('./reference/index.html') } } },
 });

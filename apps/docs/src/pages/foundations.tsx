@@ -1,9 +1,9 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { contrast, palette, STEPS, motions, springAt, springDuration, typography, SPRING_NAMES, type Hue, type MotionName, type SpringName, reducedMotion, springEasing } from '@satin-glass/tokens';
 import { Button, Card, CardBody, Code, CodeBlock, DiffView, diffLines, TreeView, type TreeItem, KeyValueList, LogView, Prose, Stat, type DiffRow, Glass, Link, Stack, Text, SegmentedControl, Switch, Slider, Stepper, Progress, PageControl, TabBar, Tab, MotionScope, Menu, MenuItem, Badge, useTheme } from '@satin-glass/react';
 import { Home, Map, Bookmark, User, Footprints, Bike, Car } from 'lucide-react';
 import { Sun, Sparkles, MousePointer2, Braces, File, FileCode2, FileText, Folder, Image as ImageIcon } from 'lucide-react';
-import { Snippet, Demo, Page, Photo, Section, Usage, sceneTint } from '../shared';
+import { Snippet, Demo, jump, Page, Photo, Section, Usage, sceneTint } from '../shared';
 import { L, useLocale, useT, type Pair } from '../i18n';
 import { useNarrow, useSite } from '../frame';
 import TypeLink from '../examples/type-link';
@@ -436,8 +436,6 @@ function TreeSection() {
 
 /* rich text as an app's Markdown renderer would give it: headings, a list, a task list, a quote, code, a table in its
    scroller, a footnote, a long URL in a Korean sentence; one at the page's size, one at a chat bubble's */
-/* in-page links (footnotes): the docs route by the hash, so move the focus to the target instead of following it */
-const jump = (target: string) => (e: MouseEvent) => { e.preventDefault(); const el = document.getElementById(target); el?.focus({ preventScroll: true }); el?.scrollIntoView({ block: 'center' }); };
 
 function ProseSample({ size }: { size: 'md' | 'sm' }) {
   const t = useT(), id = `prose-${size}`;
