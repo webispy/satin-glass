@@ -251,7 +251,11 @@ reduced setting; the render matrix and the axe scan with the docs in English). `
 slowed 4×) is run then too, on the reference machine (an M1 MacBook Air), and its summary goes in the release pull
 request. It does not hold back the release: a case that fails there is filed as an issue with its numbers (#253).
 The release workflow itself runs only at a release, so CI checks its scripts beforehand: on every pull request and
-push to `main`, `node scripts/workflow-scripts.mjs` runs `bash -n` on each `run:` step of every workflow (#428).
+push to `main`, `node scripts/workflow-scripts.mjs` runs `bash -n` on each `run:` step of every workflow (#428). It
+also fails when a workflow's `uses:` names another repository's action or reusable workflow by anything but a full
+commit SHA (a tag or a branch, for example), or a container image without its `sha256` digest; `./…` in this
+repository needs neither. That keeps every workflow running the code that was reviewed, above all a job that can
+publish. By convention the version is written in a comment beside the SHA; to move to a newer version, change both.
 
 Once that commit is `main`'s head, run `.github/workflows/publish-release.yml` from the Actions tab (Publish release →
 Run workflow, on `main`) with the version, `X.Y.Z`. Nothing is published from a terminal. The workflow checks that the
