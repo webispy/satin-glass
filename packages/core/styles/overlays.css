@@ -184,6 +184,8 @@ a.sg-menu__item { text-decoration: none; }
 .sg-button.sg-toast__close { flex: none; margin-inline-start: -4px; color: var(--sg-label-secondary); }   /* .sg-button.: beats the button's own margin in any load order */
 
 .sg-toast[hidden] { display: none; }   /* in the pile */
+/* on its way out: out of the column, at the place it had (its own insets), under the others as they move there */
+.sg-toast[data-leaving] { position: absolute; inset-inline: 0; margin-inline: auto; z-index: -1; }
 /* the pile: the older toasts behind the first one, as the edge of a card past it. The edge is inset beyond the card's
    corners, so it meets a straight side, and ends there: under the card, which is glass, it would show through */
 .sg-toast-pile {
@@ -192,21 +194,38 @@ a.sg-menu__item { text-decoration: none; }
 }
 .sg-toast-pile__card { position: relative; display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 30px; border-radius: var(--sg-radius-md) var(--sg-radius-md) 0 0; }
 .sg-toast-pile__card svg { width: 16px; height: 16px; color: var(--sg-label-secondary); transition: rotate var(--sg-duration-fast) ease; }
-/* more than one: a second card behind that one */
-.sg-toast-pile--more::before { content: ""; position: absolute; inset-block-start: 0; inset-inline: 14px; block-size: 6px; box-sizing: border-box; border-radius: var(--sg-radius-sm) var(--sg-radius-sm) 0 0; background: var(--sg-bg-elevated); border: 1px solid var(--sg-separator-strong); border-block-end: 0; }
+/* more than one: a second card behind that one, the same glass, cut where the first begins: whole, its lower rim would
+   draw a line there, and under the first, which is glass too, it would show through. No blur of its own (3. 성능 규칙:
+   a strip this wide counts as a large one), no shadow and no sheen */
+.sg-toast-pile__next { position: absolute; inset-block-start: 0; inset-inline: 14px; block-size: 6px; overflow: hidden; pointer-events: none; }
+.sg-toast-pile__next > .sg-toast-pile__edge { position: absolute; inset: 0 0 auto; block-size: 24px; --_radius: var(--sg-radius-sm); --_shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.sg-toast-pile__next > .sg-toast-pile__edge::after { display: none; }
 .sg-toast-pile:focus-visible { outline: none; }
 .sg-toast-pile:focus-visible > .sg-toast-pile__card { outline: var(--sg-focus-outline); outline-offset: -2px; }
 .sg-toaster:not(.sg-toaster--bottom) .sg-toast-pile[aria-expanded="true"] svg, .sg-toaster--bottom .sg-toast-pile[aria-expanded="false"] svg { rotate: 180deg; }
 .sg-toaster--bottom .sg-toast-pile { padding: 0 0 6px; margin: -8px 0 0; }
 .sg-toaster--bottom .sg-toast-pile__card { border-radius: 0 0 var(--sg-radius-md) var(--sg-radius-md); }
-.sg-toaster--bottom .sg-toast-pile--more::before { inset-block: auto 0; border-radius: 0 0 var(--sg-radius-sm) var(--sg-radius-sm); border-block-width: 0 1px; border-block-end: 1px solid var(--sg-separator-strong); }
+.sg-toaster--bottom .sg-toast-pile__next, .sg-toaster--bottom .sg-toast-pile__next > .sg-toast-pile__edge { inset-block: auto 0; }
 /* opened, the stack takes at most this much of the window and scrolls; the room at its inner end is for the last shadow.
    It takes the pointer itself, as WebKit scrolls no box that lets the pointer through (not even from the cards in it), so
    it is only as wide as the cards and its padding: the page beside it is still there to be pressed */
-.sg-toaster[data-open] { max-height: min(60dvh, 560px, 100dvh - max(12px, var(--_toast-inset, var(--sg-toaster-inset, 0px)), env(safe-area-inset-top), env(safe-area-inset-bottom)) - 12px); overflow-y: auto; overscroll-behavior-y: contain; padding-block-end: 24px; box-sizing: border-box; pointer-events: auto; width: min(424px, 100% - var(--sg-scroll-lock-gap, 0px)); margin-inline: auto; }
+.sg-toaster[data-open] { max-height: min(60dvh, 560px, 100dvh - max(12px, var(--_toast-inset, var(--sg-toaster-inset, 0px)), env(safe-area-inset-top), env(safe-area-inset-bottom)) - 12px); overflow-y: auto; overscroll-behavior-y: contain; padding-block-end: 24px; box-sizing: border-box; pointer-events: auto; width: min(424px + var(--_bar, 0px), 100% - var(--sg-scroll-lock-gap, 0px)); margin-inline: auto; }
+.sg-toaster[data-sg-scrolls] { scrollbar-gutter: stable both-edges; }   /* longer than that: a scrollbar that takes room leaves the cards where they were (Toaster measures it, --_bar) */
 .sg-toaster--bottom[data-open] { padding-block: 24px 0; }
 .sg-toaster[data-open] > .sg-toast { flex: none; }
 .sg-toaster[data-open] > .sg-toast-pile { z-index: auto; }
+.sg-toaster[data-open] > .sg-toast :is(a, button, [tabindex]) { scroll-margin-block: 16px; }   /* focused, a control is in sight with its card */
+/* a card cut by an end of the opened stack (Toaster measures how much of it, --_cs at its top and --_ce at its bottom):
+   its glass closed at the cut, its content fading over the last 24 px. Not a card with the keyboard's focus in it: that would cut or fade the outline */
+@media (forced-colors: none) {
+  .sg-toast[data-sg-cut]:not(:has(:focus-visible)) { clip-path: inset(var(--_cs) 0 var(--_ce) round var(--_radius)); }
+  .sg-toast[data-sg-cut]:not(:has(:focus-visible))::before { inset: var(--_cs) 0 var(--_ce); }
+  .sg-toast[data-sg-cut]:not(:has(:focus-visible)) > * {
+    --_m: linear-gradient(transparent calc(var(--_cs) - var(--_y)), #000 calc(var(--_cs) - var(--_y) + min(24px, var(--_cs))), #000 calc(var(--_ch) - var(--_ce) - var(--_y) - min(24px, var(--_ce))), transparent calc(var(--_ch) - var(--_ce) - var(--_y)));
+    -webkit-mask-image: var(--_m); mask-image: var(--_m);
+  }
+  .sg-toaster > [data-sg-cut]:not(:focus-visible, :has(:focus-visible)) { opacity: var(--_co); }
+}
 
 /* anchored panels clip but never scroll themselves (their content does): while the bloom's content offset overhangs
    the panel, nothing (scrollIntoView, focus(), find-in-page) can scroll it and drag the glass rim along */

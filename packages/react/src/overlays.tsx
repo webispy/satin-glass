@@ -903,13 +903,13 @@ export type ToastOptions = {
   duration?: number;
 };
 /* out: on its way out (pushed past the three shown, or dismissed), so it leaves as a toast leaves; piled: behind the
-   ones shown, still there to be dismissed or acted on; toPile: on its way there (out, for as long as it leaves);
-   back: a place came free meanwhile, so it comes up again once it has left */
-type ToastItem = ToastOptions & { id: number; out?: boolean; piled?: boolean; toPile?: boolean; back?: boolean };
+   ones shown, still there to be dismissed or acted on; toPile: on its way there (out, for as long as it leaves; it
+   turns round where it is when a place comes free meanwhile, or the pile is opened) */
+type ToastItem = ToastOptions & { id: number; out?: boolean; piled?: boolean; toPile?: boolean };
 const SHOWN = 3;
 /* stays until it is dismissed: Infinity, or an action and no duration (#303) */
 const stays = (t: ToastOptions) => !Number.isFinite(t.duration ?? (t.action ? Infinity : 4000));
-const hasPlace = (t: ToastItem) => t.back || (!t.out && !t.piled);
+const hasPlace = (t: ToastItem) => !t.out && !t.piled;
 /* a new toast always gets a place. With three shown, the oldest timed one leaves for it, or, when they all stay, the
    oldest goes to the pile; never the one that holds the focus (read as the state is updated, not when toast() was
    called). One sent away before it was ever drawn (a burst of toasts in one go) does not come up only to leave, and
@@ -918,24 +918,23 @@ function admit(l: ToastItem[], t: ToastItem, focused: () => number, drawn: Set<n
   const shown = l.filter(hasPlace);
   if (shown.length < SHOWN) return [...l, t];
   const held = focused(), free = shown.filter((x) => x.id !== held), v = free.find((x) => !stays(x)) ?? free[0];
-  const gone: ToastItem[] = v.back ? [{ ...v, back: false }]
-    : !drawn.has(v.id) || (open && stays(v)) ? (stays(v) ? [{ ...v, piled: true }] : [])
+  const gone: ToastItem[] = !drawn.has(v.id) || (open && stays(v)) ? (stays(v) ? [{ ...v, piled: true }] : [])
     : [{ ...v, out: true, toPile: stays(v) }];
   return [...l.flatMap((x) => (x.id === v.id ? gone : [x])), t];
 }
 /* one shown has been closed: the newest of the pile comes back to its place. Only for one that stays, which someone
    closed: when a timed toast leaves by itself nothing else moves. (With none left to show, the pile gives one too.) */
 function refill(l: ToastItem[], closed: ToastItem | undefined): ToastItem[] {
-  const shown = l.filter(hasPlace), next = l.filter((x) => (x.piled && !x.out) || (x.toPile && !x.back)).at(-1);
+  const shown = l.filter(hasPlace), next = l.filter((x) => (x.piled && !x.out) || x.toPile).at(-1);
   if (!next || shown.length >= SHOWN || !closed || closed.piled || (!stays(closed) && shown.length)) return l;
-  return l.map((x) => (x.id !== next.id ? x : x.toPile ? { ...x, back: true } : { ...x, piled: false }));
+  return l.map((x) => (x.id !== next.id ? x : { ...x, out: false, toPile: false, piled: false }));
 }
 /* one is leaving for good: dismissed, acted on, or its time is up; also one on its way to the pile (an action that
    shows a toast of its own sends the one it is on there before it is done) */
 function closeOne(l: ToastItem[], id: number): ToastItem[] {
   const one = l.find((t) => t.id === id);
   if (!one || (one.out && !one.toPile)) return l;
-  return refill(l.map((t) => (t === one ? { ...t, out: true, toPile: false, back: false } : t)), one.toPile && !one.back ? undefined : one);
+  return refill(l.map((t) => (t === one ? { ...t, out: true, toPile: false } : t)), one.toPile ? undefined : one);
 }
 const ToastCtx = /* @__PURE__ */ createContext<(t: ToastOptions) => () => void>(() => () => {});
 /** Shows toasts in the nearest Toaster: `const toast = useToast(); const dismiss = toast({ title: 'Saved' })`.
@@ -944,7 +943,7 @@ const ToastCtx = /* @__PURE__ */ createContext<(t: ToastOptions) => () => void>(
 export const useToast = () => useContext(ToastCtx);
 /* what a toast needs from its toaster: whether its clock is held (the pointer is over the toasts or the focus is in
    one, WCAG 2.2.1), and where to give the focus back when it leaves with the focus in it */
-type ToasterCtx = { held: boolean; giveBack: () => void; announce: (alert: boolean, words: string) => () => void; leaving: (id: number) => void; drawn: Set<number>; pile: () => HTMLElement | null };
+type ToasterCtx = { held: boolean; giveBack: () => void; announce: (alert: boolean, words: string) => () => void; leaving: (id: number) => void; drawn: Set<number>; pile: () => HTMLElement | null; pressed: { at: number; x: number; y: number } };
 
 /* the element the focus last left, as itself: a focus event names the one it came from (relatedTarget) as seen from
    the toasts, which for a control inside a shadow root is its host, and the host cannot take the focus back */
@@ -995,7 +994,7 @@ function clearance(region: HTMLElement, edge: 'top' | 'bottom', now: number): { 
   /* the cards where they would be with no move (the stack is now `now` px in from its edge) */
   const back = edge === 'top' ? -now : now;
   /* (opened, the stack takes the pointer and scrolls: its whole box counts) */
-  const boxes = [...region.children].filter((c): c is HTMLElement => c instanceof HTMLElement && c.offsetWidth > 0).map(layoutBox);
+  const boxes = [...region.children].filter((c): c is HTMLElement => c instanceof HTMLElement && c.offsetWidth > 0).filter((c, _, all) => !c.hasAttribute('data-leaving') || all.every((x) => x.hasAttribute('data-leaving'))).map(layoutBox);
   if (boxes.length && region.hasAttribute('data-open')) boxes.splice(0, boxes.length, layoutBox(region));
   const cards = boxes.map((c) => ({ ...c, t: c.t + back, b: c.b + back }));
   if (!cards.length) return { by: 0, clear: true };
@@ -1031,6 +1030,35 @@ function clearance(region: HTMLElement, edge: 'top' | 'bottom', now: number): { 
   const tries = [0, ...cards.flatMap((c) => keep.flatMap((k) => (edge === 'top' ? [k.b + 8 - c.t, k.b - c.t] : [c.b - (k.t - 8), c.b - k.t])))]
     .filter((s) => s >= (least <= room ? least : 0) && s <= room).sort((a, b) => a - b);
   return { by: tries.find((s) => !covers(s)) ?? room, clear: false };
+}
+/* the opened stack scrolls: a card cut by an end of it is closed there (as short as what is in sight, its corners and
+   rim at the cut) and its content fades towards the cut, where a flat cut through the glass and the words looked broken.
+   Its glass does not fade: the page would show through, over the words. Not a mask on the stack: the cards in one do
+   not blur the page. The layout is left as it is (the stylesheet clips by these lengths) */
+function closeCuts(r: HTMLElement): () => void {
+  const cards = [...r.children].filter((c): c is HTMLElement => c instanceof HTMLElement && c.matches('.sg-toast, .sg-toast-pile'));
+  const clear = (c: HTMLElement) => { if (!c.hasAttribute('data-sg-cut')) return; c.removeAttribute('data-sg-cut'); for (const v of ['--_cs', '--_ce', '--_ch', '--_co']) c.style.removeProperty(v); };
+  const place = (moved = false) => {
+    /* (a scrollbar that takes room takes it from both sides, and the stack is wider by as much; none with nothing to scroll) */
+    r.toggleAttribute('data-sg-scrolls', r.scrollHeight > r.clientHeight);
+    const bar = r.offsetWidth - r.clientWidth, view = r.clientHeight, at = r.scrollTop;
+    const cuts = cards.map((c) => { const y = c.offsetTop - at, h = c.offsetHeight; return { c, h, s: Math.max(0, -y), e: Math.max(0, y + h - view), kids: moved && c.hasAttribute('data-sg-cut') ? [] : [...c.children].map((k) => (k as HTMLElement).offsetTop) }; });
+    r.style.setProperty('--_bar', `${bar}px`);
+    for (const { c, h, s, e, kids } of cuts) {
+      if (s + e < 0.5 || s + e >= h) { clear(c); continue; }
+      kids.forEach((y, i) => (c.children[i] as HTMLElement).style.setProperty('--_y', `${y}px`));
+      c.style.setProperty('--_cs', `${s}px`); c.style.setProperty('--_ce', `${e}px`); c.style.setProperty('--_ch', `${h}px`);
+      c.style.setProperty('--_co', String(Math.min(1, (h - s - e) / (c.matches('.sg-toast') ? 16 : h))));
+      c.setAttribute('data-sg-cut', '');
+    }
+  };
+  place();
+  const scrolled = () => place(true);
+  r.addEventListener('scroll', scrolled, { passive: true });
+  const ro = new ResizeObserver(() => place());
+  ro.observe(r);
+  for (const c of cards) ro.observe(c, { box: 'border-box' });
+  return () => { r.removeEventListener('scroll', scrolled); ro.disconnect(); cards.forEach(clear); r.removeAttribute('data-sg-scrolls'); r.style.removeProperty('--_bar'); };
 }
 /* an inline style as the app gave it, compared with the one before: the same declarations, in any order */
 function sameStyle(a: CSSProperties | undefined, b: CSSProperties | undefined): boolean {
@@ -1072,12 +1100,12 @@ export const Toaster = /* @__PURE__ */ forwardRef<HTMLDivElement, Omit<HTMLAttri
   const nameLang = useWordLang()(labelledBy ?? (ariaLabel?.trim() ? ariaLabel : undefined), words, 'notifications'), nameId = useStableId('sg-toaster');
   /* the pile opened, by its button; closed again once it is empty */
   const [opened, setOpened] = useState(false);
-  const piled = items.some((t) => t.piled), open = opened && piled, openNow = useLatest(open);
+  const piled = items.some((t) => t.piled || t.toPile), open = opened && piled, openNow = useLatest(open);
   useEffect(() => { if (opened && !piled) setOpened(false); }, [opened, piled]);
   /* it has left: gone, or behind the others */
   const remove = useCallback((id: number) => setItems((l) => l.flatMap((t) => {
-    if (t.id !== id) return [t];
-    if (t.toPile) return [{ ...t, out: false, toPile: false, back: false, piled: !t.back }];
+    if (t.id !== id || !t.out) return [t];   /* (called back in the same go as its exit ended) */
+    if (t.toPile) return [{ ...t, out: false, toPile: false, piled: true }];
     drawn.current.delete(id);
     return [];
   })), []);
@@ -1163,8 +1191,8 @@ export const Toaster = /* @__PURE__ */ forwardRef<HTMLDivElement, Omit<HTMLAttri
     mo.observe(r, { childList: true, subtree: true });
     return () => mo.disconnect();
   }, [focusIn]);
-  const pile = useRef<HTMLButtonElement>(null);
-  const ctx = useMemo<ToasterCtx>(() => ({ held: hover || focusIn, giveBack, announce, leaving: leavingOne, drawn: drawn.current, pile: () => pile.current }), [hover, focusIn, giveBack, announce, leavingOne]);
+  const pile = useRef<HTMLButtonElement>(null), pressed = useRef({ at: -1e9, x: 0, y: 0 });
+  const ctx = useMemo<ToasterCtx>(() => ({ held: hover || focusIn, giveBack, announce, leaving: leavingOne, drawn: drawn.current, pile: () => pile.current, pressed: pressed.current }), [hover, focusIn, giveBack, announce, leavingOne]);
   /* clear of the top modal panel's handles (above): placed before paint as the toasts change, and again as the page
      changes under them, while there are toasts */
   const shown = items.length > 0;
@@ -1177,8 +1205,10 @@ export const Toaster = /* @__PURE__ */ forwardRef<HTMLDivElement, Omit<HTMLAttri
     /* (not from under the keyboard: what has the focus stays in sight) */
     if (came && r && openNow.current && !(on && r.contains(on) && (on.closest('[data-toast]') || on.matches(':focus-visible')))) r.scrollTop = position === 'top' ? r.scrollHeight : -r.scrollHeight;
   }, [newest]);
-  /* its button takes the page's focus back with it when it goes */
-  const waiting = items.filter((t) => t.piled && !t.out);
+  /* its button takes the page's focus back with it when it goes. It counts one on its way there too: the others move
+     once, to where they are with the button in place */
+  const waiting = items.filter((t) => (t.piled && !t.out) || t.toPile);
+  useIsoLayoutEffect(() => (open && region.current ? closeCuts(region.current) : undefined), [open, items, position]);
   /* with a modal open, Tab goes from its last control to the toasts', and from there to its first (#605 R-065) */
   useIsoLayoutEffect(() => (shown && region.current ? tabBeside(region.current) : undefined), [shown]);
   const shiftNow = useRef(0);
@@ -1210,11 +1240,11 @@ export const Toaster = /* @__PURE__ */ forwardRef<HTMLDivElement, Omit<HTMLAttri
      and the class are compared with the ones last committed (the same declarations, not the same object: an inline
      style is a new object at every render); once for a render that changes both the toasts and the style. An inset set
      anywhere else is not watched for */
-  const last = useRef<{ items: ToastItem[]; place: () => void; className?: string; style?: CSSProperties } | null>(null);
+  const last = useRef<{ items: ToastItem[]; open: boolean; place: () => void; className?: string; style?: CSSProperties } | null>(null);
   useIsoLayoutEffect(() => {
     const was = last.current, style = rest.style;
-    last.current = { items, place: placeStack, className, style };
-    if (!was || was.items !== items || was.place !== placeStack || (shown && (was.className !== className || !sameStyle(was.style, style)))) placeStack();
+    last.current = { items, open, place: placeStack, className, style };
+    if (!was || was.items !== items || was.open !== open || was.place !== placeStack || (shown && (was.className !== className || !sameStyle(was.style, style)))) placeStack();
   });
   useEffect(() => {
     const r = region.current;
@@ -1276,14 +1306,14 @@ export const Toaster = /* @__PURE__ */ forwardRef<HTMLDivElement, Omit<HTMLAttri
       {children}
       <Portal className="sg-portal--passthrough sg-portal--toasts">
         {/* the pause on hover and focus always runs, followed by the app's handlers */}
-        <div ref={regionRef} {...rest} data-open={open || undefined} className={cx('sg-toaster', position === 'bottom' && 'sg-toaster--bottom', className)} role="region" aria-label={nameLang ? undefined : ariaLabel?.trim() ? ariaLabel : words.notifications} aria-labelledby={nameLang ? nameId : labelledBy}
+        <div ref={regionRef} {...rest} data-open={open || undefined} className={cx('sg-toaster', position === 'bottom' && 'sg-toaster--bottom', open && 'sg-scroll--hover', className)} role="region" aria-label={nameLang ? undefined : ariaLabel?.trim() ? ariaLabel : words.notifications} aria-labelledby={nameLang ? nameId : labelledBy}
           onPointerEnter={(e) => { if (e.pointerType !== 'touch') setHover(true); onPointerEnter?.(e); }} onPointerLeave={(e) => { setHover(false); onPointerLeave?.(e); }}
           onFocus={(e) => { if (e.currentTarget.contains(e.target) && !e.currentTarget.contains(e.relatedTarget as Node | null)) { const rel = e.relatedTarget as HTMLElement | null, deep = lastLeft as HTMLElement | null; from.current = rel && deep && deep !== rel && containsDeep(rel, deep) ? deep : rel; fromIn.current = from.current && closestDeep(from.current, '[aria-modal="true"]') as HTMLElement | null; }
             /* (the pile's button keeps the focus after a press; that is not someone reading) */
             if (e.currentTarget.contains(e.target)) setFocusIn((e.target as Element) !== pile.current || (e.target as Element).matches(':focus-visible')); onFocus?.(e); }}
           onBlur={(e) => { if (e.currentTarget.contains(e.target) && !e.currentTarget.contains(e.relatedTarget as Node | null)) setFocusIn(false); onBlur?.(e); }}>
           {nameLang && <span id={nameId} lang={nameLang} hidden>{words.notifications}</span>}
-          {waiting.length > 0 && <PileButton ref={pile} n={waiting.length} errors={waiting.every((t) => t.tone === 'danger')} open={open} onToggle={() => setOpened(!open)} onGone={giveBack} />}
+          {waiting.length > 0 && <PileButton ref={pile} n={waiting.length} errors={waiting.every((t) => t.tone === 'danger')} open={open} onToggle={() => { setOpened(!open); if (!open) setItems((l) => l.map((t) => (t.toPile ? { ...t, out: false, toPile: false, piled: true } : t))); }} onGone={giveBack} />}
           {/* the piled ones too, hidden until the pile is opened: in their own places, so the stack reads in the order it came */}
           {items.map((t) => <ToastView key={t.id} t={t} edge={position} toaster={ctx} hidden={!!t.piled && !open} open={open} onDone={() => remove(t.id)} />)}
         </div>
@@ -1321,8 +1351,9 @@ const PileButton = /* @__PURE__ */ forwardRef<HTMLButtonElement, { n: number; er
     return () => { if (isFocused(e)) gone.current(); };
   }, []);
   return (
-    <button ref={refs} type="button" className={cx('sg-toast-pile', n > 1 && !open && 'sg-toast-pile--more')} aria-expanded={open}
+    <button ref={refs} type="button" className="sg-toast-pile" aria-expanded={open}
       onClick={(e) => { if (open) e.currentTarget.focus({ preventScroll: true }); onToggle(); }}>
+      {n > 1 && !open && <span className="sg-toast-pile__next" aria-hidden><span className={cx('sg-toast-pile__edge', glassClass('strong'))} /></span>}
       <span className={cx('sg-toast-pile__card', glassClass('strong'))} lang={lang(undefined, words, open ? 'showLess' : 'earlierToasts')}>
         {open ? words.showLess : words.earlierToasts(n, errors)}<ChevronDownIcon />
       </span>
@@ -1330,15 +1361,33 @@ const PileButton = /* @__PURE__ */ forwardRef<HTMLButtonElement, { n: number; er
   );
 });
 
+/* a toast's place as the card of the pile's button, 6 px in from the stack's edge and 40 px narrower: where it goes as
+   it joins the pile, and comes from. A tall one is cut to a card's height, or it would show between the others */
+const asPile = (e: HTMLElement, edge: 'top' | 'bottom', from: number): Keyframe =>
+  ({ transform: `translateY(${edge === 'top' ? 6 - from : from - 6}px) scale(${1 - 40 / (e.offsetWidth || 400)})`, transformOrigin: edge, ...cutTo(e, edge, 48) });
+const cutTo = (e: HTMLElement, edge: 'top' | 'bottom', h: number): Keyframe => {
+  const more = e.offsetHeight - h;
+  return e.offsetHeight <= 56 ? {} : { clipPath: `inset(${edge === 'top' ? -40 : more || -40}px -40px ${edge === 'top' ? more || -40 : -40}px)` };
+};
+/* how far a toast's slot is from the edge the stack stands on */
+const slotOf = (e: HTMLElement, edge: 'top' | 'bottom') => (edge === 'top' ? e.offsetTop : ((e.offsetParent as HTMLElement | null)?.offsetHeight ?? 0) - e.offsetTop - e.offsetHeight);
+
 function ToastView({ t, edge, toaster, hidden, open, onDone }: { t: ToastItem; edge: 'top' | 'bottom'; toaster: ToasterCtx; hidden: boolean; open: boolean; onDone: () => void }) {
   const el = useRef<HTMLDivElement>(null);
   const lightRef = useGlassLight();
-  const leaving = useRef(false);
+  const leaving = useRef(false), exit = useRef(0);
   const sign = edge === 'top' ? -1 : 1;
+  /* its slot when the stack last changed, and the edge that is measured from */
+  const last = useRef<{ edge: 'top' | 'bottom'; at: number } | null>(null);
   /* `sent`: by the toaster (pushed out, on its way to the pile, dismissed by the app), which knows already */
   const leave = useCallback((sent = false) => {
     if (leaving.current || !el.current) return;
     leaving.current = true;
+    /* it leaves its slot at once and goes from where it is, so the others move once, straight to their new places
+       (sent away, the stack has changed already: from the slot it had) */
+    const e = el.current, slot = sent && last.current?.edge === edge ? last.current.at : slotOf(e, edge);
+    Object.assign(e.style, { width: `${e.offsetWidth}px`, [edge]: `${slot}px` });
+    e.setAttribute('data-leaving', '');
     if (!sent) toaster.leaving(t.id);
     /* the focus in it (its action, pressed or not) goes back to where it came from, not with it to the page; leaving,
        it takes no more focus or presses */
@@ -1352,9 +1401,13 @@ function ToastView({ t, edge, toaster, hidden, open, onDone }: { t: ToastItem; e
     /* from where it is: part way in (pushed out as it came), dragged, or shown */
     const cs = getComputedStyle(el.current), from = cs.transform || 'none', opacity = cs.opacity === '' ? 1 : Number(cs.opacity);
     const reduced = prefersReducedMotion(el.current);
-    el.current.animate(reduced ? [{ opacity }, { opacity: 0 }] : [{ transform: from, opacity }, { transform: `translateY(${sign * 24}px) scale(0.96)`, opacity: 0 }], { duration: reduced ? timing.leave : timing.toastOut, easing: easing.exit, fill: 'both' })
-      .finished.then(onDone, onDone);
-  }, [onDone, sign, toaster.giveBack, toaster.leaving, toaster.pile, t.id, t.piled]);
+    /* (one that turned round is not done: its exit is cancelled) */
+    const run = ++exit.current, done = () => { if (exit.current === run) onDone(); };
+    /* (into the pile, its words go first: the button's come up where they were) */
+    if (t.toPile && !reduced) for (const k of e.children) k.animate([{ opacity: 1 }, { opacity: 0 }], { duration: timing.toastOut / 2, fill: 'both' });
+    el.current.animate(reduced ? [{ opacity }, { opacity: 0 }] : t.toPile ? [{ transform: from, opacity, transformOrigin: edge, ...cutTo(e, edge, e.offsetHeight) }, { opacity, offset: 0.5 }, { ...asPile(e, edge, slot), opacity: 0 }] : [{ transform: from, opacity }, { transform: `translateY(${sign * 24}px) scale(0.96)`, opacity: 0 }], { duration: reduced ? timing.leave : timing.toastOut, easing: easing.exit, fill: 'both' })
+      .finished.then(done, done);
+  }, [onDone, sign, edge, toaster.giveBack, toaster.leaving, toaster.pile, toaster.pressed, t.id, t.piled, t.toPile]);
   const leaveNow = useLatest(leave), out = useLatest(sign);   /* the toaster may be moved to the other edge while it shows */
   useIsoLayoutEffect(() => {
     const e = el.current!;
@@ -1369,12 +1422,33 @@ function ToastView({ t, edge, toaster, hidden, open, onDone }: { t: ToastItem; e
   useIsoLayoutEffect(() => {
     const e = el.current!, was = before.current, out = !!t.out;
     before.current = { hidden, out };
+    /* given a place and sent away again before it was ever seen, or the pile closed over it as it left: no exit to see */
+    if (out && (was.hidden || hidden)) { leaving.current = true; exit.current++; onDone(); return; }
     const returned = was.out && !out;
+    let turn: Keyframe | undefined, words = 0;
     if (returned || (hidden && !was.hidden)) {
-      e.getAnimations().forEach((a) => a.cancel());
-      leaving.current = false; e.inert = false; e.style.transform = '';
+      if (returned && !hidden) {
+        const cs = getComputedStyle(e);
+        turn = { transform: cs.transform || 'none', opacity: cs.opacity || '1', transformOrigin: edge, zIndex: -1, ...(cs.clipPath?.startsWith('inset') && { clipPath: cs.clipPath }) };
+        words = e.firstElementChild ? Number(getComputedStyle(e.firstElementChild).opacity || 1) : 1;
+      }
+      exit.current++;
+      for (const x of [e, ...e.children]) x.getAnimations().forEach((a) => a.cancel());
+      leaving.current = false; e.inert = false; e.removeAttribute('data-leaving');
+      for (const p of ['transform', 'width', 'top', 'bottom']) e.style.removeProperty(p);
     }
-    if (!hidden && !out && (returned || was.hidden)) fade(e, 0, 1, timing.appear);
+    if (hidden || out || !(returned || was.hidden)) return;
+    /* turned round on its way out: from where it is (the change of slot is glided below, as for the others) */
+    if (turn && !prefersReducedMotion(e)) {
+      animate(e, [turn, { transform: 'none', opacity: 1, transformOrigin: edge, zIndex: -1, ...(turn.clipPath && cutTo(e, edge, e.offsetHeight)) }], 'smooth');
+      for (const k of e.children) k.animate([{ opacity: words }, { opacity: 1 }], { duration: timing.appear });
+      return;
+    }
+    if (t.piled || prefersReducedMotion(e)) { fade(e, 0, 1, timing.appear); return; }
+    /* back in the stack: out from behind it, as the button's card coming forward. Under the others until it is there,
+       its words only once it is mostly out */
+    animate(e, [{ ...asPile(e, edge, slotOf(e, edge)), zIndex: -1 }, { transform: 'none', transformOrigin: edge, zIndex: -1, ...cutTo(e, edge, e.offsetHeight) }], 'smooth');
+    for (const k of e.children) k.animate([{ opacity: 0 }, { opacity: 1 }], { duration: timing.appear, delay: 100, fill: 'backwards' });
   }, [hidden, t.out]);
   useIsoLayoutEffect(() => {
     const e = el.current!;
@@ -1412,30 +1486,44 @@ function ToastView({ t, edge, toaster, hidden, open, onDone }: { t: ToastItem; e
     return () => { clearTimeout(timer); left.current -= performance.now() - at; };
   }, [toaster.held]);
   /* pushed out by a newer toast, or dismissed by the app */
-  useEffect(() => { if (t.out) leaveNow.current(true); }, [t.out]);
+  useIsoLayoutEffect(() => { if (t.out) leaveNow.current(true); }, [t.out]);
   /* the stack reflows when a toast arrives or leaves: glide from the old slot instead of jumping */
-  const last = useRef<{ edge: 'top' | 'bottom'; at: number } | null>(null);
   useIsoLayoutEffect(() => {
     const e = el.current;
     if (!e) return;
     if (hidden) { last.current = null; return; }
     /* its slot, measured from the edge the stack stands on: a bottom stack grows upwards, so from its top every slot
        changes as a toast comes, and none as the one at the edge leaves */
-    const at = e.offsetTop - (edge === 'bottom' ? (e.offsetParent as HTMLElement | null)?.offsetHeight ?? 0 : 0), was = last.current;
+    if (leaving.current) return;
+    const at = slotOf(e, edge), was = last.current;
     /* (scrolled, the stack is held by what is in view: no slot to glide from) */
-    if (was && was.edge === edge && was.at !== at && !leaving.current && !(open && e.parentElement?.scrollTop)) {
-      animate(e, [{ translate: `0 ${was.at - at}px` }, { translate: '0 0' }], 'smooth', { composite: 'add' });
+    if (was && was.edge === edge && was.at !== at && !(open && e.parentElement?.scrollTop) && !prefersReducedMotion(e)) {
+      animate(e, [{ translate: `0 ${edge === 'top' ? was.at - at : at - was.at}px` }, { translate: '0 0' }], 'smooth', { composite: 'add' });
     }
     last.current = { edge, at };
   });
+  /* the window made narrower, the toasts before it wrap and its slot moves with no change of the stack */
+  useEffect(() => {
+    const again = () => { if (el.current && last.current && !leaving.current) last.current.at = slotOf(el.current, last.current.edge); };
+    window.addEventListener('resize', again);
+    return () => window.removeEventListener('resize', again);
+  }, []);
+  /* the next toast takes the place of one dismissed at once: the second press of a double click is not meant for it */
+  const stray = (e: { detail: number; clientX: number; clientY: number }) => {
+    if (!e.detail) return false;   /* from the keyboard, or by a script */
+    const at = performance.now(), { clientX: x, clientY: y } = e, was = toaster.pressed;
+    if (at - was.at < 300 && Math.hypot(x - was.x, y - was.y) < 16) return true;
+    Object.assign(was, { at, x, y });
+    return false;
+  };
   const icon = t.icon ?? (t.tone === 'success' ? <SuccessIcon /> : t.tone === 'danger' ? <ErrorIcon /> : <InfoIcon />);
   return (
     <div ref={mergeRefs(el, lightRef)} className={cx('sg-toast', glassClass('strong'))} data-tone={t.tone} data-toast={t.id} hidden={hidden}>
       <span className="sg-toast__icon">{icon}</span>
       <div className="sg-toast__text"><span className="sg-toast__title" id={titleId}>{t.title}</span>{t.description != null && t.description !== false && t.description !== '' && <small className="sg-toast__desc">{t.description}</small>}</div>
-      {t.action && <Button size="sm" variant="tinted" aria-describedby={titleId} onClick={() => { if (leaving.current) return; t.action!.onClick(); /* (sent to the pile by a toast it showed: done with all the same) */ if (leaving.current) toaster.leaving(t.id); else leave(); }}>{t.action.label}</Button>}
+      {t.action && <Button size="sm" variant="tinted" aria-describedby={titleId} onClick={(e) => { if (leaving.current || stray(e)) return; t.action!.onClick(); /* (sent to the pile by a toast it showed: done with all the same) */ if (leaving.current) toaster.leaving(t.id); else leave(); }}>{t.action.label}</Button>}
       {/* on every toast: also the single-pointer alternative to swiping it away (WCAG 2.5.7) */}
-      <IconButton className="sg-toast__close" size="sm" icon={<CloseIcon />} label={words.dismiss} lang={lang(undefined, words, 'dismiss')} aria-describedby={titleId} onClick={() => leave()} />
+      <IconButton className="sg-toast__close" size="sm" icon={<CloseIcon />} label={words.dismiss} lang={lang(undefined, words, 'dismiss')} aria-describedby={titleId} onClick={(e) => { if (!stray(e)) leave(); }} />
     </div>
   );
 }

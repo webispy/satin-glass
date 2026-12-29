@@ -2,6 +2,8 @@
 // edge. The button that counts them meets the first card and stays where it is as it is pressed; opened, the stack
 // reads in the order the toasts came, oldest at the edge, scrolls once it is long, and closes again; a toast that
 // leaves by itself brings none back, one that is dismissed does. At the top and the bottom edge, phone and desktop.
+// Frame by frame: one coming back comes out of the pile's place while the others move once, straight to theirs. The
+// opened stack's ends: a card cut there is closed at the cut.
 // usage: node tests/e2e/run.mjs with E2E_FILES=spec/toast-pile.spec.mjs
 // covers: overlays
 // components: Toaster, useToast   (for `pnpm e2e:affected`: exports this suite finds by role or text)
@@ -40,6 +42,8 @@ for (const [at, width] of [['top', 390], ['bottom', 390], ['top', 1280]]) {
     const five = await read(p, at), gap = at === 'top' ? five.first.t - five.pile.b : five.pile.t - five.first.b;
     check(`${at} ${width}: five, the two oldest behind the first card, their edge meeting it and inside its corners`, same(five.ids, [3, 4, 5]) && five.text === L('2 earlier errors', '이전 오류 2개') && Math.abs(gap) < 1
       && five.pile.l >= five.first.l + 16 && five.pile.r <= five.first.r - 16 && five.pile.b - five.pile.t >= 24, JSON.stringify({ ...five, gap }));
+    const glass = await p.evaluate(() => ['.sg-toast-pile__next > *', '.sg-toast-pile__card'].map((q) => { const c = getComputedStyle(document.querySelector(q)); return [c.backgroundColor, c.backgroundImage, c.borderTopWidth, c.borderBottomWidth, c.outlineStyle].join(' '); }));
+    check(`${at} ${width}: the second edge is the same glass as the first, with no line round it`, glass[0] === glass[1] && glass[0].includes(' 0px 0px none'), JSON.stringify(glass));
     await pile(p).click(); await settle(p);
     const all = await read(p, at);
     check(`${at} ${width}: opened, every toast in the order it came, the button where it was`, same(all.ids, [1, 2, 3, 4, 5]) && all.text === L('Show less', '접기') && Math.abs(all.pile.t - five.pile.t) < 1, JSON.stringify(all));
@@ -100,6 +104,15 @@ test('a long pile scrolls, from the keyboard and the wheel, and a new toast is b
   }
 });
 
+test('opened and scrolling, the cards are where they were: a scrollbar that takes room moves none', async ({ newPage }) => {
+  const p = await open(newPage, { width: 1280 });
+  await push(p, errorToast, 14);
+  const shut = await read(p, 'top');
+  await pile(p).click(); await settle(p);
+  const all = await read(p, 'top'), scrolls = await p.evaluate(() => { const r = document.querySelector('.sg-toaster'); return r.scrollHeight > r.clientHeight; });
+  check('1280: opened and scrolling, the cards no narrower and not to one side', scrolls && Math.abs(all.first.l - shut.first.l) <= 1 && Math.abs(all.first.r - shut.first.r) <= 1, JSON.stringify({ shut: shut.first, all: all.first }));
+});
+
 test('with a drawer open, Tab goes to the pile\'s button and its toasts, and back', async ({ newPage }) => {
   const p = await open(newPage);
   await push(p, errorToast, 4);
@@ -109,4 +122,107 @@ test('with a drawer open, Tab goes to the pile\'s button and its toasts, and bac
   for (let i = 0; i < 20 && !(seen.includes('pile') && seen.at(-1) === 'drawer'); i++) { await p.keyboard.press('Tab'); seen.push(await where()); }
   const lap = seen.slice(seen.indexOf('pile'));
   check('Tab: the pile\'s button, each toast\'s two buttons, then the drawer', same(lap, ['pile', 'toast 2', 'toast 2', 'toast 3', 'toast 3', 'toast 4', 'toast 4', 'drawer']), JSON.stringify(seen));
+});
+
+/* every frame from `first` (a toast's number, its dismiss button pressed, or 'new': another error) until all is still,
+   with `then` pressed 90 ms in: where each card and the button are drawn, and whether a card is on its way out */
+const film = (p, first, then) => p.evaluate(([first, then]) => new Promise((done) => {
+  const act = (what) => (what === 'new' ? document.querySelector('[data-demo="context-menu-toast"] [data-case="error-toast"]') : what === 'pile' ? document.querySelector('.sg-toast-pile') : document.querySelector(`[data-toast="${what}"] .sg-toast__close`)).click();
+  const frames = [], t0 = performance.now(); let did = !then;
+  act(first);
+  const f = () => {
+    const t = performance.now() - t0, now = {};
+    if (!did && t > 90) { did = true; act(then); }
+    for (const e of document.querySelectorAll('.sg-toast, .sg-toast-pile')) {
+      if (!e.getClientRects().length) continue;
+      const r = e.getBoundingClientRect(), c = getComputedStyle(e);
+      now[e.dataset.toast ?? 'pile'] = { t: Math.round(r.top * 10) / 10, b: Math.round(r.bottom * 10) / 10, o: +c.opacity, going: e.hasAttribute('data-leaving'), moved: c.transform !== 'none' || !/^(none|0px( 0px)?)$/.test(c.translate) };
+    }
+    frames.push(now);
+    if (t < 1200) requestAnimationFrame(f); else done(frames);
+  };
+  requestAnimationFrame(f);
+}), [first, then]);
+/* the furthest a card went back on its way, from where it was first drawn to where it ended (the spring itself passes
+   its end by 4 %: 2 px of 56) */
+const back = (frames, id) => {
+  const y = frames.map((f) => f[id]).filter((x) => x && !x.going).map((x) => x.t), dir = Math.sign(y.at(-1) - y[0]) || 1;
+  let most = -Infinity, worst = 0;
+  for (const v of y) { most = Math.max(most, v * dir); worst = Math.max(worst, most - v * dir); }
+  return Math.round(worst * 10) / 10;
+};
+
+for (const at of ['top', 'bottom']) {
+  test(`one of the three dismissed, at the ${at} edge: the piled one comes out of the pile's place`, async ({ newPage }) => {
+    const p = await open(newPage, { at });
+    await push(p, errorToast, 5);
+    /* the newest, then the first of the three, with two and with one in the pile */
+    for (const [gone, back1, ids] of [[5, 2, [2, 3, 4]], [2, 1, [1, 3, 4]]]) {
+      const before = await read(p, at), frames = await film(p, gone), after = await read(p, at);
+      const seen = frames.filter((f) => f[back1]).map((f) => f[back1]), y = at === 'top' ? seen[0].t : seen[0].b;
+      /* its outer edge starts within the button's box, short of the first card, and it is there to be seen */
+      check(`${at}, ${gone} dismissed: ${back1} comes whole out of the pile's place`, y > before.pile.t - 1 && y < before.pile.b + 1 && seen.every((x) => x.o === 1) && same(after.ids, ids), JSON.stringify({ first: seen[0], pile: before.pile, after: after.ids }));
+      const went = ids.map((id) => back(frames, id));
+      check(`${at}, ${gone} dismissed: it and the others move once, none there and back`, went.every((d) => d <= 4), JSON.stringify(went));
+    }
+  });
+}
+
+test('one on its way to the pile turns round: a place comes free, or the pile is opened', async ({ newPage }) => {
+  for (const [then, ids] of [['3', [1, 2, 4]], ['pile', [1, 2, 3, 4]]]) {
+    const p = await open(newPage);
+    await push(p, errorToast, 3);
+    const frames = await film(p, 'new', then); await settle(p);
+    const end = await read(p, 'top'), left = await p.evaluate(() => [...document.querySelectorAll('.sg-toast')].filter((e) => e.inert || e.hasAttribute('data-leaving') || getComputedStyle(e).opacity !== '1' || e.style.width).length);
+    check(`${then === 'pile' ? 'opened' : 'one dismissed'} meanwhile: all there, none left spent`, same(end.ids, ids) && left === 0, JSON.stringify({ ids: end.ids, left, frames: frames.length }));
+    await p.context().close();
+  }
+});
+
+test('with reduced motion, one comes back in its place, with no movement of its own', async ({ newPage }) => {
+  const p = await open(newPage, { q: '&rm=1' });
+  await push(p, errorToast, 4);
+  const frames = await film(p, 4), moved = frames.filter((f) => Object.values(f).some((x) => x.moved)).length;
+  check('reduced motion: the one that leaves, the one that comes back and the others do not slide', moved === 0 && same((await read(p, 'top')).ids, [1, 2, 3]), String(moved));
+});
+
+test('a double click on a dismiss button closes one toast, not the next that takes its place', async ({ newPage }) => {
+  const p = await open(newPage);
+  await push(p, errorToast, 4);
+  const c = await p.locator('[data-toast="3"] .sg-toast__close').boundingBox();
+  await p.mouse.dblclick(c.x + c.width / 2, c.y + c.height / 2); await settle(p);
+  const { ids } = await read(p, 'top');
+  check('a double click: only the one pressed is gone', same(ids, [1, 2, 4]), JSON.stringify(ids));
+});
+
+test('the opened stack\'s ends: a card cut there is closed at the cut', async ({ newPage }) => {
+  for (const at of ['top', 'bottom']) {
+    const p = await open(newPage, { at });
+    await push(p, errorToast, 14);
+    await pile(p).click(); await settle(p);
+    /* what is left of each card once clipped, against the stack's box; `flat`: cards an end cuts with nothing closed */
+    const ends = () => p.evaluate(() => {
+      const r = document.querySelector('.sg-toaster').getBoundingClientRect(), round = (n) => Math.round(n * 10) / 10;
+      const cut = [], flat = [];
+      for (const e of document.querySelectorAll('.sg-toast')) {
+        const b = e.getBoundingClientRect(), over = b.top < r.top - 1 || b.bottom > r.bottom + 1;
+        if (!over || b.bottom <= r.top + 1 || b.top >= r.bottom - 1) { if (e.hasAttribute('data-sg-cut') && !over) flat.push(`${e.dataset.toast} whole`); continue; }
+        const clip = getComputedStyle(e).clipPath, v = (n) => parseFloat(e.style.getPropertyValue(n)) || 0;
+        if (!clip.startsWith('inset(')) { flat.push(e.dataset.toast); continue; }
+        cut.push({ id: +e.dataset.toast, top: round(b.top + v('--_cs') - Math.max(b.top, r.top)), bottom: round(b.bottom - v('--_ce') - Math.min(b.bottom, r.bottom)), blur: getComputedStyle(e).backdropFilter !== 'none' });
+      }
+      return { cut, flat };
+    });
+    const good = (x) => x.flat.length === 0 && x.cut.length > 0 && x.cut.every((c) => Math.abs(c.top) <= 1 && Math.abs(c.bottom) <= 1 && c.blur);
+    const seen = [];
+    for (const to of [0, 90, 118, 150]) {
+      await p.evaluate((y) => { document.querySelector('.sg-toaster').scrollTop = y; }, at === 'top' ? to : -to); await settle(p);
+      seen.push(await ends());
+    }
+    check(`${at}: at every place, a card an end cuts is closed there, its glass still glass`, seen.every((x) => x.flat.length === 0 && x.cut.every((c) => Math.abs(c.top) <= 1 && Math.abs(c.bottom) <= 1 && c.blur)) && seen.some(good), JSON.stringify(seen));
+    await pile(p).evaluate((e) => e.click()); await settle(p);
+    const rest = await p.evaluate(() => document.querySelectorAll('.sg-toaster [data-sg-cut]').length);
+    check(`${at}: closed, none is cut`, rest === 0, String(rest));
+    await p.context().close();
+  }
 });
