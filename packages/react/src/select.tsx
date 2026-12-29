@@ -38,12 +38,12 @@ export type SelectGroup<T extends string = string> = {
   /** the group's heading in the list, which names the group */
   label: ReactNode;
   /** the choices in the group, in order */
-  options: SelectOption<T>[];
+  options: readonly SelectOption<T>[];
 };
 
 export type SelectProps<T extends string = string> = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'onChange' | 'value' | 'defaultValue' | 'name' | 'type' | 'role' | 'form' | 'aria-labelledby' | 'aria-haspopup' | 'aria-expanded' | 'aria-controls' | 'aria-activedescendant' | 'aria-invalid' | 'aria-required'> & {
   /** the choices, in order, and named groups of them ({ label, options }) */
-  options: (SelectOption<T> | SelectGroup<T>)[];
+  options: readonly (SelectOption<T> | SelectGroup<T>)[];
   /** the current value (controlled); use with `onChange`. A value not in `options` shows the placeholder and submits
       empty; it is kept, and shown once `options` has it */
   value?: T | null;

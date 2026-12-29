@@ -26,7 +26,8 @@
 //   so a changed line in an unexported helper (overlay-hooks' useAnchored, charts' useMorph) leads to the exports
 //   that reach it.
 // --check fails when scripts/components.json differs from what the sources give (CI), or scripts/forwarding.json misses
-// an export or a fixture (forwardingProblems below); --show prints the named exports.
+// an export or a fixture (forwardingProblems below), or a component has no exported `<Name>Props` (propsProblems below);
+// --show prints the named exports.
 import ts from 'typescript';
 import { readFileSync, readdirSync, writeFileSync, existsSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -387,6 +388,41 @@ export function forwardingProblems(exports) {
   return { problems: out, todo };
 }
 
+/* ---- each component's options have an exported type of their own (#812) ----
+   Every capitalised export needs a `<Name>Props` that an app can import from the same places as the component: the
+   package's entry (src/index.ts) and its category's (src/entries/<category>.ts). SHARED: components that take one
+   type between them, named here; an entry that is no longer needed is a problem too. */
+const SHARED = [
+  { type: 'IconProps', of: (e) => e.src.startsWith('icons.tsx:') },   /* the glyphs (icons.tsx): each takes an SVG's attributes and nothing else */
+];
+/* the types and interfaces a module exports, its re-exports included */
+function typesOf(path) {
+  const names = new Set(), dir = path.slice(0, path.lastIndexOf('/') + 1);
+  const sf = ts.createSourceFile(path, read(path), ts.ScriptTarget.Latest, true, path.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  for (const st of sf.statements) {
+    if ((ts.isTypeAliasDeclaration(st) || ts.isInterfaceDeclaration(st)) && st.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)) names.add(st.name.text);
+    if (!ts.isExportDeclaration(st)) continue;
+    if (st.exportClause && ts.isNamedExports(st.exportClause)) { for (const e of st.exportClause.elements) if (st.isTypeOnly || e.isTypeOnly) names.add(e.name.text); }
+    else if (!st.exportClause && st.moduleSpecifier.text.startsWith('.')) {
+      const to = new URL(`${dir}${st.moduleSpecifier.text}`, ROOT).href.slice(ROOT.href.length);
+      const file = [`${to}.tsx`, `${to}.ts`].find((f) => existsSync(new URL(f, ROOT)));
+      if (file) for (const n of typesOf(file)) names.add(n);
+    }
+  }
+  return names;
+}
+export function propsProblems(exports) {
+  const index = `${SRC}index.ts`, typesAt = Object.fromEntries([index, ...CATS.map((c) => `${SRC}entries/${c}.ts`)].map((p) => [p, typesOf(p)]));
+  const comps = Object.keys(exports).filter((n) => /^[A-Z]/.test(n)), out = [];
+  for (const n of comps) {
+    const type = SHARED.find((s) => s.of(exports[n]))?.type ?? `${n}Props`;
+    const without = [index, `${SRC}entries/${exports[n].category}.ts`].filter((p) => !typesAt[p].has(type));
+    if (without.length) out.push(`${n} (${exports[n].src}): ${type} is not exported from ${without.join(' or ')}`);
+  }
+  for (const s of SHARED) if (!comps.some((n) => s.of(exports[n]))) out.push(`${s.type}: in SHARED (scripts/components.mjs), but no component takes it`);
+  return out;
+}
+
 /* ---- the command ---- */
 /* run as the command, not imported: by the file's real path, as a link to it gives another path; no file at all
    (`node -` reading an import from stdin) is an import */
@@ -396,10 +432,11 @@ if (asCommand()) {
   const json = `${JSON.stringify({ exports, files }, null, 1)}\n`;
   const show = process.argv.indexOf('--show');
   if (show >= 0) { for (const n of process.argv[show + 1].split(',')) console.log(n, JSON.stringify(exports[n], null, 1)); process.exit(0); }
-  const fwd = forwardingProblems(exports);
+  const fwd = forwardingProblems(exports), untyped = propsProblems(exports);
   if (process.argv.includes('--check')) {
     if (!existsSync(new URL(OUT, ROOT)) || read(OUT) !== json) { console.error(`${OUT} is stale: run node scripts/components.mjs`); process.exit(1); }
     if (fwd.problems.length) { console.error(`scripts/forwarding.json:\n  ${fwd.problems.join('\n  ')}`); process.exit(1); }
+    if (untyped.length) { console.error(`components whose options have no exported type (name it \`<Name>Props\`):\n  ${untyped.join('\n  ')}`); process.exit(1); }
     process.exit(0);
   }
   writeFileSync(new URL(OUT, ROOT), json);
@@ -409,4 +446,5 @@ if (asCommand()) {
   console.log(`  no suite found: ${comps.filter((n) => !exports[n].suites.length).join(', ') || '-'}`);
   console.log(`  ref and attributes not forwarded yet (#395, M3): ${fwd.todo.length ? `${fwd.todo.length}` : '-'}`);
   for (const p of fwd.problems) console.log(`  forwarding: ${p}`);
+  for (const p of untyped) console.log(`  no exported props type: ${p}`);
 }

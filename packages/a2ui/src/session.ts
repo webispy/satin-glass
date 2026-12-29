@@ -46,7 +46,7 @@ export type A2uiOptions = {
   /** the protocol versions to accept and advertise: `'1.0'`, and `'0.9'` for v0.9.1 (whose messages say `v0.9` or
       `v0.9.1`). Default `['1.0', '0.9']`, since many agents still send v0.9.1. Pass `['1.0']` when every agent the
       app talks to sends v1.0. */
-  versions?: Version[];
+  versions?: readonly Version[];
   /** catalogs to accept besides the basic ones, such as `satinCatalogV1` from `@satin-glass/a2ui/satin`. Each is
       registered, and advertised, only while its protocol version is in `versions`. Changing the list (by the
       catalogs' versions and IDs) starts a new session on commit, as changing `versions` does: the processor and
@@ -126,15 +126,15 @@ type Live = {
   proc: MessageProcessor;
   /* the surfaces past the limit on what one may draw, and what removes them */
   overdrawn: Set<SurfaceModel>; drop: () => void;
-  retired: boolean; stop: () => void; key: string; versions: Version[]; registered: Registration[];
+  retired: boolean; stop: () => void; key: string; versions: readonly Version[]; registered: Registration[];
   /* the catalogs left out when it was made, told once it is the session's processor and committed (never during a
      render, and once under StrictMode) */
   refused: { id: string; why: string }[]; told: boolean;
 };
-type Committed = { options: A2uiOptions; locale: string; versions: Version[] };
+type Committed = { options: A2uiOptions; locale: string; versions: readonly Version[] };
 /* what makes a session: its versions (in any order) and the additional catalogs registered for them, each as its
    version and ID */
-const sessionKey = (versions: Version[], extra: readonly AdditionalCatalog[] | undefined) =>
+const sessionKey = (versions: readonly Version[], extra: readonly AdditionalCatalog[] | undefined) =>
   JSON.stringify([[...new Set(versions)].sort(), enabledCatalogs(extra, versions).map((c) => [c.version, c.id])]);
 
 export function useA2ui(options: A2uiOptions = {}): A2uiSession {

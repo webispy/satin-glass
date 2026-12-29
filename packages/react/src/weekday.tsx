@@ -2,14 +2,14 @@
    toggles in the calendar's own day shape; a chosen day fills from the middle on the pop spring. describeWeekdays
    says a set the way people do ("매일", "주중", "월, 수, 금"). Days are numbers as in Date#getDay (0 = Sunday). */
 import { forwardRef, useMemo, type HTMLAttributes } from 'react';
-import { cx, useControllable } from './utils';
+import { cx, useControllable, type UseList } from './utils';
 import { useLocaleOf } from './messages';
 import { weekdayNames, weekdayOrder } from './weekday-words';
 export { describeWeekdays } from './weekday-words';
 
 
 export type WeekdayPickerProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'role' | 'onChange' | 'defaultValue'> & {
-  value?: number[]; defaultValue?: number[]; onChange?: (days: number[]) => void;
+  value?: readonly number[]; defaultValue?: readonly number[]; onChange?: (days: number[]) => void;
   /** BCP 47 locale for the day names (default: the ThemeProvider's `locale`, else 'en-US') */
   locale?: string;
   /** 0 = Sunday (default), 1 = Monday */
@@ -25,7 +25,7 @@ export type WeekdayPickerProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'
     they differ ("T (Thursday)"), so the name contains the label as a separate word and days with the same label have
     different names. */
 export const WeekdayPicker = /* @__PURE__ */ forwardRef<HTMLDivElement, WeekdayPickerProps>(function WeekdayPicker({ value, defaultValue = [], onChange, locale: localeProp, weekStartsOn = 0, size = 'md', disabled, className, ...rest }, ref) {
-  const [v, setV] = useControllable<number[]>(value, defaultValue, onChange);
+  const [v, setV] = (useControllable as UseList)<number>(value, defaultValue, onChange);
   const locale = useLocaleOf(localeProp);
   const narrow = useMemo(() => weekdayNames(locale, 'narrow'), [locale]), long = useMemo(() => weekdayNames(locale, 'long'), [locale]);
   /* the label as a word of its own, then the full name (WCAG 2.5.3 as the docs apply it: 화요일 alone holds 화 only

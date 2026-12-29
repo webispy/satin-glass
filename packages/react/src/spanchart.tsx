@@ -142,17 +142,17 @@ export type SpanValuePart = {
 /* what both axes take */
 type SpanChartShared = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
   /** the rows, in order, each named by its `label` */
-  lanes: SpanLane[];
+  lanes: readonly SpanLane[];
   /** the stretch the axis shows, [from, to]: epoch ms on a time axis, the items' unit on a value axis. Default: from the
       lowest start to the highest end, or to `now` on a time axis when that is later; when these are the same, one second
       or one unit wide. During a live run a time axis extends in steps; the Now line shows the current time. Items
       crossing the domain are cut at its edges; items wholly outside it are neither drawn nor reached by the keyboard, but still
       appear in the table. Ignored unless finite and increasing (and, on a value axis, within ±1e300) */
-  domain?: [number, number];
+  domain?: readonly [number, number];
   /** what the items' and their parts' `kind`s are: each `key` with its `label` (legend, tooltip, table) and `color`
       (default: the chart palette in this order). Without kinds every bar takes the first chart colour and parts are
       left out */
-  kinds?: ChartSeries[];
+  kinds?: readonly ChartSeries[];
   /** keys above the plot that hide and show kinds (with two or more kinds among the items and their parts). Hiding an
       item's kind takes its whole bar out; hiding a part's kind draws those parts in their item's colour (the tooltip
       and the table keep them). One of the items' own kinds always stays shown */
@@ -183,7 +183,7 @@ export type SpanChartProps = SpanChartShared & {
       being SpanValueItems with a numeric `start` and `end` */
   axis?: 'time';
   /** the bars, each on the lane its `laneId` names: SpanItems on a time axis, SpanValueItems with `axis="value"` */
-  items: SpanItem[];
+  items: readonly SpanItem[];
   /** the current time on the items' clock (epoch ms): a running item's bar ends here and the axis reaches it. A live app
       passes it from its own timer, already on the items' clock (`Date.now() + clockOffset`); the chart keeps no clock.
       Default: the latest start or end among the items, so the server and the browser draw the same */
@@ -209,7 +209,7 @@ export type SpanValueChartProps = SpanChartShared & {
       being SpanValueItems with a numeric `start` and `end` */
   axis: 'value';
   /** the bars, each on the lane its `laneId` names: SpanItems on a time axis, SpanValueItems with `axis="value"` */
-  items: SpanValueItem[];
+  items: readonly SpanValueItem[];
   /** writes every number: the ticks, and each start, end and width. It must write the same on the server and in
       the browser.
       Default: the locale's numbers, the ticks compact from 10,000 and the rest in full */
@@ -224,7 +224,7 @@ export type SpanValueChartProps = SpanChartShared & {
 /* both, as the component reads them */
 type AnySpanProps = SpanChartShared & Pick<SpanChartProps, 'now' | 'time' | 'timeZone' | 'timeFormat'> & Pick<SpanValueChartProps, 'valueFormat'> & {
   axis?: 'time' | 'value';
-  items: SpanItem[] | SpanValueItem[];
+  items: readonly SpanItem[] | readonly SpanValueItem[];
   onSelectedChange?: (id: string, item: never) => void;
   onItemActivate?: (item: never) => void;
 };
@@ -256,7 +256,7 @@ const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFi
 const VALUE_MAX = 1e300;
 const usable = (v: unknown): v is number => finite(v) && Math.abs(v) <= VALUE_MAX;
 /** a value axis's items as the chart's inner ones: finished spans (a missing end is a bad one, never a running item) */
-const asSpans = (items: SpanValueItem[]): SpanItem[] => items.map((v) => ({
+const asSpans = (items: readonly SpanValueItem[]): readonly SpanItem[] => items.map((v) => ({
   id: v.id, laneId: v.laneId, label: v.label, kind: v.kind, status: 'done', startedAt: usable(v.start) ? v.start : NaN, endedAt: usable(v.end) ? v.end : NaN,
   parts: v.parts?.map((p) => (p && typeof p === 'object' ? { startedAt: p.start, endedAt: usable(p.end) ? p.end : NaN, kind: p.kind } : p)),
 }));
@@ -351,7 +351,7 @@ type Entry = {
   sig: string;
 };
 /** the lanes, each id once (a later lane with an id already given is left out), and the problems with them */
-function readLanes(lanesIn: SpanLane[]) {
+function readLanes(lanesIn: readonly SpanLane[]) {
   const seen = new Set<string>(), lanes: SpanLane[] = [], problems: string[] = [];
   for (const l of lanesIn) {
     if (seen.has(l.id)) { problems.push(`lane "${l.id}" is given twice: the later one is left out`); continue; }
@@ -359,7 +359,7 @@ function readLanes(lanesIn: SpanLane[]) {
   }
   return { lanes, problems };
 }
-function readItems(lanes: SpanLane[], items: SpanItem[], kinds: ChartSeries[], what = 'a time') {
+function readItems(lanes: readonly SpanLane[], items: readonly SpanItem[], kinds: readonly ChartSeries[], what = 'a time') {
   const problems: string[] = [], warn = (msg: string) => { problems.push(msg); };
   const laneIx = new Map(lanes.map((l, i) => [l.id, i]));
   const kindIx = new Map(kinds.map((k, i) => [k.key, i]));
@@ -399,7 +399,7 @@ type Part = { startedAt: number; endedAt: number | undefined; kind: ChartSeries;
     the item's own, within the item (`end`: its end; undefined while it runs); in order of start (the order given for
     equal starts), half-open, so parts may touch; a part overlapping one taken is left out whole, and one without an
     end takes the rest of the item, so it must come last. Undefined when none is taken */
-function readParts(item: SpanItem, end: number | undefined, kinds: ChartSeries[], kindIx: Map<string, number>, warn: (msg: string) => void, what: string): Part[] | undefined {
+function readParts(item: SpanItem, end: number | undefined, kinds: readonly ChartSeries[], kindIx: Map<string, number>, warn: (msg: string) => void, what: string): Part[] | undefined {
   const list = item.parts;
   if (!list || list.length === 0) return undefined;
   if (kinds.length === 0) return undefined;
@@ -829,7 +829,7 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps 
 }: AnySpanProps, fref) {
   useChartName('SpanChart', label);
   const valued = axis === 'value';
-  const items = useMemo(() => (valued ? asSpans(itemsIn as SpanValueItem[]) : itemsIn as SpanItem[]), [itemsIn, valued]);
+  const items = useMemo(() => (valued ? asSpans(itemsIn as readonly SpanValueItem[]) : itemsIn as readonly SpanItem[]), [itemsIn, valued]);
   const locale = useLocaleOf(localeProp), words = useMessages(locale);
   const client = useClient();
   const kinds = kindsIn ?? NO_KINDS;

@@ -28,7 +28,7 @@ export type ComposerItem = {
   /** the heading the row stands under; rows with the same one are kept together */
   group?: string;
   /** other words the row is found by */
-  keywords?: string[];
+  keywords?: readonly string[];
   /** shown, but cannot be picked */
   disabled?: boolean;
   /** the text put in the draft after the character, in place of `label` */

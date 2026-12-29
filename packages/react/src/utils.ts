@@ -149,6 +149,9 @@ export function useControllable<T>(value: T | undefined, defaultValue: T, onChan
   const [current, set] = useResettable(value, defaultValue, onChange);
   return [current, set];
 }
+/* useControllable for a list, as a type only (`(useControllable as UseList)(…)`): the app's list is only read, and may
+   be `as const`; the one given to `onChange` is the component's own, for the app to do as it likes with */
+export type UseList = <T>(value: readonly T[] | undefined, defaultValue: readonly T[], onChange?: (v: T[]) => void) => [readonly T[], (v: T[]) => void];
 /* the committed value of an app's callback, for handlers and effects to call: written in an insertion effect, as
    useControllable writes its onChange (#488), so a render React throws away (a suspended transition) never replaces
    the callback the shown component calls, and a handler or layout effect in the same commit already sees the new one;

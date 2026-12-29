@@ -65,7 +65,7 @@ export type ReadSequence = {
 };
 export const keyOf = (m: SequenceMessage) => m.exchange ?? m.id;
 
-export function readSequence(lifelines: SequenceLifeline[], messages: SequenceMessage[]): ReadSequence {
+export function readSequence(lifelines: readonly SequenceLifeline[], messages: readonly SequenceMessage[]): ReadSequence {
   const problems: string[] = [];
   const ls: SequenceLifeline[] = [], lIndex = new Map<string, number>();
   for (const l of lifelines) {

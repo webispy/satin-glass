@@ -25,7 +25,7 @@ import { useMessages, useWordLang } from './messages';
 export type ComboboxInputReason = 'input' | 'select' | 'clear' | 'restore';
 type ComboboxCommon<T extends string> = Omit<InputHTMLAttributes<HTMLInputElement>, 'children' | 'onChange' | 'value' | 'defaultValue' | 'multiple' | 'type' | 'role' | 'form' | 'name' | 'placeholder' | 'disabled' | 'required' | 'autoComplete' | 'spellCheck' | 'aria-labelledby' | 'aria-autocomplete' | 'aria-expanded' | 'aria-controls' | 'aria-activedescendant' | 'aria-invalid' | 'aria-required'> & {
   /** options and named groups, as Select; a rich (non-string) label needs textValue to be typed and matched */
-  options: (SelectOption<T> | SelectGroup<T>)[];
+  options: readonly (SelectOption<T> | SelectGroup<T>)[];
   /** the text in the field (control it to search a server) */
   inputValue?: string;
   /** the starting text when uncontrolled (default: the chosen value's text) */
@@ -78,7 +78,7 @@ export type ComboboxProps<T extends string = string> = ComboboxCommon<T> & (
   | {
       /** several values, shown as removable chips; `value`, `defaultValue` and `onChange` then take an array, and
           choosing toggles an option and keeps the list open */
-      multiple: true; value?: T[]; defaultValue?: T[]; onChange?: (values: T[]) => void;
+      multiple: true; value?: readonly T[]; defaultValue?: readonly T[]; onChange?: (values: T[]) => void;
       /** when more than this many are chosen, a count ("3 selected") stands in for the chips, so the field keeps one
           line (a filter bar); a partial row of chips would hide most of the choice anyway. In a FilterBar the count also
           stands in where the chips do not fit on the line, regardless of this limit */
@@ -131,12 +131,12 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
      no list opens, Backspace changes nothing, and the buttons that would change it (clear, a chip's remove, the list's)
      are not there. It still takes the focus, and its text can be selected */
   const fixed = Boolean(readOnly);
-  const [raw, setRaw, resetRaw] = useResettable<T | null | T[]>(value, defaultValue ?? (multi ? [] : null), onChange as (v: T | null | T[]) => void);
+  const [raw, setRaw, resetRaw] = useResettable<T | null | readonly T[]>(value, defaultValue ?? (multi ? [] : null), onChange as (v: T | null | readonly T[]) => void);
   /* one value (single) or none; the chosen list (multiple) */
   /* a value of the other mode (`multiple` changed under it, or the default was written for the other) is read in this
      one: the one value is the list's only one, a list's first is the one value */
   const v = multi ? null : ((Array.isArray(raw) ? raw[0] : raw) ?? null) as T | null;
-  const list: T[] = !multi || raw == null ? [] : Array.isArray(raw) ? raw : [raw];
+  const list: readonly T[] = !multi || raw == null ? [] : Array.isArray(raw) ? raw : [raw];
   const setV = (x: T | null) => setRaw(x);
   /* the text of the values it may still have to name (the chosen ones, and the default a form's reset goes back to),
      and those last picked, so a chosen one keeps its name when a search no longer returns it; the text of other options is dropped once
@@ -449,4 +449,9 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
       )}
     </>
   );
-}) as <T extends string = string>(p: ComboboxProps<T> & { ref?: React.Ref<HTMLInputElement> }) => React.ReactElement | null;
+}) as {
+  /* several values, on their own first: read against the one-value form too, a `value` list would be taken for a T, and
+     T be the chosen values rather than every option's */
+  <T extends string = string>(p: Extract<ComboboxProps<T>, { multiple: true }> & { ref?: React.Ref<HTMLInputElement> }): React.ReactElement | null;
+  <T extends string = string>(p: ComboboxProps<T> & { ref?: React.Ref<HTMLInputElement> }): React.ReactElement | null;
+};

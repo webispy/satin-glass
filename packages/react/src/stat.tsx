@@ -28,7 +28,7 @@ export type StatProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
   /** a note after the change, e.g. "vs last week" */
   hint?: ReactNode;
   /** recent values for the sparkline */
-  trend?: number[];
+  trend?: readonly number[];
   /** a small icon before the label (decorative) */
   icon?: ReactNode;
   /** skeletons in place of the value, the change and the sparkline, each as tall as what it stands for, and

@@ -123,10 +123,7 @@ type Label = {
   label?: string;
 };
 
-/** Every surface of a session, in the order they were created, in one region that takes the focus when the agent
-    deletes the surface that held it. `lang` is the language of the agent's content, when it differs from the page's.
-    While it holds no surface it is no region (no role, no name), except while it holds that focus. */
-export function A2uiSurfaces({ a2ui, lang, label, ground, className, style }: Label & {
+export type A2uiSurfacesProps = Label & {
   a2ui: A2uiSession; lang?: string;
   /** where the app draws the surfaces: `'page'` (the default) draws the agent's outermost Card as a surface card;
       `'surface'`, for surfaces already inside a card, sheet or bubble of the app's own, draws every agent Card with a
@@ -134,7 +131,11 @@ export function A2uiSurfaces({ a2ui, lang, label, ground, className, style }: La
       A2uiProvider's, else `'page'`. */
   ground?: Ground;
   className?: string; style?: CSSProperties;
-}) {
+};
+/** Every surface of a session, in the order they were created, in one region that takes the focus when the agent
+    deletes the surface that held it. `lang` is the language of the agent's content, when it differs from the page's.
+    While it holds no surface it is no region (no role, no name), except while it holds that focus. */
+export function A2uiSurfaces({ a2ui, lang, label, ground, className, style }: A2uiSurfacesProps) {
   const box = useRef<HTMLDivElement>(null);
   const surfaces = useSurfaces(a2ui), env = useEnvOf(a2ui);
   const depth = useGround(ground);
@@ -164,15 +165,16 @@ export function A2uiSurfaces({ a2ui, lang, label, ground, className, style }: La
   );
 }
 
-/** One surface of a session, by its ID, in a region of its own; nothing while the agent has not created it, and
-    nothing again once it is deleted. `fallbackFocus` takes the focus when the agent deletes this surface while it
-    holds it. */
-export function A2uiSurface({ a2ui, surfaceId, fallbackFocus, lang, label, ground, className, style }: Label & {
+export type A2uiSurfaceProps = Label & {
   a2ui: A2uiSession; surfaceId: string; fallbackFocus?: RefObject<HTMLElement | null>; lang?: string;
   /** where the app draws the surface: see A2uiSurfaces' `ground` */
   ground?: Ground;
   className?: string; style?: CSSProperties;
-}) {
+};
+/** One surface of a session, by its ID, in a region of its own; nothing while the agent has not created it, and
+    nothing again once it is deleted. `fallbackFocus` takes the focus when the agent deletes this surface while it
+    holds it. */
+export function A2uiSurface({ a2ui, surfaceId, fallbackFocus, lang, label, ground, className, style }: A2uiSurfaceProps) {
   const all = useSurfaces(a2ui), env = useEnvOf(a2ui);
   const mine = useMemo(() => all.filter((s) => s.id === surfaceId), [all, surfaceId]);
   const focus = useFocusOwner(mine, () => fallbackFocus?.current?.focus({ preventScroll: true }));
@@ -187,9 +189,7 @@ export function A2uiSurface({ a2ui, surfaceId, fallbackFocus, lang, label, groun
   );
 }
 
-/** For an app that owns its own `MessageProcessor` (made with `satinCatalogs()`) and draws its surfaces with
-    `@a2ui/react`'s `A2uiSurface`: gives the Satin components their words, icons, URL policy and reports. */
-export function A2uiProvider({ locale, timeZone, clockOffset, words, icons, allowUrl, onReport, ground, children }: {
+export type A2uiProviderProps = {
   locale?: string;
   /** the IANA time zone an instant is shown in when its format names none (see useA2ui's `timeZone`); default the
       device's */
@@ -201,7 +201,10 @@ export function A2uiProvider({ locale, timeZone, clockOffset, words, icons, allo
   /** where the app draws the surfaces inside it (see A2uiSurfaces' `ground`); a surface's own option comes first */
   ground?: Ground;
   children: ReactNode;
-}) {
+};
+/** For an app that owns its own `MessageProcessor` (made with `satinCatalogs()`) and draws its surfaces with
+    `@a2ui/react`'s `A2uiSurface`: gives the Satin components their words, icons, URL policy and reports. */
+export function A2uiProvider({ locale, timeZone, clockOffset, words, icons, allowUrl, onReport, ground, children }: A2uiProviderProps) {
   const themeLocale = useLocale();
   const report = useRef(onReport); report.current = onReport;
   const offset = offsetOf(clockOffset);

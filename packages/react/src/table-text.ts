@@ -22,16 +22,16 @@ function compareValues(a: unknown, b: unknown, collator: Intl.Collator): number 
 }
 
 /* ---- the rows as text (#33), shared by tableToCSV and copying */
-export const shownColumns = <T,>(all: readonly Column<T>[], hidden?: readonly string[]): Column<T>[] => {
-  if (!hidden?.length) return all as Column<T>[];
+export const shownColumns = <T,>(all: readonly Column<T>[], hidden?: readonly string[]): readonly Column<T>[] => {
+  if (!hidden?.length) return all;
   const off = new Set(hidden);
   return all.filter((c) => !off.has(c.key));
 };
 /* stable; empty values last whichever the direction; a sort by a column not shown leaves the rows' own order */
-export function sortRows<T>(rows: readonly T[], columns: readonly Column<T>[], sort: SortState, locale: string): T[] {
-  if (!sort) return rows as T[];
+export function sortRows<T>(rows: readonly T[], columns: readonly Column<T>[], sort: SortState, locale: string): readonly T[] {
+  if (!sort) return rows;
   const col = columns.find((c) => c.key === sort.key);
-  if (!col) return rows as T[];
+  if (!col) return rows;
   const get = col.value ?? (col.meter ? (r: T) => meterAmount(col, r) : (r: T) => (r as Record<string, unknown>)[col.key]);
   const sign = sort.dir === 'asc' ? 1 : -1, collator = collatorFor(locale);
   return rows.map((r, i) => ({ r, i, v: get(r) })).sort((a, b) => {

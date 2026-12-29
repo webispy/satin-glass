@@ -31,11 +31,11 @@ export type HeatmapColumn = {
 export type HeatmapProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
   /** one object per row, in order: its name under `y` and each column's value under the column's key. A value that is
       not a finite number (null, missing, NaN) is a gap: the cell shows a dash, and reads "No value" */
-  data: ChartDatum[];
+  data: readonly ChartDatum[];
   /** key of the row name in each datum */
   y: string;
   /** the columns, in order: each one's `key` in the data, its `label` and its own `format` */
-  columns: HeatmapColumn[];
+  columns: readonly HeatmapColumn[];
   /** 'sequential' (default): from low to high in one hue; 'diverging': below and above `center` in two hues, with
       a neutral middle */
   scale?: 'sequential' | 'diverging';
@@ -45,7 +45,7 @@ export type HeatmapProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
       width covering the data, so 10 to 88 reads 0, 20 … 100; for a diverging scale, round steps the same on both sides
       of `center`, out past the farther value). Values outside it take the end classes and are written as they are. For a diverging scale it must hold `center` strictly inside. Ignored unless finite and
       increasing */
-  domain?: [number, number];
+  domain?: readonly [number, number];
   /** 'all' (default): one scale for every cell; 'column': one for each column, for measures in different units (the
       legend then reads low to high within each column, and each column's range is in the tooltip and the table) */
   scaleBy?: 'all' | 'column';

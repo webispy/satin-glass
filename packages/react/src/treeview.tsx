@@ -22,7 +22,7 @@ import { CheckIcon, ChevronRightIcon, ErrorIcon } from './icons';
 import { isSupplied, useLocaleOf, useMessages } from './messages';
 import { activeIn, wordsLocale } from './elapsed';
 import { Portal, useLocale } from './foundation';
-import { cx, dataAttrs, DEV, type DataAttributes, useControllable, useIsoLayoutEffect, useMergedRefs, useStableId, warnOnce } from './utils';
+import { cx, dataAttrs, DEV, type DataAttributes, useControllable, type UseList, useIsoLayoutEffect, useMergedRefs, useStableId, warnOnce } from './utils';
 import { blank, useDevWarning } from './dev-warning';
 import { createTypeAhead } from './typeahead';
 import { animationsOf } from './waapi';
@@ -77,10 +77,10 @@ export type TreeViewProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'o
   label?: string;
   /** the ids of the open branches (controlled; use with `onExpandedChange`). An id of a leaf or of an unknown item
       is kept and ignored */
-  expanded?: string[];
+  expanded?: readonly string[];
   /** the branches open at first when uncontrolled (default none); a branch that loads its children starts loading
       once the tree has mounted (on the server it renders open and loading) */
-  defaultExpanded?: string[];
+  defaultExpanded?: readonly string[];
   /** called with the open branches' ids whenever a branch is opened or closed from the tree */
   onExpandedChange?: (ids: string[]) => void;
   /** rows can be chosen: one (`'single'`, the item the app shows, marked by a check at the end) or a set
@@ -89,9 +89,9 @@ export type TreeViewProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'o
   selectable?: 'single' | 'multiple';
   /** the chosen ids (controlled; use with `onSelectedChange`). An id may name an item not loaded or not shown; with
       `'single'` only the first is kept, and a repeated id counts once */
-  selected?: string[];
+  selected?: readonly string[];
   /** the ids chosen at first when uncontrolled (default none) */
-  defaultSelected?: string[];
+  defaultSelected?: readonly string[];
   /** called with the chosen ids whenever the reader changes them; closing a branch keeps the ones inside it */
   onSelectedChange?: (ids: string[]) => void;
   /** called when a row is activated: a press or Enter on a row of a tree without `selectable` (after a branch
@@ -300,8 +300,8 @@ export const TreeView = /* @__PURE__ */ forwardRef<HTMLDivElement, TreeViewProps
   const mode = selectable === 'single' || selectable === 'multiple' ? selectable : undefined;
 
   /* useControllable calls the app's callbacks as committed: a render React throws away does not swap them (#488) */
-  const [exp, setExp] = useControllable<string[]>(expanded, defaultExpanded, onExpandedChange);
-  const [rawSel, setSel] = useControllable<string[]>(selected, defaultSelected, onSelectedChange);
+  const [exp, setExp] = (useControllable as UseList)<string>(expanded, defaultExpanded, onExpandedChange);
+  const [rawSel, setSel] = (useControllable as UseList)<string>(selected, defaultSelected, onSelectedChange);
   const openSet = useMemo(() => new Set(exp), [exp]);
   /* single keeps the first id, and a repeated id counts once; without selectable nothing is selected */
   const sel = useMemo(() => {

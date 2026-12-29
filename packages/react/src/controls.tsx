@@ -1,7 +1,7 @@
 import {
   Children, cloneElement, forwardRef, Fragment, isValidElement, useCallback, useContext, useEffect, useMemo, useRef, useState,
-  type AnchorHTMLAttributes, type ButtonHTMLAttributes, type ComponentPropsWithRef, type ComponentType, type CSSProperties, type ElementType, type FocusEvent, type HTMLAttributes, type InputHTMLAttributes,
-  type KeyboardEvent, type MouseEvent, type MouseEventHandler, type PointerEvent, type ReactElement, type ReactNode, type Ref, type RefObject, type SVGProps, type TextareaHTMLAttributes,
+  type AnchorHTMLAttributes, type ButtonHTMLAttributes, type ComponentPropsWithRef, type ComponentType, type CSSProperties, type ElementType, type FocusEvent, type HTMLAttributes, type InputHTMLAttributes, type JSX,
+  type KeyboardEvent, type MouseEvent, type MouseEventHandler, type PointerEvent, type ReactElement, type ReactNode, type Ref, type RefAttributes, type RefObject, type SVGProps, type TextareaHTMLAttributes,
 } from 'react';
 import { createContext } from './context';
 import { animate, drag, fade, loop, motionFor, prefersReducedMotion, Spring, springTiming, timing, shadowRootsOf } from '@satin-glass/core';
@@ -43,7 +43,7 @@ export const Spinner = /* @__PURE__ */ forwardRef<SVGSVGElement, SpinnerProps>(f
 /** a button's look, from most to least emphasis: filled, tinted, glass (translucent, over content), neutral, plain (no
     background) */
 export type ButtonVariant = 'filled' | 'tinted' | 'glass' | 'plain' | 'neutral';
-export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+type ButtonOwnProps = {
   /** the look, from most to least emphasis: filled, tinted, glass (on glass, over content), neutral, plain (no background).
       A button that turns something on and off (`aria-pressed`) is plain or neutral: only those two show the pressed state */
   variant?: ButtonVariant;
@@ -55,19 +55,54 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   shape?: 'rounded' | 'round';
   /** fills the width of its container */
   block?: boolean;
-  /** shows a spinner in place of the content and sets aria-busy; while loading the button cannot be pressed. Unless
-      `disabled`, it stays focusable, so a keyboard press that starts loading keeps the focus there; it says it is
-      unavailable with aria-disabled and ignores clicks, Enter and Space (it neither submits nor resets a form, and
-      a React `onClick` around it does not see the click). Until the page hydrates, a server-rendered loading button is
-      natively disabled. A link loses its `href` instead, as with `disabled` */
+  /** cannot be pressed. A `<button>` is natively disabled. A link loses its `href`, has aria-disabled, and its click does
+      nothing. A component given as `component` has aria-disabled and its click's default prevented */
+  disabled?: boolean;
+  /** shows a spinner in place of the content and sets aria-busy; while loading it cannot be pressed. A `<button>` stays
+      focusable, unless `disabled`, so a keyboard press that starts loading keeps the focus there: it has aria-disabled
+      and ignores clicks, Enter and Space (it neither submits nor resets a form, and a React `onClick` around it does not
+      see the click), and a server-rendered one is natively disabled until the page hydrates. A link and a component are
+      as with `disabled`, on the server too, and a React `onClick` around them still sees the click */
   loading?: boolean;
   /** an icon before the text */
   startIcon?: ReactNode;
   /** an icon after the text */
   endIcon?: ReactNode;
-  /** render as another element, e.g. a router link (default: 'a' when there is an `href`, else 'button') */
-  component?: ElementType;
-  /** the link target: the button is then a link (an `<a>`, unless `component` says otherwise) */
+};
+/** A button: a `<button>`. With an `href` it is a link (ButtonLinkProps), and with a router's link in `component` it
+    takes that component's options (ButtonComponentProps). */
+export type ButtonProps = ButtonOwnProps & Omit<ButtonHTMLAttributes<HTMLButtonElement>, keyof ButtonOwnProps | 'dangerouslySetInnerHTML'> & {
+  /** the native `<button>` (the default) */
+  component?: 'button';
+  /** not taken: a button with an `href` is a link (ButtonLinkProps) */
+  href?: undefined;
+};
+
+/* a link draws its own children and has no `type` (Button passes none on) */
+type ButtonLinkNotOwn = keyof ButtonOwnProps | 'component' | 'type' | 'dangerouslySetInnerHTML';
+/** A button that is a link: an `<a>` with an `href`, drawn as a button. */
+export type ButtonLinkProps = ButtonOwnProps & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, ButtonLinkNotOwn | 'href' | 'target' | 'rel' | 'download'> & {
+  /** the native `<a>` (the default) */
+  component?: 'a';
+  /** where the link goes */
+  href: string;
+  /** where the link opens, e.g. '_blank' (add `rel="noopener"` for another site) */
+  target?: AnchorHTMLAttributes<HTMLAnchorElement>['target'];
+  /** how the linked page relates to this one, e.g. 'noopener' */
+  rel?: string;
+  /** download the linked file instead of opening it, optionally under this name */
+  download?: boolean | string;
+};
+
+/** A button or a link, for an `href` that may be left out: its events and its ref are of either element. It is also what
+    `ComponentProps<typeof Button>` gives, for an app's wrapper that takes both. */
+export type ButtonOrLinkProps = ButtonOwnProps & Omit<ButtonHTMLAttributes<HTMLButtonElement | HTMLAnchorElement>, keyof ButtonOwnProps | 'dangerouslySetInnerHTML'>
+  & Pick<AnchorHTMLAttributes<HTMLAnchorElement>, 'hrefLang' | 'ping' | 'referrerPolicy'> & {
+  /** the tag to render: it decides, whatever `href` says (default: 'a' with an `href`, else 'button'). Button itself
+      also takes a router's link component here, with that component's own options (`to`, …): that form is
+      ButtonComponentProps, not this type */
+  component?: keyof JSX.IntrinsicElements;
+  /** where the link goes: with it the button is an `<a>`; left out, a `<button>` (unless `component` names a tag) */
   href?: string;
   /** with `href`: where the link opens, e.g. '_blank' (add `rel="noopener"` for another site) */
   target?: AnchorHTMLAttributes<HTMLAnchorElement>['target'];
@@ -77,7 +112,30 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   download?: boolean | string;
 };
 
-export const Button = /* @__PURE__ */ forwardRef<HTMLButtonElement, ButtonProps>(function Button(
+/* Omit over each member of a union, so an adapter whose props are a union keeps each branch's required props */
+type OmitEach<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+/* (a private copy in each file that needs it: one shared between the entries would be a type their declarations name
+   and no entry exports) */
+/** A Button rendered through another component, e.g. a router link: Button takes that component's options (`to`, …),
+    and the component must render an `<a href>`, or a button with a `type` of its own, and pass on to it the ref,
+    `className`, children, events and ARIA attributes. Disabled or loading, it is given `aria-disabled` (not the native
+    `disabled`), a click whose default is prevented, and the `href` as the app gave it. A component with a destination
+    should then render none: a middle click or the context menu could still follow it, and so could any click on the
+    server's markup, before the page hydrates. */
+export type ButtonComponentProps<C extends ComponentType<any>> = ButtonOwnProps & {
+  /** the component to render in place of the `<button>`, such as a router's link; Button also takes that component's
+      own options (`to`, …) */
+  component: C;
+  /** class names added to the root element */
+  className?: string;
+  /** the text of the button; it names it */
+  children?: ReactNode;
+} & OmitEach<ComponentPropsWithRef<C>, ButtonLinkNotOwn | 'className' | 'children'>;
+
+/* what the function itself sees: the public signatures below are its contract */
+type AnyButtonProps = ButtonOwnProps & Omit<ButtonHTMLAttributes<HTMLElement>, keyof ButtonOwnProps> & { component?: ElementType; href?: string };
+
+export const Button = /* @__PURE__ */ forwardRef<HTMLElement, AnyButtonProps>(function Button(
   { variant = 'tinted', size = 'md', tone = 'accent', shape = 'rounded', block, loading, startIcon, endIcon, component, className, children, disabled, type, href, onClick, 'aria-disabled': ariaDisabled, ...rest }, ref,
 ) {
   /* an href makes a link, as a native button cannot navigate */
@@ -105,19 +163,25 @@ export const Button = /* @__PURE__ */ forwardRef<HTMLButtonElement, ButtonProps>
   /* one composed ref while its parts stay the same, so a re-render does not detach and attach it again */
   /* the light ref stays in the merge (it lights only while `glass` is on), so switching glass keeps an app's ref attached */
   const refs = useMemo(() => mergeRefs(ref, lightRef), [ref, lightRef]);
+  /* a tag's own attributes. A component is given none of them, not even undefined: a router's link that spreads its
+     props after its own `href` would lose it. It has only the `href` the app gave, as given while blocked too (an
+     adapter may need it to render). Blocked with none given, it is undefined on purpose, so that such a link loses its own */
+  const own = typeof Comp === 'string' ? {
+    type: native ? type ?? 'button' : undefined,
+    disabled: native ? disabled || (loading && !client) : undefined,
+    href: off ? undefined : href,
+    role: off && Comp === 'a' && href !== undefined ? 'link' : undefined,
+  } : off || href !== undefined ? { href } : undefined;
   return (
     <Comp
       ref={refs}
-      type={native ? type ?? 'button' : undefined}
-      disabled={native ? disabled || (loading && !client) : undefined}
-      href={off ? undefined : href}
-      role={off && Comp === 'a' && href !== undefined ? 'link' : undefined}
+      {...own}
       aria-disabled={blocked || ariaDisabled}
       aria-busy={loading || undefined}
       data-loading={loading || undefined}
       data-tone={tone !== 'accent' ? tone : undefined}
       className={cx('sg-button', `sg-button--${variant}`, size !== 'md' && `sg-button--${size}`, shape === 'round' && 'sg-button--round', block && 'sg-button--block', glass && glassClass('regular', pressable), className)}
-      onClick={blocked ? (e: MouseEvent<HTMLButtonElement>) => { e.preventDefault(); if (pending) e.stopPropagation(); } : onClick}
+      onClick={blocked ? (e: MouseEvent<HTMLElement>) => { e.preventDefault(); if (pending) e.stopPropagation(); } : onClick}
       {...rest}
       /* while loading these are the button's own: an app's value (Composer gives its own when idle) cannot
          undo them */
@@ -129,7 +193,19 @@ export const Button = /* @__PURE__ */ forwardRef<HTMLButtonElement, ButtonProps>
       {loading && <span className="sg-button__spinner"><Spinner size={size === 'sm' ? 16 : 18} /></span>}
     </Comp>
   );
-});
+}) as {
+  /* the router signature first, then the link and the button, each on its own so that a handler or a ref written inline
+     is given its element. The last takes either, for an `href` that may be left out, in one type (a union would leave
+     such a handler untyped); createElement and ComponentProps<typeof Button> (they read the last signature) see it, and
+     so does the reference */
+  <C extends ComponentType<any>>(p: ButtonComponentProps<C>): ReactElement | null;
+  (p: ButtonLinkProps & RefAttributes<HTMLAnchorElement>): ReactElement | null;
+  (p: ButtonProps & RefAttributes<HTMLButtonElement>): ReactElement | null;
+  (p: ButtonOrLinkProps & RefAttributes<HTMLButtonElement | HTMLAnchorElement>): ReactElement | null;
+  /* what forwardRef gave before the signatures were written out: the button is still a ForwardRefExoticComponent */
+  displayName?: string;
+  readonly $$typeof: symbol;
+};
 
 /* an icon that brings a name of its own: `<img alt>`, or an svg with a label or a `<title>` */
 const named = (icon: ReactNode): boolean => {
@@ -144,29 +220,58 @@ const nameless = (own: { 'aria-label'?: string; 'aria-labelledby'?: string; titl
   const names = ['aria-label' in own ? own['aria-label'] : label, 'title' in own ? own.title : inTooltip ? undefined : label, own['aria-labelledby']];
   return names.every(blank) && 'it has no name for a screen reader: give it a `label` that says what it does (an `aria-label` or a `title` given too takes its place)';
 };
-export type IconButtonProps = Omit<ButtonProps, 'startIcon' | 'endIcon' | 'children'> & {
+type IconButtonOwnProps = {
   /** the icon, the only visible content */
   icon: ReactNode;
   /** the accessible name, also shown as the browser's tooltip (`title`) unless one is given. As a Tooltip's trigger it
       is left out, and the Tooltip shows instead */
   label: string;
 };
-export const IconButton = /* @__PURE__ */ forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton({ icon, label, className, variant = 'plain', ...rest }, ref) {
+type IconButtonNotOwn = keyof IconButtonOwnProps | 'startIcon' | 'endIcon' | 'children';
+/** An icon's button: a `<button>`. With an `href` it is a link (IconButtonLinkProps), and with a router's link in
+    `component` it takes that component's options (IconButtonComponentProps). */
+export type IconButtonProps = Omit<ButtonProps, IconButtonNotOwn> & IconButtonOwnProps;
+/** An icon's button that is a link: an `<a>` with an `href`. */
+export type IconButtonLinkProps = Omit<ButtonLinkProps, IconButtonNotOwn> & IconButtonOwnProps;
+/** An icon's button or link, for an `href` that may be left out, as Button's ButtonOrLinkProps; also what
+    `ComponentProps<typeof IconButton>` gives. */
+export type IconButtonOrLinkProps = Omit<ButtonOrLinkProps, IconButtonNotOwn> & IconButtonOwnProps;
+/** An IconButton rendered through another component, e.g. a router link: IconButton takes that component's options
+    (`to`, …), and the component must render an `<a href>`, or a button with a `type` of its own, and pass on to it the
+    ref, `className`, children, events and ARIA attributes, as for Button (ButtonComponentProps). */
+export type IconButtonComponentProps<C extends ComponentType<any>> = IconButtonOwnProps & Omit<ButtonOwnProps, 'startIcon' | 'endIcon'> & {
+  /** the component to render in place of the `<button>`, such as a router's link; IconButton also takes that
+      component's own options (`to`, …) */
+  component: C;
+  /** class names added to the root element */
+  className?: string;
+} & OmitEach<ComponentPropsWithRef<C>, ButtonLinkNotOwn | IconButtonNotOwn | 'className'>;
+export const IconButton = /* @__PURE__ */ forwardRef<HTMLElement, Omit<AnyButtonProps, IconButtonNotOwn> & IconButtonOwnProps>(function IconButton({ icon, label, className, variant = 'plain', ...rest }, ref) {
   const inTooltip = useContext(InTooltip);
   /* one drawn by the app's own `component` may be named there */
   useDevWarning('IconButton', 'no name', !rest.component && nameless(rest, label, icon, inTooltip));
-  return <Button ref={ref} variant={variant} aria-label={label} title={inTooltip ? undefined : label} className={cx('sg-button--icon', className)} startIcon={icon} {...rest} />;
-});
+  /* a button, a link or a component: Button tells them apart */
+  return <Button ref={ref as Ref<HTMLButtonElement>} variant={variant} aria-label={label} title={inTooltip ? undefined : label} className={cx('sg-button--icon', className)} startIcon={icon} {...(rest as Omit<ButtonProps, IconButtonNotOwn>)} />;
+}) as {
+  /* as Button's */
+  <C extends ComponentType<any>>(p: IconButtonComponentProps<C>): ReactElement | null;
+  (p: IconButtonLinkProps & RefAttributes<HTMLAnchorElement>): ReactElement | null;
+  (p: IconButtonProps & RefAttributes<HTMLButtonElement>): ReactElement | null;
+  (p: IconButtonOrLinkProps & RefAttributes<HTMLButtonElement | HTMLAnchorElement>): ReactElement | null;
+  displayName?: string;
+  readonly $$typeof: symbol;
+};
 
-/** One glass shared by several buttons; as tall as a standalone button of the same size. */
-export const ButtonGroup = /* @__PURE__ */ forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement> & {
+export type ButtonGroupProps = HTMLAttributes<HTMLDivElement> & {
   /** stacks the buttons in a column */
   vertical?: boolean;
   /** the shared glass behind the buttons; false leaves them on their own */
   glass?: boolean;
   /** the group's height and corners; match the buttons' own `size` (it does not set theirs) */
   size?: 'sm' | 'md' | 'lg';
-}>(function ButtonGroup({ vertical, glass = true, size = 'md', className, ...rest }, ref) {
+};
+/** One glass shared by several buttons; as tall as a standalone button of the same size. */
+export const ButtonGroup = /* @__PURE__ */ forwardRef<HTMLDivElement, ButtonGroupProps>(function ButtonGroup({ vertical, glass = true, size = 'md', className, ...rest }, ref) {
   const lightRef = useGlassLight(glass);
   const forwarded = useMergedRefs(ref, lightRef);
   return <div ref={forwarded} role="group" className={cx('sg-button-group', size !== 'md' && `sg-button-group--${size}`, vertical && 'sg-button-group--vertical', glass && glassClass('regular'), className)} {...rest} />;
@@ -933,7 +1038,7 @@ export type SegmentOption<T extends string> = {
 };
 export type SegmentedControlProps<T extends string> = Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue' | 'aria-label' | 'children'> & {
   /** the segments, in order; without a value the first enabled one is selected */
-  options: SegmentOption<T>[];
+  options: readonly SegmentOption<T>[];
   value?: T; defaultValue?: T; onChange?: (v: T) => void;
   /** 'sm' is shorter, for toolbars and card headers */
   size?: 'sm' | 'md';
@@ -1023,7 +1128,7 @@ export type TabBarProps = Omit<HTMLAttributes<HTMLElement>, 'onChange' | 'defaul
   value?: string; defaultValue?: string; onChange?: (v: string) => void;
   /** the tabs: one or more `Tab` elements, in the order they are shown (TabBar reads their options and draws them; a
       Tab renders nothing on its own) */
-  children: ReactElement<TabProps> | ReactElement<TabProps>[];
+  children: ReactElement<TabProps> | readonly ReactElement<TabProps>[];
   /** an action at the end of the bar, after a hairline (e.g. search): a TabBarAction. It is not a tab, so the
       selection never travels to it */
   action?: ReactNode;
@@ -1087,14 +1192,15 @@ export const TabBar = /* @__PURE__ */ forwardRef<HTMLElement, TabBarProps>(funct
   );
 });
 
-/** An action in a TabBar's `action` slot: an icon at the end of the bar, on the same glass, pressed like a tab. */
-export const TabBarAction = /* @__PURE__ */ forwardRef<HTMLButtonElement, Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & {
+export type TabBarActionProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & {
   /** the icon, the only visible content */
   icon: ReactNode;
   /** the accessible name, also shown as the browser's tooltip (`title`) unless one is given; as a Tooltip's trigger it
       is left out, and the Tooltip shows instead */
   label: string;
-}>(function TabBarAction({ icon, label, className, ...rest }, ref) {
+};
+/** An action in a TabBar's `action` slot: an icon at the end of the bar, on the same glass, pressed like a tab. */
+export const TabBarAction = /* @__PURE__ */ forwardRef<HTMLButtonElement, TabBarActionProps>(function TabBarAction({ icon, label, className, ...rest }, ref) {
   const inTooltip = useContext(InTooltip);
   useDevWarning('TabBarAction', 'no name', nameless(rest, label, null, inTooltip));   /* its icon is hidden: no name comes from it */
   return (
@@ -1816,8 +1922,6 @@ type CardLinkProps = CardLinkOwn & Omit<AnchorHTMLAttributes<HTMLAnchorElement>,
       component's options (`to`, …), and the component must render an `<a href>` */
   component?: 'a';
 };
-/* Omit over each member of a union, so an adapter whose props are a union keeps each branch's required props */
-type CardOmitEach<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 /** A link card rendered through another component, e.g. a router link: Card takes that component's options (`to`, …),
     and the component must render an `<a href>` and pass on to it the ref, `className`, children, events and ARIA
     attributes. */
@@ -1827,7 +1931,7 @@ export type CardComponentProps<C extends ComponentType<any>> = CardLinkOwn & {
   component: C;
   /** ref to the rendered element; typed as `HTMLElement` like other cards, so a ref to the anchor also fits */
   ref?: Ref<HTMLElement>;
-} & CardOmitEach<ComponentPropsWithRef<C>, CardLinkNotOwn | 'ref'>;
+} & OmitEach<ComponentPropsWithRef<C>, CardLinkNotOwn | 'ref'>;
 /** Card's options: a static card, a button card (`interactive`) or a link card (`href`, or `component`). */
 export type CardProps = CardStaticProps | CardButtonProps | CardLinkProps;
 
@@ -1908,14 +2012,16 @@ export const Card = /* @__PURE__ */ forwardRef<HTMLElement, AnyCardProps>(functi
      HTMLElement), as before the branches: a ref to the exact element also fits */
   (p: CardProps & { ref?: Ref<HTMLElement> }): ReactElement | null;
 };
+export type CardMediaProps = React.ImgHTMLAttributes<HTMLImageElement>;
 /** A picture across the card, edge to edge. It is decorative unless given an `alt` (default ''). An app's className is
     added to its own. */
-export const CardMedia = /* @__PURE__ */ forwardRef<HTMLImageElement, React.ImgHTMLAttributes<HTMLImageElement>>(function CardMedia({ className, ...p }, ref) {
+export const CardMedia = /* @__PURE__ */ forwardRef<HTMLImageElement, CardMediaProps>(function CardMedia({ className, ...p }, ref) {
   return <img ref={ref} alt="" {...p} className={cx('sg-card__media', className)} />;
 });
+export type CardBodyProps = HTMLAttributes<HTMLElement>;
 /** The card's content, padded. Inside a button card it is a span (a button holds phrasing content only), elsewhere a
     div; it lays out the same either way. */
-export const CardBody = /* @__PURE__ */ forwardRef<HTMLElement, HTMLAttributes<HTMLElement>>(function CardBody({ className, ...p }, ref) {
+export const CardBody = /* @__PURE__ */ forwardRef<HTMLElement, CardBodyProps>(function CardBody({ className, ...p }, ref) {
   const inButton = useContext(CardInButton);
   const Tag = inButton ? 'span' : 'div';
   return <Tag ref={ref as Ref<HTMLDivElement>} className={cx('sg-card__body', className)} {...p} />;

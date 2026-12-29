@@ -2,7 +2,7 @@ import { renderToString } from 'react-dom/server';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, act, waitFor, within } from '@testing-library/react';
 import { hydrateRoot } from 'react-dom/client';
-import { Activity, Suspense, startTransition, use, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Activity, createRef, forwardRef, Suspense, startTransition, use, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button, IconButton, Switch, Slider, SegmentedControl, TextField, Dialog, Menu, MenuItem, MenuRadioGroup, MenuSeparator, Popover, TabBar, Tab, Stepper, ThemeProvider, createTheme, Chip, Portal, Tabs,
   Sheet, ActionSheet, Avatar, Badge, Card, useLocale, Toaster, Banner, Meter, Stat, Pagination, WeekdayPicker, DataTable, describeWeekdays,
   Sidebar, SidebarSection, SidebarItem, List, ListItem, PageControl, SearchField } from '../src';
@@ -98,6 +98,44 @@ describe('Button', () => {
   it('renders as a link with component="a"', () => {
     render(<Button component="a" href="/x">이동</Button>);
     expect(screen.getByRole('link', { name: '이동' }).getAttribute('href')).toBe('/x');
+  });
+  it('renders through a router\'s link, which gets its own options, the ref and the class', () => {
+    const RouterLink = forwardRef<HTMLAnchorElement, { to: string; className?: string; children?: ReactNode }>(function RouterLink({ to, ...p }, r) { return <a ref={r} {...p} href={`/app${to}`} />; });
+    const ref = createRef<HTMLAnchorElement>(), icon = createRef<HTMLAnchorElement>();
+    render(<><Button component={RouterLink} to="/x" ref={ref} className="mine">이동</Button><IconButton component={RouterLink} to="/y" ref={icon} icon="→" label="다음" /></>);
+    const a = screen.getByRole('link', { name: '이동' });
+    expect(a.getAttribute('href')).toBe('/app/x'); expect(a.classList.contains('mine')).toBe(true); expect(a.classList.contains('sg-button')).toBe(true);
+    expect(ref.current).toBe(a); expect(icon.current).toBe(screen.getByRole('link', { name: '다음' }));
+  });
+  it('hands a component no href, type, disabled or role of its own, so one that spreads its props last keeps its link', () => {
+    const got: Record<string, unknown>[] = [];
+    const Spreads = forwardRef<HTMLAnchorElement, { to: string; children?: ReactNode }>(function Spreads({ to, ...p }, r) { got.push(p); return <a ref={r} href={`/app${to}`} {...p} />; });
+    const { rerender } = render(<Button component={Spreads} to="/x">이동</Button>);
+    expect(screen.getByRole('link', { name: '이동' }).getAttribute('href')).toBe('/app/x');
+    expect(['href', 'type', 'disabled', 'role'].filter((k) => k in got.at(-1)!)).toEqual([]);
+    /* blocked, it is left without one, and is told so: its click is prevented */
+    for (const block of [{ disabled: true }, { loading: true }]) {
+      rerender(<Button component={Spreads} to="/x" {...block}>이동</Button>);
+      const a = screen.getByText('이동').closest('a')!;
+      expect([a.hasAttribute('href'), a.getAttribute('aria-disabled')]).toEqual([false, 'true']);
+      expect(['type', 'disabled', 'role'].filter((k) => k in got.at(-1)!)).toEqual([]);
+      expect(fireEvent.click(a)).toBe(false);
+    }
+  });
+  it('hands a component the href it was given, blocked too: an adapter may need it to render', () => {
+    const got: unknown[] = [], href = { pathname: '/x' };
+    const PathLink = forwardRef<HTMLAnchorElement, { href: { pathname: string }; children?: ReactNode }>(function PathLink({ href, ...p }, r) { got.push(href); return <a ref={r} href={href.pathname} {...p} />; });
+    const { rerender } = render(<Button component={PathLink} href={href}>이동</Button>);
+    expect(screen.getByRole('link', { name: '이동' }).getAttribute('href')).toBe('/x');
+    for (const block of [{ disabled: true }, { loading: true }]) {
+      rerender(<Button component={PathLink} href={href} {...block}>이동</Button>);
+      const a = screen.getByText('이동').closest('a')!;
+      expect(got.at(-1)).toBe(href);
+      expect(a.getAttribute('aria-disabled')).toBe('true');
+      expect(fireEvent.click(a)).toBe(false);
+      expect(renderToString(<Button component={PathLink} href={href} {...block}>이동</Button>)).toContain('aria-disabled="true"');
+    }
+    expect(renderToString(<IconButton component={PathLink} href={href} disabled icon="→" label="다음" />)).toContain('aria-disabled="true"');
   });
   it('is a link when given an href, and a disabled link cannot be followed', () => {
     const on = vi.fn((e: { preventDefault: () => void }) => e.preventDefault());

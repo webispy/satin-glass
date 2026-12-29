@@ -33,7 +33,7 @@ export type KeyValueItem = {
 
 export type KeyValueListProps = Omit<HTMLAttributes<HTMLDListElement>, 'children'> & {
   /** the rows, in order */
-  items: KeyValueItem[];
+  items: readonly KeyValueItem[];
   /** row height and text size: 'regular' (rows from 44 px, 15 px text) or 'compact' (from 36 px, 13 px text) */
   density?: 'regular' | 'compact';
   /** the label column's width: 'auto' (the longest label) or a CSS length (a number is px); at most 40% of the list

@@ -22,10 +22,10 @@ export type { SequenceLifeline, SequenceMessage } from './sequencechart-layout';
 
 export type SequenceChartProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
   /** the parties, as columns in this order (from the right in a right-to-left page) */
-  lifelines: SequenceLifeline[];
+  lifelines: readonly SequenceLifeline[];
   /** the messages, as rows in this order. One naming a lifeline that is not there, repeating an id or going to its
       own lifeline is not drawn (it stays in the table, marked) */
-  messages: SequenceMessage[];
+  messages: readonly SequenceMessage[];
   /** the messages become toggle buttons: a press, Enter or Space chooses its exchange (every message sharing it); a
       press on a chosen one, or Escape, lets it go (default false: the plot is one image, read with the arrow keys) */
   selectable?: boolean;

@@ -65,7 +65,7 @@ export type Crumb = {
 };
 export type BreadcrumbsProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
   /** the levels, from the top down; the last is the current page (aria-current, not a link) */
-  items: Crumb[];
+  items: readonly Crumb[];
   /** fold the middle when there are more levels than this. A trail too narrow for the levels it shows folds more of
       them, whatever their number, and gives them back as the room returns; the current page always stays. `Infinity`
       (or any number the trail never reaches) folds for want of room only; 0 never folds, by count or for want of

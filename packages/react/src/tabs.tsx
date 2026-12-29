@@ -40,7 +40,7 @@ export type TabsProps<T extends string = string> = Omit<HTMLAttributes<HTMLDivEl
       scroll positions and component state inside the previous tab do not carry over, and are not kept for a return
       to it; to keep typed text and state, set `keepMounted`, or hold the state in the app, above `Tabs`. If the
       focus was inside the content that went, the panel takes it unless something else has. */
-  items: TabItem<T>[];
+  items: readonly TabItem<T>[];
   value?: T; defaultValue?: T; onChange?: (value: T) => void;
   /** 'underline' (default): one line, scrolls when it overflows; 'pill': wraps onto more lines */
   variant?: 'underline' | 'pill';
