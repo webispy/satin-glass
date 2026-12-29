@@ -3,7 +3,8 @@
    Tab or Alt+↑ choose; Esc or a click outside closes without change. The panel blooms from the button. */
 import { forwardRef, useEffect, useMemo, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import type { Placement } from '@satin-glass/core';
-import { chain, cx, dataAttrs, type DataAttributes, mergeRefs, popupLabel, startsWithTyped, useIsoLayoutEffect, useResettable, useStableId } from './utils';
+import { chain, cx, dataAttrs, type DataAttributes, DEV, mergeRefs, popupLabel, startsWithTyped, useIsoLayoutEffect, useResettable, useStableId } from './utils';
+import { devWarn, useDevWarning } from './dev-warning';
 import { useFormField } from './form-field';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
@@ -89,6 +90,11 @@ const ChevronsIcon = (p: { className?: string }) => (
 const isGroup = <T extends string>(x: SelectOption<T> | SelectGroup<T>): x is SelectGroup<T> => 'options' in x;
 const textOf = <T extends string>(o: SelectOption<T>) => (o.textValue ?? (typeof o.label === 'string' ? o.label : String(o.value))).toLocaleLowerCase();
 
+/* development only: two options with one value cannot be told apart */
+const useRepeatedValue = DEV ? (flat: { value: string }[]) => {
+  const twice = useMemo(() => { const seen = new Set<string>(); return flat.find((o) => seen.has(o.value) || !seen.add(o.value)); }, [flat]);
+  useDevWarning('Select', 'repeated value', !!twice && `two options have the value "${twice.value}"; give each its own (in all groups together), or both are marked as chosen and the first is shown`);
+} : () => {};
 export const Select = /* @__PURE__ */ forwardRef(function Select<T extends string = string>(
   { options, value, defaultValue = null, onChange, placeholder: placeholderProp, label, helperText, error: errorProp, disabled, name, required, requiredMessage, form, variant = 'field', placement = 'bottom-start', id, className, style, 'aria-label': ariaLabel, 'aria-describedby': appDescribedBy, onClick, onKeyDown, ...rest }: SelectProps<T>,
   ref: React.Ref<HTMLButtonElement>,
@@ -96,6 +102,8 @@ export const Select = /* @__PURE__ */ forwardRef(function Select<T extends strin
   const [v, setV, resetV] = useResettable<T | null>(value, defaultValue, onChange as (v: T | null) => void);
   const words = useMessages(), lang = useWordLang(), placeholder = placeholderProp ?? words.selectPlaceholder;
   const flat = useMemo(() => options.flatMap((x) => (isGroup(x) ? x.options : [x])), [options]);
+  useRepeatedValue(flat);
+  const lost = useRef(false);
   const enabled = useMemo(() => flat.map((o, i) => (o.disabled ? -1 : i)).filter((i) => i >= 0), [flat]);
   const selectedIndex = flat.findIndex((o) => o.value === v);
   const selected = selectedIndex >= 0 ? flat[selectedIndex] : null;
@@ -154,6 +162,7 @@ export const Select = /* @__PURE__ */ forwardRef(function Select<T extends strin
   const choose = (i: number) => {
     const o = flat[i];
     if (!o || o.disabled) return;
+    if (DEV && value !== undefined && !onChange && o.value !== v) devWarn(lost, 'Select', 'no onChange', 'an option was chosen, but nothing changes: with `value`, give it an `onChange` that sets the value, or use `defaultValue`');
     setV(o.value); setOpen(false);
     /* Safari does not focus a button on click: make sure the select has focus after a choice, so the keyboard
        can carry on from it */

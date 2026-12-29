@@ -467,15 +467,15 @@ export const WIDGETS = '[role="listbox"], [role="grid"], [role="treegrid"], [rol
     either, and one that loads the package with no bundler at all must not throw (it counts as development). */
 export const DEV: boolean = /* @__PURE__ */ (() => { try { return process.env.NODE_ENV !== 'production'; } catch { return true; } })();
 
-/* Problems with a chart's data, each said once per chart in the browser's console, in development only and never from
-   the server. The first MAX_SAID are said, then that the rest are not: `seen` (the chart's own, in a ref) keeps no more,
-   however many malformed records a long run brings */
+/* Problems with the data of a chart or tree, each said once per component in the browser's console, in development only
+   and never from the server. The first MAX_SAID are said, then that the rest are not: `seen` (the component's own, in a
+   ref) keeps no more, however many malformed records a long run brings */
 const MAX_SAID = 20;
-export function warnOnce(seen: { current: Set<string> | null }, chart: string, problem: string): void {
+export function warnOnce(seen: { current: Set<string> | null }, component: string, problem: string): void {
   if (!DEV || typeof document === 'undefined') return;
   const s = (seen.current ??= new Set());
   if (s.size >= MAX_SAID || s.has(problem)) return;
   s.add(problem);
-  console.warn(`@satin-glass/react ${chart}: ${problem}`);
-  if (s.size === MAX_SAID) console.warn(`@satin-glass/react ${chart}: further problems of this chart are not reported`);
+  console.warn(`@satin-glass/react ${component}: ${problem}`);
+  if (s.size === MAX_SAID) console.warn(`@satin-glass/react ${component}: further problems of this kind are not reported`);
 }

@@ -17,6 +17,7 @@
    own font (once the fonts are known, and again when one finishes loading): one correction at most per font load. */
 import { forwardRef, useEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 import { dirOf, place, pushLayer } from '@satin-glass/core';
+import { useChartName } from './dev-warning';
 import { cx, useControllable, useIsoLayoutEffect, useLatest, useStableId, warnOnce } from './utils';
 import { fallbackLang, isSupplied, useLocaleOf, useMessages } from './messages';
 import { defaultFmt, nf } from './chart-format';
@@ -78,6 +79,7 @@ export const TransitionGraph = /* @__PURE__ */ forwardRef<HTMLElement, Transitio
   nodes, edges, kinds: kindsIn = NO_KINDS, legend = true, format, valueLabel, selectable = false, selected, defaultSelected = null,
   onSelectedChange, locale: localeProp, 'aria-label': label, caption, className, style, ...rest
 }, ref) {
+  useChartName('TransitionGraph', label);
   const locale = useLocaleOf(localeProp), words = useMessages(locale), W = words.transitionGraph;
   const fmt = useMemo(() => format ?? defaultFmt(locale), [format, locale]);
   /* the tables give a value in full (the drawing's may be compact) */

@@ -12,6 +12,7 @@
    The heads' widths are estimated on the server and in the first client render, then measured in their font. */
 import { forwardRef, useEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type HTMLAttributes, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { dirOf, place, pushLayer } from '@satin-glass/core';
+import { useChartName } from './dev-warning';
 import { cx, useControllable, useIsoLayoutEffect, useLatest, useStableId, warnOnce } from './utils';
 import { fallbackLang, isSupplied, useLocaleOf, useMessages } from './messages';
 import { Portal } from './foundation';
@@ -58,6 +59,7 @@ export const SequenceChart = /* @__PURE__ */ forwardRef<HTMLElement, SequenceCha
   lifelines, messages, selectable = false, selected, defaultSelected = null, onSelectedChange, maxHeight,
   locale: localeProp, 'aria-label': label, caption, className, style, ...rest
 }, ref) {
+  useChartName('SequenceChart', label);
   const locale = useLocaleOf(localeProp), words = useMessages(locale), W = words.sequenceChart;
   const plotRef = useRef<HTMLDivElement>(null), scrollRef = useRef<HTMLDivElement>(null);
   const s = useMemo(() => readSequence(lifelines, messages), [lifelines, messages]);

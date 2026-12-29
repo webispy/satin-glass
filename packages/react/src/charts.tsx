@@ -11,6 +11,7 @@
    land at once. */
 import { forwardRef, useEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type Ref, type RefObject } from 'react';
 import { Spring, animate, fade, loop, motionFor, prefersReducedMotion, springTiming, timing, eventWithin } from '@satin-glass/core';
+import { useChartName } from './dev-warning';
 import { cx, mergeRefs, useIsoLayoutEffect, useStableId, type Tone } from './utils';
 import { useLocaleOf, useMessages } from './messages';
 import { niceTicks } from './ticks';
@@ -517,6 +518,7 @@ function paintFade(el: Element | null, g: Fade): boolean {
   return true;
 }
 export const LineChart = /* @__PURE__ */ forwardRef<HTMLElement, LineChartProps>(function LineChart({ data, x, series, area, curve = 'smooth', zero, height = 240, yFormat, xFormat: xFormatProp, legend = true, locale: localeProp, 'aria-label': label, caption, className, style, ...rest }, fref) {
+  useChartName('LineChart', label);
   const locale = useLocaleOf(localeProp);
   const fmt = yFormat ?? defaultFmt(locale), xFormat = xFormatProp ?? asIs;
   const [box, measured] = useWidth<HTMLDivElement>();
@@ -827,6 +829,7 @@ function drawnTicks(s: Shown, axis: 0 | 1, from: number[], to: number[], p: numb
 }
 
 export const ScatterChart = /* @__PURE__ */ forwardRef<HTMLElement, ScatterChartProps>(function ScatterChart({ data, x, y, pointLabel, group, groups: groupsProp, highlight, xScale = 'linear', yScale = 'linear', xLabel = x, yLabel = y, xFormat, yFormat, height = 280, legend = true, locale: localeProp, 'aria-label': label, caption, className, style, ...rest }, fref) {
+  useChartName('ScatterChart', label);
   const locale = useLocaleOf(localeProp), words = useMessages(locale);
   const fx = xFormat ?? defaultFmt(locale), fy = yFormat ?? defaultFmt(locale), groups = groupsProp ?? NO_GROUPS;
   const [box, measured] = useWidth<HTMLDivElement>();
@@ -1415,6 +1418,7 @@ function useBarTable(label: string, series: ChartSeries[], data: ChartDatum[], x
 }
 
 export const BarChart = /* @__PURE__ */ forwardRef<HTMLElement, BarChartProps>(function BarChart({ orientation = 'vertical', legend = true, ...rest }, fref) {
+  useChartName('BarChart', rest['aria-label']);
   /* two layouts of one chart; switching between them starts the chart again (its entrance plays, the legend's choices
      reset), as a new chart. The height's default is each layout's own */
   return orientation === 'horizontal' ? <BarRows {...rest} legend={legend} fref={fref} /> : <BarColumns {...rest} legend={legend} fref={fref} />;
@@ -2049,6 +2053,7 @@ export type DonutChartProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
 };
 
 export const DonutChart = /* @__PURE__ */ forwardRef<HTMLElement, DonutChartProps>(function DonutChart({ data, size = 180, thickness = 22, centerLabel, centerValue, format, locale: localeProp, 'aria-label': label, className, style, ...rest }, ref) {
+  useChartName('DonutChart', label);
   const locale = useLocaleOf(localeProp), words = useMessages(locale);
   const fmt = format ?? defaultFmt(locale);
   /* a share counts only a finite value above 0 (a NaN poisoned every share); the total shown is the real one (an

@@ -22,7 +22,8 @@ import { CheckIcon, ChevronRightIcon, ErrorIcon } from './icons';
 import { isSupplied, useLocaleOf, useMessages } from './messages';
 import { activeIn, wordsLocale } from './elapsed';
 import { Portal, useLocale } from './foundation';
-import { cx, dataAttrs, type DataAttributes, useControllable, useIsoLayoutEffect, useMergedRefs, useStableId } from './utils';
+import { cx, dataAttrs, DEV, type DataAttributes, useControllable, useIsoLayoutEffect, useMergedRefs, useStableId, warnOnce } from './utils';
+import { blank, useDevWarning } from './dev-warning';
 import { createTypeAhead } from './typeahead';
 
 /** One item of a TreeView, a branch when it has children (loaded or still to load) */
@@ -470,7 +471,8 @@ export const TreeView = /* @__PURE__ */ forwardRef<HTMLDivElement, TreeViewProps
 
   /* ---- loading on demand */
   const mounted = useRef(false);
-  const warned = useRef(new Set<string>());
+  /* what was said, each kind with its own limit */
+  const saidLoads = useRef<Set<string> | null>(null), saidLabels = useRef<Set<string> | null>(null);
   const toWarn = useRef(new Set<string>());
   /* the status line, and the load it speaks for (cleared when that load succeeds: the rows say the rest) */
   const [said, setSaid] = useState<{ text: string; lang: string | undefined; id: string | null }>({ text: '', lang: undefined, id: null });
@@ -510,7 +512,7 @@ export const TreeView = /* @__PURE__ */ forwardRef<HTMLDivElement, TreeViewProps
     p.then(() => {
       const o = ours();
       if (!o) return;
-      o.r.status = 'resolved'; toWarn.current.add(id); bumpLoads();
+      o.r.status = 'resolved'; if (DEV) toWarn.current.add(id); bumpLoads();
       unsay(id);
     }, () => {
       const o = ours();
@@ -539,9 +541,8 @@ export const TreeView = /* @__PURE__ */ forwardRef<HTMLDivElement, TreeViewProps
     for (const id of readerOpened.current) if (!openSet.has(id)) readerOpened.current.delete(id);
     for (const id of toWarn.current) {
       const it = index.get(id)?.item;
-      if (it && toLoad(it) && !warned.current.has(id)) {
-        warned.current.add(id);
-        console.warn(`@satin-glass/react TreeView: onLoadChildren for "${id}" resolved, but the item still has no children; give it \`children\` (an empty array for none)`);
+      if (it && toLoad(it)) {
+        warnOnce(saidLoads, 'TreeView', `onLoadChildren for "${id}" resolved, but the item still has no children; give it \`children\` (an empty array for none)`);
       }
     }
     toWarn.current.clear();
@@ -556,17 +557,12 @@ export const TreeView = /* @__PURE__ */ forwardRef<HTMLDivElement, TreeViewProps
 
   /* a JSX label without textValue has no name to type to and is named by its content */
   useEffect(() => {
-    if (!label && !ariaLabelledby && !ariaLabel && !warned.current.has('\u0000name')) {
-      warned.current.add('\u0000name');
-      console.warn('@satin-glass/react TreeView: give it a `label` or `aria-labelledby`');
-    }
+    if (!DEV) return;
     for (const [id, { item }] of index) {
-      if (typeof item.label !== 'string' && !item.textValue && !warned.current.has(`\u0000t${id}`)) {
-        warned.current.add(`\u0000t${id}`);
-        console.warn(`@satin-glass/react TreeView: item "${id}" has a label that is not a string; give it a \`textValue\``);
-      }
+      if (typeof item.label !== 'string' && blank(item.textValue)) warnOnce(saidLabels, 'TreeView', `item "${id}" has a label that is not a string; give it a \`textValue\``);
     }
-  }, [index]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [index]);
+  useDevWarning('TreeView', 'no name', DEV && blank(ariaLabelledby || (label ?? ariaLabel)) && 'it has no name: give it a `label` or `aria-labelledby`');
 
   /* ---- the tooltip for a truncated label: one per tree, shown for the row under the pointer (after 500 ms) or with
      the keyboard focus (at once); the full label is already the row's name, so it is hidden from screen readers. As
