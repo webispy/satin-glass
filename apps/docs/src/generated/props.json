@@ -7696,10 +7696,10 @@
    },
    {
     "name": "rowKey",
-    "type": "(row: T) => string",
+    "type": "((row: T) => string) | (0 extends 1 & T ? string : keyof { [K in keyof T as {} extends Pick<T, K> ? never : T[K] extends string | number ? K : never]: K } & string)",
     "required": true,
     "default": null,
-    "description": "A stable key per row (selection and focus follow it through sorting and filtering)."
+    "description": "A stable key per row, unique across rows (selection and focus follow it through sorting and filtering): a function, or the name of a field that every row has, whose value is text or a number (numbers are converted to text, so `selected` has '7' for 7). A field name can be passed from a React Server Component; a function cannot."
    },
    {
     "name": "columnWidths",
@@ -7833,6 +7833,13 @@
     "required": false,
     "default": null,
     "description": "Total rows on the server (for screen readers when paging). With `childRows` or `groupBy`, the total is given as not known (-1): how many rows are open on the other pages, or headings there, cannot be told."
+   },
+   {
+    "name": "rowOffset",
+    "type": "number",
+    "required": false,
+    "default": "0",
+    "description": "How many rows come before the first of `rows` on the server, so screen readers are told each row's position among all the rows: 20 for the second page of 20 (default 0). Give the offset of the rows shown now, not of a page still loading. The positions are right only when `rows` is a slice in the server's order: sort and filter before slicing, with `manualSort` when the server sorts. Used only with `rowCount`; with `childRows` or `groupBy`, positions are counted within the page. A value that is not a non-negative whole number, or that puts the last row past `rowCount`, counts as 0."
    },
    {
     "name": "renderDetail",
@@ -14564,7 +14571,7 @@
     "type": "((row: T, ctx: { index: number; selected: boolean; pinned: boolean; }) => ReactNode)",
     "required": false,
     "default": null,
-    "description": "The cell's content (default: `row[key]`, a date written as the locale writes it in the device's time zone, with its time unless it is midnight (a convention: give `render` to always or never show the time), and true or false as text; a server-rendered date is written once the page is hydrated). A cell with a single control hands it the focus; one with several, or with a field, is entered with F2 (or Enter, without `onRowClick`) and left with Escape. In a table that draws only the rows in sight, what is taller than the row is cut. `pinned` is true in a summary row."
+    "description": "The cell's content (default: `row[key]`, a date written as the locale writes it in the device's time zone, with its time unless it is midnight (a convention: give `render` to always or never show the time), and true or false as text; a server-rendered date is written once the page is hydrated). A cell with a single control hands it the focus; one with several, or with a field, is entered with F2 (or Enter, without `onRowClick`) and left with Escape. In a table that draws only the rows in sight, what is taller than the row is cut. `index` counts from 0 within the page, whatever `rowOffset` is; `pinned` is true in a summary row."
    },
    {
     "name": "sticky",

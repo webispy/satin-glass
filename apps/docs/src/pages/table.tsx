@@ -548,7 +548,8 @@ function Server() {
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState<SortState>({ key: 'time', dir: 'desc' });
   const [loading, setLoading] = useState(true);
-  const [rows, setRows] = useState<Order[]>([]);
+  /* the rows shown and how many come before them, kept together: while a page loads, the last one is still there */
+  const [{ rows, offset }, setShown] = useState<{ rows: Order[]; offset: number }>({ rows: [], offset: 0 });
   /* a pretend server: sorts (text in the reader's language) and pages after a short delay */
   useEffect(() => {
     setLoading(true);
@@ -558,20 +559,21 @@ function Server() {
         const k = (sort.key === 'time' ? 'at' : sort.key) as keyof Order;
         s.sort((a, b) => { const x = a[k], y = b[k]; const c = typeof x === 'number' ? (x as number) - (y as number) : d.collator.compare(String(x), String(y)); return sort.dir === 'asc' ? c : -c; });
       }
-      setRows(s.slice((page - 1) * PAGE, page * PAGE)); setLoading(false);
+      const offset = (page - 1) * PAGE;
+      setShown({ rows: s.slice(offset, offset + PAGE), offset }); setLoading(false);
     }, 450);
     return () => clearTimeout(id);
   }, [page, sort, d]);
-  const from = d.num((page - 1) * PAGE + 1), to = d.num(Math.min(page * PAGE, d.ORDERS.length)), all = d.num(d.ORDERS.length);
+  const from = d.num(offset + 1), to = d.num(offset + rows.length), all = d.num(d.ORDERS.length);
   return (
     <Section id="server-sorting-and-paging" title={t({ en: 'Sorted and paged by a server', ko: '서버 정렬과 페이지네이션' })} intro={<L
-      en="With manualSort the table only reports that the sort changed and shows the rows it is given. Pagination moves between pages, and the total row count (rowCount) is exposed to screen readers."
-      ko="manualSort를 켜면 표는 정렬이 바뀌었다고 알리기만 하고, 받은 행을 그대로 보여 줍니다. 페이지 이동은 Pagination이 맡고, 전체 행 수(rowCount)는 스크린 리더에 알려 줍니다." />}>
+      en="With manualSort the table only reports that the sort changed and shows the rows it is given. Pagination moves between pages, and the total row count (rowCount) is exposed to screen readers. rowOffset says how many rows come before the current page, so screen readers also read each row's position among all the rows. rowKey can be a field name such as 'id' instead of a function, so a table can be rendered from a Server Component."
+      ko="manualSort를 켜면 표는 정렬이 바뀌었다고 알리기만 하고, 받은 행을 그대로 보여 줍니다. 페이지 이동은 Pagination이 맡고, 전체 행 수(rowCount)는 스크린 리더에 알려 줍니다. rowOffset에 현재 페이지 앞에 있는 행 수를 넣으면 스크린 리더가 전체에서 몇 번째 행인지도 읽습니다. rowKey에는 함수 대신 'id' 같은 필드 이름도 쓸 수 있어서 서버 컴포넌트에서 표를 렌더링할 수 있습니다." />}>
       <Demo col data-demo="table-server">
-        <DataTable<Order> aria-label={t({ en: 'Orders (server)', ko: '주문 (서버)' })} rows={rows} columns={orderColumns} rowKey={(r) => r.id} manualSort sort={sort} onSortChange={(s) => { setSort(s); setPage(1); }}
-          loading={loading} rowCount={d.ORDERS.length} density="compact" labels={labels} />
+        <DataTable<Order> aria-label={t({ en: 'Orders (server)', ko: '주문 (서버)' })} rows={rows} columns={orderColumns} rowKey="id" manualSort sort={sort} onSortChange={(s) => { setSort(s); setPage(1); }}
+          loading={loading} rowCount={d.ORDERS.length} rowOffset={offset} density="compact" labels={labels} />
         <div className="table-pager">
-          <Text variant="footnote" tone="secondary" as="span">{t({ en: `${from}–${to} of ${all}`, ko: `${all}건 중 ${from}–${to}` })}</Text>
+          <Text variant="footnote" tone="secondary" as="span">{rows.length ? t({ en: `${from}–${to} of ${all}`, ko: `${all}건 중 ${from}–${to}` }) : t({ en: `${all} orders`, ko: `${all}건` })}</Text>
           <Pagination page={page} pageCount={Math.ceil(d.ORDERS.length / PAGE)} onPageChange={setPage} aria-label={t({ en: 'Order pages', ko: '주문 페이지' })}
             labels={{ previous: t({ en: 'Previous page', ko: '이전 페이지' }), next: t({ en: 'Next page', ko: '다음 페이지' }), page: (n) => t({ en: `Page ${n}`, ko: `${n} 페이지` }) }} />
         </div>

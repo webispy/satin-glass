@@ -103,8 +103,8 @@ export type Column<T> = {
       its time unless it is midnight (a convention: give `render` to always or never show the time), and true or false
       as text; a server-rendered date is written once the page is hydrated). A cell with a single control hands it the
       focus; one with several, or with a field, is entered with F2 (or Enter, without `onRowClick`) and left with
-      Escape. In a table that draws only the rows in sight, what is taller than the row is cut. `pinned` is true in a
-      summary row */
+      Escape. In a table that draws only the rows in sight, what is taller than the row is cut. `index` counts from 0
+      within the page, whatever `rowOffset` is; `pinned` is true in a summary row */
   render?: (row: T, ctx: { index: number; selected: boolean; pinned: boolean }) => ReactNode;
   /** stays in view when the table scrolls sideways (leading columns only) */
   sticky?: boolean;
@@ -170,6 +170,11 @@ export type ColumnMeter<T> = {
   secondary?: (row: T, ctx: ColumnMeterContext) => string | number | null | undefined;
 };
 
+/* (#808) the fields that can key a row: declared and always there (`{} extends Pick<T, K>` is true of an optional field
+   and of an index signature, a pattern's included), and text or a number; of a union of row types, those that are so in
+   each. Rows typed `any` take any name */
+type KeyField<T> = 0 extends 1 & T ? string : keyof { [K in keyof T as {} extends Pick<T, K> ? never : T[K] extends string | number ? K : never]: K } & string;
+
 export type DataTableProps<T> = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'tabIndex' | 'aria-busy'> & {
   /** the rows, in the order shown when nothing is sorted */
   rows: T[];
@@ -177,8 +182,10 @@ export type DataTableProps<T> = Omit<HTMLAttributes<HTMLDivElement>, 'children' 
   columns: Column<T>[];
   /** keys of columns not shown (a ColumnChooser edits this); a hidden sorted column stops sorting */
   hiddenColumns?: string[];
-  /** a stable key per row (selection and focus follow it through sorting and filtering) */
-  rowKey: (row: T) => string;
+  /** a stable key per row, unique across rows (selection and focus follow it through sorting and filtering): a function,
+      or the name of a field that every row has, whose value is text or a number (numbers are converted to text, so
+      `selected` has '7' for 7). A field name can be passed from a React Server Component; a function cannot */
+  rowKey: ((row: T) => string) | KeyField<T>;
   /** names the table for assistive technology */
   'aria-label': string;
   /** the ids of elements that describe the table, read after its name: set on the grid itself, not on the box that
@@ -233,6 +240,13 @@ export type DataTableProps<T> = Omit<HTMLAttributes<HTMLDivElement>, 'children' 
   /** total rows on the server (for screen readers when paging). With `childRows` or `groupBy`, the total is given as
       not known (-1): how many rows are open on the other pages, or headings there, cannot be told */
   rowCount?: number;
+  /** how many rows come before the first of `rows` on the server, so screen readers are told each row's position among
+      all the rows: 20 for the second page of 20 (default 0). Give the offset of the rows shown now, not of a page still
+      loading. The positions are right only when `rows` is a slice in the server's order: sort and filter before slicing,
+      with `manualSort` when the server sorts. Used only with `rowCount`; with `childRows` or `groupBy`, positions are
+      counted within the page. A value that is not a non-negative whole number, or that puts the last row past
+      `rowCount`, counts as 0 */
+  rowOffset?: number;
   /** what a row opens to show: any content, across the table under the row. When set, the table adds a column of buttons
       that open and close the rows, frozen before the first column (pressing the row itself opens nothing). The content
       wraps in the table's visible width and stays in view as the columns scroll. Called only for rows that are open;
@@ -699,9 +713,9 @@ function WidthPanel({ name, locale, value, cell, read, min, words, langOf, onWid
 }
 
 export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
-  rows, columns: allColumns, hiddenColumns, rowKey, 'aria-label': label, 'aria-describedby': describedBy, sort, defaultSort = null, onSortChange, manualSort, selectable,
+  rows, columns: allColumns, hiddenColumns, rowKey: keyBy, 'aria-label': label, 'aria-describedby': describedBy, sort, defaultSort = null, onSortChange, manualSort, selectable,
   selected, defaultSelected = [], onSelectedChange, pinnedRows = [], columnLines = 'none', density = 'regular', maxHeight, loading, empty,
-  onRowClick, rowCount, rowState, locale: localeProp, copyable, labels = {}, columnWidths, defaultColumnWidths = NO_WIDTHS, onColumnWidthsChange,
+  onRowClick, rowCount, rowOffset = 0, rowState, locale: localeProp, copyable, labels = {}, columnWidths, defaultColumnWidths = NO_WIDTHS, onColumnWidthsChange,
   renderDetail, canExpand, expanded, defaultExpanded = NO_KEYS, onExpandedChange, childRows, openRows, defaultOpenRows = NO_KEYS, onOpenRowsChange,
   groupBy, groupLabel, collapsedGroups, defaultCollapsedGroups = NO_KEYS, onCollapsedGroupsChange, className, style, onScroll: appScroll, onPointerDown: appPointerDown, ...rest
 }: DataTableProps<T>, ref: Ref<HTMLDivElement>) {
@@ -710,6 +724,9 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
      ("Resize the Name column"), whose words would be marked with it */
   const wordLang = useWordLang(localeProp), langOf = (key: keyof typeof t, own?: unknown) => wordLang(own, t, key);
   const client = useClient();
+  /* (#808) a field's name reads the field, a getter of the row's class included; a function there is no key (`toString`
+     and the like, which every object inherits), and counts as a missing field. From here on a row's key is this function's */
+  const rowKey = useMemo(() => (typeof keyBy === 'function' ? keyBy : (row: T) => { const v = row[keyBy as keyof T]; return String(typeof v === 'function' ? undefined : v); }), [keyBy]);
   const [sortState, setSort] = useControllable<SortState>(sort, defaultSort, onSortChange);
   const [sel, setSel] = useControllable<string[]>(selected, defaultSelected, onSelectedChange);
   const selSet = useMemo(() => new Set(sel), [sel]);
@@ -2025,7 +2042,11 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
 
   const minWidth = baseSum;
   const showSkeleton = loading && N === 0;
-  const total = lines && rowCount !== undefined ? -1 : (rowCount ?? N) + P + (groups ? 2 : 1) + open.at.length;
+  /* (#808) the rows before this page. The details open on the other pages are not known: the total and the places count
+     this page's alone. Rows still shown from before the server had fewer count as the total, so that the last row, or its
+     detail, is never past it */
+  const before = !lines && rowCount !== undefined && Number.isInteger(rowOffset) && rowOffset > 0 && rowOffset + N <= rowCount ? rowOffset : 0;
+  const total = lines && rowCount !== undefined ? -1 : Math.max(rowCount ?? N, N) + P + (groups ? 2 : 1) + open.at.length;
   const table = (
     /* tabIndex -1: Firefox makes a scrolling box a tab stop of its own; here the grid's single tab stop scrolls it */
     <div ref={boxRef} {...rest} tabIndex={-1} className={cx('sg-table', `sg-table--${density}`, loading && 'sg-table--loading', resizable && 'sg-table--resizable', virtual && 'sg-table--virtual', maxHeight !== undefined && 'sg-table--scroll-y', auto && 'sg-table--auto', anchored && 'sg-table--anchored', className)} style={{ maxHeight, ...style, ...((hasDetail || !!parts) && { ['--_tbl-own' as string]: U, ...(boxW > 0 && { ['--_tbl-view' as string]: `${boxW}px` }) }), ['--_rh' as string]: `${rowH}px`, ['--_pin-h' as string]: `${P * rowH}px`, ['--_stick-w' as string]: auto ? '0' : live && stickyLeft[liveAt] !== undefined ? `calc(${stickyW}px + var(--_tbl-dx, 0px))` : `${stickyW}px` } as CSSProperties}
@@ -2108,7 +2129,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
             if (isGroup(row)) return heading(row, part.start + k, part === after && !k);
             const ri = part.start + k, key = keys[ri], isSel = selSet.has(key), st = rowState?.(row);
             /* open, or closed and still folding away; its place in the grid counts the details above it */
-            const isOpen = open.keys.has(key), index = (groups ? 3 : 2) + P + ri + (geo ? geo.above(ri) : 0);
+            const isOpen = open.keys.has(key), index = (groups ? 3 : 2) + P + before + ri + (geo ? geo.above(ri) : 0);
             const drawn = (
               <Fragment key={key}>
                 <tr aria-rowindex={index} aria-selected={selectable ? isSel : undefined} {...(lines && { 'aria-level': lines.level[ri], 'aria-posinset': lines.pos[ri], 'aria-setsize': lines.size[ri], 'aria-expanded': lines.kids[ri] ? lines.open[ri] : undefined })} data-muted={st?.muted || undefined} data-highlighted={st?.highlighted || undefined}

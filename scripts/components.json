@@ -2300,7 +2300,7 @@
    ]
   },
   "ColumnChooser": {
-   "src": "table.tsx:2180-2245",
+   "src": "table.tsx:2201-2266",
    "category": "data",
    "uses": [
     "Button",
@@ -3137,7 +3137,7 @@
    "suites": []
   },
   "DataTable": {
-   "src": "table.tsx:701-2152",
+   "src": "table.tsx:715-2173",
    "category": "data",
    "uses": [
     "Button",
@@ -20976,224 +20976,224 @@
   "table.tsx": [
    {
     "name": "ROW_H",
-    "lines": "307",
+    "lines": "321",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "SEL_W,DEFAULT_W,MIN_W,FLOOR_W,WIDTH_STEP,OVERSCAN,VIRTUAL_FROM,FLING_SETTLE,DETAIL_H",
-    "lines": "308",
+    "lines": "322",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "FOCUSABLE",
-    "lines": "309",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "COMPOSITE",
-    "lines": "310-313",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "KEEPS_KEYS",
-    "lines": "314-315",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "UNSTOPPED",
-    "lines": "316-318",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "CELL",
-    "lines": "319-320",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "GRID",
-    "lines": "321-322",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "GROUP_BOXES",
     "lines": "323",
     "owners": [
      "DataTable"
     ]
    },
    {
+    "name": "COMPOSITE",
+    "lines": "324-327",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "KEEPS_KEYS",
+    "lines": "328-329",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "UNSTOPPED",
+    "lines": "330-332",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "CELL",
+    "lines": "333-334",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "GRID",
+    "lines": "335-336",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "GROUP_BOXES",
+    "lines": "337",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
     "name": "INNER_TABBABLE",
-    "lines": "324",
+    "lines": "338",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "NO_SPEC",
-    "lines": "333",
+    "lines": "347",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "useAutoWidths",
-    "lines": "334-454",
+    "lines": "348-468",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "NO_KEYS",
-    "lines": "456-457",
+    "lines": "470-471",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "NONE_OPEN",
-    "lines": "458",
+    "lines": "472",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "isDetail",
-    "lines": "459-461",
+    "lines": "473-475",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "DETAIL_CELL,BAND_CELL",
-    "lines": "462",
+    "lines": "476",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "detailOf",
-    "lines": "463-464",
+    "lines": "477-478",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "geometry",
-    "lines": "468-483",
+    "lines": "482-497",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "useControlsIn",
-    "lines": "484-496",
+    "lines": "498-510",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "GroupLabel",
-    "lines": "497-502",
+    "lines": "511-516",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "DetailRow",
-    "lines": "515-573",
+    "lines": "529-587",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "Group",
-    "lines": "575-578",
+    "lines": "589-592",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "isGroup",
-    "lines": "579",
+    "lines": "593",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "treeLines",
-    "lines": "584-597",
+    "lines": "598-611",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "unfolded",
-    "lines": "599-611",
+    "lines": "613-625",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "sameTree",
-    "lines": "612-619",
+    "lines": "626-633",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "NO_WIDTHS",
-    "lines": "624-625",
+    "lines": "638-639",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "widthIn",
-    "lines": "626-629",
+    "lines": "640-643",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "ResizeGrip",
-    "lines": "637-670",
+    "lines": "651-684",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "WidthPanel",
-    "lines": "672-699",
+    "lines": "686-713",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "DataTable",
-    "lines": "701-2152",
+    "lines": "715-2173",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "ColumnChooser",
-    "lines": "2180-2245",
+    "lines": "2201-2266",
     "owners": [
      "ColumnChooser"
     ]
