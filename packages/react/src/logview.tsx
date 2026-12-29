@@ -687,13 +687,16 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
     lastTop.current = el.scrollTop; lastH.current = el.scrollHeight;
   };
   const baseOf = () => body.current?.offsetTop ?? 0;
-  /* the room kept at the bottom for the jump button while it shows: the stylesheet's (its padding at the end beyond
-     the padding at the top), so the two cannot disagree */
-  const clearance = () => {
-    const el = scroller.current;
-    if (!el || !shown) return 0;
-    const cs = getComputedStyle(el);
-    return Math.max(0, (parseFloat(cs.paddingBottom) || 0) - (parseFloat(cs.paddingTop) || 0));
+  /* the room under the last line that the jump button covers, there while it shows */
+  const room = useRef<HTMLDivElement | null>(null);
+  const clearance = () => room.current?.offsetHeight ?? 0;
+  /* the distance to the end of the lines, from their own end and not from the room's: the button shows by it, so it must
+     be the same with the button and without. Never more than is left to scroll (sizes are read in whole pixels) */
+  const toGo = () => {
+    const el = scroller.current, b = body.current;
+    if (!el || !b) return 0;
+    const end = b.offsetTop + b.offsetHeight + (parseFloat(getComputedStyle(el).paddingBottom) || 0);
+    return Math.min(end, el.scrollHeight) - el.clientHeight - el.scrollTop;
   };
   /* the anchor from the position: the first line in view and its distance from the view's top, read from the rows
      drawn (the estimates may not yet match them, just after wrapping), from the estimates when the view's top is over
@@ -814,21 +817,21 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
           lastTop.current = top;
           const clamped = el.scrollHeight - el.clientHeight - top < 1 && delta < 0;
           /* every line drawn (Show all lines), a move up is the browser's Find or a screen reader's cursor: the reader's */
-          if (!fromCommit && !clamped && !windowed && delta < 0 && el.scrollHeight - el.clientHeight - top - clearance() > 1) { request(false); takeAnchor(); setBelow(true); return null; }
+          if (!fromCommit && !clamped && !windowed && delta < 0 && toGo() > 1) { request(false); takeAnchor(); setBelow(true); return null; }
           if (tail() && !held()) { toEnd(); return null; }
           if (fromCommit || clamped) { putBack(); return null; }
-          setBelow(el.scrollHeight - el.clientHeight - top - clearance() > 1);
+          setBelow(toGo() > 1);
           takeAnchor();
           if (windowed) setWin(windowFor(false));
           return null;
         }
         gestureAt.current = now();
         lastTop.current = top;
-        const dist = el.scrollHeight - el.clientHeight - top - clearance();
+        const dist = toGo();
         if (delta < 0 && dist > 1) { dir = 'up'; holdUntil.current = now() + GESTURE_MS; schedule.current(); request(false); }
         else if (delta > 0 && dist <= END_ZONE) { dir = 'down'; request(true); }
       }
-      setBelow(el.scrollHeight - el.clientHeight - el.scrollTop - clearance() > 1);
+      setBelow(toGo() > 1);
       takeAnchor();
       if (windowed && n) {
         const y = el.scrollTop - baseOf(), vh = el.clientHeight;
@@ -962,7 +965,7 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
     }
     takeAnchor();
     lastH.current = el.scrollHeight;
-    setBelow(el.scrollHeight - el.clientHeight - el.scrollTop - clearance() > 1);
+    setBelow(toGo() > 1);
     /* the widest mounted row may measure wider than its columns say (a fallback glyph): the extent grows to it */
     if (!wrap && body.current && n) {
       /* the text's own width (the span stretches to the row), measured once per line and text: a row drawn before with
@@ -1170,6 +1173,7 @@ export const LogView = /* @__PURE__ */ forwardRef<HTMLDivElement, LogViewProps>(
             {rows}
             {bottomPad > 0 && <div className="sg-logview__spacer" aria-hidden="true" style={{ height: bottomPad }} />}
           </div>
+          {shown && <div ref={room} className="sg-logview__room" aria-hidden="true" />}
         </div>
       </div>
       {shown && (

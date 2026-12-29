@@ -181,14 +181,15 @@
 /* the scroller stops short of the rounded corners (CodeBlock's rim, §9): 4 px in from the sides, 6 px up from the bottom */
 .sg-logview__scroll { position: relative; box-sizing: border-box; min-width: 0; margin: 0 4px 6px; padding-block: 8px; overflow: auto; overflow-anchor: none; overscroll-behavior-x: contain; overscroll-behavior-y: contain; border-radius: 0 0 calc(var(--_radius) - 4px) calc(var(--_radius) - 4px); font-family: var(--sg-font-mono); font-size: 13px; line-height: 20px; color: var(--sg-label); tab-size: 8; }
 .sg-logview__scroll:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }
-/* the jump button's room at the bottom, kept while it shows */
-/* the room the jump button covers at the end; the component reads it back as the padding beyond the top's */
-.sg-logview[data-jump] .sg-logview__scroll { padding-block-end: calc(8px + var(--_jump-room)); }
 .sg-logview__lines { position: relative; display: flex; align-items: flex-start; box-sizing: border-box; min-width: 100%; width: max-content; --_gutter-w: 0px; }
 .sg-logview__rows { flex: 1 1 auto; min-width: 0; }
 .sg-logview__lines--numbered { --_gutter-w: calc(var(--_digits, 1) * 1ch + 20px); }
 .sg-logview[data-wrap] .sg-logview__lines { width: auto; }
 .sg-logview__probe { position: absolute; top: 0; left: 0; visibility: hidden; white-space: pre; pointer-events: none; }
+/* the room the jump button covers at the end, there while it shows: past the lines and the padding under them, out of
+   the flow, so there is more to scroll and the box is no taller (a taller one could show the last line, and so hide
+   the button that made it taller) */
+.sg-logview__room { position: absolute; top: calc(100% + 8px); left: 0; width: 1px; height: var(--_jump-room); visibility: hidden; pointer-events: none; }
 .sg-logview__spacer { display: block; }
 .sg-logview__line { display: flex; min-height: 20px; }
 .sg-logview:not([data-wrap]) .sg-logview__line { height: 20px; overflow-y: clip; }
