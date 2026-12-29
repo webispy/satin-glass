@@ -31,6 +31,8 @@ const useSaid = (component: string, kind: string, problem: string | false) => {
     problem, always in the same order. In production it is an empty function: work out a costly `problem` behind DEV */
 export const useDevWarning: (component: string, kind: string, problem: string | false) => void = DEV ? useSaid : () => {};
 
+/** Internal. The first value that comes a second time */
+export const repeated = <T>(values: readonly T[]): T | undefined => { const seen = new Set<T>(); return values.find((v) => seen.has(v) || !seen.add(v)); };
 /** Internal. An option that names something, but is left out, blank or not text */
 export const blank = (name: unknown): boolean => typeof name !== 'string' || !name.trim();
 /** Internal. The same for a chart, whose plot takes its name from this option alone */

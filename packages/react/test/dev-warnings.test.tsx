@@ -1,6 +1,6 @@
 /* #825 (R-511): what a component says of a mistake in how it is used, in development only: once per instance, the first
    twenty of a kind, and nothing of what a correct app does too */
-// components: IconButton, TabBarAction, SegmentedControl, Tab, TabBar, Select, TreeView, LineChart, RibbonChart, Heatmap
+// components: IconButton, TabBarAction, SegmentedControl, Tab, TabBar, Select, TreeView, LineChart, RibbonChart, Heatmap, DataTable
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { StrictMode, Suspense, type ReactElement } from 'react';
 import { renderToString } from 'react-dom/server';
@@ -21,6 +21,8 @@ const none = undefined as never;
 const icon = <svg />;
 const opts = [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }];
 
+const ROWS = [{ id: '1', name: 'a' }, { id: '2', name: 'b' }], COLS = [{ key: 'name', header: 'Name' }];
+
 const WRONG: [string, (l: Lib) => ReactElement, RegExp][] = [
   ['IconButton without a label', (l) => <l.IconButton icon={icon} label={none} />, /^IconButton: it has no name for a screen reader/],
   ['IconButton with a blank one', (l) => <l.IconButton icon={icon} label=" " />, /^IconButton: /],
@@ -34,6 +36,12 @@ const WRONG: [string, (l: Lib) => ReactElement, RegExp][] = [
   ['Select, one value twice across groups', (l) => <l.Select label="S" options={[{ label: 'G', options: opts }, { label: 'H', options: opts }]} />, /^Select: two options have the value "a"/],
   ['TreeView without a name', (l) => <l.TreeView items={[{ id: 'a', label: 'A' }]} />, /^TreeView: it has no name/],
   ['TreeView whose blank label hides its aria-label', (l) => <l.TreeView label="" aria-label="Files" items={[{ id: 'a', label: 'A' }]} />, /^TreeView: it has no name/],
+  ['DataTable without a name', (l) => <l.DataTable aria-label={none} rows={ROWS} rowKey="id" columns={COLS} />, /^DataTable: it has no `aria-label`/],
+  ['DataTable, two rows with one key', (l) => <l.DataTable aria-label="T" rows={[...ROWS, ROWS[0]]} rowKey={(r) => r.id} columns={COLS} />, /^DataTable: two rows have the key "1"/],
+  ['DataTable, a key field the rows do not have', (l) => <l.DataTable aria-label="T" rows={ROWS} rowKey={'uid' as never} columns={COLS} />, /^DataTable: two rows have the key "undefined"/],
+  ['DataTable, an open child row with another row\'s key', (l) => <l.DataTable aria-label="T" rows={ROWS} rowKey="id" columns={COLS} childRows={(r) => (r.id === '1' ? [{ id: '2', name: 'under' }] : undefined)} defaultOpenRows={['1']} />, /^DataTable: two rows have the key "2"/],
+  ['DataTable, two summary rows with one key', (l) => <l.DataTable aria-label="T" rows={ROWS} rowKey="id" columns={COLS} pinnedRows={[{ id: 'sum', name: 'Mean' }, { id: 'sum', name: 'Total' }]} />, /^DataTable: two rows have the key "sum"/],
+  ['DataTable, two columns with one key', (l) => <l.DataTable aria-label="T" rows={ROWS} rowKey="id" columns={[...COLS, { key: 'name', header: 'Again' }]} />, /^DataTable: two columns have the key "name"/],
   ['LineChart without a name', (l) => <l.LineChart aria-label={none} data={[{ x: 1, y: 1 }]} x="x" series={[{ key: 'y', label: 'Y' }]} />, /^LineChart: it has no `aria-label`/],
   ['BarChart without a name', (l) => <l.BarChart aria-label={none} data={[{ x: 'a', y: 1 }]} x="x" series={[{ key: 'y', label: 'Y' }]} />, /^BarChart: it has no `aria-label`/],
   ['RibbonChart without a name', (l) => <l.RibbonChart aria-label="" lanes={[]} columns={[]} items={[]} />, /^RibbonChart: it has no `aria-label`/],
@@ -58,7 +66,7 @@ describe.each(WRONG)('%s', (_, ui, message) => {
 });
 
 it('says nothing of what a correct app does', async () => {
-  const { IconButton, TabBarAction, SegmentedControl, Tab, TabBar, Select, TreeView, Heatmap, Tooltip } = lib;
+  const { IconButton, TabBarAction, SegmentedControl, Tab, TabBar, Select, TreeView, Heatmap, Tooltip, DataTable } = lib;
   const Link = (p: object) => <a {...p}>Print</a>;
   render(<>
     <IconButton icon={icon} label="Save" /><Tooltip content="Save"><IconButton icon={icon} label="Save" /></Tooltip>
@@ -74,6 +82,9 @@ it('says nothing of what a correct app does', async () => {
     <Select label="S" value="gone" options={opts} onChange={() => {}} /><Select label="S" value={null} options={opts} onChange={() => {}} /><Select label="S" value="a" options={opts} />
     <Select label="S" options={[]} />
     <TreeView aria-labelledby="x" items={[{ id: 'a', label: 'A' }]} /><TreeView aria-label="Files" items={[{ id: 'a', label: <b>A</b>, textValue: 'A' }]} />
+    {/* an optional field no row has yet; groups and summary rows; no rows */}
+    <DataTable aria-label="T" rows={ROWS} rowKey="id" columns={[...COLS, { key: 'paidAt', header: 'Paid' }]} pinnedRows={[{ id: '1', name: 'All' }]} groupBy={(r) => r.id} />
+    <DataTable aria-label="T" rows={[]} rowKey="id" columns={COLS} loading />
     <Heatmap aria-label="h" data={[]} y="y" columns={[]} />
   </>);
   await act(async () => {});

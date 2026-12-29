@@ -19,7 +19,8 @@ import {
   type ButtonHTMLAttributes, type ClipboardEvent, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode, type Ref, type RefObject,
 } from 'react';
 import { flushSync } from 'react-dom';
-import { chain, cx, dataAttrs, type DataAttributes, mergeRefs, useClient, useControllable, useIsoLayoutEffect, useLatest, useStableId, type Tone } from './utils';
+import { chain, cx, dataAttrs, DEV, type DataAttributes, mergeRefs, useClient, useControllable, useIsoLayoutEffect, useLatest, useStableId, type Tone } from './utils';
+import { blank, repeated, useDevWarning } from './dev-warning';
 import { Tooltip } from './feedback';
 import { Skeleton } from './skeleton';
 import { Checkbox } from './selection';
@@ -586,6 +587,16 @@ function DetailRow({ rowKey, open, move, r, index, span, id, children, now, onHe
   );
 }
 
+/* development only (#825). A column whose field no row has is not one of them: an optional field left empty looks the same.
+   Rows under a closed row or in a folded group are read once they open: the app's `childRows` is not called before */
+const useTableWarnings = DEV ? (label: unknown, rowKeys: readonly string[], pinnedKeys: readonly string[], columns: readonly { key: string }[]) => {
+  /* a summary row may share the key of a row, not of another summary row */
+  const row = useMemo(() => repeated(rowKeys), [rowKeys]) ?? repeated(pinnedKeys), column = useMemo(() => repeated(columns.map((c) => c.key)), [columns]);
+  useDevWarning('DataTable', 'no name', blank(label) && 'it has no `aria-label`: give it one that says what the rows are');
+  useDevWarning('DataTable', 'repeated row key', row !== undefined && `two rows have the key "${row}"; \`rowKey\` must give each row its own, for the table to tell them apart`);
+  useDevWarning('DataTable', 'repeated column key', column !== undefined && `two columns have the key "${column}"; give each its own, for the table to tell them apart as it sorts, resizes and hides them`);
+} : () => {};
+
 /* ---- (#715) rows under rows */
 /* a group's heading: a line of its own among the rows, never given to the app as one. `line` is its key among the rows' own,
    set apart from them by characters no key is written with: a group and a row may have the same key */
@@ -794,6 +805,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   const keys = useMemo(() => lines?.keys ?? (sorted as T[]).map(rowKey), [lines, sorted, rowKey]);
   /* the rows' alone, without the headings': all there is to choose from */
   const rowKeys = useMemo(() => (parts ? keys.filter((_, i) => !isGroup(sorted[i])) : keys), [parts, keys, sorted]);
+  useTableWarnings(label, rowKeys, DEV ? pinnedRows.map(rowKey) : NO_KEYS, allColumns);
   const allOn = rowKeys.length > 0 && rowKeys.every((k) => selSet.has(k));
   const someOn = !allOn && rowKeys.some((k) => selSet.has(k));
   const toggleRow = (i: number, range: boolean) => {

@@ -4,7 +4,7 @@
 import { forwardRef, useEffect, useMemo, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import type { Placement } from '@satin-glass/core';
 import { chain, cx, dataAttrs, type DataAttributes, DEV, mergeRefs, popupLabel, startsWithTyped, useIsoLayoutEffect, useResettable, useStableId } from './utils';
-import { devWarn, useDevWarning } from './dev-warning';
+import { devWarn, repeated, useDevWarning } from './dev-warning';
 import { useFormField } from './form-field';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
@@ -92,8 +92,8 @@ const textOf = <T extends string>(o: SelectOption<T>) => (o.textValue ?? (typeof
 
 /* development only: two options with one value cannot be told apart */
 const useRepeatedValue = DEV ? (flat: { value: string }[]) => {
-  const twice = useMemo(() => { const seen = new Set<string>(); return flat.find((o) => seen.has(o.value) || !seen.add(o.value)); }, [flat]);
-  useDevWarning('Select', 'repeated value', !!twice && `two options have the value "${twice.value}"; give each its own (in all groups together), or both are marked as chosen and the first is shown`);
+  const twice = useMemo(() => repeated(flat.map((o) => o.value)), [flat]);
+  useDevWarning('Select', 'repeated value', twice !== undefined && `two options have the value "${twice}"; give each its own (in all groups together), or both are marked as chosen and the first is shown`);
 } : () => {};
 export const Select = /* @__PURE__ */ forwardRef(function Select<T extends string = string>(
   { options, value, defaultValue = null, onChange, placeholder: placeholderProp, label, helperText, error: errorProp, disabled, name, required, requiredMessage, form, variant = 'field', placement = 'bottom-start', id, className, style, 'aria-label': ariaLabel, 'aria-describedby': appDescribedBy, onClick, onKeyDown, ...rest }: SelectProps<T>,
