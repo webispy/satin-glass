@@ -44,7 +44,7 @@
      of now redraws only the running bars and the lanes they are on until now reaches the end. */
 import { forwardRef, memo, startTransition, useCallback, useEffect, useInsertionEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent as ReactFocusEvent, type HTMLAttributes, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
 import { Spring, animate, fade, loop, motionFor, prefersReducedMotion, springTiming, timing, activeIn, deepActive, holdsFocus } from '@satin-glass/core';
-import { cx, useClient, useControllable, useIsoLayoutEffect, useStableId } from './utils';
+import { cx, useClient, useControllable, useIsoLayoutEffect, useStableId, warnOnce } from './utils';
 import { useLocaleOf, useMessages } from './messages';
 import { COLOR, ChartChrome, localPoint, setAttrs, tickTextW, useHoverEscape, useTipHold, type TickFont } from './chart-kit';
 import { formatSpan } from './elapsed';
@@ -84,12 +84,12 @@ export type SpanItem = {
       it sent out), each filled in its kind's colour, the rest of the bar keeping the item's; in any order, read by
       start. A part must lie within its item and not overlap another (one left without an end takes the rest of the
       item); a part that does not, has no length, or names a kind that is not among `kinds` or is the item's own is
-      left out, with a warning; of parts starting together, the one given first is taken. Only a bar has parts (a
-      running one, or a finished one with a length; not a skipped item, nor a finished one whose end is not known), and
-      without `kinds` they are left out. Their kinds get keys in the legend. A part too narrow to read at the current
-      scale is drawn in the item's colour, so fills may merge or split as the chart is zoomed or resized; the tooltip,
-      the table and the bar's description list every part that has begun. Parts never change the axis, the levels, the
-      hit areas or the keyboard's order */
+      left out, with a console warning in development; of parts starting together, the one given first is taken.
+      Only a bar has parts (a running one, or a finished one with a length; not a skipped item, nor a finished one
+      whose end is not known), and without `kinds` they are left out. Their kinds get keys in the legend. A part too
+      narrow to read at the current scale is drawn in the item's colour, so fills may merge or split as the chart is
+      zoomed or resized; the tooltip, the table and the bar's description list every part that has begun. Parts
+      never change the axis, the levels, the hit areas or the keyboard's order */
   parts?: readonly SpanPart[];
 };
 /** a part of a SpanChart item's bar (its `parts`) */
@@ -349,16 +349,17 @@ type Entry = {
   /** what it is (sigOf): what its drawing is cached by, and its words with its label and its kind's name */
   sig: string;
 };
-/** the lanes, each id once (a later lane with an id already given is left out) */
-function readLanes(lanesIn: SpanLane[], warn: (msg: string) => void) {
-  const seen = new Set<string>(), lanes: SpanLane[] = [];
+/** the lanes, each id once (a later lane with an id already given is left out), and the problems with them */
+function readLanes(lanesIn: SpanLane[]) {
+  const seen = new Set<string>(), lanes: SpanLane[] = [], problems: string[] = [];
   for (const l of lanesIn) {
-    if (seen.has(l.id)) { warn(`lane "${l.id}" is given twice: the later one is left out`); continue; }
+    if (seen.has(l.id)) { problems.push(`lane "${l.id}" is given twice: the later one is left out`); continue; }
     seen.add(l.id); lanes.push(l);
   }
-  return lanes;
+  return { lanes, problems };
 }
-function readItems(lanes: SpanLane[], items: SpanItem[], kinds: ChartSeries[], warn: (msg: string) => void, what = 'a time') {
+function readItems(lanes: SpanLane[], items: SpanItem[], kinds: ChartSeries[], what = 'a time') {
+  const problems: string[] = [], warn = (msg: string) => { problems.push(msg); };
   const laneIx = new Map(lanes.map((l, i) => [l.id, i]));
   const kindIx = new Map(kinds.map((k, i) => [k.key, i]));
   const seen = new Set<string>(), byId = new Map<string, Entry>();
@@ -383,7 +384,7 @@ function readItems(lanes: SpanLane[], items: SpanItem[], kinds: ChartSeries[], w
     if (!dup) byId.set(item.id, en);
     return en;
   });
-  return { entries, byId };
+  return { entries, byId, problems };
 }
 /* what an item is, to tell a change from items appended: a list whose old part is the same is an append. Its parts are
    not in it: a part arriving (a first response) is content arriving, drawn at once (the drawing and the words are kept
@@ -837,23 +838,13 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps 
   const gid = useStableId('sg-span');
   const [chosen, setChosen] = useControllable<string | null>(selectedProp, defaultSelected ?? null);
 
-  /* a problem with the data, said once per chart in the browser's console (never from the server) */
-  const warned = useRef<Set<string> | null>(null);
-  const warn = (msg: string) => {
-    if (typeof document === 'undefined') return;
-    const w = (warned.current ??= new Set());
-    if (w.has(msg)) return;
-    w.add(msg);
-    console.warn(`@satin-glass/react SpanChart: ${msg}`);
-  };
-
   /* ---- the items, read once per change (not per tick of now); each kind's colour fixed before any is left out */
   const kindsRes = useMemo(() => kinds.map((k, i) => (k.color ? k : { ...k, color: COLOR(i) })), [kinds]);
   /* the lanes are kept while their ids and names are the same, whatever array they come in: an app that passes new
      lanes (or items) with each tick of a live run keeps its words and drawing */
   const lanesKeyIn = lanesIn.map((l) => `${l.id}\u0001${l.label}`).join('\u0000');
-  const lanes = useMemo(() => readLanes(lanesIn, warn), [lanesKeyIn]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const { entries, byId } = useMemo(() => readItems(lanes, items, kindsRes, warn, valued ? 'a number within ±1e300' : 'a time'), [lanes, items, kindsRes]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const { lanes, problems: laneProblems } = useMemo(() => readLanes(lanesIn), [lanesKeyIn]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const { entries, byId, problems: itemProblems } = useMemo(() => readItems(lanes, items, kindsRes, valued ? 'a number within ±1e300' : 'a time'), [lanes, items, kindsRes]);   // eslint-disable-line react-hooks/exhaustive-deps
   const sigs = useMemo(() => entries.map((e) => e.sig), [entries]);
   /* the kinds among the items and their accepted parts (drawn or not at the scale): the legend's keys, in the order of
      `kinds`; `own`: the kinds of items themselves */
@@ -893,7 +884,7 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps 
   const now = !valued && finite(nowProp) ? nowProp : finite(latest) ? latest : 0;
   const anyOpen = useMemo(() => drawable.some((e) => e.form === 'open'), [drawable]);
   const explicit = Array.isArray(domainProp) && (valued ? usable : finite)(domainProp[0]) && (valued ? usable : finite)(domainProp[1]) && domainProp[1] > domainProp[0];
-  if (domainProp !== undefined && !explicit) warn(`\`domain\` must be two finite ${valued ? 'numbers within ±1e300, the first smaller' : 'times, the first earlier'}: it is ignored`);
+  const badDomain = domainProp !== undefined && !explicit;
   let d0: number, d1: number;
   if (explicit) [d0, d1] = domainProp!;
   else {
@@ -913,8 +904,15 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps 
   /* ---- words: times, names and descriptions, formatted once per item (by what it is) and per way of writing times */
   const zone = !valued && time === 'clock' ? timeZone : undefined;
   const zoneOk = !zone || clockFmt(locale, zone, true, 0) !== null;
-  if (!zoneOk) warn(`timeZone "${zone}" is not a time zone this browser knows: times are written in the device's`);
-  const useZone = zoneOk ? zone : undefined;
+  const useZone = zoneOk ? zone : undefined, badZone = zoneOk ? undefined : zone;
+  /* the problems with the data (warnOnce), once a render is committed: one that is not says nothing */
+  const warned = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    const warn = (msg: string) => warnOnce(warned, 'SpanChart', msg);
+    laneProblems.forEach(warn); itemProblems.forEach(warn);
+    if (badDomain) warn(`\`domain\` must be two finite ${valued ? 'numbers within ±1e300, the first smaller' : 'times, the first earlier'}: it is ignored`);
+    if (badZone) warn(`timeZone "${badZone}" is not a time zone this browser knows: times are written in the device's`);
+  }, [laneProblems, itemProblems, badDomain, badZone, valued]);
   /* clock times on the server only in a zone that both sides read the same */
   const clockReady = valued || time !== 'clock' || !!useZone || client;
   const clockText = (t: number) => (clockReady ? clockOf(clockFmt(locale, useZone, true, 0), t) : '');

@@ -10,7 +10,7 @@ import { defaultAllowUrl, type AllowUrl } from './urls';
 import { sessionWords, type A2uiWords } from './words';
 import { unlimited } from './instances';
 import { thrownSaid } from './words';
-import type { A2uiSession } from './session';
+import { teller, type A2uiSession } from './session';
 
 /** the agent Cards' starting depth for where the app draws them: this option, else the nearest A2uiProvider's, else
     the page */
@@ -205,16 +205,15 @@ export function A2uiProvider({ locale, timeZone, clockOffset, words, icons, allo
   const themeLocale = useLocale();
   const report = useRef(onReport); report.current = onReport;
   const offset = offsetOf(clockOffset);
-  const env = useMemo<Env>(() => {
-    const iconsTold = new Set<string>();
-    return {
-      locale: locale ?? themeLocale, ...sessionWords(locale ?? themeLocale, words), timeZone, clockOffset: offset, icons: icons ?? {}, allowUrl: allowUrl ?? defaultAllowUrl,
-      warn: (d) => {
-        if (d.code === 'missing-icon') { if (iconsTold.has(d.message)) return; iconsTold.add(d.message); }
-        if (report.current) report.current(d); else console.warn('[@satin-glass/a2ui]', d.message);
-      },
-    };
-  }, [locale, themeLocale, timeZone, offset, words, icons, allowUrl]);
+  /* what was said, kept for the provider's lifetime, whatever options change */
+  const [once] = useState(teller), [iconsTold] = useState(() => new Set<string>());
+  const env = useMemo<Env>(() => ({
+    locale: locale ?? themeLocale, ...sessionWords(locale ?? themeLocale, words), timeZone, clockOffset: offset, icons: icons ?? {}, allowUrl: allowUrl ?? defaultAllowUrl,
+    warn: (d, by = d.componentId) => {
+      if (d.code === 'missing-icon') { if (iconsTold.has(d.message)) return; iconsTold.add(d.message); }
+      if (report.current) report.current(d); else once(`${by}:${d.message}`, d.message);
+    },
+  }), [locale, themeLocale, timeZone, offset, words, icons, allowUrl, once, iconsTold]);
   const outer = useContext(GroundContext), g = ground ?? outer;
   return (
     <EnvContext.Provider value={env}>

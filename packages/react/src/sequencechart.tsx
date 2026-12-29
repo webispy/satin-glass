@@ -12,7 +12,7 @@
    The heads' widths are estimated on the server and in the first client render, then measured in their font. */
 import { forwardRef, useEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type HTMLAttributes, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { dirOf, place, pushLayer } from '@satin-glass/core';
-import { cx, useControllable, useIsoLayoutEffect, useLatest, useStableId } from './utils';
+import { cx, useControllable, useIsoLayoutEffect, useLatest, useStableId, warnOnce } from './utils';
 import { fallbackLang, isSupplied, useLocaleOf, useMessages } from './messages';
 import { Portal } from './foundation';
 import { estimate, HEAD, HEAD_LEN, INSET, keyOf, layoutSequence, readSequence, ROW, TOP, type Measure, type SequenceLifeline, type SequenceMessage } from './sequencechart-layout';
@@ -62,12 +62,9 @@ export const SequenceChart = /* @__PURE__ */ forwardRef<HTMLElement, SequenceCha
   const plotRef = useRef<HTMLDivElement>(null), scrollRef = useRef<HTMLDivElement>(null);
   const s = useMemo(() => readSequence(lifelines, messages), [lifelines, messages]);
 
-  /* a problem with the data, said once per chart in the browser's console (never from the server) */
+  /* a problem with the data (warnOnce) */
   const warned = useRef<Set<string> | null>(null);
-  useEffect(() => {
-    const w = (warned.current ??= new Set());
-    for (const m of s.problems) if (!w.has(m)) { w.add(m); console.warn(`@satin-glass/react SequenceChart: ${m}`); }
-  }, [s]);
+  useEffect(() => { for (const m of s.problems) warnOnce(warned, 'SequenceChart', m); }, [s]);
 
   /* once the plot is there: the heads' font, the direction (an explicit dir wins) and the width to fill; the font again
      when one loads, the width whenever it changes */

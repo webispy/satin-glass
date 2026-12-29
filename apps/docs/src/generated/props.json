@@ -14788,7 +14788,7 @@
     "type": "readonly SpanPart[]",
     "required": false,
     "default": null,
-    "description": "Stretches of its time spent on something of another kind (a model call's wait for its first response, a request it sent out), each filled in its kind's colour, the rest of the bar keeping the item's; in any order, read by start. A part must lie within its item and not overlap another (one left without an end takes the rest of the item); a part that does not, has no length, or names a kind that is not among `kinds` or is the item's own is left out, with a warning; of parts starting together, the one given first is taken. Only a bar has parts (a running one, or a finished one with a length; not a skipped item, nor a finished one whose end is not known), and without `kinds` they are left out. Their kinds get keys in the legend. A part too narrow to read at the current scale is drawn in the item's colour, so fills may merge or split as the chart is zoomed or resized; the tooltip, the table and the bar's description list every part that has begun. Parts never change the axis, the levels, the hit areas or the keyboard's order."
+    "description": "Stretches of its time spent on something of another kind (a model call's wait for its first response, a request it sent out), each filled in its kind's colour, the rest of the bar keeping the item's; in any order, read by start. A part must lie within its item and not overlap another (one left without an end takes the rest of the item); a part that does not, has no length, or names a kind that is not among `kinds` or is the item's own is left out, with a console warning in development; of parts starting together, the one given first is taken. Only a bar has parts (a running one, or a finished one with a length; not a skipped item, nor a finished one whose end is not known), and without `kinds` they are left out. Their kinds get keys in the legend. A part too narrow to read at the current scale is drawn in the item's colour, so fills may merge or split as the chart is zoomed or resized; the tooltip, the table and the bar's description list every part that has begun. Parts never change the axis, the levels, the hit areas or the keyboard's order."
    }
   ],
   "inherits": []
@@ -14962,7 +14962,7 @@
     "type": "string",
     "required": true,
     "default": null,
-    "description": "The calendar day, 'yyyy-mm-dd' (no time or time zone). An invalid date is left out, with a warning in the console; if the same day appears more than once, the last entry counts."
+    "description": "The calendar day, 'yyyy-mm-dd' (no time or time zone). An invalid date is left out, with a console warning in development; if the same day appears more than once, the last entry counts."
    },
    {
     "name": "value",
@@ -15073,7 +15073,7 @@
     "type": "string",
     "required": true,
     "default": null,
-    "description": "Unique among the lifelines: a later one with the same id is left out (a warning in the console)."
+    "description": "Unique among the lifelines: a later one with the same id is left out (a console warning in development)."
    },
    {
     "name": "label",

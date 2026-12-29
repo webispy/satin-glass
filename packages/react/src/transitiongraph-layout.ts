@@ -94,7 +94,7 @@ const at = (a: P, cs: P[], b: P, t: number): P => {
 
 /** the graph as drawn: nodes once by id, kinds once by key (each with its colour), edges between known nodes once by
     pair (self edges apart); every input edge with whether it is drawn (the table keeps them all); and the problems
-    with the data, said once in the browser's console */
+    with the data, said once in the browser's console, in development */
 export type Graph = {
   ns: TransitionNode[]; es: TransitionEdge[]; self: Map<string, TransitionEdge>;
   kindOf: Map<string, { label: string; color: string }>; kinds: (ChartSeries & { color: string })[];

@@ -10,7 +10,7 @@
    - The active day has its ring outside, between two bands of the card, so its fill stays whole beside the others.
    No motion, as Heatmap. */
 import { forwardRef, useEffect, useMemo, useRef, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
-import { cx, useIsoLayoutEffect, useStableId } from './utils';
+import { cx, useIsoLayoutEffect, useStableId, warnOnce } from './utils';
 import { useLocaleOf, useMessages } from './messages';
 import { srTable, tickTextW } from './chart-kit';
 import { boundsFormat, defaultFmt } from './chart-format';
@@ -20,8 +20,8 @@ import { cellAt, useHeatCells, type Cell } from './heat-cells';
 
 /** one day of a CalendarHeatmap (its `data`) */
 export type CalendarHeatmapDatum = {
-  /** the calendar day, 'yyyy-mm-dd' (no time or time zone). An invalid date is left out, with a warning in the console;
-      if the same day appears more than once, the last entry counts */
+  /** the calendar day, 'yyyy-mm-dd' (no time or time zone). An invalid date is left out, with a console
+      warning in development; if the same day appears more than once, the last entry counts */
   date: string;
   /** its value; one that is not a finite number (null, NaN) leaves the day with no value */
   value: number | null;
@@ -167,12 +167,9 @@ export const CalendarHeatmap = /* @__PURE__ */ forwardRef<HTMLElement, CalendarH
   const dateText = useMemo(() => (dateFormat ? (n: number) => dateFormat(isoOf(n)) : dates(locale)({ weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })), [dateFormat, locale]);
   const valueText = (n: number) => { const v = g!.values[n - g!.first]; return v === null ? H.noValue : fmt(v); };
 
-  /* a problem with the data, said once per chart in the browser's console */
+  /* a problem with the data (warnOnce) */
   const warned = useRef<Set<string> | null>(null);
-  useEffect(() => {
-    const w = (warned.current ??= new Set());
-    for (const s of issues) if (!w.has(s)) { w.add(s); console.warn(`@satin-glass/react CalendarHeatmap: ${s}`); }
-  }, [issues]);
+  useEffect(() => { for (const s of issues) warnOnce(warned, 'CalendarHeatmap', s); }, [issues]);
 
   /* ---- the active day: pointer, keys or a tap. As a cell it is its day's number (c; r is always 0), so it stays the
      same day when the range or the week's first day changes, and is let go when it leaves the range */

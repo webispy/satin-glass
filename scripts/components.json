@@ -1321,7 +1321,7 @@
    ]
   },
   "CalendarHeatmap": {
-   "src": "calendar-heatmap.tsx:89-289",
+   "src": "calendar-heatmap.tsx:89-286",
    "category": "data",
    "uses": [
     "useLocale"
@@ -1365,11 +1365,14 @@
     "heat-scale:niceAtLeast",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "utils:DEV",
+    "utils:MAX_SAID",
     "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
     "utils:useIsoLayoutEffect",
     "utils:useStableId",
+    "utils:warnOnce",
     "words:cached",
     "words:en",
     "words:ko",
@@ -7637,7 +7640,7 @@
    ]
   },
   "RibbonChart": {
-   "src": "ribbonchart.tsx:425-438",
+   "src": "ribbonchart.tsx:424-437",
    "category": "data",
    "uses": [
     "RibbonHeader",
@@ -7688,12 +7691,15 @@
     "ribbonchart:rowKey",
     "ribbonchart:same",
     "ribbonchart:up",
+    "utils:DEV",
+    "utils:MAX_SAID",
     "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
     "utils:useIsoLayoutEffect",
     "utils:useLatest",
     "utils:useStableId",
+    "utils:warnOnce",
     "words:cached",
     "words:en",
     "words:isSupplied",
@@ -8386,7 +8392,7 @@
    ]
   },
   "SequenceChart": {
-   "src": "sequencechart.tsx:55-423",
+   "src": "sequencechart.tsx:55-420",
    "category": "data",
    "uses": [
     "Portal",
@@ -8423,12 +8429,15 @@
     "sequencechart:canvasOf",
     "sequencechart:canvases",
     "sequencechart:r1",
+    "utils:DEV",
+    "utils:MAX_SAID",
     "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
     "utils:useIsoLayoutEffect",
     "utils:useLatest",
     "utils:useStableId",
+    "utils:warnOnce",
     "words:cached",
     "words:en",
     "words:isSupplied",
@@ -8972,7 +8981,7 @@
    ]
   },
   "SpanChart": {
-   "src": "spanchart.tsx:823-1889",
+   "src": "spanchart.tsx:824-1887",
    "category": "data",
    "uses": [
     "niceTicks",
@@ -9085,6 +9094,8 @@
     "spanchart:useNodeWidth",
     "spanchart:useRoughLanes",
     "ticks:STEP",
+    "utils:DEV",
+    "utils:MAX_SAID",
     "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
@@ -9092,6 +9103,7 @@
     "utils:useClient",
     "utils:useIsoLayoutEffect",
     "utils:useStableId",
+    "utils:warnOnce",
     "words:cached",
     "words:en",
     "words:ko",
@@ -11472,7 +11484,7 @@
    ]
   },
   "TransitionGraph": {
-   "src": "transitiongraph.tsx:77-479",
+   "src": "transitiongraph.tsx:77-476",
    "category": "data",
    "uses": [
     "Portal",
@@ -11531,12 +11543,15 @@
     "transitiongraph:canvasOf",
     "transitiongraph:canvases",
     "transitiongraph:digitsOf",
+    "utils:DEV",
+    "utils:MAX_SAID",
     "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
     "utils:useIsoLayoutEffect",
     "utils:useLatest",
     "utils:useStableId",
+    "utils:warnOnce",
     "words:cached",
     "words:en",
     "words:isSupplied",
@@ -12923,7 +12938,7 @@
    },
    {
     "name": "CalendarHeatmap",
-    "lines": "89-289",
+    "lines": "89-286",
     "owners": [
      "CalendarHeatmap"
     ]
@@ -19802,35 +19817,35 @@
    },
    {
     "name": "RibbonChartImpl",
-    "lines": "109-414",
+    "lines": "109-413",
     "owners": [
      "RibbonChart"
     ]
    },
    {
     "name": "NONE",
-    "lines": "415",
+    "lines": "414",
     "owners": [
      "RibbonChart"
     ]
    },
    {
     "name": "Frame",
-    "lines": "416-419",
+    "lines": "415-418",
     "owners": [
      "RibbonChart"
     ]
    },
    {
     "name": "CardItem",
-    "lines": "420-423",
+    "lines": "419-422",
     "owners": [
      "RibbonChart"
     ]
    },
    {
     "name": "RibbonChart",
-    "lines": "425-438",
+    "lines": "424-437",
     "owners": [
      "RibbonChart"
     ]
@@ -20132,7 +20147,7 @@
    },
    {
     "name": "SequenceChart",
-    "lines": "55-423",
+    "lines": "55-420",
     "owners": [
      "SequenceChart"
     ]
@@ -20409,266 +20424,266 @@
    },
    {
     "name": "readItems",
-    "lines": "361-387",
+    "lines": "361-388",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "sigOf",
-    "lines": "388-391",
+    "lines": "389-392",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "readParts",
-    "lines": "395-429",
+    "lines": "396-430",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "partsNow",
-    "lines": "430-440",
+    "lines": "431-441",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "SEG_MIN,SEG_GAP,EPS",
-    "lines": "442-452",
+    "lines": "443-453",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "keptParts",
-    "lines": "455-479",
+    "lines": "456-480",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "segsOf",
-    "lines": "480-512",
+    "lines": "481-513",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "shapeOf",
-    "lines": "516-555",
+    "lines": "517-556",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "hitOf",
-    "lines": "556-563",
+    "lines": "557-564",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "barPath",
-    "lines": "564-570",
+    "lines": "565-571",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "bodyPath",
-    "lines": "571-579",
+    "lines": "572-580",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "ringPath",
-    "lines": "580-588",
+    "lines": "581-589",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "chosenPath",
-    "lines": "589",
+    "lines": "590",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "focusPath",
-    "lines": "590-591",
+    "lines": "591-592",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "partsN",
-    "lines": "598",
+    "lines": "599",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "mixN",
-    "lines": "603",
+    "lines": "604",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "mix",
-    "lines": "604-621",
+    "lines": "605-622",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "STEPS",
-    "lines": "623-624",
+    "lines": "624-625",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "fracDigits",
-    "lines": "625",
+    "lines": "626",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "pickTicks",
-    "lines": "626-650",
+    "lines": "627-651",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "pickValueTicks",
-    "lines": "652-673",
+    "lines": "653-674",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "useFonts",
-    "lines": "676-710",
+    "lines": "677-711",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "EMPTY",
-    "lines": "728",
+    "lines": "729",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "useNodeWidth",
-    "lines": "730-745",
+    "lines": "731-746",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "Mark",
-    "lines": "747-780",
+    "lines": "748-781",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "Hit",
-    "lines": "781-784",
+    "lines": "782-785",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "Desc",
-    "lines": "785",
+    "lines": "786",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "Row",
-    "lines": "788-790",
+    "lines": "789-791",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "LaneMarks",
-    "lines": "794-796",
+    "lines": "795-797",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "LaneHits",
-    "lines": "797-799",
+    "lines": "798-800",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "LaneDescs",
-    "lines": "800-802",
+    "lines": "801-803",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "LaneRows",
-    "lines": "803-805",
+    "lines": "804-806",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "PROBE",
-    "lines": "806-808",
+    "lines": "807-809",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "trimTo",
-    "lines": "810-812",
+    "lines": "811-813",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "perLane",
-    "lines": "813-821",
+    "lines": "814-822",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "SpanChart",
-    "lines": "823-1889",
+    "lines": "824-1887",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "NO_KINDS",
-    "lines": "1891",
+    "lines": "1889",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "useRoughLanes",
-    "lines": "1893-1906",
+    "lines": "1891-1904",
     "owners": [
      "SpanChart"
     ]
@@ -21584,7 +21599,7 @@
    },
    {
     "name": "TransitionGraph",
-    "lines": "77-479",
+    "lines": "77-476",
     "owners": [
      "TransitionGraph"
     ]
@@ -22822,6 +22837,39 @@
     "owners": [
      "MediaViewer",
      "MessageList"
+    ]
+   },
+   {
+    "name": "DEV",
+    "lines": "465-468",
+    "owners": [
+     "CalendarHeatmap",
+     "RibbonChart",
+     "SequenceChart",
+     "SpanChart",
+     "TransitionGraph"
+    ]
+   },
+   {
+    "name": "MAX_SAID",
+    "lines": "470-473",
+    "owners": [
+     "CalendarHeatmap",
+     "RibbonChart",
+     "SequenceChart",
+     "SpanChart",
+     "TransitionGraph"
+    ]
+   },
+   {
+    "name": "warnOnce",
+    "lines": "474-481",
+    "owners": [
+     "CalendarHeatmap",
+     "RibbonChart",
+     "SequenceChart",
+     "SpanChart",
+     "TransitionGraph"
     ]
    }
   ],

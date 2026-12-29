@@ -28,7 +28,9 @@ export type Env = {
   clockOffset: number;
   icons: Record<string, ReactNode>;
   allowUrl: AllowUrl;
-  warn: (d: Diagnostic) => void;
+  /** reports a diagnostic. In the console, where it goes without the app's callback, a repeat is one of the same text by
+      the same component, or, with `by`, by whichever component gives the same `by` (what a text cut short is about) */
+  warn: (d: Diagnostic, by?: string) => void;
 };
 export const EnvContext = createContext<Env | null>(null);
 /** a clock offset as given: a finite number of ms, else 0 */

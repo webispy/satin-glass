@@ -8,7 +8,7 @@
 /** one lifeline of a SequenceChart (its `lifelines`): a column for a party that sends or receives, such as an app, a
     service or a model API */
 export type SequenceLifeline = {
-  /** unique among the lifelines: a later one with the same id is left out (a warning in the console) */
+  /** unique among the lifelines: a later one with the same id is left out (a console warning in development) */
   id: string;
   /** the head's text; cut with an ellipsis past its column, whole in a tooltip and the table */
   label: string;

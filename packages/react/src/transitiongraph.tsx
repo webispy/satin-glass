@@ -17,7 +17,7 @@
    own font (once the fonts are known, and again when one finishes loading): one correction at most per font load. */
 import { forwardRef, useEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 import { dirOf, place, pushLayer } from '@satin-glass/core';
-import { cx, useControllable, useIsoLayoutEffect, useLatest, useStableId } from './utils';
+import { cx, useControllable, useIsoLayoutEffect, useLatest, useStableId, warnOnce } from './utils';
 import { fallbackLang, isSupplied, useLocaleOf, useMessages } from './messages';
 import { defaultFmt, nf } from './chart-format';
 import { Portal } from './foundation';
@@ -85,12 +85,9 @@ export const TransitionGraph = /* @__PURE__ */ forwardRef<HTMLElement, Transitio
   const plotRef = useRef<HTMLDivElement>(null);
   const g = useMemo(() => readGraph(nodes, edges, kindsIn), [nodes, edges, kindsIn]);
 
-  /* a problem with the data, said once per graph in the browser's console (never from the server) */
+  /* a problem with the data (warnOnce) */
   const warned = useRef<Set<string> | null>(null);
-  useEffect(() => {
-    const w = (warned.current ??= new Set());
-    for (const m of g.problems) if (!w.has(m)) { w.add(m); console.warn(`@satin-glass/react TransitionGraph: ${m}`); }
-  }, [g]);
+  useEffect(() => { for (const m of g.problems) warnOnce(warned, 'TransitionGraph', m); }, [g]);
 
   /* once the plot is there: each text role's font, and the direction (an explicit dir wins); again when a font loads,
      and when a role first appears (a description, a value, a self count added after mount) */
