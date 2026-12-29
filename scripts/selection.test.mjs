@@ -19,6 +19,10 @@ test('prose only: no suite', () => {
   const p = pick('README.md', 'docs/design-language.md', 'CHANGELOG.md');
   assert.equal(p.all, false); assert.deepEqual([...p.files, ...p.broad], []);
 });
+test("git's own settings (.gitignore, .gitattributes): no suite", () => {
+  const p = pick('.gitignore', '.gitattributes');
+  assert.equal(p.all, false); assert.deepEqual([...p.files, ...p.broad], []);
+});
 test('an A2UI fixture: the gallery draws it', () => assert.ok(pick('packages/a2ui/test/fixtures/v1/chat-message.json').files.includes('spec/a2ui.spec.mjs')));
 test('a shared test helper: every suite that imports it, every-page ones too', () => {
   const p = pick('tests/e2e/corners-scan.mjs');

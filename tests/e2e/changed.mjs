@@ -28,7 +28,7 @@ import { CATS, dependents } from './categories.mjs';
 
 const ROOT = new URL('../../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, ROOT), 'utf8');
-const IGNORE = [/\.md$/, /^docs\//, /^LICENSE$/, /^packages\/[^/]+\/LICENSE$/, /^\.github\/(ISSUE_TEMPLATE\/|PULL_REQUEST_TEMPLATE)/, /^packages\/[^/]+\/test\//, /^\.gitignore$/];
+const IGNORE = [/\.md$/, /^docs\//, /^LICENSE$/, /^packages\/[^/]+\/LICENSE$/, /^\.github\/(ISSUE_TEMPLATE\/|PULL_REQUEST_TEMPLATE)/, /^packages\/[^/]+\/test\//, /^\.git(ignore|attributes)$/];
 /* the e2e suites and helpers by their path under tests/e2e/: the suites moved to Playwright Test are spec/<name>.spec.mjs
    (#60), which the runner names them by too */
 const E2E = [...readdirSync(new URL('tests/e2e/', ROOT)).filter((f) => f.endsWith('.mjs')),

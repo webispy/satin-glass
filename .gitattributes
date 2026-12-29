@@ -1,0 +1,6 @@
+# These files are written by scripts, not by hand: GitHub folds them in a diff and leaves them out of the language
+# count. Regenerate them with scripts/docs-props.mjs (after `pnpm build`) and scripts/components.mjs
+# (scripts/README.md). A conflict in one is resolved the same way: take main's copy, resolve the sources' own
+# conflicts, then run the script.
+apps/docs/src/generated/props.json linguist-generated=true
+scripts/components.json linguist-generated=true
