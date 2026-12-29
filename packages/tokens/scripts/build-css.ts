@@ -139,6 +139,8 @@ out.push(sys('(prefers-contrast: more) and (prefers-color-scheme: dark)', 'dark-
 
 mkdirSync(new URL('../dist/', import.meta.url), { recursive: true });
 writeFileSync(new URL('../dist/tokens.css', import.meta.url), out.join('\n') + '\n');
+/* the import's `types`: see packages/core/scripts/bundle-css.mjs */
+writeFileSync(new URL('../dist/tokens.css.d.ts', import.meta.url), 'export {};\n');
 
 /* ---- contrast report (WCAG 2): fails the build if a required pair is below its target ---- */
 const pairs: [string, string, number][] = [

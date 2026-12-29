@@ -8,6 +8,8 @@ Most apps install [`@satin-glass/react`](https://www.npmjs.com/package/@satin-gl
 npm i @satin-glass/core
 ```
 
+The package is ESM only (no CommonJS build), and a bundler is assumed.
+
 ```js
 import '@satin-glass/core/styles.css';        // every component style
 // or per category: '@satin-glass/core/css/foundation.css' first, then e.g. 'css/controls.css'
