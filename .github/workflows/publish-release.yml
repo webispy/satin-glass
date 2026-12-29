@@ -65,7 +65,7 @@ jobs:
       publish: ${{ steps.s.outputs.publish }}
       release: ${{ steps.s.outputs.release }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
@@ -216,7 +216,7 @@ jobs:
           echo "release=true" >> "$GITHUB_OUTPUT"
           [ "$tagged" = 0 ] || echo "The tag $tag is already on $short." >> "$GITHUB_STEP_SUMMARY"
       # overwrite: "Re-run all jobs" keeps the run, and its artifacts, and uploads again
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-notes
           path: ${{ runner.temp }}/notes/notes.md
@@ -233,12 +233,12 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.gate.outputs.sha }}
           persist-credentials: false
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: pnpm
@@ -298,7 +298,7 @@ jobs:
           done
           rm m.json files.txt
           cat manifest.txt
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: npm-release
           path: ${{ runner.temp }}/pack/
@@ -324,11 +324,11 @@ jobs:
       contents: read
       id-token: write   # npm trusted publishing; this job runs no project code
     steps:
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       - run: npm install -g npm@11.21.3 --ignore-scripts && npm --version   # trusted publishing needs npm 11.5.1 or later
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           name: npm-release
           path: pack
@@ -435,7 +435,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           name: release-notes
           path: notes

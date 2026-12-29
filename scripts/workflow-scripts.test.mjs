@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parse } from 'yaml';
-import { runSteps, parseError } from './workflow-scripts.mjs';
+import { runSteps, parseError, unpinned } from './workflow-scripts.mjs';
 
 const wf = `jobs:
   a:
@@ -88,6 +88,56 @@ test('a plain scalar continued on the next line is checked whole: "echo ok &&" f
   const [s] = runSteps('jobs:\n  a:\n    steps:\n      - run: echo ok\n          &&\n');
   assert.equal(s.script, 'echo ok &&');
   assert.notEqual(parseError(s.script), '');
+});
+
+test('an action named by a tag or a branch is reported with its line; a commit SHA and a local action pass', () => {
+  const sha = 'a'.repeat(40), digest = 'b'.repeat(64);
+  const text = `jobs:
+  a:
+    steps:
+      - uses: actions/checkout@${sha} # v7.0.1
+      - uses: actions/checkout@v7
+      - name: named
+        uses: owner/repo/path@main
+      - uses: ./.github/actions/local
+      - uses: owner/repo@${sha.slice(1)}
+      - run: 'echo "uses: not/a-step@v1"'
+        with:
+          uses: not/an-action@v1
+      - uses: docker://alpine@${sha}
+      - uses: docker://ghcr.io/owner/image@sha256:${digest}
+      - parallel:
+          - uses: owner/grouped@v3
+          - uses: owner/grouped@${sha}
+  b:
+    uses: owner/repo/.github/workflows/w.yml@v2
+  c:
+    uses: owner/repo/.github/workflows/w.yml@${sha}
+  d:
+    uses: ./.github/workflows/own.yml
+  e: &called
+    uses: owner/repo/.github/workflows/w.yml@v9
+  f: *called
+`;
+  assert.deepEqual(unpinned(text), [
+    { line: 5, uses: 'actions/checkout@v7' }, { line: 7, uses: 'owner/repo/path@main' }, { line: 9, uses: `owner/repo@${sha.slice(1)}` },
+    { line: 13, uses: `docker://alpine@${sha}` }, { line: 16, uses: 'owner/grouped@v3' },
+    { line: 19, uses: 'owner/repo/.github/workflows/w.yml@v2' },
+    { line: 25, uses: 'owner/repo/.github/workflows/w.yml@v9' }, { line: 26, uses: 'owner/repo/.github/workflows/w.yml@v9' },
+  ]);
+  assert.deepEqual(unpinned('jobs:\n  a:\n    steps:\n      - uses: [a, b]\n'), [{ line: 4, uses: '' }]);
+});
+
+test('the command fails on an action named by a tag, with the file and the line', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'pins-'));
+  try {
+    writeFileSync(join(dir, 'w.yml'), 'jobs:\n  a:\n    steps:\n      - run: echo ok\n      - uses: actions/checkout@v7\n');
+    const bad = spawnSync(process.execPath, ['scripts/workflow-scripts.mjs', dir], { encoding: 'utf8' });
+    assert.equal(bad.status, 1, bad.stderr); assert.ok(bad.stdout.includes(`FAIL ${dir}/w.yml:5: uses: actions/checkout@v7`), bad.stdout);
+    assert.match(bad.stdout, /all parse as bash/); assert.match(bad.stdout, /1 not named by a commit SHA/);
+    writeFileSync(join(dir, 'w.yml'), `jobs:\n  a:\n    steps:\n      - uses: actions/checkout@${'a'.repeat(40)}\n`);
+    assert.equal(spawnSync(process.execPath, ['scripts/workflow-scripts.mjs', dir], { encoding: 'utf8' }).status, 0);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
 test('an expression is a word: a whole condition parses; as a heredoc delimiter it fails', () => {
