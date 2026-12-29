@@ -106,14 +106,17 @@ const versionSaid = (version: unknown): string => {
   if (typeof version === 'number' || typeof version === 'boolean') return `version ${version} (a ${typeof version}, not text)`;
   return `version that is ${Array.isArray(version) ? 'an array' : typeof version === 'object' ? 'an object' : `a ${typeof version}`}, not text,`;
 };
-/* reports without an onReport go to the console once each per session; the memory of what was said is bounded */
-const teller = () => {
+/** @internal whether a key is new to a memory of what was said, which is bounded: past 500 it is let go of whole */
+export const isNew = (told: Set<string>, key: string): boolean => {
+  if (told.has(key)) return false;
+  if (told.size > 500) told.clear();
+  told.add(key);
+  return true;
+};
+/** @internal reports without an onReport go to the console once each per session (or A2uiProvider) */
+export const teller = () => {
   const told = new Set<string>();
-  return (key: string, text: string) => {
-    if (told.has(key)) return;
-    if (told.size > 500) told.clear();
-    told.add(key); console.warn('[@satin-glass/a2ui]', text);
-  };
+  return (key: string, text: string) => { if (isNew(told, key)) console.warn('[@satin-glass/a2ui]', text); };
 };
 const textOf = (r: A2uiReport) => (r.kind === 'error' ? `${r.error.code}: ${r.error.message}` : r.kind === 'warning' ? `${r.warning.code}: ${r.warning.message}` : r.message);
 
@@ -144,10 +147,10 @@ export function useA2ui(options: A2uiOptions = {}): A2uiSession {
   const committed = useRef<Committed>({ options, locale, versions });
 
   const api = useMemo(() => {
-    const once = teller();
-    const report = (r: A2uiReport) => {
+    let once = teller();
+    const report = (r: A2uiReport, by = r.kind === 'diagnostic' ? r.componentId : '') => {
       const own = committed.current.options.onReport;
-      if (own) own(r); else once(`${r.kind}:${r.kind === 'diagnostic' ? r.componentId : ''}:${textOf(r)}`, textOf(r));
+      if (own) own(r); else once(`${r.kind}:${by}:${textOf(r)}`, textOf(r));
     };
     const state = {} as { live: Live; ended: boolean; deleted: boolean; late: number; snapshot: SurfaceModel[]; icons: Set<string>; env?: Env };
     const listeners = new Set<() => void>();
@@ -220,7 +223,13 @@ export function useA2ui(options: A2uiOptions = {}): A2uiSession {
       live.told = true;
       for (const { id, why } of live.refused) report({ kind: 'diagnostic', code: 'refused-catalog', componentId: '', message: `The catalog ${id} was left out: ${why}.` });
     };
-    const swap = () => { const old = state.live; state.live = make(); retire(old); publish([]); tell(state.live); };
+    /* a new session (a reset, or other versions or catalogs), which remembers nothing of what the old one said */
+    const swap = () => {
+      const old = state.live;
+      state.live = make(); retire(old);
+      once = teller(); state.icons = new Set();
+      publish([]); tell(state.live);
+    };
     state.live = make();
     state.deleted = false; state.ended = false; state.snapshot = []; state.icons = new Set(); state.late = 0;
 
@@ -343,10 +352,10 @@ export function useA2ui(options: A2uiOptions = {}): A2uiSession {
   const clockOffset = offsetOf(options.clockOffset);
   const env = useMemo<Env>(() => ({
     locale, words, wordLang, timeZone, clockOffset, icons: icons ?? {}, allowUrl: allowUrl ?? defaultAllowUrl,
-    warn: (d) => {
+    warn: (d, by) => {
       /* a missing icon is reported once per name for the whole session */
       if (d.code === 'missing-icon') { if (api.state.icons.has(d.message)) return; api.state.icons.add(d.message); }
-      api.report({ kind: 'diagnostic', ...d });
+      api.report({ kind: 'diagnostic', ...d }, by);
     },
   }), [locale, words, wordLang, timeZone, clockOffset, icons, allowUrl, api]);
   /* the first render's environment is the session's until a render commits; a render that never commits (an abandoned

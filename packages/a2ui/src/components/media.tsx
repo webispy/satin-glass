@@ -8,6 +8,10 @@ import { agentA11y, AgentLangContext, BODY_PAD, langAt, EdgeContext, grow, InBut
 import { mediaUrl, type UrlUse } from '../urls';
 import { asText } from '../words';
 
+/* a short mark of a refused value, for the memory of what was said: its length and a 32-bit sum of all of it, so that
+   two values that only differ past what is shown are two, and a long data: URL is not kept whole */
+const mark = (s: string) => { let h = 5381; for (let i = 0; i < s.length; i++) h = (Math.imul(h, 33) ^ s.charCodeAt(i)) >>> 0; return `${s.length}.${h.toString(36)}`; };
+
 function useUrl(r: Rendered<unknown>, raw: unknown, use: Exclude<UrlUse, 'open'>) {
   const env = useEnv();
   const url = raw == null || raw === '' ? undefined : mediaUrl(raw, use, env.allowUrl);
@@ -17,7 +21,7 @@ function useUrl(r: Rendered<unknown>, raw: unknown, use: Exclude<UrlUse, 'open'>
     const what = asText(raw) ?? 'a value that is not text';
     if (told.current === what) return;
     told.current = what;
-    env.warn({ code: 'refused-url', componentId: r.context.componentModel.id, message: `A ${use} URL was refused: ${what.slice(0, 120)}` });
+    env.warn({ code: 'refused-url', componentId: r.context.componentModel.id, message: `${/^[aeiou]/.test(use) ? 'An' : 'A'} ${use} URL was refused: ${what.slice(0, 120)}` }, `${use}:${mark(what)}`);
   });
   return url;
 }

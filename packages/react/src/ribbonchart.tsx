@@ -9,7 +9,7 @@
    Each chart is one block with its own sideways scroll. The cards share one stop in the tab order (the arrow keys move it),
    and the rows that can be pressed are stops only in the card that has it. */
 import { Component, createContext, forwardRef, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type ForwardedRef, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type MouseEventHandler, type ReactElement, type ReactNode, type Ref } from 'react';
-import { cx, useControllable, useIsoLayoutEffect, useLatest, useMergedRefs, useStableId } from './utils';
+import { cx, useControllable, useIsoLayoutEffect, useLatest, useMergedRefs, useStableId, warnOnce } from './utils';
 import { useLocaleOf, useMessages, useWordLang } from './messages';
 import { badgeHeight, badgeLines, badgeText, gapsOf, placeBadges, readRibbons, shapeOf, SIZES, type Box, type RibbonColumn, type RibbonDetail, type RibbonEnd, type RibbonItem, type RibbonLane, type RibbonLink, type RibbonShape } from './ribbonchart-layout';
 
@@ -187,11 +187,10 @@ function RibbonChartImpl<T extends RibbonItem>({
     return [...out];
   }, [shapes]);
 
-  /* a problem with the data, said once per chart in the browser's console (never from the server) */
+  /* a problem with the data (warnOnce) */
   const warned = useRef<Set<string> | null>(null);
   useEffect(() => {
-    const w = (warned.current ??= new Set());
-    const say = (t: string) => { if (!w.has(t)) { w.add(t); console.warn(`@satin-glass/react RibbonChart: ${t}`); } };
+    const say = (t: string) => warnOnce(warned, 'RibbonChart', t);
     d.problems.forEach(say);
     /* (as the cards are now: the places may be from before this render) */
     const gone = (e: RibbonEnd) => [e.rowId, e.endRowId].some((x) => x !== undefined && !rows.current.has(rowKey(e.itemId, x)));

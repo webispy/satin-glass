@@ -461,3 +461,21 @@ export function useLabelText(el: RefObject<HTMLElement | null>, label: unknown):
 
 /** Internal. Widgets with arrow, page, Home and End keys of their own: a list or viewer around one leaves them to it. */
 export const WIDGETS = '[role="listbox"], [role="grid"], [role="treegrid"], [role="tree"], [role="slider"], [role="spinbutton"], [role="combobox"], [role="menu"], [role="menubar"], [role="tablist"], [role="radiogroup"]';
+
+/** Internal. Whether warnings meant for the app's developer are said: false once a bundler has written 'production' for
+    `process.env.NODE_ENV`. Tried, not asked with `typeof process`: a page has no `process` in a production bundle
+    either, and one that loads the package with no bundler at all must not throw (it counts as development). */
+export const DEV: boolean = /* @__PURE__ */ (() => { try { return process.env.NODE_ENV !== 'production'; } catch { return true; } })();
+
+/* Problems with a chart's data, each said once per chart in the browser's console, in development only and never from
+   the server. The first MAX_SAID are said, then that the rest are not: `seen` (the chart's own, in a ref) keeps no more,
+   however many malformed records a long run brings */
+const MAX_SAID = 20;
+export function warnOnce(seen: { current: Set<string> | null }, chart: string, problem: string): void {
+  if (!DEV || typeof document === 'undefined') return;
+  const s = (seen.current ??= new Set());
+  if (s.size >= MAX_SAID || s.has(problem)) return;
+  s.add(problem);
+  console.warn(`@satin-glass/react ${chart}: ${problem}`);
+  if (s.size === MAX_SAID) console.warn(`@satin-glass/react ${chart}: further problems of this chart are not reported`);
+}
