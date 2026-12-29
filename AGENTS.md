@@ -17,12 +17,12 @@ outside are not accepted for now; issues are.
 
 ## Before building
 
-- **Write the public contract down first** for a new component, a new option or a changed default: names (compare
-  the sibling components), what happens when an option is left out, precedence (the component's own option, then
-  the nearest `ThemeProvider`, then the package default), server rendering and hydration, keyboard, accessible
-  names, the locale and the built-in words (`packages/react/src/words.ts`, English and Korean). Write the call an
-  app would make with nothing set, and once it is built, run it. A default that suits only one language or one app
-  is a bug.
+- **Write the public contract down first** for a new component, a new option or a changed default: names (by
+  [CONTRIBUTING, Naming options](CONTRIBUTING.md#naming-options); compare the sibling components), what happens when
+  an option is left out, precedence (the component's own option, then the nearest `ThemeProvider`, then the package
+  default), server rendering and hydration, keyboard, accessible names, the locale and the built-in words
+  (`packages/react/src/words.ts`, English and Korean). Write the call an app would make with nothing set, and once it
+  is built, run it. A default that suits only one language or one app is a bug.
 - **Decisions get independent reviews.** For API and design trade-offs, get two reviews made without seeing each
   other (this project uses the newest Codex `sol` and `astra` models; [CLAUDE.md](CLAUDE.md) has the commands;
   a human reviewer will do), weigh them against the code and the design language, decide, and record why in the
