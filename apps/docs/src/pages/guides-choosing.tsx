@@ -14,7 +14,7 @@ const CHOICES: [string, Pair, Pair, Pair][] = [
   ['Select variant="filter"', { en: 'one criterion in a toolbar or a FilterBar', ko: '툴바나 FilterBar의 조건 하나' }, { en: 'the chosen value in a pill, after its label if it has one', ko: '알약 모양 버튼에 고른 값, 라벨이 있으면 그 뒤에' }, { en: 'no', ko: '안 됨' }],
   ['Combobox', { en: 'too many options to look through, or ones a server searches: type to narrow them', ko: '훑어보기에 너무 많거나 서버에서 검색하는 선택지. 입력해서 좁힘' }, { en: 'the chosen one; with multiple, a chip for each, or their number where the chips do not fit', ko: '고른 값. multiple이면 값마다 칩, 칩이 다 들어가지 않으면 개수' }, { en: 'yes, with multiple', ko: '됨(multiple)' }],
   ['Wheel', { en: 'a step in an ordered run, such as an hour or a size, where the neighbours help', ko: '시각이나 크기처럼 순서가 있고 앞뒤 값을 함께 보면 좋은 값' }, { en: 'the chosen one and those beside it', ko: '고른 값과 그 앞뒤' }, { en: 'no', ko: '안 됨' }],
-  ['MenuRadioGroup', { en: 'a setting that belongs to a button, such as a sort order', ko: '정렬 순서처럼 버튼에 딸린 설정' }, { en: 'nothing until the menu opens: show the choice on the button', ko: '메뉴를 열기 전에는 안 보임. 고른 값을 버튼에 표시' }, { en: 'no; use MenuItems with checked, outside the group', ko: '안 됨. 그룹 밖에서 checked를 준 MenuItem을 씀' }],
+  ['MenuRadioGroup', { en: 'a setting that belongs to a button, such as a sort order', ko: '정렬 순서처럼 버튼에 딸린 설정' }, { en: 'nothing until the menu opens: show the choice on the button', ko: '메뉴를 열기 전에는 안 보임. 고른 값을 버튼에 표시' }, { en: 'no; use MenuItems with checked, outside the group', ko: '안 됨. 그룹 밖에서 checked를 지정한 MenuItem을 씀' }],
 ];
 
 /* [component, what it is for, modal, its size, on a phone] */
@@ -40,8 +40,8 @@ export function Choosing() {
       <Section title={t({ en: 'A choice', ko: '선택' })}>
         <div className="guide">
           <p><L en={<>For one thing that is on or off, use a <Code>Switch</Code> where it takes effect at once and a <Code>Checkbox</Code> where a form is submitted. For a date, a time or weekdays, use the pickers made for them. For one or more choices from a list, go down this table: the components at the top show every choice at once; further down, they can hold more.</>}
-            ko={<>켜고 끄는 것 하나라면, 바로 적용될 때는 <Code>Switch</Code>를, 폼으로 제출할 때는 <Code>Checkbox</Code>를 씁니다. 날짜, 시간, 요일에는 전용 선택 컴포넌트가 있습니다. 목록에서 하나 이상을 고른다면 이 표를 위에서부터 보세요. 위쪽은 모든 선택지가 보이는 컴포넌트이고, 아래로 갈수록 선택지가 많아도 됩니다.</>} /></p>
-          <GuideTable label={t({ en: 'Controls for a choice', ko: '선택 컴포넌트 비교' })}
+            ko={<>켜고 끄는 것 하나라면, 바로 적용될 때는 <Code>Switch</Code>를, 폼으로 제출할 때는 <Code>Checkbox</Code>를 씁니다. 날짜, 시간, 요일에는 전용 선택기가 있습니다. 목록에서 하나 이상을 고른다면 이 표를 위에서부터 보세요. 위쪽은 모든 선택지가 보이는 컴포넌트이고, 아래로 갈수록 선택지가 많아도 됩니다.</>} /></p>
+          <GuideTable label={t({ en: 'Controls for a choice', ko: '선택에 쓰는 컴포넌트' })}
             head={[t({ en: 'Component', ko: '컴포넌트' }), t({ en: 'Suits', ko: '알맞은 곳' }), t({ en: 'What is in view', ko: '보이는 것' }), t({ en: 'Several at once', ko: '여러 개 선택' })]}
             rows={CHOICES.map(([name, ...cells]) => [name, ...cells.map((c) => t(c))])} />
           <p><L en={<>There is no fixed number of options at which to change component. Ask whether they all fit where the control goes, in every language you support, and on a phone. When they do, showing them saves a press; when they do not, use a <Code>Select</Code>, and a <Code>Combobox</Code> once typing is quicker than looking.</>}
@@ -60,7 +60,7 @@ export function Choosing() {
             rows={SURFACES.map(([name, ...cells]) => [name, ...cells.map((c) => t(c))])} />
           <ul>
             <li><L en={<>To confirm an action that cannot be undone, use a <Code>Dialog</Code> with <Code>role="alertdialog"</Code>, and leave <Code>dismissible</Code> off so that a press outside does not close it.</>}
-              ko={<>되돌릴 수 없는 일을 확인받을 때는 <Code>role="alertdialog"</Code>를 준 <Code>Dialog</Code>를 쓰고, 바깥을 눌러 닫히지 않도록 <Code>dismissible</Code>은 켜지 마세요.</>} /></li>
+              ko={<>되돌릴 수 없는 일을 확인받을 때는 <Code>role="alertdialog"</Code>를 지정한 <Code>Dialog</Code>를 쓰고, 바깥을 눌러 닫히지 않도록 <Code>dismissible</Code>은 켜지 마세요.</>} /></li>
             <li><L en={<>A toast's action must be reachable another way if you give it a <Code>duration</Code>: someone may not get to it in time.</>}
               ko={<>동작 버튼이 있는 토스트에 <Code>duration</Code>을 주었다면 그 동작을 다른 곳에서도 할 수 있어야 합니다. 시간 안에 누르지 못할 수도 있습니다.</>} /></li>
             <li><L en={<>These are on the gallery's <Link href={site('gallery', '#/overlays')}>Overlays</Link> and <Link href={site('gallery', '#/feedback')}>Status and feedback</Link> pages.</>}

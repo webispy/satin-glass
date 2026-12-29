@@ -346,7 +346,7 @@ export function Lab() {
 
       <Section title={t({ en: 'Icon sizes', ko: '아이콘 크기' })} intro={<L
         en="Tag and list icons at their default sizes and with the size variables set (#131): a bare icon, one wrapped in a span, one in a BadgeAnchor, a composed icon of two SVGs (16 and 8 px, which keep their sizes), an icon inside a tag's text, and an Avatar."
-        ko="태그와 목록 아이콘의 기본 크기와 크기 변수를 준 경우입니다(#131). 감싸지 않은 아이콘, span으로 감싼 아이콘, BadgeAnchor 안의 아이콘, SVG 두 개(16px, 8px)를 겹친 아이콘(각자 크기 유지), 태그 글자 속 아이콘, 아바타를 보여 줍니다." />}>
+        ko="태그와 목록 아이콘의 기본 크기와 크기 변수를 지정한 경우입니다(#131). 감싸지 않은 아이콘, span으로 감싼 아이콘, BadgeAnchor 안의 아이콘, SVG 두 개(16px, 8px)를 겹친 아이콘(각자 크기 유지), 태그 글자 속 아이콘, 아바타를 보여 줍니다." />}>
         <Demo col>
           {(['default', '16px'] as const).map((size) => (
             <div key={size} data-lab={`icon-tags-${size}`} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, ...(size === 'default' ? {} : { ['--sg-tag-icon-size' as string]: size }) }}>
@@ -454,7 +454,7 @@ export function Lab() {
         </Demo>
       </Section>
 
-      <Section title={t({ en: 'Pickers', ko: '선택 컴포넌트' })}>
+      <Section title={t({ en: 'Pickers', ko: '선택기' })}>
         <Demo col data-lab="select">
           <div style={{ maxWidth: 320 }}><Select data-case="long" label={t({ en: '40 long items', ko: '긴 항목 40개' })} placeholder={t({ en: 'Choose one', ko: '선택하세요' })} options={Array.from({ length: 40 }, (_, i) => ({ value: `o${i}`, label: i % 7 === 3 ? `${i + 1}. ${LONG}` : t({ en: `Item ${i + 1}`, ko: `${i + 1}번 항목` }), disabled: i % 9 === 5, dataAttributes: { 'data-case': `item-${i + 1}` } }))} /></div>
           <div style={{ maxWidth: 320 }}><Select data-case="refused" label={t({ en: 'Refused select', ko: '변경 거부 셀렉트' })} value="a" onChange={() => setTries((x) => x + 1)} options={[{ value: 'a', label: t({ en: 'A', ko: '가' }) }, { value: 'b', label: t({ en: 'B', ko: '나' }), dataAttributes: { 'data-case': 'b' } }]} /></div>
@@ -471,7 +471,7 @@ export function Lab() {
 
       <Section title={t({ en: 'Names: a short label, a longer accessible name (#120)', ko: '이름: 짧은 라벨과 더 긴 접근성 이름 (#120)' })} intro={<L
         en="Fields given both a visible label and an aria-label are named by the aria-label; Select and the pickers take their built-in name when given neither. The e2e selection suite reads these names, and Select's value, from the browser."
-        ko="보이는 라벨과 aria-label을 둘 다 받은 필드는 aria-label로 읽히고, 셀렉트와 피커는 둘 다 없을 때 내장 이름으로 읽힙니다. e2e selection 검사가 브라우저에서 이 이름과 셀렉트의 값을 읽습니다." />}>
+        ko="보이는 라벨과 aria-label을 둘 다 받은 필드는 aria-label로 읽히고, 셀렉트와 선택기는 둘 다 없을 때 내장 이름으로 읽힙니다. e2e selection 검사가 브라우저에서 이 이름과 셀렉트의 값을 읽습니다." />}>
         <Demo col data-lab="names">
           <div style={{ maxWidth: 320 }}><Select label="B" aria-label={t({ en: 'Call to compare (B)', ko: '비교할 호출 (B)' })} defaultValue="a" options={[{ value: 'a', label: t({ en: 'Apple', ko: '사과' }) }, { value: 'b', label: t({ en: 'Banana', ko: '바나나' }) }]} /></div>
           <div style={{ maxWidth: 320 }}><Select label="A" options={[{ value: 'a', label: t({ en: 'Apple', ko: '사과' }) }, { value: 'b', label: t({ en: 'Banana', ko: '바나나' }) }]} /></div>

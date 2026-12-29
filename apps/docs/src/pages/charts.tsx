@@ -15,6 +15,12 @@ import ChartsMeter from '../examples/charts-meter';
 import chartsMeterSrc from '../examples/charts-meter?raw';
 import ChartsLine from '../examples/charts-line';
 import chartsLineSrc from '../examples/charts-line?raw';
+import ChartsBar from '../examples/charts-bar';
+import chartsBarSrc from '../examples/charts-bar?raw';
+import ChartsScatter from '../examples/charts-scatter';
+import chartsScatterSrc from '../examples/charts-scatter?raw';
+import ChartsDonut from '../examples/charts-donut';
+import chartsDonutSrc from '../examples/charts-donut?raw';
 import ChartsSpan from '../examples/charts-span';
 import ChartsSpanValue from '../examples/charts-span-value';
 import chartsSpanSrc from '../examples/charts-span?raw';
@@ -70,7 +76,7 @@ function Meters() {
   return (
     <Section id="meter" refs={['Meter']} title={t({ en: 'Meter', ko: '미터 (Meter)' })} intro={<L
       en="A value within a fixed range, such as storage, a quota or a score, unlike Progress, where a task moves towards its end. Given low, high and optimum, it takes its colour from the band (good, warning or bad); pass status to say the same in words."
-      ko="저장 공간, 할당량, 점수처럼 정해진 범위 안의 값으로, 작업이 끝을 향해 가는 진행(Progress)과는 다릅니다. low · high · optimum을 주면 구간에 따라 색이 정해지고(좋음 · 주의 · 나쁨), 같은 뜻을 글로도 전하려면 status 옵션을 넘깁니다." />}>
+      ko="저장 공간, 할당량, 점수처럼 정해진 범위 안의 값으로, 작업이 끝을 향해 가는 진행(Progress)과는 다릅니다. low · high · optimum을 지정하면 구간에 따라 색이 정해지고(좋음 · 주의 · 나쁨), 같은 뜻을 글로도 전하려면 status 옵션을 넘깁니다." />}>
       <div className="grid grid--2">
         <Demo col data-demo="meter">
           <Meter label={storageLabel} value={used} max={50} low={30} high={45} optimum={0} format={(v) => `${v.toFixed(1)} GB / 50 GB`} status={storage} />
@@ -127,7 +133,7 @@ function Lines() {
         <LineChart aria-label={t({ en: 'Daily visits and return visits', ko: '하루 방문과 재방문' })} data={d.DAYS} x="day" series={[{ key: 'visits', label: t({ en: 'Visits', ko: '방문' }) }, { key: 'returning', label: t({ en: 'Return visits', ko: '재방문' }) }]} area={area === 'area'} height={240} locale={locale}
           yFormat={(v) => d.num(v)} caption={t({ en: 'Last 30 days. Visits rise every weekend.', ko: '최근 30일. 주말마다 방문이 늘어요.' })} />
       </Demo>
-      <Usage example={ChartsLine} code={chartsLineSrc} />
+      <Usage title={t({ en: 'Usage: line chart', ko: '사용법: 선 차트' })} example={ChartsLine} code={chartsLineSrc} />
     </Section>
   );
 }
@@ -166,6 +172,7 @@ function Bars() {
         </Demo>
       </div>
       <HorizontalBars />
+      <Usage title={t({ en: 'Usage: bar chart', ko: '사용법: 막대 차트' })} example={ChartsBar} code={chartsBarSrc} />
     </Section>
   );
 }
@@ -234,6 +241,7 @@ function Scatter() {
           group="category" groups={d.CATEGORIES.map((c) => ({ key: c.key, label: c.label }))} highlight={top} xScale={scale} height={280} locale={locale}
           xLabel={t({ en: 'Price (₩)', ko: '가격(원)' })} yLabel={y === 'sold' ? t({ en: 'Units sold, 30 days', ko: '30일 판매량' }) : t({ en: 'Rating (out of 5)', ko: '평점(5점 만점)' })} xFormat={(v) => d.wonShort(v)} yFormat={(v) => (y === 'rating' ? v.toFixed(1) : d.num(v))} />
       </Demo>
+      <Usage example={ChartsScatter} code={chartsScatterSrc} />
     </Section>
   );
 }
@@ -572,6 +580,7 @@ function Donut() {
       <Demo data-demo="donut">
         <DonutChart aria-label={t({ en: 'Revenue by category', ko: '분류별 매출' })} locale={locale} centerLabel={t({ en: '30-day revenue', ko: '30일 매출' })} format={(v) => d.wonBrief(v)} data={d.CATEGORY_SHARE} />
       </Demo>
+      <Usage title={t({ en: 'Usage: donut chart', ko: '사용법: 도넛 차트' })} example={ChartsDonut} code={chartsDonutSrc} />
     </Section>
   );
 }

@@ -758,6 +758,7 @@ header .section__refs { margin-top: 12px; }
 .specs__letter { margin: 20px 0 6px; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--sg-label-secondary); }
 .section > h2 + .specs__letter { margin-top: 8px; }
 .specs__kind { margin-inline-end: 8px; font-size: 13px; font-weight: 600; color: var(--sg-label-tertiary); }
+.specs__lang { display: block; margin-top: 6px; font-size: 13px; line-height: 18px; }
 .specs__child { margin: 12px 0 0; font-size: 14px; }
 .specs__child code { font-family: var(--sg-font-mono); font-size: 13px; }
 /* a signature or a definition: code that wraps inside its block (keeping its indent), so a long one never widens the

@@ -19,6 +19,18 @@ import DateRangeExample from '../examples/selection-date-range';
 import dateRangeSrc from '../examples/selection-date-range?raw';
 import DateTimeExample from '../examples/selection-datetime';
 import dateTimeSrc from '../examples/selection-datetime?raw';
+import RadioExample from '../examples/selection-radio';
+import radioSrc from '../examples/selection-radio?raw';
+import ChoiceListExample from '../examples/selection-choice-list';
+import choiceListSrc from '../examples/selection-choice-list?raw';
+import TimeExample from '../examples/selection-time';
+import timeSrc from '../examples/selection-time?raw';
+import TimeWheelExample from '../examples/selection-time-wheel';
+import timeWheelSrc from '../examples/selection-time-wheel?raw';
+import WeekdayExample from '../examples/selection-weekday';
+import weekdaySrc from '../examples/selection-weekday?raw';
+import WheelExample from '../examples/selection-wheel';
+import wheelSrc from '../examples/selection-wheel?raw';
 
 function useAmenities() {
   const t = useT();
@@ -102,11 +114,12 @@ export function Selection() {
             <Radio value="km" label={t({ en: 'Kilometres', ko: '킬로미터' })} /><Radio value="mi" label={t({ en: 'Miles', ko: '마일' })} />
           </RadioGroup>
         </Demo>
+        <Usage example={RadioExample} code={radioSrc} />
       </Section>
 
       <Section id="choice-list" refs={['ChoiceList', 'ChoiceOption']} title={t({ en: 'Choice list', ko: '선택 목록' })} intro={<L
         en="As on a settings screen, the rows of the list are the options. A list takes one choice, or several with multiple. The title alone names an option; the line under it and the trailing slot are read as its description."
-        ko="설정 화면처럼 목록의 행이 곧 선택지입니다. 하나만 선택하거나, multiple을 주면 여러 개를 선택합니다. 선택지의 이름은 제목뿐이고, 아래 줄과 행 끝의 내용(trailing)은 설명으로 읽힙니다." />}>
+        ko="설정 화면처럼 목록의 행이 곧 선택지입니다. 하나만 선택하거나, multiple을 지정하면 여러 개를 선택합니다. 선택지의 이름은 제목뿐이고, 아래 줄과 행 끝의 내용(trailing)은 설명으로 읽힙니다." />}>
         <div className="grid grid--2">
           <ListSection level={3} header={t({ en: 'Appearance', ko: '화면 모드' })}>
             <ChoiceList data-case="appearance" aria-label={t({ en: 'Appearance', ko: '화면 모드' })} value={appearance} onChange={setAppearance} options={[
@@ -138,6 +151,7 @@ export function Selection() {
             <ChoiceList multiple columns={3} density="compact" variant="cells" data-case="places-cells" aria-label={t({ en: 'Places, as cells', ko: '셀 형태의 장소' })} value={places} onChange={setPlaces} options={placeOptions} />
           </ListSection>
         </div>
+        <Usage example={ChoiceListExample} code={choiceListSrc} />
       </Section>
 
       <Section id="select" refs={['Select', 'SelectOption']} title={t({ en: 'Select', ko: '셀렉트' })} intro={<L
@@ -173,7 +187,7 @@ export function Selection() {
 
       <Section id="filter-select" title={t({ en: 'Filter select', ko: '필터 셀렉트' })} intro={<L
         en='Small pill selects to line up above a list or a table (variant="filter"). Each shows its name with the current value, as in ‘Category All’, and screen readers read it that way.'
-        ko="목록이나 표 위에 나란히 놓는 작은 필 셀렉트입니다(variant=&quot;filter&quot;). ‘분류 전체’처럼 이름과 현재 값을 함께 보여 주고, 스크린 리더도 그렇게 읽습니다." />}>
+        ko="목록이나 표 위에 나란히 놓는 알약 모양의 작은 셀렉트입니다(variant=&quot;filter&quot;). ‘분류 전체’처럼 이름과 현재 값을 함께 보여 주고, 스크린 리더도 그렇게 읽습니다." />}>
         <Demo data-demo="filter-select">
           <Select variant="filter" data-case="category" label={t({ en: 'Category', ko: '분류' })} value={fCat} onChange={setFCat} options={[{ value: 'all', label: t({ en: 'All', ko: '전체' }) }, { value: 'wear', label: t({ en: 'Clothing', ko: '의류' }) }, { value: 'home', label: t({ en: 'Home', ko: '생활' }) }, { value: 'kitchen', label: t({ en: 'Kitchen', ko: '주방' }), dataAttributes: { 'data-case': 'kitchen' } }, { value: 'digital', label: t({ en: 'Digital', ko: '디지털' }) }]} />
           <Select variant="filter" label={t({ en: 'Delivery', ko: '배송' })} value={fShip} onChange={setFShip} options={[{ value: 'all', label: t({ en: 'All', ko: '전체' }) }, { value: 'today', label: t({ en: 'Ships today', ko: '오늘 출발' }) }, { value: 'free', label: t({ en: 'Free delivery', ko: '무료 배송' }) }]} />
@@ -196,7 +210,7 @@ export function Selection() {
             <Calendar value={cal} onChange={setCal} locale={locale} aria-label={t({ en: 'Calendar', ko: '달력' })} />
           </Demo>
         </div>
-        <Usage example={DateExample} code={dateSrc} />
+        <Usage title={t({ en: 'Usage: date picker', ko: '사용법: 날짜 선택기' })} example={DateExample} code={dateSrc} />
       </Section>
 
       <Combos />
@@ -230,7 +244,7 @@ export function Selection() {
           ko="months={2}: 두 달을 나란히 보여 주고 띠는 두 달에 걸쳐 이어지며, 폭이 좁으면 한 달만 보여 줍니다." />}>
           <RangeCalendar months={2} aria-label={t({ en: 'Booking dates', ko: '예약 일정' })} locale={locale} unit="nights" minLength={1} min={new Date()} />
         </Demo>
-        <Usage example={DateRangeExample} code={dateRangeSrc} />
+        <Usage title={t({ en: 'Usage: date range picker', ko: '사용법: 기간 선택기' })} example={DateRangeExample} code={dateRangeSrc} />
       </Section>
 
       <Section id="time-and-weekdays" refs={['TimePicker', 'TimeWheel', 'WeekdayPicker', 'describeWeekdays']} title={t({ en: 'Time and weekdays', ko: '시간과 요일' })} intro={<L
@@ -257,6 +271,9 @@ export function Selection() {
             <WeekdayPicker aria-label={t({ en: 'Repeat on', ko: '반복 요일' })} locale={locale} value={al.days} onChange={(days) => putAlarm({ days })} disabled={!al.on} style={{ marginInline: 'auto' }} />
           </Demo>
         </div>
+        <Usage title={t({ en: 'Usage: time picker', ko: '사용법: 시간 선택기' })} example={TimeExample} code={timeSrc} />
+        <Usage title={t({ en: 'Usage: time wheel', ko: '사용법: 시간 휠' })} example={TimeWheelExample} code={timeWheelSrc} />
+        <Usage title={t({ en: 'Usage: weekday picker', ko: '사용법: 요일 선택기' })} example={WeekdayExample} code={weekdaySrc} />
       </Section>
 
       <Section id="date-and-time" refs={['DateTimePicker', 'toDateTimeString']} title={t({ en: 'Date and time', ko: '날짜와 시간' })} intro={<L
@@ -275,7 +292,7 @@ export function Selection() {
             <DateTimePicker data-case="datetime-other-locale" label={t({ en: 'Korean (ko-KR)', ko: '영어 표기 (en-US)' })} locale={otherLocale} defaultTime="09:00" />
           </Demo>
         </div>
-        <Usage example={DateTimeExample} code={dateTimeSrc} />
+        <Usage title={t({ en: 'Usage: date and time picker', ko: '사용법: 날짜와 시간 선택기' })} example={DateTimeExample} code={dateTimeSrc} />
       </Section>
 
       <Wheels />
@@ -302,6 +319,7 @@ function Wheels() {
         </WheelGroup>
         <Text variant="footnote" tone="secondary" style={{ textAlign: 'center' }}>{t({ en: `Remind me ${lead.n} ${unit} before`, ko: `${lead.n}${unit} 전에 알림` })}</Text>
       </Demo>
+      <Usage example={WheelExample} code={wheelSrc} />
     </Section>
   );
 }
@@ -371,7 +389,7 @@ function Combos() {
           <Combobox multiple aria-label={t({ en: 'Filter: city', ko: '필터: 도시' })} placeholder={t({ en: 'City', ko: '도시' })} maxChips={1} options={CITIES} value={teams} onChange={setTeams} labels={{ ...COMBO_LABELS, count: (n) => t({ en: `${n} cities`, ko: `도시 ${n}곳` }) }} style={{ width: 220 }} />
           <Text variant="footnote" tone="secondary"><L
             en="With multiple, chosen values become chips; where the field must stay one line high, as in a filter bar, set maxChips to show a count once more than that number are chosen."
-            ko="multiple을 주면 선택한 값이 칩이 되고, 필터 바처럼 높이가 한 줄이어야 하면 maxChips를 주어 그보다 많이 선택했을 때 칩 대신 개수를 보여 줍니다." /></Text>
+            ko="multiple을 지정하면 선택한 값이 칩이 되고, 필터 바처럼 높이가 한 줄이어야 하면 maxChips를 지정해 그보다 많이 선택했을 때 칩 대신 개수를 보여 줍니다." /></Text>
         </Demo>
       </div>
       <Usage example={ComboboxExample} code={comboboxSrc} />
