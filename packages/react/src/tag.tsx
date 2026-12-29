@@ -61,7 +61,8 @@ export type TagLinkProps = TagLinkOwnProps & NoInnerHtml & Omit<AnchorHTMLAttrib
 
 /* Omit over each member of a union, so an adapter whose props are a union keeps each branch's required props */
 type OmitEach<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
-
+/* (a private copy in each file that needs it: one shared between the entries would be a type their declarations name
+   and no entry exports) */
 /** A linked tag rendered through another component, e.g. a router link: the tag takes that component's options
     (`to`, …), and the component must render an `<a href>` and pass on to it the ref, `className`, children, events and
     ARIA attributes. If `className` or `children` is a function of the component's state (as in a NavLink), it stays

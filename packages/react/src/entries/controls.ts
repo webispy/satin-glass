@@ -1,6 +1,7 @@
 // @satin-glass/react/controls — pairs with css/controls.css
 export {
-  type SpinnerProps, Spinner, type ButtonVariant, type ButtonProps, Button, type IconButtonProps, IconButton, ButtonGroup,
+  type SpinnerProps, Spinner, type ButtonVariant, type ButtonProps, type ButtonLinkProps, type ButtonOrLinkProps, type ButtonComponentProps, Button,
+  type IconButtonProps, type IconButtonLinkProps, type IconButtonOrLinkProps, type IconButtonComponentProps, IconButton, type ButtonGroupProps, ButtonGroup,
   type SwitchProps, Switch, type SliderProps, Slider, type StepperProps, Stepper,
   type SegmentOption, type SegmentedControlProps, SegmentedControl,
   type TextFieldProps, type TextAreaFieldProps, TextField, type SearchFieldProps, SearchField,

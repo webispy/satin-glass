@@ -67,7 +67,7 @@ const PROTOCOL: Record<Version, string[]> = { '1.0': ['1.0'], '0.9': ['0.9', '0.
 
 export type SatinCatalogOptions = {
   /** the protocol versions to register; default both */
-  versions?: Version[];
+  versions?: readonly Version[];
   /** catalogs to register besides the basic ones, such as `satinCatalogV1` from `@satin-glass/a2ui/satin`; each only
       while its protocol version is in `versions`. Default none. */
   additionalCatalogs?: readonly AdditionalCatalog[];

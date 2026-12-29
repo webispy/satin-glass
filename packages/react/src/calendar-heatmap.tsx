@@ -31,7 +31,7 @@ export type CalendarHeatmapDatum = {
 export type CalendarHeatmapProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
   /** the days, in any order; a day of the range that is not among them has no value: it shows a dot, and reads "No
       value" */
-  data: CalendarHeatmapDatum[];
+  data: readonly CalendarHeatmapDatum[];
   /** the first day shown, 'yyyy-mm-dd' (default: the earliest in `data`). Values outside `start` to `end` are left out
       of the plot and the colour scale. At most the latest 3,660 days (ten years) are shown */
   start?: string;
@@ -48,7 +48,7 @@ export type CalendarHeatmapProps = Omit<HTMLAttributes<HTMLElement>, 'children'>
   /** the values the scale's two ends stand for, [low, high], kept exactly as given (default: five classes of a round
       width covering the values shown). Values outside it take the end classes and are written as they are. For a
       diverging scale it must hold `center` strictly inside. Ignored unless finite and increasing */
-  domain?: [number, number];
+  domain?: readonly [number, number];
   /** writes the values and the legend's bounds (default: the locale's numbers, compact from 10,000) */
   format?: (v: number) => string;
   /** writes a day, given as 'yyyy-mm-dd', in the tooltip, the announcement and the table (default: the full date with its

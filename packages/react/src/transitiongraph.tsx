@@ -29,13 +29,13 @@ export type { TransitionEdge, TransitionNode } from './transitiongraph-layout';
 
 export type TransitionGraphProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
   /** the nodes, in order: the first starts the ranks, and a rank keeps their order in the reading direction */
-  nodes: TransitionNode[];
+  nodes: readonly TransitionNode[];
   /** the edges, in order: each node's edges out, in this order, rank the nodes they reach. An edge naming a node that
       is not there, or repeating a pair, is not drawn (it stays in the edges' table, marked) */
-  edges: TransitionEdge[];
+  edges: readonly TransitionEdge[];
   /** what the nodes' `kind`s are: each `key` with its `label` (legend, descriptions, table) and `color` (default: the
       chart palette in order). Left out: neutral nodes */
-  kinds?: ChartSeries[];
+  kinds?: readonly ChartSeries[];
   /** the legend of kinds above the plot when two or more are in use (default true): a list to read, not buttons, since
       hiding a kind would move the graph under the reader's eye */
   legend?: boolean;

@@ -62,7 +62,7 @@ export const tickTextW = (t: string, font?: TickFont, doc?: Document) => {
 export type TickFont = { font: string; spacing: string };
 
 export type ChartChromeProps = {
-  label: string; series: ChartSeries[]; hidden: Set<string>; toggle: (k: string) => void; legend: boolean;
+  label: string; series: readonly ChartSeries[]; hidden: Set<string>; toggle: (k: string) => void; legend: boolean;
   /** the data table for screen readers (srTable), memoised by the chart on its data */
   table: ReactNode; announce: string; children: ReactNode; className?: string; style?: CSSProperties; caption?: ReactNode;
   /** the chart's resolved locale, for the words it writes */
@@ -108,7 +108,7 @@ export function ChartChrome({ label, series, hidden, toggle, legend, table, anno
     show a series again (`legend` off, or fewer than two series) or when every series would be hidden. The same set
     when nothing in it is ruled out, and one empty set when all of it is */
 const NONE: Set<string> = /* @__PURE__ */ new Set();
-function hiddenAmong(h: Set<string>, series: ChartSeries[], legend: boolean): Set<string> {
+function hiddenAmong(h: Set<string>, series: readonly ChartSeries[], legend: boolean): Set<string> {
   if (h.size === 0) return h;
   const n = new Set<string>();
   if (legend && series.length > 1) for (const s of series) if (h.has(s.key)) n.add(s.key);
@@ -123,7 +123,7 @@ function hiddenAmong(h: Set<string>, series: ChartSeries[], legend: boolean): Se
     without a legend shows. A change of series or legend forgets nothing: a choice applies again when the series, the
     others or the legend come back. A press that takes effect starts again from what is hidden then (a choice that
     did not count is dropped, as SpanChart drops one), keeping the choices for series that are away. */
-export function useHidden(series: ChartSeries[], legend = true) {
+export function useHidden(series: readonly ChartSeries[], legend = true) {
   const [stored, setHidden] = useState<Set<string>>(() => new Set());
   /* (as JSON: a key may hold any character, a separator too) */
   const seriesKey = JSON.stringify(series.map((s) => s.key));

@@ -873,13 +873,6 @@
   "description": "",
   "props": [
    {
-    "name": "rel",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "With `href`: how the linked page relates to this one, e.g. 'noopener'."
-   },
-   {
     "name": "variant",
     "type": "ButtonVariant",
     "required": false,
@@ -915,11 +908,18 @@
     "description": "Fills the width of its container."
    },
    {
+    "name": "disabled",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Cannot be pressed. A `<button>` is natively disabled. A link loses its `href`, has aria-disabled, and its click does nothing. A component given as `component` has aria-disabled and its click's default prevented."
+   },
+   {
     "name": "loading",
     "type": "boolean",
     "required": false,
     "default": null,
-    "description": "Shows a spinner in place of the content and sets aria-busy; while loading the button cannot be pressed. Unless `disabled`, it stays focusable, so a keyboard press that starts loading keeps the focus there; it says it is unavailable with aria-disabled and ignores clicks, Enter and Space (it neither submits nor resets a form, and a React `onClick` around it does not see the click). Until the page hydrates, a server-rendered loading button is natively disabled. A link loses its `href` instead, as with `disabled`."
+    "description": "Shows a spinner in place of the content and sets aria-busy; while loading it cannot be pressed. A `<button>` stays focusable, unless `disabled`, so a keyboard press that starts loading keeps the focus there: it has aria-disabled and ignores clicks, Enter and Space (it neither submits nor resets a form, and a React `onClick` around it does not see the click), and a server-rendered one is natively disabled until the page hydrates. A link and a component are as with `disabled`, on the server too, and a React `onClick` around them still sees the click."
    },
    {
     "name": "startIcon",
@@ -936,18 +936,25 @@
     "description": "An icon after the text."
    },
    {
-    "name": "component",
-    "type": "ElementType",
+    "name": "rel",
+    "type": "string",
     "required": false,
     "default": null,
-    "description": "Render as another element, e.g. a router link (default: 'a' when there is an `href`, else 'button')."
+    "description": "With `href`: how the linked page relates to this one, e.g. 'noopener'."
+   },
+   {
+    "name": "component",
+    "type": "keyof JSX.IntrinsicElements",
+    "required": false,
+    "default": null,
+    "description": "The tag to render: it decides, whatever `href` says (default: 'a' with an `href`, else 'button'). Button itself also takes a router's link component here, with that component's own options (`to`, …): that form is ButtonComponentProps, not this type."
    },
    {
     "name": "href",
     "type": "string",
     "required": false,
     "default": null,
-    "description": "The link target: the button is then a link (an `<a>`, unless `component` says otherwise)."
+    "description": "Where the link goes: with it the button is an `<a>`; left out, a `<button>` (unless `component` names a tag)."
    },
    {
     "name": "target",
@@ -965,6 +972,7 @@
    }
   ],
   "inherits": [
+   "AnchorHTMLAttributes",
    "AriaAttributes",
    "Attributes",
    "ButtonHTMLAttributes",
@@ -1011,14 +1019,14 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "The link target: the button is then a link (an `<a>`, unless `component` says otherwise)."
+    "description": "Where the link goes: with it the button is an `<a>`; left out, a `<button>` (unless `component` names a tag)."
    },
    {
     "name": "component",
-    "type": "ElementType",
+    "type": "keyof JSX.IntrinsicElements",
     "required": false,
     "default": null,
-    "description": "Render as another element, e.g. a router link (default: 'a' when there is an `href`, else 'button')."
+    "description": "The tag to render: it decides, whatever `href` says (default: 'a' with an `href`, else 'button'). Button itself also takes a router's link component here, with that component's own options (`to`, …): that form is ButtonComponentProps, not this type."
    },
    {
     "name": "download",
@@ -1049,11 +1057,18 @@
     "description": "Fills the width of its container."
    },
    {
+    "name": "disabled",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Cannot be pressed. A `<button>` is natively disabled. A link loses its `href`, has aria-disabled, and its click does nothing. A component given as `component` has aria-disabled and its click's default prevented."
+   },
+   {
     "name": "loading",
     "type": "boolean",
     "required": false,
     "default": null,
-    "description": "Shows a spinner in place of the content and sets aria-busy; while loading the button cannot be pressed. Unless `disabled`, it stays focusable, so a keyboard press that starts loading keeps the focus there; it says it is unavailable with aria-disabled and ignores clicks, Enter and Space (it neither submits nor resets a form, and a React `onClick` around it does not see the click). Until the page hydrates, a server-rendered loading button is natively disabled. A link loses its `href` instead, as with `disabled`."
+    "description": "Shows a spinner in place of the content and sets aria-busy; while loading it cannot be pressed. A `<button>` stays focusable, unless `disabled`, so a keyboard press that starts loading keeps the focus there: it has aria-disabled and ignores clicks, Enter and Space (it neither submits nor resets a form, and a React `onClick` around it does not see the click), and a server-rendered one is natively disabled until the page hydrates. A link and a component are as with `disabled`, on the server too, and a React `onClick` around them still sees the click."
    },
    {
     "name": "icon",
@@ -1071,6 +1086,7 @@
    }
   ],
   "inherits": [
+   "AnchorHTMLAttributes",
    "AriaAttributes",
    "Attributes",
    "ButtonHTMLAttributes",
@@ -1335,7 +1351,7 @@
   "props": [
    {
     "name": "options",
-    "type": "SegmentOption<T>[]",
+    "type": "readonly SegmentOption<T>[]",
     "required": true,
     "default": null,
     "description": "The segments, in order; without a value the first enabled one is selected."
@@ -2668,7 +2684,7 @@
    },
    {
     "name": "items",
-    "type": "AccordionItem[]",
+    "type": "readonly AccordionItem[]",
     "required": true,
     "default": null,
     "description": "The sections, top to bottom; each `value` is the key that `expanded` lists while it is open, and `meta` is quiet text at the end of the heading."
@@ -2682,14 +2698,14 @@
    },
    {
     "name": "expanded",
-    "type": "string[]",
+    "type": "readonly string[]",
     "required": false,
     "default": null,
     "description": "The keys of the open sections (controlled; use with `onExpandedChange`)."
    },
    {
     "name": "defaultExpanded",
-    "type": "string[]",
+    "type": "readonly string[]",
     "required": false,
     "default": null,
     "description": "The keys of the sections open at first, when uncontrolled (default none)."
@@ -2703,14 +2719,14 @@
    },
    {
     "name": "value",
-    "type": "string[]",
+    "type": "readonly string[]",
     "required": false,
     "default": null,
     "description": "Deprecated, the old name of `expanded`, which wins where both are given."
    },
    {
     "name": "defaultValue",
-    "type": "string[]",
+    "type": "readonly string[]",
     "required": false,
     "default": null,
     "description": "Deprecated, the old name of `defaultExpanded`, which wins where both are given."
@@ -2839,7 +2855,7 @@
    },
    {
     "name": "items",
-    "type": "MediaItem[]",
+    "type": "readonly MediaItem[]",
     "required": true,
     "default": null,
     "description": "The photos (or rendered items), in the order they are paged through."
@@ -3312,7 +3328,7 @@
    },
    {
     "name": "children",
-    "type": "ReactElement<TabProps, string | JSXElementConstructor<any>> | ReactElement<TabProps, string | JSXElementConstructor<any>>[]",
+    "type": "ReactElement<TabProps, string | JSXElementConstructor<any>> | readonly ReactElement<TabProps, string | JSXElementConstructor<any>>[]",
     "required": true,
     "default": null,
     "description": "The tabs: one or more `Tab` elements, in the order they are shown (TabBar reads their options and draws them; a Tab renders nothing on its own)."
@@ -3687,7 +3703,7 @@
    },
    {
     "name": "items",
-    "type": "Crumb[]",
+    "type": "readonly Crumb[]",
     "required": true,
     "default": null,
     "description": "The levels, from the top down; the last is the current page (aria-current, not a link)."
@@ -3857,7 +3873,7 @@
    },
    {
     "name": "items",
-    "type": "TabItem<T>[]",
+    "type": "readonly TabItem<T>[]",
     "required": true,
     "default": null,
     "description": "The tabs, in order, each `value` unique and kept for as long as its tab exists; a selected item's `content` shows in the panel below (without any, render the panel yourself); a number or string `badge` becomes a neutral Badge. By default, when the panel shows another tab, that tab's `content` mounts afresh: typed text, scroll positions and component state inside the previous tab do not carry over, and are not kept for a return to it; to keep typed text and state, set `keepMounted`, or hold the state in the app, above `Tabs`. If the focus was inside the content that went, the panel takes it unless something else has."
@@ -4221,7 +4237,7 @@
   "props": [
    {
     "name": "options",
-    "type": "ChoiceOption<T>[]",
+    "type": "readonly ChoiceOption<T>[]",
     "required": true,
     "default": null,
     "description": "The options, in reading order."
@@ -4256,7 +4272,7 @@
    },
    {
     "name": "value",
-    "type": "T | T[]",
+    "type": "T | readonly T[]",
     "required": false,
     "default": null,
     "description": "The current value (controlled). Use with `onChange`.",
@@ -4264,7 +4280,7 @@
    },
    {
     "name": "defaultValue",
-    "type": "T | T[]",
+    "type": "T | readonly T[]",
     "required": false,
     "default": null,
     "description": "The starting value when uncontrolled.",
@@ -4331,7 +4347,7 @@
    },
    {
     "name": "options",
-    "type": "(SelectOption<T> | SelectGroup<T>)[]",
+    "type": "readonly (SelectOption<T> | SelectGroup<T>)[]",
     "required": true,
     "default": null,
     "description": "The choices, in order, and named groups of them ({ label, options })."
@@ -4483,7 +4499,7 @@
    },
    {
     "name": "options",
-    "type": "(SelectOption<T> | SelectGroup<T>)[]",
+    "type": "readonly (SelectOption<T> | SelectGroup<T>)[]",
     "required": true,
     "default": null,
     "description": "Options and named groups, as Select; a rich (non-string) label needs textValue to be typed and matched."
@@ -4629,7 +4645,7 @@
    },
    {
     "name": "value",
-    "type": "T | T[] | null",
+    "type": "T | readonly T[] | null",
     "required": false,
     "default": null,
     "description": "The current value (controlled). Use with `onChange`.",
@@ -4637,7 +4653,7 @@
    },
    {
     "name": "defaultValue",
-    "type": "T | T[] | null",
+    "type": "T | readonly T[] | null",
     "required": false,
     "default": null,
     "description": "The starting value when uncontrolled.",
@@ -5498,7 +5514,7 @@
    },
    {
     "name": "options",
-    "type": "WheelOption<T>[]",
+    "type": "readonly WheelOption<T>[]",
     "required": true,
     "default": null,
     "description": "The rows, top to bottom; disabled ones are passed over."
@@ -6147,11 +6163,11 @@
   "description": "Describes a set of days as people say it: \"Every day\", \"Weekdays\", \"Weekends\" or \"Mon, Wed, Fri\", or `options.never` when there are none. The phrases are built in for English and Korean (other locales get English; `options.messages` replaces them); the day names follow any locale. A plain function, so it reads no theme: pass `options.locale` (from useLocale() in a component), and the theme's `messages` for a language without built-in words; the default locale is 'en-US'.",
   "signatures": [
    {
-    "code": "describeWeekdays(\n  days: number[],\n  options: { locale?: string; weekStartsOn?: 0 | 1; never?: string; messages?: Pick<MessagesOverride, 'weekdays'> } = {},\n): string",
+    "code": "describeWeekdays(\n  days: readonly number[],\n  options: { locale?: string; weekStartsOn?: 0 | 1; never?: string; messages?: Pick<MessagesOverride, 'weekdays'> } = {},\n): string",
     "params": [
      {
       "name": "days",
-      "type": "number[]",
+      "type": "readonly number[]",
       "required": true,
       "default": null,
       "description": "The days, as in Date#getDay (0 = Sunday); in any order, repeats and numbers outside 0–6 ignored."
@@ -6214,7 +6230,7 @@
    },
    {
     "name": "value",
-    "type": "number[]",
+    "type": "readonly number[]",
     "required": false,
     "default": null,
     "description": "The current value (controlled). Use with `onChange`.",
@@ -6222,7 +6238,7 @@
    },
    {
     "name": "defaultValue",
-    "type": "number[]",
+    "type": "readonly number[]",
     "required": false,
     "default": "[]",
     "description": "The starting value when uncontrolled.",
@@ -6564,14 +6580,14 @@
     "type": "HTMLAttributeAnchorTarget",
     "required": false,
     "default": null,
-    "description": "With `href`: where the link opens. '_blank' (a new tab or window) adds `noopener` to `rel`, and says in the item's description that it opens a new tab (not for a download), as Link does. Only in some forms of the props."
+    "description": "With `href`: where the link opens. '_blank' (a new tab or window) adds `noopener` to `rel`, and says in the item's description that it opens a new tab (not for a download), as Link does. Only with `href`."
    },
    {
     "name": "download",
     "type": "string | boolean",
     "required": false,
     "default": null,
-    "description": "With `href`: download the linked file instead of opening it, optionally under this name. Only in some forms of the props."
+    "description": "With `href`: download the linked file instead of opening it, optionally under this name. Only with `href`."
    }
   ],
   "inherits": [
@@ -6882,7 +6898,7 @@
    },
    {
     "name": "actions",
-    "type": "ActionSheetAction[]",
+    "type": "readonly ActionSheetAction[]",
     "required": true,
     "default": null,
     "description": "The rows, top to bottom; choosing one closes the sheet (onClose 'action'), then calls its onSelect."
@@ -7691,21 +7707,21 @@
    },
    {
     "name": "rows",
-    "type": "T[]",
+    "type": "readonly T[]",
     "required": true,
     "default": null,
     "description": "The rows, in the order shown when nothing is sorted."
    },
    {
     "name": "columns",
-    "type": "Column<T>[]",
+    "type": "readonly Column<T>[]",
     "required": true,
     "default": null,
     "description": "The columns, left to right."
    },
    {
     "name": "hiddenColumns",
-    "type": "string[]",
+    "type": "readonly string[]",
     "required": false,
     "default": null,
     "description": "Keys of columns not shown (a ColumnChooser edits this); a hidden sorted column stops sorting."
@@ -7775,14 +7791,14 @@
    },
    {
     "name": "selected",
-    "type": "string[]",
+    "type": "readonly string[]",
     "required": false,
     "default": null,
     "description": "Keys of the chosen rows (controlled; use with `onSelectedChange`)."
    },
    {
     "name": "defaultSelected",
-    "type": "string[]",
+    "type": "readonly string[]",
     "required": false,
     "default": "[]",
     "description": "The keys chosen at first when uncontrolled."
@@ -7803,7 +7819,7 @@
    },
    {
     "name": "pinnedRows",
-    "type": "T[]",
+    "type": "readonly T[]",
     "required": false,
     "default": "[]",
     "description": "Summary rows above the data; not sorted, not selectable."
@@ -7873,14 +7889,14 @@
    },
    {
     "name": "expanded",
-    "type": "string[]",
+    "type": "readonly string[]",
     "required": false,
     "default": null,
     "description": "Keys of the open rows (controlled; use with `onExpandedChange`). Keys for rows that are missing or cannot open are kept; a row opens once it is present and can open."
    },
    {
     "name": "defaultExpanded",
-    "type": "string[]",
+    "type": "readonly string[]",
     "required": false,
     "default": "[]",
     "description": "Keys of the rows open at first when uncontrolled (default none)."
@@ -7901,14 +7917,14 @@
    },
    {
     "name": "openRows",
-    "type": "string[]",
+    "type": "readonly string[]",
     "required": false,
     "default": null,
     "description": "Keys of the rows whose `childRows` are shown (controlled; use with `onOpenRowsChange`); `expanded` is for `renderDetail`. Keys of rows that are missing or have none are kept."
    },
    {
     "name": "defaultOpenRows",
-    "type": "string[]",
+    "type": "readonly string[]",
     "required": false,
     "default": "[]",
     "description": "Keys of the rows whose `childRows` are shown at first when uncontrolled (default none)."
@@ -7936,14 +7952,14 @@
    },
    {
     "name": "collapsedGroups",
-    "type": "string[]",
+    "type": "readonly string[]",
     "required": false,
     "default": null,
     "description": "Keys of the folded groups (controlled; use with `onCollapsedGroupsChange`). Keys of groups with no rows now are kept."
    },
    {
     "name": "defaultCollapsedGroups",
-    "type": "string[]",
+    "type": "readonly string[]",
     "required": false,
     "default": "[]",
     "description": "Keys of the groups folded at first when uncontrolled (default none: every group is open)."
@@ -7997,14 +8013,14 @@
   "props": [
    {
     "name": "columns",
-    "type": "Column<T>[]",
+    "type": "readonly Column<T>[]",
     "required": true,
     "default": null,
     "description": "The same columns the table gets (their groups become the panel's sections)."
    },
    {
     "name": "hidden",
-    "type": "string[]",
+    "type": "readonly string[]",
     "required": true,
     "default": null,
     "description": "Keys of the hidden columns; pass the same list to the table's `hiddenColumns`."
@@ -8135,7 +8151,7 @@
    },
    {
     "name": "data",
-    "type": "ChartDatum[]",
+    "type": "readonly ChartDatum[]",
     "required": true,
     "default": null,
     "description": "One object per x position, in order: its label under `x` and each series' value under the series' key; a value that is not a number (null, missing) is a gap: the line breaks there, and a bar chart draws no bar."
@@ -8149,7 +8165,7 @@
    },
    {
     "name": "series",
-    "type": "ChartSeries[]",
+    "type": "readonly ChartSeries[]",
     "required": true,
     "default": null,
     "description": "What to draw: each series' `key` in the data, its `label` (legend, tooltip, table) and `color` (default: the theme's chart colours, in order)."
@@ -8257,7 +8273,7 @@
    },
    {
     "name": "data",
-    "type": "ChartDatum[]",
+    "type": "readonly ChartDatum[]",
     "required": true,
     "default": null,
     "description": "One object per point: its two values under `x` and `y` and its name under `pointLabel`; a point without both numbers (or not above 0 on a log axis) is left out."
@@ -8292,14 +8308,14 @@
    },
    {
     "name": "groups",
-    "type": "ChartSeries[]",
+    "type": "readonly ChartSeries[]",
     "required": false,
     "default": null,
     "description": "The groups, in legend order: `key` is a value of the `group` field, with its `label` and `color` (default: none: every point takes the first chart colour, and the tooltip names its group by the value)."
    },
    {
     "name": "highlight",
-    "type": "string[]",
+    "type": "readonly string[]",
     "required": false,
     "default": null,
     "description": "Names of points to pick out."
@@ -8442,7 +8458,7 @@
    },
    {
     "name": "series",
-    "type": "ChartSeries[]",
+    "type": "readonly ChartSeries[]",
     "required": true,
     "default": null,
     "description": "What to draw: each series' `key` in the data, its `label` (legend, tooltip, table) and `color` (default: the theme's chart colours, in order)."
@@ -8463,7 +8479,7 @@
    },
    {
     "name": "data",
-    "type": "ChartDatum[]",
+    "type": "readonly ChartDatum[]",
     "required": true,
     "default": null,
     "description": "One object per category, in order: its label under `x` and each series' value under the series' key; a value that is not a finite number (null, missing, NaN) draws no bar. Bars stand on a zero line: a negative value draws a bar below it (stacked, negative values stack down from zero and positive ones up), and the axis then reaches below 0. The tooltip, the keyboard readout and the screen-reader table give each value with its sign."
@@ -8536,7 +8552,7 @@
    },
    {
     "name": "data",
-    "type": "DonutSlice[]",
+    "type": "readonly DonutSlice[]",
     "required": true,
     "default": null,
     "description": "The slices, clockwise from the top; each one's share is its value over the total (negative values count as 0)."
@@ -8622,7 +8638,7 @@
    },
    {
     "name": "values",
-    "type": "number[]",
+    "type": "readonly number[]",
     "required": true,
     "default": null,
     "description": "The points, oldest first; the line spans their range top to bottom and ends in a dot."
@@ -8847,21 +8863,21 @@
    },
    {
     "name": "lanes",
-    "type": "SpanLane[]",
+    "type": "readonly SpanLane[]",
     "required": true,
     "default": null,
     "description": "The rows, in order, each named by its `label`."
    },
    {
     "name": "domain",
-    "type": "[number, number]",
+    "type": "readonly [number, number]",
     "required": false,
     "default": null,
     "description": "The stretch the axis shows, [from, to]: epoch ms on a time axis, the items' unit on a value axis. Default: from the lowest start to the highest end, or to `now` on a time axis when that is later; when these are the same, one second or one unit wide. During a live run a time axis extends in steps; the Now line shows the current time. Items crossing the domain are cut at its edges; items wholly outside it are neither drawn nor reached by the keyboard, but still appear in the table. Ignored unless finite and increasing (and, on a value axis, within ±1e300)."
    },
    {
     "name": "kinds",
-    "type": "ChartSeries[]",
+    "type": "readonly ChartSeries[]",
     "required": false,
     "default": null,
     "description": "What the items' and their parts' `kind`s are: each `key` with its `label` (legend, tooltip, table) and `color` (default: the chart palette in this order). Without kinds every bar takes the first chart colour and parts are left out."
@@ -8931,7 +8947,7 @@
    },
    {
     "name": "items",
-    "type": "SpanItem[] | SpanValueItem[]",
+    "type": "readonly SpanItem[] | readonly SpanValueItem[]",
     "required": true,
     "default": null,
     "description": "The bars, each on the lane its `laneId` names: SpanItems on a time axis, SpanValueItems with `axis=\"value\"`."
@@ -9025,7 +9041,7 @@
    },
    {
     "name": "data",
-    "type": "ChartDatum[]",
+    "type": "readonly ChartDatum[]",
     "required": true,
     "default": null,
     "description": "One object per row, in order: its name under `y` and each column's value under the column's key. A value that is not a finite number (null, missing, NaN) is a gap: the cell shows a dash, and reads \"No value\"."
@@ -9039,7 +9055,7 @@
    },
    {
     "name": "columns",
-    "type": "HeatmapColumn[]",
+    "type": "readonly HeatmapColumn[]",
     "required": true,
     "default": null,
     "description": "The columns, in order: each one's `key` in the data, its `label` and its own `format`."
@@ -9060,7 +9076,7 @@
    },
    {
     "name": "domain",
-    "type": "[number, number]",
+    "type": "readonly [number, number]",
     "required": false,
     "default": null,
     "description": "The values the scale's two ends stand for, [low, high], kept exactly as given (default: five classes of a round width covering the data, so 10 to 88 reads 0, 20 … 100; for a diverging scale, round steps the same on both sides of `center`, out past the farther value). Values outside it take the end classes and are written as they are. For a diverging scale it must hold `center` strictly inside. Ignored unless finite and increasing."
@@ -9168,7 +9184,7 @@
    },
    {
     "name": "data",
-    "type": "CalendarHeatmapDatum[]",
+    "type": "readonly CalendarHeatmapDatum[]",
     "required": true,
     "default": null,
     "description": "The days, in any order; a day of the range that is not among them has no value: it shows a dot, and reads \"No value\"."
@@ -9210,7 +9226,7 @@
    },
    {
     "name": "domain",
-    "type": "[number, number]",
+    "type": "readonly [number, number]",
     "required": false,
     "default": null,
     "description": "The values the scale's two ends stand for, [low, high], kept exactly as given (default: five classes of a round width covering the values shown). Values outside it take the end classes and are written as they are. For a diverging scale it must hold `center` strictly inside. Ignored unless finite and increasing."
@@ -9290,21 +9306,21 @@
    },
    {
     "name": "nodes",
-    "type": "TransitionNode[]",
+    "type": "readonly TransitionNode[]",
     "required": true,
     "default": null,
     "description": "The nodes, in order: the first starts the ranks, and a rank keeps their order in the reading direction."
    },
    {
     "name": "edges",
-    "type": "TransitionEdge[]",
+    "type": "readonly TransitionEdge[]",
     "required": true,
     "default": null,
     "description": "The edges, in order: each node's edges out, in this order, rank the nodes they reach. An edge naming a node that is not there, or repeating a pair, is not drawn (it stays in the edges' table, marked)."
    },
    {
     "name": "kinds",
-    "type": "ChartSeries[]",
+    "type": "readonly ChartSeries[]",
     "required": false,
     "default": "[]",
     "description": "What the nodes' `kind`s are: each `key` with its `label` (legend, descriptions, table) and `color` (default: the chart palette in order). Left out: neutral nodes."
@@ -9413,14 +9429,14 @@
    },
    {
     "name": "lifelines",
-    "type": "SequenceLifeline[]",
+    "type": "readonly SequenceLifeline[]",
     "required": true,
     "default": null,
     "description": "The parties, as columns in this order (from the right in a right-to-left page)."
    },
    {
     "name": "messages",
-    "type": "SequenceMessage[]",
+    "type": "readonly SequenceMessage[]",
     "required": true,
     "default": null,
     "description": "The messages, as rows in this order. One naming a lifeline that is not there, repeating an id or going to its own lifeline is not drawn (it stays in the table, marked)."
@@ -9739,7 +9755,7 @@
    },
    {
     "name": "trend",
-    "type": "number[]",
+    "type": "readonly number[]",
     "required": false,
     "default": null,
     "description": "Recent values for the sparkline."
@@ -9788,7 +9804,7 @@
   "props": [
    {
     "name": "items",
-    "type": "KeyValueItem[]",
+    "type": "readonly KeyValueItem[]",
     "required": true,
     "default": null,
     "description": "The rows, in order."
@@ -10245,14 +10261,14 @@
    },
    {
     "name": "expanded",
-    "type": "string[]",
+    "type": "readonly string[]",
     "required": false,
     "default": null,
     "description": "The ids of the open branches (controlled; use with `onExpandedChange`). An id of a leaf or of an unknown item is kept and ignored."
    },
    {
     "name": "defaultExpanded",
-    "type": "string[]",
+    "type": "readonly string[]",
     "required": false,
     "default": "[]",
     "description": "The branches open at first when uncontrolled (default none); a branch that loads its children starts loading once the tree has mounted (on the server it renders open and loading)."
@@ -10273,14 +10289,14 @@
    },
    {
     "name": "selected",
-    "type": "string[]",
+    "type": "readonly string[]",
     "required": false,
     "default": null,
     "description": "The chosen ids (controlled; use with `onSelectedChange`). An id may name an item not loaded or not shown; with `'single'` only the first is kept, and a repeated id counts once."
    },
    {
     "name": "defaultSelected",
-    "type": "string[]",
+    "type": "readonly string[]",
     "required": false,
     "default": "[]",
     "description": "The ids chosen at first when uncontrolled (default none)."
@@ -12717,6 +12733,11 @@
   "category": "foundation",
   "of": "Glass"
  },
+ "GlassProps": {
+  "kind": "props",
+  "category": "foundation",
+  "of": "Glass"
+ },
  "TextProps": {
   "kind": "props",
   "category": "foundation",
@@ -12731,6 +12752,11 @@
   "kind": "props",
   "category": "foundation",
   "of": "Divider"
+ },
+ "VisuallyHiddenProps": {
+  "kind": "props",
+  "category": "foundation",
+  "of": "VisuallyHidden"
  },
  "GridBreakpoints": {
   "kind": "type",
@@ -12783,6 +12809,11 @@
   "kind": "props",
   "category": "foundation",
   "of": "GridItem"
+ },
+ "IconProps": {
+  "kind": "props",
+  "category": "foundation",
+  "of": "CopyIcon"
  },
  "LinkProps": {
   "kind": "props",
@@ -12864,10 +12895,426 @@
   "category": "controls",
   "of": "Button"
  },
+ "ButtonLinkProps": {
+  "kind": "type",
+  "category": "controls",
+  "description": "A button that is a link: an `<a>` with an `href`, drawn as a button.",
+  "props": [
+   {
+    "name": "variant",
+    "type": "ButtonVariant",
+    "required": false,
+    "default": null,
+    "description": "The look, from most to least emphasis: filled, tinted, glass (on glass, over content), neutral, plain (no background). A button that turns something on and off (`aria-pressed`) is plain or neutral: only those two show the pressed state."
+   },
+   {
+    "name": "size",
+    "type": "\"sm\" | \"md\" | \"lg\"",
+    "required": false,
+    "default": null,
+    "description": "The height, and the size of the text and icons."
+   },
+   {
+    "name": "tone",
+    "type": "\"neutral\" | \"accent\" | \"danger\"",
+    "required": false,
+    "default": null,
+    "description": "The colour: accent, danger for destructive actions, or neutral."
+   },
+   {
+    "name": "shape",
+    "type": "\"rounded\" | \"round\"",
+    "required": false,
+    "default": null,
+    "description": "'round' makes the ends fully round (a capsule, or a circle with only an icon)."
+   },
+   {
+    "name": "block",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Fills the width of its container."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Cannot be pressed. A `<button>` is natively disabled. A link loses its `href`, has aria-disabled, and its click does nothing. A component given as `component` has aria-disabled and its click's default prevented."
+   },
+   {
+    "name": "loading",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Shows a spinner in place of the content and sets aria-busy; while loading it cannot be pressed. A `<button>` stays focusable, unless `disabled`, so a keyboard press that starts loading keeps the focus there: it has aria-disabled and ignores clicks, Enter and Space (it neither submits nor resets a form, and a React `onClick` around it does not see the click), and a server-rendered one is natively disabled until the page hydrates. A link and a component are as with `disabled`, on the server too, and a React `onClick` around them still sees the click."
+   },
+   {
+    "name": "startIcon",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "An icon before the text."
+   },
+   {
+    "name": "endIcon",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "An icon after the text."
+   },
+   {
+    "name": "component",
+    "type": "\"a\"",
+    "required": false,
+    "default": null,
+    "description": "The native `<a>` (the default)."
+   },
+   {
+    "name": "href",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "Where the link goes."
+   },
+   {
+    "name": "target",
+    "type": "HTMLAttributeAnchorTarget",
+    "required": false,
+    "default": null,
+    "description": "Where the link opens, e.g. '_blank' (add `rel=\"noopener\"` for another site)."
+   },
+   {
+    "name": "rel",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "How the linked page relates to this one, e.g. 'noopener'."
+   },
+   {
+    "name": "download",
+    "type": "string | boolean",
+    "required": false,
+    "default": null,
+    "description": "Download the linked file instead of opening it, optionally under this name."
+   }
+  ],
+  "inherits": [
+   "AnchorHTMLAttributes",
+   "AriaAttributes",
+   "DOMAttributes",
+   "HTMLAttributes"
+  ]
+ },
+ "ButtonOrLinkProps": {
+  "kind": "props",
+  "category": "controls",
+  "of": "Button"
+ },
+ "ButtonComponentProps": {
+  "kind": "type",
+  "category": "controls",
+  "description": "A Button rendered through another component, e.g. a router link: Button takes that component's options (`to`, …), and the component must render an `<a href>`, or a button with a `type` of its own, and pass on to it the ref, `className`, children, events and ARIA attributes. Disabled or loading, it is given `aria-disabled` (not the native `disabled`), a click whose default is prevented, and the `href` as the app gave it. A component with a destination should then render none: a middle click or the context menu could still follow it, and so could any click on the server's markup, before the page hydrates.",
+  "generics": "<C extends ComponentType<any>>",
+  "props": [
+   {
+    "name": "variant",
+    "type": "ButtonVariant",
+    "required": false,
+    "default": null,
+    "description": "The look, from most to least emphasis: filled, tinted, glass (on glass, over content), neutral, plain (no background). A button that turns something on and off (`aria-pressed`) is plain or neutral: only those two show the pressed state."
+   },
+   {
+    "name": "size",
+    "type": "\"sm\" | \"md\" | \"lg\"",
+    "required": false,
+    "default": null,
+    "description": "The height, and the size of the text and icons."
+   },
+   {
+    "name": "tone",
+    "type": "\"neutral\" | \"accent\" | \"danger\"",
+    "required": false,
+    "default": null,
+    "description": "The colour: accent, danger for destructive actions, or neutral."
+   },
+   {
+    "name": "shape",
+    "type": "\"rounded\" | \"round\"",
+    "required": false,
+    "default": null,
+    "description": "'round' makes the ends fully round (a capsule, or a circle with only an icon)."
+   },
+   {
+    "name": "block",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Fills the width of its container."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Cannot be pressed. A `<button>` is natively disabled. A link loses its `href`, has aria-disabled, and its click does nothing. A component given as `component` has aria-disabled and its click's default prevented."
+   },
+   {
+    "name": "loading",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Shows a spinner in place of the content and sets aria-busy; while loading it cannot be pressed. A `<button>` stays focusable, unless `disabled`, so a keyboard press that starts loading keeps the focus there: it has aria-disabled and ignores clicks, Enter and Space (it neither submits nor resets a form, and a React `onClick` around it does not see the click), and a server-rendered one is natively disabled until the page hydrates. A link and a component are as with `disabled`, on the server too, and a React `onClick` around them still sees the click."
+   },
+   {
+    "name": "startIcon",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "An icon before the text."
+   },
+   {
+    "name": "endIcon",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "An icon after the text."
+   },
+   {
+    "name": "component",
+    "type": "C",
+    "required": true,
+    "default": null,
+    "description": "The component to render in place of the `<button>`, such as a router's link; Button also takes that component's own options (`to`, …)."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Class names added to the root element."
+   },
+   {
+    "name": "children",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "The text of the button; it names it."
+   }
+  ],
+  "inherits": []
+ },
  "IconButtonProps": {
   "kind": "props",
   "category": "controls",
   "of": "IconButton"
+ },
+ "IconButtonLinkProps": {
+  "kind": "type",
+  "category": "controls",
+  "description": "An icon's button that is a link: an `<a>` with an `href`.",
+  "props": [
+   {
+    "name": "rel",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "How the linked page relates to this one, e.g. 'noopener'."
+   },
+   {
+    "name": "variant",
+    "type": "ButtonVariant",
+    "required": false,
+    "default": null,
+    "description": "The look, from most to least emphasis: filled, tinted, glass (on glass, over content), neutral, plain (no background). A button that turns something on and off (`aria-pressed`) is plain or neutral: only those two show the pressed state."
+   },
+   {
+    "name": "tone",
+    "type": "\"neutral\" | \"accent\" | \"danger\"",
+    "required": false,
+    "default": null,
+    "description": "The colour: accent, danger for destructive actions, or neutral."
+   },
+   {
+    "name": "target",
+    "type": "HTMLAttributeAnchorTarget",
+    "required": false,
+    "default": null,
+    "description": "Where the link opens, e.g. '_blank' (add `rel=\"noopener\"` for another site)."
+   },
+   {
+    "name": "href",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "Where the link goes."
+   },
+   {
+    "name": "component",
+    "type": "\"a\"",
+    "required": false,
+    "default": null,
+    "description": "The native `<a>` (the default)."
+   },
+   {
+    "name": "download",
+    "type": "string | boolean",
+    "required": false,
+    "default": null,
+    "description": "Download the linked file instead of opening it, optionally under this name."
+   },
+   {
+    "name": "size",
+    "type": "\"sm\" | \"md\" | \"lg\"",
+    "required": false,
+    "default": null,
+    "description": "The height, and the size of the text and icons."
+   },
+   {
+    "name": "shape",
+    "type": "\"rounded\" | \"round\"",
+    "required": false,
+    "default": null,
+    "description": "'round' makes the ends fully round (a capsule, or a circle with only an icon)."
+   },
+   {
+    "name": "block",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Fills the width of its container."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Cannot be pressed. A `<button>` is natively disabled. A link loses its `href`, has aria-disabled, and its click does nothing. A component given as `component` has aria-disabled and its click's default prevented."
+   },
+   {
+    "name": "loading",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Shows a spinner in place of the content and sets aria-busy; while loading it cannot be pressed. A `<button>` stays focusable, unless `disabled`, so a keyboard press that starts loading keeps the focus there: it has aria-disabled and ignores clicks, Enter and Space (it neither submits nor resets a form, and a React `onClick` around it does not see the click), and a server-rendered one is natively disabled until the page hydrates. A link and a component are as with `disabled`, on the server too, and a React `onClick` around them still sees the click."
+   },
+   {
+    "name": "icon",
+    "type": "ReactNode",
+    "required": true,
+    "default": null,
+    "description": "The icon, the only visible content."
+   },
+   {
+    "name": "label",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "The accessible name, also shown as the browser's tooltip (`title`) unless one is given. As a Tooltip's trigger it is left out, and the Tooltip shows instead."
+   }
+  ],
+  "inherits": [
+   "AnchorHTMLAttributes",
+   "AriaAttributes",
+   "DOMAttributes",
+   "HTMLAttributes"
+  ]
+ },
+ "IconButtonOrLinkProps": {
+  "kind": "props",
+  "category": "controls",
+  "of": "IconButton"
+ },
+ "IconButtonComponentProps": {
+  "kind": "type",
+  "category": "controls",
+  "description": "An IconButton rendered through another component, e.g. a router link: IconButton takes that component's options (`to`, …), and the component must render an `<a href>`, or a button with a `type` of its own, and pass on to it the ref, `className`, children, events and ARIA attributes, as for Button (ButtonComponentProps).",
+  "generics": "<C extends ComponentType<any>>",
+  "props": [
+   {
+    "name": "icon",
+    "type": "ReactNode",
+    "required": true,
+    "default": null,
+    "description": "The icon, the only visible content."
+   },
+   {
+    "name": "label",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "The accessible name, also shown as the browser's tooltip (`title`) unless one is given. As a Tooltip's trigger it is left out, and the Tooltip shows instead."
+   },
+   {
+    "name": "variant",
+    "type": "ButtonVariant",
+    "required": false,
+    "default": null,
+    "description": "The look, from most to least emphasis: filled, tinted, glass (on glass, over content), neutral, plain (no background). A button that turns something on and off (`aria-pressed`) is plain or neutral: only those two show the pressed state."
+   },
+   {
+    "name": "tone",
+    "type": "\"neutral\" | \"accent\" | \"danger\"",
+    "required": false,
+    "default": null,
+    "description": "The colour: accent, danger for destructive actions, or neutral."
+   },
+   {
+    "name": "size",
+    "type": "\"sm\" | \"md\" | \"lg\"",
+    "required": false,
+    "default": null,
+    "description": "The height, and the size of the text and icons."
+   },
+   {
+    "name": "shape",
+    "type": "\"rounded\" | \"round\"",
+    "required": false,
+    "default": null,
+    "description": "'round' makes the ends fully round (a capsule, or a circle with only an icon)."
+   },
+   {
+    "name": "block",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Fills the width of its container."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Cannot be pressed. A `<button>` is natively disabled. A link loses its `href`, has aria-disabled, and its click does nothing. A component given as `component` has aria-disabled and its click's default prevented."
+   },
+   {
+    "name": "loading",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Shows a spinner in place of the content and sets aria-busy; while loading it cannot be pressed. A `<button>` stays focusable, unless `disabled`, so a keyboard press that starts loading keeps the focus there: it has aria-disabled and ignores clicks, Enter and Space (it neither submits nor resets a form, and a React `onClick` around it does not see the click), and a server-rendered one is natively disabled until the page hydrates. A link and a component are as with `disabled`, on the server too, and a React `onClick` around them still sees the click."
+   },
+   {
+    "name": "component",
+    "type": "C",
+    "required": true,
+    "default": null,
+    "description": "The component to render in place of the `<button>`, such as a router's link; IconButton also takes that component's own options (`to`, …)."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Class names added to the root element."
+   }
+  ],
+  "inherits": []
+ },
+ "ButtonGroupProps": {
+  "kind": "props",
+  "category": "controls",
+  "of": "ButtonGroup"
  },
  "SwitchProps": {
   "kind": "props",
@@ -13136,10 +13583,30 @@
   ],
   "inherits": []
  },
+ "CardMediaProps": {
+  "kind": "props",
+  "category": "layout",
+  "of": "CardMedia"
+ },
+ "CardBodyProps": {
+  "kind": "props",
+  "category": "layout",
+  "of": "CardBody"
+ },
  "CardHeaderProps": {
   "kind": "props",
   "category": "layout",
   "of": "CardHeader"
+ },
+ "ListSectionProps": {
+  "kind": "props",
+  "category": "layout",
+  "of": "ListSection"
+ },
+ "ListProps": {
+  "kind": "props",
+  "category": "layout",
+  "of": "List"
  },
  "ListItemProps": {
   "kind": "props",
@@ -13354,10 +13821,20 @@
   "category": "navigation",
   "of": "TabBar"
  },
+ "TabBarActionProps": {
+  "kind": "props",
+  "category": "navigation",
+  "of": "TabBarAction"
+ },
  "AppBarProps": {
   "kind": "props",
   "category": "navigation",
   "of": "AppBar"
+ },
+ "ScrollFadeProps": {
+  "kind": "props",
+  "category": "navigation",
+  "of": "ScrollFade"
  },
  "SidebarProps": {
   "kind": "props",
@@ -13716,7 +14193,7 @@
    },
    {
     "name": "options",
-    "type": "SelectOption<T>[]",
+    "type": "readonly SelectOption<T>[]",
     "required": true,
     "default": null,
     "description": "The choices in the group, in order."
@@ -13816,6 +14293,11 @@
   "kind": "props",
   "category": "selection",
   "of": "Wheel"
+ },
+ "WheelGroupProps": {
+  "kind": "props",
+  "category": "selection",
+  "of": "WheelGroup"
  },
  "TimeWheelProps": {
   "kind": "props",
@@ -13936,7 +14418,7 @@
  "MenuItemLinkProps": {
   "kind": "type",
   "category": "overlays",
-  "description": "A menu item that goes somewhere: an `<a>`, with a link's own actions (the browser's context menu for a link, a middle click, dragging the address, the address shown on hover). It takes a button item's attributes and events, as Button does with `href` (one set of types, so a handler written inline is typed either way); they go on the anchor.",
+  "description": "A menu item that goes somewhere: an `<a>`, with a link's own actions (the browser's context menu for a link, a middle click, dragging the address, the address shown on hover). It takes a button item's attributes and events (one set of types, so a handler written inline is typed either way); they go on the anchor.",
   "props": [
    {
     "name": "icon",
@@ -14027,6 +14509,11 @@
   "kind": "props",
   "category": "overlays",
   "of": "MenuItem"
+ },
+ "MenuSeparatorProps": {
+  "kind": "props",
+  "category": "overlays",
+  "of": "MenuSeparator"
  },
  "MenuLabelProps": {
   "kind": "props",
@@ -14150,6 +14637,11 @@
    }
   ],
   "inherits": []
+ },
+ "ToasterProps": {
+  "kind": "props",
+  "category": "overlays",
+  "of": "Toaster"
  },
  "DrawerPlacement": {
   "kind": "alias",
@@ -15920,7 +16412,7 @@
    },
    {
     "name": "keywords",
-    "type": "string[]",
+    "type": "readonly string[]",
     "required": false,
     "default": null,
     "description": "Other words the row is found by."

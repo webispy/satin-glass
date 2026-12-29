@@ -351,19 +351,19 @@ export function useGlassLight(enabled = true, own?: boolean) {
   return setEl;
 }
 
-/* Glass's own options and its `as` (kept out of the exported GlassOwnProps, which has no element type) */
-type GlassProps<E extends ElementType> = GlassOwnProps & {
+/* the options with the element's own attributes; GlassOwnProps is the options alone */
+export type GlassProps<E extends ElementType = 'div'> = PolyProps<E, GlassOwnProps & {
   /** the element or component to render, e.g. 'section' or 'button', whose attributes or options it then takes (default: a
       div) */
   as?: E;
-};
+}>;
 
 /** A glass surface. It clips its content and does not scroll: to scroll, make the glass a flex column and scroll an
     element inside it (`flex: 1; min-height: 0; overflow: auto`), as Sidebar, Dialog and Menu do. Glass given
     `overflow: auto` moves its edge light and highlight away with the content, and the highlight can make the scroll
     area larger. */
 export const Glass = /* @__PURE__ */ forwardRef(function Glass<E extends ElementType = 'div'>(
-  { as, variant = 'regular', level = 'float', light, tint, radius, pressable, className, style, ...rest }: PolyProps<E, GlassProps<E>>,
+  { as, variant = 'regular', level = 'float', light, tint, radius, pressable, className, style, ...rest }: GlassProps<E>,
   ref: React.Ref<HTMLElement>,
 ) {
   const Comp = (as ?? 'div') as ElementType;
@@ -378,7 +378,7 @@ export const Glass = /* @__PURE__ */ forwardRef(function Glass<E extends Element
       {...rest}
     />
   );
-}) as <E extends ElementType = 'div'>(p: PolyProps<E, GlassProps<E>> & { ref?: React.Ref<HTMLElement> }) => React.ReactElement | null;
+}) as <E extends ElementType = 'div'>(p: GlassProps<E> & { ref?: React.Ref<HTMLElement> }) => React.ReactElement | null;
 
 /* ================================================================================================ Text, Stack, Divider */
 export type TextProps<E extends ElementType = 'p'> = PolyProps<E, {
@@ -436,7 +436,8 @@ export const Divider = /* @__PURE__ */ forwardRef<HTMLHRElement, DividerProps>(f
   return <hr ref={ref} className={cx('sg-divider', vertical && 'sg-divider--vertical', className)} aria-orientation={vertical ? 'vertical' : undefined} {...rest} />;
 });
 
+export type VisuallyHiddenProps = HTMLAttributes<HTMLSpanElement>;
 /** Text for assistive technology only. An app's className is added to its own, which hides it. */
-export const VisuallyHidden = /* @__PURE__ */ forwardRef<HTMLSpanElement, HTMLAttributes<HTMLSpanElement>>(function VisuallyHidden({ className, ...rest }, ref) {
+export const VisuallyHidden = /* @__PURE__ */ forwardRef<HTMLSpanElement, VisuallyHiddenProps>(function VisuallyHidden({ className, ...rest }, ref) {
   return <span ref={ref} className={cx('sg-visually-hidden', className)} {...rest} />;
 });

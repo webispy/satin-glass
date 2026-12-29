@@ -140,7 +140,8 @@ function tagsOf(p, at) {
   return out.length ? out : null;
 }
 /* "Only with `variant="text"` or `variant="rect"`.": the members that have an option told apart by a tag every
-   member carries (the first tag whose values in those members are not taken by the others) */
+   member carries (the first tag whose values in those members are not taken by the others), or else by an option only
+   those members take ("Only with `href`.") */
 function onlyWith(members, has, at, sure = false) {
   const shared = checker.getPropertiesOfType(members[0]).map((p) => p.name)
     .filter((n) => members.every((m) => m.getProperty(n) && tagsOf(m.getProperty(n), at)));
@@ -152,7 +153,12 @@ function onlyWith(members, has, at, sure = false) {
     if (sure && members.filter(has).some((m) => m.getProperty(n).flags & ts.SymbolFlags.Optional)) continue;
     return `Only with ${[...inside].map((v) => `\`${n}=${v.startsWith('"') ? v : `{${v}}`}\``).join(' or ')}.`;
   }
-  return sure ? '' : 'Only in some forms of the props.';
+  if (sure) return '';
+  /* an option those members require and the others rule out (`href?: undefined`), whatever its value */
+  const absent = (m, n) => !m.getProperty(n) || !!(checker.getTypeOfSymbolAtLocation(m.getProperty(n), at).flags & (ts.TypeFlags.Undefined | ts.TypeFlags.Never));
+  const needed = checker.getPropertiesOfType(members.find(has)).map((p) => p.name)
+    .find((n) => members.every((m) => (has(m) ? !absent(m, n) && !(m.getProperty(n).flags & ts.SymbolFlags.Optional) : absent(m, n))));
+  return needed ? `Only with \`${needed}\`.` : 'Only in some forms of the props.';
 }
 
 /* the options of one props type: own ones in full, React's DOM ones by the interface they come from. A union is

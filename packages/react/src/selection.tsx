@@ -5,7 +5,7 @@ import {
   type CSSProperties, type FieldsetHTMLAttributes, type HTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode, type Ref,
 } from 'react';
 import { createContext } from './context';
-import { chain, cx, mergeRefs, useMergedRefs, useControllable, useIsoLayoutEffect, useResettable, useStableId } from './utils';
+import { chain, cx, mergeRefs, useMergedRefs, useControllable, type UseList, useIsoLayoutEffect, useResettable, useStableId } from './utils';
 import { useFormField } from './form-field';
 import { CheckIcon } from './icons';
 import { BadgeSlot, shownSlot } from './badge-slot';
@@ -153,7 +153,7 @@ export type ChoiceOption<T extends string = string> = {
 };
 type ChoiceBase<T extends string> = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'role' | 'onChange' | 'defaultValue'> & {
   /** the options, in reading order */
-  options: ChoiceOption<T>[];
+  options: readonly ChoiceOption<T>[];
   /** the largest number of columns the options flow into, row by row (the first row holds the first options); fewer
       where the list is narrow, each column at least as wide as the CSS variable `--sg-choice-min-width` (default
       160 px), down to one (which may be narrower). `columns={options.length}` fits as many as there is room for. A value
@@ -173,7 +173,7 @@ export type ChoiceListProps<T extends string = string> =
       multiple?: false; value?: T; defaultValue?: T; onChange?: (value: T) => void })
   | (ChoiceBase<T> & {
       /** several can be chosen (checkboxes, and the value is an array); otherwise one (a radiogroup) */
-      multiple: true; value?: T[]; defaultValue?: T[]; onChange?: (value: T[]) => void });
+      multiple: true; value?: readonly T[]; defaultValue?: readonly T[]; onChange?: (value: T[]) => void });
 
 /** Rows of a grouped list are the options; a check mark marks the chosen ones (settings-style). Single choice is a
     radiogroup (arrow keys move and select), multiple choice a group of checkboxes (arrow keys move, Space toggles). */
@@ -183,7 +183,7 @@ export const ChoiceList = /* @__PURE__ */ forwardRef(function ChoiceList<T exten
   const multiple = props.multiple === true;
   const columns = Number.isInteger(columnsProp) && columnsProp! >= 1 ? columnsProp! : 1;
   const [single, setSingle] = useControllable<T | undefined>(!multiple ? props.value : undefined, !multiple ? props.defaultValue : undefined, !multiple ? (props.onChange as (v: T | undefined) => void) : undefined);
-  const [many, setMany] = useControllable<T[]>(multiple ? props.value : undefined, multiple ? props.defaultValue ?? [] : [], multiple ? (props.onChange as (v: T[]) => void) : undefined);
+  const [many, setMany] = (useControllable as UseList)<T>(multiple ? props.value : undefined, multiple ? props.defaultValue ?? [] : [], multiple ? (props.onChange as (v: T[]) => void) : undefined);
   const isOn = (v: T) => (multiple ? many.includes(v) : single === v);
   const pick = (o: ChoiceOption<T>) => {
     if (o.disabled) return;
@@ -246,4 +246,9 @@ export const ChoiceList = /* @__PURE__ */ forwardRef(function ChoiceList<T exten
       })}
     </div>
   );
-}) as <T extends string = string>(p: ChoiceListProps<T> & { ref?: Ref<HTMLDivElement> }) => ReactElement;
+}) as {
+  /* several values, on their own first: read against the one-value form too, a `value` list would be taken for a T, and
+     T be the chosen values rather than every option's */
+  <T extends string = string>(p: Extract<ChoiceListProps<T>, { multiple: true }> & { ref?: Ref<HTMLDivElement> }): ReactElement;
+  <T extends string = string>(p: ChoiceListProps<T> & { ref?: Ref<HTMLDivElement> }): ReactElement;
+};

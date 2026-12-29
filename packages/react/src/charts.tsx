@@ -82,7 +82,7 @@ function useAxisLabels(ticks: number[], locale: string, own: Fmt | undefined, mo
 
 /** the least and greatest of many numbers (NaN ignored): spreading a long series into Math.min / Math.max
     overflows the call stack */
-function extent(vals: number[]): [number, number] {
+function extent(vals: readonly number[]): [number, number] {
   let lo = Infinity, hi = -Infinity;
   for (const v of vals) { if (v < lo) lo = v; if (v > hi) hi = v; }
   return [lo, hi];
@@ -371,7 +371,7 @@ function fadingTicks(next: number[], texts: string[], carry: TickCarry, p: numbe
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 /** A series' values with each gap set on the straight line between the values around it (the nearest one at an
     end; `none` when the series has no value at all). */
-function bridged(vals: unknown[], none: number): number[] {
+function bridged(vals: readonly unknown[], none: number): number[] {
   /* one pass: each gap is filled when the value after it is reached (a search per gap was quadratic on sparse series) */
   const out: number[] = new Array(vals.length);
   let prev = -1;
@@ -473,12 +473,12 @@ const yAxisWidth = (labels: string[]) => Math.max(28, Math.max(...labels.map((l)
 export type LineChartProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
   /** one object per x position, in order: its label under `x` and each series' value under the series' key; a
       value that is not a number (null, missing) is a gap: the line breaks there, and a bar chart draws no bar */
-  data: ChartDatum[];
+  data: readonly ChartDatum[];
   /** key of the x label in each datum */
   x: string;
   /** what to draw: each series' `key` in the data, its `label` (legend, tooltip, table) and `color` (default: the
       theme's chart colours, in order) */
-  series: ChartSeries[];
+  series: readonly ChartSeries[];
   /** fill under the lines */
   area?: boolean;
   /** 'smooth' (monotone: it never overshoots a point) or 'linear' (straight segments) */
@@ -718,7 +718,7 @@ export const LineChart = /* @__PURE__ */ forwardRef<HTMLElement, LineChartProps>
 export type ScatterChartProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
   /** one object per point: its two values under `x` and `y` and its name under `pointLabel`; a point without both
       numbers (or not above 0 on a log axis) is left out */
-  data: ChartDatum[];
+  data: readonly ChartDatum[];
   /** key of the value on the horizontal axis */
   x: string;
   /** key of the value on the vertical axis */
@@ -729,9 +729,9 @@ export type ScatterChartProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & 
   group?: string;
   /** the groups, in legend order: `key` is a value of the `group` field, with its `label` and `color` (default:
       none: every point takes the first chart colour, and the tooltip names its group by the value) */
-  groups?: ChartSeries[];
+  groups?: readonly ChartSeries[];
   /** names of points to pick out */
-  highlight?: string[];
+  highlight?: readonly string[];
   /** 'log' for values that span orders of magnitude, such as prices (only values above 0 are plotted) */
   xScale?: 'linear' | 'log';
   /** 'log' for values that span orders of magnitude, such as prices (only values above 0 are plotted) */
@@ -1096,7 +1096,7 @@ export type BarChartProps = Omit<LineChartProps, 'area' | 'curve' | 'zero' | 'da
       that is not a finite number (null, missing, NaN) draws no bar. Bars stand on a zero line: a negative value draws
       a bar below it (stacked, negative values stack down from zero and positive ones up), and the axis then reaches
       below 0. The tooltip, the keyboard readout and the screen-reader table give each value with its sign */
-  data: ChartDatum[];
+  data: readonly ChartDatum[];
   /** one bar per category with the series stacked in it, instead of side by side */
   stacked?: boolean;
   /** which way the bars run: 'vertical' (default), upright bars over the categories; or 'horizontal', a row per
@@ -1146,7 +1146,7 @@ function barPathH(x: number, y: number, w: number, h: number, r: number, left = 
     each bar's signed value, its share of the stack (the value when stacked, 0 side by side) and where it sits across
     its category, as fractions (stacked, every series spans the whole bar; grouped, the shown series share it and a
     hidden one closes to nothing where it was) */
-function barModel(data: ChartDatum[], series: ChartSeries[], hidden: Set<string>, stacked: boolean | undefined) {
+function barModel(data: readonly ChartDatum[], series: readonly ChartSeries[], hidden: Set<string>, stacked: boolean | undefined) {
   const shown = series.filter((s) => !hidden.has(s.key));
   /* NaN and ±Infinity are gaps, as in LineChart (one NaN made the peak NaN and the axis 0–1) */
   const num = (d: ChartDatum, k: string) => { const v = d[k]; return isNum(v) ? v : 0; };
@@ -1175,7 +1175,7 @@ function barModel(data: ChartDatum[], series: ChartSeries[], hidden: Set<string>
     goes on the end of the stack of its own sign (positive away from zero one way, negative the other). What a piece
     adds to its stack is its share as it moves, never more than its value, and nothing while the two differ in sign: a
     value crossing zero has closed to nothing as it leaves one stack and joins the other (#156) */
-function stackPieces(now: number[], i: number, series: ChartSeries[], V: number) {
+function stackPieces(now: number[], i: number, series: readonly ChartSeries[], V: number) {
   let up = 0, dn = 0;
   return series.map((s, si) => {
     const k = i * series.length + si, v = now[2 + k], c = now[2 + V + k], down = v < 0;
@@ -1265,7 +1265,7 @@ function valueOpacity(e: ValueEntry, v: number, p: number): number {
     becomes the new value at once, no counting), and a 0 takes over a 0 still showing wherever the bar is; every other
     label still showing leaves with its own text. Each element (`n`) is drawn by one entry: one set of those taken,
     for the whole plan */
-function planValues(P: ValuePlan, from: number[], to: number[], texts: (string | null)[] | null, data: ChartDatum[], series: ChartSeries[], settled: boolean): ValueEntry[] {
+function planValues(P: ValuePlan, from: number[], to: number[], texts: (string | null)[] | null, data: readonly ChartDatum[], series: readonly ChartSeries[], settled: boolean): ValueEntry[] {
   const S = series.length, was = new Map<string, ValueEntry[]>();
   for (const e of P.entries) { const id = `${e.i}|${e.key}`; const l = was.get(id); if (l) l.push(e); else was.set(id, [e]); }
   const out: ValueEntry[] = [], used = new Set<number>();
@@ -1294,7 +1294,7 @@ const planIds = (es: ValueEntry[]) => es.map((e) => `${e.n}${e.old ? 'o' : ''}`)
 /** Keeps a bar chart's value plan: after each commit, a move that has started, ended or been drawn at once makes a new
     plan from the one painted last; the texts of the labels follow the data. React renders again when the labels to
     mount changed. Nothing is done for a chart without labels at either end */
-function useValuePlan(on: boolean, sample: () => [number[], number[], number], target: number[], texts: (string | null)[] | null, data: ChartDatum[], series: ChartSeries[]) {
+function useValuePlan(on: boolean, sample: () => [number[], number[], number], target: number[], texts: (string | null)[] | null, data: readonly ChartDatum[], series: readonly ChartSeries[]) {
   const plan = useRef<ValuePlan>({ from: null, p: 1, n: 0, entries: [] });
   const [, bump] = useState(0);
   const rendered = planIds(plan.current.entries);
@@ -1312,7 +1312,7 @@ function useValuePlan(on: boolean, sample: () => [number[], number[], number], t
 }
 /** each bar's label as written (`fmt`, the tooltip's), once per data and formatter: for the fit and for drawing; null
     where a bar has none (not a finite number, or its series hidden); none at all with the option off */
-function useValueTexts(on: boolean, data: ChartDatum[], series: ChartSeries[], hidden: Set<string>, fmt: Fmt): (string | null)[] | null {
+function useValueTexts(on: boolean, data: readonly ChartDatum[], series: readonly ChartSeries[], hidden: Set<string>, fmt: Fmt): (string | null)[] | null {
   return useMemo(() => {
     if (!on) return null;
     const out: (string | null)[] = [];
@@ -1412,7 +1412,7 @@ function ValueTexts({ labels, horizontal, rtl = false }: { labels: ValueLabel[];
 
 /** the data table for screen readers, the same in both orientations: memoised on the data and the formatters (the
     defaults are kept at module level, but an app's inline one is new on every render) */
-function useBarTable(label: string, series: ChartSeries[], data: ChartDatum[], x: string, xFormat: (v: string) => string, fmt: Fmt) {
+function useBarTable(label: string, series: readonly ChartSeries[], data: readonly ChartDatum[], x: string, xFormat: (v: string) => string, fmt: Fmt) {
   const cell = (v: ChartDatum[string]) => (isNum(v) ? fmt(v) : '—');
   return useMemo(() => srTable(label, series.map((s) => s.label), data.map((d) => ({ head: xFormat(String(d[x])), cells: series.map((s) => cell(d[s.key])) }))), [label, series, data, x, xFormat, fmt]);   // eslint-disable-line react-hooks/exhaustive-deps
 }
@@ -2031,7 +2031,7 @@ export type DonutSlice = {
 };
 export type DonutChartProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
   /** the slices, clockwise from the top; each one's share is its value over the total (negative values count as 0) */
-  data: DonutSlice[];
+  data: readonly DonutSlice[];
   /** the ring's diameter in px */
   size?: number;
   /** the ring's width in px */
@@ -2204,7 +2204,7 @@ export const DonutChart = /* @__PURE__ */ forwardRef<HTMLElement, DonutChartProp
 /* ------------------------------------------------------------------------------------------------ Sparkline */
 export type SparklineProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'role'> & {
   /** the points, oldest first; the line spans their range top to bottom and ends in a dot */
-  values: number[];
+  values: readonly number[];
   /** the line's colour */
   tone?: Tone;
   /** a soft fill under the line */
@@ -2229,7 +2229,7 @@ export const Sparkline = /* @__PURE__ */ forwardRef<HTMLDivElement, SparklinePro
      too, and an array's own methods pass over holes */
   let gaps = false;
   for (let i = 0; i <= last && !gaps; i++) gaps = !isNum(values[i]);
-  const vals: unknown[] = gaps ? Array.from(values) : values;
+  const vals: readonly unknown[] = gaps ? Array.from(values) : values;
   const nums = gaps ? vals.filter(isNum) : values;
   const [lo, hi] = nums.length || !gaps ? extent(nums) : [0, 0], pad = 3;
   /* what moves is how far down its range a value is, in hundredths: another height is then drawn at once (#604 R-165) */

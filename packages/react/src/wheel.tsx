@@ -46,7 +46,7 @@ export type WheelOption<T> = {
 };
 export type WheelProps<T> = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'role' | 'onChange' | 'defaultValue' | 'tabIndex' | 'aria-valuenow' | 'aria-valuemin' | 'aria-valuemax' | 'aria-valuetext' | 'aria-disabled'> & {
   /** the rows, top to bottom; disabled ones are passed over */
-  options: WheelOption<T>[];
+  options: readonly WheelOption<T>[];
   value?: T; defaultValue?: T;
   /** called once the wheel comes to rest on a row (or at once from the keyboard) */
   onChange?: (value: T) => void;
@@ -599,13 +599,14 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
   );
 }) as <T>(p: WheelProps<T> & { ref?: Ref<HTMLDivElement> }) => ReactElement;
 
-/** Columns side by side under one selection band (a time: hour · minute · period; a month and a year). */
-export const WheelGroup = /* @__PURE__ */ forwardRef<HTMLDivElement, Omit<HTMLAttributes<HTMLDivElement>, 'role' | 'aria-disabled'> & {
+export type WheelGroupProps = Omit<HTMLAttributes<HTMLDivElement>, 'role' | 'aria-disabled'> & {
   children: ReactNode;
   /** how many rows show (36 px each), the chosen one in the middle; an odd number keeps it centred */
   rows?: number;
   disabled?: boolean;
-}>(function WheelGroup({ children, rows = 5, disabled = false, className, style, ...rest }, ref) {
+};
+/** Columns side by side under one selection band (a time: hour · minute · period; a month and a year). */
+export const WheelGroup = /* @__PURE__ */ forwardRef<HTMLDivElement, WheelGroupProps>(function WheelGroup({ children, rows = 5, disabled = false, className, style, ...rest }, ref) {
   const ctx = useMemo(() => ({ disabled }), [disabled]);
   return (
     <div ref={ref} {...rest} role="group" aria-disabled={disabled || undefined} data-disabled={disabled || undefined} className={cx('sg-wheels', className)} style={{ ...style, '--_rows': rows } as CSSProperties}>

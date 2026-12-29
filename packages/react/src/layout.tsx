@@ -8,14 +8,15 @@ import { useMessages, useWordLang } from './messages';
 import { createOverflowStrip, glide, prefersReducedMotion, type OverflowStrip } from '@satin-glass/core';
 
 /* ================================================================================================ List */
-export const ListSection = /* @__PURE__ */ forwardRef<HTMLElement, HTMLAttributes<HTMLElement> & {
+export type ListSectionProps = HTMLAttributes<HTMLElement> & {
   /** a heading above the list, at `level` */
   header?: ReactNode;
   /** the header's heading level (default 2, under the page's h1); 3 when nested under an h2 */
   level?: 2 | 3 | 4 | 5 | 6;
   /** a note under the list: what the settings above do */
   footer?: ReactNode;
-}>(function ListSection({ header, level = 2, footer, children, className, ...rest }, ref) {
+};
+export const ListSection = /* @__PURE__ */ forwardRef<HTMLElement, ListSectionProps>(function ListSection({ header, level = 2, footer, children, className, ...rest }, ref) {
   const H = `h${level}` as 'h2';
   return (
     <section ref={ref} className={cx('sg-list-section', className)} {...rest}>
@@ -26,7 +27,7 @@ export const ListSection = /* @__PURE__ */ forwardRef<HTMLElement, HTMLAttribute
   );
 });
 
-export const List = /* @__PURE__ */ forwardRef<HTMLUListElement, HTMLAttributes<HTMLUListElement> & {
+export type ListProps = HTMLAttributes<HTMLUListElement> & {
   /** rows without the grouped background, corners and shadow, for a list inside a card or a panel. The rows' text sits
       16 px in from the sides of the content around it; where the card or panel already pads its content, set the CSS
       variable `--sg-list-inset` to `0px` on the list or its container (it inherits) so the text lines up with the rest.
@@ -43,7 +44,8 @@ export const List = /* @__PURE__ */ forwardRef<HTMLUListElement, HTMLAttributes<
       icon and the trailing content sit on the title's first line even when the row has a subtitle, which stays on one
       line. For this list's own rows, not those of a list inside it */
   titleLines?: 1 | 2;
-}>(function List({ plain, density = 'regular', separators = true, titleLines = 1, className, ...rest }, ref) {
+};
+export const List = /* @__PURE__ */ forwardRef<HTMLUListElement, ListProps>(function List({ plain, density = 'regular', separators = true, titleLines = 1, className, ...rest }, ref) {
   return <ul ref={ref} role="list" className={cx('sg-list', plain && 'sg-list--plain', density === 'compact' && 'sg-list--compact', !separators && 'sg-list--no-separators', titleLines === 2 && 'sg-list--title-2', className)} {...rest} />;
 });
 
@@ -419,6 +421,10 @@ export const AppBar = /* @__PURE__ */ forwardRef<HTMLElement, AppBarProps>(funct
   );
 });
 
+export type ScrollFadeProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
+  /** the edge of the scrolling area it fades from: the top or the bottom */
+  edge?: 'top' | 'bottom';
+};
 /** A colour fade at an edge of a scrolling area, or behind a floating bar (cheap: no blur). Put it first in the
     scrolling area for the top edge, or last for the bottom, as a direct child. It is 28 px tall unless the CSS
     variable `--sg-scroll-fade-size` is set on it or around it (inherited; a length, and below 0 counts as 0). Under a
@@ -429,10 +435,7 @@ export const AppBar = /* @__PURE__ */ forwardRef<HTMLElement, AppBarProps>(funct
     set, clamped between 0 and the fade's size) keeps the background solid that far from the edge before it fades.
     Set it to the bar's distance from the edge plus its height to hide the content behind the bar; left at 0, the
     content shows faintly through a translucent bar. */
-export const ScrollFade = /* @__PURE__ */ forwardRef<HTMLDivElement, Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
-  /** the edge of the scrolling area it fades from: the top or the bottom */
-  edge?: 'top' | 'bottom';
-}>(function ScrollFade(props, ref) {
+export const ScrollFade = /* @__PURE__ */ forwardRef<HTMLDivElement, ScrollFadeProps>(function ScrollFade(props, ref) {
   /* a decoration: nothing goes inside it, even from a caller the type does not check */
   const { edge = 'top', className, children: _children, ...rest } = props as typeof props & { children?: ReactNode };
   return <div ref={ref} {...rest} aria-hidden="true" className={cx('sg-scroll-fade', `sg-scroll-fade--${edge}`, className)} />;

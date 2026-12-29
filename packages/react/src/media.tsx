@@ -41,7 +41,7 @@ export type MediaViewerProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' |
   open: boolean;
   onClose: (reason: CloseReason) => void;
   /** the photos (or rendered items), in the order they are paged through */
-  items: MediaItem[];
+  items: readonly MediaItem[];
   /** the item shown, from 0 (controlled; use with `onIndexChange`) */
   index?: number;
   /** the item shown first when uncontrolled, from 0 */

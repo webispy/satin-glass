@@ -19,7 +19,7 @@ import {
   type ButtonHTMLAttributes, type ClipboardEvent, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode, type Ref, type RefObject,
 } from 'react';
 import { flushSync } from 'react-dom';
-import { chain, cx, dataAttrs, DEV, type DataAttributes, mergeRefs, useClient, useControllable, useIsoLayoutEffect, useLatest, useStableId, type Tone } from './utils';
+import { chain, cx, dataAttrs, DEV, type DataAttributes, mergeRefs, useClient, useControllable, type UseList, useIsoLayoutEffect, useLatest, useStableId, type Tone } from './utils';
 import { blank, repeated, useDevWarning } from './dev-warning';
 import { Tooltip } from './feedback';
 import { Skeleton } from './skeleton';
@@ -178,11 +178,11 @@ type KeyField<T> = 0 extends 1 & T ? string : keyof { [K in keyof T as {} extend
 
 export type DataTableProps<T> = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'tabIndex' | 'aria-busy'> & {
   /** the rows, in the order shown when nothing is sorted */
-  rows: T[];
+  rows: readonly T[];
   /** the columns, left to right */
-  columns: Column<T>[];
+  columns: readonly Column<T>[];
   /** keys of columns not shown (a ColumnChooser edits this); a hidden sorted column stops sorting */
-  hiddenColumns?: string[];
+  hiddenColumns?: readonly string[];
   /** a stable key per row, unique across rows (selection and focus follow it through sorting and filtering): a function,
       or the name of a field that every row has, whose value is text or a number (numbers are converted to text, so
       `selected` has '7' for 7). A field name can be passed from a React Server Component; a function cannot */
@@ -217,15 +217,15 @@ export type DataTableProps<T> = Omit<HTMLAttributes<HTMLDivElement>, 'children' 
   /** a checkbox column for choosing rows (Shift-click for a range, Space, Ctrl/Cmd+A) */
   selectable?: boolean;
   /** keys of the chosen rows (controlled; use with `onSelectedChange`) */
-  selected?: string[];
+  selected?: readonly string[];
   /** the keys chosen at first when uncontrolled */
-  defaultSelected?: string[];
+  defaultSelected?: readonly string[];
   /** called with the chosen keys whenever they change */
   onSelectedChange?: (keys: string[]) => void;
   /** vertical lines between columns: where the header group changes, or between every column (default none) */
   columnLines?: 'none' | 'groups' | 'all';
   /** summary rows above the data; not sorted, not selectable */
-  pinnedRows?: T[];
+  pinnedRows?: readonly T[];
   /** row height for repeated rows: 44 px regular, 36 px compact (the minimum height when a column wraps) */
   density?: 'compact' | 'regular';
   /** the table scrolls inside this height (sticky header; beyond ~80 rows only the rows in sight are drawn, unless
@@ -260,9 +260,9 @@ export type DataTableProps<T> = Omit<HTMLAttributes<HTMLDivElement>, 'children' 
   canExpand?: (row: T) => boolean;
   /** keys of the open rows (controlled; use with `onExpandedChange`). Keys for rows that are missing or cannot open are
       kept; a row opens once it is present and can open */
-  expanded?: string[];
+  expanded?: readonly string[];
   /** keys of the rows open at first when uncontrolled (default none) */
-  defaultExpanded?: string[];
+  defaultExpanded?: readonly string[];
   /** called with the keys of the open rows when a button is pressed; the row just opened comes last. For one open row at
       a time, keep only the last key: `setExpanded(keys.slice(-1))` */
   onExpandedChange?: (keys: string[]) => void;
@@ -275,9 +275,9 @@ export type DataTableProps<T> = Omit<HTMLAttributes<HTMLDivElement>, 'children' 
   childRows?: (row: T) => readonly T[] | undefined;
   /** keys of the rows whose `childRows` are shown (controlled; use with `onOpenRowsChange`); `expanded` is for
       `renderDetail`. Keys of rows that are missing or have none are kept */
-  openRows?: string[];
+  openRows?: readonly string[];
   /** keys of the rows whose `childRows` are shown at first when uncontrolled (default none) */
-  defaultOpenRows?: string[];
+  defaultOpenRows?: readonly string[];
   /** called with the keys of the open rows when a row is opened or closed */
   onOpenRowsChange?: (keys: string[]) => void;
   /** the key of the group a row is in, or undefined for none ('' is a key like any other). When set, each group's rows come
@@ -293,9 +293,9 @@ export type DataTableProps<T> = Omit<HTMLAttributes<HTMLDivElement>, 'children' 
       name with no text needs `labels.group` */
   groupLabel?: (key: string, rows: readonly T[]) => ReactNode;
   /** keys of the folded groups (controlled; use with `onCollapsedGroupsChange`). Keys of groups with no rows now are kept */
-  collapsedGroups?: string[];
+  collapsedGroups?: readonly string[];
   /** keys of the groups folded at first when uncontrolled (default none: every group is open) */
-  defaultCollapsedGroups?: string[];
+  defaultCollapsedGroups?: readonly string[];
   /** called with the keys of the folded groups when a group is folded or opened; the one just folded comes last */
   onCollapsedGroupsChange?: (keys: string[]) => void;
   /** per-row state for `rows` (not `pinnedRows`): `muted` dims the row's text (e.g. too few samples); `highlighted`
@@ -739,7 +739,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
      and the like, which every object inherits), and counts as a missing field. From here on a row's key is this function's */
   const rowKey = useMemo(() => (typeof keyBy === 'function' ? keyBy : (row: T) => { const v = row[keyBy as keyof T]; return String(typeof v === 'function' ? undefined : v); }), [keyBy]);
   const [sortState, setSort] = useControllable<SortState>(sort, defaultSort, onSortChange);
-  const [sel, setSel] = useControllable<string[]>(selected, defaultSelected, onSelectedChange);
+  const [sel, setSel] = (useControllable as UseList)<string>(selected, defaultSelected, onSelectedChange);
   const selSet = useMemo(() => new Set(sel), [sel]);
   const box = useRef<HTMLDivElement>(null), head = useRef<HTMLTableSectionElement>(null), pin = useRef<HTMLTableSectionElement>(null);
   const boxRef = useMemo(() => mergeRefs(ref, box), [ref]);
@@ -755,17 +755,17 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   /* ---- sorting (stable; empty values last whichever the direction) */
   /* each list of siblings sorted once for these rows and this sort: opening one does not sort the others again */
   const order = useMemo(() => {
-    const done = new WeakMap<readonly T[], T[]>();
-    return (r: readonly T[]) => { if (manualSort) return r as T[]; let out = done.get(r); if (!out) done.set(r, (out = sortRows(r, columns, sortState, locale))); return out; };
+    const done = new WeakMap<readonly T[], readonly T[]>();
+    return (r: readonly T[]): readonly T[] => { if (manualSort) return r; let out = done.get(r); if (!out) done.set(r, (out = sortRows(r, columns, sortState, locale))); return out; };
   }, [rows, columns, sortState, manualSort, locale]);
   /* (#715) the groups, from the rows as given; those in none are sorted among themselves, first */
   const parts = useMemo(() => { if (!groupBy) return null; const { loose, groups } = groupRows(rows, groupBy); return { loose, groups: [...groups].map(([k, r]) => new Group(k, r)) }; }, [rows, groupBy]);
-  const top = useMemo((): (T | Group<T>)[] => (parts ? [...order(parts.loose), ...parts.groups] : order(rows)), [rows, parts, order]);
+  const top = useMemo((): readonly (T | Group<T>)[] => (parts ? [...order(parts.loose), ...parts.groups] : order(rows)), [rows, parts, order]);
   /* (#715) the rows under rows: `lines` is the rows shown, each open row followed by those under it (null: a table with
      neither `childRows` nor `groupBy`), and everything from the selection to the window counts them as it counts rows. A row under a closed
      one is only in `childRows` */
-  const [openRowKeys, setOpenRows] = useControllable<string[]>(openRows, defaultOpenRows, onOpenRowsChange);
-  const [folded, setFolded] = useControllable<string[]>(collapsedGroups, defaultCollapsedGroups, onCollapsedGroupsChange);
+  const [openRowKeys, setOpenRows] = (useControllable as UseList)<string>(openRows, defaultOpenRows, onOpenRowsChange);
+  const [folded, setFolded] = (useControllable as UseList)<string>(collapsedGroups, defaultCollapsedGroups, onCollapsedGroupsChange);
   const lines = useMemo(() => (childRows || parts ? treeLines(top, childRows, rowKey, new Set(openRowKeys), new Set(folded), order) : null), [top, parts, childRows, rowKey, openRowKeys, folded, order]);
   const sorted = lines?.rows ?? top;
   /* (#563) each shown meter column's scale: its own min and max, or the largest finite amount in every row passed in
@@ -955,7 +955,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   const colClass = (colIdx: number, ci: number) => cx(stickyLeft[colIdx] !== undefined && 'sg-table__sticky', colIdx === lastSticky && 'sg-table__sticky--last', lineAfter(ci) && 'sg-table__vline', colIdx === last && (fixed || cols[ci].resizable) && 'sg-table__last');
 
   /* ---- (#31) open rows: the keys given that are a row's that can open. The rest are kept in the list and wait */
-  const [openKeys, setOpenKeys] = useControllable<string[]>(expanded, defaultExpanded, onExpandedChange);
+  const [openKeys, setOpenKeys] = (useControllable as UseList)<string>(expanded, defaultExpanded, onExpandedChange);
   const hasDetail = !!renderDetail;
   const open = useMemo(() => {
     if (!hasDetail || !openKeys.length) return NONE_OPEN;
@@ -983,7 +983,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   const inRow = useRef<{ key: string; el: HTMLElement; row: HTMLElement } | null>(null);
   /* (what is opened or folded by hand, rows and groups in one list) */
   const turned = useMemo(() => (parts ? [...openRowKeys, ...folded.map((k) => new Group(k, []).line)] : openRowKeys), [parts, openRowKeys, folded]);
-  const [tree, setTree] = useState<{ lines: Lines<T> | null; keys: string[]; open: string[]; details: ReadonlySet<string>; move: Unfold<T> | null }>({ lines, keys, open: turned, details: open.keys, move: null });
+  const [tree, setTree] = useState<{ lines: Lines<T> | null; keys: string[]; open: readonly string[]; details: ReadonlySet<string>; move: Unfold<T> | null }>({ lines, keys, open: turned, details: open.keys, move: null });
   if (lines && (tree.lines !== lines || tree.details !== open.keys)) {
     const same = tree.keys === keys || (tree.keys.length === keys.length && tree.keys.every((k, i) => k === keys[i]));
     const by = !same && tree.lines ? unfolded(tree.keys, keys, lines, tree.lines) : null, was = tree.lines;
@@ -2191,9 +2191,9 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
    column cannot be hidden. The page owns the hidden keys and gives the same list to the table. */
 export type ColumnChooserProps<T> = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'hidden' | 'type' | 'aria-haspopup' | 'aria-expanded'> & {
   /** the same columns the table gets (their groups become the panel's sections) */
-  columns: Column<T>[];
+  columns: readonly Column<T>[];
   /** keys of the hidden columns; pass the same list to the table's `hiddenColumns` */
-  hidden: string[];
+  hidden: readonly string[];
   /** called with the new hidden keys when a box is changed */
   onHiddenChange: (keys: string[]) => void;
   /** the button's text (default "Columns", or 열 in Korean) */

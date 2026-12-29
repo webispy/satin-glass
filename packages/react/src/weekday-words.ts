@@ -19,7 +19,7 @@ export const weekdayOrder = (weekStartsOn: number) => Array.from({ length: 7 }, 
     @param options.messages words over the built-in ones, in the shape of a theme's `messages` (only `weekdays` is read;
       useTheme().messages gives the theme's in effect)
     @returns the days in words */
-export function describeWeekdays(days: number[], { locale = 'en-US', weekStartsOn = 0, never, messages }: { locale?: string; weekStartsOn?: 0 | 1; never?: string; messages?: Pick<MessagesOverride, 'weekdays'> } = {}): string {
+export function describeWeekdays(days: readonly number[], { locale = 'en-US', weekStartsOn = 0, never, messages }: { locale?: string; weekStartsOn?: 0 | 1; never?: string; messages?: Pick<MessagesOverride, 'weekdays'> } = {}): string {
   const t = mergeMessages(messagesFor(locale), messages?.weekdays ? { weekdays: messages.weekdays } : undefined).weekdays;
   const set = new Set(days.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6));
   const is = (...ds: number[]) => set.size === ds.length && ds.every((d) => set.has(d));

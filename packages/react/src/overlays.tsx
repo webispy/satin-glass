@@ -254,9 +254,8 @@ export type MenuItemButtonProps = MenuItemOwn & Omit<ButtonHTMLAttributes<HTMLBu
   href?: undefined;
 };
 /** A menu item that goes somewhere: an `<a>`, with a link's own actions (the browser's context menu for a link, a
-    middle click, dragging the address, the address shown on hover). It takes a button item's attributes and events,
-    as Button does with `href` (one set of types, so a handler written inline is typed either way); they go on the
-    anchor. */
+    middle click, dragging the address, the address shown on hover). It takes a button item's attributes and events
+    (one set of types, so a handler written inline is typed either way); they go on the anchor. */
 export type MenuItemLinkProps = MenuItemOwn & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onSelect' | 'type' | 'value' | 'disabled' | 'popoverTarget' | 'popoverTargetAction'> & {
   /** With `href`, the item is a link: an `<a>` with the menu item's role. Choosing it (a click, Enter or Space) asks the menu to close and lets the browser follow the link, a modifier key's new
       tab included (with Space, as the browser allows a scripted click: Safari follows it in the same tab); a middle click or the link's context menu leaves the menu open. It is used as given: an address
@@ -387,8 +386,9 @@ export const MenuItem = /* @__PURE__ */ forwardRef<HTMLButtonElement | HTMLAncho
     </button>
   );
 }) as MenuItemComponent;
+export type MenuSeparatorProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'role'>;
 /** A line between groups of items in a Menu or ContextMenu (role separator). */
-export const MenuSeparator = /* @__PURE__ */ forwardRef<HTMLDivElement, Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'role'>>(function MenuSeparator({ className, ...rest }, ref) {
+export const MenuSeparator = /* @__PURE__ */ forwardRef<HTMLDivElement, MenuSeparatorProps>(function MenuSeparator({ className, ...rest }, ref) {
   return <div ref={ref} {...rest} className={cx('sg-menu__sep', className)} role="separator" />;
 });
 export type MenuLabelProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'role'> & {
@@ -587,7 +587,7 @@ export type ActionSheetProps = Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'r
   /** a line under the title: what the choice is about */
   message?: ReactNode;
   /** the rows, top to bottom; choosing one closes the sheet (onClose 'action'), then calls its onSelect */
-  actions: ActionSheetAction[];
+  actions: readonly ActionSheetAction[];
   /** words of its own: `cancel`, the text of the closing row at the foot, which takes focus when the sheet opens
       (default "Cancel") */
   labels?: { cancel?: ReactNode };
@@ -1084,6 +1084,14 @@ function sameStyle(a: CSSProperties | undefined, b: CSSProperties | undefined): 
   return ka.length === kb.length && ka.every((k) => Object.prototype.hasOwnProperty.call(b, k) && Object.is((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]));
 }
 
+export type ToasterProps = Omit<HTMLAttributes<HTMLDivElement>, 'role'> & {
+  children?: ReactNode;
+  /** the edge the toasts appear at, and swipe towards to dismiss. When the stack would cover the top modal panel's
+      handles (a Drawer's header and resize grip, a Sheet's grabber and header, the controls and the count at the top
+      of a MediaViewer), it moves inward just past them, as far as there is room. A bottom stack can cover a composer
+      at the bottom of the window: keep `"top"` on such a screen, or set `--sg-toaster-inset` (see ComposerDock) */
+  position?: 'top' | 'bottom';
+};
 /** Wrap the app in it once: `useToast()` then shows toasts from anywhere inside it, in a stack at the top or the
     bottom edge of the window, above every overlay. While a modal is open, Tab goes from its last control to the
     toasts' buttons and on to its first. The stack starts 12 px from the top edge or 16 px from the
@@ -1101,14 +1109,7 @@ function sameStyle(a: CSSProperties | undefined, b: CSSProperties | undefined): 
     changed anywhere else (a class on the page's root), not until a toast or a panel comes, goes or changes size, or
     the window is resized, and until then a toast may cover a handle it was clear of. While the topmost modal drawer is
     being resized it is not worked out at all: the stack keeps that move until the drawer is let go. */
-export const Toaster = /* @__PURE__ */ forwardRef<HTMLDivElement, Omit<HTMLAttributes<HTMLDivElement>, 'role'> & {
-  children?: ReactNode;
-  /** the edge the toasts appear at, and swipe towards to dismiss. When the stack would cover the top modal panel's
-      handles (a Drawer's header and resize grip, a Sheet's grabber and header, the controls and the count at the top
-      of a MediaViewer), it moves inward just past them, as far as there is room. A bottom stack can cover a composer
-      at the bottom of the window: keep `"top"` on such a screen, or set `--sg-toaster-inset` (see ComposerDock) */
-  position?: 'top' | 'bottom';
-}>(function Toaster({ children, position = 'top', className, 'aria-label': ariaLabel, onPointerEnter, onPointerLeave, onFocus, onBlur, 'aria-labelledby': labelledBy, ...rest }, ref) {
+export const Toaster = /* @__PURE__ */ forwardRef<HTMLDivElement, ToasterProps>(function Toaster({ children, position = 'top', className, 'aria-label': ariaLabel, onPointerEnter, onPointerLeave, onFocus, onBlur, 'aria-labelledby': labelledBy, ...rest }, ref) {
   const [items, setItems] = useState<ToastItem[]>([]);
   const seq = useRef(0);
   const words = useMessages();
