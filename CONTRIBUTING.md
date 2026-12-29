@@ -95,7 +95,8 @@ Signed-off-by: Your Name <you@example.com>
 
 ## Adding a component
 
-1. Write its public contract first ([AGENTS.md, Before building](AGENTS.md#before-building)) and get it reviewed.
+1. Write its public contract first ([AGENTS.md, Before building](AGENTS.md#before-building)), with the names in
+   [Naming options](#naming-options), and get it reviewed.
 2. Build it in `packages/react/src` and put its styles in the category stylesheet under `packages/core/styles`.
    Export it from `packages/react/src/index.ts` and from its category entry in `packages/react/src/entries/` (the
    entry is how `e2e:changed` and `scripts/docs-props.mjs` find it).
@@ -111,6 +112,63 @@ Signed-off-by: Your Name <you@example.com>
 
 A pull request does not edit `CHANGELOG.md`: every open pull request would change the same lines and conflict with
 the others. Its commit messages and description are the record; the changelog is written from them for the release.
+
+## Naming options
+
+A developer who knows one component guesses the next, so a new option takes the name its sibling components use. The
+names are below. Where a component differs and no reason is given here, it is an exception, not a pattern to copy.
+Changing a public name is a breaking change, and the owner decides on it.
+
+**State.** State that a component can hold itself has three options: the state, a `default…` option for where it
+starts, and a callback. While the first is left out (`undefined`), the component holds the state. State that the app
+must hold has the first and the callback.
+
+| The state | Options | For example |
+|---|---|---|
+| The value of a control: what is picked, typed or set, tabs included | `value`, `defaultValue`, `onChange(value)` | Select, Slider, DatePicker, Tabs |
+| On or off, for a form control | `checked`, `defaultChecked`, `onChange(checked)` | Switch, Checkbox |
+| Which of the items shown are selected, where showing them is the main purpose | `selected`, `defaultSelected`, `onSelectedChange(selected)` | DataTable, SpanChart |
+| Whether a part that the component opens and closes itself is open | `open`, `defaultOpen`, `onOpenChange(open)` | ToolCall, HoverCard |
+| Which of several parts are open | `expanded` (keys), `defaultExpanded`, `onExpandedChange(keys)` | TreeView, DataTable |
+| Whether a layer that the app opens is open | `open`, `onClose(reason)` | Dialog, Sheet, Menu |
+| Any other state, named for what it is (`x`) | `x`, `defaultX`, `onXChange(x)` | `sort`, `wrap`, `follow`, `index` |
+
+- Where a component supports multiple selection, `selected` is always a list of keys, even in a mode that allows only
+  one (TreeView). Otherwise it is a single key or `null`.
+- A single item takes a boolean (`selected` on ListItem, `checked` on MenuItem) and reports the press; the app or the
+  list around it holds the state.
+- Further states of the same kind are named for their parts: in DataTable, `expanded` opens a row's details,
+  `openRows` opens its child rows and `collapsedGroups` closes groups.
+- The app must hold a state that is of no use to it otherwise (Pagination's `page`: the app fetches that page;
+  ColumnChooser's `hidden`: the table reads it), and whether a layer that it opens is open.
+- A starting point that the app has no need to follow may be a `default…` option alone (`defaultMonth`), and something
+  only the component can know may be a callback alone (`onNarrowChange`).
+- TextField, SearchField and Composer wrap a native text field: their `onChange` is the element's own and receives the
+  event.
+
+**Callbacks.** An option named `on…` is always a function. One that reports a change of state is `onXChange` (or
+`onChange`, for `value` and `checked`) and receives the new value first; anything else an app may need (the item, a
+reason) follows. Any other is named for what the user did or asks for (`onSend`, `onRetry`, `onDismiss`), and its
+description says when it runs and what the component has done itself by then. A native handler that is passed on keeps
+its own arguments.
+
+**Booleans.** A boolean says what is so when it is `true` (`disabled`, `loading`, `dismissible`), never what is not
+(`hideLabel`, `noBorder`). One that shows or hides a part is named for the part (`legend`, `lineNumbers`), or `show…`
+where the bare name could be taken for the part's content (`showValue`). Its description gives the default.
+
+**Collections.** `options` are for a control whose purpose is to choose among them (Select, SegmentedControl). `items`
+are the entries of a list, a tree or a set of tabs, even where one of them can be selected (TreeView, Tabs). `data` is
+the rows of a general chart; a chart or table whose parts have names of their own uses those (`rows`, `nodes`,
+`lifelines`). `children` are parts that an app writes out one by one (TabBar, Menu).
+
+**Words.** Text that belongs to the app has an option of its own (`label`, `title`, `placeholder`, `helperText`,
+`requiredMessage`), even where the library has a fallback for it. The words of the component's own buttons, states and
+announcements are replaced through `labels={{ … }}`, one object for each component, and for a whole app through the
+theme's `messages`.
+
+**Elements.** `as` is the element or component a container renders (`section`, `li`). `component` is what a link or a
+button renders in place of its native element, usually the app's router link. Like every option, it overrides what a
+provider sets.
 
 ## Tests while working
 
