@@ -12,7 +12,8 @@
 // English in six jobs, WebKit and Firefox in five each, one suite at a time.
 //
 // `--inert`, first and without the workspace installed: on a pull request whose every changed file is prose the suites
-// never read (Markdown, docs/, LICENSE), writes `inert=1`, so CI skips the install and the plan.
+// never read (Markdown, docs/, LICENSE, the issue and pull request templates), writes `inert=1`, so CI skips the
+// install and the plan.
 //
 // Environment: EVENT (github.event_name), ENGINES (the dispatch input), BASE (the pull request's base commit),
 // GITHUB_OUTPUT. Writes `matrix` (JSON) and `run` ('1' when there are e2e jobs) and prints what it decided and why.
@@ -26,7 +27,7 @@ if (process.argv.includes('--inert')) {
   const r = spawnSync('git', ['diff', '--name-only', '--no-renames', process.env.BASE], { encoding: 'utf8' });
   if (r.status !== 0) { console.error(r.stderr); process.exit(1); }
   const files = r.stdout.split('\n').filter(Boolean);
-  const inert = files.length > 0 && files.every((f) => /\.md$|^docs\/|^LICENSE$|^packages\/[^/]+\/LICENSE$/.test(f));
+  const inert = files.length > 0 && files.every((f) => /\.md$|^docs\/|^LICENSE$|^packages\/[^/]+\/LICENSE$|^\.github\/(ISSUE_TEMPLATE\/|PULL_REQUEST_TEMPLATE)/.test(f));
   console.log(inert ? `only prose changed (${files.join(', ')}): no e2e jobs` : `${files.length} file(s) changed: plan the e2e jobs`);
   if (inert) { out('inert', '1'); out('matrix', JSON.stringify({ include: [{ engine: 'none' }] })); out('run', ''); }
   process.exit(0);
