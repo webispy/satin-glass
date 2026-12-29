@@ -13,6 +13,7 @@ import { ALL, ApiTable, CodeLines, Params, Returns, TypeText } from '../api';
 import { Page, Section } from '../shared';
 import { useSite } from '../frame';
 import { L, useLang, useT, type Pair } from '../i18n';
+import { returning } from '../scroll';
 
 type Props = Record<string, string>;
 type Part = { cls: string; shape?: Props; vars?: Props; space?: Props; type?: Props; material?: Props };
@@ -76,7 +77,7 @@ const joined = (map: Record<string, Pair>, k: string, t: (p: Pair) => string) =>
 /* what the reader had on the index when they opened an entry, for the way back; `moved` is set by a hash change in
    the reference (an entry opened from the index, the rail or another entry, or the way back), not by a first load or a
    change of language (which remounts the page), so that only those move focus (reference/main.tsx) */
-export const kept = { q: '', cat: 'all', scroll: 0, from: '', moved: false };
+export const kept = { q: '', cat: 'all', from: '', moved: false };
 export const own = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
 
 /* @satin-glass/a2ui has no entries here (they are generated from @satin-glass/react): what a search may ask for by
@@ -97,14 +98,17 @@ export function Index({ only, from }: { only?: string[]; from?: { id: string; la
   const t = useT(), lang = useLang(), site = useSite();
   /* the index keeps its search and category between visits; a former API tab's list starts whole and keeps nothing */
   const [q, setQ] = useState(only ? '' : kept.q), [cat, setCat] = useState(only ? 'all' : kept.cat);
-  /* back from a sheet: the list where it was, and focus on the row of the sheet just left. The app scrolls a new page
-     to the top in its own effect, which runs after this one, so the scroll waits a frame. The scroll is noted on the
-     click that opens a sheet, in the capture phase, before the hash change has the browser scroll to the top. */
+  /* back from a sheet: the list where it was (scroll.ts), and focus on the row of the sheet just left. Opened anew
+     (All entries), it starts at the top, with focus on its title, as a sheet does. */
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!kept.moved) return;
-    const y = kept.scroll, from = kept.from;
-    const f = requestAnimationFrame(() => { kept.moved = false; scrollTo(0, y); list.current?.querySelector<HTMLElement>(`a[href="#/${CSS.escape(from)}"]`)?.focus({ preventScroll: true }); });
+    const back = returning(), from = kept.from;
+    const f = requestAnimationFrame(() => {
+      kept.moved = false;
+      if (back) list.current?.querySelector<HTMLElement>(`a[href="#/${CSS.escape(from)}"]`)?.focus({ preventScroll: true });
+      else focusTitle(list.current);
+    });
     return () => cancelAnimationFrame(f);
   }, []);
   useEffect(() => { if (!only) { kept.q = q; kept.cat = cat; } }, [q, cat]);
@@ -144,7 +148,7 @@ export function Index({ only, from }: { only?: string[]; from?: { id: string; la
         en: groups.map((g) => many(g.names.length, g.one.en)).join(', '),
         ko: groups.map((g) => `${g.one.ko} ${g.names.length}개`).join(', '),
       })}</p>
-      <div ref={list} onClickCapture={() => { kept.scroll = scrollY; }}>
+      <div ref={list}>
       {groups.filter((g) => g.names.length > 0).map((g) => (
         <Section key={g.id} headingId={`index-${g.id}`} title={t(g.label)} intro={INTRO[g.id] ? t(INTRO[g.id]!) : undefined}>
           {/* the components, many, under their initials */}
@@ -211,13 +215,16 @@ function Table({ caption, head, rows, wide }: { caption: string; head: string[];
 }
 
 /* on opening a sheet from the index or another sheet, focus goes to its title (the control that opened it is gone) */
+const focusTitle = (el: HTMLElement | null) => {
+  const h = el?.closest('.docs__content')?.querySelector<HTMLElement>('header');
+  if (!h) return;
+  h.tabIndex = -1; h.focus({ preventScroll: true });
+};
 function useFocusTitle() {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const moved = kept.moved; kept.moved = false;
-    const h = ref.current?.closest('.docs__content')?.querySelector<HTMLElement>('header');
-    if (!h || !moved) return;
-    h.tabIndex = -1; h.focus({ preventScroll: true });
+    if (moved) focusTitle(ref.current);
   }, []);
   return ref;
 }

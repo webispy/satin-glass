@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="ko" data-doc="reference">
+<html lang="en" data-doc="reference">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <!-- before the app loads: the colour scheme a ?mode= link asks for (the system's otherwise), so a dark page does not
-       first show a light canvas; the app then paints the theme's own background -->
-  <script>(function () { var m = new URLSearchParams(location.search).get('mode'); document.documentElement.style.colorScheme = m === 'dark' ? 'dark' : m === 'light' ? 'light' : 'light dark'; })();</script>
+  <!-- before the app loads: the colour scheme a ?mode= link asks for, else the saved one (src/prefs.ts), else the
+       system's, so a dark page does not first show a light canvas; the app then paints the theme's own background -->
+  <script>(function () { var ok = /^(light|dark|system)$/, m = new URLSearchParams(location.search).get('mode'); if (!ok.test(m)) try { m = localStorage.getItem('sg-docs-mode'); } catch (e) { m = null; } document.documentElement.style.colorScheme = m === 'dark' || m === 'light' ? m : 'light dark'; })();</script>
   <title>Reference · Satin Glass</title>
   <link rel="icon" href="../favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png" />
@@ -14,6 +14,12 @@
   <link rel="manifest" href="../manifest.webmanifest" />
 </head>
 <body>
+  <noscript>
+    <div style="max-width: 40em; margin: 0 auto; padding: 24px; font: 16px/1.6 system-ui, sans-serif">
+      <p>The reference needs JavaScript to open. Turn it on in your browser, or go back to the <a href="../">introduction</a>.</p>
+      <p lang="ko">레퍼런스를 열려면 JavaScript가 필요합니다. 브라우저에서 JavaScript를 켜거나 <a href="../">소개 페이지</a>로 돌아가세요.</p>
+    </div>
+  </noscript>
   <div id="root"></div>
   <script type="module" src="/src/reference/main.tsx"></script>
 </body>

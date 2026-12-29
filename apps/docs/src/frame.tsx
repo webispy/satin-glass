@@ -1,73 +1,50 @@
 /* What the three documents share: the display settings (and the theme they make), the links between the documents,
    and the frame of the gallery and the reference — a sidebar (a drawer on narrow screens) beside a page, with the
    floating top bar of display settings. */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { ThemeProvider, createTheme, useTheme, Sidebar, Glass, IconButton, Popover, Toaster, type GrooveStyle, type ThemeMode } from '@satin-glass/react';
-import type { MotionName } from '@satin-glass/tokens';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import { ThemeProvider, createTheme, useTheme, Sidebar, Glass, IconButton, Popover, Toaster } from '@satin-glass/react';
 import { ExternalLink, Menu as MenuIcon, SlidersHorizontal, X } from 'lucide-react';
 import { DisplaySettingsProvider, DisplaySettingsList, LanguageSwitch, useDisplaySettings, type DisplaySettings } from './settings';
 import { intlLocale, useLang, useT } from './i18n';
+import { choosePref, firstPrefs, onSavedElsewhere, readPrefs, samePrefs, type Prefs } from './prefs';
+import { restoreScroll, useEntry } from './scroll';
 import { asset, href, type Doc } from './site';
 
-/* The display settings come from the URL (?mode=dark&hc=1&rt=1&rm=1&motion=calm&grooves=flat; the test matrix and
-   shared links set them) and every change is written back to it (only what differs from the default), so that a
-   reload, and a link to another document built from it, keeps what the reader chose. The URL is the only carrier: a
-   saved choice would leak from one test into the next in the same browser. The language keeps its own saved choice
-   (i18n.tsx). */
-const DEFAULTS = { mode: 'system', motion: 'lively', grooves: 'inset' } as const;
-
+/* The display settings, read from the address, then the saved choices (prefs.ts). Only a choice the reader makes here
+   writes the address; reading never does, so an entry Back returns to keeps the address it had. */
 function useDisplayState(): DisplaySettings {
-  const q = new URLSearchParams(location.search);
-  const [mode, setMode] = useState<ThemeMode>(() => (['light', 'dark', 'system'].includes(q.get('mode') ?? '') ? q.get('mode') as ThemeMode : DEFAULTS.mode));
-  const [hc, setHc] = useState(q.get('hc') === '1');
-  const [rt, setRt] = useState(q.get('rt') === '1');
-  const [rm, setRm] = useState(q.get('rm') === '1');
-  const [motion, setMotion] = useState<MotionName>(() => (['calm', 'lively', 'playful'].includes(q.get('motion') ?? '') ? q.get('motion') as MotionName : DEFAULTS.motion));
-  const [grooves, setGrooves] = useState<GrooveStyle>(q.get('grooves') === 'flat' ? 'flat' : 'inset');
-  const first = useRef(true);
-  /* Back and Forward bring an earlier URL, with the settings it had: take them up again, so the page and its URL agree */
+  const [s, setAll] = useState(firstPrefs);
+  /* Back and Forward bring an earlier address, with what it says; another tab, or another document while this one was
+     kept, may have saved another choice, which holds where the address says nothing. And once on mounting, for a choice
+     saved since the introduction was drawn */
   useEffect(() => {
-    const on = () => {
-      const p = new URLSearchParams(location.search);
-      setMode(['light', 'dark', 'system'].includes(p.get('mode') ?? '') ? p.get('mode') as ThemeMode : DEFAULTS.mode);
-      setHc(p.get('hc') === '1'); setRt(p.get('rt') === '1'); setRm(p.get('rm') === '1');
-      setMotion(['calm', 'lively', 'playful'].includes(p.get('motion') ?? '') ? p.get('motion') as MotionName : DEFAULTS.motion);
-      setGrooves(p.get('grooves') === 'flat' ? 'flat' : 'inset');
-    };
+    const on = () => { const now = readPrefs(); setAll((was) => (samePrefs(was, now) ? was : now)); };
+    on();
     addEventListener('popstate', on);
-    return () => removeEventListener('popstate', on);
+    const off = onSavedElsewhere(on);
+    return () => { removeEventListener('popstate', on); off(); };
   }, []);
-  useEffect(() => {
-    /* the first render keeps the URL as it came (a link with ?mode=system stays so) */
-    if (first.current) { first.current = false; return; }
-    const u = new URL(location.href);
-    writeSettings(u.searchParams, { mode, hc, rt, rm, motion, grooves });
-    history.replaceState(history.state, '', u);
-  }, [mode, hc, rt, rm, motion, grooves]);
-  return { mode, setMode, motion, setMotion, grooves, setGrooves, hc, setHc, rm, setRm, rt, setRt };
+  return useMemo(() => {
+    const set = <K extends keyof Prefs>(k: K) => (v: Prefs[K]) => { choosePref(k, v); setAll((was) => ({ ...was, [k]: v })); };
+    return { ...s, setMode: set('mode'), setHc: set('hc'), setRt: set('rt'), setRm: set('rm'), setMotion: set('motion'), setGrooves: set('grooves') };
+  }, [s]);
 }
 
-type Values = Pick<DisplaySettings, 'mode' | 'hc' | 'rt' | 'rm' | 'motion' | 'grooves'>;
-function writeSettings(p: URLSearchParams, s: Values) {
-  const put = (k: string, v: string | null) => { if (v === null) p.delete(k); else p.set(k, v); };
-  put('mode', s.mode === DEFAULTS.mode ? null : s.mode);
-  put('hc', s.hc ? '1' : null);
-  put('rt', s.rt ? '1' : null);
-  put('rm', s.rm ? '1' : null);
-  put('motion', s.motion === DEFAULTS.motion ? null : s.motion);
-  put('grooves', s.grooves === DEFAULTS.grooves ? null : s.grooves);
-}
+/* false while the browser takes over the prerendered introduction (prerender.mjs) and in that rendering, which knows
+   no address; true from the next render on, and always in a document drawn from nothing */
+const never = () => () => {};
+const useDrawnHere = () => useSyncExternalStore(never, () => true, () => false);
 
-/** Links to the other documents (or this one) carrying the language and display settings now in use, and whatever
-    else the URL carries (?prefetch=1): `site('reference', '#/Button')`. */
+/** Links to the other documents (or this one) carrying the language, and what this address says: the display settings
+    chosen here or that it came with, and whatever else (?prefetch=1). A setting only saved is not in them: the other
+    document reads it where it is saved. `site('reference', '#/Button')`. */
 export function useSite() {
-  const s = useDisplaySettings(), lang = useLang();
+  const s = useDisplaySettings(), lang = useLang(), here = useDrawnHere();
   return useCallback((doc: Doc, hash = '') => {
-    const p = new URLSearchParams(location.search);
+    const p = new URLSearchParams(here ? location.search : '');
     p.set('lang', lang);
-    writeSettings(p, s);
     return href(doc, hash, p.toString());
-  }, [s, lang]);
+  }, [s, lang, here]);   /* `s`: a choice changes the address */
 }
 
 /* The theme sits on ThemeProvider's element, so the page's own background (what shows when the page rubber-bands past
@@ -95,13 +72,17 @@ function usePageColours() {
 function PageColours() { usePageColours(); return null; }
 
 const TOASTS_AT: 'top' | 'bottom' = typeof location !== 'undefined' && new URLSearchParams(location.search).get('toasts') === 'bottom' ? 'bottom' : 'top';
+/** The theme the display settings make (prerender.mjs draws it too, for the settings a reader may come with). `locale`:
+    the reader's language, for every component's dates, numbers and built-in words. */
+export const themeOf = ({ mode, hc, rt, rm, motion, grooves }: Prefs, locale: string) =>
+  createTheme({ mode, contrast: hc ? 'more' : 'standard', reduceTransparency: rt, reduceMotion: rm ? true : 'system', motion, grooves, locale });
+
 /** The display settings and the theme they make, for one document. */
 export function Themed({ children }: { children: ReactNode }) {
   const display = useDisplayState();
   const lang = useLang();
   const { mode, hc, rt, rm, motion, grooves } = display;
-  /* the reader's language for every component's dates, numbers and built-in words */
-  const theme = useMemo(() => createTheme({ mode, contrast: hc ? 'more' : 'standard', reduceTransparency: rt, reduceMotion: rm ? true : 'system', motion, grooves, locale: intlLocale(lang) }), [mode, hc, rt, rm, motion, grooves, lang]);
+  const theme = useMemo(() => themeOf({ mode, hc, rt, rm, motion, grooves }, intlLocale(lang)), [mode, hc, rt, rm, motion, grooves, lang]);
   return (
     <DisplaySettingsProvider value={display}>
       <ThemeProvider theme={theme} style={{ minHeight: '100vh' }}>
@@ -221,14 +202,23 @@ function DrawerSites({ doc }: { doc: Doc }) {
 /** The gallery's and the reference's frame: the site's header (SiteHeader), then the document's sidebar of pages (a
     drawer on narrow screens, opened from the header's menu, with the documents at its top) and the page. The `nav`
     gets the function that closes the drawer, for a link chosen in it. `page` changes when the reader moves to another
-    page: the drawer closes and the window goes to the top. */
-export function Frame({ doc, label, title, page, nav, extra, children }: { doc: Exclude<Doc, 'home'>; label: string; title?: string; page: string; nav: (close: () => void) => ReactNode; extra?: ReactNode; children: ReactNode }) {
+    page: the drawer closes and the window goes to the top, or, on Back and Forward, to where the reader was (`hash`,
+    the whole address of the place, which can change within a page). The place goes by the history entry, as two
+    of them can have the same hash. */
+export function Frame({ doc, label, title, page, hash, nav, extra, children }: { doc: Exclude<Doc, 'home'>; label: string; title?: string; page: string; hash: string; nav: (close: () => void) => ReactNode; extra?: ReactNode; children: ReactNode }) {
   const t = useT();
   const [navOpen, setNavOpen] = useState(false);
   /* the window's title names the page open, then the document (a tab, the history, a screen reader's announcement of
      the page tell them apart), in the reader's language */
   useEffect(() => { document.title = [title, label, 'Satin Glass'].filter(Boolean).join(' · '); }, [title, label]);
-  useEffect(() => { scrollTo(0, 0); closeNav(); }, [page]);
+  const was = useRef<string | null>(null), entry = useEntry();
+  useEffect(() => {
+    /* the browser is on another entry already, whose page the router draws next: this runs again with it */
+    if (hash !== location.hash) return;
+    if (!restoreScroll() && was.current !== page) scrollTo(0, 0);
+    was.current = page;
+  }, [page, hash, entry]);
+  useEffect(() => { closeNav(); }, [page]);
   /* the drawer closes from a tap outside it (scrim), its close button, Escape, or choosing a page — including the
      page already shown; focus goes into it on open and back to the menu button on close */
   const narrow = useNarrow();

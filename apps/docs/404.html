@@ -1,0 +1,50 @@
+<!doctype html>
+<!-- GitHub Pages serves this file for any path the site does not have, at any depth: its links are absolute, from the
+     path the site is served at (the build puts it in: SITE in vite.config.ts), and it needs nothing else of the site's,
+     scripts included. Both languages, as nothing here can choose one. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="robots" content="noindex" />
+  <title>Page not found · 페이지를 찾을 수 없음 · Satin Glass</title>
+  <link rel="icon" href="%SITE%favicon.ico" sizes="any" />
+  <style>
+    :root { --bg: #f5f5f8; --card: #fff; --text: #1b1b22; --soft: #565664; --link: #4338ca; --line: #dcdce4; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #101014; --card: #1b1b21; --text: #f3f3f7; --soft: #b4b4c0; --link: #b3b0ff; --line: #34343e; } }
+    @media (prefers-contrast: more) { :root { --soft: var(--text); --line: var(--text); } }
+    body { margin: 0; min-height: 100vh; box-sizing: border-box; display: grid; place-content: center; padding: 24px; background: var(--bg); color: var(--text); font: 16px/1.6 Pretendard, system-ui, -apple-system, 'Apple SD Gothic Neo', sans-serif; }
+    main { max-width: 34em; padding: 28px; border-radius: 22px; background: var(--card); box-shadow: 0 0 0 1px var(--line); }
+    section + section { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--line); }
+    h1, h2 { margin: 0; font-size: 24px; line-height: 1.3; }
+    p { margin: 8px 0 0; color: var(--soft); }
+    [lang='ko'] { word-break: keep-all; }
+    ul { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 12px 0 0; padding: 0; list-style: none; }
+    a { display: inline-block; padding: 4px 0; color: var(--link); text-underline-offset: 3px; border-radius: 6px; }
+    a:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <main>
+    <section>
+      <h1>Page not found</h1>
+      <p>Satin Glass has no page at this address. The address may be mistyped, or the page may have moved.</p>
+      <ul>
+        <li><a href="%SITE%?lang=en">Home</a></li>
+        <li><a href="%SITE%gallery/?lang=en">Gallery</a></li>
+        <li><a href="%SITE%reference/?lang=en">Reference</a></li>
+      </ul>
+    </section>
+    <section lang="ko">
+      <h2>페이지를 찾을 수 없습니다</h2>
+      <p>Satin Glass에는 이 주소에 해당하는 페이지가 없습니다. 주소에 오타가 있거나 페이지가 이동했을 수 있습니다.</p>
+      <ul>
+        <li><a href="%SITE%?lang=ko">홈</a></li>
+        <li><a href="%SITE%gallery/?lang=ko">갤러리</a></li>
+        <li><a href="%SITE%reference/?lang=ko">레퍼런스</a></li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>

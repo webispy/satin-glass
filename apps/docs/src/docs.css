@@ -2,6 +2,9 @@ html, body { margin: 0; height: 100%; }
 /* the site's header (frame.tsx SiteHeader): on all three documents, held at the top at every width, in the same place;
    what else sticks (the sidebar, the contents rail) and where a jump lands sit below it */
 :root { --site-head: 64px; }
+/* whatever the browser scrolls to (the next Tab stop, a heading jumped to) stops a little below the fixed header, not
+   under it (WCAG 2.4.11); an element's own scroll-margin-top adds to this */
+html { scroll-padding-top: calc(24px + var(--site-head)); }
 /* the first Tab stop: out of sight until it has focus, then over the header's start, solid (a control, not a surface) */
 .skip-link { position: fixed; top: 18px; inset-inline-start: 18px; z-index: 60; height: 40px; padding: 0 16px; border: 0; border-radius: var(--sg-radius-md);
   background: var(--sg-surface); color: var(--sg-accent-text); font: inherit; font-size: 15px; font-weight: 600; box-shadow: var(--sg-shadow-md); cursor: pointer;
@@ -72,6 +75,14 @@ body { background: var(--sg-bg); }
 .docs__page > header, .docs__content > header { margin: 20px 0 28px; }
 .docs__page > header p, .docs__content > header p { max-width: none; }
 .docs__content > header > :first-child { overflow-wrap: anywhere; }   /* a long entry name (LinkComponentProps) breaks rather than widen a phone's page */
+/* in place of a page: an address that names none (not-found.tsx), or a page that failed (boundary.tsx) */
+.docs__asked { font-family: var(--sg-font-mono); font-size: .94em; color: var(--sg-label); overflow-wrap: anywhere; }
+.docs__retry { display: flex; flex-wrap: wrap; gap: 8px; }
+.docs__error { margin-top: 24px; }
+.docs__error > summary { width: fit-content; padding: 4px 6px; margin-inline-start: -6px; border-radius: var(--sg-radius-xs); color: var(--sg-label-secondary); font-size: 14px; line-height: 20px; cursor: pointer; }
+.docs__error > pre { margin: 8px 0 0; padding: 12px 14px; max-height: 320px; overflow: auto; border-radius: var(--sg-radius-md); background: var(--sg-groove-soft); box-shadow: inset 0 0 0 1px var(--sg-separator); font-family: var(--sg-font-mono); font-size: 13px; line-height: 20px; white-space: pre-wrap; overflow-wrap: anywhere; }
+:is([data-sg-theme$="-hc"], [data-sg-contrast="more"]) .docs__error > pre { box-shadow: inset 0 0 0 1px var(--sg-separator-strong); }
+.docs__error > :focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
 .docs__scrim { display: none; }
 @media (max-width: 900px) { .docs__scrim { display: block; } }
 
@@ -161,7 +172,6 @@ body { background: var(--sg-bg); }
 .docs__page--toc { max-width: 1240px; display: grid; grid-template-columns: minmax(0, 928px); column-gap: 40px; }
 .docs__content { min-width: 0; }
 .docs__toc { display: none; }
-.docs__content section:not([class*="sg-"]) > h2, .api > h3 { scroll-margin-top: calc(24px + var(--site-head)); }   /* a jump lands a little below the header */
 @container main (width >= 1240px) {
   .docs__page--toc { grid-template-columns: minmax(0, 1fr) 208px; }
   .docs__toc { display: block; position: sticky; top: calc(80px + var(--site-head)); align-self: start; max-height: calc(100vh - 100px - var(--site-head)); overflow: auto; margin-top: 108px; padding-inline-start: 14px; border-inline-start: 1px solid var(--sg-separator); }
@@ -288,7 +298,7 @@ body { background: var(--sg-bg); }
 .table-bar[data-on] { color: var(--sg-label); }
 .table-bar__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-left: auto; min-width: 0; }
 .table-pager, .dash__pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.mini-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.mini-list { list-style: none; margin: 0; padding: 0; display: grid; container-type: inline-size; }
 .mini-list li { display: flex; align-items: center; gap: 12px; min-height: 40px; border-bottom: 1px solid var(--sg-separator); font-size: 14px; }
 .mini-list li:last-child { border-bottom: 0; }
 .mini-list__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -296,6 +306,8 @@ body { background: var(--sg-bg); }
 .mini-list li > :not(.mini-list__name) { flex: none; }
 /* narrow: the name gets its own line, the marks and the number the line below */
 @media (max-width: 560px) { .mini-list li { flex-wrap: wrap; gap: 4px 10px; padding: 8px 0; } .mini-list__name { flex-basis: 100%; } .mini-list__num { margin-left: auto; } }
+/* and in a narrow column of a wide window (two side by side), where the marks and the number leave the name no room */
+@container (width < 300px) { .mini-list li { flex-wrap: wrap; gap: 4px 10px; padding: 8px 0; } .mini-list__name { flex-basis: 100%; } .mini-list__num { margin-left: auto; } }
 .term { appearance: none; border: 0; padding: 0; margin: 0; background: none; font: inherit; color: inherit; text-decoration: underline dotted 1.5px; text-underline-offset: 3px; text-decoration-color: var(--sg-label-tertiary); border-radius: 3px; cursor: help; }
 .term:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
 .tool-row { display: flex; gap: 4px; }
@@ -684,7 +696,7 @@ button.a2ui-code__head:focus-visible { outline: var(--sg-focus-outline); outline
 .a2ui-json__k { color: var(--sg-label-secondary); }
 .a2ui-json__s { color: var(--sg-accent-text); }
 .a2ui-json__n, .a2ui-json__b { color: var(--sg-success-text); }
-.a2ui-log { scroll-margin-block: 76px 12px; margin: 0; padding: 8px 10px; max-height: calc(8px + 17px * 14); overflow: auto; scrollbar-width: thin; scrollbar-color: var(--sg-label-secondary) transparent; font-family: var(--sg-font-mono); font-size: 11.5px; line-height: 17px; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--sg-groove-soft); box-shadow: inset 0 0 0 1px var(--sg-separator); border-radius: var(--sg-radius-sm); color: var(--sg-label-secondary); }
+.a2ui-log { scroll-margin-block-end: 12px; margin: 0; padding: 8px 10px; max-height: calc(8px + 17px * 14); overflow: auto; scrollbar-width: thin; scrollbar-color: var(--sg-label-secondary) transparent; font-family: var(--sg-font-mono); font-size: 11.5px; line-height: 17px; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--sg-groove-soft); box-shadow: inset 0 0 0 1px var(--sg-separator); border-radius: var(--sg-radius-sm); color: var(--sg-label-secondary); }
 /* an inset shadow is not drawn in forced colours */
 @media (forced-colors: active) { .a2ui-log, .swatch { outline: 1px solid CanvasText; outline-offset: -1px; } }
 /* a composed pixel icon (#131): a 16 px folder with an 8 px lock in its corner, two svgs the slot leaves at their own
@@ -702,7 +714,8 @@ button.a2ui-code__head:focus-visible { outline: var(--sg-focus-outline); outline
 .specs__count { margin: 12px 0 16px; color: var(--sg-label-secondary); font-size: 14px; }
 .specs__name { font-family: var(--sg-font-mono); font-size: 15px; }
 .spec__note { margin-block-start: 8px; }
-.specs__neighbours { display: flex; justify-content: space-between; gap: 16px; margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--sg-separator); }
+.specs__neighbours { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--sg-separator); }
+.specs__neighbours > :last-child { margin-inline-start: auto; }   /* at the end on a line of its own too, where the two do not fit on one */
 .spec__table { min-width: 0; }
 .spec__table--wide { min-width: 720px; }
 .spec__table td:nth-child(3) { white-space: normal; }
@@ -740,8 +753,6 @@ header .section__refs { margin-top: 12px; }
 .specs__demos > svg { width: 16px; height: 16px; flex: none; }
 .specs__demos code { font-family: var(--sg-font-mono); font-size: 12.5px; }
 .specs__basis { margin: 8px 0 16px; font-size: 13px; }
-/* a demo section opened by its link (#/buttons/icon-buttons) lands a little below the header */
-.section[id] { scroll-margin-top: calc(24px + var(--site-head)); }
 .specs__from { margin: 12px 0 0; }
 /* the index's components under their initials; an entry's kind before its description, and a declarative child's note */
 .specs__letter { margin: 20px 0 6px; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--sg-label-secondary); }
@@ -768,7 +779,7 @@ header .section__refs { margin-top: 12px; }
    principles; content up to 1120px */
 .home { min-height: 100vh; display: flex; flex-direction: column; }
 /* Korean breaks between words, not inside them */
-html[lang='ko'] .home, html[lang='ko'] .docs__content > header { word-break: keep-all; }
+html[lang='ko'] .home, html[lang='ko'] .docs__content > header, html[lang='ko'] .docs__page > header { word-break: keep-all; }
 .home__foot a { color: var(--sg-label-secondary); text-decoration: none; font-size: 15px; border-radius: var(--sg-radius-xs); }
 @media (hover: hover) { .home__foot a:hover { color: var(--sg-label); } }
 .home a:focus-visible { outline: var(--sg-focus-outline); outline-offset: 2px; }
@@ -843,9 +854,10 @@ html[lang='ko'] .home, html[lang='ko'] .docs__content > header { word-break: kee
 .form-example__switch { display: flex; align-items: center; gap: 12px; }
 .form-example__actions { display: flex; gap: 12px; }
 .form-example__sent { display: flex; flex-direction: column; gap: 12px; max-width: 760px; margin-top: 20px; }
-/* a field the browser scrolls to (Tab, or the first invalid one on submit) stops below the fixed site header, with
-   its label; only in the form example, as a demo with its own scroller (an attached Sidebar) scrolls by its own rules */
-.form-example :is(input, select, textarea, button, [tabindex]) { scroll-margin-top: calc(48px + var(--site-head)); }
+/* a field the browser scrolls to (Tab, or the first invalid one on submit) stops far enough below the header (the
+   page's scroll-padding-top) for its label; only in the form example, as a demo with its own scroller (an attached
+   Sidebar) scrolls by its own rules */
+.form-example :is(input, select, textarea, button, [tabindex]) { scroll-margin-top: 24px; }
 
 /* the agent workspace example (#30): the sidebar, the split view and the status bar fill a frame of their own */
 .ws { display: flex; flex-direction: column; height: min(720px, calc(100dvh - 120px)); min-height: 480px; border-radius: calc(var(--sg-radius-md) + 8px); /* concentric with the app bar's buttons, 8 px in */ overflow: hidden;

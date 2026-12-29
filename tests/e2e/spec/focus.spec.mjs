@@ -2,7 +2,9 @@
 // page and compare the area around the focused element with the same area once focus is gone — they must differ.
 // In the four themes and with forced colours (Windows high contrast), where the browser drops box-shadows: the
 // focus mark is an outline, never a shadow (a shadow list with a `none` depth token in it was void, and selected
-// states painted over it). Chromium only (forced colours are emulated there).
+// states painted over it). And nothing focused is under the docs' fixed header, where the browser's own scrolling put
+// it (WCAG 2.4.11): Tab all the way through long pages, in the first theme's share only. Chromium only (forced colours
+// are emulated there).
 // usage: node tests/e2e/run.mjs with E2E_FILES=spec/focus.spec.mjs (SHARD=k/n for a share of the themes: run.mjs runs
 //   it in five shares, one theme each); or by hand against a served docs build, one case:
 //   npx playwright test --config tests/e2e/playwright.config.mjs spec/focus -g 'inputs · dark-hc' --trace on
@@ -68,4 +70,56 @@ for (const [mode, qs, media] of MODES.filter((_, i) => i % n === k - 1)) for (co
     void mark;
   }
   check(`focus visible · ${page} · ${mode}`, missing.length === 0, missing.slice(0, 6).join(', '));
+});
+
+/* Tab through the page from its top to its end, the browser alone scrolling: no stop is hidden by the header, wholly or in
+   part (one taller than the room under it aside). On a wide window and on a phone's */
+const LONG = within(['dashboard', 'evaluation', 'workspace', 'type', 'lab']), WINDOWS = [[1280, 900], [390, 844]];
+const opened = async (newPage, page, [width, height]) => {
+  const p = await newPage({ viewport: { width, height } });
+  await p.goto(`${pw.GALLERY}/${withQ('lang=ko&rm=1')}#/${page}`);
+  if (!(await pw.until(p, (id) => !!document.querySelector(`.docs__nav a[aria-current="page"][href="#/${id}"]`) && !!document.querySelector('main .docs__page > *'), page, { max: 10000 }))) throw new Error(`${page} never mounted`);
+  await pw.quiet(p); return p;
+};
+/* where the focus is: null out of the page */
+const focusAt = (p) => p.evaluate(() => new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(r)); }).then(() => {
+  let e = document.activeElement;
+  if (!e?.closest('main')) return null;
+  while (e.shadowRoot?.activeElement) e = e.shadowRoot.activeElement;   /* the lab's shadow root */
+  const r = e.getBoundingClientRect(), head = document.querySelector('.site-head__bar').getBoundingClientRect().bottom;
+  return { hidden: r.top < head && r.height < innerHeight - head, y: scrollY, top: r.top, name: `${e.tagName.toLowerCase()}[${(e.getAttribute('aria-label') ?? e.textContent ?? '').trim().slice(0, 30)}] ${Math.round(r.top)}..${Math.round(r.bottom)}` };
+}));
+const MOST = 200;   /* stops: twice what the longest of these pages has; one that reaches it has not been read to its end */
+if (k === 1) for (const size of WINDOWS) for (const page of LONG) test(`focus not under the header · ${page} · ${size[0]} px`, async ({ newPage }) => {
+  if (engine !== 'chromium') return skip(`focus not under the header · ${page} · ${size[0]} px`, 'this suite runs in Chromium only');
+  const p = await opened(newPage, page, size);
+  await p.evaluate(() => document.getElementById('content').focus({ preventScroll: true }));
+  const under = [];
+  let stops = 0, scrolled = 0, ended = false;
+  for (; stops < MOST; stops++) {
+    await p.keyboard.press('Tab');
+    const at = await focusAt(p);
+    if (!at) { ended = true; break; }
+    scrolled = Math.max(scrolled, at.y);
+    if (at.hidden) under.push(at.name);
+  }
+  check(`focus not under the header · ${page} · ${size[0]} px`, ended && stops > 0 && scrolled > 0 && under.length === 0, `${stops} stops${ended ? '' : ', the end not reached'}, scrolled to ${Math.round(scrolled)}${under.length ? `: ${under.slice(0, 6).join(', ')}` : ''}`);
+});
+/* the case itself, put there on purpose: a stop whose place is behind the header, which the browser takes for in view
+   and leaves there unless told otherwise. Shift+Tab goes to it from the next one */
+if (k === 1 && LONG.includes('type')) for (const size of WINDOWS) test(`focus not under the header · a stop behind it · ${size[0]} px`, async ({ newPage }) => {
+  if (engine !== 'chromium') return skip(`focus not under the header · a stop behind it · ${size[0]} px`, 'this suite runs in Chromium only');
+  const p = await opened(newPage, 'type', size);
+  const put = await p.evaluate(() => {
+    const at = document.createElement('div'); at.style.cssText = 'display: grid; gap: 200px; justify-items: start; padding: 1200px 0';
+    at.innerHTML = '<button id="behind">A</button><button id="after">B</button>';
+    document.querySelector('main .docs__content').append(at);
+    const a = document.getElementById('behind');
+    document.getElementById('after').focus({ preventScroll: true });
+    scrollTo({ top: a.getBoundingClientRect().top + scrollY - 12, behavior: 'instant' });
+    return { top: Math.round(a.getBoundingClientRect().top), head: Math.round(document.querySelector('.site-head__bar').getBoundingClientRect().bottom) };
+  });
+  await p.keyboard.press('Shift+Tab');
+  const at = await focusAt(p);
+  check(`focus not under the header · a stop behind it · ${size[0]} px: brought out from under it`, put.top === 12 && put.head > 40 && at?.name.startsWith('button[A]') && !at.hidden, `was at ${put.top}, the header ends at ${put.head}; ${at?.name}`);
 });

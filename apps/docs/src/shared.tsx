@@ -1,9 +1,14 @@
-import { Activity, useEffect, useId, useRef, useState, type ComponentType, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { Activity, useEffect, useId, useRef, useState, type ComponentType, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Accordion, Button, CodeBlock, Menu, MenuItem, Text } from '@satin-glass/react';
 import { AppWindow, BookOpenText, ChevronDown, FileCode2, ListTree, SquareTerminal } from 'lucide-react';
 import { useT } from './i18n';
 import { useSite } from './frame';
+import { opensElsewhere } from './keys';
+
+/** The onClick of an in-page link of a demo (a footnote, a tag's subject): the docs route by the hash, so it moves the
+    focus to the target instead of following the link. A click that opens it elsewhere (a new tab) is the browser's. */
+export const jump = (target: string) => (e: MouseEvent) => { if (opensElsewhere(e)) return; e.preventDefault(); const el = document.getElementById(target); el?.focus({ preventScroll: true }); el?.scrollIntoView({ block: 'center' }); };
 
 /* the docs' own headings: a section's h2 (a library component's section, such as a ListSection in a demo, carries an
    sg- class and its heading is the demo's, not the page's) and a reference entry's h3 */
@@ -137,7 +142,7 @@ function Contents({ root, tab }: { root: RefObject<HTMLDivElement | null>; tab: 
         <ul>
           {heads.map((h) => (
             <li key={h.id}><a href={h.href} aria-current={h.id === at ? 'location' : undefined} data-sub={h.sub || undefined}
-              onClick={(e) => { if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); go(h.id); }}>{h.text}</a></li>
+              onClick={(e) => { if (opensElsewhere(e)) return; e.preventDefault(); go(h.id); }}>{h.text}</a></li>
           ))}
         </ul>
       </nav>
@@ -245,7 +250,8 @@ export function Usage({ title, example: Example, code, pause }: { title?: ReactN
           <div className="usage__body">
             <figure className="usage__preview">
               <figcaption className="usage__preview-head"><AppWindow aria-hidden="true" /><span>{t({ en: 'Preview', ko: '미리보기' })}</span></figcaption>
-              <div className="usage__live">{seen && <Activity mode={pause && away ? 'hidden' : 'visible'}><Example /></Activity>}</div>
+              {/* an example's placeholder link (href="#") would open the gallery's overview: here it goes nowhere */}
+              <div className="usage__live" onClick={(e) => { if ((e.target as Element).closest('a[href="#"]')) e.preventDefault(); }}>{seen && <Activity mode={pause && away ? 'hidden' : 'visible'}><Example /></Activity>}</div>
             </figure>
             <Snippet lang="tsx" raw>{code}</Snippet>
           </div>

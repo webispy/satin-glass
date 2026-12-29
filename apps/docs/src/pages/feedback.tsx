@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Banner, Button, Code, CodeBlock, EmptyState, IconButton, Message, Stack, StreamingCaret, StreamStatus, Tag, Text, Thinking, Tooltip, type StreamState } from '@satin-glass/react';
 import { Bold, Check, Clock, Inbox, Italic, Link2, PackageSearch, Truck, Underline, WifiOff } from 'lucide-react';
-import { Demo, Page, Section, Usage } from '../shared';
+import { Demo, jump, Page, Section, Usage } from '../shared';
 import { PixelFolder, PixelHeart, PixelKey, PixelLockBadge } from '../pixel-icons';
 import { L, useT } from '../i18n';
 import BannerExample from '../examples/feedback-banner';
@@ -12,6 +12,10 @@ import EmptyStateExample from '../examples/feedback-empty-state';
 import emptyStateSrc from '../examples/feedback-empty-state?raw';
 import StreamExample from '../examples/feedback-stream';
 import streamSrc from '../examples/feedback-stream?raw';
+
+/* where the demo's tags lead: the conversation they belong to, beside them (their address, for a new tab, is the
+   section's) */
+const SUBJECT = { href: '#/feedback/tag', onClick: jump('tags-subject') };
 
 function useTones() {
   const t = useT();
@@ -134,14 +138,14 @@ export function FeedbackPage() {
             en={<>With <Code>href</Code> (or a router’s link in the <Code>component</Code> option), a tag links to its subject, such as the project a conversation belongs to in a chat header. Its accessible name is the whole label. The target is at least 24 × 24 px, while the tag is still drawn 22 px high. <Code>target="_blank"</Code> adds an arrow and tells screen readers that it opens in a new tab or window, as a link does.</>}
             ko={<><Code>href</Code>를 주면(라우터의 링크는 <Code>component</Code> 옵션으로) 태그가 가리키는 대상으로 가는 링크가 됩니다. 채팅 헤더에서 대화가 속한 프로젝트로 가는 태그가 그 예입니다. 접근성 이름은 라벨 전체입니다. 누르는 영역은 24 × 24px 이상이고, 태그는 그대로 22px 높이로 그립니다. <Code>target="_blank"</Code>를 주면 링크처럼 화살표가 붙고, 새 탭이나 창에서 열린다는 것을 스크린 리더에 알립니다.</>} /></Text>
           <Stack direction="row" gap={2} align="center" wrap data-demo-part="header">
-            <Text variant="headline" as="h3">{t({ en: 'Retry the failed export', ko: '실패한 내보내기 다시 하기' })}</Text>
-            <Tag href="#tag" tone="accent">{t({ en: 'Billing', ko: '결제' })}</Tag>
+            <Text variant="headline" as="h3" id="tags-subject" tabIndex={-1}>{t({ en: 'Retry the failed export', ko: '실패한 내보내기 다시 하기' })}</Text>
+            <Tag {...SUBJECT} tone="accent">{t({ en: 'Billing', ko: '결제' })}</Tag>
           </Stack>
           <Stack direction="row" gap={2} wrap>
-            <Tag href="#tag">{t({ en: 'Order 1042', ko: '주문 1042' })}</Tag>
-            <Tag href="#tag" tone="info" icon={<Truck />}>{t({ en: 'Arrives tomorrow', ko: '내일 도착' })}</Tag>
-            <Tag href="#tag" tone="success">{t({ en: 'Inspected', ko: '검수 완료' })}</Tag>
-            <Tag href="#tag" tone="warning" variant="outline">{t({ en: 'Low stock', ko: '재고 부족' })}</Tag>
+            <Tag {...SUBJECT}>{t({ en: 'Order 1042', ko: '주문 1042' })}</Tag>
+            <Tag {...SUBJECT} tone="info" icon={<Truck />}>{t({ en: 'Arrives tomorrow', ko: '내일 도착' })}</Tag>
+            <Tag {...SUBJECT} tone="success">{t({ en: 'Inspected', ko: '검수 완료' })}</Tag>
+            <Tag {...SUBJECT} tone="warning" variant="outline">{t({ en: 'Low stock', ko: '재고 부족' })}</Tag>
             <Tag href="https://example.com" target="_blank" tone="neutral" variant="outline">{t({ en: 'Carrier site', ko: '택배사 사이트' })}</Tag>
           </Stack>
         </Demo>

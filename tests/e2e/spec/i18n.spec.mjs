@@ -35,7 +35,9 @@ const settle = async (p) => { await replayed(p); return pw.quiet(p, { max: 3000 
 /* the time a walk may take: `each` a page, 5 minutes at least */
 const limit = (pages, each) => test.setTimeout(Math.max(5 * 60_000, pages * each));
 
-/* Korean text the reader can see or hear on the page, outside elements marked lang="ko" */
+/* Korean text the reader can see or hear on the page, outside elements marked lang="ko". A <noscript> is not shown
+   while scripts run, as they do here: its content is then one piece of plain text (its markup unread, a lang="ko" in it
+   too), though Chromium computes a display for it */
 const korean = (p) => p.evaluate(() => {
   const HANGUL = /[ㄱ-ㆎ가-힣]/;
   const inKo = (el) => !!el?.closest('[lang="ko"], [lang^="ko-"]');
@@ -44,7 +46,7 @@ const korean = (p) => p.evaluate(() => {
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n; (n = w.nextNode());) {
     const el = n.parentElement;
-    if (!HANGUL.test(n.data) || inKo(el) || el.closest('script, style') || !shown(el)) continue;
+    if (!HANGUL.test(n.data) || inKo(el) || el.closest('script, style, noscript') || !shown(el)) continue;
     found.push(n.data.trim().slice(0, 40));
   }
   for (const el of document.querySelectorAll('[aria-label], [title], [placeholder], [alt], [aria-roledescription], [aria-valuetext]')) {
