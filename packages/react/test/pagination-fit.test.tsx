@@ -42,10 +42,19 @@ describe('Pagination: three or more neighbours a side', () => {
     resize(470);
     expect([compact(), document.activeElement === container.querySelectorAll('.sg-pagination__step')[1]]).toEqual([false, true]);
   });
-  it('two or fewer (a fraction drops) are left to the stylesheet, also after three', () => {
+  it('two or fewer (a fraction drops) are left to the stylesheet, also after three: watched for the focus alone', () => {
     width = 100; const { rerender } = render(ui(2.9));
-    expect([compact(), readers.size]).toEqual([false, 0]);
+    expect([compact(), readers.size]).toEqual([false, 1]);
     rerender(ui(3)); expect([compact(), readers.size]).toEqual([true, 1]);
-    rerender(ui(2)); expect([compact(), readers.size]).toEqual([false, 0]);
+    rerender(ui(2)); expect([compact(), readers.size]).toEqual([false, 1]);
+    resize(90); expect(compact()).toBe(false);
+  });
+  it('with one neighbour too, a focused page the stylesheet hides hands the focus to an arrow; focus elsewhere stays', () => {
+    width = 440; const { container } = render(<><button>x</button>{ui(1, 1)}</>);
+    const page = container.querySelector<HTMLElement>('.sg-pagination__page')!, other = container.querySelector('button')!;
+    page.focus(); resize(420); expect(document.activeElement).toBe(page);   /* still shown */
+    css.textContent += '.sg-pagination__pages { display: none; }';
+    resize(380); expect(document.activeElement).toBe(container.querySelectorAll('.sg-pagination__step')[1]);
+    other.focus(); resize(370); expect(document.activeElement).toBe(other);
   });
 });

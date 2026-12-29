@@ -325,7 +325,7 @@ test('an export its pictures show, changed by a line: the visual baselines run (
   const asBinary = lineChanged('packages/react/src/overlays.tsx', `className={cx('sg-menu__sep', className)} role="separator" />`, `className={cx('sg-menu__sep', className)} role="separator" hidden />`, { GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'core.attributesFile', GIT_CONFIG_VALUE_0: attributes });
   assert.deepEqual(asBinary.files, sep.files, 'the same pick');
   assert.equal(sep.all, false, 'traced, not everything'); assert.ok(sep.files.includes(VISUAL), `MenuSeparator: ${sep.files}`);
-  const sel = lineChanged('packages/react/src/select.tsx', 'const words = useMessages(), placeholder = placeholderProp ?? words.selectPlaceholder;', 'const words = useMessages(), placeholder = placeholderProp || words.selectPlaceholder;');
+  const sel = lineChanged('packages/react/src/select.tsx', 'const words = useMessages(), lang = useWordLang(), placeholder = placeholderProp ?? words.selectPlaceholder;', 'const words = useMessages(), placeholder = placeholderProp || words.selectPlaceholder;');
   assert.equal(sel.all, false, 'traced, not everything'); assert.ok(sel.files.includes(VISUAL), `Select: ${sel.files}`);
 });
 

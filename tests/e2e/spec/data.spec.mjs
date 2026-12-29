@@ -122,6 +122,16 @@ test.describe('navigation', () => {
     check('pagination: the gap\'s dots sit at the numbers\' middle', dots < 0.6, dots.toFixed(2));
     const narrow = demo(p, 'pagination').locator('nav').last();
     check('pagination: in a narrow box it reads "40 / 40" instead of buttons', (await narrow.locator('.sg-pagination__compact').isVisible()) && !(await narrow.locator('.sg-pagination__pages').isVisible()));
+    /* the stylesheet hides the pages on its own as the box narrows (400 px with one neighbour a side, 480 with two): the
+       focus on one goes to an arrow, not to the page's start */
+    for (const [i, wide, less, page, to] of [[0, 440, 380, 40, 'first'], [1, 520, 460, 1, 'last']]) {   /* on the last page the next arrow is disabled, on the first the previous one */
+      const nav = demo(p, 'pagination').locator('nav').nth(i);
+      await nav.evaluate((e, w) => { e.style.flex = 'none'; e.style.width = `${w}px`; }, wide); await settle(p, 100);
+      await nav.getByRole('button', { name: PAGER.name(page), exact: true }).click(); await settle(p, 100);
+      const had = await nav.evaluate((e) => { const b = e.querySelector('[aria-current="page"]'); b.focus(); return document.activeElement === b; }); await nav.evaluate((e, w) => { e.style.width = `${w}px`; }, less); await settle(p, 200);
+      const at = await nav.evaluate((e) => ({ hidden: getComputedStyle(e.querySelector('.sg-pagination__pages')).display === 'none', on: document.activeElement.className, first: document.activeElement === e.firstElementChild, last: document.activeElement === e.lastElementChild }));
+      check(`pagination: narrowed from ${wide} to ${less} px, a focused page hands the focus to the arrow that is not disabled`, had && at.hidden && at[to], JSON.stringify({ had, ...at }));
+    }
   });
 
   /* badges sit true: a tab's count is centred in its pill (the tab's 24 px line used to sink the digits); a tab-bar

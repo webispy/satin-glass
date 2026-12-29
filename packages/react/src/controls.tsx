@@ -1441,7 +1441,7 @@ export const ChipGroup = /* @__PURE__ */ forwardRef(function ChipGroup<T extends
     onChange?.(o.value);
   };
   const chosen = at >= 0 && !off(at) ? options[at] : undefined;
-  const m = useMessages();
+  const m = useMessages(), wordLang = useWordLang();
   const errorId = useStableId('sg-chip-group-e');
   /* the form it belongs to is told by a hidden <output> (it takes `form`), there with or without chips */
   const owner = useRef<HTMLOutputElement>(null);
@@ -1491,7 +1491,7 @@ export const ChipGroup = /* @__PURE__ */ forwardRef(function ChipGroup<T extends
             icon={o.icon == null || o.icon === false ? undefined : isValidElement<{ 'aria-hidden'?: boolean }>(o.icon) ? cloneElement(o.icon, { 'aria-hidden': true }) : <span aria-hidden="true">{o.icon}</span>}>{o.label}</Chip>
         ))}
       </div>
-      {missing && <span id={errorId} className="sg-chip-group__error">{missing}</span>}
+      {missing && <span id={errorId} className="sg-chip-group__error" lang={requiredMessage?.trim() ? undefined : wordLang(undefined, m, 'chooseRequired')}>{missing}</span>}
       {name !== undefined && chosen && <input type="hidden" name={name} form={form} value={chosen.value} />}
       <output ref={owner} hidden form={form} />
       {formNodes}
