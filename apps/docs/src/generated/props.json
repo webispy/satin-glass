@@ -6963,7 +6963,7 @@
     "params": [],
     "returns": {
      "type": "(t: ToastOptions) => () => void",
-     "description": "A function that shows a toast and returns a function that dismisses that toast. Outside a Toaster both do nothing."
+     "description": "A function that shows a toast and returns a function that dismisses that toast. Outside a Toaster both do nothing (in development the console says so, once)."
     }
    }
   ]

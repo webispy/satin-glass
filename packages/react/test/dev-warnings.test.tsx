@@ -1,8 +1,8 @@
 /* #825 (R-511): what a component says of a mistake in how it is used, in development only: once per instance, the first
    twenty of a kind, and nothing of what a correct app does too */
-// components: IconButton, TabBarAction, SegmentedControl, Tab, TabBar, Select, TreeView, LineChart, RibbonChart, Heatmap, DataTable
+// components: IconButton, TabBarAction, SegmentedControl, Tab, TabBar, Select, TreeView, LineChart, RibbonChart, Heatmap, DataTable, Dialog, Sheet, ActionSheet, Drawer, Menu, MenuItem, MenuRadioGroup, Toaster
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { StrictMode, Suspense, type ReactElement } from 'react';
+import { StrictMode, Suspense, useLayoutEffect, useState, type ReactElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import type * as Package from '../src';
 
@@ -22,6 +22,9 @@ const icon = <svg />;
 const opts = [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }];
 
 const ROWS = [{ id: '1', name: 'a' }, { id: '2', name: 'b' }], COLS = [{ key: 'name', header: 'Name' }];
+
+const noop = () => {}, AT = new DOMRect(0, 0, 10, 10);
+const Menu = ({ l, children }: { l: Lib; children: ReactElement }) => <l.Menu open onClose={noop} anchor={AT} aria-label="m">{children}</l.Menu>;
 
 const WRONG: [string, (l: Lib) => ReactElement, RegExp][] = [
   ['IconButton without a label', (l) => <l.IconButton icon={icon} label={none} />, /^IconButton: it has no name for a screen reader/],
@@ -45,6 +48,15 @@ const WRONG: [string, (l: Lib) => ReactElement, RegExp][] = [
   ['LineChart without a name', (l) => <l.LineChart aria-label={none} data={[{ x: 1, y: 1 }]} x="x" series={[{ key: 'y', label: 'Y' }]} />, /^LineChart: it has no `aria-label`/],
   ['BarChart without a name', (l) => <l.BarChart aria-label={none} data={[{ x: 'a', y: 1 }]} x="x" series={[{ key: 'y', label: 'Y' }]} />, /^BarChart: it has no `aria-label`/],
   ['RibbonChart without a name', (l) => <l.RibbonChart aria-label="" lanes={[]} columns={[]} items={[]} />, /^RibbonChart: it has no `aria-label`/],
+  ['Dialog without a title', (l) => <l.Dialog open onClose={noop} title={none}>Text</l.Dialog>, /^Dialog: it has no name for a screen reader/],
+  ['Dialog, a title left out by a condition', (l) => <l.Dialog open onClose={noop} title={false} aria-label=" ">Text</l.Dialog>, /^Dialog: it has no name/],
+  ['Sheet without a name', (l) => <l.Sheet open onClose={noop}>Text</l.Sheet>, /^Sheet: it has no name/],
+  ['Sheet whose blank title hides its aria-label', (l) => <l.Sheet open onClose={noop} title=" " aria-label="Filters">Text</l.Sheet>, /^Sheet: it has no name/],
+  ['ActionSheet with a message alone', (l) => <l.ActionSheet open onClose={noop} message="It cannot be undone" actions={[{ label: 'Delete' }]} />, /^ActionSheet: it has no name/],
+  ['ActionSheet whose blank aria-labelledby hides its aria-label', (l) => <l.ActionSheet open onClose={noop} aria-labelledby=" " aria-label="Delete" actions={[]} />, /^ActionSheet: it has no name/],
+  ['Drawer without a name', (l) => <l.Drawer open onClose={noop} {...{ 'aria-label': none }}>Text</l.Drawer>, /^Drawer: it has no name/],
+  ['MenuItem, a link in a radio group', (l) => <Menu l={l}><l.MenuRadioGroup value="a" onChange={noop}><l.MenuItem {...{ href: '/a', value: 'a' } as object}>A</l.MenuItem></l.MenuRadioGroup></Menu>, /^MenuItem: `href` is ignored inside a MenuRadioGroup/],
+  ['MenuItem, a link with `checked`', (l) => <Menu l={l}><l.MenuItem {...{ href: '/a', checked: true } as object}>A</l.MenuItem></Menu>, /^MenuItem: `checked` is ignored with `href`/],
 ];
 
 describe.each(WRONG)('%s', (_, ui, message) => {
@@ -56,7 +68,7 @@ describe.each(WRONG)('%s', (_, ui, message) => {
   it('is not said by the server, nor in production, which draws the same', async () => {
     renderToString(ui(lib));
     expect(said()).toEqual([]);
-    const drawn = (l: Lib) => render(ui(l)).container.innerHTML.replace(/ (id|for|aria-(labelledby|describedby|controls|owns))="[^"]*"/g, ' $1');
+    const drawn = (l: Lib) => render(ui(l)).baseElement.innerHTML.replace(/ (id|for|aria-(labelledby|describedby|controls|owns))="[^"]*"/g, ' $1');
     const html = drawn(lib);
     cleanup(); warn.mockClear(); vi.stubEnv('NODE_ENV', 'production');
     const production = await load();
@@ -67,7 +79,9 @@ describe.each(WRONG)('%s', (_, ui, message) => {
 
 it('says nothing of what a correct app does', async () => {
   const { IconButton, TabBarAction, SegmentedControl, Tab, TabBar, Select, TreeView, Heatmap, Tooltip, DataTable } = lib;
+  const { Dialog, Sheet, Drawer, ActionSheet, MenuItem, useToast } = lib;
   const Link = (p: object) => <a {...p}>Print</a>;
+  const Reads = () => { useToast(); return null; };
   render(<>
     <IconButton icon={icon} label="Save" /><Tooltip content="Save"><IconButton icon={icon} label="Save" /></Tooltip>
     <IconButton icon={icon} label={none} aria-label="Save" /><IconButton icon={icon} label={none} aria-labelledby="x" /><IconButton icon={icon} label={none} title="Save" />
@@ -86,6 +100,13 @@ it('says nothing of what a correct app does', async () => {
     <DataTable aria-label="T" rows={ROWS} rowKey="id" columns={[...COLS, { key: 'paidAt', header: 'Paid' }]} pinnedRows={[{ id: '1', name: 'All' }]} groupBy={(r) => r.id} />
     <DataTable aria-label="T" rows={[]} rowKey="id" columns={COLS} loading />
     <Heatmap aria-label="h" data={[]} y="y" columns={[]} />
+    {/* closed; named by a number, an element, or without a title */}
+    <Dialog open={false} onClose={noop} title="" /><Sheet open={false} onClose={noop} /><Drawer open={false} onClose={noop} title="" /><ActionSheet open={false} onClose={noop} actions={[]} />
+    <Dialog open onClose={noop} title={0} /><Dialog open onClose={noop} title={<b>Rename</b>} /><Dialog open onClose={noop} title="" aria-label="Rename" />
+    <Sheet open onClose={noop} title={0} /><Sheet open onClose={noop} aria-label="Filters" /><Sheet open onClose={noop} aria-labelledby="x" />
+    <ActionSheet open onClose={noop} title="Delete?" actions={[]} /><ActionSheet open onClose={noop} aria-label="Delete" actions={[]} /><Drawer open onClose={noop} aria-label="Files" />
+    {/* an item drawn on its own (a page of parts), a hook read where no toast is shown */}
+    <MenuItem onSelect={noop}>Copy</MenuItem><Reads />
   </>);
   await act(async () => {});
   expect(said()).toEqual([]);
@@ -114,6 +135,64 @@ it('Select: a choice that a controlled value without onChange drops, as it is ma
   const Quiet = (await load()).Select;
   render(<Quiet label="S" value="a" options={opts} />); choose('B');
   expect(said()).toEqual([]); expect(screen.getByRole('combobox').textContent).toBe('A');
+});
+
+it('MenuItem outside a Menu: said when an onSelect is dropped, not of an onClick or a link, and not inside one', async () => {
+  const items = ({ MenuItem }: Lib, on: () => void) => <><MenuItem onSelect={on}>Copy</MenuItem><MenuItem onClick={noop}>Own</MenuItem><MenuItem href="#a">Go</MenuItem><MenuItem onSelect={on} onClick={(e) => e.preventDefault()}>Kept</MenuItem><MenuItem onSelect={on} disabled>Off</MenuItem></>;
+  const press = (...names: string[]) => names.forEach((n) => fireEvent.click(screen.getByText(n)));
+  const on = vi.fn();
+  render(items(lib, on));
+  press('Own', 'Go', 'Kept', 'Off'); expect(said()).toEqual([]);
+  press('Copy', 'Copy'); expect(said()).toEqual([expect.stringMatching(/^MenuItem: it was chosen, but its `onSelect` was not called/)]);
+  expect(on).not.toHaveBeenCalled();
+  cleanup(); warn.mockClear();
+  const { MenuRadioGroup, MenuItem } = lib;
+  render(<><MenuRadioGroup><MenuItem value="a">Quiet</MenuItem></MenuRadioGroup><MenuRadioGroup value="a" onChange={on}><MenuItem value="a">Chosen</MenuItem><MenuItem value="b">Other</MenuItem></MenuRadioGroup></>);
+  press('Quiet', 'Chosen'); expect(said()).toEqual([]);
+  press('Other'); expect(said()).toEqual([expect.stringMatching(/^MenuItem: it was chosen, but the `onChange` of its group was not called/)]);
+  cleanup(); warn.mockClear();
+  render(<Menu l={lib}>{items(lib, on)}</Menu>); press('Copy');
+  expect(on).toHaveBeenCalledTimes(1); expect(said()).toEqual([]);
+  cleanup(); vi.stubEnv('NODE_ENV', 'production');
+  render(items(await load(), on)); press('Copy');
+  expect(said()).toEqual([]);
+});
+
+it('a panel open from the server, whose title comes before it is drawn, is not taken for one without', async () => {
+  const { Dialog, Sheet, Drawer, ActionSheet } = lib;
+  const Page = () => {
+    const [title, set] = useState('');
+    useLayoutEffect(() => set('Rename'), []);
+    return <><Dialog open onClose={noop} title={title} /><Sheet open onClose={noop} title={title} /><Drawer open onClose={noop} title={title} /><ActionSheet open onClose={noop} title={title} actions={[]} /></>;
+  };
+  const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});   /* a layout effect on the server, in React 18 */
+  const container = document.body.appendChild(document.createElement('div'));
+  container.innerHTML = renderToString(<Page />);
+  quiet.mockRestore();
+  render(<Page />, { container, hydrate: true });
+  await act(async () => {});
+  expect(screen.getAllByRole('dialog', { name: 'Rename', hidden: true })).toHaveLength(4);
+  expect(said()).toEqual([]);
+});
+
+it('useToast with no Toaster: said once for the page as a toast is lost, and what it returns can still be called', async () => {
+  const show = (l: Lib) => {
+    let toast: ReturnType<Lib['useToast']>; const seen = new Set<unknown>();
+    const Shows = () => { toast = l.useToast(); seen.add(toast); return null; };
+    const r = render(<><Shows /><Shows /></>); r.rerender(<><Shows /><Shows /></>);
+    expect(seen.size).toBe(1);
+    expect(said()).toEqual([]);
+    expect(toast!({ title: 'Saved' })()).toBeUndefined(); toast!({ title: 'Again' });
+  };
+  show(lib);
+  expect(said()).toEqual([expect.stringMatching(/^useToast: a toast was not shown, as there is no Toaster/)]);
+  cleanup(); warn.mockClear(); vi.stubEnv('NODE_ENV', 'production');
+  show(await load()); expect(said()).toEqual([]);
+  cleanup(); vi.unstubAllEnvs();
+  const { Toaster, useToast } = await load();
+  const Save = () => { const toast = useToast(); return <button onClick={() => toast({ title: 'Saved' })}>Save</button>; };
+  render(<Toaster><Save /></Toaster>); fireEvent.click(screen.getByText('Save'));
+  expect(document.querySelector('.sg-toast')?.textContent).toContain('Saved'); expect(said()).toEqual([]);
 });
 
 it('a long list says the first twenty and that there are more; another kind of problem is still said', () => {

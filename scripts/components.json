@@ -72,7 +72,7 @@
    ]
   },
   "ActionSheet": {
-   "src": "overlays.tsx:595-659",
+   "src": "overlays.tsx:602-667",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -88,6 +88,14 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "dev-warning:MAX_SAID",
+    "dev-warning:blank",
+    "dev-warning:devWarn",
+    "dev-warning:said",
+    "dev-warning:untitled",
+    "dev-warning:useDevWarning",
+    "dev-warning:usePanelName",
+    "dev-warning:useSaid",
     "elapsed:wordsLocale",
     "glass-class:glassClass",
     "messages:useLocaleOf",
@@ -114,6 +122,7 @@
     "overlay-hooks:useOverlayLifecycle",
     "overlay-hooks:useRelease",
     "overlay-hooks:wayBack",
+    "utils:DEV",
     "utils:MessagesCtx",
     "utils:chain",
     "utils:cx",
@@ -3060,7 +3069,7 @@
    ]
   },
   "ContextMenu": {
-   "src": "overlays.tsx:758-884",
+   "src": "overlays.tsx:766-892",
    "category": "overlays",
    "uses": [
     "Menu",
@@ -4159,7 +4168,7 @@
    ]
   },
   "Dialog": {
-   "src": "overlays.tsx:41-83",
+   "src": "overlays.tsx:42-86",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -4168,6 +4177,15 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "badge-slot:emptySlot",
+    "badge-slot:shownSlot",
+    "dev-warning:MAX_SAID",
+    "dev-warning:blank",
+    "dev-warning:devWarn",
+    "dev-warning:said",
+    "dev-warning:untitled",
+    "dev-warning:useDevWarning",
+    "dev-warning:useSaid",
     "glass-class:glassClass",
     "overlay-hooks:done",
     "overlay-hooks:focusedOrPressed",
@@ -4186,6 +4204,7 @@
     "overlay-hooks:useRelease",
     "overlay-hooks:watchPanelScroll",
     "overlay-hooks:wayBack",
+    "utils:DEV",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
@@ -4476,7 +4495,7 @@
    ]
   },
   "Drawer": {
-   "src": "drawer.tsx:112-438",
+   "src": "drawer.tsx:113-440",
    "category": "overlays",
    "uses": [
     "CloseIcon",
@@ -4496,6 +4515,14 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "dev-warning:MAX_SAID",
+    "dev-warning:blank",
+    "dev-warning:devWarn",
+    "dev-warning:said",
+    "dev-warning:untitled",
+    "dev-warning:useDevWarning",
+    "dev-warning:usePanelName",
+    "dev-warning:useSaid",
     "drawer:ownsDrag",
     "elapsed:wordsLocale",
     "glass-class:glassClass",
@@ -4530,6 +4557,7 @@
     "overlay-hooks:useSwipeRelease",
     "overlay-hooks:watchPanelScroll",
     "overlay-hooks:wayBack",
+    "utils:DEV",
     "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
@@ -5971,7 +5999,7 @@
    ]
   },
   "Menu": {
-   "src": "overlays.tsx:509-534",
+   "src": "overlays.tsx:516-541",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -6042,6 +6070,7 @@
     "overlay-hooks:wayBack",
     "overlays:MenuContext",
     "overlays:MenuRadioContext",
+    "overlays:NO_MENU",
     "overlays:menuItems",
     "overlays:menuKeys",
     "overlays:menuTyped",
@@ -6170,7 +6199,7 @@
    ]
   },
   "MenuItem": {
-   "src": "overlays.tsx:286-382",
+   "src": "overlays.tsx:292-389",
    "category": "overlays",
    "uses": [
     "CheckIcon",
@@ -6185,6 +6214,11 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "dev-warning:MAX_SAID",
+    "dev-warning:devWarn",
+    "dev-warning:said",
+    "dev-warning:useDevWarning",
+    "dev-warning:useSaid",
     "elapsed:wordsLocale",
     "messages:NoticeCtx",
     "messages:fallbackLang",
@@ -6194,6 +6228,8 @@
     "overlays:BeforeCommit",
     "overlays:MenuContext",
     "overlays:MenuRadioContext",
+    "overlays:NO_MENU",
+    "utils:DEV",
     "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
@@ -6271,7 +6307,7 @@
    ]
   },
   "MenuLabel": {
-   "src": "overlays.tsx:392-394",
+   "src": "overlays.tsx:399-401",
    "category": "overlays",
    "uses": [],
    "usedBy": [
@@ -6300,7 +6336,7 @@
    ]
   },
   "MenuRadioGroup": {
-   "src": "overlays.tsx:411-427",
+   "src": "overlays.tsx:418-434",
    "category": "overlays",
    "uses": [
     "MenuLabel"
@@ -6340,7 +6376,7 @@
    ]
   },
   "MenuSeparator": {
-   "src": "overlays.tsx:383-386",
+   "src": "overlays.tsx:390-393",
    "category": "overlays",
    "uses": [],
    "usedBy": [],
@@ -7156,7 +7192,7 @@
    "suites": []
   },
   "Popover": {
-   "src": "overlays.tsx:545-560",
+   "src": "overlays.tsx:552-567",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -8668,7 +8704,7 @@
    ]
   },
   "Sheet": {
-   "src": "overlays.tsx:109-212",
+   "src": "overlays.tsx:112-216",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -8681,6 +8717,14 @@
    "internals": [
     "badge-slot:emptySlot",
     "badge-slot:shownSlot",
+    "dev-warning:MAX_SAID",
+    "dev-warning:blank",
+    "dev-warning:devWarn",
+    "dev-warning:said",
+    "dev-warning:untitled",
+    "dev-warning:useDevWarning",
+    "dev-warning:usePanelName",
+    "dev-warning:useSaid",
     "glass-class:glassClass",
     "overlay-hooks:done",
     "overlay-hooks:enterEdge",
@@ -8711,6 +8755,7 @@
     "overlay-hooks:watchPanelScroll",
     "overlay-hooks:wayBack",
     "overlays:wideScreen",
+    "utils:DEV",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
@@ -11386,7 +11431,7 @@
    ]
   },
   "Toaster": {
-   "src": "overlays.tsx:1076-1331",
+   "src": "overlays.tsx:1087-1342",
    "category": "overlays",
    "uses": [
     "Button",
@@ -11409,6 +11454,9 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "dev-warning:MAX_SAID",
+    "dev-warning:devWarn",
+    "dev-warning:said",
     "elapsed:wordsLocale",
     "glass-class:glassClass",
     "messages:useLocaleOf",
@@ -11429,6 +11477,7 @@
     "overlays:hearLeft",
     "overlays:lastLeft",
     "overlays:layoutBox",
+    "overlays:noToaster",
     "overlays:onLeft",
     "overlays:refill",
     "overlays:sameStyle",
@@ -11436,6 +11485,8 @@
     "overlays:spoken",
     "overlays:stays",
     "overlays:topModal",
+    "overlays:unshown",
+    "utils:DEV",
     "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
@@ -12778,7 +12829,7 @@
    "suites": []
   },
   "useToast": {
-   "src": "overlays.tsx:945-948",
+   "src": "overlays.tsx:956-959",
    "category": "overlays",
    "uses": [],
    "usedBy": [],
@@ -12788,7 +12839,13 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
-    "overlays:ToastCtx"
+    "dev-warning:MAX_SAID",
+    "dev-warning:devWarn",
+    "dev-warning:said",
+    "overlays:ToastCtx",
+    "overlays:noToaster",
+    "overlays:unshown",
+    "utils:DEV"
    ],
    "core": [],
    "classes": [],
@@ -12980,6 +13037,7 @@
      "Banner",
      "ChoiceList",
      "Citation",
+     "Dialog",
      "Drawer",
      "EmptyState",
      "ListItem",
@@ -13008,6 +13066,7 @@
      "Banner",
      "ChoiceList",
      "Citation",
+     "Dialog",
      "Drawer",
      "EmptyState",
      "ListItem",
@@ -15878,89 +15937,115 @@
   "dev-warning.ts": [
    {
     "name": "MAX_SAID",
-    "lines": "9-11",
+    "lines": "10-12",
     "owners": [
+     "ActionSheet",
      "BarChart",
      "CalendarHeatmap",
      "DataTable",
+     "Dialog",
      "DonutChart",
+     "Drawer",
      "Heatmap",
      "IconButton",
      "LineChart",
+     "MenuItem",
      "RibbonChart",
      "ScatterChart",
      "SegmentedControl",
      "Select",
      "SequenceChart",
+     "Sheet",
      "SpanChart",
      "Tab",
      "TabBarAction",
+     "Toaster",
      "TransitionGraph",
-     "TreeView"
+     "TreeView",
+     "useToast"
     ]
    },
    {
     "name": "said",
-    "lines": "12",
+    "lines": "13",
     "owners": [
+     "ActionSheet",
      "BarChart",
      "CalendarHeatmap",
      "DataTable",
+     "Dialog",
      "DonutChart",
+     "Drawer",
      "Heatmap",
      "IconButton",
      "LineChart",
+     "MenuItem",
      "RibbonChart",
      "ScatterChart",
      "SegmentedControl",
      "Select",
      "SequenceChart",
+     "Sheet",
      "SpanChart",
      "Tab",
      "TabBarAction",
+     "Toaster",
      "TransitionGraph",
-     "TreeView"
+     "TreeView",
+     "useToast"
     ]
    },
    {
     "name": "devWarn",
-    "lines": "15-24",
+    "lines": "16-25",
     "owners": [
+     "ActionSheet",
      "BarChart",
      "CalendarHeatmap",
      "DataTable",
+     "Dialog",
      "DonutChart",
+     "Drawer",
      "Heatmap",
      "IconButton",
      "LineChart",
+     "MenuItem",
      "RibbonChart",
      "ScatterChart",
      "SegmentedControl",
      "Select",
      "SequenceChart",
+     "Sheet",
      "SpanChart",
      "Tab",
      "TabBarAction",
+     "Toaster",
      "TransitionGraph",
-     "TreeView"
+     "TreeView",
+     "useToast"
     ]
    },
    {
     "name": "useSaid",
-    "lines": "26-29",
+    "lines": "27-30",
     "owners": [
+     "ActionSheet",
      "BarChart",
      "CalendarHeatmap",
      "DataTable",
+     "Dialog",
      "DonutChart",
+     "Drawer",
      "Heatmap",
      "IconButton",
      "LineChart",
+     "MenuItem",
      "RibbonChart",
      "ScatterChart",
      "SegmentedControl",
      "Select",
      "SequenceChart",
+     "Sheet",
      "SpanChart",
      "Tab",
      "TabBarAction",
@@ -15970,20 +16055,25 @@
    },
    {
     "name": "useDevWarning",
-    "lines": "30-32",
+    "lines": "31-33",
     "owners": [
+     "ActionSheet",
      "BarChart",
      "CalendarHeatmap",
      "DataTable",
+     "Dialog",
      "DonutChart",
+     "Drawer",
      "Heatmap",
      "IconButton",
      "LineChart",
+     "MenuItem",
      "RibbonChart",
      "ScatterChart",
      "SegmentedControl",
      "Select",
      "SequenceChart",
+     "Sheet",
      "SpanChart",
      "Tab",
      "TabBarAction",
@@ -15993,7 +16083,7 @@
    },
    {
     "name": "repeated",
-    "lines": "34-35",
+    "lines": "35-36",
     "owners": [
      "DataTable",
      "Select"
@@ -16001,14 +16091,17 @@
    },
    {
     "name": "blank",
-    "lines": "36-37",
+    "lines": "37-38",
     "owners": [
+     "ActionSheet",
      "BarChart",
      "CalendarHeatmap",
      "Card",
      "ChipGroup",
      "DataTable",
+     "Dialog",
      "DonutChart",
+     "Drawer",
      "Heatmap",
      "IconButton",
      "LineChart",
@@ -16016,6 +16109,7 @@
      "ScatterChart",
      "SegmentedControl",
      "SequenceChart",
+     "Sheet",
      "SpanChart",
      "StatusDot",
      "TabBarAction",
@@ -16025,7 +16119,7 @@
    },
    {
     "name": "useChartName",
-    "lines": "38-40",
+    "lines": "39-41",
     "owners": [
      "BarChart",
      "CalendarHeatmap",
@@ -16037,6 +16131,25 @@
      "SequenceChart",
      "SpanChart",
      "TransitionGraph"
+    ]
+   },
+   {
+    "name": "untitled",
+    "lines": "42-43",
+    "owners": [
+     "ActionSheet",
+     "Dialog",
+     "Drawer",
+     "Sheet"
+    ]
+   },
+   {
+    "name": "usePanelName",
+    "lines": "44-47",
+    "owners": [
+     "ActionSheet",
+     "Drawer",
+     "Sheet"
     ]
    }
   ],
@@ -16159,14 +16272,14 @@
   "drawer.tsx": [
    {
     "name": "ownsDrag",
-    "lines": "102-110",
+    "lines": "103-111",
     "owners": [
      "Drawer"
     ]
    },
    {
     "name": "Drawer",
-    "lines": "112-438",
+    "lines": "113-440",
     "owners": [
      "Drawer"
     ]
@@ -19587,28 +19700,36 @@
   "overlays.tsx": [
    {
     "name": "Dialog",
-    "lines": "41-83",
+    "lines": "42-86",
     "owners": [
      "Dialog"
     ]
    },
    {
     "name": "wideScreen",
-    "lines": "106-107",
+    "lines": "109-110",
     "owners": [
      "Sheet"
     ]
    },
    {
     "name": "Sheet",
-    "lines": "109-212",
+    "lines": "112-216",
     "owners": [
      "Sheet"
     ]
    },
    {
+    "name": "NO_MENU",
+    "lines": "220-221",
+    "owners": [
+     "Menu",
+     "MenuItem"
+    ]
+   },
+   {
     "name": "MenuContext",
-    "lines": "216",
+    "lines": "222",
     "owners": [
      "Menu",
      "MenuItem"
@@ -19616,7 +19737,7 @@
    },
    {
     "name": "MenuRadioContext",
-    "lines": "220",
+    "lines": "226",
     "owners": [
      "Menu",
      "MenuItem",
@@ -19625,70 +19746,70 @@
    },
    {
     "name": "BeforeCommit",
-    "lines": "275-281",
+    "lines": "281-287",
     "owners": [
      "MenuItem"
     ]
    },
    {
     "name": "MenuItem",
-    "lines": "286-382",
+    "lines": "292-389",
     "owners": [
      "MenuItem"
     ]
    },
    {
     "name": "MenuSeparator",
-    "lines": "383-386",
+    "lines": "390-393",
     "owners": [
      "MenuSeparator"
     ]
    },
    {
     "name": "MenuLabel",
-    "lines": "392-394",
+    "lines": "399-401",
     "owners": [
      "MenuLabel"
     ]
    },
    {
     "name": "MenuRadioGroup",
-    "lines": "411-427",
+    "lines": "418-434",
     "owners": [
      "MenuRadioGroup"
     ]
    },
    {
     "name": "menuItems",
-    "lines": "429-432",
+    "lines": "436-439",
     "owners": [
      "Menu"
     ]
    },
    {
     "name": "took",
-    "lines": "433-440",
+    "lines": "440-447",
     "owners": [
      "Menu"
     ]
    },
    {
     "name": "menuTyped",
-    "lines": "441",
+    "lines": "448",
     "owners": [
      "Menu"
     ]
    },
    {
     "name": "menuKeys",
-    "lines": "442-481",
+    "lines": "449-488",
     "owners": [
      "Menu"
     ]
    },
    {
     "name": "onTab",
-    "lines": "502-507",
+    "lines": "509-514",
     "owners": [
      "Menu",
      "Popover"
@@ -19696,91 +19817,107 @@
    },
    {
     "name": "Menu",
-    "lines": "509-534",
+    "lines": "516-541",
     "owners": [
      "Menu"
     ]
    },
    {
     "name": "Popover",
-    "lines": "545-560",
+    "lines": "552-567",
     "owners": [
      "Popover"
     ]
    },
    {
     "name": "ActionSheet",
-    "lines": "595-659",
+    "lines": "602-667",
     "owners": [
      "ActionSheet"
     ]
    },
    {
     "name": "lifts",
-    "lines": "677",
+    "lines": "685",
     "owners": [
      "ContextMenu"
     ]
    },
    {
     "name": "liftCopy",
-    "lines": "678-741",
+    "lines": "686-749",
     "owners": [
      "ContextMenu"
     ]
    },
    {
     "name": "ContextMenu",
-    "lines": "758-884",
+    "lines": "766-892",
     "owners": [
      "ContextMenu"
     ]
    },
    {
     "name": "SHOWN",
-    "lines": "914",
+    "lines": "922",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "stays",
-    "lines": "915-916",
+    "lines": "923-924",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "hasPlace",
-    "lines": "917",
+    "lines": "925",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "admit",
-    "lines": "918-929",
+    "lines": "926-937",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "refill",
-    "lines": "930-936",
+    "lines": "938-944",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "closeOne",
-    "lines": "937-943",
+    "lines": "945-951",
     "owners": [
      "Toaster"
     ]
    },
    {
+    "name": "unshown",
+    "lines": "952-953",
+    "owners": [
+     "Toaster",
+     "useToast"
+    ]
+   },
+   {
+    "name": "noToaster",
+    "lines": "954",
+    "owners": [
+     "Toaster",
+     "useToast"
+    ]
+   },
+   {
     "name": "ToastCtx",
-    "lines": "944",
+    "lines": "955",
     "owners": [
      "Toaster",
      "useToast"
@@ -19788,119 +19925,119 @@
    },
    {
     "name": "useToast",
-    "lines": "945-948",
+    "lines": "956-959",
     "owners": [
      "useToast"
     ]
    },
    {
     "name": "lastLeft,leftHeard",
-    "lines": "953-955",
+    "lines": "964-966",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "onLeft",
-    "lines": "956",
+    "lines": "967",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "hearLeft",
-    "lines": "957-960",
+    "lines": "968-971",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "KEEP_CLEAR",
-    "lines": "961-971",
+    "lines": "972-982",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "layoutBox",
-    "lines": "973-984",
+    "lines": "984-995",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "topModal",
-    "lines": "985-990",
+    "lines": "996-1001",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "clearance",
-    "lines": "991-1038",
+    "lines": "1002-1049",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "closeCuts",
-    "lines": "1039-1067",
+    "lines": "1050-1078",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "sameStyle",
-    "lines": "1068-1074",
+    "lines": "1079-1085",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "Toaster",
-    "lines": "1076-1331",
+    "lines": "1087-1342",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "spoken",
-    "lines": "1333-1346",
+    "lines": "1344-1357",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "PileButton",
-    "lines": "1348-1368",
+    "lines": "1359-1379",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "asPile",
-    "lines": "1370-1373",
+    "lines": "1381-1384",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "cutTo",
-    "lines": "1374-1377",
+    "lines": "1385-1388",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "slotOf",
-    "lines": "1378-1379",
+    "lines": "1389-1390",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "ToastView",
-    "lines": "1381-1535",
+    "lines": "1392-1546",
     "owners": [
      "Toaster"
     ]
@@ -23355,24 +23492,31 @@
     "name": "DEV",
     "lines": "476-479",
     "owners": [
+     "ActionSheet",
      "BarChart",
      "CalendarHeatmap",
      "DataTable",
+     "Dialog",
      "DonutChart",
+     "Drawer",
      "Heatmap",
      "IconButton",
      "LineChart",
+     "MenuItem",
      "RibbonChart",
      "ScatterChart",
      "SegmentedControl",
      "Select",
      "SequenceChart",
+     "Sheet",
      "SpanChart",
      "Tab",
      "TabBar",
      "TabBarAction",
+     "Toaster",
      "TransitionGraph",
-     "TreeView"
+     "TreeView",
+     "useToast"
     ]
    },
    {
