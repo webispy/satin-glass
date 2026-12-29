@@ -54,6 +54,18 @@ import OverlaysDrawer from '../examples/overlays-drawer';
 import overlaysDrawerSrc from '../examples/overlays-drawer?raw';
 import OverlaysToast from '../examples/overlays-toast';
 import overlaysToastSrc from '../examples/overlays-toast?raw';
+import NavigationAppBar from '../examples/navigation-app-bar';
+import navigationAppBarSrc from '../examples/navigation-app-bar?raw';
+import NavigationStatusBar from '../examples/navigation-status-bar';
+import navigationStatusBarSrc from '../examples/navigation-status-bar?raw';
+import NavigationScrollFade from '../examples/navigation-scroll-fade';
+import navigationScrollFadeSrc from '../examples/navigation-scroll-fade?raw';
+import OverlaysActionSheet from '../examples/overlays-action-sheet';
+import overlaysActionSheetSrc from '../examples/overlays-action-sheet?raw';
+import OverlaysSheet from '../examples/overlays-sheet';
+import overlaysSheetSrc from '../examples/overlays-sheet?raw';
+import OverlaysContextMenu from '../examples/overlays-context-menu';
+import overlaysContextMenuSrc from '../examples/overlays-context-menu?raw';
 
 /* ================================================================================================ Buttons */
 export function Buttons() {
@@ -77,7 +89,7 @@ export function Buttons() {
             <Button variant="tinted" tone="danger">{t({ en: 'Reset', ko: '초기화' })}</Button>
           </Stack>
         </Demo>
-        <Usage example={ButtonsVariants} code={buttonsVariantsSrc} />
+        <Usage title={t({ en: 'Usage: buttons', ko: '사용법: 버튼' })} example={ButtonsVariants} code={buttonsVariantsSrc} />
       </Section>
       <Section id="sizes-and-states" title={t({ en: 'Sizes and states', ko: '크기와 상태' })}>
         <Demo>
@@ -136,7 +148,7 @@ export function Inputs() {
       ko="텍스트 필드, 숫자 필드, 스위치, 슬라이더, 스테퍼, 세그먼트, 칩입니다. 모두 제어와 비제어 방식을 지원하지만, 토글 칩만 항상 제어 방식(selected/onSelectedChange)입니다." />}>
       <Section id="text-fields" refs={['TextField', 'SearchField']} title={t({ en: 'Text fields', ko: '텍스트 필드' })} intro={<L
         en="A multi-line field (multiline) starts three lines tall and grows and shrinks with the text. It has no upper limit unless maxRows is set; past that, the text scrolls inside it."
-        ko="여러 줄 필드(multiline)는 세 줄 높이로 시작해 글에 맞춰 늘어나고 줄어듭니다. 상한은 없지만 maxRows를 주면 그 줄 수에서 멈추고, 넘치는 글은 필드 안에서 스크롤됩니다." />}>
+        ko="여러 줄 필드(multiline)는 세 줄 높이로 시작해 글에 맞춰 늘어나고 줄어듭니다. 상한은 없지만 maxRows를 지정하면 그 줄 수에서 멈추고, 넘치는 글은 필드 안에서 스크롤됩니다." />}>
         <div className="grid grid--2">
           <Demo col>
             <TextField label={t({ en: 'Place name', ko: '장소 이름' })} placeholder={t({ en: 'e.g. Heron Point', ko: '예: 헤론 포인트' })} value={name} onChange={(e) => setName(e.target.value)} clearable onClear={() => setName('')} helperText={t({ en: 'Shown on the map and in lists', ko: '지도와 목록에 보이는 이름' })} />
@@ -289,20 +301,23 @@ export function Navigation() {
             <AppBar level={3} title={t({ en: 'Favourites', ko: '즐겨찾기' })} leading={<IconButton icon={<ChevronLeft />} label={t({ en: 'Back', ko: '뒤로' })} />} trailing={<><IconButton icon={<Share />} label={t({ en: 'Share', ko: '공유' })} /><IconButton icon={<Plus />} label={t({ en: 'Add', ko: '추가' })} /></>} style={{ position: 'relative' }} />
           </div>
         </Demo>
+        <Usage example={NavigationAppBar} code={navigationAppBarSrc} />
       </Section>
       <Section id="status-bar" refs={['StatusBar', 'StatusItem', 'StatusButton']} title={t({ en: 'Status bar', ko: '상태 표시줄' })} intro={<L
         en={<>Place the status bar at the bottom of the app, with status information and counts at the start and quick settings at the end. The bar does not announce changes itself. Set <Code>aria-live</Code> on individual items whose changes screen readers should announce. Use <Code>placement="top-end"</Code> to open a quick settings menu upwards when space allows.</>}
         ko={<>상태 표시줄은 앱 화면 맨 아래에 놓습니다. 앞쪽에는 상태와 개수를, 뒤쪽에는 빠른 설정을 둡니다. 상태 표시줄 자체는 변경 사항을 알리지 않으므로 스크린 리더가 값을 읽어 줘야 하는 항목에 <Code>aria-live</Code>를 지정하세요. 빠른 설정 메뉴를 위로 열려면 <Code>placement="top-end"</Code>를 지정하세요.</>} />}>
         <StatusBarDemo />
+        <Usage example={NavigationStatusBar} code={navigationStatusBarSrc} />
       </Section>
       <Section id="scroll-fade" refs={['ScrollFade']} title={t({ en: 'Scroll fade', ko: '스크롤 페이드' })} intro={<L
         en={<><Code>ScrollFade</Code> fades scrolling content into the background instead of cutting it off at an edge or under a floating bar. Put it first in the scrolling area to fade the top, or last with <Code>edge="bottom"</Code> to fade the bottom. Under a floating bar, raise <Code>--sg-scroll-fade-size</Code> so the fade reaches past the bar.</>}
         ko={<><Code>ScrollFade</Code>는 스크롤되는 내용이 가장자리나 떠 있는 바 아래에서 잘리지 않고 배경색으로 녹아들게 합니다. 스크롤 영역의 맨 앞에 두면 위쪽, <Code>edge="bottom"</Code>으로 맨 끝에 두면 아래쪽이 흐려집니다. 떠 있는 바 아래에서는 페이드가 바 너머까지 이어지도록 <Code>--sg-scroll-fade-size</Code>를 키우세요.</>} />}>
         <Demo center style={{ padding: 24 }}><ScrollFadeDemo /></Demo>
+        <Usage example={NavigationScrollFade} code={navigationScrollFadeSrc} />
       </Section>
       <Section id="sidebar-page-control" refs={['Sidebar', 'SidebarSection', 'SidebarItem', 'PageControl']} title={t({ en: 'Sidebar · page control', ko: '사이드바 · 페이지 컨트롤' })} intro={<L
         en={<><Code>Sidebar</Code> is a floating glass panel that the app positions a short distance from the screen edge. On dense screens, use <Code>attached</Code> for an opaque panel flush with the edge.</>}
-        ko={<>사이드바는 화면 가장자리에서 조금 떨어져 떠 있는 유리 패널입니다. 위치는 앱이 정합니다. 정보가 많은 화면에서는 <Code>attached</Code>를 주어 가장자리에 붙은 불투명한 패널로 씁니다.</>} />}>
+        ko={<>사이드바는 화면 가장자리에서 조금 떨어져 떠 있는 유리 패널입니다. 위치는 앱이 정합니다. 정보가 많은 화면에서는 <Code>attached</Code>를 지정해 가장자리에 붙은 불투명한 패널로 씁니다.</>} />}>
         <div className="grid grid--2">
           <Demo media style={{ padding: 12, minHeight: 300 }}>
             <Photo scene={2} style={{ position: 'absolute', inset: 0 }} />
@@ -326,11 +341,11 @@ export function Navigation() {
           </Demo>
         </div>
         <AttachedSidebarDemo />
-        <Usage example={NavigationSidebar} code={navigationSidebarSrc} />
+        <Usage title={t({ en: 'Usage: sidebar', ko: '사용법: 사이드바' })} example={NavigationSidebar} code={navigationSidebarSrc} />
       </Section>
       <Section id="tabs" refs={['Tabs']} title={t({ en: 'Tabs', ko: '탭' })} intro={<L
         en="Tabs divide one page into sections, and the underline moves like the tab bar's droplet. Moving focus with the arrow keys selects at once; for manual selection, set activation=&quot;manual&quot;."
-        ko="한 페이지 안의 구역을 나누며, 밑줄은 탭 바의 물방울처럼 움직입니다. 방향키로 포커스를 옮기면 바로 선택되고, 수동으로 선택하려면 activation=&quot;manual&quot;을 줍니다." />}>
+        ko="한 페이지 안의 구역을 나누며, 밑줄은 탭 바의 물방울처럼 움직입니다. 방향키로 포커스를 옮기면 바로 선택되고, 수동으로 선택하려면 activation=&quot;manual&quot;을 지정합니다." />}>
         <Demo col data-demo="tabs">
           <Tabs aria-label={t({ en: 'Store admin', ko: '스토어 관리' })} value={section} onChange={setSection} items={[
             { value: 'orders', label: t({ en: 'Orders', ko: '주문' }), icon: <ShoppingBag />, badge: 12, content: <Text variant="subhead" tone="secondary">{t({ en: '12 new orders are waiting to be confirmed.', ko: '새 주문 12건이 확인을 기다려요.' })}</Text> },
@@ -354,7 +369,7 @@ export function Navigation() {
         <Demo col data-demo="tabs-pill" style={{ marginTop: 16 }}>
           <Text variant="subhead" tone="secondary"><L
             en="Pill tabs (variant=&quot;pill&quot;) wrap onto new lines when they overflow, so every section is in view at once; use them on phones when there are many sections."
-            ko="필 탭(variant=&quot;pill&quot;)은 넘치면 다음 줄로 넘어가 모든 구역이 한눈에 보이므로, 휴대폰에서 구역이 많을 때 씁니다." /></Text>
+            ko="알약 모양 탭(variant=&quot;pill&quot;)은 넘치면 다음 줄로 넘어가 모든 구역이 한눈에 보이므로, 휴대폰에서 구역이 많을 때 씁니다." /></Text>
           <div style={{ maxWidth: 420 }}>
             <Tabs variant="pill" aria-label={t({ en: 'Benchmark suites', ko: '벤치마크 묶음' })} defaultValue="reason" items={[{ value: 'all', label: t({ en: 'All benchmarks', ko: '모든 벤치마크' }) }, { value: 'know', label: t({ en: 'Knowledge', ko: '지식' }) }, { value: 'reason', label: t({ en: 'Reasoning', ko: '추론' }) }, { value: 'code', label: t({ en: 'Coding', ko: '코딩' }) }, { value: 'inst', label: t({ en: 'Instruction following', ko: '지시 따르기' }) }, { value: 'ko', label: t({ en: 'Korean', ko: '한국어' }) }, { value: 'long', label: t({ en: 'Long context', ko: '긴 문맥' }), disabled: true }]} />
           </div>
@@ -686,7 +701,7 @@ function CompactLists() {
   return (
     <Section id="compact-rows" refs={['List', 'ListItem']} title={t({ en: 'Compact rows and the selected row', ko: '촘촘한 행과 선택한 행' })} intro={<L
       en={<>For a side panel with many short items, use <Code>density="compact"</Code> to reduce row height and <Code>{"separators={false}"}</Code> to remove the dividers. Set <Code>{"selected={true}"}</Code> on the current row and <Code>{"selected={false}"}</Code> on every other selectable row. This keeps the text and trailing detail in place when the selection changes. Inside a card that already has padding, set <Code>--sg-list-inset</Code> to <Code>0px</Code> on a <Code>plain</Code> list to line the rows' text up with the card's heading.</>}
-      ko={<>짧은 항목이 많은 사이드 패널에서는 <Code>density="compact"</Code>로 행 높이를 줄이고 <Code>{"separators={false}"}</Code>로 구분선을 없앱니다. 현재 행에는 <Code>{"selected={true}"}</Code>를, 선택할 수 있는 나머지 행에는 <Code>{"selected={false}"}</Code>를 주세요. 그러면 선택이 바뀌어도 글자와 행 끝의 내용이 움직이지 않습니다. 이미 여백이 있는 카드 안에서는 <Code>plain</Code> 목록에 <Code>--sg-list-inset</Code>을 <Code>0px</Code>로 주어 행의 글자를 카드 제목에 맞춥니다.</>} />}>
+      ko={<>짧은 항목이 많은 사이드 패널에서는 <Code>density="compact"</Code>로 행 높이를 줄이고 <Code>{"separators={false}"}</Code>로 구분선을 없앱니다. 현재 행에는 <Code>{"selected={true}"}</Code>를, 선택할 수 있는 나머지 행에는 <Code>{"selected={false}"}</Code>를 지정하세요. 그러면 선택이 바뀌어도 글자와 행 끝의 내용이 움직이지 않습니다. 이미 여백이 있는 카드 안에서는 <Code>plain</Code> 목록에 <Code>--sg-list-inset</Code>을 <Code>0px</Code>로 지정해 행의 글자를 카드 제목에 맞춥니다.</>} />}>
       <div className="grid grid--2">
         <Demo col data-demo="list-steps">
           <Card>
@@ -779,7 +794,7 @@ function Attachments() {
   return (
     <Section id="attachment-card" refs={['AttachmentCard']} title={t({ en: 'Attachment card', ko: '첨부 파일 카드' })} intro={<L
       en={<><Code>AttachmentCard</Code> shows a file attached to a message or a form as a card. Use <Code>status="queued"</Code> for a file that uploads only when the message is sent. Cancel, Retry and Remove buttons appear only when their callbacks are set.</>}
-      ko={<><Code>AttachmentCard</Code>는 메시지나 폼에 첨부한 파일을 카드로 보여 줍니다. 메시지를 보낼 때 업로드되는 파일에는 <Code>status="queued"</Code>를 씁니다. 취소·다시 시도·제거 버튼은 해당 콜백을 준 것만 보입니다.</>} />}>
+      ko={<><Code>AttachmentCard</Code>는 메시지나 폼에 첨부한 파일을 카드로 보여 줍니다. 메시지를 보낼 때 업로드되는 파일에는 <Code>status="queued"</Code>를 씁니다. 취소·다시 시도·제거 버튼은 해당 콜백을 넘긴 경우에만 보입니다.</>} />}>
       <Demo col data-demo="attachment" caption={<L
         en="Retry sends the failed file again; Remove and Cancel take a card away."
         ko="다시 시도를 누르면 실패한 파일을 다시 보내고, 제거와 취소는 카드를 없앱니다." />}>
@@ -816,7 +831,7 @@ function ListIconSizes() {
   return (
     <Section id="leading-icon-size" title={t({ en: 'Leading icon size', ko: '앞 아이콘 크기' })} intro={<L
       en={<>Set <Code>--sg-list-leading-icon-size</Code> on <Code>List</Code> or an element around it to change the leading icon size. Icons drawn on a 16 px grid stay sharp at 16 or 32 px. Larger icons read best without a tile, using <Code>plainLeading</Code>.</>}
-      ko={<><Code>List</Code>나 그 바깥 요소에 <Code>--sg-list-leading-icon-size</Code>를 주면 앞 아이콘 크기를 바꿀 수 있습니다. 16px 격자에 그린 아이콘은 16px이나 32px에서 선명합니다. 큰 아이콘은 <Code>plainLeading</Code>으로 타일 없이 두는 편이 낫습니다.</>} />}>
+      ko={<><Code>List</Code>나 그 바깥 요소에 <Code>--sg-list-leading-icon-size</Code>를 지정하면 앞 아이콘 크기를 바꿀 수 있습니다. 16px 격자에 그린 아이콘은 16px이나 32px에서 선명합니다. 큰 아이콘은 <Code>plainLeading</Code>으로 타일 없이 두는 편이 낫습니다.</>} />}>
       <div className="grid grid--2">
         <Demo col data-demo="list-icon-default">
           <Text variant="subhead" tone="secondary">{t({ en: 'Default: 18 px icons in tiles', ko: '기본: 타일 안의 18px 아이콘' })}</Text>
@@ -847,7 +862,7 @@ function AvatarGroups() {
   return (
     <Section id="avatar-group" refs={['AvatarGroup', 'Avatar']} title={t({ en: 'Avatar group', ko: '아바타 그룹' })} intro={<L
       en="Shows several people as overlapping faces and folds the rest into +N; the group reads as a head count, such as ‘8 people’, and each visible person by name. With onMoreClick, +N becomes a button that can open the full list."
-      ko="여러 사람을 겹친 얼굴로 보여 주고 나머지는 +N으로 줄이며, 그룹은 ‘참여자 8명’처럼 인원으로, 보이는 사람은 각자 이름으로 읽힙니다. onMoreClick을 주면 +N이 버튼이 되어 전체 목록을 띄울 수 있습니다." />}>
+      ko="여러 사람을 겹친 얼굴로 보여 주고 나머지는 +N으로 줄이며, 그룹은 ‘참여자 8명’처럼 인원으로, 보이는 사람은 각자 이름으로 읽힙니다. onMoreClick을 넘기면 +N이 버튼이 되어 전체 목록을 띄울 수 있습니다." />}>
       <div className="grid grid--2">
         <Demo col data-demo="avatar-group">
           <Stack direction="row" gap={4} align="center" wrap>
@@ -996,7 +1011,9 @@ export function Overlays() {
             </Stack>
           </Sheet>
         </Demo>
-        <Usage example={OverlaysDialog} code={overlaysDialogSrc} />
+        <Usage title={t({ en: 'Usage: dialog', ko: '사용법: 대화상자' })} example={OverlaysDialog} code={overlaysDialogSrc} />
+        <Usage title={t({ en: 'Usage: action sheet', ko: '사용법: 액션 시트' })} example={OverlaysActionSheet} code={overlaysActionSheetSrc} />
+        <Usage title={t({ en: 'Usage: sheet', ko: '사용법: 시트' })} example={OverlaysSheet} code={overlaysSheetSrc} />
       </Section>
       <Drawers />
       <Section id="context-menu-toast" refs={['ContextMenu', 'Toaster', 'useToast']} title={t({ en: 'Context menu · toast', ko: '컨텍스트 메뉴 · 토스트' })} intro={<L
@@ -1015,7 +1032,8 @@ export function Overlays() {
           <Button variant="neutral" data-case="error-toast" onClick={() => toast({ title: t({ en: 'Connection lost', ko: '연결이 끊겼어요' }), tone: 'danger', action: { label: t({ en: 'Try again', ko: '다시 시도' }), onClick: () => {} } })}>{t({ en: 'Error toast', ko: '오류 토스트' })}</Button>
           </Stack>
         </Demo>
-        <Usage example={OverlaysToast} code={overlaysToastSrc} />
+        <Usage title={t({ en: 'Usage: toast', ko: '사용법: 토스트' })} example={OverlaysToast} code={overlaysToastSrc} />
+        <Usage title={t({ en: 'Usage: context menu', ko: '사용법: 컨텍스트 메뉴' })} example={OverlaysContextMenu} code={overlaysContextMenuSrc} />
       </Section>
     </Page>
   );

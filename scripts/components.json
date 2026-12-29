@@ -1532,7 +1532,8 @@
     "evaluation",
     "form",
     "lab",
-    "lists"
+    "lists",
+    "overlays"
    ],
    "suites": [
     "spec/a2ui-satin.spec.mjs",
@@ -1572,7 +1573,8 @@
     "evaluation",
     "form",
     "lab",
-    "lists"
+    "lists",
+    "overlays"
    ],
    "suites": [
     "spec/a2ui.spec.mjs",
@@ -2241,6 +2243,7 @@
     "display",
     "feedback",
     "form",
+    "inputs",
     "lab",
     "lists",
     "material",
@@ -8178,7 +8181,8 @@
     "layout.css"
    ],
    "pages": [
-    "display"
+    "display",
+    "navigation"
    ],
    "suites": [
     "spec/scroll-area.spec.mjs"

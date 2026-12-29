@@ -410,7 +410,7 @@ export function Accessibility() {
           <p><L en={<>For an app in Arabic or Hebrew, set <Code>{'<html dir="rtl">'}</Code>. The components take their direction from the page, overlays included: layouts, the arrow keys and the edge a drawer comes from follow it. The <Code>locale</Code> of the theme does not set the direction.</>}
             ko={<>아랍어나 히브리어 앱에는 <Code>{'<html dir="rtl">'}</Code>을 지정합니다. 오버레이를 포함한 모든 컴포넌트가 페이지의 방향을 따르며, 배치와 좌우 방향키, 드로어가 나오는 가장자리도 여기에 맞춰집니다. 테마의 <Code>locale</Code>은 방향을 바꾸지 않습니다.</>} /></p>
           <p><L en={<>For one part of a page in the other direction, give <Code>dir</Code> to a <Code>ThemeProvider</Code> around it: everything opened from there follows. With <Code>dir</Code> on an ordinary element, what opens beside a control in it follows (menus, popovers, hover cards, the lists of a Select or a Combobox), but dialogs, sheets, drawers and tooltips do not: they are drawn in <Code>{'<body>'}</Code> and take the direction of the provider or the page.</>}
-            ko={<>페이지의 일부만 방향이 다르면 그 부분을 감싼 <Code>ThemeProvider</Code>에 <Code>dir</Code>을 지정합니다. 거기서 여는 것은 모두 그 방향을 따릅니다. 일반 요소에 <Code>dir</Code>을 주면 그 안의 컨트롤 옆에 열리는 것(메뉴, 팝오버, 호버 카드, Select와 Combobox의 목록)만 따릅니다. 대화상자, 시트, 드로어, 툴팁은 <Code>{'<body>'}</Code>에 그려지므로 프로바이더나 페이지의 방향을 따릅니다.</>} /></p>
+            ko={<>페이지의 일부만 방향이 다르면 그 부분을 감싼 <Code>ThemeProvider</Code>에 <Code>dir</Code>을 지정합니다. 거기서 여는 것은 모두 그 방향을 따릅니다. 일반 요소에 <Code>dir</Code>을 지정하면 그 안의 컨트롤 옆에 열리는 것(메뉴, 팝오버, 호버 카드, <Code>Select</Code>와 <Code>Combobox</Code>의 목록)만 따릅니다. 대화상자, 시트, 드로어, 툴팁은 <Code>{'<body>'}</Code>에 그려지므로 프로바이더나 페이지의 방향을 따릅니다.</>} /></p>
           <Snippet lang="tsx">{`<ThemeProvider dir="rtl">
   <Select label="المدينة" options={cities} />   {/* its list opens right to left too */}
 </ThemeProvider>`}</Snippet>
@@ -477,10 +477,10 @@ export function Forms() {
           </div>
           <Banner tone="info" title={t({ en: 'Only TextField and SearchField pass the change event', ko: 'change 이벤트를 넘기는 것은 TextField와 SearchField뿐입니다' })}>
             <L en={<>Their <Code>onChange</Code> is the input's own: read <Code>event.target.value</Code>. Every other field calls <Code>onChange</Code> with the value itself, so a handler written for one kind does not fit the other. The clear button (in a SearchField, or a TextField with <Code>clearable</Code>) calls <Code>onClear</Code>, not <Code>onChange</Code>: empty the value your app keeps there.</>}
-              ko={<>두 필드의 <Code>onChange</Code>는 input의 것이므로 <Code>event.target.value</Code>를 읽습니다. 나머지 필드는 모두 <Code>onChange</Code>에 값을 바로 넘깁니다. 그래서 한쪽에 맞춰 쓴 핸들러를 다른 쪽에 그대로 쓸 수 없습니다. 지우기 버튼(SearchField나 <Code>clearable</Code>을 준 TextField)은 <Code>onChange</Code>가 아니라 <Code>onClear</Code>를 호출하므로, 앱이 갖고 있는 값은 거기서 비우세요.</>} />
+              ko={<>두 필드의 <Code>onChange</Code>는 input의 것이므로 <Code>event.target.value</Code>를 읽습니다. 나머지 필드는 모두 <Code>onChange</Code>에 값을 바로 넘깁니다. 그래서 한쪽에 맞춰 쓴 핸들러를 다른 쪽에 그대로 쓸 수 없습니다. 지우기 버튼(SearchField나 <Code>clearable</Code>을 지정한 TextField)은 <Code>onChange</Code>가 아니라 <Code>onClear</Code>를 호출하므로, 앱이 갖고 있는 값은 거기서 비우세요.</>} />
           </Banner>
           <p><L en={<>A field adds its value only with a <Code>name</Code>, and not while it is disabled; RadioGroup makes up a name when it has none, so pass one for a key you can rely on. <Code>onChange</Code> of Select, DatePicker, DateRangePicker, TimePicker, DateTimePicker and ChipGroup is called with a value, never with the empty one: the app empties those fields, and the form's reset puts back their default, which is empty unless set. The four pickers can also have a Clear button (<Code>clearable</Code>), which calls <Code>onClear</Code>; with a controlled <Code>value</Code>, set it to <Code>null</Code> there.</>}
-            ko={<>필드는 <Code>name</Code>이 있고 비활성 상태가 아닐 때만 폼 데이터에 값을 넣습니다. RadioGroup은 name이 없으면 직접 만들어 쓰므로, 정해진 키가 필요하면 name을 지정하세요. Select, DatePicker, DateRangePicker, TimePicker, DateTimePicker, ChipGroup의 <Code>onChange</Code>는 빈 값으로 호출되지 않습니다. 이 필드들은 앱에서 직접 비웁니다. 폼을 초기화하면 기본값으로 돌아가며, 기본값을 정하지 않았으면 비워집니다. 날짜와 시간 선택 컴포넌트 네 가지에는 지우기 버튼도 넣을 수 있습니다(<Code>clearable</Code>). 이 버튼을 누르면 <Code>onClear</Code>가 호출되므로, <Code>value</Code>를 앱이 제어한다면 <Code>onClear</Code>에서 <Code>null</Code>로 바꾸세요.</>} /></p>
+            ko={<>필드는 <Code>name</Code>이 있고 비활성 상태가 아닐 때만 폼 데이터에 값을 넣습니다. RadioGroup은 name이 없으면 직접 만들어 쓰므로, 정해진 키가 필요하면 name을 지정하세요. Select, DatePicker, DateRangePicker, TimePicker, DateTimePicker, ChipGroup의 <Code>onChange</Code>는 빈 값으로 호출되지 않습니다. 이 필드들은 앱에서 직접 비웁니다. 폼을 초기화하면 기본값으로 돌아가며, 기본값을 정하지 않았으면 비워집니다. 날짜와 시간 선택기 네 가지에는 지우기 버튼도 넣을 수 있습니다(<Code>clearable</Code>). 이 버튼을 누르면 <Code>onClear</Code>가 호출되므로, <Code>value</Code>를 앱이 제어한다면 <Code>onClear</Code>에서 <Code>null</Code>로 바꾸세요.</>} /></p>
         </div>
       </Section>
 
@@ -496,7 +496,7 @@ export function Forms() {
       <Section title={t({ en: 'Options that arrive later', ko: '나중에 불러오는 선택지' })}>
         <div className="guide">
           <p><L en={<>An edit screen often has the saved value before the list of choices. <Code>Combobox</Code> submits its value before its option arrives too. <Code>Select</Code> keeps a value that is not among its <Code>options</Code>, and shows it once it is, but until then it submits an empty string, which an app may save over the old value. While the value is not listed, whether the options are on their way or only some are there, take the field's <Code>name</Code> away and send the value yourself:</>}
-            ko={<>수정 화면에서는 선택지 목록보다 저장된 값이 먼저 있을 때가 많습니다. <Code>Combobox</Code>는 선택지가 오기 전에도 값을 제출합니다. <Code>Select</Code>는 <Code>options</Code>에 없는 값도 갖고 있다가 그 선택지가 오면 보여 주지만, 그 전에는 빈 값을 제출합니다. 앱에 따라서는 이 빈 값이 저장된 값을 덮어쓸 수 있습니다. 선택지를 불러오는 중이거나 일부만 불러와서 값이 목록에 없는 동안에는, 필드에 <Code>name</Code>을 주지 말고 값을 직접 보내세요.</>} /></p>
+            ko={<>수정 화면에서는 선택지 목록보다 저장된 값이 먼저 있을 때가 많습니다. <Code>Combobox</Code>는 선택지가 오기 전에도 값을 제출합니다. <Code>Select</Code>는 <Code>options</Code>에 없는 값도 갖고 있다가 그 선택지가 오면 보여 주지만, 그 전에는 빈 값을 제출합니다. 앱에 따라서는 이 빈 값이 저장된 값을 덮어쓸 수 있습니다. 선택지를 불러오는 중이거나 일부만 불러와서 값이 목록에 없는 동안에는, 필드에 <Code>name</Code>을 지정하지 말고 값을 직접 보내세요.</>} /></p>
           <Snippet lang="tsx">{`function PlanField({ plans, saved }: { plans: Plan[]; saved: string }) {
   const [plan, setPlan] = useState(saved);
   const listed = plans.some((p) => p.value === plan);
@@ -568,7 +568,7 @@ export function OrderForm({ onOrder }: { onOrder: (order: Order) => void }) {
             </table>
           </div>
           <p><L en={<>For a <Code>RadioGroup</Code>, give the <Code>ref</Code> to its first <Code>Radio</Code>. For a <Code>ChoiceList</Code> or a <Code>ChipGroup</Code>, pass the form library an object that focuses the option Tab would reach:</>}
-            ko={<><Code>RadioGroup</Code>에서는 첫 번째 <Code>Radio</Code>에 <Code>ref</Code>를 줍니다. <Code>ChoiceList</Code>와 <Code>ChipGroup</Code>에서는 Tab으로 이동할 때 멈추는 선택지에 포커스를 주는 객체를 넘깁니다.</>} /></p>
+            ko={<><Code>RadioGroup</Code>에서는 첫 번째 <Code>Radio</Code>에 <Code>ref</Code>를 넘깁니다. <Code>ChoiceList</Code>와 <Code>ChipGroup</Code>에서는 Tab으로 이동할 때 멈추는 선택지에 포커스를 주는 객체를 넘깁니다.</>} /></p>
           <Snippet lang="tsx">{`<Controller name="pay" control={control} rules={{ required: true }}
   render={({ field: { ref, ...field } }) => (
     <RadioGroup label="Payment" {...field}>
@@ -744,7 +744,7 @@ export default function Page() {
           <p><L en={<>An open dialog, sheet or drawer hides the rest of the page from screen readers and keeps the focus. The exception is a new container added directly under <Code>{'<body>'}</Code> while it is shown, as other libraries do for a date picker or a payment frame: it is not hidden, and it can take the focus. A second dialog opened later hides it too, until that dialog closes.</>}
             ko={<>대화상자, 시트, 드로어가 열려 있는 동안에는 나머지 페이지가 스크린 리더에서 숨겨지고 포커스도 그 안에 머뭅니다. 단, 화면에 떠 있는 동안 <Code>{'<body>'}</Code> 바로 아래에 새로 추가된 컨테이너는 숨기지 않으며 포커스도 받을 수 있습니다. 다른 라이브러리의 날짜 선택기나 결제 창이 보통 이렇게 추가됩니다. 나중에 두 번째 대화상자를 열면 그 대화상자가 닫힐 때까지는 이 컨테이너도 숨겨집니다.</>} /></p>
           <p><L en={<>A panel in a container that was already under <Code>{'<body>'}</Code>, outside the dialog, when the dialog opened is hidden with the page. If the other library lets you choose, have it add a new container directly under <Code>{'<body>'}</Code> each time the panel opens, or put the panel inside the dialog.</>}
-            ko={<>대화상자를 열 때 이미 <Code>{'<body>'}</Code> 아래에 있던 대화상자 밖의 컨테이너에 든 패널은 페이지와 함께 숨겨집니다. 그 라이브러리에서 설정할 수 있다면 패널을 열 때마다 <Code>{'<body>'}</Code> 바로 아래에 새 컨테이너를 추가하거나, 패널을 대화상자 안에 넣으세요.</>} /></p>
+            ko={<>대화상자를 열기 전부터 대화상자 바깥의 <Code>{'<body>'}</Code> 아래에 있던 컨테이너라면, 그 안에 열리는 패널도 페이지와 함께 숨겨집니다. 그 라이브러리에서 설정할 수 있다면 패널을 열 때마다 <Code>{'<body>'}</Code> 바로 아래에 새 컨테이너를 추가하거나, 패널을 대화상자 안에 넣으세요.</>} /></p>
         </div>
       </Section>
 
@@ -754,7 +754,7 @@ export default function Page() {
             ko={<>웹 컴포넌트처럼 같은 문서 안의 열린(open) shadow root에서도 컴포넌트를 쓸 수 있습니다. 두 가지를 준비해야 합니다.</>} /></p>
           <ul>
             <li><L en={<>Load the stylesheet both inside the shadow root and in the document. Menus, dialogs, sheets, popovers, pickers' panels and toasts open in the document's <Code>{'<body>'}</Code>, and the shadow root inherits the tokens from the document.</>}
-              ko={<>스타일시트를 shadow root 안과 문서 양쪽에 불러옵니다. 메뉴, 대화상자, 시트, 팝오버, 선택 컴포넌트의 패널, 토스트는 문서의 <Code>{'<body>'}</Code>에 열리고, shadow root는 문서에서 토큰을 상속받습니다.</>} /></li>
+              ko={<>스타일시트를 shadow root 안과 문서 양쪽에 불러옵니다. 메뉴, 대화상자, 시트, 팝오버, 선택기의 패널, 토스트는 문서의 <Code>{'<body>'}</Code>에 열리고, shadow root는 문서에서 토큰을 상속받습니다.</>} /></li>
             <li><L en={<>Wrap the tree inside the shadow root in its own <Code>ThemeProvider</Code>. Overlays take its theme, language and <Code>tokens</Code>, but not CSS variables the page sets on elements around the host.</>}
               ko={<>shadow root 안의 트리를 별도의 <Code>ThemeProvider</Code>로 감쌉니다. 오버레이는 이 테마와 언어, <Code>tokens</Code>를 따르지만, 페이지가 호스트 바깥 요소에 정한 CSS 변수는 따르지 않습니다.</>} /></li>
           </ul>

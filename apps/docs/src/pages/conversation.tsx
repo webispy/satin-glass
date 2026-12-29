@@ -461,9 +461,9 @@ function Composers() {
     : uploading ? t({ en: 'Wait for the files to finish uploading.', ko: '파일 업로드가 끝날 때까지 기다려 주세요.' }) : undefined;
   const [last, setLast] = useState<string | null>(null), [sent, setSent] = useState(0);
   return (
-    <Section id="composer" refs={['Composer']} title={t({ en: 'Composer', ko: '입력란' })} intro={<L
-      en={<>A message input that grows with its text, then scrolls. With <Code>status="streaming"</Code> and <Code>onStop</Code>, Send becomes Stop. With a message list, put both in a flex column as tall as the visible screen, and give the list <Code>flex: 1</Code> and <Code>min-block-size: 0</Code> (see the <Link href="#/conversation-example">Conversation example</Link>). The conversation handles screen reader announcements.</>}
-      ko={<>글에 맞춰 늘어나다가 스크롤되는 메시지 입력란입니다. <Code>status="streaming"</Code>과 <Code>onStop</Code>을 주면 보내기 버튼이 중지 버튼으로 바뀝니다. 메시지 목록과 함께 쓸 때는 둘을 보이는 화면 높이의 세로 flex 컨테이너에 넣고, 목록에 <Code>flex: 1</Code>과 <Code>min-block-size: 0</Code>을 주세요(<Link href="#/conversation-example">대화 예제</Link> 참고). 스크린 리더 알림은 대화가 맡습니다.</>} />}>
+    <Section id="composer" refs={['Composer']} title={t({ en: 'Composer', ko: '메시지 입력란' })} intro={<L
+      en={<>A message input that grows with its text, then scrolls. With <Code>status="streaming"</Code> and <Code>onStop</Code>, Send becomes Stop. With a message list, put both in a flex column as tall as the visible screen, and give the list <Code>flex: 1</Code> and <Code>min-block-size: 0</Code> (see the <Link href="#/conversation-example">Conversation example</Link>). The composer announces nothing to screen readers: one <Code>StreamStatus</Code> in the conversation tells them how the answer is going.</>}
+      ko={<>글에 맞춰 늘어나다가 스크롤되는 메시지 입력란입니다. <Code>status="streaming"</Code>과 <Code>onStop</Code>을 함께 넘기면 보내기 버튼이 중지 버튼으로 바뀝니다. 메시지 목록과 함께 쓸 때는 둘을 보이는 화면 높이의 세로 flex 컨테이너에 넣고, 목록에 <Code>flex: 1</Code>과 <Code>min-block-size: 0</Code>을 지정하세요(<Link href="#/conversation-example">대화 예제</Link> 참고). 메시지 입력란은 스크린 리더에 아무것도 알리지 않습니다. 답변의 진행 상황은 대화에 하나만 두는 <Code>StreamStatus</Code>가 알립니다.</>} />}>
       <Demo col data-demo="composer" caption={<L
         en="Ctrl+Enter or Command+Enter sends. Attach files simulates an upload, and sending waits until it finishes. Turn on Plan first with the Fast model to see why sending is blocked; Stop ends the made-up answer where it is."
         ko="Ctrl+Enter나 Command+Enter로 보냅니다. 파일 첨부 버튼은 업로드를 시뮬레이션하며, 업로드가 끝나야 보낼 수 있습니다. 빠름 모델에서 먼저 계획을 켜면 보낼 수 없는 이유가 보이고, 중지를 누르면 예시 답변이 그 자리에서 멈춥니다." />}>
@@ -599,7 +599,7 @@ function InlineComposers() {
   return (<>
     <Demo col data-demo="composer-inline" caption={<L
       en={<>One line, with <Code>layout="inline"</Code>: the buttons stay centred on the field’s last line as it grows. Where the field would be narrower than ten of its characters (on a narrow screen, or when the app’s controls take the room), the composer is stacked.</>}
-      ko={<><Code>layout="inline"</Code>으로 한 줄에 놓습니다. 필드가 늘어나도 버튼은 마지막 줄의 가운데에 맞춰집니다. 화면이 좁거나 앱의 컨트롤이 자리를 차지해 필드가 글자 열 개보다 좁아지면 입력란은 위아래 배치로 돌아갑니다.</>} />}>
+      ko={<><Code>layout="inline"</Code>으로 한 줄에 놓습니다. 필드가 늘어나도 버튼은 마지막 줄의 가운데에 맞춰집니다. 화면이 좁거나 앱의 컨트롤이 자리를 차지해 필드가 글자 열 개보다 좁아지면 메시지 입력란은 위아래 배치로 돌아갑니다.</>} />}>
       <Stack gap={2} style={{ width: '100%' }}>
         <Composer layout="inline" onAttach={() => {}} onSend={(text) => setLast(text)} />
         <Text variant="footnote" tone="secondary" data-last="">{last === null ? t({ en: 'Nothing sent yet.', ko: '아직 보낸 메시지가 없습니다.' }) : t({ en: `Sent: ${last}`, ko: `보낸 메시지: ${last}` })}</Text>
@@ -829,8 +829,8 @@ function MessageLists() {
   const t = useT();
   return (
     <Section id="message-list" refs={['MessageList']} title={t({ en: 'Message list', ko: '메시지 목록' })} intro={<L
-      en={<>The message list follows new messages while you are at the bottom. Give it a bounded height and a different <Code>key</Code> for each conversation. If the list meets the rounded corners of its frame, set <Code>--sg-messagelist-frame-radius</Code> on the frame to its corner radius to keep the scrollbar clear. With <Code>dateOf</Code>, day boundaries use UTC unless you supply <Code>timeZone</Code>. The conversation handles screen reader announcements for new messages.</>}
-      ko={<>메시지 목록은 맨 아래에 있을 때 새 메시지를 따라갑니다. 높이가 정해진 곳에 두고 대화마다 다른 <Code>key</Code>를 주세요. 목록이 틀의 둥근 모서리에 닿으면 틀의 <Code>--sg-messagelist-frame-radius</Code>에 모서리 반경을 지정해 스크롤바가 잘리지 않게 하세요. <Code>dateOf</Code>로 날짜를 표시할 때 <Code>timeZone</Code>을 생략하면 UTC를 기준으로 날짜를 구분합니다. 새 메시지를 스크린 리더에 알리는 일은 대화가 맡습니다.</>} />}>
+      en={<>The message list follows new messages while you are at the bottom. Give it a bounded height and a different <Code>key</Code> for each conversation. If the list meets the rounded corners of its frame, set <Code>--sg-messagelist-frame-radius</Code> on the frame to its corner radius to keep the scrollbar clear. With <Code>dateOf</Code>, day boundaries use UTC unless you supply <Code>timeZone</Code>. The list does not announce new messages to screen readers. One <Code>StreamStatus</Code> in the conversation tells them how the answer is going.</>}
+      ko={<>메시지 목록은 맨 아래에 있을 때 새 메시지를 따라갑니다. 높이가 정해진 곳에 두고 대화마다 다른 <Code>key</Code>를 지정하세요. 목록이 틀의 둥근 모서리에 닿으면 틀의 <Code>--sg-messagelist-frame-radius</Code>에 모서리 반경을 지정해 스크롤바가 잘리지 않게 하세요. <Code>dateOf</Code>로 날짜를 표시할 때 <Code>timeZone</Code>을 생략하면 UTC를 기준으로 날짜를 구분합니다. 새 메시지가 와도 목록은 스크린 리더에 알리지 않습니다. 답변의 진행 상황은 대화에 하나만 두는 <Code>StreamStatus</Code>가 알립니다.</>} />}>
       <Demo col caption={<L en="Send a message and scroll up while the answer streams in. The first load of earlier messages fails; press the button to retry." ko="메시지를 보내고 답변이 들어오는 동안 위로 스크롤해 보세요. 이전 메시지 불러오기는 처음 한 번 실패하니 버튼을 눌러 다시 시도해 보세요." />}>
         <LiveList />
       </Demo>
@@ -874,12 +874,12 @@ function ComposerDocks() {
   /* Retry takes its Banner away: the focus goes on to the composer's field rather than being lost */
   const field = useRef<HTMLTextAreaElement>(null);
   return (
-    <Section id="floating-composer" refs={['ComposerDock']} title={t({ en: 'Floating composer', ko: '떠 있는 입력란' })} intro={<L
+    <Section id="floating-composer" refs={['ComposerDock']} title={t({ en: 'Floating composer', ko: '떠 있는 메시지 입력란' })} intro={<L
       en={<>With <Code>ComposerDock</Code>, messages fill the conversation and the composer floats over the bottom of the list. Give the dock a bounded height. Say why sending is blocked with <Code>blockedReason</Code> on <Code>Composer</Code>; put a failed-send notice and its Retry button in <Code>above</Code> on <Code>ComposerDock</Code>. In a frame with rounded corners, set <Code>--sg-messagelist-frame-radius</Code> on the frame to its radius.</>}
-      ko={<><Code>ComposerDock</Code>을 쓰면 메시지가 대화 영역을 채우고, 입력란이 그 하단에 겹쳐 떠 있습니다. 메시지 목록처럼 높이가 정해진 곳에 두세요. 보낼 수 없는 이유는 <Code>Composer</Code>의 <Code>blockedReason</Code>에, 전송 실패 안내와 다시 시도 버튼은 <Code>ComposerDock</Code>의 <Code>above</Code>에 넣습니다. 모서리가 둥근 틀에서는 틀의 <Code>--sg-messagelist-frame-radius</Code>에 그 반경을 지정하세요.</>} />}>
+      ko={<><Code>ComposerDock</Code>을 쓰면 메시지가 대화 영역을 채우고, 메시지 입력란이 그 하단에 겹쳐 떠 있습니다. 메시지 목록처럼 높이가 정해진 곳에 두세요. 보낼 수 없는 이유는 <Code>Composer</Code>의 <Code>blockedReason</Code>에, 전송 실패 안내와 다시 시도 버튼은 <Code>ComposerDock</Code>의 <Code>above</Code>에 넣습니다. 모서리가 둥근 틀에서는 틀의 <Code>--sg-messagelist-frame-radius</Code>에 그 반경을 지정하세요.</>} />}>
       <Demo col data-demo="composer-dock" caption={<L
         en={<>Type a few lines while the list is at the bottom. The last message stays visible as the composer grows. Scroll up and Jump to latest replaces the follow-up suggestion. Now press Simulate a failed send. <Code>keepAbove</Code> keeps the error notice visible, and Jump to latest moves above it.</>}
-        ko={<>여러 줄을 입력해 보세요. 목록이 맨 아래에 있으면 입력란이 커져도 마지막 메시지가 계속 보입니다. 위로 스크롤하면 이어서 물어볼 질문 대신 ‘최신 메시지로 이동’ 버튼이 나타납니다. 이 상태에서 ‘보내기 실패 재현’을 누르면 <Code>keepAbove</Code> 덕분에 오류 안내가 계속 보이고 ‘최신 메시지로 이동’ 버튼은 그 위로 올라갑니다.</>} />}>
+        ko={<>여러 줄을 입력해 보세요. 목록이 맨 아래에 있으면 메시지 입력란이 커져도 마지막 메시지가 계속 보입니다. 위로 스크롤하면 이어서 물어볼 질문 대신 ‘최신 메시지로 이동’ 버튼이 나타납니다. 이 상태에서 ‘보내기 실패 재현’을 누르면 <Code>keepAbove</Code> 덕분에 오류 안내가 계속 보이고 ‘최신 메시지로 이동’ 버튼은 그 위로 올라갑니다.</>} />}>
         <div className="docs-dock">
           <ComposerDock bottomInset={16} maxWidth={560} keepAbove={failed}
             above={failed
@@ -934,7 +934,7 @@ export function Conversation() {
   return (
     <Page title={t({ en: 'Conversation', ko: '대화' })} intro={<L
       en={<>Components for a conversation with a person or an assistant: messages, the list that holds them, and the composer. The text inside an answer is the app's, styled with Prose; the <Link href="#/conversation-example">Conversation example</Link> puts them together on one screen.</>}
-      ko={<>사람이나 어시스턴트와 나누는 대화를 위한 컴포넌트입니다. 메시지, 메시지를 담는 목록, 입력란이 있습니다. 답변 안의 텍스트는 앱이 렌더링하고 Prose로 스타일을 입히며, <Link href="#/conversation-example">대화 예제</Link>에서 한 화면에 조합한 모습을 볼 수 있습니다.</>} />}>
+      ko={<>사람이나 어시스턴트와 나누는 대화를 위한 컴포넌트입니다. 메시지, 메시지를 담는 목록, 메시지 입력란이 있습니다. 답변 안의 텍스트는 앱이 렌더링하고 Prose로 스타일을 입히며, <Link href="#/conversation-example">대화 예제</Link>에서 한 화면에 조합한 모습을 볼 수 있습니다.</>} />}>
       <Messages />
       <Versions />
       <Sources />

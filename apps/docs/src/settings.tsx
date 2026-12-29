@@ -28,7 +28,7 @@ function useOptions() {
     n: {
       mode: t({ en: 'Appearance', ko: '화면 모드' }), motion: t({ en: 'Motion', ko: '모션' }), grooves: t({ en: 'Grooves', ko: '홈 모양' }), lang: t({ en: 'Language', ko: '언어' }),
       hc: t({ en: 'High contrast', ko: '고대비' }), rm: t({ en: 'Reduce motion', ko: '동작 줄이기' }), rt: t({ en: 'Reduce transparency', ko: '투명도 줄이기' }),
-      vdi: t({ en: 'On a remote desktop (VDI) or while sharing the screen, turning on both Reduce motion and Reduce transparency cuts stutter.', ko: '원격 데스크톱(VDI)이나 화면 공유 중에는 ‘동작 줄이기’와 ‘투명도 줄이기’를 함께 켜면 끊김이 줄어요.' }),
+      vdi: t({ en: 'On a remote desktop (VDI) or while sharing the screen, turning on both Reduce motion and Reduce transparency cuts stutter.', ko: '원격 데스크톱(VDI)이나 화면 공유 중에는 ‘동작 줄이기’와 ‘투명도 줄이기’를 함께 켜면 끊김이 줄어듭니다.' }),
       screen: t({ en: 'Display', ko: '화면' }),
     },
   };

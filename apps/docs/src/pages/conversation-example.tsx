@@ -141,8 +141,8 @@ export function ConversationExample() {
         ]} />
       </div>
       <div className="cx-sim cx-layout">
-        <Text variant="subhead" tone="secondary" as="span" aria-hidden="true">{t({ en: 'Composer', ko: '입력란' })}</Text>
-        <SegmentedControl aria-label={t({ en: 'Composer', ko: '입력란' })} value={layout} onChange={setLayout} size="sm" data-layout="" options={[
+        <Text variant="subhead" tone="secondary" as="span" aria-hidden="true">{t({ en: 'Composer', ko: '메시지 입력란' })}</Text>
+        <SegmentedControl aria-label={t({ en: 'Composer', ko: '메시지 입력란' })} value={layout} onChange={setLayout} size="sm" data-layout="" options={[
           { value: 'flow', label: t({ en: 'Under the list', ko: '목록 아래' }) },
           { value: 'float', label: t({ en: 'Floating', ko: '떠 있음' }) },
           { value: 'float-line', label: t({ en: 'Floating, one line', ko: '떠 있음, 한 줄' }) },
@@ -153,7 +153,7 @@ export function ConversationExample() {
         <li><L en={<><b>Simulate</b> — Limit: the hourly message limit is reached. Offline: the connection is lost. Send fails: each new message fails once, and Retry sends it.</>}
           ko={<><b>시뮬레이션</b> — 한도 도달: 시간당 메시지 한도에 도달한 상태입니다. 오프라인: 연결이 끊긴 상태입니다. 전송 실패: 새 메시지는 한 번 실패하고, 다시 시도를 누르면 전송됩니다.</>} /></li>
         <li><L en={<><b>Composer</b> — Under the list: it takes its own room below the messages. Floating: the messages fill the conversation and the composer floats over their bottom (<Code>ComposerDock</Code>), with a notice under it. Floating, one line: the controls and the field share one line while there is room.</>}
-          ko={<><b>입력란</b> — 목록 아래: 메시지 아래에 따로 자리를 차지합니다. 떠 있음: 메시지가 대화 영역을 채우고 입력란이 그 아래쪽에 겹쳐 떠 있으며(<Code>ComposerDock</Code>), 밑에 안내 문구가 붙습니다. 떠 있음, 한 줄: 자리가 있으면 컨트롤과 필드가 한 줄에 놓입니다.</>} /></li>
+          ko={<><b>메시지 입력란</b> — 목록 아래: 메시지 아래에 따로 자리를 차지합니다. 떠 있음: 메시지가 대화 영역을 채우고 입력란이 그 아래쪽에 겹쳐 떠 있으며(<Code>ComposerDock</Code>), 밑에 안내 문구가 붙습니다. 떠 있음, 한 줄: 자리가 있으면 컨트롤과 필드가 한 줄에 놓입니다.</>} /></li>
         <li><L en={<><b>Size</b> — drag the grips on the conversation’s side and bottom edges, or focus one and use the arrow keys. Where the usage panel no longer fits beside the conversation, the panel folds into a button.</>}
           ko={<><b>크기</b> — 대화 옆과 아래 가장자리의 손잡이를 끌거나, 손잡이에 포커스를 두고 방향키를 누르세요. 사용량 패널이 옆에 들어갈 자리가 없으면 버튼으로 접힙니다.</>} /></li>
       </ul>
@@ -665,7 +665,7 @@ function Assistant({ sim, setSim, floating, inline }: { sim: Sim; setSim: (s: Si
             <div className="cx-widths" data-widths="" {...trackFocus}>
               <Text id={ids.widths} variant="headline">{t({ en: 'Column widths', ko: '컬럼 폭' })}</Text>
               <Text variant="footnote" tone="secondary">{t({ en: 'Maximum widths in full screen; each shrinks to fit a narrower window.', ko: '전체 화면에서의 최대 폭입니다. 창이 더 좁으면 창에 맞춰 줄어듭니다.' })}</Text>
-              {([['msg', { en: 'Messages', ko: '메시지' }], ['input', { en: 'Composer', ko: '입력란' }]] as const).map(([k, name]) => {
+              {([['msg', { en: 'Messages', ko: '메시지' }], ['input', { en: 'Composer', ko: '메시지 입력란' }]] as const).map(([k, name]) => {
                 /* the value, capped at the widest the window allows */
                 const now = Math.min(fullW[k], most);
                 return (

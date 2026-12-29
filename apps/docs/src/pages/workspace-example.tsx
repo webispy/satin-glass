@@ -82,8 +82,8 @@ export function WorkspaceExample() {
       ko="라이브러리의 컴포넌트만 조합해 만든 가상 에이전트 앱 화면입니다. 사이드바의 대화 목록, 열린 대화, 크기를 조절하거나 접을 수 있는 인스펙터, 상태 표시줄로 이루어져 있습니다. 휴대폰처럼 작업 화면이 좁아지면 사이드바가 먼저 드로어로, 이어서 인스펙터가 시트로 바뀝니다. 앱 바의 전체 화면 버튼을 누르면 앱 화면처럼 볼 수 있습니다. 에이전트 실행은 미리 짜 둔 것이고, 이름과 숫자는 모두 지어낸 것입니다." />}>
       <div className="ws-layout">
         <div className="ws-layout__item">
-          <Text variant="subhead" tone="secondary" as="span" aria-hidden="true">{t({ en: 'Composer', ko: '입력란' })}</Text>
-          <SegmentedControl data-case="composer-layout" aria-label={t({ en: 'Composer', ko: '입력란' })} value={layout} onChange={setLayout} size="sm" options={[
+          <Text variant="subhead" tone="secondary" as="span" aria-hidden="true">{t({ en: 'Composer', ko: '메시지 입력란' })}</Text>
+          <SegmentedControl data-case="composer-layout" aria-label={t({ en: 'Composer', ko: '메시지 입력란' })} value={layout} onChange={setLayout} size="sm" options={[
             { value: 'flow', label: t({ en: 'Under the list', ko: '목록 아래' }), dataAttributes: { 'data-case': 'flow' } },
             { value: 'float', label: t({ en: 'Floating', ko: '떠 있음' }), dataAttributes: { 'data-case': 'float' } },
           ]} />

@@ -12,6 +12,10 @@ import EmptyStateExample from '../examples/feedback-empty-state';
 import emptyStateSrc from '../examples/feedback-empty-state?raw';
 import StreamExample from '../examples/feedback-stream';
 import streamSrc from '../examples/feedback-stream?raw';
+import TagExample from '../examples/feedback-tag';
+import tagSrc from '../examples/feedback-tag?raw';
+import TooltipExample from '../examples/feedback-tooltip';
+import tooltipSrc from '../examples/feedback-tooltip?raw';
 
 /* where the demo's tags lead: the conversation they belong to, beside them (their address, for a new tab, is the
    section's) */
@@ -136,7 +140,7 @@ export function FeedbackPage() {
         <Demo col data-demo="tags-link">
           <Text variant="subhead" tone="secondary"><L
             en={<>With <Code>href</Code> (or a router’s link in the <Code>component</Code> option), a tag links to its subject, such as the project a conversation belongs to in a chat header. Its accessible name is the whole label. The target is at least 24 × 24 px, while the tag is still drawn 22 px high. <Code>target="_blank"</Code> adds an arrow and tells screen readers that it opens in a new tab or window, as a link does.</>}
-            ko={<><Code>href</Code>를 주면(라우터의 링크는 <Code>component</Code> 옵션으로) 태그가 가리키는 대상으로 가는 링크가 됩니다. 채팅 헤더에서 대화가 속한 프로젝트로 가는 태그가 그 예입니다. 접근성 이름은 라벨 전체입니다. 누르는 영역은 24 × 24px 이상이고, 태그는 그대로 22px 높이로 그립니다. <Code>target="_blank"</Code>를 주면 링크처럼 화살표가 붙고, 새 탭이나 창에서 열린다는 것을 스크린 리더에 알립니다.</>} /></Text>
+            ko={<><Code>href</Code>를 지정하면(라우터의 링크는 <Code>component</Code> 옵션으로) 태그가 가리키는 대상으로 가는 링크가 됩니다. 채팅 헤더에서 대화가 속한 프로젝트로 가는 태그가 그 예입니다. 접근성 이름은 라벨 전체입니다. 누르는 영역은 24 × 24px 이상이고, 태그는 그대로 22px 높이로 그립니다. <Code>target="_blank"</Code>를 지정하면 링크처럼 화살표가 붙고, 새 탭이나 창에서 열린다는 것을 스크린 리더에 알립니다.</>} /></Text>
           <Stack direction="row" gap={2} align="center" wrap data-demo-part="header">
             <Text variant="headline" as="h3" id="tags-subject" tabIndex={-1}>{t({ en: 'Retry the failed export', ko: '실패한 내보내기 다시 하기' })}</Text>
             <Tag {...SUBJECT} tone="accent">{t({ en: 'Billing', ko: '결제' })}</Tag>
@@ -152,18 +156,19 @@ export function FeedbackPage() {
         <Demo col data-demo="tags-icon-size">
           <Text variant="subhead" tone="secondary"><L
             en={<>Pixel icons drawn on a 16 px grid, with <Code>--sg-tag-icon-size: 16px</Code> on the row so they stay sharp; the last one is composed of two SVGs, which keep their own sizes.</>}
-            ko={<>16px 격자에 그린 픽셀 아이콘으로, 이 줄에 <Code>--sg-tag-icon-size: 16px</Code>을 주어 선명하게 보입니다. 마지막 아이콘은 SVG 두 개를 겹친 것으로, 각자 크기를 유지합니다.</>} /></Text>
+            ko={<>16px 격자에 그린 픽셀 아이콘으로, 이 줄에 <Code>--sg-tag-icon-size: 16px</Code>을 지정해 선명하게 보입니다. 마지막 아이콘은 SVG 두 개를 겹친 것으로, 각자 크기를 유지합니다.</>} /></Text>
           <Stack direction="row" gap={2} wrap style={{ ['--sg-tag-icon-size' as string]: '16px' }}>
             <Tag tone="danger" icon={<PixelHeart />}>{t({ en: 'Favourite', ko: '즐겨찾기' })}</Tag>
             <Tag tone="warning" icon={<PixelKey />}>{t({ en: 'Key found', ko: '열쇠 획득' })}</Tag>
             <Tag icon={<span className="pixel-stack" aria-hidden="true"><PixelFolder /><PixelLockBadge /></span>}>{t({ en: 'Private', ko: '비공개' })}</Tag>
           </Stack>
         </Demo>
+        <Usage example={TagExample} code={tagSrc} />
       </Section>
 
       <Section id="banner" refs={['Banner']} title={t({ en: 'Banner', ko: '배너' })} intro={<L
         en="A notice for a whole page or area, taking its own place in the page. Give a banner that appears later the live option, so that screen readers announce it."
-        ko="페이지나 영역 전체에 해당하는 알림으로, 페이지 안에 자기 자리를 차지합니다. 나중에 나타나는 배너에는 live 옵션을 주어 스크린 리더에 알립니다." />}>
+        ko="페이지나 영역 전체에 해당하는 알림으로, 페이지 안에 자기 자리를 차지합니다. 나중에 나타나는 배너에는 live 옵션을 지정해 스크린 리더에 알립니다." />}>
         <Demo col data-demo="banners">
           {shown && <Banner tone="info" title={t({ en: 'November maintenance', ko: '11월 정기 점검' })} onDismiss={() => setShown(false)} labels={{ dismiss: t({ en: 'Dismiss notice', ko: '알림 닫기' }) }}>{t({ en: 'Order management will be unavailable for 30 minutes from 2 a.m. on 21 November.', ko: '11월 21일 새벽 2시부터 30분 동안 주문 관리를 잠시 쓸 수 없어요.' })}</Banner>}
           <Banner tone="success" title={t({ en: 'Settlement complete', ko: '정산이 끝났어요' })}>{t({ en: 'The October payout of ₩32,840,000 has been paid into your registered account.', ko: '10월 정산금 3,284만 원이 등록한 계좌로 입금됐어요.' })}</Banner>
@@ -178,7 +183,7 @@ export function FeedbackPage() {
 
       <Section id="empty-state" refs={['EmptyState']} title={t({ en: 'Empty state', ko: '빈 상태' })} intro={<L
         en='When an area meant for content is empty, an empty state says what is missing and what to do next. When it stands for a page or a section of its own, give its title a heading level (level). Inside a table, or a card that already has a title, use the small size (size="sm") and no level.'
-        ko="내용이 있어야 할 자리가 비었을 때, 무엇이 비었고 무엇을 하면 되는지 알려 줍니다. 페이지나 섹션 전체를 차지할 때는 제목에 헤딩 레벨(level)을 줍니다. 표 안이나 이미 제목이 있는 카드 안에서는 size=&quot;sm&quot;으로 작게 쓰고 level은 주지 않습니다." />}>
+        ko="내용이 있어야 할 자리가 비었을 때, 무엇이 비었고 무엇을 하면 되는지 알려 줍니다. 페이지나 섹션 전체를 차지할 때는 제목에 헤딩 레벨(level)을 지정합니다. 표 안이나 이미 제목이 있는 카드 안에서는 size=&quot;sm&quot;으로 작게 쓰고 level은 지정하지 않습니다." />}>
         <div className="grid grid--2 grid--top">
           <Demo center data-demo="empty">
             <EmptyState icon={<Inbox />} level={3} title={t({ en: 'No orders yet', ko: '아직 주문이 없어요' })} description={t({ en: 'Once you publish products, new orders will collect here.', ko: '상품을 공개하면 들어온 주문이 여기에 쌓여요.' })} actions={<><Button size="sm">{t({ en: 'Publish products', ko: '상품 공개하기' })}</Button><Button size="sm" variant="neutral">{t({ en: 'Help', ko: '도움말' })}</Button></>} />
@@ -206,11 +211,12 @@ export function FeedbackPage() {
           </Text>
           {count > 0 && <Text variant="footnote" tone="tertiary" as="span">{t({ en: `Bold pressed ${count} ${count === 1 ? 'time' : 'times'}`, ko: `굵게 ${count}번` })}</Text>}
         </Demo>
+        <Usage example={TooltipExample} code={tooltipSrc} />
       </Section>
 
       <Section id="streaming-and-thinking" refs={['Thinking', 'StreamingCaret', 'StreamStatus']} title={t({ en: 'Streaming and thinking', ko: '스트리밍과 생각 영역' })} intro={<L
         en={<>Use these components for answers that arrive a little at a time, such as responses from a language model. <Code>Thinking</Code> folds the model's reasoning under a header. <Code>StreamingCaret</Code> marks the end of the content received so far. Keep one <Code>StreamStatus</Code> per conversation to tell screen readers when an answer starts and whether it finishes, stops or fails. With <Code>react-markdown</Code>, insert a marker element using a rehype plugin and render it as <Code>StreamingCaret</Code> through <Code>components</Code>.</>}
-        ko={<>언어 모델의 답변처럼 내용이 조금씩 도착할 때 씁니다. <Code>Thinking</Code>은 모델의 추론을 머리글 아래에 접어 두고, <Code>StreamingCaret</Code>은 지금까지 도착한 내용의 끝을 표시합니다. <Code>StreamStatus</Code>는 대화 전체에 하나만 두어 답변의 시작과 완료, 중지, 실패를 스크린 리더에 알립니다. <Code>react-markdown</Code>에서는 rehype 플러그인으로 마커 요소를 넣고 <Code>components</Code>에서 그 요소를 <Code>StreamingCaret</Code>으로 렌더링하세요.</>} />}>
+        ko={<>언어 모델의 답변처럼 내용이 조금씩 도착할 때 씁니다. <Code>Thinking</Code>은 모델의 추론을 헤더 아래에 접어 두고, <Code>StreamingCaret</Code>은 지금까지 도착한 내용의 끝을 표시합니다. <Code>StreamStatus</Code>는 대화 전체에 하나만 두어 답변의 시작과 완료, 중지, 실패를 스크린 리더에 알립니다. <Code>react-markdown</Code>에서는 rehype 플러그인으로 마커 요소를 넣고 <Code>components</Code>에서 그 요소를 <Code>StreamingCaret</Code>으로 렌더링하세요.</>} />}>
         <StreamDemo />
         <Demo col data-demo="thinking">
           <div>{/* one after another, as in a turn: they share the lines between them */}

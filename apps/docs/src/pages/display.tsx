@@ -15,6 +15,10 @@ import SplitViewExample from '../examples/display-split-view';
 import splitViewSrc from '../examples/display-split-view?raw';
 import ScrollAreaExample from '../examples/display-scroll-area';
 import scrollAreaSrc from '../examples/display-scroll-area?raw';
+import BreadcrumbsExample from '../examples/display-breadcrumbs';
+import breadcrumbsSrc from '../examples/display-breadcrumbs?raw';
+import SkeletonExample from '../examples/display-skeleton';
+import skeletonSrc from '../examples/display-skeleton?raw';
 
 function usePlaces() {
   const t = useT();
@@ -96,6 +100,7 @@ export function Display() {
             <Breadcrumbs aria-label={t({ en: 'Long breadcrumb in narrow space', ko: '좁은 곳의 긴 경로' })} labels={{ more: t({ en: 'Show hidden levels', ko: '숨은 단계 보기' }) }} maxItems={4} items={trail} />
           </div>
         </Demo>
+        <Usage example={BreadcrumbsExample} code={breadcrumbsSrc} />
       </Section>
 
       <Section id="timeline" refs={['Timeline', 'TimelineItem']} title={t({ en: 'Timeline', ko: '타임라인' })} intro={<L
@@ -118,7 +123,7 @@ export function Display() {
 
       <Section id="accordion" refs={['Accordion']} title={t({ en: 'Accordion', ko: '아코디언' })} intro={<L
         en={<>Collapse content people seldom need. Set <Code>{"multiple={false}"}</Code> to allow only one section to open at a time. With <Code>variant="inset"</Code>, hovering over or pressing a heading shows a rounded tint, as in the second demo.</>}
-        ko={<>자주 보지 않는 내용을 접어 둡니다. 한 번에 하나만 열리게 하려면 <Code>{"multiple={false}"}</Code>를 주세요. 두 번째 예시처럼 <Code>variant="inset"</Code>을 주면 제목 행에 마우스를 올리거나 행을 누를 때 모서리가 둥근 배경이 나타납니다.</>} />}>
+        ko={<>자주 보지 않는 내용을 접어 둡니다. 한 번에 하나만 열리게 하려면 <Code>{"multiple={false}"}</Code>를 지정하세요. 두 번째 예시처럼 <Code>variant="inset"</Code>을 지정하면 제목 행에 마우스를 올리거나 행을 누를 때 모서리가 둥근 배경이 나타납니다.</>} />}>
         <div className="grid grid--2">
           <Demo col data-demo="accordion">
             <Accordion defaultExpanded={['ship']} items={[
@@ -173,6 +178,7 @@ export function Display() {
             <div style={{ flex: 1 }}><Skeleton width="70%" /><Skeleton lines={3} /></div>
           </Stack>
         </Demo>
+        <Usage example={SkeletonExample} code={skeletonSrc} />
       </Section>
 
       <Section id="media-viewer" refs={['MediaViewer']} title={t({ en: 'Media viewer', ko: '미디어 뷰어' })} intro={<L

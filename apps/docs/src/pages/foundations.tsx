@@ -332,12 +332,12 @@ function DiffSection() {
       ko={<><Code>DiffView</Code>는 두 버전을 행 단위로 비교해 각 행에 추가됨·삭제됨·변경됨·변경 없음을 표시합니다. 뷰가 넓으면 두 버전을 나란히 보여 주고, 좁으면 변경된 행의 이전 내용과 이후 내용을 위아래로 보여 줍니다.</>} />}>
       <Demo col data-demo="diffview" caption={<L
         en={<>To compare two texts, pass <Code>diffLines(before, after)</Code>. <Code>{"context={3}"}</Code> keeps three unchanged lines on either side of each change and folds the rest. Without this option, all rows are visible, so the browser's Find command can reach every line.</>}
-        ko={<>두 텍스트를 비교할 때는 <Code>diffLines(before, after)</Code>를 넘깁니다. <Code>{"context={3}"}</Code>을 주면 변경된 줄 앞뒤로 변경 없는 줄을 세 줄씩 남기고 나머지는 접습니다. 이 옵션을 생략하면 모든 행이 보여 브라우저의 페이지 내 검색으로 모든 줄을 찾을 수 있습니다.</>} />}>
+        ko={<>두 텍스트를 비교할 때는 <Code>diffLines(before, after)</Code>를 넘깁니다. <Code>{"context={3}"}</Code>을 지정하면 변경된 줄 앞뒤로 변경 없는 줄을 세 줄씩 남기고 나머지는 접습니다. 이 옵션을 생략하면 모든 행이 보여 브라우저의 페이지 내 검색으로 모든 줄을 찾을 수 있습니다.</>} />}>
         <DiffView rows={config} label="vite.config.ts" context={3} showWrapToggle />
       </Demo>
       <Demo col data-demo="diffview-rows" caption={<L
         en="When items have a position or a key, the app marks the rows itself. Here two consecutive requests to a model are compared item by item. The labels option changes the wording, and a context of 0 folds the unchanged items."
-        ko="위치나 키가 있는 항목을 비교할 때는 앱이 행의 종류를 정합니다. 여기서는 모델에 연달아 보낸 두 요청을 항목별로 비교합니다. labels 옵션으로 문구를 바꾸고, context를 0으로 주어 변경 없는 항목을 접었습니다." />}>
+        ko="위치나 키가 있는 항목을 비교할 때는 앱이 행의 종류를 정합니다. 여기서는 모델에 연달아 보낸 두 요청을 항목별로 비교합니다. labels 옵션으로 문구를 바꾸고, context를 0으로 지정해 변경 없는 항목을 접었습니다." />}>
         <div className="grid grid--3 stat-grid">
           <Stat label={t({ en: 'Messages', ko: '메시지' })} value={nf.format(b.length)} delta={`+${nf.format(b.length - a.length)}`} deltaMeaning="neutral" hint={was(a.length)} />
           <Stat label={t({ en: 'Input tokens', ko: '입력 토큰' })} value={nf.format(13902)} delta={`+${nf.format(1422)}`} deltaMeaning="neutral" hint={was(12480)} />
@@ -593,8 +593,8 @@ export function Motion() {
   const current = theme.motion ?? 'lively';
   return (
     <Page title={t({ en: 'Motion', ko: '모션' })} intro={<L
-      en="Movement is built from five named springs, in one of three personalities. Change it for the whole app at the top right, or set it for one area by wrapping it in MotionScope."
-      ko="움직임은 이름이 붙은 스프링 다섯 가지로 만들고, 그 성격(personality)을 세 가지 중에서 고릅니다. 오른쪽 위 설정에서 앱 전체의 성격을 바꾸거나, MotionScope로 감싼 영역만 따로 정할 수 있습니다." />}>
+      en={<>Movement is built from five named springs, in one of three personalities. In Display settings, at the top right, you can change the personality across these docs. In an app, set it with <Code>{'createTheme({ motion })'}</Code>, or wrap one area in <Code>MotionScope</Code>.</>}
+      ko={<>움직임은 이름이 붙은 스프링 다섯 가지로 만들고, 그 성격(personality)을 세 가지 중에서 고릅니다. 오른쪽 위의 표시 설정에서 이 문서 전체의 성격을 바꿀 수 있습니다. 앱에서는 <Code>{'createTheme({ motion })'}</Code>으로 정하고, 한 영역만 다르게 하려면 그 영역을 <Code>MotionScope</Code>로 감쌉니다.</>} />}>
       <Section id="personalities" refs={['MotionScope']} title={t({ en: 'Personalities side by side', ko: '성격 비교' })} intro={<L
         en="The same controls in each of the three personalities. Press the segments and tabs, drag the slider fast, and raise the stepper from 0: the badge pops in as it arrives, then bumps at each new number. With reduced motion, the badge fades in briefly and the number changes at once."
         ko="같은 컨트롤을 세 성격으로 나란히 놓았습니다. 세그먼트·탭을 눌러 보고, 슬라이더를 빠르게 끌어 보고, 스테퍼를 0에서 올려 보세요. 배지가 처음 생길 때 튀어나오고, 숫자가 바뀔 때마다 살짝 커졌다 돌아옵니다. 동작 줄이기에서는 배지가 짧게 페이드되어 나타나고 숫자는 바로 바뀝니다." />}>
@@ -648,7 +648,7 @@ function DepthTile({ level }: { level: string }) {
   }
 }
 const LEVELS: { n: string; name: Pair; what: Pair; where: Pair }[] = [
-  { n: '−1', name: { en: 'Groove', ko: '홈' }, what: { en: 'The track a value moves along, or the place a value goes. Shaded along the inner top edge. A faint fill tint in light mode, darker than its surroundings in dark mode', ko: '값이 움직이는 길이나 값이 들어가는 자리. 안쪽 윗변이 그늘짐. 라이트에서는 옅은 채움 틴트, 다크에서는 주변보다 어두운 면' }, where: { en: 'The rails of switches, sliders and progress bars, the troughs of segmented controls and steppers, and places a value goes, such as text fields, selects and date pickers', ko: '스위치·슬라이더·진행 막대의 레일, 세그먼트 컨트롤·스테퍼의 트랙, 입력란과 셀렉트·날짜 선택처럼 값이 들어가는 자리' } },
+  { n: '−1', name: { en: 'Groove', ko: '홈' }, what: { en: 'The track a value moves along, or the place a value goes. Shaded along the inner top edge. A faint fill tint in light mode, darker than its surroundings in dark mode', ko: '값이 움직이는 길이나 값이 들어가는 자리. 안쪽 윗변이 그늘짐. 라이트에서는 옅은 채움 틴트, 다크에서는 주변보다 어두운 면' }, where: { en: 'The rails of switches, sliders and progress bars, the troughs of segmented controls and steppers, and places a value goes, such as text fields, selects and date pickers', ko: '스위치·슬라이더·진행 막대의 레일, 세그먼트 컨트롤·스테퍼의 트랙, 입력란·셀렉트·날짜 선택기처럼 값이 들어가는 자리' } },
   { n: '0', name: { en: 'Base', ko: '바탕' }, what: { en: 'The page itself', ko: '페이지 자체' }, where: { en: 'The background, the space between lists', ko: '배경, 목록 사이 여백' } },
   { n: '1', name: { en: 'Surface', ko: '표면' }, what: { en: 'An opaque panel on the base. A very faint shadow or a hairline', ko: '바탕 위의 불투명한 판. 아주 옅은 그림자 또는 헤어라인' }, where: { en: 'Cards, list groups, tables', ko: '카드, 목록 그룹, 표' } },
   { n: '2', name: { en: 'Raised', ko: '볼록' }, what: { en: 'What you hold and what is selected. Opaque, with a bright top edge, a shaded bottom edge and a short shadow', ko: '잡는 것과 선택한 것. 불투명하고, 윗변이 밝고 아랫변이 그늘지며 짧은 그림자' }, where: { en: 'Switch and slider thumbs, the selected segment, the wheel lens, the selected date, month, year or weekday (an accent bead)', ko: '스위치·슬라이더 손잡이, 세그먼트의 선택한 칸, 휠 렌즈, 선택한 날짜·월·연도·요일(강조색 구슬)' } },
@@ -715,7 +715,7 @@ function Nested({ outer, gap, inner, label, good }: { outer: number; gap: number
 const RADII: { role: Pair; token: string; size: string; use: Pair }[] = [
   { role: { en: 'Tiny', ko: '아주 작은 것' }, token: '--sg-radius-xs', size: ' 6', use: { en: 'Table cell highlights, small marks', ko: '표 셀 강조, 작은 표시' } },
   { role: { en: 'Small controls', ko: '작은 컨트롤' }, token: '--sg-radius-sm', size: ' 9', use: { en: 'Calendar chips, small buttons, the selected segment (12 − 3)', ko: '달력 칩, 작은 버튼, 세그먼트의 선택한 칸(12 − 3)' } },
-  { role: { en: 'Controls', ko: '컨트롤' }, token: '--sg-radius-md', size: ' 12', use: { en: 'Buttons, fields, segmented controls, steppers, lenses, grid cells', ko: '버튼, 입력란, 세그먼트, 스테퍼, 렌즈, 격자 칸' } },
+  { role: { en: 'Controls', ko: '컨트롤' }, token: '--sg-radius-md', size: ' 12', use: { en: 'Buttons, fields, segmented controls, steppers, lenses, grid cells', ko: '버튼, 입력란, 세그먼트, 스테퍼, 렌즈, 그리드 칸' } },
   { role: { en: 'Cards', ko: '카드' }, token: '--sg-radius-lg', size: ' 16', use: { en: 'Cards, list groups, menus, wheel columns', ko: '카드, 목록 그룹, 메뉴, 휠의 열' } },
   { role: { en: 'Bars, panels', ko: '바·패널' }, token: '--sg-radius-xl', size: ' 22', use: { en: 'App bars, tab bars, sidebars, action sheets, date panels', ko: '앱 바, 탭 바, 사이드바, 액션 시트, 날짜 패널' } },
   { role: { en: 'Sheets', ko: '시트' }, token: '--sg-radius-2xl', size: ' 28', use: { en: 'Sheets, dialogs', ko: '시트, 대화상자' } },
@@ -751,7 +751,7 @@ function CornerSection() {
           <li><L en={<><b>Far off, its own role</b>: when the gap is larger than the outer radius, the curves cannot look out of line, so the inner box uses its own role's radius (a button in the middle of a panel is 12).</>}
             ko={<><b>멀리 있으면 자기 역할대로</b>: 간격이 바깥 반경보다 크면 두 곡선이 어긋나 보일 일이 없으므로, 안쪽은 자기 역할의 반경을 씁니다(패널 안 가운데의 버튼은 12).</>} /></li>
           <li><L en={<><b>Flush, the outer clips</b>: something that touches the edge with no gap (a card's photo) gets no radius; the outer box clips it.</>}
-            ko={<><b>꽉 차면 바깥이 자름</b>: 간격 0으로 붙는 것(카드의 사진)은 반경을 주지 않고 바깥이 잘라냅니다.</>} /></li>
+            ko={<><b>꽉 차면 바깥이 자름</b>: 간격 0으로 붙는 것(카드의 사진)에는 반경을 두지 않고 바깥이 잘라냅니다.</>} /></li>
           <li><L en={<><b>Fitting the outside</b>: when the inner shape is fixed, the outer one fits it. A capsule switch 24 px high (radius 12 px) with an 8 px gap around it gives the outer bar a radius of 12 + 8 = 20 px.</>}
             ko={<><b>바깥을 맞추는 경우</b>: 안쪽이 정해진 모양이면 바깥을 맞춥니다. 높이 24px의 캡슐 스위치(반경 12px) 둘레에 간격 8px을 두면 바깥 바의 반경은 12 + 8 = 20px입니다.</>} /></li>
           <li><L en={<><b>Not fitted to the screen</b>: a bar floating in an area that acts as a screen (a navigation stack, the media viewer) does not follow that area's corner. The bar uses its role's radius (22).</>}

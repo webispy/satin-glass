@@ -129,7 +129,7 @@ export function Index({ only, from }: { only?: string[]; from?: { id: string; la
   return (
     <Page title={t({ en: 'Reference', ko: '레퍼런스' })} intro={t({
       en: 'One entry per component, type, hook and function. A component\'s entry has its options, then its parts and tokens, variants, states, settings, motion and accessibility; a type\'s has its fields or its definition; a hook\'s or a function\'s has its signature, parameters and return value. All of it is generated from the types, the stylesheets and the code. Values are those of the default light theme and the Lively motion personality.',
-      ko: '컴포넌트, 타입, 훅, 함수마다 한 항목씩 정리했습니다. 컴포넌트 항목에는 옵션, 부위와 토큰, 변형, 상태, 설정, 모션, 접근성이 있고, 타입 항목에는 필드나 정의가, 훅과 함수 항목에는 시그니처, 매개변수, 반환값이 있습니다. 모두 타입, 스타일시트, 코드에서 생성하며, 값은 기본 라이트 테마와 ‘생동’ 모션 성격 기준입니다.',
+      ko: '컴포넌트, 타입, 훅, 함수마다 한 항목씩 정리했습니다. 컴포넌트 항목에는 옵션, 부위와 토큰, 변형, 상태, 설정, 모션, 접근성이 있고, 타입 항목에는 필드나 정의가, 훅과 함수 항목에는 시그니처, 매개변수, 반환값이 있습니다. 모두 타입, 스타일시트, 코드에서 생성하며, 값은 기본 라이트 테마와 ‘생동’ 모션 성격 기준입니다. 각 항목의 설명은 타입 정의의 JSDoc에서 가져오며 지금은 영어로만 제공합니다.',
     })}>
       {only && from && (
         <Text as="p" tone="secondary" className="specs__from">{t({ en: 'The entries the API tab of the gallery’s ', ko: '갤러리 ' })}<Link href={site('gallery', `#/${from.id}`)}>{t(from.label)}</Link>{t({ en: ' page used to list. ', ko: ' 페이지의 API 탭에 있던 항목입니다. ' })}<Link href="#/">{t({ en: 'All entries', ko: '전체 항목' })}</Link></Text>
@@ -323,11 +323,14 @@ function Head({ name }: { name: string }) {
   const t = useT(), lang = useLang();
   const g = groupOf(name)!, e = ALL[name], desc = e && 'description' in e ? e.description : '';
   const category = SOURCES[g][name].category;
+  /* Korean readers often arrive here from the gallery, past the index that says the same; English needs no note */
+  const note = t({ en: '', ko: '이 항목의 설명은 타입 정의의 JSDoc에서 가져오며 지금은 영어로만 제공합니다.' });
   return (
     <>
       <span className="specs__kind">{t(GROUPS.find((x) => x.id === g)!.one)}</span>
       {desc && <span lang={lang === 'ko' ? 'en' : undefined}>{desc} </span>}
       <code className="spec__tag">{`import ${g === 'types' ? 'type ' : ''}{ ${name} } from '@satin-glass/react/${category}'`}</code>
+      {note && <span className="specs__lang">{note}</span>}
     </>
   );
 }

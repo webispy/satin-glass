@@ -1,8 +1,8 @@
-import { Activity, useEffect, useId, useRef, useState, type ComponentType, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from 'react';
+import { Activity, createContext, useContext, useEffect, useId, useRef, useState, type ComponentType, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { Accordion, Button, CodeBlock, Menu, MenuItem, Text } from '@satin-glass/react';
+import { Accordion, Button, Code, CodeBlock, Menu, MenuItem, Text } from '@satin-glass/react';
 import { AppWindow, BookOpenText, ChevronDown, FileCode2, ListTree, SquareTerminal } from 'lucide-react';
-import { useT } from './i18n';
+import { L, useT } from './i18n';
 import { useSite } from './frame';
 import { opensElsewhere } from './keys';
 
@@ -165,6 +165,9 @@ function Contents({ root, tab }: { root: RefObject<HTMLDivElement | null>; tab: 
   );
 }
 
+/* a section's title, for the usage cards in it to be named by */
+const SectionTitle = createContext('');
+
 /** A section of a page. In the gallery, `id` names it in links (#/buttons/icon-buttons; stable, never by position)
     and `refs` are the exports it demonstrates, each linked to its reference entry; scripts/docs-specs.mjs reads both,
     for the reference's links back to the demo. `headingId` gives the heading a stable id where sections come and go
@@ -175,7 +178,7 @@ export function Section({ title, intro, id, headingId, refs, children }: { title
       <Text variant="title-3" as="h2" id={headingId}>{title}</Text>
       {refs && refs.length > 0 && <Refs names={refs} />}
       {intro && <Text variant="subhead" tone="secondary" as="p">{intro}</Text>}
-      {children}
+      <SectionTitle value={title}>{children}</SectionTitle>
     </section>
   );
 }
@@ -235,7 +238,10 @@ export function GuideTable({ label, head, rows, code = true }: { label: string; 
 /** How to use it: a small example module, run live and shown as the code it is (the same file, imported with ?raw),
     so the code on the page is the code that runs and can be copied whole. */
 export function Usage({ title, example: Example, code, pause }: { title?: ReactNode; example: ComponentType; code: string; /** its effects stop while it is closed, for one that runs by itself (its state must do without them) */ pause?: boolean }) {
-  const t = useT();
+  const t = useT(), section = useContext(SectionTitle);
+  /* named by its section unless given a title, so that no two cards of a page read the same; in English the name goes on
+     in small letters ("Usage: app bar") */
+  const named = section && t({ en: `Usage: ${section.charAt(0).toLowerCase()}${section.slice(1)}`, ko: `사용법: ${section}` });
   /* the live example mounts when first opened (and stays, so closing shows it folding away): a closed card costs
      nothing, and the page's own demos are the only instances a reader or a test meets until then */
   const [seen, setSeen] = useState(false);
@@ -245,7 +251,7 @@ export function Usage({ title, example: Example, code, pause }: { title?: ReactN
   return (
     <div className="usage">
       <Accordion onExpandedChange={(now) => { setOpen(now.length > 0); if (now.length) { setSeen(true); setAway(false); } }} items={[{
-        value: 'usage', title: title ?? t({ en: 'Usage: example and code', ko: '사용법: 예제와 코드' }),
+        value: 'usage', title: title ?? (named || t({ en: 'Usage: example and code', ko: '사용법: 예제와 코드' })),
         content: (
           <div className="usage__body">
             <figure className="usage__preview">
@@ -253,6 +259,10 @@ export function Usage({ title, example: Example, code, pause }: { title?: ReactN
               {/* an example's placeholder link (href="#") would open the gallery's overview: here it goes nowhere */}
               <div className="usage__live" onClick={(e) => { if ((e.target as Element).closest('a[href="#"]')) e.preventDefault(); }}>{seen && <Activity mode={pause && away ? 'hidden' : 'visible'}><Example /></Activity>}</div>
             </figure>
+            {/* an example's icons come from a package of their own: said here, once, for every example that uses them */}
+            {/from 'lucide-react'/.test(code) && <Text variant="footnote" tone="secondary"><L
+              en={<>The icons come from <Code>lucide-react</Code>, which the library does not include. Install it with <Code>npm i lucide-react</Code>, or use icons of your own.</>}
+              ko={<>아이콘은 <Code>lucide-react</Code>에서 가져옵니다. 이 패키지는 라이브러리에 포함되어 있지 않으므로 <Code>npm i lucide-react</Code>로 설치하거나 앱에서 쓰는 아이콘으로 바꾸세요.</>} /></Text>}
             <Snippet lang="tsx" raw>{code}</Snippet>
           </div>
         ),

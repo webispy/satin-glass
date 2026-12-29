@@ -58,7 +58,7 @@ const LAB: [Pair, Pair, number?][] = [
   [{ en: 'Disabled', ko: '비활성' }, { en: 'controls that must not react', ko: '반응하지 않아야 하는 컨트롤' }],
   [{ en: 'Controlled values not applied', ko: '반영되지 않는 제어 값' }, { en: 'a new value the app does not take: the control goes back to the one before', ko: '앱이 받아들이지 않은 새 값. 컨트롤이 이전 값으로 돌아감' }],
   [{ en: 'Limits and empty states', ko: '경계값과 빈 상태' }, { en: 'values past the maximum or under zero, one page, an empty list', ko: '최댓값을 넘거나 0보다 작은 값, 한 페이지, 빈 목록' }],
-  [{ en: 'Pickers', ko: '선택 컴포넌트' }, { en: 'long lists, a refused choice, a list inside a scroll area', ko: '긴 목록, 받아들이지 않은 선택, 스크롤 영역 안의 목록' }],
+  [{ en: 'Pickers', ko: '선택기' }, { en: 'long lists, a refused choice, a list inside a scroll area', ko: '긴 목록, 받아들이지 않은 선택, 스크롤 영역 안의 목록' }],
   [{ en: 'Names', ko: '이름' }, { en: 'a short label with a longer accessible name', ko: '짧은 라벨과 더 긴 접근성 이름' }, 120],
   [{ en: 'A2UI: tokens too long for a word', ko: 'A2UI: 단어로 보기엔 긴 토큰' }, { en: 'long URLs, ids and addresses wrap inside their card', ko: '긴 URL, ID, 주소가 카드 안에서 줄바꿈됨' }, 100],
   [{ en: 'A selected message without an author or meta line', ko: '작성자 줄과 meta 줄이 없는 선택한 메시지' }, { en: 'the check has a place, and selecting moves nothing', ko: '체크 표시의 자리가 있고, 선택해도 아무것도 움직이지 않음' }, 197],
@@ -143,7 +143,7 @@ test('asks before deleting', async () => {
             head={[t({ en: 'Items of', ko: '항목' }), t({ en: 'Element', ko: '요소' })]}
             rows={ITEMS.map(([name, to]) => [name, t(to)])} />
           <p><L en={<>Only names that start with <Code>data-</Code> pass, with a string, a number or a boolean, and not the ones the library uses, such as <Code>data-state</Code> and any <Code>data-sg-*</Code>.</>}
-            ko={<><Code>data-</Code>로 시작하는 이름에 문자열, 숫자, 불리언을 준 것만 넘어가며, <Code>data-state</Code>나 <Code>data-sg-*</Code>처럼 라이브러리가 쓰는 이름은 빠집니다.</>} /></p>
+            ko={<><Code>data-</Code>로 시작하는 이름에 문자열, 숫자, 불리언을 지정한 것만 넘어가며, <Code>data-state</Code>나 <Code>data-sg-*</Code>처럼 라이브러리가 쓰는 이름은 빠집니다.</>} /></p>
           <Banner tone="warning" title={t({ en: 'Do not rely on generated ids or sg- classes', ko: '생성된 id와 sg- 클래스에 의존하지 마세요' })}>
             <L en={<>Ids such as <Code>sg-select-…</Code> come from React's <Code>useId</Code> and change with the tree. Class names that start with <Code>sg-</Code>, <Code>data-sg-*</Code> attributes and the elements inside a component are not a public contract unless its documentation names them for your use: they can change in any release. Use roles, names and attributes of your own.</>}
               ko={<><Code>sg-select-…</Code> 같은 id는 React의 <Code>useId</Code>로 만들어 트리가 바뀌면 달라집니다. <Code>sg-</Code>로 시작하는 클래스 이름, <Code>data-sg-*</Code> 속성, 컴포넌트 안쪽의 요소는 문서에서 앱이 쓰도록 안내한 것이 아니면 공개 API가 아니며, 어느 릴리스에서든 바뀔 수 있습니다. 역할, 이름, 직접 지정한 속성을 쓰세요.</>} />
@@ -191,7 +191,7 @@ test('asks before deleting', async () => {
             <li><L en={<>When a virtualised <Code>DataTable</Code> is scrolled by half its height or more in one frame, plain bars stand in for the rows until the scrolling slows down. It keeps its rows while it has the focus, a row is open, or colours are forced ({sec('3')}).</>}
               ko={<>가상 스크롤을 쓰는 <Code>DataTable</Code>을 한 프레임에 표 높이의 절반 이상 스크롤하면, 스크롤이 느려질 때까지 행 대신 막대 모양의 자리 표시가 보입니다. 표 안에 포커스가 있거나, 펼친 행이 있거나, 강제 색상 모드이면 행을 그대로 그립니다({sec('3')}).</>} /></li>
             <li><L en={<>A long <Code>LogView</Code> draws only the lines in and near the view, so the browser's own search and a selection miss the rest until "Show all lines" is pressed. <Code>virtualize={'{false}'}</Code> draws them all ({sec('8.6')}).</>}
-              ko={<>긴 <Code>LogView</Code>는 보이는 줄과 그 주변만 그립니다. '모든 줄 보기'를 누르기 전에는 브라우저의 페이지 내 검색으로 나머지 줄을 찾거나 선택할 수 없습니다. <Code>virtualize={'{false}'}</Code>를 주면 모두 그립니다({sec('8.6')}).</>} /></li>
+              ko={<>긴 <Code>LogView</Code>는 보이는 줄과 그 주변만 그립니다. '모든 줄 보기'를 누르기 전에는 브라우저의 페이지 내 검색으로 나머지 줄을 찾거나 선택할 수 없습니다. <Code>virtualize={'{false}'}</Code>를 지정하면 모두 그립니다({sec('8.6')}).</>} /></li>
             <li><L en={<>Where the browser puts the page's scrollbar on the left, the page can shift as a modal opens ({sec('8.3')}).</>}
               ko={<>브라우저가 페이지 스크롤바를 왼쪽에 두는 환경에서는 모달을 열 때 페이지가 밀릴 수 있습니다({sec('8.3')}).</>} /></li>
           </ul>
