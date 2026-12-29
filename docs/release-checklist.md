@@ -15,7 +15,8 @@ Replace `X.Y.Z` with the version.
 
 - [ ] Set the version to `X.Y.Z` in every `packages/*/package.json`
 - [ ] Add the section `## X.Y.Z — YYYY-MM-DD` to `CHANGELOG.md`, dated in UTC on the day of the release commit:
-      `Breaking changes` first, each with what to do instead, then `Added`, `Changed` and `Fixed`
+      `Breaking changes` first, each with its package or packages in front (`[react]`), what to do instead and,
+      where an API changed shape, the code before and after; then `Added`, `Changed` and `Fixed`
 - [ ] Regenerate the sizes with `pnpm build && node scripts/sizes.mjs` (`scripts/sizes.json`, `docs/bundle-sizes.md`)
 - [ ] Add a row to `tests/e2e/FLAKES.md` for each suite that passed only on its second run in the full run
 - [ ] Run `pnpm typecheck`, `pnpm test` and `node scripts/docs-props.mjs --check` before pushing it

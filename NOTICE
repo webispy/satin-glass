@@ -2,3 +2,12 @@ Satin Glass
 Copyright 2026 Inho Oh
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The documentation site (apps/docs) includes third-party work that is not part of the published packages, above all:
+- Pretendard, Copyright (c) 2021, Kil Hyung-jin, with Reserved Font Name Pretendard (SIL Open Font License 1.1)
+- Lucide icons, Copyright (c) 2026 Lucide Icons and Contributors (ISC License), some of them derived from Feather,
+  Copyright (c) 2013-present Cole Bemis (MIT License)
+- React, Copyright (c) Meta Platforms, Inc. and affiliates (MIT License)
+- the A2UI packages and examples, Copyright Google LLC (Apache License 2.0), and the libraries they use
+The site's build lists all of it, with the licence texts, in third-party-licences.txt:
+https://webispy.github.io/satin-glass/third-party-licences.txt

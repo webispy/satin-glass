@@ -13,7 +13,7 @@ import { LangProvider, useLang, useT, type Pair } from '../i18n';
 import { Frame, Themed } from '../frame';
 import { PageBoundary } from '../boundary';
 import { LEGACY_API } from '../legacy';
-import { CallableSheet, GROUPS, Index, Sheet, TypeSheet, groupOf, kept, own } from './entry';
+import { CallableSheet, GROUPS, Index, NoMatch, Sheet, TypeSheet, groupOf, kept, own } from './entry';
 
 const guides = () => import('../pages/guides');
 const GUIDES: { id: string; label: Pair; icon: LucideIcon; el: ReturnType<typeof lazy> }[] = [
@@ -104,7 +104,7 @@ function Rail({ current, close, q }: { current: string; close: () => void; q: st
           {g.names.map((n) => <SidebarItem key={n} href={`#/${n}`} selected={current === n} onClick={close}><code className="ref__name">{n}</code></SidebarItem>)}
         </SidebarSection>
       ))}
-      {groups.every((g) => !g.names.length) && <p className="ref__none" role="status">{t({ en: 'Nothing matches.', ko: '맞는 항목이 없습니다.' })}</p>}
+      <div role="status">{groups.every((g) => !g.names.length) && <p className="ref__none"><NoMatch k={k} /></p>}</div>
     </>
   );
 }

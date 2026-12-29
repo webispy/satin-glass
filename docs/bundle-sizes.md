@@ -1,8 +1,9 @@
 # Bundle sizes
 
 Written by `node scripts/sizes.mjs`; do not edit it by hand. Sizes are in kB (1000 bytes) after gzip, for the code in
-this tree. For a release, read this file at the release's tag (the README's Size
-line up to 0.11.0).
+this tree. For a release, read this file at the release's tag. The releases from 0.6.0 to 0.11.0 do not have it: their
+sizes are in the README at the tag, on the line that starts with "Size" (for example,
+[0.11.0](https://github.com/webispy/satin-glass/blob/v0.11.0/README.md)).
 
 ## Components
 
