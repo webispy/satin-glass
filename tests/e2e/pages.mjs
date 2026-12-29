@@ -14,6 +14,9 @@ if (ALL_PAGES.length < 15) throw new Error(`found only ${ALL_PAGES.length} docs 
 const LIST = /\bconst GUIDES\b[^=]*=\s*\[([\s\S]*?)\n\];/.exec(readFileSync(new URL('../../apps/docs/src/reference/main.tsx', import.meta.url), 'utf8'))?.[1] ?? '';
 export const GUIDES = [...LIST.matchAll(/\bid:\s*'([a-z0-9-]+)'/g)].map((m) => m[1]);
 if (GUIDES.length < 4) throw new Error(`found only ${GUIDES.length} guides in apps/docs/src/reference/main.tsx`);
+/* each guide's name in the list, { en, ko }, which its own title says too */
+export const GUIDE_NAMES = Object.fromEntries([...LIST.matchAll(/\bid:\s*'([a-z0-9-]+)',\s*label:\s*\{\s*en:\s*'([^']+)',\s*ko:\s*'([^']+)'/g)].map(([, id, en, ko]) => [id, { en, ko }]));
+if (GUIDES.some((g) => !GUIDE_NAMES[g])) throw new Error(`no name read for the guides ${GUIDES.filter((g) => !GUIDE_NAMES[g]).join(', ')} in apps/docs/src/reference/main.tsx`);
 
 const asked = (process.env.E2E_PAGES ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 const unknown = asked.filter((id) => id !== 'reference' && !ALL_PAGES.includes(id));

@@ -3,7 +3,7 @@ name: Docs
 on:
   push:
     branches: [main]
-    paths: [apps/docs/**, packages/**, scripts/docs-specs.mjs, scripts/components.json, scripts/a2ui-catalogs.mjs, pnpm-lock.yaml, .github/workflows/pages.yml]
+    paths: [apps/docs/**, packages/**, scripts/docs-specs.mjs, scripts/docs-tokens.mjs, scripts/components.json, scripts/a2ui-catalogs.mjs, pnpm-lock.yaml, .github/workflows/pages.yml]
   workflow_dispatch:
 
 permissions:

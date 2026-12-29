@@ -67,7 +67,7 @@ const reached = new Set();
 let everyPage = null;
 /* the suites E2E_PAGES narrows: those that walk every page, and spec/focus.spec.mjs, which narrows a list of its own. A suite
    that takes only ALL_PAGES from pages.mjs (the router's ids, to check its own list of routes against: the visual
-   baselines) walks nothing, and E2E_PAGES leaves it as it is */
+   baselines) or the guides' list (GUIDES, GUIDE_NAMES, which E2E_PAGES never narrows) walks nothing, and E2E_PAGES leaves it as it is */
 const walks = (s) => importsOf(s).includes('pages.mjs') && !onlyRouteIds(s);
 /* a suite picked for itself: one that E2E_PAGES narrows then walks all its pages */
 const pickWhole = (s, why) => { if (!suites.has(s)) suites.set(s, why); if (walks(s)) everyPage ??= `${s}: ${why}`; };
@@ -110,7 +110,7 @@ const isSuite = (s) => /^\/\/ covers: /m.test(read(`${E2E_DIR}${s}`));
 function importsOf(s) { return [...read(`${E2E_DIR}${s}`).matchAll(/(?:from|import)\s*\(?\s*['"](\.{1,2}\/[^'"]+)['"]/g)].map((m) => posix.join(posix.dirname(s), m[1])); }
 function onlyRouteIds(s) {
   const from = [...read(`${E2E_DIR}${s}`).matchAll(/import\s*(\{[^}]*\}|[^'"]*?)\s*from\s*['"]((?:\.{1,2}\/)+pages\.mjs)['"]/g)];
-  return from.length > 0 && from.every((m) => /^\{\s*ALL_PAGES\s*,?\s*\}$/.test(m[1]));
+  return from.length > 0 && from.every((m) => { const names = m[1].startsWith('{') ? m[1].slice(1, -1).split(',').map((n) => n.trim()).filter(Boolean) : []; return names.length > 0 && names.every((n) => ['ALL_PAGES', 'GUIDES', 'GUIDE_NAMES'].includes(n)); });
 }
 /* the specs that compare screenshots (toHaveScreenshot), whose baselines are under spec/__screenshots__/ */
 const shotSpecs = () => e2eFiles.filter((s) => s.startsWith('spec/') && isSuite(s) && /\btoHaveScreenshot\b/.test(read(`${E2E_DIR}${s}`)));
@@ -148,9 +148,10 @@ for (const f of files) {
     reached.add('reference');
     log(`  ${f}: the reference (${REF_SUITES.join(', ')})`); continue;
   }
-  /* the reference's specs (scripts/docs-specs.mjs writes them whenever the docs app is built): the same suites */
-  if (f === 'scripts/docs-specs.mjs') {
-    for (const s of REF_SUITES) if (!suites.has(s)) suites.set(s, 'opens the reference (its specs changed)');
+  /* the reference's specs and its list of tokens (scripts/docs-specs.mjs and docs-tokens.mjs write them whenever the
+     docs app is built): the same suites */
+  if (f === 'scripts/docs-specs.mjs' || f === 'scripts/docs-tokens.mjs') {
+    for (const s of REF_SUITES) if (!suites.has(s)) suites.set(s, 'opens the reference (its specs or tokens changed)');
     reached.add('reference');
     log(`  ${f}: the reference (${REF_SUITES.join(', ')})`); continue;
   }

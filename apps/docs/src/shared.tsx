@@ -213,6 +213,20 @@ export function Snippet({ children, lang = 'tsx', raw }: { children: string; lan
   return <CodeBlock code={raw ? children : children.replace(/^\n|\n\s*$/g, '')} label={t(kind)} icon={<Icon />} />;
 }
 
+/** A guide's table: its head, then a row per entry, the first cell the row's own heading. */
+export function GuideTable({ label, head, rows, code = true }: { label: string; head: ReactNode[]; rows: [string, ...ReactNode[]][]; /** whether the first cells are code (names), as by default, or text */ code?: boolean }) {
+  return (
+    <div className="api__scroll" tabIndex={0} role="region" aria-label={label}>
+      <table className="api__table guide__wrap">
+        <thead><tr>{head.map((h, i) => <th key={i} scope="col">{h}</th>)}</tr></thead>
+        <tbody>{rows.map(([name, ...cells]) => (
+          <tr key={name}><th scope="row">{code ? <code>{name}</code> : name}</th>{cells.map((c, i) => <td key={i}>{c}</td>)}</tr>
+        ))}</tbody>
+      </table>
+    </div>
+  );
+}
+
 /** How to use it: a small example module, run live and shown as the code it is (the same file, imported with ?raw),
     so the code on the page is the code that runs and can be copied whole. */
 export function Usage({ title, example: Example, code, pause }: { title?: ReactNode; example: ComponentType; code: string; /** its effects stop while it is closed, for one that runs by itself (its state must do without them) */ pause?: boolean }) {

@@ -9,3 +9,4 @@ test-results/
 tests/e2e/failures/
 tests/e2e/flaky.json
 apps/docs/src/generated/specs.json
+apps/docs/src/generated/tokens.json

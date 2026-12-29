@@ -69,6 +69,11 @@ import { TabBar } from '@satin-glass/react/navigation';`}</Snippet>
           <Snippet lang="css">{`@import '@satin-glass/react/styles.layer.css';
 /* or one category, in the layer yourself */
 @import '@satin-glass/react/css/controls.css' layer(satin-glass);`}</Snippet>
+          <p><L en={<>If the framework puts its own rules in layers, say where <Code>satin-glass</Code> comes among them, before any import. Tailwind CSS 4 resets elements in <Code>base</Code> and has its utilities in <Code>utilities</Code>: placed between the two, a component keeps its look and a utility on it, such as <Code>className="px-10"</Code>, still wins. Without the <Code>@layer</Code> line below, the order of the imports decides: with this stylesheet first, the reset takes away the buttons' background and padding; with it last, the utilities have no effect on what a component already sets.</>}
+            ko={<>프레임워크도 스타일을 레이어에 넣는다면, import보다 앞에서 <Code>satin-glass</Code>의 순서를 정하세요. Tailwind CSS 4는 요소 초기화를 <Code>base</Code>에, 유틸리티를 <Code>utilities</Code>에 둡니다. 그 사이에 두면 컴포넌트의 모습이 유지되고, 컴포넌트에 준 <Code>className="px-10"</Code> 같은 유틸리티도 적용됩니다. 아래의 <Code>@layer</Code> 줄이 없으면 import 순서대로 정해집니다. 이 스타일시트를 먼저 불러오면 버튼의 배경과 패딩이 초기화되고, 나중에 불러오면 컴포넌트가 이미 정한 속성에는 유틸리티가 적용되지 않습니다.</>} /></p>
+          <Snippet lang="css">{`@layer theme, base, satin-glass, components, utilities;
+@import 'tailwindcss';
+@import '@satin-glass/react/styles.layer.css';`}</Snippet>
           <p><L en={<>A few declarations are marked <Code>!important</Code>, such as those for a hidden tab panel, visually hidden text and forced colours. In a layer, these also win over an unlayered <Code>!important</Code> of yours. To override one, put your own <Code>!important</Code> in a layer ordered before <Code>satin-glass</Code>. <Link href={`${REPO}/packages/core/test/css-allowlist.json`}>The list</Link> gives the reason for each.</>}
             ko={<>숨긴 탭 패널, 화면에서 숨긴 텍스트, 강제 색상 모드 등에 쓰는 몇 가지 선언에는 <Code>!important</Code>가 붙어 있습니다. 레이어 안의 <Code>!important</Code>는 레이어 밖에 둔 앱의 <Code>!important</Code>보다도 우선합니다. 이런 선언을 덮어쓰려면 <Code>satin-glass</Code>보다 앞에 둔 레이어에서 <Code>!important</Code>를 쓰세요. 선언마다 붙인 이유는 <Link href={`${REPO}/packages/core/test/css-allowlist.json`}>목록</Link>(영어)에 있습니다.</>} /></p>
           <p><L en={<>Without a bundler (a <Code>&lt;link&gt;</Code> tag or a CDN), use <Code>styles.min.css</Code>. It is <Code>styles.css</Code> minified, under half its size once both are gzipped, with a source map back to it. A bundler minifies <Code>styles.css</Code> for you.</>}
@@ -125,8 +130,8 @@ export function App() {
       <Section title={t({ en: 'Next', ko: '다음' })}>
         <div className="guide">
           <Banner tone="info" title={t({ en: 'The gallery shows each component working, with the code to use it; this reference lists every option and the values each component is drawn with.', ko: '갤러리에는 컴포넌트마다 실제로 동작하는 데모와 쓰는 코드가, 이 레퍼런스에는 모든 옵션과 컴포넌트를 그리는 값이 있습니다.' })} />
-          <Text variant="subhead" tone="secondary" as="p"><L en={<>Start with <Link href={site('gallery', '#/buttons')}>Buttons</Link> or <Link href={site('gallery', '#/table')}>Tables</Link>; the <Link href={site('gallery', '#/material')}>Material</Link> page explains the glass and its light. <Link href="#/guide/theming">Theming</Link> covers the settings and colours. <Link href="#/guide/a11y">Accessibility</Link> says what the components do and what they need from you, and <Link href="#/guide/integration">Integration</Link> covers server rendering and shadow DOM.</>}
-            ko={<><Link href={site('gallery', '#/buttons')}>버튼</Link>이나 <Link href={site('gallery', '#/table')}>표</Link>부터 보세요. <Link href={site('gallery', '#/material')}>재질</Link> 페이지에서 유리와 빛을 설명합니다. 설정과 색은 <Link href="#/guide/theming">테마</Link>에, 컴포넌트가 하는 것과 앱이 해 줘야 하는 것은 <Link href="#/guide/a11y">접근성</Link>에, 서버 렌더링과 Shadow DOM은 <Link href="#/guide/integration">연동</Link>에 있습니다.</>} /></Text>
+          <Text variant="subhead" tone="secondary" as="p"><L en={<>Start with <Link href={site('gallery', '#/buttons')}>Buttons</Link> or <Link href={site('gallery', '#/table')}>Tables</Link>; the <Link href={site('gallery', '#/material')}>Material</Link> page explains the glass and its light. <Link href="#/guide/theming">Theming</Link> covers the settings and colours. <Link href="#/guide/a11y">Accessibility</Link> says what the components do and what they need from you, and <Link href="#/guide/integration">Integration</Link> covers server rendering, Next.js and shadow DOM. <Link href="#/guide/choosing">Choosing a component</Link> compares the ones that overlap, <Link href="#/guide/tokens">Tokens</Link> lists the CSS variables, and <Link href="#/guide/testing">Testing and support</Link> helps you test an app that uses the library.</>}
+            ko={<><Link href={site('gallery', '#/buttons')}>버튼</Link>이나 <Link href={site('gallery', '#/table')}>표</Link>부터 보세요. <Link href={site('gallery', '#/material')}>재질</Link> 페이지에서 유리와 빛을 설명합니다. 설정과 색은 <Link href="#/guide/theming">테마</Link>에, 컴포넌트가 하는 것과 앱이 해 줘야 하는 것은 <Link href="#/guide/a11y">접근성</Link>에, 서버 렌더링과 Next.js, Shadow DOM은 <Link href="#/guide/integration">연동</Link>에 있습니다. 쓰임이 비슷한 컴포넌트는 <Link href="#/guide/choosing">컴포넌트 고르기</Link>에서 비교하고, CSS 변수는 <Link href="#/guide/tokens">토큰</Link>에서 찾을 수 있습니다. 라이브러리를 쓰는 앱을 테스트할 때는 <Link href="#/guide/testing">테스트와 지원</Link>을 보세요.</>} /></Text>
         </div>
       </Section>
     </Page>
@@ -144,6 +149,7 @@ function useThemeOptions() {
     ['motion', `'calm' | 'lively' | 'playful'`, `'lively'`, t({ en: 'The motion personality: how far springs overshoot and selections stretch.', ko: '모션 성격: 스프링이 넘치는 정도와 선택 표시가 늘어나는 정도.' })],
     ['grooves', `'inset' | 'flat'`, `'inset'`, t({ en: 'Rails, fields and troughs cut in, or drawn as a flat tint.', ko: '레일·입력란·트랙을 오목하게 파거나 평평한 틴트로 그립니다.' })],
     ['light', 'boolean', 'true', t({ en: 'The soft sheen on glass that follows a mouse or pen and gathers where you press with it.', ko: '유리 위에서 마우스·펜 포인터를 따르고 누른 자리에 모이는 은은한 광택.' })],
+    ['composerControlsOverflow', `'scroll' | 'wrap'`, `'scroll'`, t({ en: <>What a <code>Composer</code> does with controls that do not fit beside its buttons: keeps them on one line that scrolls, or wraps them. A Composer's own <code>controlsOverflow</code> wins.</>, ko: <><code>Composer</code>의 컨트롤이 버튼 옆에 다 들어가지 않을 때 한 줄로 두고 스크롤할지, 다음 줄로 넘길지 정합니다. Composer에 직접 준 <code>controlsOverflow</code>가 우선합니다.</> })],
     ['locale', 'string', `'en-US'`, t({ en: 'The language, a BCP 47 tag: how dates, times and numbers are written, how text sorts, and the words components write themselves.', ko: '언어(BCP 47 태그): 날짜·시간·숫자 표기, 텍스트 정렬, 컴포넌트 내장 문구의 언어.' })],
     ['messages', 'MessagesOverride', '–', t({ en: <>The words components write themselves, for a language other than English or Korean, or to reword some: any part of the table, word by word (<code>{"{ cancel: 'キャンセル', time: { done: '完了' } }"}</code>). A component's own <code>labels</code> win.</>, ko: <>컴포넌트 내장 문구. 영어·한국어가 아닌 언어이거나 일부 문구를 바꿀 때, 필요한 문구만 하나씩 넣습니다(<code>{"{ cancel: 'キャンセル', time: { done: '完了' } }"}</code>). 컴포넌트의 <code>labels</code>가 우선합니다.</> })],
     ['tokens', 'Record<string, string>', '–', t({ en: <>CSS variables to override: <code>{'{ accent: \'#0a7\' }'}</code> sets <code>--sg-accent</code>.</>, ko: <>바꿀 CSS 변수: <code>{'{ accent: \'#0a7\' }'}</code>는 <code>--sg-accent</code>를 바꿉니다.</> })],
@@ -203,6 +209,17 @@ export function Theming() {
 const theme = createTheme({ reduceMotion: true, reduceTransparency: true, motion: 'calm' });
 
 <ThemeProvider theme={theme}>{/* the app */}</ThemeProvider>`}</Snippet>
+          <p><L en={<><Code>theme</Code> itself can be left out: at the top of an app, <Code>{'<ThemeProvider>'}</Code> alone follows the system and writes in English.</>}
+            ko={<><Code>theme</Code>도 생략할 수 있습니다. 앱의 맨 바깥을 <Code>{'<ThemeProvider>'}</Code>로만 감싸면 시스템 설정을 따르고 내장 문구는 영어로 나옵니다.</>} /></p>
+          <p><L en={<>A theme can be made while rendering. If every setting is the same as before, nothing inside renders again on its account. <Code>tokens</Code> and <Code>messages</Code> are compared as objects, not by what they hold, so keep them outside the component or in <Code>useMemo</Code>: written in place, they make a new theme on every render, and every component that reads the theme renders again.</>}
+            ko={<>테마는 렌더링 중에 만들어도 됩니다. 모든 설정이 이전과 같으면 테마 때문에 안쪽이 다시 렌더링되지 않습니다. 단, <Code>tokens</Code>와 <Code>messages</Code>는 내용이 아니라 같은 객체인지를 비교하므로 컴포넌트 밖이나 <Code>useMemo</Code>에 두세요. 렌더링할 때마다 객체를 새로 만들면 매번 새 테마가 되어, 테마를 읽는 컴포넌트가 모두 다시 렌더링됩니다.</>} /></p>
+          <Snippet lang="tsx">{`import { ThemeProvider, createTheme } from '@satin-glass/react';
+
+const tokens = { accent: '#0a7a5c', 'on-accent': '#fff' };   // one object, kept
+
+function App({ dark }: { dark: boolean }) {
+  return <ThemeProvider theme={createTheme({ mode: dark ? 'dark' : 'light', tokens })}>{/* … */}</ThemeProvider>;
+}`}</Snippet>
         </div>
       </Section>
 
@@ -315,6 +332,45 @@ export function Accessibility() {
         </div>
       </Section>
 
+      <Section title={t({ en: 'Contrast of shapes', ko: '모양의 대비' })}>
+        <div className="guide">
+          <p><L en={<>Text meets WCAG contrast in every built-in theme, and the focus ring reaches 3:1 on every opaque surface. The shapes of some controls do not reach the 3:1 that WCAG 1.4.11 asks of them, on purpose: the default themes keep their look where the two conflict. The <Link href={`${REPO}/docs/design-language.md#4-접근성`}>design language</Link> (in Korean), section 4, records these:</>}
+            ko={<>모든 내장 테마의 텍스트는 WCAG 대비를 지키고, 포커스 링은 모든 불투명한 표면에서 3:1 이상입니다. 하지만 일부 컨트롤의 모양은 WCAG 1.4.11의 3:1에 못 미칩니다. 기본 테마에서는 이 기준과 모습이 충돌할 때 모습을 우선했기 때문입니다. <Link href={`${REPO}/docs/design-language.md#4-접근성`}>디자인 언어</Link> 4장에 정리된 항목은 다음과 같습니다.</>} /></p>
+          <ul>
+            <li><L en="An off switch, and the empty rail of a slider, a progress bar or a meter: 1.1 to 1.2:1 against the background, light and dark."
+              ko="꺼진 스위치, 슬라이더·진행 막대·미터의 빈 레일: 라이트와 다크 모두 배경과 1.1~1.2:1" /></li>
+            <li><L en="A meter's warning fill in the light theme: 2.85:1 against its rail." ko="라이트 테마에서 미터의 경고색 채움: 레일과 2.85:1" /></li>
+            <li><L en="An on switch over dark glass: its rail is 2.71:1 against the glass." ko="다크 유리 위의 켜진 스위치: 레일이 유리와 2.71:1" /></li>
+            <li><L en="High contrast outlines the rails, but some fills stay under 3:1 there too, such as the warning fill in light high contrast." ko="고대비 테마는 레일에 윤곽선을 두르지만, 라이트 고대비의 경고색 채움처럼 3:1에 못 미치는 채움도 있습니다." /></li>
+          </ul>
+          <p><L en="The state does not rest on that contrast alone: a switch and a slider show it by where the knob is, a meter usually by a value beside it, and assistive technology reads all of them. With a meter, show the value as text."
+            ko="상태를 이 대비로만 나타내지는 않습니다. 스위치와 슬라이더는 손잡이 위치로, 미터는 대개 옆에 적힌 값으로 알 수 있고, 보조 기술은 모두 읽습니다. 미터를 쓸 때는 값을 텍스트로도 보여 주세요." /></p>
+        </div>
+      </Section>
+
+      <Section title={t({ en: 'Focus under a sticky bar', ko: '고정된 바에 가려지는 포커스' })}>
+        <div className="guide">
+          <p><L en={<>When Tab moves to a control out of view, the browser can scroll it to the edge of the window, under a bar that stays there. If your app has a sticky or fixed <Code>AppBar</Code>, set <Code>scroll-padding-top</Code> to what is covered, from the top of the window to the bar's lower edge, and a little more. The browser then keeps what it scrolls to clear of the bar.</>}
+            ko={<>Tab으로 화면 밖의 컨트롤로 이동하면 브라우저가 그 컨트롤을 창 가장자리까지만 스크롤해, 그 자리에 고정된 바에 가려질 수 있습니다. 앱에 <Code>sticky</Code>나 <Code>fixed</Code>로 고정한 <Code>AppBar</Code>가 있으면, 가려지는 높이(창 위쪽부터 바의 아래쪽까지보다 조금 크게)를 <Code>scroll-padding-top</Code>에 지정하세요. 그러면 스크롤한 컨트롤이 바에 가려지지 않습니다.</>} /></p>
+          <Snippet lang="css">{`html { scroll-padding-top: 80px; }   /* a 56 px bar, its 12 px inset, and room for the focus ring */`}</Snippet>
+          <p><L en={<>If a pane scrolls instead of the page, set it on that pane.</>} ko={<>페이지가 아니라 화면의 한 영역이 스크롤된다면 그 영역에 지정합니다.</>} /></p>
+        </div>
+      </Section>
+
+      <Section title={t({ en: 'Right to left', ko: '오른쪽에서 왼쪽으로 쓰는 언어' })}>
+        <div className="guide">
+          <p><L en={<>For an app in Arabic or Hebrew, set <Code>{'<html dir="rtl">'}</Code>. The components take their direction from the page, overlays included: layouts, the arrow keys and the edge a drawer comes from follow it. The <Code>locale</Code> of the theme does not set the direction.</>}
+            ko={<>아랍어나 히브리어 앱에는 <Code>{'<html dir="rtl">'}</Code>을 지정합니다. 오버레이를 포함한 모든 컴포넌트가 페이지의 방향을 따르며, 배치와 좌우 방향키, 드로어가 나오는 가장자리도 여기에 맞춰집니다. 테마의 <Code>locale</Code>은 방향을 바꾸지 않습니다.</>} /></p>
+          <p><L en={<>For one part of a page in the other direction, give <Code>dir</Code> to a <Code>ThemeProvider</Code> around it: everything opened from there follows. With <Code>dir</Code> on an ordinary element, what opens beside a control in it follows (menus, popovers, hover cards, the lists of a Select or a Combobox), but dialogs, sheets, drawers and tooltips do not: they are drawn in <Code>{'<body>'}</Code> and take the direction of the provider or the page.</>}
+            ko={<>페이지의 일부만 방향이 다르면 그 부분을 감싼 <Code>ThemeProvider</Code>에 <Code>dir</Code>을 지정합니다. 거기서 여는 것은 모두 그 방향을 따릅니다. 일반 요소에 <Code>dir</Code>을 주면 그 안의 컨트롤 옆에 열리는 것(메뉴, 팝오버, 호버 카드, Select와 Combobox의 목록)만 따릅니다. 대화상자, 시트, 드로어, 툴팁은 <Code>{'<body>'}</Code>에 그려지므로 프로바이더나 페이지의 방향을 따릅니다.</>} /></p>
+          <Snippet lang="tsx">{`<ThemeProvider dir="rtl">
+  <Select label="المدينة" options={cities} />   {/* its list opens right to left too */}
+</ThemeProvider>`}</Snippet>
+          <p><L en={<><Code>dir="auto"</Code> on a provider reaches no further than <Code>dir</Code> on an ordinary element, since the browser works the direction out from the text: dialogs, sheets, drawers and tooltips take the page's. Where they must follow, work the direction out yourself and pass <Code>rtl</Code> or <Code>ltr</Code>.</>}
+            ko={<>프로바이더에 준 <Code>dir="auto"</Code>는 브라우저가 텍스트를 보고 방향을 정하는 값이라 일반 요소에 준 <Code>dir</Code>과 같은 범위에만 적용됩니다. 대화상자, 시트, 드로어, 툴팁은 페이지의 방향을 따릅니다. 이것까지 맞춰야 하면 앱에서 방향을 판단해 <Code>rtl</Code>이나 <Code>ltr</Code>로 넘기세요.</>} /></p>
+        </div>
+      </Section>
+
       <Section title={t({ en: 'Not verified yet', ko: '아직 확인하지 않은 것' })}>
         <div className="guide">
           <Banner tone="info" title={t({ en: 'Checked in desktop browser engines only', ko: '데스크톱 브라우저 엔진에서만 확인했습니다' })}>
@@ -330,6 +386,7 @@ export function Accessibility() {
    [field, value option, what onChange gets, empty value, form data] */
 const FIELD_VALUES: [string, string, string, string, { en: string; ko: string }][] = [
   ['TextField', 'value: string', 'the change event', "''", { en: 'the text', ko: '입력한 텍스트' }],
+  ['SearchField', 'value: string', 'the change event', "''", { en: 'the text', ko: '입력한 텍스트' }],
   ['NumberField', 'value: number | null', 'number | null', 'null', { en: 'the number without formatting ("1234.5"); empty when null', ko: '서식 없는 숫자("1234.5"), null이면 빈 값' }],
   ['Select', 'value: T | null', 'T', 'null', { en: "the option's value; empty when none", ko: '선택지의 value, 없으면 빈 값' }],
   ['Combobox', 'value: T | null', 'T | null', 'null', { en: "the option's value; empty when none", ko: '선택지의 value, 없으면 빈 값' }],
@@ -342,6 +399,8 @@ const FIELD_VALUES: [string, string, string, string, { en: string; ko: string }]
   ['TimePicker', 'value: string | null', 'string ("HH:mm")', 'null', { en: 'HH:mm, 24-hour ("09:30")', ko: 'HH:mm, 24시간제("09:30")' }],
   ['DateTimePicker', 'value: string | null', 'string ("YYYY-MM-DDTHH:mm")', 'null', { en: 'YYYY-MM-DDTHH:mm, the time on the clock, with no time zone ("2026-12-10T09:30")', ko: 'YYYY-MM-DDTHH:mm, 시간대 없는 현지 시각("2026-12-10T09:30")' }],
   ['Switch', 'checked: boolean', 'boolean', 'false', { en: 'nothing: add a hidden input of your own if the form needs it', ko: '없음. 필요하면 앱이 hidden input을 직접 둡니다' }],
+  ['ChoiceList', 'value: T', 'T', 'undefined', { en: 'nothing: add a hidden input of your own if the form needs it', ko: '없음. 필요하면 앱이 hidden input을 직접 둡니다' }],
+  ['ChoiceList multiple', 'value: T[]', 'T[]', '[]', { en: 'nothing: add a hidden input of your own if the form needs it', ko: '없음. 필요하면 앱이 hidden input을 직접 둡니다' }],
   ['Slider, Stepper, SegmentedControl, WeekdayPicker', 'value: number, number, T, number[]', 'the same type', '', { en: 'nothing: add a hidden input of your own if the form needs it', ko: '없음. 필요하면 앱이 hidden input을 직접 둡니다' }],
 ];
 
@@ -356,7 +415,7 @@ export function Forms() {
           <p><L en={<>A field's <Code>value</Code> and <Code>onChange</Code> use the type that suits the app (a date is a <Code>Date</Code>, a number a <Code>number</Code>); the form data is text, in a fixed format that does not follow the locale. A date is the local day: a <Code>Date</Code> the app passes is read in the device's time zone, so keep the <Code>yyyy-mm-dd</Code> text when the day must stay the same across time zones.</>}
             ko={<>필드의 <Code>value</Code>와 <Code>onChange</Code>는 앱에서 다루기 좋은 타입을 씁니다(날짜는 <Code>Date</Code>, 숫자는 <Code>number</Code>). 폼 데이터는 텍스트이고, locale과 상관없는 고정된 형식입니다. 날짜는 로컬 날짜입니다. 앱이 넘긴 <Code>Date</Code>는 기기의 시간대로 읽으므로, 시간대가 바뀌어도 같은 날이어야 하면 <Code>yyyy-mm-dd</Code> 텍스트를 보관하세요.</>} /></p>
           <div className="api__scroll" tabIndex={0} role="region" aria-label={t({ en: 'Field values', ko: '필드 값' })}>
-            <table className="api__table">
+            <table className="api__table guide__wrap">
               <thead><tr>
                 <th scope="col">{t({ en: 'Field', ko: '필드' })}</th><th scope="col">{t({ en: 'Value option', ko: '값 옵션' })}</th>
                 <th scope="col">{t({ en: 'onChange gets', ko: 'onChange가 받는 값' })}</th>
@@ -368,6 +427,10 @@ export function Forms() {
               ))}</tbody>
             </table>
           </div>
+          <Banner tone="info" title={t({ en: 'Only TextField and SearchField pass the change event', ko: 'change 이벤트를 넘기는 것은 TextField와 SearchField뿐입니다' })}>
+            <L en={<>Their <Code>onChange</Code> is the input's own: read <Code>event.target.value</Code>. Every other field calls <Code>onChange</Code> with the value itself, so a handler written for one kind does not fit the other. The clear button (in a SearchField, or a TextField with <Code>clearable</Code>) calls <Code>onClear</Code>, not <Code>onChange</Code>: empty the value your app keeps there.</>}
+              ko={<>두 필드의 <Code>onChange</Code>는 input의 것이므로 <Code>event.target.value</Code>를 읽습니다. 나머지 필드는 모두 <Code>onChange</Code>에 값을 바로 넘깁니다. 그래서 한쪽에 맞춰 쓴 핸들러를 다른 쪽에 그대로 쓸 수 없습니다. 지우기 버튼(SearchField나 <Code>clearable</Code>을 준 TextField)은 <Code>onChange</Code>가 아니라 <Code>onClear</Code>를 호출하므로, 앱이 갖고 있는 값은 거기서 비우세요.</>} />
+          </Banner>
           <p><L en={<>A field adds its value only with a <Code>name</Code>, and not while it is disabled; RadioGroup makes up a name when it has none, so pass one for a key you can rely on. <Code>onChange</Code> of Select, DatePicker, DateRangePicker, TimePicker, DateTimePicker and ChipGroup is called with a value, never with the empty one: the app empties those fields, and the form's reset puts back their default, which is empty unless set. The four pickers can also have a Clear button (<Code>clearable</Code>), which calls <Code>onClear</Code>; with a controlled <Code>value</Code>, set it to <Code>null</Code> there.</>}
             ko={<>필드는 <Code>name</Code>이 있고 비활성 상태가 아닐 때만 폼 데이터에 값을 넣습니다. RadioGroup은 name이 없으면 직접 만들어 쓰므로, 정해진 키가 필요하면 name을 지정하세요. Select, DatePicker, DateRangePicker, TimePicker, DateTimePicker, ChipGroup의 <Code>onChange</Code>는 빈 값으로 호출되지 않습니다. 이 필드들은 앱에서 직접 비웁니다. 폼을 초기화하면 기본값으로 돌아가며, 기본값을 정하지 않았으면 비워집니다. 날짜와 시간 선택 컴포넌트 네 가지에는 지우기 버튼도 넣을 수 있습니다(<Code>clearable</Code>). 이 버튼을 누르면 <Code>onClear</Code>가 호출되므로, <Code>value</Code>를 앱이 제어한다면 <Code>onClear</Code>에서 <Code>null</Code>로 바꾸세요.</>} /></p>
         </div>
@@ -381,6 +444,101 @@ export function Forms() {
             ko={<>동작하는 예제는 <a href={site('gallery', '#/form')}>갤러리의 폼 페이지</a>에서 볼 수 있습니다.</>} /></p>
         </div>
       </Section>
+
+      <Section title={t({ en: 'Options that arrive later', ko: '나중에 불러오는 선택지' })}>
+        <div className="guide">
+          <p><L en={<>An edit screen often has the saved value before the list of choices. <Code>Combobox</Code> submits its value before its option arrives too. <Code>Select</Code> keeps a value that is not among its <Code>options</Code>, and shows it once it is, but until then it submits an empty string, which an app may save over the old value. While the value is not listed, whether the options are on their way or only some are there, take the field's <Code>name</Code> away and send the value yourself:</>}
+            ko={<>수정 화면에서는 선택지 목록보다 저장된 값이 먼저 있을 때가 많습니다. <Code>Combobox</Code>는 선택지가 오기 전에도 값을 제출합니다. <Code>Select</Code>는 <Code>options</Code>에 없는 값도 갖고 있다가 그 선택지가 오면 보여 주지만, 그 전에는 빈 값을 제출합니다. 앱에 따라서는 이 빈 값이 저장된 값을 덮어쓸 수 있습니다. 선택지를 불러오는 중이거나 일부만 불러와서 값이 목록에 없는 동안에는, 필드에 <Code>name</Code>을 주지 말고 값을 직접 보내세요.</>} /></p>
+          <Snippet lang="tsx">{`function PlanField({ plans, saved }: { plans: Plan[]; saved: string }) {
+  const [plan, setPlan] = useState(saved);
+  const listed = plans.some((p) => p.value === plan);
+  return (
+    <>
+      <Select label="Plan" name={listed ? 'plan' : undefined} options={plans} value={plan} onChange={setPlan} />
+      {!listed && <input type="hidden" name="plan" value={plan} />}
+    </>
+  );
+}`}</Snippet>
+          <p><L en="A form library that submits its own state, as below, keeps the saved value without this." ko="아래처럼 자체 상태를 제출하는 폼 라이브러리에서는 이렇게 하지 않아도 저장된 값이 유지됩니다." /></p>
+        </div>
+      </Section>
+
+      <Section title={t({ en: 'With a form library', ko: '폼 라이브러리와 함께 쓰기' })}>
+        <div className="guide">
+          <p><L en={<>With React Hook Form, <Code>register</Code> suits <Code>TextField</Code> and <Code>SearchField</Code>, which pass the change event. The other fields pass a value: wrap them in <Code>Controller</Code> and spread its <Code>field</Code>, except that <Code>Checkbox</Code> and <Code>Switch</Code> take the value as <Code>checked</Code>, and the groups below need their <Code>ref</Code> changed. Pass the error message to <Code>error</Code>. A <Code>Checkbox</Code>, a <Code>Switch</Code> and the groups have no <Code>error</Code>: write the message beside them and point to it, as the last field here does.</>}
+            ko={<>React Hook Form에서 <Code>register</Code>는 change 이벤트를 넘기는 <Code>TextField</Code>와 <Code>SearchField</Code>에 맞습니다. 나머지 필드는 값을 넘기므로 <Code>Controller</Code>로 감쌉니다. <Code>field</Code>를 그대로 펼쳐 넣되, <Code>Checkbox</Code>와 <Code>Switch</Code>에는 값을 <Code>checked</Code>로 넘기고, 아래에 나오는 그룹에는 <Code>ref</Code>를 바꿔 넘깁니다. 오류 문구는 <Code>error</Code>에 넣습니다. <Code>Checkbox</Code>, <Code>Switch</Code>, 그룹에는 <Code>error</Code>가 없으므로, 아래 예제의 마지막 필드처럼 문구를 옆에 쓰고 연결하세요.</>} /></p>
+          <Snippet lang="tsx">{`import { Controller, useForm } from 'react-hook-form';
+import { Button, Checkbox, NumberField, Select, Text, TextField } from '@satin-glass/react';
+
+type Order = { email: string; size: string | null; count: number | null; terms: boolean };
+const SIZES = [{ value: 's', label: 'Small' }, { value: 'l', label: 'Large' }];
+
+export function OrderForm({ onOrder }: { onOrder: (order: Order) => void }) {
+  const { register, control, handleSubmit, formState: { errors } } = useForm<Order>({
+    defaultValues: { email: '', size: null, count: null, terms: false },
+  });
+  return (
+    <form onSubmit={handleSubmit(onOrder)}>
+      <TextField label="Email" error={errors.email?.message}
+        {...register('email', { required: 'Enter an email address' })} />
+      <Controller name="size" control={control} rules={{ required: 'Choose a size' }}
+        render={({ field, fieldState }) => (
+          <Select label="Size" options={SIZES} error={fieldState.error?.message} {...field} />
+        )} />
+      <Controller name="count" control={control} rules={{ required: 'Enter a quantity' }}
+        render={({ field, fieldState }) => (
+          <NumberField label="Quantity" min={1} error={fieldState.error?.message} {...field} />
+        )} />
+      <Controller name="terms" control={control} rules={{ required: 'Accept the terms to order' }}
+        render={({ field: { value, ...field }, fieldState: { error } }) => (
+          <>
+            <Checkbox label="I accept the terms" checked={value} {...field}
+              aria-invalid={!!error} aria-describedby={error && 'terms-error'} />
+            {error && <Text id="terms-error" variant="footnote" tone="danger">{error.message}</Text>}
+          </>
+        )} />
+      <Button type="submit" variant="filled">Order</Button>
+    </form>
+  );
+}`}</Snippet>
+          <p><L en={<>A <Code>SearchField</Code> needs one more line: its clear button does not tell <Code>register</Code>, so a search submitted with Enter would still send the old text.</>}
+            ko={<><Code>SearchField</Code>에는 한 줄이 더 필요합니다. 지우기 버튼은 <Code>register</Code>에 알리지 않으므로, 지운 뒤 Enter로 제출하면 이전 텍스트가 그대로 전송됩니다.</>} /></p>
+          <Snippet lang="tsx">{`<SearchField label="Orders" {...register('q')} onClear={() => setValue('q', '')} />`}</Snippet>
+          <p><L en={<>When a submit fails, the form library focuses the first invalid field through its <Code>ref</Code>. That works where the <Code>ref</Code> lands on what takes the focus:</>}
+            ko={<>제출이 막히면 폼 라이브러리는 <Code>ref</Code>로 첫 번째 잘못된 필드에 포커스를 줍니다. <Code>ref</Code>가 포커스를 받는 요소를 가리킬 때만 동작합니다.</>} /></p>
+          <div className="api__scroll" tabIndex={0} role="region" aria-label={t({ en: 'Where each ref lands', ko: 'ref가 가리키는 요소' })}>
+            <table className="api__table guide__wrap">
+              <thead><tr>
+                <th scope="col">{t({ en: 'The ref is', ko: 'ref가 가리키는 것' })}</th><th scope="col">{t({ en: 'Fields', ko: '필드' })}</th><th scope="col">{t({ en: 'Focused by the form library', ko: '폼 라이브러리의 포커스' })}</th>
+              </tr></thead>
+              <tbody>
+                <tr><th scope="row">{t({ en: 'the <input> or <textarea>', ko: '<input>이나 <textarea>' })}</th><td>TextField, SearchField, NumberField, Combobox, Checkbox</td><td>{t({ en: 'yes', ko: '됨' })}</td></tr>
+                <tr><th scope="row">{t({ en: 'the button', ko: '버튼' })}</th><td>Select, DatePicker, DateRangePicker, TimePicker, DateTimePicker, Switch</td><td>{t({ en: 'yes', ko: '됨' })}</td></tr>
+                <tr><th scope="row">{t({ en: 'the slider', ko: '슬라이더' })}</th><td>Slider</td><td>{t({ en: 'yes', ko: '됨' })}</td></tr>
+                <tr><th scope="row">{t({ en: 'the group', ko: '그룹' })}</th><td>RadioGroup, ChoiceList, ChipGroup, SegmentedControl, Stepper, WeekdayPicker</td><td>{t({ en: 'no: a group does not take the focus', ko: '안 됨: 그룹은 포커스를 받지 않음' })}</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p><L en={<>For a <Code>RadioGroup</Code>, give the <Code>ref</Code> to its first <Code>Radio</Code>. For a <Code>ChoiceList</Code> or a <Code>ChipGroup</Code>, pass the form library an object that focuses the option Tab would reach:</>}
+            ko={<><Code>RadioGroup</Code>에서는 첫 번째 <Code>Radio</Code>에 <Code>ref</Code>를 줍니다. <Code>ChoiceList</Code>와 <Code>ChipGroup</Code>에서는 Tab으로 이동할 때 멈추는 선택지에 포커스를 주는 객체를 넘깁니다.</>} /></p>
+          <Snippet lang="tsx">{`<Controller name="pay" control={control} rules={{ required: true }}
+  render={({ field: { ref, ...field } }) => (
+    <RadioGroup label="Payment" {...field}>
+      <Radio ref={ref} value="card" label="Card" />
+      <Radio value="bank" label="Bank transfer" />
+    </RadioGroup>
+  )} />
+<Controller name="plan" control={control} rules={{ required: true }}
+  render={({ field: { ref, ...field } }) => (
+    <ChoiceList aria-label="Plan" options={PLANS} {...field}
+      ref={(el) => ref(el && {
+        focus: () => el.querySelector<HTMLElement>('[tabindex="0"]')?.focus(),
+      })} />
+  )} />`}</Snippet>
+          <p><L en={<><Code>NumberField</Code> calls <Code>onChange</Code> when a new, valid number is committed (on leaving the field, Enter, a step or a submit), not at each keystroke, so a rule checked while typing sees the last committed number.</>}
+            ko={<><Code>NumberField</Code>는 글자를 입력할 때마다가 아니라 올바른 새 숫자가 확정될 때(필드를 벗어나거나, Enter를 누르거나, 값을 한 단계 바꾸거나, 폼을 제출할 때) <Code>onChange</Code>를 호출합니다. 입력 중에 실행되는 검증 규칙에는 마지막으로 확정된 숫자가 전달됩니다.</>} /></p>
+        </div>
+      </Section>
     </Page>
   );
 }
@@ -390,8 +548,8 @@ export function Integration() {
   const t = useT(), site = useSite();
   return (
     <Page title={t({ en: 'Integration', ko: '연동' })}
-      intro={<L en="What to set up when an app renders on a server, fixes its own bars to the window, opens another library's panels over a dialog, or puts components inside a shadow root."
-        ko="서버에서 렌더링하거나, 창에 고정한 요소가 있거나, 대화상자 위에 다른 라이브러리의 패널을 띄우거나, shadow root 안에서 컴포넌트를 쓸 때 앱에서 해야 할 일입니다." />}>
+      intro={<L en="What to set up when an app renders on a server or with Next.js, fixes its own bars to the window, opens another library's panels over a dialog, or puts components inside a shadow root."
+        ko="서버에서 렌더링하거나, Next.js를 쓰거나, 창에 고정한 요소가 있거나, 대화상자 위에 다른 라이브러리의 패널을 띄우거나, shadow root 안에서 컴포넌트를 쓸 때 앱에서 해야 할 일입니다." />}>
       <Section title={t({ en: 'Server rendering', ko: '서버 렌더링' })}>
         <div className="guide">
           <p><L en={<>The components can be rendered on a server with <Code>renderToString</Code>. The tests render a page of components from each category this way, check that the HTML is the same every time, and hydrate it in jsdom without a mismatch. If a page has several roots, such as islands, give each its own <Code>identifierPrefix</Code> and pass the same one to <Code>renderToString</Code> and <Code>hydrateRoot</Code>. The ids come from React's <Code>useId</Code>, so two roots with the same prefix would produce the same ids.</>}
@@ -426,6 +584,95 @@ const theme = createTheme({ locale: 'ja-JP', messages: { date: { days: (n) => \`
 export function Providers({ children }) {
   return <ThemeProvider theme={theme}>{children}</ThemeProvider>;
 }`}</Snippet>
+        </div>
+      </Section>
+
+      <Section title={t({ en: 'A Next.js app', ko: 'Next.js 앱' })}>
+        <div className="guide">
+          <p><L en={<>In the App Router, import the stylesheet in the root layout, so that every page has it. The layout stays a server component and puts everything in a client component that holds the theme and the <Code>Toaster</Code>.</>}
+            ko={<>App Router에서는 모든 페이지에 적용되도록 루트 레이아웃에서 스타일시트를 불러옵니다. 레이아웃은 서버 컴포넌트로 두고, 테마와 <Code>Toaster</Code>가 든 클라이언트 컴포넌트로 전체를 감쌉니다.</>} /></p>
+          <Snippet lang="tsx">{`// app/layout.tsx
+import type { ReactNode } from 'react';
+import '@satin-glass/react/styles.css';
+import './globals.css';
+import { Providers } from './providers';
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en-US">
+      <body>
+        <Providers>{children}</Providers>
+      </body>
+    </html>
+  );
+}`}</Snippet>
+          <Snippet lang="tsx">{`// app/providers.tsx
+'use client';
+import type { ReactNode } from 'react';
+import { ThemeProvider, Toaster, createTheme } from '@satin-glass/react';
+
+const theme = createTheme({ locale: 'en-US' });
+
+export function Providers({ children }: { children: ReactNode }) {
+  return (
+    <ThemeProvider theme={theme} className="app">
+      <Toaster>{children}</Toaster>
+    </ThemeProvider>
+  );
+}`}</Snippet>
+          <p><L en={<><Code>ThemeProvider</Code> puts a <Code>{'<div>'}</Code> of its own around the app, which carries the theme's background and text colour. The stylesheet leaves <Code>{'<body>'}</Code> alone: remove its margin, and let the wrapper fill the window so that a short page has the theme's background to the bottom.</>}
+            ko={<><Code>ThemeProvider</Code>는 앱을 <Code>{'<div>'}</Code>로 감싸고, 테마의 배경색과 글자색은 이 요소에 들어갑니다. 스타일시트는 <Code>{'<body>'}</Code>를 건드리지 않습니다. 여백을 없애고, 짧은 페이지에서도 테마의 배경이 창 아래까지 채워지도록 감싼 요소의 높이를 정하세요.</>} /></p>
+          <Snippet lang="css">{`/* app/globals.css */
+html, body { height: 100%; }
+body { margin: 0; }
+.app { min-height: 100%; }`}</Snippet>
+          <p><L en={<>A page can stay a server component and use the library directly. A button or a link becomes a client-side link when you pass the router's link as <Code>component</Code>, but in a server component that is an ordinary function, which cannot be passed on. Exported again from a client module of your own, <Code>next/link</Code> can be:</>}
+            ko={<>페이지는 서버 컴포넌트로 두고 라이브러리를 바로 쓸 수 있습니다. 버튼이나 링크의 <Code>component</Code>에 라우터의 링크를 넘기면 페이지를 새로 불러오지 않고 이동합니다. 하지만 서버 컴포넌트에서 불러온 라우터의 링크는 일반 함수라서 넘길 수 없습니다. 앱의 클라이언트 모듈에서 <Code>next/link</Code>를 다시 내보내면 넘길 수 있습니다.</>} /></p>
+          <Snippet lang="tsx">{`// app/link.tsx
+'use client';
+import NextLink from 'next/link';
+
+export default NextLink;`}</Snippet>
+          <Snippet lang="tsx">{`// app/page.tsx
+import { Button, Container, DataTable, Text } from '@satin-glass/react';
+import NextLink from './link';
+
+const orders = [{ id: 21, item: 'Chair', total: 120 }, { id: 22, item: 'Lamp', total: 45 }];
+
+export default function Page() {
+  return (
+    <Container as="main">
+      <Text variant="title-1">Latest orders</Text>
+      <DataTable aria-label="Latest orders" rowKey="id" rows={orders}
+        columns={[{ key: 'item', header: 'Item' }, { key: 'total', header: 'Total', align: 'end' }]} />
+      <Button component={NextLink} href="/orders">All orders</Button>
+    </Container>
+  );
+}`}</Snippet>
+          <p><L en={<><Code>Link</Code>, <Code>Button</Code>, <Code>IconButton</Code>, <Code>Card</Code> and <Code>Tag</Code> take <Code>component</Code>. The table above works from the server because its columns are data and <Code>rowKey</Code> is a field's name. A column with a function, such as <Code>render</Code> or <Code>value</Code>, or a handler such as <Code>onRowClick</Code>, fails there with "Functions cannot be passed directly to Client Components". Define the columns in a client component, and pass it the rows:</>}
+            ko={<><Code>component</Code>는 <Code>Link</Code>, <Code>Button</Code>, <Code>IconButton</Code>, <Code>Card</Code>, <Code>Tag</Code>에 있습니다. 위의 표는 열이 데이터뿐이고 <Code>rowKey</Code>가 필드 이름이라 서버 컴포넌트에서 쓸 수 있습니다. 열에 <Code>render</Code>나 <Code>value</Code> 같은 함수가 있거나 <Code>onRowClick</Code> 같은 핸들러를 넘기면 "Functions cannot be passed directly to Client Components" 오류가 납니다. 이때는 클라이언트 컴포넌트에서 열을 정의하고, 그 컴포넌트에 행을 넘기세요.</>} /></p>
+          <Snippet lang="tsx">{`// app/orders/orders-table.tsx
+'use client';
+import { DataTable, type Column } from '@satin-glass/react';
+
+type Order = { id: number; item: string; total: number };
+const columns: Column<Order>[] = [
+  { key: 'item', header: 'Item' },
+  { key: 'total', header: 'Total', align: 'end', render: (order) => \`€\${order.total}\` },
+];
+
+export function OrdersTable({ orders }: { orders: Order[] }) {
+  return <DataTable aria-label="Orders" rowKey="id" rows={orders} columns={columns} />;
+}`}</Snippet>
+          <Snippet lang="tsx">{`// app/orders/page.tsx
+import { OrdersTable } from './orders-table';
+
+const orders = [{ id: 21, item: 'Chair', total: 120 }];
+
+export default function Page() {
+  return <OrdersTable orders={orders} />;
+}`}</Snippet>
+          <p><L en="What the server draws for a theme set to 'system' is under Server rendering, above." ko="'system'으로 둔 테마를 서버가 어떻게 그리는지는 위의 서버 렌더링에 있습니다." /></p>
         </div>
       </Section>
 
