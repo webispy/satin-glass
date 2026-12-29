@@ -1,6 +1,6 @@
 # Contributing
 
-**Issues are welcome; pull requests are not accepted for now.** The library is at an early stage and its design and API
+**Issues are welcome; pull requests are not accepted for now.** The library is in alpha and its design and API
 still change quickly, so the maintainer makes all code changes. Pull requests from outside will be closed without
 review. Open an [issue](https://github.com/webispy/satin-glass/issues) for a bug or an idea, and describe the fix there
 if you have one. Report a security problem [privately](SECURITY.md), not in an issue. The

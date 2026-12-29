@@ -8,6 +8,8 @@ npm i @satin-glass/react
 
 The tokens and the behaviour core come with it as dependencies. React 18.2 or later.
 
+**Status: alpha.** Minor releases can change the API; the [changelog](https://github.com/webispy/satin-glass/blob/main/CHANGELOG.md) explains what changed and what to use instead. Browser support starts at around Chrome and Edge 113, Safari 17.2 and Firefox 121. The library has not yet been tested on real mobile devices or with screen readers.
+
 ```tsx
 import '@satin-glass/react/styles.css';
 import { ThemeProvider, createTheme, Button } from '@satin-glass/react';
@@ -25,4 +27,4 @@ Components are also exported by category (`@satin-glass/react/controls`, `/data`
 
 See the [docs](https://webispy.github.io/satin-glass/) for every component, and [Getting started](https://webispy.github.io/satin-glass/reference/#/guide/start) for the category table and which stylesheets each category needs.
 
-Licensed under [Apache-2.0](LICENSE).
+Licensed under [Apache-2.0](https://github.com/webispy/satin-glass/blob/main/LICENSE).

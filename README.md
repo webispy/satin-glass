@@ -9,6 +9,8 @@
 
 Satin Glass is a React UI library with a frosted glass look, written in TypeScript. It has buttons, form controls, tables, charts and components for chatting with AI agents.
 
+**Status: alpha.** The design and the API can still change from one minor release to the next, and a single maintainer makes all the changes. [Issues](https://github.com/webispy/satin-glass/issues) are welcome; pull requests are not accepted yet. See [Before you use it in a project](#before-you-use-it-in-a-project) for the requirements and what hasn't been tested yet.
+
 You can try every component in the [gallery](https://webispy.github.io/satin-glass/gallery/?lang=en).
 
 <a href="https://webispy.github.io/satin-glass/gallery/?lang=en">
@@ -90,7 +92,7 @@ English and Korean are built in. For other languages, supply your own translatio
 
 You'll need React 18.2 or later. Browser support starts at around Chrome and Edge 113, Safari 17.2 and Firefox 121. `@satin-glass/react` also renders on the server.
 
-Satin Glass is still at 0.x, so minor releases can change the API. The [changelog](CHANGELOG.md) explains what changed and what to use instead.
+Satin Glass is in alpha (0.x), so minor releases can change the API. The [changelog](CHANGELOG.md) explains what changed and what to use instead.
 
 We haven't yet tested the library on real mobile devices or with screen readers.
 
@@ -107,7 +109,7 @@ For a React app, installing `@satin-glass/react` is enough. `core` and `tokens` 
 
 ## Contributing
 
-[Issues](https://github.com/webispy/satin-glass/issues) are welcome. We're not accepting pull requests for now. Please report security problems [privately](SECURITY.md).
+[Issues](https://github.com/webispy/satin-glass/issues) are welcome. We're not accepting pull requests while the library is in alpha. Please report security problems [privately](SECURITY.md).
 
 [CONTRIBUTING.md](CONTRIBUTING.md) covers local setup and testing. The design principles are in the [design language](docs/design-language.md), written in Korean with an English summary.
 
