@@ -64,7 +64,6 @@ jobs:
       E2E_REFERENCE: all
       E2E_PAGES: reference
       E2E_TIMING: '0'
-      HOME: /root
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -75,7 +74,15 @@ jobs:
       - run: pnpm install --frozen-lockfile || pnpm install --frozen-lockfile   # a second try for a registry hiccup
       - run: pnpm build && pnpm --filter docs build
       # Korean and English side by side (run.mjs adds the English scan when E2E_FILES=spec/axe.spec.mjs runs with E2E_REFERENCE=all)
-      - run: node tests/e2e/run.mjs
+      - run: |
+          # the image's browsers run as root, and Firefox starts only when the home directory is root's too. Set here and
+          # not in the job's `env`: there the runner's own `docker exec` reads it and warns, at every step, that it
+          # cannot open /root/.docker/config.json
+          export HOME=/root
+          # the checkout belongs to the runner's user, not to root: without this git refuses to read it, and run.mjs
+          # records "?" for the commit of a failed suite
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          node tests/e2e/run.mjs
       - name: Warn about suites that passed only on their second run
         if: always()
         run: node tests/e2e/flaky-report.mjs
