@@ -6,7 +6,7 @@
    code into generated/specs.json when the docs start or build, and scripts/docs-props.mjs from the types into
    generated/props.json. Each entry links to its demo in the gallery, where a demo names it. */
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, List, ListItem, SearchField, Select, Text } from '@satin-glass/react';
+import { Code, Link, List, ListItem, SearchField, Select, Text } from '@satin-glass/react';
 import { PanelsTopLeft } from 'lucide-react';
 import SPECS from '../generated/specs.json';
 import { ALL, ApiTable, CodeLines, Params, Returns, TypeText } from '../api';
@@ -79,6 +79,18 @@ const joined = (map: Record<string, Pair>, k: string, t: (p: Pair) => string) =>
 export const kept = { q: '', cat: 'all', scroll: 0, from: '', moved: false };
 export const own = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
 
+/* @satin-glass/a2ui has no entries here (they are generated from @satin-glass/react): what a search may ask for by
+   name is pointed to its README instead */
+const A2UI = ['@satin-glass/a2ui', 'useA2ui', 'A2uiSurfaces', 'A2uiSurface', 'A2uiProvider', 'satinCatalogs', 'satinCatalogV1'].map((n) => n.toLowerCase());
+const A2UI_README = 'https://github.com/webispy/satin-glass/blob/main/packages/a2ui/README.md';
+/** What the index and the rail say when a search (lower case, without spaces) finds no entry. It goes in a
+    `role="status"` element that stays mounted, so that a screen reader hears it arrive. */
+export function NoMatch({ k }: { k: string }) {
+  if (!A2UI.some((n) => n.includes(k))) return <L en="Nothing matches." ko="맞는 항목이 없습니다." />;
+  return <L en={<>No entry here. See the <Link href={A2UI_README}>README</Link> of <Code>@satin-glass/a2ui</Code>, a separate package.</>}
+    ko={<>여기에는 항목이 없습니다. 별도 패키지인 <Code>@satin-glass/a2ui</Code>의 <Link href={A2UI_README}>README</Link>(영어)를 보세요.</>} />;
+}
+
 /** Every entry, A to Z, with a search and a category; `only` narrows it to a former API tab's entries (an old link to
     #/page/api), the gallery page `from`. */
 export function Index({ only, from }: { only?: string[]; from?: { id: string; label: Pair } }) {
@@ -118,6 +130,11 @@ export function Index({ only, from }: { only?: string[]; from?: { id: string; la
       {only && from && (
         <Text as="p" tone="secondary" className="specs__from">{t({ en: 'The entries the API tab of the gallery’s ', ko: '갤러리 ' })}<Link href={site('gallery', `#/${from.id}`)}>{t(from.label)}</Link>{t({ en: ' page used to list. ', ko: ' 페이지의 API 탭에 있던 항목입니다. ' })}<Link href="#/">{t({ en: 'All entries', ko: '전체 항목' })}</Link></Text>
       )}
+      {!only && (
+        <Text as="p" tone="secondary" className="specs__from"><L
+          en={<><Code>useA2ui</Code>, which keeps a session of an agent’s A2UI messages, and <Code>A2uiSurfaces</Code>, which draws it, are in a separate, experimental package, <Code>@satin-glass/a2ui</Code>. Its <Link href={A2UI_README}>README</Link> lists the options, and the gallery’s <Link href={site('gallery', '#/a2ui')}>A2UI</Link> page shows them working.</>}
+          ko={<>에이전트의 A2UI 메시지를 받아 세션을 관리하는 <Code>useA2ui</Code>와 그 화면을 그리는 <Code>A2uiSurfaces</Code>는 실험 단계의 별도 패키지 <Code>@satin-glass/a2ui</Code>에 있습니다. 옵션은 <Link href={A2UI_README}>README</Link>(영어)에 정리되어 있고, 동작은 갤러리의 <Link href={site('gallery', '#/a2ui')}>A2UI</Link> 페이지에서 볼 수 있습니다.</>} /></Text>
+      )}
       <div className="specs__tools">
         <SearchField aria-label={t({ en: 'Find a component, type, hook or function', ko: '컴포넌트, 타입, 훅, 함수 찾기' })} placeholder="Button, useToast…" value={q} onChange={(e) => setQ(e.target.value)} clearable onClear={() => setQ('')} />
         <Select aria-label={t({ en: 'Category', ko: '카테고리' })} value={cat} onChange={(v) => setCat(v)}
@@ -142,7 +159,7 @@ export function Index({ only, from }: { only?: string[]; from?: { id: string; la
         </Section>
       ))}
       </div>
-      {groups.every((g) => !g.names.length) && <Text tone="secondary">{t({ en: 'Nothing matches.', ko: '맞는 항목이 없습니다.' })}</Text>}
+      <div role="status">{groups.every((g) => !g.names.length) && <Text tone="secondary"><NoMatch k={q.trim().toLowerCase().replace(/\s+/g, '')} /></Text>}</div>
     </Page>
   );
 }

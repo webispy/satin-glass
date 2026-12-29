@@ -8,7 +8,7 @@ npm i @satin-glass/react
 
 The tokens and the behaviour core come with it as dependencies. React 18.2 or later.
 
-**Status: alpha.** Minor releases can change the API; the [changelog](https://github.com/webispy/satin-glass/blob/main/CHANGELOG.md) explains what changed and what to use instead. Browser support starts at around Chrome and Edge 113, Safari 17.2 and Firefox 121. The library has not yet been tested on real mobile devices or with screen readers.
+**Status: alpha.** Minor releases can change the API; the [changelog](https://github.com/webispy/satin-glass/blob/main/CHANGELOG.md) explains what changed and what to use instead. Browser support starts at around Chrome and Edge 113, Safari 17.2 and Firefox 121; [Supported versions](https://github.com/webispy/satin-glass/blob/main/README.md#supported-versions) says which versions are tested. The library has not yet been tested on real mobile devices or with screen readers.
 
 ```tsx
 import '@satin-glass/react/styles.css';

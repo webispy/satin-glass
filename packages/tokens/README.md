@@ -18,4 +18,4 @@ As TypeScript values:
 import { palette, themes, space, radius, typography, motions } from '@satin-glass/tokens';
 ```
 
-Licensed under [Apache-2.0](LICENSE).
+Licensed under [Apache-2.0](https://github.com/webispy/satin-glass/blob/main/LICENSE).

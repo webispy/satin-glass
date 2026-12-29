@@ -14,4 +14,4 @@ import '@satin-glass/core/styles.css';        // every component style
 // or '@satin-glass/core/styles.layer.css' to keep everything in @layer satin-glass
 ```
 
-Licensed under [Apache-2.0](LICENSE).
+Licensed under [Apache-2.0](https://github.com/webispy/satin-glass/blob/main/LICENSE).

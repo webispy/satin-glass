@@ -118,7 +118,9 @@ import { ThemeProvider, createTheme, Button } from '@satin-glass/react';
         <a href="https://github.com/webispy/satin-glass">GitHub</a>
         <a href="https://www.npmjs.com/package/@satin-glass/react">npm</a>
         <a href="https://github.com/webispy/satin-glass/blob/main/CHANGELOG.md">{t({ en: 'Changelog', ko: '변경 내역' })}</a>
-        <span>{t({ en: 'Icons from Lucide, ISC License.', ko: '아이콘: Lucide, ISC 라이선스.' })}</span>
+        {/* written by the build (vite.config.ts): a dev server has no such file */}
+        <a href="./third-party-licences.txt">{t({ en: 'Third-party licences', ko: '서드파티 라이선스' })}</a>
+        <span>{t({ en: 'Font: Pretendard. Icons: Lucide.', ko: '글꼴: Pretendard. 아이콘: Lucide.' })}</span>
       </footer>
     </div>
   );

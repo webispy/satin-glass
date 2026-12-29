@@ -302,8 +302,9 @@ The four packages are versioned together. A release is one commit, `release: X.Y
 commit in UTC), and fresh sizes from
 `pnpm build && node scripts/sizes.mjs` (`scripts/sizes.json`, `docs/bundle-sizes.md`). The changelog section is written then, from the commits and merged pull requests since the last tag
 (`git log <last-tag>..main`, `gh pr list --state merged`), as release notes: `Breaking changes` first, each with
-what to do instead, then `Added`, `Changed` and `Fixed` — one line per entry, with its issue or pull request number,
-in what an app sees, not how it was built; the docs site's changes briefly; tests, CI and tooling in a line or two.
+its package or packages in front (`[react]`), what to do instead and, where an API changed shape, the code before and
+after; then `Added`, `Changed` and `Fixed` — one line per entry, with its issue or pull request number, in what an app
+sees, not how it was built; the docs site's changes briefly; tests, CI and tooling in a line or two.
 Before the release commit is pushed, `pnpm typecheck`, `pnpm test`, `node scripts/docs-props.mjs --check` and the
 full `pnpm e2e` pass: every suite in all three engines, plus the Chromium runs (each theme, motion personality and
 reduced setting; the render matrix and the axe scan with the docs in English). `pnpm perf` (frame pacing with the CPU

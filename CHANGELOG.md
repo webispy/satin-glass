@@ -1,26 +1,36 @@
 # Changelog
 
+Each entry under Breaking changes starts with the package or packages it concerns: `[react]` is `@satin-glass/react`, `[a2ui]` is `@satin-glass/a2ui`, and so on. A block under an entry shows the code before (`-`) and after (`+`).
+
 ## 0.11.0 — 2026-12-27
 
 Table columns a reader can resize and rows that open to show details, a date and time picker, a page grid, a heatmap, a transition graph and a sequence chart, high contrast that follows the nearest theme, and a review of the whole library: some 290 points of correctness, keyboard use, contrast, layout and motion.
 
 ### Breaking changes
-- **`DataTable`**: a cell that holds a field, a slider or a group such as `SegmentedControl` keeps the focus itself instead of handing it to the control, so the arrow keys go on through the grid. F2 (or Enter, in a table without `onRowClick`) goes in, and Escape or F2 comes back out; update tests that arrow to such a cell and type. In a selectable table, Space on an app's own control stays the control's, and a press on a `<select>`, a `<textarea>`, an editor or a `<summary>` no longer calls `onRowClick`. (#600, #31)
-- **`Breadcrumbs`**: a level folded into the "…" menu is a link the browser follows, `onClick` first, as in the trail; before, its `onClick` replaced the link. If `onClick` does its own navigation, call `preventDefault()` on the event, which is now the press itself, its `currentTarget` the menu's item. In tests, check the item's `href`, not a call of `location.assign`. (#600, #623)
-- **`Slider`**: a `max` that is not a whole number of steps from `min` is no longer reached: the top is the last step below it, by key, drag and End alike (0 to 10 by 3 ends at 9). Give a `max` on the grid, or a `step` that reaches it. (#603)
-- **`Slider`**: `onChangeEnd` gives the value the user asked for last, not the one the app kept, and a key that changes nothing (End at the top) no longer calls it. An app that adjusts or declines a value in `onChange` should do the same in `onChangeEnd`. (#603)
-- **`Slider`** under a finger or a pen: a tap sets the value on release, and a drag from 6 px sideways, so that a vertical swipe scrolls the page. A mouse sets it as it presses, as before. Update tests that press a slider by touch and expect `onChange` before the release. (#602)
-- **`Combobox`** `readOnly` now prevents editing, as on a native input: no list opens, the clear, chip-remove and list buttons are not shown, and `required` does not hold back the form. Leave it out of a field that should stay editable. (#603)
-- **`ContextMenu`**: a child that is an HTML element is no longer wrapped in a `<span style="display: contents">`. Update selectors and snapshots that go through the span; a component's element is still wrapped, so in a table or a list give the `<tr>` or `<li>` itself, with the component inside it. (#606)
-- **`SourceList`, `Citation`, `AttachmentCard`**: an address outside the allowed schemes is no longer a link, so a `javascript:` address no longer runs in the app's page under React 18. A `Source`'s `url` links when it is `http`, `https`, `mailto` or has no scheme, and is shown as text otherwise; an `AttachmentCard`'s `href` links when it is `http`, `https`, `blob`, `data` or has no scheme, and is left out otherwise. For a scheme of your own, draw a `Link`, or open the file with `onOpen`. (#606)
-- **`Composer`**: a paste of plain text and HTML whose only files are images goes in as text and no longer calls `onFiles`, as Excel, PowerPoint and OneNote put a picture of the copied text beside it. To take that picture, read the clipboard in your own `onPaste`. (#607)
-- **`Dialog`, `Sheet`, `Drawer`, `Menu`** and the other overlays stay open on an Escape whose event was already prevented. If a handler of yours calls `preventDefault()` on Escape and still expects the overlay to close, leave the event alone. (#600)
-- **`ListItem`, `Breadcrumbs`**: `href=""` is a link to the current document, as it is on `Button`, `SidebarItem` and `Tag`; before, it drew a plain row or a button. Leave `href` out, or pass `undefined`, where there is no link. (#611)
-- **Types**: `MenuItemProps` is a union of `MenuItemButtonProps` and `MenuItemLinkProps`, so an `interface` can no longer extend it: extend `MenuItemButtonProps`, or write a `type` with `&`. `ComponentProps<typeof SpanChart>` is a union too; `SpanChartProps` is still the time form. (#623, #35)
-- **Tests that look for words or roles**: charts write a negative number with the minus sign (−), not a hyphen; `Pagination` draws the gap as three dots, not the character "…"; a queued `AttachmentCard`'s state and size are separate elements; and `ApprovalRequest` and `QuestionRequest` hold a `role="alert"` element from the start, empty until there is an error. Update tests that match the old text, or that take any `role="alert"` for an error: check its words. (#605, #609)
-- **`@satin-glass/a2ui`**: `A2uiSurface` draws nothing until the agent has created its surface, and nothing again once it is deleted; `A2uiSurfaces` has no role or name while it holds no surface, except while it has the focus. Put a placeholder, or a style that must stay, on an element of your own. (#605)
-- **`@satin-glass/a2ui`**: `useA2ui` refuses a message with more than 100,000 values (or more than 20,000 besides the text, numbers and nulls in a list's records) and reports it through `onReport`. A `Table` of 5,000 rows with 18 fields still fits; for more, have the agent fill the data model over several `updateDataModel` messages. (#684)
-- **`@satin-glass/a2ui`**: `A2uiWords` has a new required key, `scrollList`: add it to a full dictionary, or type one that overrides only some words as `Partial<A2uiWords>`. A filterable `ChoicePicker` also says "No matching options" in a `role="status"` element, so `getByText` finds the words twice: find the status by its role. (#605)
+- [react] **`DataTable`**: a cell that holds a field, a slider or a group such as `SegmentedControl` keeps the focus itself instead of handing it to the control, so the arrow keys go on through the grid. F2 (or Enter, in a table without `onRowClick`) goes in, and Escape or F2 comes back out; update tests that arrow to such a cell and type. In a selectable table, Space on an app's own control stays the control's, and a press on a `<select>`, a `<textarea>`, an editor or a `<summary>` no longer calls `onRowClick`. (#600, #31)
+- [react] **`Breadcrumbs`**: a level folded into the "…" menu is a link the browser follows, `onClick` first, as in the trail; before, its `onClick` replaced the link. If `onClick` does its own navigation, call `preventDefault()` on the event, which is now the press itself, its `currentTarget` the menu's item. In tests, check the item's `href`, not a call of `location.assign`. (#600, #623)
+  ```diff
+  - onClick: () => router.push('/orders')
+  + onClick: (e) => { e.preventDefault(); router.push('/orders'); }
+  ```
+- [react] **`Slider`**: a `max` that is not a whole number of steps from `min` is no longer reached: the top is the last step below it, by key, drag and End alike (0 to 10 by 3 ends at 9). Give a `max` on the grid, or a `step` that reaches it. (#603)
+- [react] **`Slider`**: `onChangeEnd` gives the value the user asked for last, not the one the app kept, and a key that changes nothing (End at the top) no longer calls it. An app that adjusts or declines a value in `onChange` should do the same in `onChangeEnd`. (#603)
+- [react] **`Slider`** under a finger or a pen: a tap sets the value on release, and a drag from 6 px sideways, so that a vertical swipe scrolls the page. A mouse sets it as it presses, as before. Update tests that press a slider by touch and expect `onChange` before the release. (#602)
+- [react] **`Combobox`** `readOnly` now prevents editing, as on a native input: no list opens, the clear, chip-remove and list buttons are not shown, and `required` does not hold back the form. Leave it out of a field that should stay editable. (#603)
+- [react] **`ContextMenu`**: a child that is an HTML element is no longer wrapped in a `<span style="display: contents">`. Update selectors and snapshots that go through the span; a component's element is still wrapped, so in a table or a list give the `<tr>` or `<li>` itself, with the component inside it. (#606)
+- [react] **`SourceList`, `Citation`, `AttachmentCard`**: an address outside the allowed schemes is no longer a link, so a `javascript:` address no longer runs in the app's page under React 18. A `Source`'s `url` links when it is `http`, `https`, `mailto` or has no scheme, and is shown as text otherwise; an `AttachmentCard`'s `href` links when it is `http`, `https`, `blob`, `data` or has no scheme, and is left out otherwise. For a scheme of your own, draw a `Link`, or open the file with `onOpen`. (#606)
+- [react] **`Composer`**: a paste of plain text and HTML whose only files are images goes in as text and no longer calls `onFiles`, as Excel, PowerPoint and OneNote put a picture of the copied text beside it. To take that picture, read the clipboard in your own `onPaste`. (#607)
+- [react] **`Dialog`, `Sheet`, `Drawer`, `Menu`** and the other overlays stay open on an Escape whose event was already prevented. If a handler of yours calls `preventDefault()` on Escape and still expects the overlay to close, leave the event alone. (#600)
+- [react] **`ListItem`, `Breadcrumbs`**: `href=""` is a link to the current document, as it is on `Button`, `SidebarItem` and `Tag`; before, it drew a plain row or a button. Leave `href` out, or pass `undefined`, where there is no link. (#611)
+- [react] **Types**: `MenuItemProps` is a union of `MenuItemButtonProps` and `MenuItemLinkProps`, so an `interface` can no longer extend it: extend `MenuItemButtonProps`, or write a `type` with `&`. `ComponentProps<typeof SpanChart>` is a union too; `SpanChartProps` is still the time form. (#623, #35)
+  ```diff
+  - interface RowItemProps extends MenuItemProps { count: number }
+  + interface RowItemProps extends MenuItemButtonProps { count: number }
+  ```
+- [react] **Tests that look for words or roles**: charts write a negative number with the minus sign (−), not a hyphen; `Pagination` draws the gap as three dots, not the character "…"; a queued `AttachmentCard`'s state and size are separate elements; and `ApprovalRequest` and `QuestionRequest` hold a `role="alert"` element from the start, empty until there is an error. Update tests that match the old text, or that take any `role="alert"` for an error: check its words. (#605, #609)
+- [a2ui] `A2uiSurface` draws nothing until the agent has created its surface, and nothing again once it is deleted; `A2uiSurfaces` has no role or name while it holds no surface, except while it has the focus. Put a placeholder, or a style that must stay, on an element of your own. (#605)
+- [a2ui] `useA2ui` refuses a message with more than 100,000 values (or more than 20,000 besides the text, numbers and nulls in a list's records) and reports it through `onReport`. A `Table` of 5,000 rows with 18 fields still fits the message limit; for more, have the agent fill the data model over several `updateDataModel` messages. (#684)
+- [a2ui] `A2uiWords` has a new required key, `scrollList`: add it to a full dictionary, or type one that overrides only some words as `Partial<A2uiWords>`. A filterable `ChoicePicker` also says "No matching options" in a `role="status"` element, so `getByText` finds the words twice: find the status by its role. (#605)
 
 ### Added
 - `DataTable` columns a reader can resize: `resizable` and `minWidth` on a column, and `columnWidths`, `defaultColumnWidths` and `onColumnWidthsChange` on the table. A column is dragged by its end edge in the header; pressing the grip opens a panel with the width, two steps and a reset, which the keyboard reaches too. (#32)
@@ -105,14 +115,22 @@ Table columns a reader can resize and rows that open to show details, a date and
 A split view whose side pane folds into a sheet and collapses, a status bar, a tree view, a diff view and a span chart for an agent's run, tags that link, built-in words in any language through the theme, plain functions a server component can call, a ref and an app's attributes on nearly every component, open shadow roots, the Satin catalog for `@satin-glass/a2ui`, and fixes from an audit of the packages (#395, #460).
 
 ### Breaking changes
-- **`MenuItem`, `ActionSheet` actions, `ListItem`, `Text`**: the type of `tone` no longer takes `'default'`, deprecated in 0.9. Use `'neutral'`, or leave the option out; at run time `'default'` still draws the plain tone. (#460)
-- **`DataTable`**: a row's checkbox is named after its row, the built-in words and the row's header cell (the first column shown) in the language's order ("Select row Alice", "Alice 행 선택"), not the plain "Select row" ("행 선택"). Find a row's checkbox by its new name, or name it yourself with `labels.selectRow`, which may now return `undefined` or a blank string for the built-in name. (#395)
-- **`DataTable`**: an app's `aria-describedby` goes on the `grid` table, beside its `aria-label`, not on the box that scrolls around it. Read it from `role="grid"`; to describe a region around the table, wrap the table in an element of your own and describe that. (#407)
-- **`SearchField`**'s `search` landmark is named after its field (an app's `aria-labelledby`, else `aria-label`, `label` or the built-in word), so `getByLabelText('Search')` finds two elements. Use `getByRole('searchbox', { name: 'Search' })`; `landmark={false}` leaves the landmark out. (#395)
-- **`TabBar`** leaves the up and down arrows to the page, as a horizontal tab list should, so they scroll the page instead of selecting a tab. Use Left and Right; update tests that step a tab bar by Up or Down. (#389)
-- **`@satin-glass/a2ui`**: the default URL policy loads an agent's media (image, video, audio, poster) only from the page's own origin and from `data:` media URLs, no longer from any https origin, and requests images with no referrer. Allow another origin, such as your CDN, with `allowUrl` on top of `defaultAllowUrl`, as `@satin-glass/a2ui`'s README shows. (#460)
-- **`@satin-glass/a2ui`**: `A2uiWords` has five new required keys (`loading`, `rowsShown`, `up`, `down`, `noChange`): add them to a full dictionary, or type one that overrides only some words as `Partial<A2uiWords>`. `Diagnostic.code` has four new cases (`invalid-data`, `rows-cut`, `refused-catalog`, `unknown-ref`) for an exhaustive switch to handle. (#407, #408)
-- **`@satin-glass/a2ui`**: a surface region is named by a hidden span inside it, and its content sits in an inner wrapper (which carries the agent's `lang` when given), so surfaces are no longer the region's direct children and an empty region's `textContent` holds its name. Update selectors and tests that rely on either. (#454)
+- [react] **`MenuItem`, `ActionSheet` actions, `ListItem`, `Text`**: the type of `tone` no longer takes `'default'`, deprecated in 0.9. Use `'neutral'`, or leave the option out; at run time `'default'` still draws the plain tone. (#460)
+  ```diff
+  - <Text tone="default">Saved</Text>
+  + <Text tone="neutral">Saved</Text>
+  ```
+- [react] **`DataTable`**: a row's checkbox is named after its row, the built-in words and the row's header cell (the first column shown) in the language's order ("Select row Alice", "Alice 행 선택"), not the plain "Select row" ("행 선택"). Find a row's checkbox by its new name, or name it yourself with `labels.selectRow`, which may now return `undefined` or a blank string for the built-in name. (#395)
+- [react] **`DataTable`**: an app's `aria-describedby` goes on the `grid` table, beside its `aria-label`, not on the box that scrolls around it. Read it from `role="grid"`; to describe a region around the table, wrap the table in an element of your own and describe that. (#407)
+- [react] **`SearchField`**'s `search` landmark is named after its field (an app's `aria-labelledby`, else `aria-label`, `label` or the built-in word), so `getByLabelText('Search')` finds two elements. Use `getByRole('searchbox', { name: 'Search' })`; `landmark={false}` leaves the landmark out. (#395)
+- [react] **`TabBar`** leaves the up and down arrows to the page, as a horizontal tab list should, so they scroll the page instead of selecting a tab. Use Left and Right; update tests that step a tab bar by Up or Down. (#389)
+- [a2ui] The default URL policy loads an agent's media (image, video, audio, poster) only from the page's own origin and from `data:` media URLs, no longer from any https origin, and requests images with no referrer. Allow another origin, such as your CDN, with `allowUrl` on top of `defaultAllowUrl`, as `@satin-glass/a2ui`'s README shows. (#460)
+  ```diff
+  - useA2ui({ onOutbound })
+  + useA2ui({ onOutbound, allowUrl: (url, use) => url.origin === 'https://cdn.example.com' || defaultAllowUrl(url, use) })
+  ```
+- [a2ui] `A2uiWords` has five new required keys (`loading`, `rowsShown`, `up`, `down`, `noChange`): add them to a full dictionary, or type one that overrides only some words as `Partial<A2uiWords>`. `Diagnostic.code` has four new cases (`invalid-data`, `rows-cut`, `refused-catalog`, `unknown-ref`) for an exhaustive switch to handle. (#407, #408)
+- [a2ui] A surface region is named by a hidden span inside it, and its content sits in an inner wrapper (which carries the agent's `lang` when given), so surfaces are no longer the region's direct children and an empty region's `textContent` holds its name. Update selectors and tests that rely on either. (#454)
 
 ### Added
 - `SplitView` and `useSplitView`: a main pane and a side pane, split from `breakpoint` (900 px of its own width) and below it in a sheet or a drawer the app opens; `sidePlacement`, `variant` (`attached` or `panels`), `resizable` (a separator dragged, moved by the arrow keys or stepped by a press), `collapsed` to fold the side pane away while wide and bring it back at its size, and panes that nest. (#418, #26)
@@ -144,7 +162,7 @@ A split view whose side pane folds into a sheet and collapses, a status bar, a t
 - A `Menu`'s type-ahead takes letters typed within 600 ms as one search, and a Hangul consonant finds the syllables it begins, as `Select` and the wheels do. (#395)
 - `Stepper` keeps its value within `min` and `max` when it shows and steps from it: with `value={0}` and `min={10}`, the first + gives 11. `Slider` and `Stepper` take a `step` that is not a positive number as 1. (#395)
 - `DataTable`'s selection checkboxes belong to no form, so resetting a form around the table leaves the selection as it is. (#395)
-- The table rules no longer use `!important`, so an app can restyle the check, group, empty and busy cells under `styles.layer.css`; the README names the few `!important` declarations left and where they are listed. (#460)
+- The table rules no longer use `!important`, so an app can restyle the check, group, empty and busy cells under `styles.layer.css`; the few `!important` declarations left are described in [Getting started](https://webispy.github.io/satin-glass/reference/?lang=en#/guide/start) (in 0.10.0, they were in the README) and listed in [`css-allowlist.json`](https://github.com/webispy/satin-glass/blob/main/packages/core/test/css-allowlist.json). (#460)
 - `@satin-glass/a2ui` takes any A2UI 0.17 patch release as a peer (`~0.17.0`). (#395)
 
 ### Fixed
@@ -173,15 +191,20 @@ Tests and tooling: the e2e suites, all but the timing and performance scripts, r
 Components for an agent's work (tool calls, a task list, approval and question requests, cited sources, versions of an answer, a streaming log), a single-choice chip group and a status dot, tables that copy, export and fit their columns, horizontal bar charts, required choice fields, overlays that always stack in the order they were opened, a minified stylesheet, and `@satin-glass/a2ui` published with the other packages.
 
 ### Breaking changes
-- **`Dialog`** is a `dialog` unless `role` says otherwise (it was an `alertdialog`). Set `role="alertdialog"` on a confirmation that needs an answer at once, such as deleting; 0.8 already takes it, so it can be set before upgrading. (#419)
-- **`Card`** renders one native control or none: a plain card is a `div` or the container tag `as` names (`article`, `section`, `li`…) and takes no `onClick`; `interactive` is a `<button>`; `href` is an `<a>`, and `component` takes a router's link. `as` no longer takes `"a"`, `"button"` or a component, and `interactive as={X}` is gone: use `interactive`, `href` or `component`. (#303)
-- **`ListSection`**'s header is an `h2` (it was an `h3`). Pass `level={3}` for the old element. (#303)
-- **`AppBar`**'s large title is an `aria-hidden` `div`, no longer an `aria-hidden` `h2`: the bar's own heading names the page. Update selectors or tests that find it as an `h2`. (#303)
-- **`Toaster`**: toasts no longer carry `role="status"` or `role="alert"` each; one pair of hidden live regions per `Toaster` announces them, so find a visible toast in the notifications region, or by its text. A toast with an `action` and no `duration` now stays until it is dismissed: pass a `duration` to keep it timed, and make its action reachable another way too. Every toast has a dismiss button. (#311)
-- **Accessible names**: a `WeekdayPicker` day is named by its label, then its full name when they differ ("T (Thursday)", "화 (화요일)"), not by the full name alone. Update tests that find days by exact name. (#303)
-- **`Slider`, `SegmentedControl`, `PageControl`**: an app's `onKeyDown` runs first and no longer replaces the component's keys; call `preventDefault()` to stop them. (#395)
-- **`TextField`, `Checkbox`, `Radio`**: an app's `aria-describedby` is joined with the component's own, the app's ids first, instead of replacing it. Update tests that check an exact `aria-describedby`. (#395)
-- **`Wheel`** (and `TimePicker`'s wheels): Up and Page Up raise the value and Down and Page Down lower it, as a spin button's do, and Home and End go to the lowest and highest values. On a column that counts up, that reverses the arrow keys. Update tests that step a wheel by key. (#301)
+- [react] **`Dialog`** is a `dialog` unless `role` says otherwise (it was an `alertdialog`). Set `role="alertdialog"` on a confirmation that needs an answer at once, such as deleting; 0.8 already takes it, so it can be set before upgrading. (#419)
+- [react] **`Card`** renders one native control or none: a plain card is a `div` or the container tag `as` names (`article`, `section`, `li`…) and takes no `onClick`; `interactive` is a `<button>`; `href` is an `<a>`, and `component` takes a router's link. `as` no longer takes `"a"`, `"button"` or a component, and `interactive as={X}` is gone: use `interactive`, `href` or `component`. (#303)
+  ```diff
+  - const OrdersLink = (props: object) => <RouterLink to="/orders" {...props} />;
+  - <Card interactive as={OrdersLink}>Orders</Card>
+  + <Card component={RouterLink} to="/orders">Orders</Card>
+  ```
+- [react] **`ListSection`**'s header is an `h2` (it was an `h3`). Pass `level={3}` for the old element. (#303)
+- [react] **`AppBar`**'s large title is an `aria-hidden` `div`, no longer an `aria-hidden` `h2`: the bar's own heading names the page. Update selectors or tests that find it as an `h2`. (#303)
+- [react] **`Toaster`**: toasts no longer carry `role="status"` or `role="alert"` each; one pair of hidden live regions per `Toaster` announces them, so find a visible toast in the notifications region, or by its text. A toast with an `action` and no `duration` now stays until it is dismissed: pass a `duration` to keep it timed, and make its action reachable another way too. Every toast has a dismiss button. (#311)
+- [react] **Accessible names**: a `WeekdayPicker` day is named by its label, then its full name when they differ ("T (Thursday)", "화 (화요일)"), not by the full name alone. Update tests that find days by exact name. (#303)
+- [react] **`Slider`, `SegmentedControl`, `PageControl`**: an app's `onKeyDown` runs first and no longer replaces the component's keys; call `preventDefault()` to stop them. (#395)
+- [react] **`TextField`, `Checkbox`, `Radio`**: an app's `aria-describedby` is joined with the component's own, the app's ids first, instead of replacing it. Update tests that check an exact `aria-describedby`. (#395)
+- [react] **`Wheel`** (and `TimePicker`'s wheels): Up and Page Up raise the value and Down and Page Down lower it, as a spin button's do, and Home and End go to the lowest and highest values. On a column that counts up, that reverses the arrow keys. Update tests that step a wheel by key. (#301)
 
 ### Added
 - `ToolCall`: a row for a call an agent made to a tool, with its status, name, `title`, `icon`, main argument, running clock or time taken, and its input, output or grouped calls in a disclosure. (#19, #376, #377)
@@ -233,13 +256,13 @@ Tests and tooling: the unit tests also run under React 18; a pull request's e2e 
 A floating composer dock and a fuller composer, selected and compact list rows, a radio group for menus, anchored panels that keep clear of a phone's keyboard, one scrollbar for every scroll area, and fixes from an audit of every component.
 
 ### Breaking changes
-- **`ListItem`** with `href` and `onClick` now calls `onClick` on a click, before the link is followed, as `Button` and `Link` do. Drop `onClick` where it must not run. (#270)
-- **`Composer`**: `onFiles` is also called, with `[]` and the `DataTransfer`, for a drop that has file items but no files. Check the length before reading `files[0]`. (#196)
-- **`Composer`**: Attach now comes before `leading` (in the Tab order too), the control row scrolls on one line instead of wrapping, and `blockedReason` shows on a ledge above the card. Set `controlsOverflow="wrap"` (or `composerControlsOverflow: 'wrap'` in `createTheme`) to keep the wrapping row and the old order. (#251)
-- **`MessageList`** is now the containing block of anything its messages place absolutely. Put a menu or popover that must leave the list in a portal. (#255)
-- **Accessible names**: a `ChoiceList` option is named by its title alone (its description and `trailing` describe it); a badged `TabBar` tab reads "Saved 3", not "3 Saved"; an empty `DataTable` cell reads "None"; a `ColumnChooser` with hidden columns reads "Columns 8/10", not "Columns8/10". Update tests that find these by exact name. (#125, #268, #270)
-- **`PageControl`**: the focus roves on the dots; the group itself is no longer focusable and ignores keys sent to it. Focus the current dot (`aria-current="true"`) instead of the group. (#269)
-- **`Tag`, `ListItem`, `ChoiceList`**: icon slots size only an `<svg>` given directly or alone in one `<span>`. Pass the icon so, or size a deeper one yourself. (#131)
+- [react] **`ListItem`** with `href` and `onClick` now calls `onClick` on a click, before the link is followed, as `Button` and `Link` do. Drop `onClick` where it must not run. (#270)
+- [react] **`Composer`**: `onFiles` is also called, with `[]` and the `DataTransfer`, for a drop that has file items but no files. Check the length before reading `files[0]`. (#196)
+- [react] **`Composer`**: Attach now comes before `leading` (in the Tab order too), the control row scrolls on one line instead of wrapping, and `blockedReason` shows on a ledge above the card. Set `controlsOverflow="wrap"` (or `composerControlsOverflow: 'wrap'` in `createTheme`) to keep the wrapping row and the old order. (#251)
+- [react] **`MessageList`** is now the containing block of anything its messages place absolutely. Put a menu or popover that must leave the list in a portal. (#255)
+- [react] **Accessible names**: a `ChoiceList` option is named by its title alone (its description and `trailing` describe it); a badged `TabBar` tab reads "Saved 3", not "3 Saved"; an empty `DataTable` cell reads "None"; a `ColumnChooser` with hidden columns reads "Columns 8/10", not "Columns8/10". Update tests that find these by exact name. (#125, #268, #270)
+- [react] **`PageControl`**: the focus roves on the dots; the group itself is no longer focusable and ignores keys sent to it. Focus the current dot (`aria-current="true"`) instead of the group. (#269)
+- [react] **`Tag`, `ListItem`, `ChoiceList`**: icon slots size only an `<svg>` given directly or alone in one `<span>`. Pass the icon so, or size a deeper one yourself. (#131)
 
 ### Added
 - `ComposerDock`: a `Composer` floating over a `MessageList`, with `above`, `below`, `bottomInset` and `maxWidth`. `MessageList` gains `--sg-messagelist-end-inset` and `--sg-messagelist-frame-radius`, and handles Page Up, Page Down, Space and Shift+Space itself. (#246, #250, #258, #263)
@@ -289,14 +312,18 @@ Tests and tooling: e2e and CI run only the suites a change reaches; a failing su
 Components for a conversation with an agent or a language model (messages, the message list, the composer, attachments, streaming states, rich text and code), new form fields, two-month range calendars and negative bars, with fixes across overlays, charts and bundle size.
 
 ### Breaking changes
-- **`Tabs`** mounts each tab's content afresh when the tab changes, so state inside a tab is not kept for a return. Hold state that must survive in the app, above `Tabs`. (#121)
-- **`ListItem`** with `onClick` or `href` gives its `ref`, `style` and most other attributes to its button or link, not the list item; the `ref` type widens from `HTMLLIElement` to `HTMLElement`. Use `ref.current?.closest('li')` to reach the list item. (#117)
-- **`Select`, `Combobox`, `DatePicker`, `DateRangePicker`, `TimePicker`, `RadioGroup`**: a non-blank `aria-label` now replaces `label` as the accessible name. A `Select`'s name omits its value and placeholder ("Select…" when unlabelled); an unlabelled picker adds what it shows, or its built-in placeholder ("Select a date", for one). Update tests that find these controls by exact name. (#120)
-- **`Button`, `IconButton`**: a `loading` button is no longer natively disabled once hydrated; it keeps the focus and uses `aria-disabled`. Code and tests that expect `disabled` should check `aria-disabled`. (#122)
-- **`Menu`, `Popover`**: an open panel whose `anchor` becomes `null` keeps its current anchor instead of closing. Close it with `open={false}`.
-- **`TextField multiline`** grows with its text from `minRows` (or `rows`, 3 by default) with no upper bound and no resize handle; it was a fixed 88 px box. Set `maxRows` to cap it. (#7)
-- **`BarChart`** draws negative values below a zero line. To keep the old drawing, clamp finite negative values to 0, leaving gaps as gaps. (#156)
-- **`DateRangePicker`** no longer takes `autoFocus`, and **`SegmentedControl`** no longer takes `children` (which it ignored). Remove these options. (#11)
+- [react] **`Tabs`** mounts each tab's content afresh when the tab changes, so state inside a tab is not kept for a return. Hold state that must survive in the app, above `Tabs`. (#121)
+- [react] **`ListItem`** with `onClick` or `href` gives its `ref`, `style` and most other attributes to its button or link, not the list item; the `ref` type widens from `HTMLLIElement` to `HTMLElement`. Use `ref.current?.closest('li')` to reach the list item. (#117)
+  ```diff
+  - const item = ref.current;
+  + const item = ref.current?.closest('li');
+  ```
+- [react] **`Select`, `Combobox`, `DatePicker`, `DateRangePicker`, `TimePicker`, `RadioGroup`**: a non-blank `aria-label` now replaces `label` as the accessible name. A `Select`'s name omits its value and placeholder ("Select…" when unlabelled); an unlabelled picker adds what it shows, or its built-in placeholder ("Select a date", for one). Update tests that find these controls by exact name. (#120)
+- [react] **`Button`, `IconButton`**: a `loading` button is no longer natively disabled once hydrated; it keeps the focus and uses `aria-disabled`. Code and tests that expect `disabled` should check `aria-disabled`. (#122)
+- [react] **`Menu`, `Popover`**: an open panel whose `anchor` becomes `null` keeps its current anchor instead of closing. Close it with `open={false}`.
+- [react] **`TextField multiline`** grows with its text from `minRows` (or `rows`, 3 by default) with no upper bound and no resize handle; it was a fixed 88 px box. Set `maxRows` to cap it. (#7)
+- [react] **`BarChart`** draws negative values below a zero line. To keep the old drawing, clamp finite negative values to 0, leaving gaps as gaps. (#156)
+- [react] **`DateRangePicker`** no longer takes `autoFocus`, and **`SegmentedControl`** no longer takes `children` (which it ignored). Remove these options. (#11)
 
 ### Added
 - `Message` and `MessageCopyButton`: one turn of a conversation — the user's bubble, an assistant's open text or a system notice — with author, time, actions and send status. (#13)
@@ -342,10 +369,18 @@ Components for a conversation with an agent or a language model (messages, the m
 Components for comparing items across several measures (column chooser, multi-value combobox, filter bar, wrapping tabs, scatter chart), a theme locale, a richer sidebar, right-to-left layout and many overlay, chart, table and server-rendering fixes.
 
 ### Breaking changes
-- **`SidebarSection`** wraps its items and takes its heading as the required `header`: `<SidebarSection header="Library"><SidebarItem …/></SidebarSection>`. Move the heading text to `header` and the items inside; items with no heading go straight into `Sidebar`.
-- **`Sidebar`**'s outer element is a `<div>` panel with the `<nav>` landmark inside it. `aria-label`, `aria-labelledby`, `aria-describedby` and `role` still go to the landmark; the ref, `id`, `className`, `style` and other attributes go to the panel.
-- **`useBridge`, `glassClass` and `cx` are no longer exported.** Replace `useBridge` with `SegmentedControl`, `TabBar` or `Tabs`; `glassClass` with `<Glass as={…} variant={…} level={…}>` (add `pressable` where it was passed, `light={false}` for the styling alone); `cx` with any class-name helper.
-- **The default locale is `en-US`.** Date, time and weekday components and `describeWeekdays` defaulted to `ko-KR`; charts and `DataTable` sorting used the runtime's locale. A Korean app sets `createTheme({ locale: 'ko-KR' })`; standalone `describeWeekdays` calls pass `{ locale: 'ko-KR' }`.
+- [react] **`SidebarSection`** wraps its items and takes its heading as the required `header`: `<SidebarSection header="Library"><SidebarItem …/></SidebarSection>`. Move the heading text to `header` and the items inside; items with no heading go straight into `Sidebar`.
+  ```diff
+  - <SidebarSection>Library</SidebarSection><SidebarItem>Albums</SidebarItem>
+  + <SidebarSection header="Library"><SidebarItem>Albums</SidebarItem></SidebarSection>
+  ```
+- [react] **`Sidebar`**'s outer element is a `<div>` panel with the `<nav>` landmark inside it. `aria-label`, `aria-labelledby`, `aria-describedby` and `role` still go to the landmark; the ref, `id`, `className`, `style` and other attributes go to the panel.
+- [react] **`useBridge`, `glassClass` and `cx` are no longer exported.** Replace `useBridge` with `SegmentedControl`, `TabBar` or `Tabs`; `glassClass` with `<Glass as={…} variant={…} level={…}>` (add `pressable` where it was passed, `light={false}` for the styling alone); `cx` with any class-name helper.
+  ```diff
+  - <button className={glassClass('regular', true)}>Save</button>
+  + <Glass as="button" pressable light={false}>Save</Glass>
+  ```
+- [react] **The default locale is `en-US`.** Date, time and weekday components and `describeWeekdays` defaulted to `ko-KR`; charts and `DataTable` sorting used the runtime's locale. A Korean app sets `createTheme({ locale: 'ko-KR' })`; standalone `describeWeekdays` calls pass `{ locale: 'ko-KR' }`.
 
 ### Added
 - `createTheme({ locale })` and `useLocale()`: one locale for dates, numbers, table sorting and built-in words (English and Korean); a component's own `locale` wins.
@@ -430,17 +465,33 @@ Components for showing and choosing data, flat grooves as a theme option, depth 
 The library becomes Satin Glass, with written design principles, a satin glass material, depth by part, per-category packaging, and redrawn wheels, calendar, action sheet and tab bar.
 
 ### Breaking changes
-- **Renamed from Glass Layer to Satin Glass**: packages `@glass-layer/tokens|core|react` → `@satin-glass/tokens|core|react`; CSS classes `gl-*` → `sg-*`, custom properties `--gl-*` → `--sg-*`, data attributes `data-gl-*` → `data-sg-*`.
-- **`TabBar`**: dragging the selection is opt-in with `draggable` (off by default; a tap selects).
-- **`TabBarAction`** sits inside the bar after a hairline and has no `variant`.
-- **`Calendar`**: the title is month and year chips opening grids; use `monthPicker="wheel"` to keep the wheels. `openTo` gains `'year'`.
-- **`TimePicker`**: the wheels change a draft; Done, Enter or a click outside commit it (`onChange` once), Cancel or Escape restore the previous time.
-- **Focus** is an outline (`--sg-focus-outline`, `--sg-focus-offset`); `--sg-ring` and `--sg-depth-well` are removed.
-- **`Glass`**: `variant` sets only fill and blur; use `level="overlay"` for the overlay shadow.
-- **`motion` prop removed** from the 21 components that had one. Set the personality with `createTheme({ motion })` or `<MotionScope motion>`; `MotionScope` drops `bare`.
-- **`TabBar`** `compact` → `showLabels={false}`; **`EmptyState`** `compact` → `size="sm"`; **`Sheet`** `size` → `height` (`'auto'` | `'full'`).
-- **`Skeleton`** takes `size` only with `variant="circle"`; **`Checkbox`** and **`Radio`** no longer pass the native `size` attribute.
-- The calm personality's bouncy spring no longer overshoots, and the three personalities' pop springs are spread apart.
+- [tokens, core, react] **Renamed from Glass Layer to Satin Glass**: packages `@glass-layer/tokens|core|react` → `@satin-glass/tokens|core|react`; CSS classes `gl-*` → `sg-*`, custom properties `--gl-*` → `--sg-*`, data attributes `data-gl-*` → `data-sg-*`.
+  ```diff
+  - import { Button } from '@glass-layer/react';
+  + import { Button } from '@satin-glass/react';
+  ```
+- [react] **`TabBar`**: dragging the selection is opt-in with `draggable` (off by default; a tap selects).
+- [react] **`TabBarAction`** sits inside the bar after a hairline and has no `variant`.
+- [react] **`Calendar`**: the title is month and year chips opening grids; use `monthPicker="wheel"` to keep the wheels. `openTo` gains `'year'`.
+- [react] **`TimePicker`**: the wheels change a draft; Done, Enter or a click outside commit it (`onChange` once), Cancel or Escape restore the previous time.
+- [core, react] **Focus** is an outline (`--sg-focus-outline`, `--sg-focus-offset`); `--gl-ring` is removed.
+- [react] **`Glass`**: `variant` sets only fill and blur; use `level="overlay"` for the overlay shadow.
+- [react] **`motion` prop removed** from the 21 components that had one. Set the personality with `createTheme({ motion })` or `<MotionScope motion>`; `MotionScope` drops `bare`.
+  ```diff
+  - <Slider motion="calm" />
+  + <MotionScope motion="calm"><Slider /></MotionScope>
+  ```
+- [react] **`TabBar`** `compact` → `showLabels={false}`; **`EmptyState`** `compact` → `size="sm"`; **`Sheet`** `size` → `height` (`'auto'` | `'full'`).
+  ```diff
+  - <TabBar compact><Tab value="home" label="Home" /></TabBar>
+  + <TabBar showLabels={false}><Tab value="home" label="Home" /></TabBar>
+  - <EmptyState compact title="No results" />
+  + <EmptyState size="sm" title="No results" />
+  - <Sheet size="full" open={open} onClose={() => setOpen(false)} />
+  + <Sheet height="full" open={open} onClose={() => setOpen(false)} />
+  ```
+- [react] **`Skeleton`** takes `size` only with `variant="circle"`; **`Checkbox`** and **`Radio`** no longer pass the native `size` attribute.
+- [tokens, core, react] The calm personality's bouncy spring overshoots less, and the three personalities' pop springs are spread apart.
 
 ### Added
 - `RangeCalendar` and `DateRangePicker`: a start and end on one grid, with `minLength`/`maxLength` and ISO 8601 intervals in forms.
