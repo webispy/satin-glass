@@ -11,16 +11,16 @@ const region = (v: string) => document.querySelector<HTMLElement>(`.sg-accordion
 
 describe('an Accordion section that leaves and comes back', () => {
   it('open when it left, closed when it returns: shown closed, with no height of its own to spring from', () => {
-    const { rerender } = render(<Accordion items={[a, b]} value={['b']} />);
-    rerender(<Accordion items={[a]} value={['b']} />);
-    rerender(<Accordion items={[a]} value={[]} />);
-    rerender(<Accordion items={[a, b]} value={[]} />);
+    const { rerender } = render(<Accordion items={[a, b]} expanded={['b']} />);
+    rerender(<Accordion items={[a]} expanded={['b']} />);
+    rerender(<Accordion items={[a]} expanded={[]} />);
+    rerender(<Accordion items={[a, b]} expanded={[]} />);
     expect(region('b').style.height).toBe('');
     expect(region('b').closest('.sg-accordion__item')!.hasAttribute('data-open')).toBe(false);
   });
   it('a section that stays still opens on its spring, as before', () => {
-    const { rerender } = render(<Accordion items={[a, b]} value={[]} />);
-    rerender(<Accordion items={[a, b]} value={['a']} />);
+    const { rerender } = render(<Accordion items={[a, b]} expanded={[]} />);
+    rerender(<Accordion items={[a, b]} expanded={['a']} />);
     expect(region('a').style.height).not.toBe('');
   });
 });

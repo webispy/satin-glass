@@ -26,7 +26,7 @@ describe('Breadcrumbs', () => {
   });
   it('folds the middle into a menu button when longer than maxItems', async () => {
     const on = vi.fn();
-    render(<Breadcrumbs maxItems={4} moreLabel="더 보기" items={[{ label: 'A', onClick: on }, { label: 'B', onClick: on }, { label: 'C', onClick: on }, { label: 'D', onClick: on }, { label: 'E', onClick: on }, { label: 'F' }]} />);
+    render(<Breadcrumbs maxItems={4} labels={{ more: '더 보기' }} items={[{ label: 'A', onClick: on }, { label: 'B', onClick: on }, { label: 'C', onClick: on }, { label: 'D', onClick: on }, { label: 'E', onClick: on }, { label: 'F' }]} />);
     expect(screen.queryByText('B')).toBeNull();
     const more = screen.getByRole('button', { name: '더 보기' });
     expect(more.getAttribute('aria-expanded')).toBe('false');

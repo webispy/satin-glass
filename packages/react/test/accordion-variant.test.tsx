@@ -19,7 +19,7 @@ describe('Accordion variant', () => {
   /* the CSS reaches only the root's own items (child combinators): tests/e2e/spec/v05.spec.mjs checks the computed
      style */
   it('a nested accordion keeps its own class', () => {
-    const { container } = render(<Accordion variant="inset" defaultValue={['a']} items={[{ value: 'a', title: 'A', content: <Accordion items={items} /> }]} />);
+    const { container } = render(<Accordion variant="inset" defaultExpanded={['a']} items={[{ value: 'a', title: 'A', content: <Accordion items={items} /> }]} />);
     const [outer, inner] = container.querySelectorAll('.sg-accordion');
     expect(outer.classList.contains('sg-accordion--inset')).toBe(true);
     expect(inner.classList.contains('sg-accordion--inset')).toBe(false);

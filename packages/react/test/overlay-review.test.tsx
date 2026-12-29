@@ -63,7 +63,7 @@ describe('the words a theme of another language falls back to English for are ma
     const b = render(ja(<ActionSheet open onClose={noop} title="題" actions={[]} />));
     expect(screen.getByRole('button', { name: 'Cancel' }).lang).toBe('en-US');
     b.unmount();
-    render(ja(<ActionSheet open onClose={noop} title="題" actions={[]} cancelLabel="閉じる" />));
+    render(ja(<ActionSheet open onClose={noop} title="題" actions={[]} labels={{ cancel: '閉じる' }} />));
     expect(screen.getByRole('button', { name: '閉じる' }).lang).toBe('');
   });
   it('the toaster\'s name and a toast\'s dismiss button, and the toast keeps its own language', () => {

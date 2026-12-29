@@ -6,7 +6,7 @@ export default function Example() {
   return (
     /* siblings: how many pages to show either side of the current one (1 by default).
        The buttons' names follow the theme's locale (English by default, Korean for ko); labels override them. */
-    <Pagination page={page} pageCount={40} onChange={setPage} siblings={1}
+    <Pagination page={page} pageCount={40} onPageChange={setPage} siblings={1}
       aria-label="Order pages" />
   );
 }

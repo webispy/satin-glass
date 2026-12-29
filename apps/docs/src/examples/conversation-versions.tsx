@@ -18,7 +18,7 @@ export default function Example() {
     <Message speaker="assistant"
       actions={<>
         {/* first in an answer's actions; unavailable while a version is being written */}
-        <VariantPager version={shown} versionCount={versions.length} onChange={setShown} disabled={writing} />
+        <VariantPager version={shown} versionCount={versions.length} onVersionChange={setShown} disabled={writing} />
         <MessageCopyButton copyText={text} />
         <IconButton size="sm" label="Retry" icon={<RotateCcw />} disabled={writing} onClick={retry} />
       </>}>

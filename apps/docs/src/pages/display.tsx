@@ -84,7 +84,7 @@ export function Display() {
         ko={<>현재 위치는 맨 끝에 오며 링크가 아닙니다. 단계가 많거나 폭이 좁으면 가운데 단계가 … 버튼으로 접힙니다. 버튼을 누르면 숨겨진 단계가 메뉴에 나타납니다. 긴 이름은 말줄임표로 줄어듭니다. 각 단계의 <Code>title</Code> 옵션에 전체 이름을 넣으면 마우스를 올렸을 때 볼 수 있습니다. 이름을 <Code>inline-block</Code> 요소로 감싸면 말줄임표 없이 잘립니다.</>} />}>
         <Demo col data-demo="breadcrumbs">
           <Breadcrumbs aria-label={t({ en: 'Breadcrumb', ko: '경로' })} items={[{ label: home, href: '#/display', icon: <Home /> }, { label: t({ en: 'Travel', ko: '여행' }), href: '#/display' }, { label: t({ en: 'Seoul walks', ko: '서울 산책' }) }]} />
-          <Breadcrumbs aria-label={t({ en: 'Long breadcrumb', ko: '긴 경로' })} moreLabel={t({ en: 'Show hidden levels', ko: '숨은 단계 보기' })} maxItems={4} items={trail} />
+          <Breadcrumbs aria-label={t({ en: 'Long breadcrumb', ko: '긴 경로' })} labels={{ more: t({ en: 'Show hidden levels', ko: '숨은 단계 보기' }) }} maxItems={4} items={trail} />
           <div style={{ width: 260, maxWidth: '100%' }}>
             {/* every level here is cut short, so each carries its full name as its title */}
             <Breadcrumbs aria-label={t({ en: 'Narrow breadcrumb', ko: '좁은 경로' })} items={[
@@ -93,7 +93,7 @@ export function Display() {
           </div>
           <div style={{ width: 240, maxWidth: '100%' }}>
             {/* the long trail again, in less room than the levels it shows need: Home joins the hidden levels */}
-            <Breadcrumbs aria-label={t({ en: 'Long breadcrumb in narrow space', ko: '좁은 곳의 긴 경로' })} moreLabel={t({ en: 'Show hidden levels', ko: '숨은 단계 보기' })} maxItems={4} items={trail} />
+            <Breadcrumbs aria-label={t({ en: 'Long breadcrumb in narrow space', ko: '좁은 곳의 긴 경로' })} labels={{ more: t({ en: 'Show hidden levels', ko: '숨은 단계 보기' }) }} maxItems={4} items={trail} />
           </div>
         </Demo>
       </Section>
@@ -121,7 +121,7 @@ export function Display() {
         ko={<>자주 보지 않는 내용을 접어 둡니다. 한 번에 하나만 열리게 하려면 <Code>{"multiple={false}"}</Code>를 주세요. 두 번째 예시처럼 <Code>variant="inset"</Code>을 주면 제목 행에 마우스를 올리거나 행을 누를 때 모서리가 둥근 배경이 나타납니다.</>} />}>
         <div className="grid grid--2">
           <Demo col data-demo="accordion">
-            <Accordion defaultValue={['ship']} items={[
+            <Accordion defaultExpanded={['ship']} items={[
               { value: 'ship', title: t({ en: 'Delivery', ko: '배송' }), meta: t({ en: 'Weekdays, order by 2 p.m.', ko: '평일 오후 2시 마감' }), content: <Text variant="subhead" tone="secondary" as="p">{t({ en: 'Orders paid by 2 p.m. ship the same day. Jeju and the other islands take a day or two longer.', ko: '오후 2시까지 결제한 주문은 그날 보내요. 제주와 섬 지역은 하루 이틀 더 걸려요.' })}</Text> },
               { value: 'return', title: t({ en: 'Exchanges and returns', ko: '교환과 반품' }), content: <Text variant="subhead" tone="secondary" as="p">{t({ en: 'Request one within 7 days of delivery. If you simply changed your mind, you pay shipping both ways.', ko: '받은 날부터 7일 안에 신청할 수 있어요. 단순 변심이면 왕복 배송비가 들어요.' })} <Link href="#/display">{t({ en: 'See the returns policy', ko: '반품 안내 보기' })}</Link></Text> },
               { value: 'gift', title: t({ en: 'Gift wrapping', ko: '선물 포장' }), meta: t({ en: '₩2,000', ko: '2,000원' }), content: <Text variant="subhead" tone="secondary" as="p">{t({ en: 'Choose it at checkout. A message card is free.', ko: '주문서에서 고를 수 있어요. 메시지 카드는 무료예요.' })}</Text> },

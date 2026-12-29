@@ -129,8 +129,8 @@ describe('PageControl: fewer pages than the current one (R-358)', () => {
   const dots = () => screen.getAllByRole('button');
   it('the last page left is current, and the arrows go on from it', () => {
     const on = vi.fn();
-    const { rerender } = render(<PageControl count={5} defaultPage={4} onChange={on} />);
-    rerender(<PageControl count={2} defaultPage={4} onChange={on} />);
+    const { rerender } = render(<PageControl count={5} defaultPage={4} onPageChange={on} />);
+    rerender(<PageControl count={2} defaultPage={4} onPageChange={on} />);
     expect(dots().map((d) => d.getAttribute('aria-current'))).toEqual([null, 'true']);
     expect(on).not.toHaveBeenCalled();
     dots()[1].focus();
@@ -161,7 +161,7 @@ describe('PageControl: fewer pages than the current one (R-358)', () => {
   });
   it('a count that is not whole is one number for the dots, their names and the keys', () => {
     const on = vi.fn();
-    render(<PageControl count={2.5} onChange={on} />);
+    render(<PageControl count={2.5} onPageChange={on} />);
     expect(dots()[1].getAttribute('aria-label')).toBe('Page 2 of 2');
     dots()[0].focus();
     fireEvent.keyDown(dots()[0], { key: 'End' });

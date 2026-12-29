@@ -24,7 +24,7 @@ function setup() {
   vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
   const gate = { p: null as Promise<void> | null, wake: () => {} };
   const Gate = () => { if (gate.p) throw gate.p; return null; };
-  const ui = (open: string[]) => <Suspense fallback={<p>loading</p>}><Accordion items={items} value={open} onChange={() => {}} /><Gate /></Suspense>;
+  const ui = (open: string[]) => <Suspense fallback={<p>loading</p>}><Accordion items={items} expanded={open} onExpandedChange={() => {}} /><Gate /></Suspense>;
   const r = render(ui([]));
   /* a plain update with a child that suspends: the boundary hides what it showed */
   const hide = (open: string[]) => { gate.p = new Promise<void>((res) => { gate.wake = res; }); r.rerender(ui(open)); };

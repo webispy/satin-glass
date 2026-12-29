@@ -6,7 +6,7 @@ export default function Example() {
   return (
     <>
       {open ? (
-        <Banner tone="info" title="Scheduled maintenance" onDismiss={() => setOpen(false)} dismissLabel="Dismiss notice">
+        <Banner tone="info" title="Scheduled maintenance" onDismiss={() => setOpen(false)} labels={{ dismiss: 'Dismiss notice' }}>
           Order management will be unavailable for 30 minutes from 2 a.m.
         </Banner>
       ) : (

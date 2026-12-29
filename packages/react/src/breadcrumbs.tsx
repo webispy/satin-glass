@@ -84,7 +84,10 @@ export type BreadcrumbsProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
   itemsAfterCollapse?: number;
   /** name of the landmark (default "Breadcrumb") */
   'aria-label'?: string;
-  /** accessible name of the "…" button and its menu (default "Show hidden levels") */
+  /** words of its own: `more`, the accessible name of the "…" button and its menu (default "Show hidden levels") */
+  labels?: { more?: string };
+  /** deprecated, the old name of `labels.more`, which wins where both are given
+      @deprecated use `labels.more` */
   moreLabel?: string;
 };
 
@@ -147,8 +150,8 @@ class BeforeCommit extends Component<{ take: () => void }> {
     for the levels it shows folds more of them, and gives them back as the room returns. The room is measured in the
     browser: the server renders what the count gives, and a trail too narrow for that is folded as the page
     hydrates. */
-export const Breadcrumbs = /* @__PURE__ */ forwardRef<HTMLElement, BreadcrumbsProps>(function Breadcrumbs({ items, maxItems = 5, itemsBeforeCollapse = 1, itemsAfterCollapse = 2, 'aria-label': labelProp, moreLabel: moreProp, className, ...rest }, ref) {
-  const m = useMessages(), label = labelProp ?? m.breadcrumb, moreLabel = moreProp ?? m.hiddenLevels;
+export const Breadcrumbs = /* @__PURE__ */ forwardRef<HTMLElement, BreadcrumbsProps>(function Breadcrumbs({ items, maxItems = 5, itemsBeforeCollapse = 1, itemsAfterCollapse = 2, 'aria-label': labelProp, labels, moreLabel: moreOld, className, ...rest }, ref) {
+  const m = useMessages(), label = labelProp ?? m.breadcrumb, moreProp = labels?.more ?? moreOld, moreLabel = moreProp ?? m.hiddenLevels;
   /* a built-in name in another language than the page's: the trail's and the menu's from an element of their own
      in each, so that the levels keep the page's */
   const wordLang = useWordLang(), nameId = useStableId('sg-crumbs'), moreId = `${nameId}-more`;

@@ -1274,7 +1274,10 @@ export type SearchFieldProps = Omit<TextFieldProps, 'startAdornment' | 'type' | 
   glass?: boolean;
   /** shows a Cancel button while the field has focus */
   onCancel?: () => void;
-  /** the Cancel button's text (default "Cancel") */
+  /** words of its own: `cancel`, the Cancel button's text (default "Cancel") */
+  labels?: { cancel?: string };
+  /** deprecated, the old name of `labels.cancel`, which wins where both are given
+      @deprecated use `labels.cancel` */
   cancelLabel?: string;
   /** the field's accessible name (there is no visible label; default "Search"). An `aria-label` takes its place, and
       an `aria-labelledby` (a visible label elsewhere) the place of both */
@@ -1284,8 +1287,8 @@ export type SearchFieldProps = Omit<TextFieldProps, 'startAdornment' | 'type' | 
       filter over a list beside it, inside a landmark of its own): the field stays, without the landmark */
   landmark?: boolean;
 };
-export const SearchField = /* @__PURE__ */ forwardRef<HTMLInputElement, SearchFieldProps>(function SearchField({ glass, onCancel, cancelLabel, label, placeholder, landmark = true, className, ...rest }, ref) {
-  const m = useMessages(), wordLang = useWordLang();
+export const SearchField = /* @__PURE__ */ forwardRef<HTMLInputElement, SearchFieldProps>(function SearchField({ glass, onCancel, labels, cancelLabel: cancelOld, label, placeholder, landmark = true, className, ...rest }, ref) {
+  const m = useMessages(), wordLang = useWordLang(), cancelLabel = labels?.cancel ?? cancelOld;
   const [focused, setFocused] = useState(false);
   /* the landmark takes the field's name, so two search landmarks on a page are told apart by their fields: the app's
      aria-labelledby, else the first non-blank one of aria-label, label and the built-in word (on the field too). The
@@ -1948,21 +1951,28 @@ export const Progress = /* @__PURE__ */ forwardRef<HTMLDivElement, ProgressProps
 export type PageControlProps = Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> & {
   /** how many pages (one dot each) */
   count: number;
-  /** the current page, from 0 (controlled; use with `onChange`). One out of range shows the nearest page */
+  /** the current page, from 0 (controlled; use with `onPageChange`). One out of range shows the nearest page */
   page?: number;
   /** the first page shown when uncontrolled, from 0 */
   defaultPage?: number;
+  /** called with the new page, from 0, when the user changes it */
+  onPageChange?: (page: number) => void;
+  /** deprecated, the old name of `onPageChange`; where both are given, only that one is called
+      @deprecated use `onPageChange` */
   onChange?: (p: number) => void;
   /** glass capsule behind the dots */
   glass?: boolean;
   /** white dots for use over photos and video; with `glass`, the capsule is clear glass */
+  overMedia?: boolean;
+  /** deprecated, the old name of `overMedia`, which wins where both are given
+      @deprecated use `overMedia` */
   onMedia?: boolean;
   /** names the group and each dot ("{label} 2 of 5") for assistive technology (default "Page") */
   label?: string;
 };
-export const PageControl = /* @__PURE__ */ forwardRef<HTMLDivElement, PageControlProps>(function PageControl({ count: countProp, page, defaultPage = 0, onChange, glass, onMedia, label: labelProp, className, tabIndex, ...rest }, ref) {
-  const m = useMessages(), label = labelProp ?? m.page;
-  const [given, setP] = useControllable(page, defaultPage, onChange);
+export const PageControl = /* @__PURE__ */ forwardRef<HTMLDivElement, PageControlProps>(function PageControl({ count: countProp, page, defaultPage = 0, onPageChange, onChange, glass, overMedia: overProp, onMedia, label: labelProp, className, tabIndex, ...rest }, ref) {
+  const m = useMessages(), label = labelProp ?? m.page, overMedia = overProp ?? onMedia;
+  const [given, setP] = useControllable(page, defaultPage, onPageChange ?? onChange);
   /* the page shown: the nearest there is, when `count` has fallen below the one given (kept for when it is back) */
   const count = Math.max(0, Math.floor(countProp) || 0), p = Math.max(0, Math.min(Math.round(given) || 0, count - 1));
   const el = useRef<HTMLDivElement>(null);
@@ -1999,7 +2009,7 @@ export const PageControl = /* @__PURE__ */ forwardRef<HTMLDivElement, PageContro
   const forwarded = useMergedRefs(ref, el, lightRef);
   return (
     <div ref={forwarded} role="group" aria-label={label} data-sg-nodrag=""
-      className={cx('sg-pagecontrol', glass && cx('sg-pagecontrol--glass', glassClass(onMedia ? 'clear' : 'regular')), onMedia && 'sg-pagecontrol--on-media', className)}
+      className={cx('sg-pagecontrol', glass && cx('sg-pagecontrol--glass', glassClass(overMedia ? 'clear' : 'regular')), overMedia && 'sg-pagecontrol--on-media', className)}
       {...rest}
       /* noted before the app's own handlers, which may prevent what follows them */
       onFocus={(e) => { focused.current = e.target; rest.onFocus?.(e); }}

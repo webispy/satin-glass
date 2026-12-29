@@ -8,13 +8,12 @@ import { useLocaleOf, useMessages, useWordLang } from './messages';
 export { pageWindow } from './page-window';
 import { pageWindow, wholeSiblings } from './page-window';
 
-export type PaginationProps = Omit<HTMLAttributes<HTMLElement>, 'children' | 'onChange'> & {
-  /** the current page, from 1 (controlled; use with `onChange`). Held to the pages there are; a fraction is read as the
+type PaginationBase = Omit<HTMLAttributes<HTMLElement>, 'children' | 'onChange'> & {
+  /** the current page, from 1 (controlled; use with `onPageChange`). Held to the pages there are; a fraction is read as the
       page it is in, and NaN as the first */
   page: number;
   /** how many pages there are (at least 1). A fraction drops to the whole pages; a count that is not finite is 1 */
   pageCount: number;
-  onChange: (page: number) => void;
   /** pages shown on each side of the current one (whole pages: a fraction drops to them, and below 0 is none) */
   siblings?: number;
   /** name of the landmark (default "Pagination") */
@@ -23,9 +22,20 @@ export type PaginationProps = Omit<HTMLAttributes<HTMLElement>, 'children' | 'on
   /** the locale of the built-in words (default: the theme's, else 'en-US') */
   locale?: string;
 };
+type PaginationCalls = {
+  /** called with the page asked for, from 1, when the user chooses another; show it by moving `page` to it.
+      Required, unless the deprecated `onChange` is given */
+  onPageChange: (page: number) => void;
+  /** deprecated, the old name of `onPageChange`; where both are given, only that one is called
+      @deprecated use `onPageChange` */
+  onChange: (page: number) => void;
+};
+/* one of the two is required. The exported type is the one an app's wrapper may extend or call: it asks for the old name
+   until that goes, and for the new one from then on */
+type OneOf<A extends keyof PaginationCalls, B extends keyof PaginationCalls> = Pick<PaginationCalls, A> & Partial<Pick<PaginationCalls, B>>;
+export type PaginationProps = PaginationBase & OneOf<'onChange', 'onPageChange'>;
 
-
-export const Pagination = /* @__PURE__ */ forwardRef<HTMLElement, PaginationProps>(function Pagination({ page, pageCount, onChange, siblings = 1, 'aria-label': labelProp, labels = {}, locale, className, style, ...rest }, ref) {
+export const Pagination = /* @__PURE__ */ forwardRef<HTMLElement, PaginationBase & (OneOf<'onPageChange', 'onChange'> | OneOf<'onChange', 'onPageChange'>)>(function Pagination({ page, pageCount, onPageChange, onChange, siblings = 1, 'aria-label': labelProp, labels = {}, locale, className, style, ...rest }, ref) {
   const words = useMessages(locale), m = words.pagination, label = labelProp ?? m.nav;
   /* words in another language than the page's say so; inside a landmark marked that way, the app's own keep the page's.
      A landmark the app names by an element of its own is not marked */
@@ -35,7 +45,7 @@ export const Pagination = /* @__PURE__ */ forwardRef<HTMLElement, PaginationProp
   const count = Number.isFinite(pageCount) ? Math.max(1, Math.floor(pageCount)) : 1;
   const cur = Number.isNaN(page) ? 1 : Math.min(Math.max(1, Math.floor(page)), count);
   const pageLabel = labels.page ?? m.page;
-  const go = (n: number) => { if (n >= 1 && n <= count && n !== cur) onChange(n); };
+  const go = (n: number) => { if (n >= 1 && n <= count && n !== cur) (onPageChange ?? onChange)!(n); };
   /* longer numbers widen every slot, so the switch to the compact form moves out with them (the stylesheet has one
      width for each count of digits from 3 to 7) */
   const digits = String(count).length;

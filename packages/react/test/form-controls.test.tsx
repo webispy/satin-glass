@@ -1092,16 +1092,16 @@ describe('FilterBar', () => {
 
 describe('Pagination compact', () => {
   it('says the current page and count where the page list is hidden, in English and Korean', () => {
-    const { rerender } = render(<Pagination page={3} pageCount={20} onChange={() => {}} />);
+    const { rerender } = render(<Pagination page={3} pageCount={20} onPageChange={() => {}} />);
     const said = () => document.querySelector('.sg-pagination__compact .sg-visually-hidden')!;
     expect(said().textContent).toBe('Page 3 of 20');
     expect(said().closest('[aria-hidden="true"]')).toBeNull();
     expect(document.querySelector('.sg-pagination__compact [aria-hidden="true"]')!.textContent).toBe('3 / 20');
-    rerender(<ThemeProvider theme={createTheme({ locale: 'ko-KR' })}><Pagination page={3} pageCount={20} onChange={() => {}} /></ThemeProvider>);
+    rerender(<ThemeProvider theme={createTheme({ locale: 'ko-KR' })}><Pagination page={3} pageCount={20} onPageChange={() => {}} /></ThemeProvider>);
     expect(said().textContent).toBe('20개 중 3번째 페이지');
   });
   it('says the app’s own page label there when `labels.page` is set', () => {
-    render(<Pagination page={3} pageCount={20} onChange={() => {}} labels={{ page: (n) => `Seite ${n}` }} />);
+    render(<Pagination page={3} pageCount={20} onPageChange={() => {}} labels={{ page: (n) => `Seite ${n}` }} />);
     expect(document.querySelector('.sg-pagination__compact .sg-visually-hidden')!.textContent).toBe('Seite 3 / 20');
   });
 });

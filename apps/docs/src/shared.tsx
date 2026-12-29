@@ -225,7 +225,7 @@ export function Usage({ title, example: Example, code, pause }: { title?: ReactN
   useEffect(() => { if (open || !pause) return; const id = setTimeout(() => setAway(true), 1000); return () => clearTimeout(id); }, [open, pause]);
   return (
     <div className="usage">
-      <Accordion onChange={(now) => { setOpen(now.length > 0); if (now.length) { setSeen(true); setAway(false); } }} items={[{
+      <Accordion onExpandedChange={(now) => { setOpen(now.length > 0); if (now.length) { setSeen(true); setAway(false); } }} items={[{
         value: 'usage', title: title ?? t({ en: 'Usage: example and code', ko: '사용법: 예제와 코드' }),
         content: (
           <div className="usage__body">

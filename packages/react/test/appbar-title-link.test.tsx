@@ -68,7 +68,7 @@ it('an id of the copy\'s own stays, for what points at it', () => {
   expect(large().querySelector('rect')!.getAttribute('fill')).toBe(`url(#${id})`);
 });
 it('Clear and Cancel say which language their word is in', () => {
-  const ui = (locale: string, cancelLabel?: string) => <ThemeProvider theme={createTheme({ locale })}><SearchField defaultValue="x" onCancel={() => {}} cancelLabel={cancelLabel} /></ThemeProvider>;
+  const ui = (locale: string, cancelLabel?: string) => <ThemeProvider theme={createTheme({ locale })}><SearchField defaultValue="x" onCancel={() => {}} labels={{ cancel: cancelLabel }} /></ThemeProvider>;
   const langs = () => [...document.querySelectorAll('button')].map((b) => b.getAttribute('lang'));
   const view = render(ui('ja-JP'));
   expect(langs()).toEqual(['en-US', 'en-US']);

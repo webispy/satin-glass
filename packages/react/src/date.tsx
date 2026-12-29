@@ -1023,7 +1023,11 @@ type RangeOptions = {
   unit?: 'days' | 'nights';
   /** what the two days are called (check-in / check-out); default "start date" / "end date" (시작일 / 종료일 in Korean), also for a blank one */
   labels?: { start?: string; end?: string };
-  /** the line under the days that says what to choose next and how long the range is (default true) */
+  /** the line under the days that says what to choose next and how long the range is (default true). It is also
+      announced as it changes: with false, neither is there */
+  showStatus?: boolean;
+  /** deprecated, the old name of `showStatus`, which wins where both are given
+      @deprecated use `showStatus` */
   status?: boolean;
   /** how many months to show side by side: 1 (default) or 2. Two need 584 px of width (in a `DateRangePicker`'s
       panel, a window 632 px wide); with less room, or when `min` and `max` are in the same month, one is shown. In a
@@ -1039,9 +1043,10 @@ const PanelMonths = /* @__PURE__ */ createContext<1 | 2 | null>(null);
     start again completes a one-day range, or clears it when `minLength` is above 0).
     Days between start and end are joined by a band. */
 export const RangeCalendar = /* @__PURE__ */ forwardRef<HTMLDivElement, RangeCalendarProps>(function RangeCalendar(
-  { value, defaultValue = null, onChange, onPartial, minLength = 0, maxLength = Infinity, unit = 'days', labels, status = true, months: monthsProp = 1, locale: localeProp, min, max, isDateDisabled, className,
+  { value, defaultValue = null, onChange, onPartial, minLength = 0, maxLength = Infinity, unit = 'days', labels, status = true, showStatus: showProp, months: monthsProp = 1, locale: localeProp, min, max, isDateDisabled, className,
     weekStartsOn, autoFocus, defaultMonth, monthPicker, 'aria-label': ariaLabel, ...rest }, ref,
 ) {
+  const showStatus = showProp ?? status;
   const panel = useContext(PanelMonths), months = monthsProp === 2 ? 2 : 1;
   const [v, setV] = useRangeValue(value, defaultValue, onChange as (r: DateRange | null) => void);
   /* only a range being chosen (a first day, or one cleared, its end awaited) is held here, as a civil key (see
@@ -1096,7 +1101,7 @@ export const RangeCalendar = /* @__PURE__ */ forwardRef<HTMLDivElement, RangeCal
       <RangeContext.Provider value={ctx}>
         <Calendar weekStartsOn={weekStartsOn} autoFocus={autoFocus} defaultMonth={defaultMonth} monthPicker={monthPicker} aria-label={ariaLabel} locale={locale} min={min} max={max} isDateDisabled={isDateDisabled} value={draft.start} />
       </RangeContext.Provider>
-      {status && <p className="sg-calendar__status" aria-live="polite" data-done={draft.end ? '' : undefined}>{line}</p>}
+      {showStatus && <p className="sg-calendar__status" aria-live="polite" data-done={draft.end ? '' : undefined}>{line}</p>}
     </div>
   );
 });
@@ -1107,7 +1112,7 @@ function formatRange(f: Intl.DateTimeFormat, a: Date, b: Date) {
   return r ? r.call(f, a, b) : `${f.format(a)} – ${f.format(b)}`;
 }
 
-export type DateRangePickerProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, PickerOwned> & Omit<CalendarOptions, 'value' | 'defaultValue' | 'onChange' | 'openTo' | 'autoFocus'> & Omit<RangeOptions, 'status' | 'onPartial' | 'months'> & {
+export type DateRangePickerProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, PickerOwned> & Omit<CalendarOptions, 'value' | 'defaultValue' | 'onChange' | 'openTo' | 'autoFocus'> & Omit<RangeOptions, 'showStatus' | 'status' | 'onPartial' | 'months'> & {
   placeholder?: ReactNode;
   /** the visible label above the field; it names the field's button, with the value */
   label?: ReactNode; helperText?: ReactNode; error?: ReactNode | boolean;

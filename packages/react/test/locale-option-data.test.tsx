@@ -9,7 +9,7 @@ const noop = () => {};
 
 describe('a locale of its own', () => {
   it('Pagination: its landmark and buttons in Korean', () => {
-    render(<Pagination locale="ko-KR" page={2} pageCount={5} onChange={noop} />);
+    render(<Pagination locale="ko-KR" page={2} pageCount={5} onPageChange={noop} />);
     expect(screen.getByRole('navigation', { name: '페이지 이동' })).toBeTruthy();
     expect(screen.getByRole('button', { name: '이전 페이지' })).toBeTruthy();
   });
@@ -30,7 +30,7 @@ describe('a locale of its own', () => {
 describe('a word in another language than the page\'s', () => {
   const ko = (ui: React.ReactElement) => render(<ThemeProvider theme={createTheme({ locale: 'ko-KR' })}>{ui}</ThemeProvider>);
   it('Pagination marks its own, and leaves the app\'s in the page\'s', () => {
-    ko(<Pagination locale="en-US" page={2} pageCount={5} onChange={noop} labels={{ next: '다음' }} />);
+    ko(<Pagination locale="en-US" page={2} pageCount={5} onPageChange={noop} labels={{ next: '다음' }} />);
     expect(screen.getByRole('navigation', { name: 'Pagination' }).lang).toBe('en-US');
     expect(screen.getByRole('button', { name: 'Previous page' }).closest('[lang]')!.getAttribute('lang')).toBe('en-US');
     expect(screen.getByRole('button', { name: '다음' }).lang).toBe('ko-KR');
@@ -57,7 +57,7 @@ describe('a locale Intl refuses', () => {
 
 describe('over the theme\'s, which still applies without one', () => {
   it('a component\'s own locale wins over the ThemeProvider\'s', () => {
-    render(<ThemeProvider theme={createTheme({ locale: 'ko-KR' })}><Pagination locale="en-US" page={1} pageCount={3} onChange={noop} /></ThemeProvider>);
+    render(<ThemeProvider theme={createTheme({ locale: 'ko-KR' })}><Pagination locale="en-US" page={1} pageCount={3} onPageChange={noop} /></ThemeProvider>);
     expect(screen.getByRole('navigation', { name: 'Pagination' })).toBeTruthy();
   });
   it('left out, the ThemeProvider\'s, as before', () => {

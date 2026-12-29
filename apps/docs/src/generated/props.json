@@ -1545,11 +1545,18 @@
     "description": "Shows a Cancel button while the field has focus."
    },
    {
+    "name": "labels",
+    "type": "{ cancel?: string; }",
+    "required": false,
+    "default": null,
+    "description": "Words of its own: `cancel`, the Cancel button's text (default \"Cancel\")."
+   },
+   {
     "name": "cancelLabel",
     "type": "string",
     "required": false,
     "default": null,
-    "description": "The Cancel button's text (default \"Cancel\")."
+    "description": "Deprecated, the old name of `labels.cancel`, which wins where both are given."
    },
    {
     "name": "label",
@@ -2013,7 +2020,7 @@
     "type": "number",
     "required": false,
     "default": null,
-    "description": "The current page, from 0 (controlled; use with `onChange`). One out of range shows the nearest page."
+    "description": "The current page, from 0 (controlled; use with `onPageChange`). One out of range shows the nearest page."
    },
    {
     "name": "defaultPage",
@@ -2023,12 +2030,18 @@
     "description": "The first page shown when uncontrolled, from 0."
    },
    {
+    "name": "onPageChange",
+    "type": "((page: number) => void)",
+    "required": false,
+    "default": null,
+    "description": "Called with the new page, from 0, when the user changes it."
+   },
+   {
     "name": "onChange",
     "type": "((p: number) => void)",
     "required": false,
     "default": null,
-    "description": "Called with the new value when the user changes it.",
-    "common": true
+    "description": "Deprecated, the old name of `onPageChange`; where both are given, only that one is called."
    },
    {
     "name": "glass",
@@ -2038,11 +2051,18 @@
     "description": "Glass capsule behind the dots."
    },
    {
-    "name": "onMedia",
+    "name": "overMedia",
     "type": "boolean",
     "required": false,
     "default": null,
     "description": "White dots for use over photos and video; with `glass`, the capsule is clear glass."
+   },
+   {
+    "name": "onMedia",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Deprecated, the old name of `overMedia`, which wins where both are given."
    },
    {
     "name": "label",
@@ -2635,38 +2655,56 @@
     "type": "AccordionItem[]",
     "required": true,
     "default": null,
-    "description": "The sections, top to bottom; each `value` is the key that `value` / `onChange` list when it is open, and `meta` is quiet text at the end of the heading."
+    "description": "The sections, top to bottom; each `value` is the key that `expanded` lists while it is open, and `meta` is quiet text at the end of the heading."
    },
    {
     "name": "multiple",
     "type": "boolean",
     "required": false,
     "default": "true",
-    "description": "Several open at once (default) or one at a time. One at a time, only the last of the open values that names a section is shown open (the one opened last), and no `onChange` is called for the others."
+    "description": "Several open at once (default) or one at a time. One at a time, only the last of the open values that names a section is shown open (the one opened last), and no `onExpandedChange` is called for the others."
+   },
+   {
+    "name": "expanded",
+    "type": "string[]",
+    "required": false,
+    "default": null,
+    "description": "The keys of the open sections (controlled; use with `onExpandedChange`)."
+   },
+   {
+    "name": "defaultExpanded",
+    "type": "string[]",
+    "required": false,
+    "default": null,
+    "description": "The keys of the sections open at first, when uncontrolled (default none)."
+   },
+   {
+    "name": "onExpandedChange",
+    "type": "((keys: string[]) => void)",
+    "required": false,
+    "default": null,
+    "description": "Called with the keys of the open sections when one is opened or closed."
    },
    {
     "name": "value",
     "type": "string[]",
     "required": false,
     "default": null,
-    "description": "The current value (controlled). Use with `onChange`.",
-    "common": true
+    "description": "Deprecated, the old name of `expanded`, which wins where both are given."
    },
    {
     "name": "defaultValue",
     "type": "string[]",
     "required": false,
-    "default": "[]",
-    "description": "The starting value when uncontrolled.",
-    "common": true
+    "default": null,
+    "description": "Deprecated, the old name of `defaultExpanded`, which wins where both are given."
    },
    {
     "name": "onChange",
     "type": "((open: string[]) => void)",
     "required": false,
     "default": null,
-    "description": "Called with the new value when the user changes it.",
-    "common": true
+    "description": "Deprecated, the old name of `onExpandedChange`; where both are given, only that one is called."
    },
    {
     "name": "level",
@@ -3660,11 +3698,18 @@
     "description": "Levels kept after the fold, the current page among them (so at least 1, whatever is given). In a trail too narrow, they outlast the levels `itemsBeforeCollapse` keeps: they go last, from the fold down, until the current page is alone."
    },
    {
+    "name": "labels",
+    "type": "{ more?: string; }",
+    "required": false,
+    "default": null,
+    "description": "Words of its own: `more`, the accessible name of the \"…\" button and its menu (default \"Show hidden levels\")."
+   },
+   {
     "name": "moreLabel",
     "type": "string",
     "required": false,
     "default": null,
-    "description": "Accessible name of the \"…\" button and its menu (default \"Show hidden levels\")."
+    "description": "Deprecated, the old name of `labels.more`, which wins where both are given."
    }
   ],
   "inherits": [
@@ -3914,7 +3959,7 @@
     "type": "number",
     "required": true,
     "default": null,
-    "description": "The current page, from 1 (controlled; use with `onChange`). Held to the pages there are; a fraction is read as the page it is in, and NaN as the first."
+    "description": "The current page, from 1 (controlled; use with `onPageChange`). Held to the pages there are; a fraction is read as the page it is in, and NaN as the first."
    },
    {
     "name": "pageCount",
@@ -3922,14 +3967,6 @@
     "required": true,
     "default": null,
     "description": "How many pages there are (at least 1). A fraction drops to the whole pages; a count that is not finite is 1."
-   },
-   {
-    "name": "onChange",
-    "type": "(page: number) => void",
-    "required": true,
-    "default": null,
-    "description": "Called with the new value when the user changes it.",
-    "common": true
    },
    {
     "name": "siblings",
@@ -3952,6 +3989,20 @@
     "required": false,
     "default": null,
     "description": "The locale of the built-in words (default: the theme's, else 'en-US')."
+   },
+   {
+    "name": "onPageChange",
+    "type": "((page: number) => void)",
+    "required": false,
+    "default": null,
+    "description": "Called with the page asked for, from 1, when the user chooses another; show it by moving `page` to it. Required, unless the deprecated `onChange` is given."
+   },
+   {
+    "name": "onChange",
+    "type": "((page: number) => void)",
+    "required": false,
+    "default": null,
+    "description": "Deprecated, the old name of `onPageChange`; where both are given, only that one is called."
    }
   ],
   "inherits": [
@@ -5083,11 +5134,18 @@
     "description": "What the two days are called (check-in / check-out); default \"start date\" / \"end date\" (시작일 / 종료일 in Korean), also for a blank one."
    },
    {
+    "name": "showStatus",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "The line under the days that says what to choose next and how long the range is (default true). It is also announced as it changes: with false, neither is there."
+   },
+   {
     "name": "status",
     "type": "boolean",
     "required": false,
     "default": "true",
-    "description": "The line under the days that says what to choose next and how long the range is (default true)."
+    "description": "Deprecated, the old name of `showStatus`, which wins where both are given."
    },
    {
     "name": "months",
@@ -6814,11 +6872,18 @@
     "description": "The rows, top to bottom; choosing one closes the sheet (onClose 'action'), then calls its onSelect."
    },
    {
+    "name": "labels",
+    "type": "{ cancel?: ReactNode; }",
+    "required": false,
+    "default": null,
+    "description": "Words of its own: `cancel`, the text of the closing row at the foot, which takes focus when the sheet opens (default \"Cancel\")."
+   },
+   {
     "name": "cancelLabel",
     "type": "ReactNode",
     "required": false,
     "default": null,
-    "description": "The text of the closing row at the foot, which takes focus when the sheet opens (default \"Cancel\")."
+    "description": "Deprecated, the old name of `labels.cancel`, which wins where both are given."
    }
   ],
   "inherits": [
@@ -7217,11 +7282,18 @@
     "description": "Shows a close button; called once the banner has folded away (the focus, if it was on the close button, has moved on to the next control)."
    },
    {
+    "name": "labels",
+    "type": "{ dismiss?: string; }",
+    "required": false,
+    "default": null,
+    "description": "Words of its own: `dismiss`, the close button's accessible name (default \"Dismiss\", or 닫기 in Korean)."
+   },
+   {
     "name": "dismissLabel",
     "type": "string",
     "required": false,
     "default": null,
-    "description": "The close button's accessible name (default \"Dismiss\", or 닫기 in Korean)."
+    "description": "Deprecated, the old name of `labels.dismiss`, which wins where both are given."
    },
    {
     "name": "live",
@@ -11076,7 +11148,7 @@
     "type": "number",
     "required": true,
     "default": null,
-    "description": "The version shown, counted from 1 (controlled; use with `onChange`); a value out of range is clamped to 1 or `versionCount`."
+    "description": "The version shown, counted from 1 (controlled; use with `onVersionChange`); a value out of range is clamped to 1 or `versionCount`."
    },
    {
     "name": "versionCount",
@@ -11084,13 +11156,6 @@
     "required": true,
     "default": null,
     "description": "How many versions there are; with fewer than 2 nothing is rendered."
-   },
-   {
-    "name": "onChange",
-    "type": "(version: number) => void",
-    "required": true,
-    "default": null,
-    "description": "Called with the requested version (counted from 1); the pager shows it once `version` moves to it, and announces the new position only when that happens in the renders of the press."
    },
    {
     "name": "disabled",
@@ -11112,6 +11177,20 @@
     "required": false,
     "default": null,
     "description": "The locale of the built-in words (default: the theme's, else 'en-US')."
+   },
+   {
+    "name": "onVersionChange",
+    "type": "((version: number) => void)",
+    "required": false,
+    "default": null,
+    "description": "Called with the requested version (counted from 1); the pager shows it once `version` moves to it, and announces the new position only when that happens in the renders of the press. Required, unless the deprecated `onChange` is given."
+   },
+   {
+    "name": "onChange",
+    "type": "((version: number) => void)",
+    "required": false,
+    "default": null,
+    "description": "Deprecated, the old name of `onVersionChange`; where both are given, only that one is called."
    }
   ],
   "inherits": [
@@ -13054,7 +13133,7 @@
     "type": "string",
     "required": true,
     "default": null,
-    "description": "The key that `value` and `onChange` list while this section is open; unique in the accordion."
+    "description": "The key that `expanded` and `onExpandedChange` list while this section is open; unique in the accordion."
    },
    {
     "name": "title",

@@ -319,8 +319,8 @@ export function Navigation() {
           </Demo>
           <Demo col center>
             <Stack align="center" gap={4}>
-              <PageControl count={5} page={page} onChange={setPage} />
-              <PageControl count={5} page={page} onChange={setPage} glass />
+              <PageControl count={5} page={page} onPageChange={setPage} />
+              <PageControl count={5} page={page} onPageChange={setPage} glass />
               <Text variant="footnote" tone="tertiary">{t({ en: 'Drag along the dots to turn pages quickly · ', ko: '점을 따라 끌면 페이지를 빠르게 넘깁니다 · ' })}{page + 1}/5</Text>
             </Stack>
           </Demo>
@@ -365,9 +365,9 @@ export function Navigation() {
         en="Shows the first and last pages, the current page and its neighbours, and folds the gaps into …. In a narrow space it becomes ‘6 / 40’."
         ko="처음과 끝, 현재 페이지와 그 앞뒤 페이지를 보여 주고 사이는 …로 접습니다. 좁은 곳에서는 ‘6 / 40’으로 바뀝니다." />}>
         <Demo col data-demo="pagination">
-          <Pagination page={pg} pageCount={40} onChange={setPg} aria-label={t({ en: 'Order list pages', ko: '주문 목록 페이지' })} labels={pageLabels} style={{ justifyContent: 'flex-start' }} />
-          <Pagination page={pg} pageCount={40} siblings={2} onChange={setPg} aria-label={t({ en: 'Order list pages (2 neighbours)', ko: '주문 목록 페이지 (앞뒤 2개)' })} labels={pageLabels} style={{ justifyContent: 'flex-start' }} />
-          <div style={{ width: 220 }}><Pagination page={pg} pageCount={40} onChange={setPg} aria-label={t({ en: 'Order list pages (narrow)', ko: '주문 목록 페이지 (좁게)' })} labels={pageLabels} style={{ justifyContent: 'flex-start' }} /></div>
+          <Pagination page={pg} pageCount={40} onPageChange={setPg} aria-label={t({ en: 'Order list pages', ko: '주문 목록 페이지' })} labels={pageLabels} style={{ justifyContent: 'flex-start' }} />
+          <Pagination page={pg} pageCount={40} siblings={2} onPageChange={setPg} aria-label={t({ en: 'Order list pages (2 neighbours)', ko: '주문 목록 페이지 (앞뒤 2개)' })} labels={pageLabels} style={{ justifyContent: 'flex-start' }} />
+          <div style={{ width: 220 }}><Pagination page={pg} pageCount={40} onPageChange={setPg} aria-label={t({ en: 'Order list pages (narrow)', ko: '주문 목록 페이지 (좁게)' })} labels={pageLabels} style={{ justifyContent: 'flex-start' }} /></div>
         </Demo>
         <Usage example={NavigationPagination} code={navigationPaginationSrc} />
       </Section>
@@ -979,7 +979,7 @@ export function Overlays() {
             {t({ en: 'Its photos and notes are deleted too, and this can\'t be undone.', ko: '사진과 메모도 함께 지워지고 되돌릴 수 없어요.' })}
           </Dialog>
           <Button variant="neutral" data-case="share-options" onClick={() => setAs(true)}>{t({ en: 'Share options…', ko: '공유 옵션…' })}</Button>
-          <ActionSheet open={as} onClose={() => setAs(false)} cancelLabel={t({ en: 'Close', ko: '닫기' })} title={t({ en: 'Heron Point', ko: '헤론 포인트' })} message={t({ en: 'How would you like to send this place?', ko: '이 장소를 어떻게 보낼까요?' })}
+          <ActionSheet open={as} onClose={() => setAs(false)} labels={{ cancel: t({ en: 'Close', ko: '닫기' }) }} title={t({ en: 'Heron Point', ko: '헤론 포인트' })} message={t({ en: 'How would you like to send this place?', ko: '이 장소를 어떻게 보낼까요?' })}
             actions={[{ label: t({ en: 'Copy link', ko: '링크 복사' }), icon: <Copy size={18} /> }, { label: t({ en: 'Save map image', ko: '지도 이미지 저장' }), icon: <Download size={18} /> }, { label: t({ en: 'Remove from list', ko: '목록에서 삭제' }), tone: 'danger', icon: <Trash2 size={18} /> }]} />
           <Button variant="filled" data-case="edit-place" onClick={() => setSheet(true)} startIcon={<Pencil />}>{t({ en: 'Edit place', ko: '장소 편집' })}</Button>
           <Sheet data-case="edit-place-sheet" open={sheet} onClose={() => setSheet(false)} title={t({ en: 'Edit place', ko: '장소 편집' })}
