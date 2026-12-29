@@ -7,7 +7,7 @@ export default function Example() {
     <Accordion
       multiple={false}
       level={4}
-      defaultValue={['delivery']}
+      defaultExpanded={['delivery']}
       items={[
         { value: 'delivery', title: 'Delivery', meta: 'Order by 2 p.m.', content: answer('Orders paid by 2 p.m. ship the same day.') },
         { value: 'returns', title: 'Exchanges and returns', content: answer('Request one within 7 days of delivery.') },

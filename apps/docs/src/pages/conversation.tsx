@@ -112,13 +112,13 @@ function Versions() {
           <Message speaker="user"
             actions={<>
               <IconButton size="sm" label={t({ en: 'Edit', ko: '수정' })} icon={<Pencil />} />
-              <VariantPager version={asked} versionCount={questions.length} onChange={setAsked} />
+              <VariantPager version={asked} versionCount={questions.length} onVersionChange={setAsked} />
             </>}>
             {questions[asked - 1]}
           </Message>
           <Message speaker="assistant"
             actions={<>
-              <VariantPager version={shown} versionCount={count} onChange={setShown} disabled={writing} />
+              <VariantPager version={shown} versionCount={count} onVersionChange={setShown} disabled={writing} />
               <MessageCopyButton copyText={writing && shown === count ? '' : answer} />
               <IconButton size="sm" data-case="retry" label={t({ en: 'Retry', ko: '다시 시도' })} icon={<RotateCcw />} aria-disabled={writing || undefined} onClick={retry} />
             </>}>
@@ -223,7 +223,7 @@ function TaskVersions() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
           <Text id="task-versions-title" variant="headline" as="h3" style={{ flex: 1 }}>{t({ en: 'To-do list', ko: '할 일 목록' })}</Text>
           <Text variant="subhead" tone="secondary">{v.summary}</Text>
-          <VariantPager version={version} versionCount={versions.length} onChange={setVersion} />
+          <VariantPager version={version} versionCount={versions.length} onVersionChange={setVersion} />
         </div>
         <TaskList key={version} aria-labelledby="task-versions-title">
           {v.steps.map((x) => <TaskItem key={x.key} title={x.title} status={x.status} change={x.change} previousStatus={x.was} />)}

@@ -14,7 +14,7 @@ import { shownSlot } from './badge-slot';
 
 /** one section of an Accordion (its `items`) */
 export type AccordionItem = {
-  /** the key that `value` and `onChange` list while this section is open; unique in the accordion */
+  /** the key that `expanded` and `onExpandedChange` list while this section is open; unique in the accordion */
   value: string;
   /** the heading, which opens and closes the section */
   title: ReactNode;
@@ -26,13 +26,27 @@ export type AccordionItem = {
   disabled?: boolean;
 };
 export type AccordionProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'onChange' | 'defaultValue'> & {
-  /** the sections, top to bottom; each `value` is the key that `value` / `onChange` list when it is open, and `meta`
+  /** the sections, top to bottom; each `value` is the key that `expanded` lists while it is open, and `meta`
       is quiet text at the end of the heading */
   items: AccordionItem[];
   /** several open at once (default) or one at a time. One at a time, only the last of the open values that names a
-      section is shown open (the one opened last), and no `onChange` is called for the others */
+      section is shown open (the one opened last), and no `onExpandedChange` is called for the others */
   multiple?: boolean;
-  value?: string[]; defaultValue?: string[]; onChange?: (open: string[]) => void;
+  /** the keys of the open sections (controlled; use with `onExpandedChange`) */
+  expanded?: string[];
+  /** the keys of the sections open at first, when uncontrolled (default none) */
+  defaultExpanded?: string[];
+  /** called with the keys of the open sections when one is opened or closed */
+  onExpandedChange?: (keys: string[]) => void;
+  /** deprecated, the old name of `expanded`, which wins where both are given
+      @deprecated use `expanded` */
+  value?: string[];
+  /** deprecated, the old name of `defaultExpanded`, which wins where both are given
+      @deprecated use `defaultExpanded` */
+  defaultValue?: string[];
+  /** deprecated, the old name of `onExpandedChange`; where both are given, only that one is called
+      @deprecated use `onExpandedChange` */
+  onChange?: (open: string[]) => void;
   /** heading level of the titles (default 3) */
   level?: 2 | 3 | 4 | 5 | 6;
   /** where a heading's hover and press tint meets the separators: 'flush' (default) fills the space between them, as
@@ -49,8 +63,8 @@ type Run = { s: Spring; P: Spring; stop: (() => void) | null; atRest: (() => voi
 
 const inRegion = (item: Element) => drawnInside(item.querySelector(':scope > .sg-accordion__region')!, deepActive(item.ownerDocument) as Element | null);
 
-export const Accordion = /* @__PURE__ */ forwardRef<HTMLDivElement, AccordionProps>(function Accordion({ items, multiple = true, value, defaultValue = [], onChange, level = 3, variant = 'flush', className, ...rest }, ref) {
-  const [listed, setOpen] = useControllable<string[]>(value, defaultValue, onChange);
+export const Accordion = /* @__PURE__ */ forwardRef<HTMLDivElement, AccordionProps>(function Accordion({ items, multiple = true, expanded, defaultExpanded, onExpandedChange, value, defaultValue, onChange, level = 3, variant = 'flush', className, ...rest }, ref) {
+  const [listed, setOpen] = useControllable<string[]>(expanded ?? value, defaultExpanded ?? defaultValue ?? [], onExpandedChange ?? onChange);
   const id = useStableId('sg-acc');
   const root = useRef<HTMLDivElement>(null);
   const refs = useMemo(() => mergeRefs(ref, root), [ref]);

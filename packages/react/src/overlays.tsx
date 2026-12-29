@@ -580,15 +580,19 @@ export type ActionSheetProps = Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'r
   message?: ReactNode;
   /** the rows, top to bottom; choosing one closes the sheet (onClose 'action'), then calls its onSelect */
   actions: ActionSheetAction[];
-  /** the text of the closing row at the foot, which takes focus when the sheet opens (default "Cancel") */
+  /** words of its own: `cancel`, the text of the closing row at the foot, which takes focus when the sheet opens
+      (default "Cancel") */
+  labels?: { cancel?: ReactNode };
+  /** deprecated, the old name of `labels.cancel`, which wins where both are given
+      @deprecated use `labels.cancel` */
   cancelLabel?: ReactNode;
   /** the sheet's accessible name when it has no `title` */
   'aria-label'?: string;
   /** the id of an element that names the sheet, when it has no `title` (in place of `aria-label`) */
   'aria-labelledby'?: string;
 };
-export const ActionSheet = /* @__PURE__ */ forwardRef<HTMLDivElement, ActionSheetProps>(function ActionSheet({ open, onClose, title, message, actions, cancelLabel: cancelProp, 'aria-label': ariaLabel, 'aria-labelledby': labelledBy, className, onKeyDown: appKeyDown, ...rest }, ref) {
-  const words = useMessages(), cancelLabel = cancelProp ?? words.cancel, lang = useWordLang();
+export const ActionSheet = /* @__PURE__ */ forwardRef<HTMLDivElement, ActionSheetProps>(function ActionSheet({ open, onClose, title, message, actions, labels, cancelLabel: cancelOld, 'aria-label': ariaLabel, 'aria-labelledby': labelledBy, className, onKeyDown: appKeyDown, ...rest }, ref) {
+  const words = useMessages(), cancelProp = labels?.cancel !== undefined ? labels.cancel : cancelOld, cancelLabel = cancelProp ?? words.cancel, lang = useWordLang();
   const box = useRef<HTMLDivElement>(null), scrim = useRef<HTMLDivElement>(null);
   const release = useRelease(box);
   const id = useStableId('sg-as');

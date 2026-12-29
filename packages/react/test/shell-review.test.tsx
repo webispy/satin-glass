@@ -131,7 +131,7 @@ describe('Accordion', () => {
   const items = ['a', 'b', 'c'].map((v) => ({ value: v, title: v, content: <button>in {v}</button> }));
   const open = () => screen.getAllByRole('button', { expanded: true }).map((b) => b.textContent);
   it('one at a time shows one, the last opened, and several again when it may', () => {
-    const on = vi.fn(), ui = (p: Partial<AccordionProps>) => <Accordion items={items} defaultValue={['b', 'a', 'gone']} onChange={on} {...p} />;
+    const on = vi.fn(), ui = (p: Partial<AccordionProps>) => <Accordion items={items} defaultExpanded={['b', 'a', 'gone']} onExpandedChange={on} {...p} />;
     const view = render(ui({}));
     expect(open()).toEqual(['a', 'b']);
     view.rerender(ui({ multiple: false }));
@@ -144,15 +144,15 @@ describe('Accordion', () => {
     expect(on).toHaveBeenLastCalledWith([]);
   });
   it('the focus in an accordion inside the section that closes, as well', () => {
-    const inner = <Accordion defaultValue={['b']} items={[{ value: 'b', title: 'b', content: <button>deep</button> }]} />;
-    const ui = (v: string[]) => <Accordion value={v} items={[{ value: 'a', title: 'a', content: inner }]} />;
+    const inner = <Accordion defaultExpanded={['b']} items={[{ value: 'b', title: 'b', content: <button>deep</button> }]} />;
+    const ui = (v: string[]) => <Accordion expanded={v} items={[{ value: 'a', title: 'a', content: inner }]} />;
     const view = render(ui(['a']));
     screen.getByText('deep').focus(); view.rerender(ui([]));
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'a' }));
   });
   const Held = ({ then, ...p }: { then?: () => void } & Partial<AccordionProps>) => {
     const [v, set] = useState(['a']);
-    return <><button>other</button><Accordion {...p} value={v} onChange={set} items={[{ value: 'a', title: 'a', content: v.length ? <button onClick={() => { set([]); then?.(); }}>done</button> : null }]} /></>;
+    return <><button>other</button><Accordion {...p} expanded={v} onExpandedChange={set} items={[{ value: 'a', title: 'a', content: v.length ? <button onClick={() => { set([]); then?.(); }}>done</button> : null }]} /></>;
   };
   it.each([['moving', false], ['with reduced motion', true]])('the focus of a section that closes goes to its heading: %s', (_, rm) => {
     if (rm) reduce();
@@ -180,7 +180,7 @@ describe('Tabs', () => {
     const outside = document.body.appendChild(document.createElement('button')), host = document.body.appendChild(document.createElement('div'));
     const box = host.attachShadow({ mode: 'open' }).appendChild(document.createElement('div'));
     const Take = ({ on }: { on: boolean }) => { useLayoutEffect(() => { if (on) outside.focus(); }, [on]); return null; };
-    const at = (vs: string[], on: boolean) => <>{ui(vs)}<Accordion value={vs.length < 3 ? [] : ['x']} items={[{ value: 'x', title: 'x', content: <><button>in x</button><Take on={on} /></> }]} /></>;
+    const at = (vs: string[], on: boolean) => <>{ui(vs)}<Accordion expanded={vs.length < 3 ? [] : ['x']} items={[{ value: 'x', title: 'x', content: <><button>in x</button><Take on={on} /></> }]} /></>;
     const view = render(at(['a', 'b', 'c'], false), { container: box });
     for (const q of ['[aria-selected="true"]', '.sg-accordion__content button']) {
       view.rerender(at(['a', 'b', 'c'], false));

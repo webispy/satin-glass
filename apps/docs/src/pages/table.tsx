@@ -572,7 +572,7 @@ function Server() {
           loading={loading} rowCount={d.ORDERS.length} density="compact" labels={labels} />
         <div className="table-pager">
           <Text variant="footnote" tone="secondary" as="span">{t({ en: `${from}–${to} of ${all}`, ko: `${all}건 중 ${from}–${to}` })}</Text>
-          <Pagination page={page} pageCount={Math.ceil(d.ORDERS.length / PAGE)} onChange={setPage} aria-label={t({ en: 'Order pages', ko: '주문 페이지' })}
+          <Pagination page={page} pageCount={Math.ceil(d.ORDERS.length / PAGE)} onPageChange={setPage} aria-label={t({ en: 'Order pages', ko: '주문 페이지' })}
             labels={{ previous: t({ en: 'Previous page', ko: '이전 페이지' }), next: t({ en: 'Next page', ko: '다음 페이지' }), page: (n) => t({ en: `Page ${n}`, ko: `${n} 페이지` }) }} />
         </div>
       </Demo>

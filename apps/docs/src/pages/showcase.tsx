@@ -60,7 +60,7 @@ export function Showcase() {
                 <div className="places__hero-cap"><Text variant="title-1" style={{ color: '#fff' }}>{PLACES[hero].name}</Text><Text variant="subhead" style={{ color: '#fff', opacity: 0.9 }}>{t({ en: `Today’s pick · ${PLACES[hero].dist}`, ko: `오늘의 추천 · ${PLACES[hero].dist}` })}</Text></div>
               </Photo>
               <div className="places__dots">
-                <PageControl count={PLACES.length} page={hero} onChange={setHero} />
+                <PageControl count={PLACES.length} page={hero} onPageChange={setHero} />
               </div>
               <div className="places__section">
                 <div className="places__chips">

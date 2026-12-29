@@ -53,7 +53,7 @@ describe('Accordion turned to reduced motion mid-way (#610 R-249)', () => {
   it('leaves no style of the motion on the section', () => {
     clock();
     const items = [{ value: 'a', title: 'Shipping', content: 'Two days' }];
-    const ui = (open: string[], reduce: boolean) => <ThemeProvider theme={createTheme({ reduceMotion: reduce })}><Accordion items={items} value={open} onChange={() => {}} /></ThemeProvider>;
+    const ui = (open: string[], reduce: boolean) => <ThemeProvider theme={createTheme({ reduceMotion: reduce })}><Accordion items={items} expanded={open} onExpandedChange={() => {}} /></ThemeProvider>;
     const { container, rerender } = render(ui([], false));
     const owned = () => ['region', 'content', 'chevron'].map((k) => container.querySelector<HTMLElement>(`.sg-accordion__${k}`)!.style.cssText).join('|');
     rerender(ui(['a'], false));

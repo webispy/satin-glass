@@ -85,7 +85,7 @@ function Overview({ period, onShowLow, onShowOrders }: { period: '7' | '30'; onS
     <div className="dash__stack">
       {banner && LOW.length > 0 && (
         <Banner tone="warning" title={t({ en: LOW.length === 1 ? '1 product will run out of stock within 7 days' : `${LOW.length} products will run out of stock within 7 days`, ko: `재고가 7일 안에 바닥나는 상품이 ${LOW.length}개 있어요` })}
-          onDismiss={() => setBanner(false)} dismissLabel={t({ en: 'Dismiss', ko: '알림 닫기' })}
+          onDismiss={() => setBanner(false)} labels={{ dismiss: t({ en: 'Dismiss', ko: '알림 닫기' }) }}
           actions={<Button size="sm" variant="tinted" data-case="view-low-stock" onClick={onShowLow}>{t({ en: 'View products', ko: '상품 보기' })}</Button>}>
           {LOW.slice(0, 3).map((p) => p.name).join(', ')}{LOW.length > 3 ? t({ en: ` and ${LOW.length - 3} more`, ko: ` 외 ${LOW.length - 3}개` }) : ''}
         </Banner>
@@ -207,7 +207,7 @@ function Orders() {
         {found.length > PAGE && (
           <div className="dash__pager">
             <Text variant="footnote" tone="secondary" as="span">{t({ en: `${from}–${to} of ${total}`, ko: `${total}건 중 ${from}–${to}` })}</Text>
-            <Pagination page={page} pageCount={pages} onChange={setPage} aria-label={t({ en: 'Order pages', ko: '주문 페이지' })} labels={labels.pager} />
+            <Pagination page={page} pageCount={pages} onPageChange={setPage} aria-label={t({ en: 'Order pages', ko: '주문 페이지' })} labels={labels.pager} />
           </div>
         )}
       </CardBody>

@@ -253,7 +253,10 @@ export type BannerProps = Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'childr
   /** shows a close button; called once the banner has folded away (the focus, if it was on the close button, has moved
       on to the next control) */
   onDismiss?: () => void;
-  /** the close button's accessible name (default "Dismiss", or 닫기 in Korean) */
+  /** words of its own: `dismiss`, the close button's accessible name (default "Dismiss", or 닫기 in Korean) */
+  labels?: { dismiss?: string };
+  /** deprecated, the old name of `labels.dismiss`, which wins where both are given
+      @deprecated use `labels.dismiss` */
   dismissLabel?: string;
   /** announce it when it appears (role alert for danger/warning, status otherwise) */
   live?: boolean;
@@ -288,8 +291,8 @@ const CLOSE = { response: 0.26, damping: 1 };
     use inside clear glass (`<Glass variant="clear">`): the banner has a translucent fill and uses the theme's label
     colours instead of inheriting clear glass's white text, so in a light theme its text stays dark over the dark glass
     (and over a solid dark surface with reduced transparency). */
-export const Banner = /* @__PURE__ */ forwardRef<HTMLDivElement, BannerProps>(function Banner({ tone = 'info', title, children, icon, actions, onDismiss, dismissLabel: dismissProp, live, className, style, role: appRole, ...rest }, ref) {
-  const words = useMessages(), dismissLabel = dismissProp ?? words.dismiss, dismissLang = useWordLang()(dismissProp, words, 'dismiss');
+export const Banner = /* @__PURE__ */ forwardRef<HTMLDivElement, BannerProps>(function Banner({ tone = 'info', title, children, icon, actions, onDismiss, labels, dismissLabel: dismissOld, live, className, style, role: appRole, ...rest }, ref) {
+  const words = useMessages(), dismissProp = labels?.dismiss ?? dismissOld, dismissLabel = dismissProp ?? words.dismiss, dismissLang = useWordLang()(dismissProp, words, 'dismiss');
   const el = useRef<HTMLDivElement>(null);
   const refs = useMemo(() => mergeRefs(ref, el), [ref]);
   const [gone, setGone] = useState(false);

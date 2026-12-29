@@ -114,7 +114,7 @@ describe('Tooltip', () => {
 describe('Banner / EmptyState', () => {
   it('banner: live role by tone; dismiss calls back', async () => {
     const on = vi.fn();
-    render(<Banner tone="danger" title="실패" live onDismiss={on} dismissLabel="닫기">본문</Banner>);
+    render(<Banner tone="danger" title="실패" live onDismiss={on} labels={{ dismiss: '닫기' }}>본문</Banner>);
     expect(screen.getByRole('alert').textContent).toContain('실패');
     fireEvent.click(screen.getByRole('button', { name: '닫기' }));
     await vi.waitFor(() => expect(on).toHaveBeenCalled());
@@ -145,7 +145,7 @@ describe('Pagination', () => {
   });
   it('current page is aria-current; prev disabled on the first page; clicks report', () => {
     const on = vi.fn();
-    render(<Pagination page={1} pageCount={10} onChange={on} />);
+    render(<Pagination page={1} pageCount={10} onPageChange={on} />);
     expect(screen.getByRole('button', { name: 'Page 1' }).getAttribute('aria-current')).toBe('page');
     expect((screen.getByRole('button', { name: 'Previous page' }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
@@ -153,7 +153,7 @@ describe('Pagination', () => {
   });
   it('says how many digits a long page count has, for the stylesheet to switch to the compact form sooner', () => {
     const digits = (pageCount: number) => {
-      const { container, unmount } = render(<Pagination page={1} pageCount={pageCount} onChange={() => {}} />);
+      const { container, unmount } = render(<Pagination page={1} pageCount={pageCount} onPageChange={() => {}} />);
       const nav = container.querySelector('.sg-pagination') as HTMLElement, v = [nav.getAttribute('data-digits'), nav.style.getPropertyValue('--_digits')];
       unmount();
       return v;

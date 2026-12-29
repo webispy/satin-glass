@@ -15,7 +15,7 @@ afterEach(() => { cleanup(); css.remove(); readers.clear(); vi.unstubAllGlobals(
 
 const resize = (w: number) => act(() => { width = w; for (const f of [...readers]) f(); });
 const compact = () => document.querySelector('.sg-pagination')!.hasAttribute('data-compact');
-const ui = (siblings: number, page = 10) => <Pagination page={page} pageCount={20} siblings={siblings} onChange={() => {}} />;
+const ui = (siblings: number, page = 10) => <Pagination page={page} pageCount={20} siblings={siblings} onPageChange={() => {}} />;
 /* 3 a side: 11 slots and 2 arrows of 36 px, 10 gaps of 2, 4 beside each arrow */
 const NEED = 13 * 36 + 20 + 8;
 
@@ -36,7 +36,7 @@ describe('Pagination: three or more neighbours a side', () => {
     expect(document.activeElement).toBe(container.querySelectorAll('.sg-pagination__step')[1]);   /* on the first page the first arrow is off */
   });
   it('so does one the stylesheet hides, though the pages would fit', () => {
-    width = 500; const { container } = render(<Pagination page={1} pageCount={5} siblings={3} onChange={() => {}} />);
+    width = 500; const { container } = render(<Pagination page={1} pageCount={5} siblings={3} onPageChange={() => {}} />);
     container.querySelector<HTMLElement>('.sg-pagination__page')!.focus();
     css.textContent += '.sg-pagination__pages { display: none; }';
     resize(470);

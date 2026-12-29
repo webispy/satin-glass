@@ -46,7 +46,7 @@ describe('Pagination', () => {
     expect(pageWindow(10, 30, -2)).toEqual([1, null, 10, null, 30]);
     expect(pageWindow(10, 30, NaN)).toEqual(pageWindow(10, 30));
     expect(pageWindow(10, 30, Infinity)).toHaveLength(30);
-    const onChange = vi.fn(), r = render(<Pagination page={10} pageCount={30} siblings={1.5} onChange={onChange} />);
+    const onChange = vi.fn(), r = render(<Pagination page={10} pageCount={30} siblings={1.5} onPageChange={onChange} />);
     expect(r.container.querySelector('[aria-current="page"]')!.textContent).toBe('10');
     expect(r.container.querySelector('.sg-pagination')!.hasAttribute('data-wide')).toBe(false);
   });

@@ -197,7 +197,7 @@ describe('Slider', () => {
 describe('PageControl', () => {
   it('the focus is on the current dot and moves with it (arrows, Home, End): each dot names its page', () => {
     const on = vi.fn();
-    render(<PageControl count={4} defaultPage={1} onChange={on} label="사진" />);
+    render(<PageControl count={4} defaultPage={1} onPageChange={on} label="사진" />);
     const dots = within(screen.getByRole('group', { name: '사진' })).getAllByRole('button');
     expect(dots.map((d) => d.tabIndex)).toEqual([-1, 0, -1, -1]);
     act(() => dots[1].focus());
@@ -213,13 +213,13 @@ describe('PageControl', () => {
   });
   it('a page the app declines keeps the focus on the current dot; right to left the arrows follow the row', () => {
     const on = vi.fn();
-    const { rerender } = render(<PageControl count={3} page={0} onChange={on} label="사진" />);
+    const { rerender } = render(<PageControl count={3} page={0} onPageChange={on} label="사진" />);
     const group = screen.getByRole('group', { name: '사진' }), dots = within(group).getAllByRole('button');
     act(() => dots[0].focus());
     fireEvent.keyDown(dots[0], { key: 'ArrowRight' });
     expect(on).toHaveBeenLastCalledWith(1);
     expect(document.activeElement).toBe(dots[0]);   /* declined: page stays 0 */
-    rerender(<PageControl count={3} page={1} onChange={on} label="사진" />);
+    rerender(<PageControl count={3} page={1} onPageChange={on} label="사진" />);
     expect(document.activeElement).toBe(dots[1]);   /* taken: the focus follows, onto the current dot */
     expect(dots[1].getAttribute('aria-current')).toBe('true');
     group.style.direction = 'rtl';
@@ -889,7 +889,7 @@ describe('Locale', () => {
     const { unmount } = render(<>
       <Banner title="t" onDismiss={() => {}} />
       <Meter label="m" value={37} /><Meter label="n" value={Number.NaN} />
-      <Pagination page={2} pageCount={5} onChange={() => {}} />
+      <Pagination page={2} pageCount={5} onPageChange={() => {}} />
     </>);
     expect(screen.getByRole('button', { name: 'Dismiss' })).toBeTruthy();
     expect(screen.getByRole('meter', { name: 'm' }).getAttribute('aria-valuetext')).toBe('37%');
@@ -897,10 +897,10 @@ describe('Locale', () => {
     expect(screen.getByRole('button', { name: 'Next page' })).toBeTruthy();
     unmount();
     render(<ThemeProvider theme={ko}>
-      <Banner title="t" onDismiss={() => {}} /><Banner title="u" onDismiss={() => {}} dismissLabel="알림 닫기" />
+      <Banner title="t" onDismiss={() => {}} /><Banner title="u" onDismiss={() => {}} labels={{ dismiss: '알림 닫기' }} />
       <Meter label="n" value={Number.NaN} />
       <Stat label="s" value="1" delta="+3%" />
-      <Pagination page={2} pageCount={5} onChange={() => {}} />
+      <Pagination page={2} pageCount={5} onPageChange={() => {}} />
     </ThemeProvider>);
     expect(screen.getByRole('button', { name: '닫기' })).toBeTruthy();
     expect(screen.getByRole('button', { name: '알림 닫기' })).toBeTruthy();

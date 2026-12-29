@@ -87,7 +87,7 @@ describe('the built-in words in a theme of another language say which they are i
     expect([...container.querySelectorAll('[lang]')].map((e) => e.getAttribute('lang')).filter((l) => l !== 'en-US')).toEqual([]);
     expect(screen.getByRole('region').hasAttribute('aria-labelledby')).toBe(false);
     cleanup();
-    show(<><Breadcrumbs items={crumbs} maxItems={3} aria-label="道" moreLabel="他" /><Banner onDismiss={() => {}} dismissLabel="閉じる">b</Banner>
+    show(<><Breadcrumbs items={crumbs} maxItems={3} aria-label="道" labels={{ more: '他' }} /><Banner onDismiss={() => {}} labels={{ dismiss: '閉じる' }}>b</Banner>
       <Combobox multiple defaultValue={['a']} options={[{ value: 'a', label: 'A' }]} labels={{ remove: (n) => `${n}を外す`, clear: '消す', toggle: '候補' }} /></>);
     for (const name of ['他', '閉じる', 'Aを外す', '消す', '候補']) expect([name, langOf(screen.getByRole('button', { name }))]).toEqual([name, 'ja-JP']);
     expect(langOf(namer(screen.getByRole('navigation', { name: '道' })))).toBe('ja-JP');

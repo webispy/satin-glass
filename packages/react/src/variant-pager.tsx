@@ -6,15 +6,12 @@ import { ChevronLeftIcon, ChevronRightIcon } from './icons';
 import { useMessages } from './messages';
 import { cx, mergeRefs, useIsoLayoutEffect } from './utils';
 
-export type VariantPagerProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'onChange'> & {
-  /** the version shown, counted from 1 (controlled; use with `onChange`); a value out of range is clamped to 1 or
+type VariantPagerBase = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'onChange'> & {
+  /** the version shown, counted from 1 (controlled; use with `onVersionChange`); a value out of range is clamped to 1 or
       `versionCount` */
   version: number;
   /** how many versions there are; with fewer than 2 nothing is rendered */
   versionCount: number;
-  /** called with the requested version (counted from 1); the pager shows it once `version` moves to it, and announces
-      the new position only when that happens in the renders of the press */
-  onChange: (version: number) => void;
   /** marks both buttons unavailable while keeping them focusable (for example while a retry is streaming); the
       position stays shown */
   disabled?: boolean;
@@ -24,11 +21,24 @@ export type VariantPagerProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' 
   /** the locale of the built-in words (default: the theme's, else 'en-US') */
   locale?: string;
 };
+type VariantPagerCalls = {
+  /** called with the requested version (counted from 1); the pager shows it once `version` moves to it, and announces
+      the new position only when that happens in the renders of the press. Required,
+      unless the deprecated `onChange` is given */
+  onVersionChange: (version: number) => void;
+  /** deprecated, the old name of `onVersionChange`; where both are given, only that one is called
+      @deprecated use `onVersionChange` */
+  onChange: (version: number) => void;
+};
+/* one of the two is required. The exported type is the one an app's wrapper may extend or call: it asks for the old name
+   until that goes, and for the new one from then on */
+type OneOf<A extends keyof VariantPagerCalls, B extends keyof VariantPagerCalls> = Pick<VariantPagerCalls, A> & Partial<Pick<VariantPagerCalls, B>>;
+export type VariantPagerProps = VariantPagerBase & OneOf<'onChange', 'onVersionChange'>;
 
 /** Previous and next version buttons with the position between them ("2 / 3", read as "Version 2 of 3"). A button with
     nowhere to go stays focusable and marks itself unavailable; after a press, once the app shows the requested version,
     the new position is announced once. */
-export const VariantPager = /* @__PURE__ */ forwardRef<HTMLDivElement, VariantPagerProps>(function VariantPager({ version, versionCount, onChange, disabled = false, labels = {}, locale, className, ...rest }, ref) {
+export const VariantPager = /* @__PURE__ */ forwardRef<HTMLDivElement, VariantPagerBase & (OneOf<'onVersionChange', 'onChange'> | OneOf<'onChange', 'onVersionChange'>)>(function VariantPager({ version, versionCount, onVersionChange, onChange, disabled = false, labels = {}, locale, className, ...rest }, ref) {
   const words = useMessages(locale).variant;
   const count = Number.isFinite(versionCount) ? Math.floor(versionCount) : 0;
   const cur = Math.min(Math.max(1, Number.isFinite(version) ? Math.floor(version) : 1), Math.max(1, count));
@@ -63,7 +73,7 @@ export const VariantPager = /* @__PURE__ */ forwardRef<HTMLDivElement, VariantPa
     if (!can) { e.preventDefault(); e.stopPropagation(); return; }
     const ask = { to };
     asked.current = ask;
-    onChange(to);
+    (onVersionChange ?? onChange)!(to);
     window.setTimeout(() => { if (asked.current === ask) asked.current = null; });
   };
   const canPrev = !disabled && cur > 1, canNext = !disabled && cur < count;

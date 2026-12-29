@@ -42,7 +42,7 @@ describe('inert', () => {
   });
   it('Accordion: a closed region carries the attribute, on the server and in the browser; an open one does not', () => {
     expect(renderToString(createElement(Accordion, { items, defaultValue: ['a'] }))).toMatch(/aria-labelledby="[^"]*-b1" class="sg-accordion__region" inert=""/);
-    render(<Accordion items={items} defaultValue={['a']} />);
+    render(<Accordion items={items} defaultExpanded={['a']} />);
     const regions = () => [...document.querySelectorAll('.sg-accordion__region')].map((r) => r.getAttribute('inert'));
     expect(regions()).toEqual([null, '']);
     fireEvent.click(screen.getByRole('button', { name: 'B' }));

@@ -5,5 +5,5 @@ import { Pagination, ThemeProvider, createTheme } from '@satin-glass/react';
 const theme = createTheme({ messages: { pagination: { page: (n) => `${n} 페이지로` } } });
 
 export function Paged() {
-  return <ThemeProvider theme={theme}><Pagination page={1} pageCount={3} onChange={() => {}} /></ThemeProvider>;
+  return <ThemeProvider theme={theme}><Pagination page={1} pageCount={3} onPageChange={() => {}} /></ThemeProvider>;
 }
