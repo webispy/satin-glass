@@ -34,6 +34,8 @@ for (const bundler of ['--turbopack', '--webpack']) {
   if (!out) throw new Error(`next build ${bundler}: no output on the page`);
   deepStrictEqual(JSON.parse(decode(out[1])), expected, `next build ${bundler}`);
   if (!/role="meter"/.test(html) || !/>OK</.test(html)) throw new Error(`next build ${bundler}: components missing from the page`);
+  /* a table needs no function: its rows are keyed by a field's name (#808) */
+  if (!/<tr aria-rowindex="22"[^>]*>.*?Chair</.test(html)) throw new Error(`next build ${bundler}: the table is missing from the page`);
   /* a theme's words: strings from the server layout's theme, functions from a theme made in a client module */
   if (!/class="sg-meter__value"[^>]*>측정 안 됨</.test(html) || !html.includes('aria-label="2 페이지로"')) throw new Error(`next build ${bundler}: the theme's messages are missing from the page`);
   console.log(`next ${NEXT} build ${bundler}: the plain functions ran in server components, and the components rendered`);
