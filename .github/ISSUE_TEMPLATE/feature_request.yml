@@ -2,6 +2,9 @@ name: Feature request
 description: A component, option or behaviour the library does not have yet
 labels: [enhancement]
 body:
+  - type: markdown
+    attributes:
+      value: Write in English or Korean. If you have worked out a change, describe it here; pull requests from outside are not accepted for now.
   - type: textarea
     id: need
     attributes:
