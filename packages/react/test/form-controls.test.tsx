@@ -117,14 +117,14 @@ describe('Stepper', () => {
   it('a value or defaultValue outside min..max shows as the nearest limit, and steps from there (#395, L3)', () => {
     const { unmount } = render(<Stepper label="n" min={1} max={5} />);
     expect(shown()).toBe('1');
-    expect((screen.getByRole('button', { name: 'Decrease n' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole('button', { name: 'Decrease n' }).getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: 'Increase n' }), { detail: 0 });
     expect(shown()).toBe('2');
     unmount();
     const change = vi.fn();
     render(<Stepper label="m" value={9} max={5} onChange={change} />);
     expect(shown()).toBe('5');
-    expect((screen.getByRole('button', { name: 'Increase m' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole('button', { name: 'Increase m' }).getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: 'Decrease m' }), { detail: 0 });
     expect(change).toHaveBeenCalledWith(4);
   });
@@ -166,7 +166,7 @@ describe('Stepper', () => {
     fireEvent.pointerDown(plus);
     act(() => { vi.advanceTimersByTime(400 + 80 * 5); });
     expect(shown()).toBe('2');
-    expect((plus as HTMLButtonElement).disabled).toBe(true);
+    expect(plus.getAttribute('aria-disabled')).toBe('true');
     expect(document.querySelector('.sg-stepper__value')!.getAttribute('aria-live')).toBe('polite');
     fireEvent.pointerDown(minus); fireEvent.pointerUp(minus); fireEvent.click(minus, { detail: 1 });
     expect(shown()).toBe('1');

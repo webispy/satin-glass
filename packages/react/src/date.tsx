@@ -16,6 +16,7 @@ import { useFormField } from './form-field';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { IconButton } from './controls';
+import { useLimitPress } from './limit-press';
 import { PickerClear, useOffersClear, useShutWhenDisabled } from './picker-clear';
 import { Wheel, WheelGroup } from './wheel';
 import { WheelBesideCtx } from './wheel-shared';
@@ -308,12 +309,12 @@ export const Calendar = /* @__PURE__ */ forwardRef<HTMLDivElement, CalendarProps
   }, [firstM]);
 
   /* one month shown instead of two, or two instead of one, with the focus in the calendar: the focused element may have
-     gone (a day hidden by the stylesheet, or moved to the other grid) or been disabled (the next arrow, with max's
-     month now shown), so focus fell to the page. It goes back to the day, its month brought in if it is no longer
+     gone (a day hidden by the stylesheet, or moved to the other grid), so focus fell to the page (an arrow at a limit
+     keeps it: it is unavailable, not disabled). It goes back to the day, its month brought in if it is no longer
      shown, or from a control to the days' tab stop; in the next frame, and only if nothing has taken the focus since */
   const inside = useRef<'day' | 'other' | null>(null), lastCount = useRef(count);
   /* the focus is lost: on the page itself, on an element no longer in it, or on one of the calendar's controls just
-     disabled (it still holds the focus until the browser moves it) */
+     disabled (while the month is not yet known; it still holds the focus until the browser moves it) */
   const lost = () => {
     const at = deepActive() as (HTMLElement & { disabled?: boolean }) | null;   /* the control itself, inside a shadow root too */
     return !at || at === document.body || !at.isConnected || (!!at.disabled && !!root.current?.contains(at));
@@ -582,19 +583,20 @@ export const Calendar = /* @__PURE__ */ forwardRef<HTMLDivElement, CalendarProps
       })()}
     </div>
   );
+  const back = useLimitPress(), on = useLimitPress();
   const [prev, next] = pending ? [
     <IconButton key="p" size="sm" icon={<ChevronLeftIcon />} label={t.prev} lang={fb('prev')} disabled />,
     <IconButton key="n" size="sm" icon={<ChevronRightIcon />} label={t.next} lang={fb('next')} disabled />,
   ] : view === 'year' ? [
-    <IconButton key="p" size="sm" icon={<ChevronLeftIcon />} label={t.prevYears} lang={fb('prevYears')} onClick={() => yearPage.current(-1)} disabled={yearEdge.top} />,
-    <IconButton key="n" size="sm" icon={<ChevronRightIcon />} label={t.nextYears} lang={fb('nextYears')} onClick={() => yearPage.current(1)} disabled={yearEdge.bottom} />,
+    <IconButton key="p" size="sm" icon={<ChevronLeftIcon />} label={t.prevYears} lang={fb('prevYears')} {...back(yearEdge.top, () => yearPage.current(-1))} />,
+    <IconButton key="n" size="sm" icon={<ChevronRightIcon />} label={t.nextYears} lang={fb('nextYears')} {...on(yearEdge.bottom, () => yearPage.current(1))} />,
   ] : view === 'month' ? [
-    <IconButton key="p" size="sm" icon={<ChevronLeftIcon />} label={t.prevYear} lang={fb('prevYear')} onClick={() => toMonth(chosen.getFullYear() - 1, chosen.getMonth())} disabled={chosen.getFullYear() <= y0} />,
-    <IconButton key="n" size="sm" icon={<ChevronRightIcon />} label={t.nextYear} lang={fb('nextYear')} onClick={() => toMonth(chosen.getFullYear() + 1, chosen.getMonth())} disabled={chosen.getFullYear() >= y1} />,
+    <IconButton key="p" size="sm" icon={<ChevronLeftIcon />} label={t.prevYear} lang={fb('prevYear')} {...back(chosen.getFullYear() <= y0, () => toMonth(chosen.getFullYear() - 1, chosen.getMonth()))} />,
+    <IconButton key="n" size="sm" icon={<ChevronRightIcon />} label={t.nextYear} lang={fb('nextYear')} {...on(chosen.getFullYear() >= y1, () => toMonth(chosen.getFullYear() + 1, chosen.getMonth()))} />,
   ] : [
-    <IconButton key="p" size="sm" icon={<ChevronLeftIcon />} label={t.prev} lang={fb('prev')} onClick={() => goMonth(-1)} disabled={min ? ymd(addDays(month, -1)) < ymd(min) : false} />,
+    <IconButton key="p" size="sm" icon={<ChevronLeftIcon />} label={t.prev} lang={fb('prev')} {...back(min ? ymd(addDays(month, -1)) < ymd(min) : false, () => goMonth(-1))} />,
     /* with two, the second month is the last one shown */
-    <IconButton key="n" size="sm" icon={<ChevronRightIcon />} label={t.next} lang={fb('next')} onClick={() => goMonth(1)} disabled={max ? ymd(addMonths(month, count)) > ymd(max) : false} />,
+    <IconButton key="n" size="sm" icon={<ChevronRightIcon />} label={t.next} lang={fb('next')} {...on(max ? ymd(addMonths(month, count)) > ymd(max) : false, () => goMonth(1))} />,
   ];
   const navHidden = wheels && view === 'month' && !pending;
   const second = pair && view === 'day' ? mtitle(shownMonths[1]) : null;

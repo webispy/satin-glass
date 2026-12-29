@@ -4,6 +4,7 @@
 import { forwardRef, useRef, useState, type CSSProperties, type HTMLAttributes } from 'react';
 import { cx, useIsoLayoutEffect, useMergedRefs } from './utils';
 import { ChevronLeftIcon, ChevronRightIcon } from './icons';
+import { useLimitPress } from './limit-press';
 import { useLocaleOf, useMessages, useWordLang } from './messages';
 export { pageWindow } from './page-window';
 import { pageWindow, wholeSiblings } from './page-window';
@@ -46,6 +47,7 @@ export const Pagination = /* @__PURE__ */ forwardRef<HTMLElement, PaginationBase
   const cur = Number.isNaN(page) ? 1 : Math.min(Math.max(1, Math.floor(page)), count);
   const pageLabel = labels.page ?? m.page;
   const go = (n: number) => { if (n >= 1 && n <= count && n !== cur) (onPageChange ?? onChange)!(n); };
+  const back = useLimitPress(), on = useLimitPress();
   /* longer numbers widen every slot, so the switch to the compact form moves out with them (the stylesheet has one
      width for each count of digits from 3 to 7) */
   const digits = String(count).length;
@@ -66,8 +68,9 @@ export const Pagination = /* @__PURE__ */ forwardRef<HTMLElement, PaginationBase
         over = el.clientWidth > 0 && room < need - 0.5;
       }
       setCompact(over);
-      /* a page about to be hidden, here or by the stylesheet, hands the focus to an arrow */
-      if (list.contains((el.getRootNode() as Document | ShadowRoot).activeElement) && (over || getComputedStyle(list).display === 'none')) el.querySelector<HTMLElement>('.sg-pagination__step:not(:disabled)')?.focus({ preventScroll: true });
+      /* a page about to be hidden, here or by the stylesheet, hands the focus to an arrow, one that goes somewhere if
+         there is one */
+      if (list.contains((el.getRootNode() as Document | ShadowRoot).activeElement) && (over || getComputedStyle(list).display === 'none')) (el.querySelector<HTMLElement>('.sg-pagination__step:not([aria-disabled="true"])') ?? arrow).focus({ preventScroll: true });
     };
     read();
     if (typeof ResizeObserver === 'undefined') return;
@@ -77,7 +80,7 @@ export const Pagination = /* @__PURE__ */ forwardRef<HTMLElement, PaginationBase
   return (
     /* --_digits: every slot as wide as the widest page number, so nothing shifts while the window moves */
     <nav ref={refs} lang={navLang} {...rest} aria-label={label} className={cx('sg-pagination', className)} data-wide={whole > 1 || undefined} data-compact={compact || undefined} data-digits={digits > 2 ? Math.min(digits, 7) : undefined} style={{ ...style, ['--_digits' as string]: digits } as CSSProperties}>
-      <button type="button" className="sg-pagination__step" lang={langOf(labels.previous, m, 'previous')} aria-label={labels.previous ?? m.previous} disabled={cur <= 1} onClick={() => go(cur - 1)}><ChevronLeftIcon /></button>
+      <button type="button" className="sg-pagination__step" lang={langOf(labels.previous, m, 'previous')} aria-label={labels.previous ?? m.previous} {...back(cur <= 1, () => go(cur - 1))}><ChevronLeftIcon /></button>
       <ol className="sg-pagination__pages">
         {pageWindow(cur, count, siblings).map((n, i) => (
           <li key={n ?? `gap${i}`}>
@@ -90,7 +93,7 @@ export const Pagination = /* @__PURE__ */ forwardRef<HTMLElement, PaginationBase
       {/* narrow: the page list is hidden, so the current page is said here ("Page 3 of 20"), with the same numbers
           as the visible "3 / 20"; an app's own `labels.page` names the page, before the visible count */}
       <span className="sg-pagination__compact"><span aria-hidden="true">{cur} / {count}</span><span className="sg-visually-hidden" lang={langOf(labels.page, words, 'pageOf')}>{labels.page ? `${labels.page(cur)} / ${count}` : words.pageOf(words.page, cur, count)}</span></span>
-      <button type="button" className="sg-pagination__step" lang={langOf(labels.next, m, 'next')} aria-label={labels.next ?? m.next} disabled={cur >= count} onClick={() => go(cur + 1)}><ChevronRightIcon /></button>
+      <button type="button" className="sg-pagination__step" lang={langOf(labels.next, m, 'next')} aria-label={labels.next ?? m.next} {...on(cur >= count, () => go(cur + 1))}><ChevronRightIcon /></button>
     </nav>
   );
 });

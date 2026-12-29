@@ -12,6 +12,7 @@ import { blank, useDevWarning } from './dev-warning';
 import { useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { useBridge } from './use-bridge';
+import { useLimitPress } from './limit-press';
 import { useSpringFollow } from './use-spring-follow';
 import { decimals, stepFrom } from './number-format';
 import { useMessages, useWordLang } from './messages';
@@ -724,11 +725,11 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
 /* ================================================================================================ Stepper */
 export type StepperProps = Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'> & {
   value?: number; defaultValue?: number; onChange?: (v: number) => void;
-  /** the lowest value; the − button is disabled there, and a lower `value` or `defaultValue` shows as `min`
-      (default: no limit) */
+  /** the lowest value; the − button is unavailable there (it keeps the focus, and pressing it does nothing), and a
+      lower `value` or `defaultValue` shows as `min` (default: no limit) */
   min?: number;
-  /** the highest value; the + button is disabled there, and a higher `value` or `defaultValue` shows as `max`
-      (default: no limit) */
+  /** the highest value; the + button is unavailable there (it keeps the focus, and pressing it does nothing), and a
+      higher `value` or `defaultValue` shows as `max` (default: no limit) */
   max?: number;
   /** how much one press adds or takes away; holding a button repeats it. Only a positive finite number is used; any
       other is treated as 1 (default 1) */
@@ -834,7 +835,9 @@ export const Stepper = /* @__PURE__ */ forwardRef<HTMLDivElement, StepperProps>(
   const cancelled = useRef(false);
   /* the pointer whose press holds (and what it is: a mouse, a finger, a pen): its own release, leaving or cancelling
      ends the hold, not another pointer's */
-  const by = useRef<{ id: number; type: string; on: Element | null }>({ id: -1, type: '', on: null });
+  const by = useRef<{ id: number; type: string; on: Element | null; dir: 1 | -1 }>({ id: -1, type: '', on: null, dir: 1 });
+  /* no step that way from a number: its button there is unavailable (useLimitPress) */
+  const spent = (dir: 1 | -1, n: number) => dir > 0 ? n >= range.current.max : n <= range.current.min;
   const hold = (dir: 1 | -1) => (e: PointerEvent<HTMLButtonElement>) => {
     const b = e.currentTarget;
     /* only the primary button starts a hold, as only it clicks: a secondary or middle one (a mouse's, a pen's barrel)
@@ -842,7 +845,9 @@ export const Stepper = /* @__PURE__ */ forwardRef<HTMLDivElement, StepperProps>(
     if (e.button !== 0) return;
     /* a disabled button's press changes nothing, the end of a press cancelled before it included */
     if (b.matches(':disabled')) return;
-    stop(); cancelReplay(); repeated.current = false; cancelled.current = false; by.current = { id: e.pointerId, type: e.pointerType, on: e.currentTarget };
+    /* nor does one at the limit; another finger's hold goes on */
+    if (spent(dir, vr.current)) return;
+    stop(); cancelReplay(); repeated.current = false; cancelled.current = false; by.current = { id: e.pointerId, type: e.pointerType, on: e.currentTarget, dir };
     run.current = base.current = vr.current; sent.current = [];
     /* a fieldset around the stepper disabled during the press is seen when the hold would start and at each repeat; one
        disabled and enabled again in between is not (nothing tells the stepper), and its release steps as a tap would */
@@ -854,8 +859,8 @@ export const Stepper = /* @__PURE__ */ forwardRef<HTMLDivElement, StepperProps>(
         repeated.current = true;
         if (!heldRef.current) { heldRef.current = true; setHeld(true); }
         bump(dir, run.current, true);
-        /* at a limit the hold is over: its button is disabled there, and a disabled button gets no pointerup */
-        if (dir > 0 ? run.current >= range.current.max : run.current <= range.current.min) stop();
+        /* at a limit the hold is over, before its release */
+        if (spent(dir, run.current)) stop();
       }, 80);
     }, 400);
   };
@@ -886,6 +891,12 @@ export const Stepper = /* @__PURE__ */ forwardRef<HTMLDivElement, StepperProps>(
     if (timer.current.t !== undefined || timer.current.i !== undefined || heldRef.current) cancelled.current = true;
     stop();
   }, [disabled]);
+  /* a hold ends at the commit that leaves it no step its way (a value or a limit the app gave): by its next repeat the
+     app may have left the limit again */
+  useIsoLayoutEffect(() => {
+    if (timer.current.t !== undefined && spent(by.current.dir, v)) { cancelled.current = true; stop(); }
+  }, [v, min, max]);
+  const less = useLimitPress(), more = useLimitPress();
   /* hidden mid-hold (Activity, Suspense), the timers stop and no release comes: shown again, it is not held. The timers
      stop in a layout cleanup, which runs when a Suspense fallback hides the stepper too (a passive one does not) */
   useIsoLayoutEffect(() => { heldRef.current = false; setHeld(false); return () => { clearHold(); cancelReplay(); }; }, []);
@@ -893,14 +904,14 @@ export const Stepper = /* @__PURE__ */ forwardRef<HTMLDivElement, StepperProps>(
   const forwarded = useMergedRefs(ref, root);
   return (
     <div ref={forwarded} role="group" aria-label={label} className={cx('sg-stepper', className)} {...rest} aria-disabled={disabled || ariaDisabled} data-disabled={disabled || undefined}>
-      <button type="button" className="sg-stepper__btn" aria-label={m.decrease(label)} disabled={disabled || v <= min} onClick={press(-1)} onPointerDown={hold(-1)} onPointerMove={moved} onPointerUp={letGo} onPointerLeave={letGo} onPointerCancel={letGo} onContextMenu={menu}><MinusIcon /></button>
+      <button type="button" className="sg-stepper__btn" aria-label={m.decrease(label)} disabled={disabled} {...less(!disabled && v <= min, press(-1))} onPointerDown={hold(-1)} onPointerMove={moved} onPointerUp={letGo} onPointerLeave={letGo} onPointerCancel={letGo} onContextMenu={menu}><MinusIcon /></button>
       <span className="sg-stepper__value" aria-live={held ? 'off' : 'polite'}>
         {leaving.map((l) => (
           <span key={`out-${l.id}`} data-leave={l.dir} aria-hidden="true" onAnimationEnd={() => setLeaving((xs) => xs.filter((x) => x.id !== l.id))}>{format(l.v)}</span>
         ))}
         <span ref={now} key={again ? `${v}:${replay.n}` : v} data-roll={again ? undefined : dir}>{format(v)}</span>
       </span>
-      <button type="button" className="sg-stepper__btn" aria-label={m.increase(label)} disabled={disabled || v >= max} onClick={press(1)} onPointerDown={hold(1)} onPointerMove={moved} onPointerUp={letGo} onPointerLeave={letGo} onPointerCancel={letGo} onContextMenu={menu}><PlusIcon /></button>
+      <button type="button" className="sg-stepper__btn" aria-label={m.increase(label)} disabled={disabled} {...more(!disabled && v >= max, press(1))} onPointerDown={hold(1)} onPointerMove={moved} onPointerUp={letGo} onPointerLeave={letGo} onPointerCancel={letGo} onContextMenu={menu}><PlusIcon /></button>
     </div>
   );
 });

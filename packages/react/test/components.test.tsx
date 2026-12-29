@@ -331,10 +331,10 @@ describe('TextField', () => {
 describe('Stepper', () => {
   it('respects min and max', () => {
     render(<Stepper label="인원" defaultValue={1} min={1} max={2} />);
-    expect((screen.getByRole('button', { name: 'Decrease 인원' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole('button', { name: 'Decrease 인원' }).getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: 'Increase 인원' }));
     expect(screen.getByText('2')).toBeTruthy();
-    expect((screen.getByRole('button', { name: 'Increase 인원' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole('button', { name: 'Increase 인원' }).getAttribute('aria-disabled')).toBe('true');
   });
 });
 

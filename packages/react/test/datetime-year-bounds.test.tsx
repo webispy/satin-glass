@@ -31,6 +31,6 @@ describe('a DateTimePicker', () => {
   it('keeps an app\'s own max', async () => {
     render(<DateTimePicker aria-label="When" locale="en-US" defaultValue="2026-12-10T09:00" max="2026-12-20T18:00" />);
     await open();
-    expect((screen.getByRole('button', { name: 'Next month' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole('button', { name: 'Next month' }).getAttribute('aria-disabled')).toBe('true');
   });
 });

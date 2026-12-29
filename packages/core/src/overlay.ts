@@ -370,6 +370,10 @@ function step(root: HTMLElement, from: Element | null, back: boolean, beside: HT
    state lives on the global object, under a registered symbol, and the first copy's is used by all. A copy that keeps
    it in another shape (SHAPE) keeps its own, and says so once. */
 const SHAPE = 1;
+/** a press as it began (`t`, its event's own time, which also names it), and the one it repeats, if it does (`after`,
+    that one's `t`) */
+type Press = { t: number; x: number; y: number; type: string; button: number; after?: number };
+type PressEvent = Pick<PointerEvent, 'isTrusted' | 'timeStamp' | 'clientX' | 'clientY' | 'button'>;
 type Shared = {
   shape: number;
   /** the control last pressed, for the focus to go back to (see `opener`), and whether that is being listened for */
@@ -377,6 +381,8 @@ type Shared = {
   /** whether the listener that reads the press across shadow roots is there (a later field: a copy of an earlier
       version neither sets nor reads it) */
   pressPath?: boolean;
+  /** the last press, null once a key came after it (a later field, unset until it is listened for) */
+  press?: Press | null;
   gone: WeakMap<HTMLElement, Layer>; following: Set<Layer>; traps: HTMLElement[]; entries: TrapEntry[]; stack: Layer[];
   /** what is shown beside every modal, and Tab goes to after the modal's own stops (a later field; see `tabBeside`) */
   beside?: Set<HTMLElement>;
@@ -429,6 +435,19 @@ if (typeof document !== 'undefined' && !S.pressPath) {
     const el = pathMatch<HTMLElement>(e, 'button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
     S.pressed = el ? { el, at: performance.now() } : null;
   }, true);
+}
+/* The last press, and whether it repeats the one before, for a panel to tell a press aimed at what was there before it
+   opened (see samePlace). By the events' own time: a slow opening holds the second press's event back. Only a person's
+   presses: a script's (a test's, all at 0,0 and at once) are aimed at nothing. A key between two presses makes the
+   second no repeat; a modifier does not, as it repeats while held */
+const near = (e: PressEvent, p: Press, ms: number) => e.button === p.button && e.timeStamp >= p.t && e.timeStamp - p.t <= ms && Math.hypot(e.clientX - p.x, e.clientY - p.y) <= 16;
+/** Internal, for the tests: the record of the press `e` begins, `p` being the one before. */
+export const nextPress = (e: PressEvent & { pointerType: string }, p: Press | null | undefined): Press =>
+  ({ t: e.timeStamp, x: e.clientX, y: e.clientY, type: e.pointerType, button: e.button, after: p && p.type === e.pointerType && near(e, p, 500) ? p.t : undefined });
+if (typeof document !== 'undefined' && S.press === undefined) {
+  S.press = null;
+  document.addEventListener('pointerdown', (e) => { if (e.isTrusted) S.press = nextPress(e, S.press); }, true);
+  document.addEventListener('keydown', (e) => { if (!/^(Shift|Control|Alt|AltGraph|Meta)$/.test(e.key)) S.press = null; }, true);
 }
 /* `from`, as opener() would take it while the focus is held in a layer above `root` (where activeElement says nothing
    of this opening): outside `root` and below it, with the control pressed a moment ago when `from` is nothing or holds
@@ -1435,6 +1454,12 @@ export function pressedNow(): HTMLElement | null {
   const p = S.pressed;
   return p && p.el.isConnected && performance.now() - p.at < 3000 ? p.el : null;
 }
+/** Internal to the React package. The press a panel opening now opens after, whatever opens it: the last one, or 0 after
+    a key (#806). One long past counts for nothing: `samePlace` goes by the time since. */
+export const pressBefore = (): number => S.press?.t ?? 0;
+/** Internal to the React package. Whether `e` falls in the same place as the press `own` (from `pressBefore`), soon after
+    it: a late event of that press, or one of the press that repeats it. Never for a script's event. */
+export const samePlace = (e: PressEvent, own: number, p = S.press): boolean => e.isTrusted && !!own && !!p && (p.t === own || p.after === own) && near(e, p, 1000);
 /** Internal to the React package. Runs `f` with `el` as the control pressed just now, then puts back the record it
     replaced: the press that opened an overlay while hidden, read then by `pressedNow`, stands again for that overlay's
     trap as it is shown, and for nothing after it (#439). */

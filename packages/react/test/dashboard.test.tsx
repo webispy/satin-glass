@@ -143,11 +143,11 @@ describe('Pagination', () => {
     expect(pageWindow(20, 20)).toEqual([1, null, 16, 17, 18, 19, 20]);
     for (let p = 1; p <= 20; p++) expect(pageWindow(p, 20)).toHaveLength(7);
   });
-  it('current page is aria-current; prev disabled on the first page; clicks report', () => {
+  it('current page is aria-current; prev unavailable on the first page; clicks report', () => {
     const on = vi.fn();
     render(<Pagination page={1} pageCount={10} onPageChange={on} />);
     expect(screen.getByRole('button', { name: 'Page 1' }).getAttribute('aria-current')).toBe('page');
-    expect((screen.getByRole('button', { name: 'Previous page' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole('button', { name: 'Previous page' }).getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
     expect(on).toHaveBeenCalledWith(2);
   });

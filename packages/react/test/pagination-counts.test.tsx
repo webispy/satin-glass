@@ -15,7 +15,7 @@ describe('Pagination: counts that are not whole', () => {
       const onChange = vi.fn();
       const { container } = render(<Pagination page={1} pageCount={pageCount} onPageChange={onChange} />);
       expect(pages(container)).toEqual(['1']);
-      expect(steps(container).map((b) => b.disabled)).toEqual([true, true]);
+      expect(steps(container).map((b) => b.getAttribute('aria-disabled'))).toEqual(['true', 'true']);
       cleanup();
     }
   });
@@ -24,7 +24,7 @@ describe('Pagination: counts that are not whole', () => {
     const { container } = render(<Pagination page={20} pageCount={20.5} onPageChange={onChange} />);
     expect(pages(container).at(-1)).toBe('20');
     expect(container.querySelector('[aria-current="page"]')?.textContent).toBe('20');
-    expect(steps(container)[1].disabled).toBe(true);
+    expect(steps(container)[1].getAttribute('aria-disabled')).toBe('true');
     expect(container.textContent).not.toContain('20.5');
   });
   it('a NaN or fractional page shows a whole page, and the arrows go to whole pages', () => {
