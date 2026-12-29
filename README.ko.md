@@ -9,6 +9,8 @@
 
 Satin Glass는 TypeScript로 작성한 반투명 유리 질감의 React UI 라이브러리입니다. 버튼, 폼, 표, 차트와 AI 에이전트 대화 화면에 필요한 컴포넌트를 제공합니다.
 
+**현재 단계: 알파.** 디자인과 API가 마이너 버전마다 바뀔 수 있고, 모든 변경은 메인테이너 한 명이 합니다. [이슈](https://github.com/webispy/satin-glass/issues)는 환영하지만 풀 리퀘스트는 아직 받지 않습니다. 지원 환경과 아직 테스트하지 않은 내용은 [프로젝트에 도입하기 전에](#프로젝트에-도입하기-전에)에 있습니다.
+
 모든 컴포넌트는 [갤러리](https://webispy.github.io/satin-glass/gallery/?lang=ko)에서 직접 써 볼 수 있습니다.
 
 <a href="https://webispy.github.io/satin-glass/gallery/?lang=ko">
@@ -90,7 +92,7 @@ export function App() {
 
 React 18.2 이상이 필요합니다. 브라우저는 대략 Chrome·Edge 113, Safari 17.2, Firefox 121부터 지원합니다. `@satin-glass/react`는 서버에서도 렌더링할 수 있습니다.
 
-아직 0.x 버전이라 마이너 버전을 올릴 때도 API가 바뀔 수 있습니다. 어떤 API가 바뀌었고 기존 코드를 어떻게 고치면 되는지는 [변경 내역](CHANGELOG.md)에 정리해 둡니다.
+아직 알파 단계(0.x)라 마이너 버전을 올릴 때도 API가 바뀔 수 있습니다. 어떤 API가 바뀌었고 기존 코드를 어떻게 고치면 되는지는 [변경 내역](CHANGELOG.md)에 정리해 둡니다.
 
 실제 모바일 기기나 스크린 리더로는 아직 테스트하지 않았습니다.
 
@@ -107,7 +109,7 @@ React 앱이라면 `@satin-glass/react`만 설치하면 됩니다. `core`와 `to
 
 ## 참여하기
 
-버그 신고와 제안은 [이슈](https://github.com/webispy/satin-glass/issues)로 남겨 주세요. 풀 리퀘스트는 당분간 받지 않습니다. 보안 문제는 [비공개로 신고해 주세요](SECURITY.md).
+버그 신고와 제안은 [이슈](https://github.com/webispy/satin-glass/issues)로 남겨 주세요. 알파 단계에서는 풀 리퀘스트를 받지 않습니다. 보안 문제는 [비공개로 신고해 주세요](SECURITY.md).
 
 개발 환경과 테스트 방법은 [CONTRIBUTING.md](CONTRIBUTING.md)에, 디자인 원칙은 [디자인 언어](docs/design-language.md)에 있습니다.
 
