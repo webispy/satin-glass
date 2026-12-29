@@ -46,7 +46,7 @@ describe.each(CHARTS)('%s, fed malformed records', (name, chart) => {
   it('says 20 at most, then that the rest are not reported; another chart says its own', async () => {
     await feed(development, 30);
     expect(said()).toHaveLength(21);
-    expect(said()[20]).toBe(`@satin-glass/react ${name}: further problems of this chart are not reported`);
+    expect(said()[20]).toBe(`@satin-glass/react ${name}: further problems of this kind are not reported`);
     await feed(development, 30);
     expect(said()).toHaveLength(42);
   });

@@ -44,6 +44,7 @@
      of now redraws only the running bars and the lanes they are on until now reaches the end. */
 import { forwardRef, memo, startTransition, useCallback, useEffect, useInsertionEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent as ReactFocusEvent, type HTMLAttributes, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
 import { Spring, animate, fade, loop, motionFor, prefersReducedMotion, springTiming, timing, activeIn, deepActive, holdsFocus } from '@satin-glass/core';
+import { useChartName } from './dev-warning';
 import { cx, useClient, useControllable, useIsoLayoutEffect, useStableId, warnOnce } from './utils';
 import { useLocaleOf, useMessages } from './messages';
 import { COLOR, ChartChrome, localPoint, setAttrs, tickTextW, useHoverEscape, useTipHold, type TickFont } from './chart-kit';
@@ -826,6 +827,7 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps 
   selectable = false, selected: selectedProp, defaultSelected, onSelectedChange, onItemActivate, laneWidth, maxHeight,
   locale: localeProp, 'aria-label': label, caption, className, style, ...rest
 }: AnySpanProps, fref) {
+  useChartName('SpanChart', label);
   const valued = axis === 'value';
   const items = useMemo(() => (valued ? asSpans(itemsIn as SpanValueItem[]) : itemsIn as SpanItem[]), [itemsIn, valued]);
   const locale = useLocaleOf(localeProp), words = useMessages(locale);

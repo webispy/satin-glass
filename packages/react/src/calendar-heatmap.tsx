@@ -10,6 +10,7 @@
    - The active day has its ring outside, between two bands of the card, so its fill stays whole beside the others.
    No motion, as Heatmap. */
 import { forwardRef, useEffect, useMemo, useRef, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
+import { useChartName } from './dev-warning';
 import { cx, useIsoLayoutEffect, useStableId, warnOnce } from './utils';
 import { useLocaleOf, useMessages } from './messages';
 import { srTable, tickTextW } from './chart-kit';
@@ -90,6 +91,7 @@ export const CalendarHeatmap = /* @__PURE__ */ forwardRef<HTMLElement, CalendarH
   data, start, end, weekStartsOn = 0, scale = 'sequential', center: centerProp, domain: domainProp, format, dateFormat,
   legend = true, locale: localeProp, 'aria-label': label, caption, className, style, ...rest
 }, fref) {
+  useChartName('CalendarHeatmap', label);
   const locale = useLocaleOf(localeProp);
   const words = useMessages(locale), W = words.calendarHeatmap, H = words.heatmap;
   const hintId = useStableId('sg-calheat');

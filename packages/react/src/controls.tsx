@@ -8,6 +8,7 @@ import { animate, drag, fade, loop, motionFor, prefersReducedMotion, Spring, spr
 import { BadgeSlot, BadgeSlotProvider, useBadgeSlot, useSlotHistory } from './badge-slot';
 import { useFormField } from './form-field';
 import { chain, cx, dataAttrs, DEV, type DataAttributes, InTooltip, mergeRefs, useMergedRefs, relFor, tabStop, useClient, useControllable, useIsoLayoutEffect, useStableId, useLatest } from './utils';
+import { blank, useDevWarning } from './dev-warning';
 import { useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { useBridge } from './use-bridge';
@@ -129,6 +130,19 @@ export const Button = /* @__PURE__ */ forwardRef<HTMLButtonElement, ButtonProps>
   );
 });
 
+/* an icon that brings a name of its own: `<img alt>`, or an svg with a label or a `<title>` */
+const named = (icon: ReactNode): boolean => {
+  if (!isValidElement(icon)) return false;
+  const p = icon.props as Record<string, unknown>;
+  return ![p['aria-label'], p.alt, p.title].every(blank) || Children.toArray(p.children as ReactNode).some((c) => isValidElement(c) && c.type === 'title');
+};
+/* development only: what to say of an icon's button that nothing names. Its name as it is drawn: the app's own `aria-label`
+   or `title` takes the place of the one `label` gives, undefined too */
+const nameless = (own: { 'aria-label'?: string; 'aria-labelledby'?: string; title?: string }, label: unknown, icon: ReactNode, inTooltip: boolean): string | false => {
+  if (!DEV || named(icon)) return false;
+  const names = ['aria-label' in own ? own['aria-label'] : label, 'title' in own ? own.title : inTooltip ? undefined : label, own['aria-labelledby']];
+  return names.every(blank) && 'it has no name for a screen reader: give it a `label` that says what it does (an `aria-label` or a `title` given too takes its place)';
+};
 export type IconButtonProps = Omit<ButtonProps, 'startIcon' | 'endIcon' | 'children'> & {
   /** the icon, the only visible content */
   icon: ReactNode;
@@ -138,6 +152,8 @@ export type IconButtonProps = Omit<ButtonProps, 'startIcon' | 'endIcon' | 'child
 };
 export const IconButton = /* @__PURE__ */ forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton({ icon, label, className, variant = 'plain', ...rest }, ref) {
   const inTooltip = useContext(InTooltip);
+  /* one drawn by the app's own `component` may be named there */
+  useDevWarning('IconButton', 'no name', !rest.component && nameless(rest, label, icon, inTooltip));
   return <Button ref={ref} variant={variant} aria-label={label} title={inTooltip ? undefined : label} className={cx('sg-button--icon', className)} startIcon={icon} {...rest} />;
 });
 
@@ -948,6 +964,8 @@ export const SegmentedControl = /* @__PURE__ */ forwardRef(function SegmentedCon
   const [v, setV] = useControllable(value, defaultValue ?? (options.find((o) => !o.disabled) ?? options[0])?.value, onChange);
   const box = useRef<HTMLDivElement>(null), ind = useRef<HTMLSpanElement>(null);
   const refs = useMemo(() => mergeRefs(ref, box), [ref]);
+  const mute = DEV && iconOnly && options.find(({ label: l, icon }) => (l === undefined || l === null || typeof l === 'boolean' || (typeof l === 'string' && !l.trim())) && !named(icon));
+  useDevWarning('SegmentedControl', 'option without a label', !!mute && `the option "${mute.value}" has no name: with \`iconOnly\` its \`label\` is not shown, but is still read`);
   const index = Math.max(0, options.findIndex((o) => o.value === v));
   useBridge(box, ind, index, (i) => !options[i].disabled && setV(options[i].value));
   const stop = tabStop(index, options.length, (i) => !!options[i].disabled);
@@ -984,7 +1002,11 @@ export type TabProps = {
 };
 /** One tab of a TabBar, written as its child (directly, or in a fragment). TabBar reads its options and draws the
     tab: Tab renders nothing on its own. */
-export function Tab(_: TabProps): null { return null; }
+export function Tab(_: TabProps): null {
+  /* TabBar reads a Tab's options and never renders it: one that React renders is somewhere else */
+  useDevWarning('Tab', 'outside a TabBar', 'it shows nothing here; put it directly in a TabBar, or in a fragment there');
+  return null;
+}
 
 export type TabBarProps = Omit<HTMLAttributes<HTMLElement>, 'onChange' | 'defaultValue' | 'aria-label' | 'children'> & {
   value?: string; defaultValue?: string; onChange?: (v: string) => void;
@@ -1063,6 +1085,7 @@ export const TabBarAction = /* @__PURE__ */ forwardRef<HTMLButtonElement, Omit<B
   label: string;
 }>(function TabBarAction({ icon, label, className, ...rest }, ref) {
   const inTooltip = useContext(InTooltip);
+  useDevWarning('TabBarAction', 'no name', nameless(rest, label, null, inTooltip));   /* its icon is hidden: no name comes from it */
   return (
     <button ref={ref} type="button" aria-label={label} title={inTooltip ? undefined : label} className={cx('sg-tabbar__action', className)} {...rest}>
       <span className="sg-tabbar__icon" aria-hidden="true">{icon}</span>

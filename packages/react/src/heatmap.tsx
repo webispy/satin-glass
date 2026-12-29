@@ -7,6 +7,7 @@
    other charts. No motion: a cell's fill and ink change class together, and an in-between frame would put text on a
    fill it was not tested on (design language 5). */
 import { Fragment, forwardRef, useEffect, useMemo, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
+import { useChartName } from './dev-warning';
 import { cx, useStableId } from './utils';
 import { useLocaleOf, useMessages } from './messages';
 import { srTable, tickTextW, type TickFont } from './chart-kit';
@@ -77,6 +78,7 @@ export const Heatmap = /* @__PURE__ */ forwardRef<HTMLElement, HeatmapProps>(fun
   valueLabels = 'auto', format, yFormat, cellHeight, labelWidth, legend = true, locale: localeProp,
   'aria-label': label, caption, className, style, ...rest
 }, fref) {
+  useChartName('Heatmap', label);
   const locale = useLocaleOf(localeProp);
   const words = useMessages(locale), W = words.heatmap;
   const hintId = useStableId('sg-heat');
