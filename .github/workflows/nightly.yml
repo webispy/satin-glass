@@ -59,6 +59,9 @@ jobs:
     timeout-minutes: 120
     strategy:
       fail-fast: false
+      # two at a time: with all four asked for at once, on three nights two or more of them got no macOS runner and were
+      # cancelled by GitHub after 15 minutes, before their first step (#724)
+      max-parallel: 2
       matrix:
         shard: [1, 2, 3, 4]
     env:
@@ -113,7 +116,7 @@ jobs:
           # how the night ended: a job out of its time ends as cancelled, as does one in a run cancelled by hand
           case "$PLAN/$ENDED" in
             success/failure) how="failed" ;;
-            success/*) how="did not finish ($ENDED: out of time, or stopped)" ;;
+            success/*) how="did not finish ($ENDED: no runner came, out of time, or stopped)" ;;
             *) how="did not run (the plan job: $PLAN)" ;;
           esac
           run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
