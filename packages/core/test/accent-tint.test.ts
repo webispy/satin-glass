@@ -19,8 +19,8 @@ const tint = (soft: Rgba, text: Rgba, p: number): Rgba => {
 const users = (name: string) => Object.values(css).flatMap((s) => [...s.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[2].includes(`var(--${name})`)).map((m) => m[1].trim())).join('\n');
 
 describe('the accent tint', () => {
-  it('takes its share of the accent\'s text colour from the theme: 6 % in light, 10 % in dark, the system\'s too', () => {
-    expect([...css['foundation.css'].matchAll(/--_sg-tint: ([\d.]+%);/g)].map((m) => m[1])).toEqual(['6%', '10%', '10%']);
+  it('takes its share of the accent\'s text colour from the theme: 6 % in light, 10 % in dark', () => {
+    expect([...css['foundation.css'].matchAll(/--_sg-tint: ([^;]+);/g)].map((m) => m[1])).toEqual(['var(--_light, 6%)var(--_dark, 10%)']);
   });
   it.each([['light', 0.06, 0.18], ['dark', 0.1, 0.28]] as const)('%s: its text is over 4.5:1 on a card, a page and a grouped page, at rest, under the pointer and in a field', (theme, p, alpha) => {
     const t = themes[theme] as Record<string, string>, fill = tint(parse(t['accent-soft']), parse(t['accent-text']), p), ink = parse(t['accent-on-soft']);

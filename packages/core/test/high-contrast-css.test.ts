@@ -36,17 +36,31 @@ const first = (css: string, selector: string) => bodies(css, selector)[0] ?? '';
 const both = (css: string, selector: string, prop: string) => [false, true].map((hc) => resolve(decl(first(css, selector), prop), hc));
 
 describe('high contrast is decided at the nearest boundary (#608, R-098)', () => {
-  it('no rule reaches a part from a high-contrast ancestor: only the boundary itself is selected', () => {
+  /* a rule that asked which theme is drawn would have to ask it three ways: by the name of a forced theme, by what was
+     asked of one left to the system, and by the media query. The flags do, once; everything else reads them. A page with no theme is asked for alone only
+     where it differs from the default theme (the focus ring's ground, a fallback on the part) */
+  const FLAGS = [':where([data-sg-theme$="-hc"], [data-sg-theme="system"][data-sg-contrast="more"])', ':where(:root:not([data-sg-theme]), [data-sg-theme="system"][data-sg-contrast="system"])',
+    ':where([data-sg-theme^="dark"], [data-sg-theme="system"][data-sg-mode="dark"])', ':where(:root:not([data-sg-theme]), [data-sg-theme="system"][data-sg-mode="system"])'];
+  it('no rule but the flags\' own asks which theme is drawn', () => {
     const DIR = join(import.meta.dirname, '../styles');
-    for (const f of readdirSync(DIR).filter((x) => x.endsWith('.css'))) for (const r of rules(read(f))) for (const s of r.selector.split(/,(?![^(]*\))/))
-      if (s.includes('-hc"]') && s.trim() !== '.sg-glass--clear[data-sg-theme]:not([data-sg-theme$="-hc"])')   /* itself the boundary */
-        expect(s.trim().replace(/^:where\((.*)\)$/, '$1'), `${f}: ${s}`).toMatch(/^\[data-sg-theme(\$="-hc")?\](:not\(\[data-sg-theme\$="-hc"\]\))?$/);
+    for (const f of readdirSync(DIR).filter((x) => x.endsWith('.css'))) for (const r of rules(read(f)))
+      if (/data-sg-theme[$^*]?=|data-sg-(mode|contrast)/.test(r.selector) && !r.selector.startsWith('.sg-glass--clear[data-sg-theme'))   /* itself the boundary */
+        expect(FLAGS, `${f}: ${r.selector}`).toContain(r.selector);
   });
-  it('sets the two flags at every theme, and by the system\'s setting where there is none', () => {
-    const foundation = read('foundation.css');
-    expect(bodies(foundation, ':where(:root, [data-sg-theme])')).toContain('--_hc: initial; --_std: ;');
-    expect(bodies(foundation, ':where([data-sg-theme$="-hc"])')).toContain('--_hc: ; --_std: initial;');
-    expect(foundation).toMatch(/@media \(prefers-contrast: more\) \{ :where\(:root:not\(\[data-sg-theme\]\)\) \{ --_hc: ; --_std: initial; \} \}/);
+  it('sets the flags at every theme, by the system\'s setting where one leaves it so or there is none', () => {
+    const foundation = read('foundation.css'), [more, sysMore, dark, sysDark] = FLAGS;
+    expect(bodies(foundation, ':where(:root, [data-sg-theme])')).toContain('--_hc: initial; --_std: ; --_light: initial; --_dark: ;');
+    expect(bodies(foundation, more)).toEqual(['--_hc: ; --_std: initial;']);
+    expect(foundation).toContain(`@media (prefers-contrast: more) { ${sysMore} { --_hc: ; --_std: initial; } }`);
+    expect(bodies(foundation, dark)).toEqual(['--_light: ; --_dark: initial;']);
+    expect(foundation).toContain(`@media (prefers-color-scheme: dark) { ${sysDark} { --_light: ; --_dark: initial; } }`);
+  });
+});
+
+describe('a link\'s line (#807)', () => {
+  it('on a page with no theme in the system\'s high contrast, is said by a rule an app\'s `html.x` does not outweigh', () => {
+    expect(read('foundation.css')).toContain('@media (prefers-contrast: more) { :root:not([data-sg-theme]) { --_link-line: 2px; } }');
+    expect(weight(':root:not([data-sg-theme])')).toBeGreaterThan(weight('html.x'));
   });
 });
 

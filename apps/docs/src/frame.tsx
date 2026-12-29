@@ -2,7 +2,7 @@
    and the frame of the gallery and the reference — a sidebar (a drawer on narrow screens) beside a page, with the
    floating top bar of display settings. */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { ThemeProvider, createTheme, Sidebar, Glass, IconButton, Popover, Toaster, type GrooveStyle, type ThemeMode } from '@satin-glass/react';
+import { ThemeProvider, createTheme, useTheme, Sidebar, Glass, IconButton, Popover, Toaster, type GrooveStyle, type ThemeMode } from '@satin-glass/react';
 import type { MotionName } from '@satin-glass/tokens';
 import { ExternalLink, Menu as MenuIcon, SlidersHorizontal, X } from 'lucide-react';
 import { DisplaySettingsProvider, DisplaySettingsList, LanguageSwitch, useDisplaySettings, type DisplaySettings } from './settings';
@@ -75,6 +75,7 @@ export function useSite() {
    dark theme. Paint the document with the theme's background and colour scheme, and again whenever the theme changes
    (the settings, or the system's appearance under 'system'). */
 function usePageColours() {
+  const { name } = useTheme();   /* the system's appearance changes no attribute, but the theme drawn */
   useLayoutEffect(() => {
     const el = document.querySelector<HTMLElement>('#root > .sg-root');
     if (!el) return;
@@ -83,13 +84,13 @@ function usePageColours() {
     const bars = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]') ?? document.head.appendChild(Object.assign(document.createElement('meta'), { name: 'theme-color' }));
     const paint = () => {
       root.style.backgroundColor = bars.content = getComputedStyle(el).getPropertyValue('--sg-bg').trim();
-      root.style.colorScheme = el.dataset.sgTheme?.startsWith('dark') ? 'dark' : 'light';
+      root.style.colorScheme = getComputedStyle(el).colorScheme;
     };
     paint();
     const mo = new MutationObserver(paint);
-    mo.observe(el, { attributes: true, attributeFilter: ['data-sg-theme', 'style'] });
+    mo.observe(el, { attributes: true, attributeFilter: ['data-sg-theme', 'data-sg-mode', 'data-sg-contrast', 'style'] });
     return () => mo.disconnect();
-  }, []);
+  }, [name]);
 }
 function PageColours() { usePageColours(); return null; }
 

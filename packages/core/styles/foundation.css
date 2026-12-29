@@ -36,24 +36,27 @@
    is empty and the other `initial` (invalid, so its fallback is used): each var() gives its value or nothing. Written
    in the rule that owns the property, never as `[data-sg-theme$="-hc"] .part`, which misses the system's setting and
    reaches a default theme nested in a high-contrast one */
-:where(:root, [data-sg-theme]) { --_hc: initial; --_std: ; }
-:where([data-sg-theme$="-hc"]) { --_hc: ; --_std: initial; }
-@media (prefers-contrast: more) { :where(:root:not([data-sg-theme])) { --_hc: ; --_std: initial; } }
+:where(:root, [data-sg-theme]) { --_hc: initial; --_std: ; --_light: initial; --_dark: ; }
+:where([data-sg-theme$="-hc"], [data-sg-theme="system"][data-sg-contrast="more"]) { --_hc: ; --_std: initial; }
+@media (prefers-contrast: more) { :where(:root:not([data-sg-theme]), [data-sg-theme="system"][data-sg-contrast="system"]) { --_hc: ; --_std: initial; } }
+/* the same for the colour scheme: `var(--_light, A)var(--_dark, B)`. These rules, the clear glass's below and the token
+   sheet's are the only ones that ask which theme is drawn: a theme left to the system in either setting says so on its
+   element (data-sg-theme="system", with what was asked in data-sg-mode and data-sg-contrast), which the server can write
+   and the media queries answer. A value that differs by theme reads these flags where the theme starts, or on its part */
+:where([data-sg-theme^="dark"], [data-sg-theme="system"][data-sg-mode="dark"]) { --_light: ; --_dark: initial; }
+@media (prefers-color-scheme: dark) { :where(:root:not([data-sg-theme]), [data-sg-theme="system"][data-sg-mode="system"]) { --_light: ; --_dark: initial; } }
 /* the tint of what is chosen or can be pressed (a tinted button, a chosen chip), a step stronger than --sg-accent-soft,
    which stays on halos, ranges and tags (#608 R-095): 18 % in light themes (13 % soft), 28 % in dark (20 %); in high
    contrast an outline tells, and it is the soft tint. The theme sets how much of --sg-accent-text is mixed in; the mix
    is made on each part, so it follows an app's accent colours set anywhere above the part, not at a theme alone */
-:where(:root, [data-sg-theme]) { --_sg-tint: 6%; }
-:where([data-sg-theme="dark"]) { --_sg-tint: 10%; }
-@media (prefers-color-scheme: dark) { :where(:root:not([data-sg-theme])) { --_sg-tint: 10%; } }
+:where(:root, [data-sg-theme]) { --_sg-tint: var(--_light, 6%)var(--_dark, 10%); }
 :where(.sg-button, .sg-chip, .sg-combobox__chip, .sg-combobox__count, .sg-sidebar__item, .sg-logview__hit) {
   --_accent-tint: var(--_hc, color-mix(in srgb, var(--sg-accent-soft), var(--sg-accent-text) var(--_sg-tint)))var(--_std, var(--sg-accent-soft));
 }
 /* (#355) the raised ground drawn on both sides of a ring that lies on glass (the components' :focus-visible rules read
    it, falling back to --sg-bg-elevated). None in high contrast: the glass there is opaque, and the band would cover the
    outline that marks a selected tab or sidebar item. A nested theme sets it again */
-:where([data-sg-theme$="-hc"]) { --_sg-focus-back: transparent; --_sg-focus-lift: var(--sg-depth-raised-accent); }
-:where([data-sg-theme]:not([data-sg-theme$="-hc"])) { --_sg-focus-back: var(--sg-bg-elevated); --_sg-focus-lift: none; }
+:where([data-sg-theme]) { --_sg-focus-back: var(--_hc, var(--sg-bg-elevated))var(--_std, transparent); --_sg-focus-lift: var(--_hc, none)var(--_std, var(--sg-depth-raised-accent)); }
 /* and the depth of an accent face inside such a ring (a chosen month cell's or range day's), which a stacking context
    paints over the band: none while it holds the focus, except in high contrast, where that depth is its outline.
    The system's high contrast with no theme set takes the high-contrast tokens on the root (tokens), and so these */
@@ -158,8 +161,8 @@
    Visited links look the same unless an app sets --sg-link-visited. High contrast: always 2 px, decided by the
    nearest theme boundary (a standard theme inside a high-contrast one is standard again), or by the system's
    setting when no ThemeProvider is present */
-:root, [data-sg-theme] { --_link-line: max(1px, 0.065em); }
-[data-sg-theme$="-hc"] { --_link-line: 2px; }
+:root, [data-sg-theme] { --_link-line: var(--_hc, max(1px, 0.065em))var(--_std, 2px); }
+/* a page with no theme, in the system's high contrast: said again by a rule that outweighs an app's on its root */
 @media (prefers-contrast: more) { :root:not([data-sg-theme]) { --_link-line: 2px; } }
 .sg-link {
   color: var(--sg-link-text); cursor: pointer;
@@ -213,9 +216,7 @@ a.sg-link:not([href]) { color: inherit; text-decoration: none; cursor: auto; }
 :where(.sg-sidebar__frame, .sg-sidebar__scroll, .sg-dialog__scroll, .sg-sheet__body, .sg-drawer__body, .sg-menu > [data-sg-content], .sg-listbox > [data-sg-content], .sg-colchooser > [data-sg-content], .sg-actionsheet__list, .sg-scroll, .sg-table, .sg-sequencechart__scroller, .sg-ribbonchart__bar, .sg-codeblock__scroll, .sg-diffview__scroll, .sg-messagelist, .sg-nav__scroll, .sg-calendar__cells--scroll, .sg-field__input--capped, .sg-message-copy__field, .sg-kv__field, .sg-prose pre, .sg-prose .sg-prose-table-scroll) > * { scrollbar-color: auto; }
 /* high contrast: lines in the strong separator, decided by the nearest theme boundary (as links' underline): the
    colour is resolved there, so a theme boundary inside the text switches it too */
-:where(:root, [data-sg-theme]) { --_pr-rule: var(--sg-separator); }
-:where([data-sg-theme$="-hc"]) { --_pr-rule: var(--sg-separator-strong); }
-@media (prefers-contrast: more) { :where(:root:not([data-sg-theme])) { --_pr-rule: var(--sg-separator-strong); } }
+:where(:root, [data-sg-theme]) { --_pr-rule: var(--_hc, var(--sg-separator))var(--_std, var(--sg-separator-strong)); }
 :where(.sg-prose) :where(.sg-prose p:not(.sg-prose [data-sg-prose-ignore] *, .sg-prose :is([class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]):not(.sg-prose, .sg-prose-table-scroll) *, [data-sg-prose-ignore], [class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]), .sg-prose ul:not(.sg-prose [data-sg-prose-ignore] *, .sg-prose :is([class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]):not(.sg-prose, .sg-prose-table-scroll) *, [data-sg-prose-ignore], [class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]), .sg-prose ol:not(.sg-prose [data-sg-prose-ignore] *, .sg-prose :is([class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]):not(.sg-prose, .sg-prose-table-scroll) *, [data-sg-prose-ignore], [class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]), .sg-prose dl:not(.sg-prose [data-sg-prose-ignore] *, .sg-prose :is([class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]):not(.sg-prose, .sg-prose-table-scroll) *, [data-sg-prose-ignore], [class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]), .sg-prose blockquote:not(.sg-prose [data-sg-prose-ignore] *, .sg-prose :is([class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]):not(.sg-prose, .sg-prose-table-scroll) *, [data-sg-prose-ignore], [class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]), .sg-prose pre:not(.sg-prose [data-sg-prose-ignore] *, .sg-prose :is([class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]):not(.sg-prose, .sg-prose-table-scroll) *, [data-sg-prose-ignore], [class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]), .sg-prose table:not(.sg-prose [data-sg-prose-ignore] *, .sg-prose :is([class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]):not(.sg-prose, .sg-prose-table-scroll) *, [data-sg-prose-ignore], [class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]), .sg-prose figure:not(.sg-prose [data-sg-prose-ignore] *, .sg-prose :is([class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]):not(.sg-prose, .sg-prose-table-scroll) *, [data-sg-prose-ignore], [class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]), .sg-prose hr:not(.sg-prose [data-sg-prose-ignore] *, .sg-prose :is([class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]):not(.sg-prose, .sg-prose-table-scroll) *, [data-sg-prose-ignore], [class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]), .sg-prose details:not(.sg-prose [data-sg-prose-ignore] *, .sg-prose :is([class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]):not(.sg-prose, .sg-prose-table-scroll) *, [data-sg-prose-ignore], [class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"])) { margin-block: 0 var(--_pr-gap); }
 :where(.sg-prose) :where(.sg-prose .sg-prose-table-scroll:not(.sg-prose [data-sg-prose-ignore] *, .sg-prose :is([class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]):not(.sg-prose, .sg-prose-table-scroll) *, [data-sg-prose-ignore])) { margin-block: 0 var(--_pr-gap);  scrollbar-width: thin; scrollbar-color: var(--_sg-thumb) transparent; }
 :where(.sg-prose) :where(.sg-prose h1:not(.sg-prose [data-sg-prose-ignore] *, .sg-prose :is([class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]):not(.sg-prose, .sg-prose-table-scroll) *, [data-sg-prose-ignore], [class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]), .sg-prose h2:not(.sg-prose [data-sg-prose-ignore] *, .sg-prose :is([class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]):not(.sg-prose, .sg-prose-table-scroll) *, [data-sg-prose-ignore], [class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]), .sg-prose h3:not(.sg-prose [data-sg-prose-ignore] *, .sg-prose :is([class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]):not(.sg-prose, .sg-prose-table-scroll) *, [data-sg-prose-ignore], [class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]), .sg-prose h4:not(.sg-prose [data-sg-prose-ignore] *, .sg-prose :is([class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]):not(.sg-prose, .sg-prose-table-scroll) *, [data-sg-prose-ignore], [class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]), .sg-prose h5:not(.sg-prose [data-sg-prose-ignore] *, .sg-prose :is([class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]):not(.sg-prose, .sg-prose-table-scroll) *, [data-sg-prose-ignore], [class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]), .sg-prose h6:not(.sg-prose [data-sg-prose-ignore] *, .sg-prose :is([class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]):not(.sg-prose, .sg-prose-table-scroll) *, [data-sg-prose-ignore], [class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"])) { margin-block: var(--_pr-head-above) var(--_pr-head-below); color: inherit; overflow-wrap: anywhere; }
@@ -468,9 +469,12 @@ a.sg-link:not([href]) { color: inherit; text-decoration: none; cursor: auto; }
   --sg-glass-rim-lit: var(--_hc, rgba(255, 255, 255, 0.55))var(--_std, var(--_theme-lit)); --sg-glass-rim-shade: var(--_hc, rgba(0, 0, 0, 0.25))var(--_std, var(--_theme-shade));
   --sg-glass-depth: var(--_hc, rgba(255, 255, 255, 0.12))var(--_std, var(--_theme-depth)); --sg-glass-highlight: var(--_hc, rgba(255, 255, 255, 0.35))var(--_std, var(--_theme-light));
 }
-.sg-glass--clear[data-sg-theme]:not([data-sg-theme$="-hc"]) {
+.sg-glass--clear[data-sg-theme]:not([data-sg-theme$="-hc"], [data-sg-theme="system"]:where(:not([data-sg-contrast="standard"]))) {
   --sg-glass-rim-lit: rgba(255, 255, 255, 0.55); --sg-glass-rim-shade: rgba(0, 0, 0, 0.25); --sg-glass-depth: rgba(255, 255, 255, 0.12); --sg-glass-highlight: rgba(255, 255, 255, 0.35);
 }
+@media (not (prefers-contrast: more)) { .sg-glass--clear[data-sg-theme="system"][data-sg-contrast="system"] {
+  --sg-glass-rim-lit: rgba(255, 255, 255, 0.55); --sg-glass-rim-shade: rgba(0, 0, 0, 0.25); --sg-glass-depth: rgba(255, 255, 255, 0.12); --sg-glass-highlight: rgba(255, 255, 255, 0.35);
+} }
 /* tinted glass: the content's colour seeps into the fill (set --sg-tint, e.g. from useImageTint) */
 .sg-glass[data-tint] { --_fill: var(--_rt-fill, color-mix(in oklab, var(--_base) 84%, var(--sg-tint, transparent))); }
 .sg-glass--clear[data-tint] { --_fill: var(--_rt-clear, color-mix(in oklab, var(--sg-glass-fill-clear) 84%, var(--sg-tint, transparent))); }   /* white ink: the tint goes into the clear (dark) fill (#600); the dark plate when solid */
@@ -536,9 +540,7 @@ a.sg-link:not([href]) { color: inherit; text-decoration: none; cursor: auto; }
    high contrast. Forced colours keep the system's scrollbar and its width. No ::-webkit-scrollbar fallback: in a Safari
    without scrollbar-color it would replace the overlay scrollbar with one that always takes room; that Safari keeps its
    own. scrollbar-color inherits: it is reset on each area's children, so an app's own scroller inside keeps its own. */
-:where(:root, [data-sg-theme]) { --_sg-thumb: color-mix(in oklab, var(--sg-label) 50%, transparent); --_sg-panel-thumb: transparent; }
-:where([data-sg-theme$="-hc"]) { --_sg-thumb: var(--sg-label-secondary); --_sg-panel-thumb: var(--_sg-thumb); }
-@media (prefers-contrast: more) { :where(:root:not([data-sg-theme])) { --_sg-thumb: var(--sg-label-secondary); --_sg-panel-thumb: var(--_sg-thumb); } }
+:where(:root, [data-sg-theme]) { --_sg-thumb: var(--_hc, color-mix(in oklab, var(--sg-label) 50%, transparent))var(--_std, var(--sg-label-secondary)); --_sg-panel-thumb: var(--_hc, transparent)var(--_std, var(--_sg-thumb)); }
 :where(.sg-sidebar__frame, .sg-sidebar__scroll, .sg-dialog__scroll, .sg-sheet__body, .sg-drawer__body, .sg-menu > [data-sg-content], .sg-listbox > [data-sg-content], .sg-colchooser > [data-sg-content], .sg-actionsheet__list, .sg-scroll--hover) { scrollbar-width: thin; scrollbar-color: var(--_sg-panel-thumb) transparent; }
 @media (hover: hover) { :where(.sg-sidebar__frame, .sg-sidebar__scroll, .sg-dialog__scroll, .sg-sheet__body, .sg-drawer__body, .sg-menu > [data-sg-content], .sg-listbox > [data-sg-content], .sg-colchooser > [data-sg-content], .sg-actionsheet__list, .sg-scroll--hover):is(:hover, :focus-within) { scrollbar-color: var(--_sg-thumb) transparent; } }
 /* a panel whose scroll area stops short of its corners (the rim, #242, #244, #245) shows the thumb while the pointer is

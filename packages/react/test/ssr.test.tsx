@@ -181,9 +181,10 @@ describe('hydration', () => {
   it("follows the system's dark mode, reduced motion and reduced transparency once hydrated", async () => {
     const h = await hydrate((L) => createElement(L.ThemeProvider, { theme: L.createTheme() }, createElement(L.Button, null, 'Go')));
     try {
-      expect(h.html).toContain('data-sg-theme="light"');   /* the server cannot know */
+      expect(h.html).toContain('data-sg-theme="system" data-sg-mode="system" data-sg-contrast="system"');   /* the server cannot know; the stylesheet asks the media queries */
       const el = h.container.querySelector<HTMLElement>('.sg-root')!;
-      expect(el.dataset.sgTheme).toBe('dark');
+      expect({ ...el.dataset }).toMatchObject({ sgTheme: 'system', sgMode: 'system', sgContrast: 'system' });
+      expect(el.hasAttribute('data-sg-theme-switching')).toBe(false);   /* no colour changed, so nothing is held */
       expect(el.dataset.sgReduceMotion).toBe('true');
       expect(el.classList.contains('sg-reduce-transparency')).toBe(true);
       expect(h.errors).toEqual([]);
@@ -214,7 +215,7 @@ describe('hydration', () => {
       const dialog = document.body.querySelector<HTMLElement>('[role="dialog"]');
       expect(dialog).not.toBeNull();
       expect(document.getElementById(dialog!.getAttribute('aria-labelledby')!)?.textContent).toBe('Delete the file?');
-      expect(dialog!.closest('.sg-portal')?.getAttribute('data-sg-theme')).toBe('dark');
+      expect(dialog!.closest('.sg-portal')?.getAttribute('data-sg-theme')).toBe('system');
       expect(document.body.querySelector('.sg-toaster')).not.toBeNull();
       expect(h.errors).toEqual([]);
     } finally { h.cleanup(); }

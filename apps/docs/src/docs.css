@@ -148,9 +148,9 @@ body { background: var(--sg-bg); }
 .usage__live { display: flow-root; padding: 20px; }
 .usage__live > * { max-width: 100%; }
 .usage__live > * + * { margin-top: 16px; }
-[data-sg-theme$="-hc"] .usage > .sg-accordion::after { box-shadow: inset 0 0 0 1px var(--sg-separator-strong); }
-[data-sg-theme$="-hc"] .usage__preview { box-shadow: inset 0 0 0 1px var(--sg-separator-strong); }
-[data-sg-theme$="-hc"] .usage__preview-head { border-bottom-color: var(--sg-separator-strong); }
+:is([data-sg-theme$="-hc"], [data-sg-contrast="more"]) .usage > .sg-accordion::after { box-shadow: inset 0 0 0 1px var(--sg-separator-strong); }
+:is([data-sg-theme$="-hc"], [data-sg-contrast="more"]) .usage__preview { box-shadow: inset 0 0 0 1px var(--sg-separator-strong); }
+:is([data-sg-theme$="-hc"], [data-sg-contrast="more"]) .usage__preview-head { border-bottom-color: var(--sg-separator-strong); }
 
 /* Every page is one frame: the reading column, then the contents rail's place (40 px gap, 208 px), the same on a page
    with a rail and one without, so moving between pages never moves the text. The column starts beside the sidebar
@@ -181,7 +181,7 @@ body { background: var(--sg-bg); }
 .docs__contents-menu { max-height: min(70vh, 520px); }
 .docs__contents-menu [aria-current] { color: var(--sg-accent-text); font-weight: 650; }
 .docs__contents-sub { font-family: var(--sg-font-mono); font-size: 13px; }
-[data-sg-theme$="-hc"] .docs__toc { border-inline-start-color: var(--sg-separator-strong); }
+:is([data-sg-theme$="-hc"], [data-sg-contrast="more"]) .docs__toc { border-inline-start-color: var(--sg-separator-strong); }
 
 .guide { display: flex; flex-direction: column; gap: 14px; max-width: 760px; }
 .guide p { margin: 0; color: var(--sg-label-secondary); line-height: 1.6; }
@@ -201,8 +201,8 @@ body { background: var(--sg-bg); }
 .spring-plot__now { stroke: var(--sg-accent); stroke-width: 2.5px; }
 .spring-plot__other { stroke: var(--sg-label-secondary); stroke-width: 1.5px; }
 /* the accent is a fill for white text: on a dark high-contrast card a line and a dot need its text colour */
-[data-sg-theme$="-hc"] .spring-plot__now { stroke: var(--sg-accent-text); }
-[data-sg-theme$="-hc"] .spring-dot { background: var(--sg-accent-text); }
+:is([data-sg-theme$="-hc"], [data-sg-contrast="more"]) .spring-plot__now { stroke: var(--sg-accent-text); }
+:is([data-sg-theme$="-hc"], [data-sg-contrast="more"]) .spring-dot { background: var(--sg-accent-text); }
 .spring-key { display: flex; flex-direction: column; gap: 14px; padding: 14px; border-radius: var(--sg-radius-lg); }
 .spring-key ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .spring-key li { display: flex; align-items: center; gap: 12px; }
@@ -251,7 +251,7 @@ body { background: var(--sg-bg); }
 .places__hero { height: 260px; }   /* below the attached top bar, not under it */
 .places__hero-cap { position: absolute; left: 20px; right: 20px; bottom: 18px; z-index: 2; color: #fff; text-shadow: 0 1px 12px rgba(0,0,0,.25); }
 /* high contrast: a dark plate behind the name, over 7:1 whatever the picture, opaque under reduced transparency; its padding is taken off the offsets, so the name stays put */
-[data-sg-theme$="-hc"] .places__hero-cap { left: 8px; right: auto; bottom: 10px; box-sizing: border-box; max-width: calc(100% - 16px); padding: 8px 12px; border-radius: var(--sg-radius-md); background: rgb(0 0 0 var(--_rt, / .72)); text-shadow: none; }
+:is([data-sg-theme$="-hc"], [data-sg-contrast="more"]) .places__hero-cap { left: 8px; right: auto; bottom: 10px; box-sizing: border-box; max-width: calc(100% - 16px); padding: 8px 12px; border-radius: var(--sg-radius-md); background: rgb(0 0 0 var(--_rt, / .72)); text-shadow: none; }
 /* under the picture: on it, six dots meet a long name on a phone */
 .places__dots { display: flex; justify-content: center; padding-top: 8px; }
 .places__dots + .places__section { padding-top: 8px; }
@@ -574,7 +574,7 @@ body { background: var(--sg-bg); }
   .api > .api__scroll { display: none; }
   .api__list { display: block; }
 }
-[data-sg-theme$="-hc"] .api__scroll { box-shadow: inset 0 0 0 1px var(--sg-separator-strong); }
+:is([data-sg-theme$="-hc"], [data-sg-contrast="more"]) .api__scroll { box-shadow: inset 0 0 0 1px var(--sg-separator-strong); }
 
 /* A2UI experiment (#62): the surface, and beside it (below it under 760 px) what it sends back */
 .a2ui-replay { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; width: 100%; align-items: start; }
@@ -733,7 +733,7 @@ header .section__refs { margin-top: 12px; }
    page; type names in it, and in the option tables, link to their entries */
 .api__code { margin: 0; padding: 12px 14px; border-radius: var(--sg-radius-md); background: var(--sg-groove-soft); box-shadow: inset 0 0 0 1px var(--sg-separator); font-family: var(--sg-font-mono); font-size: 13px; line-height: 20px; white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; tab-size: 2; }
 .api__code + .api__code { margin-top: 8px; }
-[data-sg-theme$="-hc"] .api__code { box-shadow: inset 0 0 0 1px var(--sg-separator-strong); }
+:is([data-sg-theme$="-hc"], [data-sg-contrast="more"]) .api__code { box-shadow: inset 0 0 0 1px var(--sg-separator-strong); }
 .api__ref { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; border-radius: 2px; }
 .api__ref:focus-visible { outline: var(--sg-focus-outline); outline-offset: 1px; }
 @media (hover: hover) { .api__ref:hover { text-decoration-thickness: 2px; } }
@@ -806,7 +806,7 @@ html[lang='ko'] .home, html[lang='ko'] .docs__content > header { word-break: kee
 .docs__sites a { display: flex; align-items: center; justify-content: center; min-height: 38px; border-radius: calc(var(--sg-radius-md) - 3px); color: var(--sg-label-secondary); text-decoration: none; font-size: 14px; font-weight: 560; }
 .docs__sites a[aria-current] { background: var(--sg-surface); color: var(--sg-label); font-weight: 650; box-shadow: var(--sg-shadow-sm); }
 /* high contrast: the marked one drawn round with the strong separator (its fill alone is too close to the track's) */
-[data-sg-theme$="-hc"] .docs__sites a[aria-current] { box-shadow: inset 0 0 0 1.5px var(--sg-separator-strong); }
+:is([data-sg-theme$="-hc"], [data-sg-contrast="more"]) .docs__sites a[aria-current] { box-shadow: inset 0 0 0 1.5px var(--sg-separator-strong); }
 @media (forced-colors: active) { .docs__sites a[aria-current] { outline: 2px solid Highlight; outline-offset: -2px; } }
 .docs__sites a:focus-visible, .docs__github:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }
 .docs__github { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding-inline: 6px; color: var(--sg-label-secondary); text-decoration: none; font-size: 14px; font-weight: 560; border-radius: var(--sg-radius-xs); }

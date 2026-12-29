@@ -320,7 +320,7 @@ test('page control', async ({ newPage }) => {
       const seen = ground && ink.slice(0, 3).map((v, i) => v * a + ground[i] * (1 - a)), [hi, lo] = seen ? [lum(seen), lum(ground)].sort((x, y) => y - x) : [];
       return { current: d.getAttribute('aria-current') === 'true', opacity: s.opacity, color: s.color, fill: s.backgroundColor, ratio: seen ? +((hi + 0.05) / (lo + 0.05)).toFixed(2) : null };
     });
-    return { hc: !!c.closest('[data-sg-theme$="-hc"]'), glass: c.classList.contains('sg-pagecontrol--glass'), label: tok('--sg-label'), secondary: tok('--sg-label-secondary'), accent: tok('--sg-accent-text'), dots };
+    return { hc: !!c.closest('[data-sg-theme]')?.matches(`[data-sg-theme$="-hc"], [data-sg-contrast="more"]${matchMedia('(prefers-contrast: more)').matches ? ', [data-sg-contrast="system"]' : ''}`), glass: c.classList.contains('sg-pagecontrol--glass'), label: tok('--sg-label'), secondary: tok('--sg-label-secondary'), accent: tok('--sg-accent-text'), dots };
   }));
   check('page control: the other pages\' dots are opaque, in the secondary label colour and 3:1 or more on the page in a high-contrast theme, and faded to 0.28 in the default themes; the current dot is fully opaque (#600)',
     paint.length === 2 && paint.some((c) => c.glass) && paint.some((c) => !c.glass) && paint.every((c) => c.hc === /[?&]hc=1/.test(Q)) && paint.every((c) => {
@@ -505,7 +505,7 @@ test('pale fills in high contrast', async ({ newPage }) => {
       shadow: getComputedStyle(e).boxShadow, edge: as('inset 0 0 0 1px var(--sg-separator-strong)'), outline: as('var(--sg-selection-outline)'),
       /* the element before it: for "+N", the last portrait, which wears the group's ring */
       before: e.previousElementSibling ? getComputedStyle(e.previousElementSibling).boxShadow : '',
-      hc: !!e.closest('[data-sg-theme$="-hc"]'),
+      hc: !!e.closest('[data-sg-theme]')?.matches('[data-sg-theme$="-hc"], [data-sg-contrast="more"]'),
     };
   }));
   /* a control that is not chosen: the edge in high contrast, no shadow otherwise */

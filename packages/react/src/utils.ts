@@ -2,6 +2,7 @@ import { messagesFor, wordsScope, type Messages, type MessagesOverride } from '.
 import { useCallback, useEffect, useId, useInsertionEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, version, type ReactElement, type Ref, type RefCallback, type RefObject } from 'react';
 import { createContext } from './context';
 import { composedParent } from '@satin-glass/core';
+import type { ThemeContrast, ThemeMode } from './foundation';
 
 /** `data-*` attributes an item rendered from data, or a TabBar's Tab, passes to the element that stands for it: a
     test's hook (`data-case`, `data-testid`) or an app's own data. The names the library's stylesheets and code read
@@ -262,6 +263,16 @@ const idSafe = (s: string) => s.replace(/[^A-Za-z0-9-]/gu, (c) => `_${c.codePoin
 export function useStableId(prefix = 'sg'): string {
   return `${prefix}-${idSafe(useId())}`;
 }
+
+/* whether a ThemeProvider is above: without one a portal writes no settings, so the page's own (system) ones apply */
+export const ProvidedCtx = /* @__PURE__ */ createContext(false);
+/** The attributes that say which theme an element starts. Forced in both settings, its name. With either left to the
+    system, "system" and what was asked in each: the server can write that, and the stylesheets answer it with their
+    media queries (tokens' build-css.ts, foundation.css), so the first paint has the system's colours, and it stays the
+    same once hydrated */
+export const themeAttrs = (mode: ThemeMode, contrast: ThemeContrast) => mode === 'system' || contrast === 'system'
+  ? { 'data-sg-theme': 'system', 'data-sg-mode': mode, 'data-sg-contrast': contrast }
+  : { 'data-sg-theme': `${mode}${contrast === 'more' ? '-hc' : ''}` };
 
 const noSubscribe = () => () => {};
 /** false on the server and while the browser hydrates what the server wrote; true in every other render in the

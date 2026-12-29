@@ -4342,7 +4342,7 @@
    ]
   },
   "Divider": {
-   "src": "foundation.tsx:408-410",
+   "src": "foundation.tsx:435-437",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -4726,7 +4726,7 @@
    ]
   },
   "Glass": {
-   "src": "foundation.tsx:334-354",
+   "src": "foundation.tsx:361-381",
    "category": "foundation",
    "uses": [
     "useGlassLight"
@@ -5812,7 +5812,7 @@
    ]
   },
   "MediaViewer": {
-   "src": "media.tsx:71-705",
+   "src": "media.tsx:71-707",
    "category": "layout",
    "uses": [
     "ChevronLeftIcon",
@@ -5850,12 +5850,14 @@
     "overlay-hooks:useRelease",
     "overlay-hooks:wayBack",
     "utils:MessagesCtx",
+    "utils:ProvidedCtx",
     "utils:WIDGETS",
     "utils:chain",
     "utils:cx",
     "utils:mergeRefs",
     "utils:noSubscribe",
     "utils:refInProps",
+    "utils:themeAttrs",
     "utils:useClient",
     "utils:useIsoLayoutEffect",
     "utils:useLatest",
@@ -5896,6 +5898,7 @@
    ],
    "classes": [
     "sg-close",
+    "sg-contrast",
     "sg-media",
     "sg-media__actions",
     "sg-media__backdrop",
@@ -5910,7 +5913,9 @@
     "sg-media__slide",
     "sg-media__stage",
     "sg-media__track",
+    "sg-mode",
     "sg-slide",
+    "sg-theme",
     "sg-visually-hidden"
    ],
    "stylesheets": [
@@ -5932,11 +5937,14 @@
     "spec/corners.spec.mjs",
     "spec/display.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/forced-colours.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/parts.spec.mjs",
+    "spec/pickers.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/rtl.spec.mjs",
+    "spec/settings.spec.mjs",
     "spec/toast-clear.spec.mjs"
    ]
   },
@@ -6693,7 +6701,7 @@
    "suites": []
   },
   "MotionScope": {
-   "src": "foundation.tsx:112-124",
+   "src": "foundation.tsx:133-145",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -7278,7 +7286,7 @@
    ]
   },
   "Portal": {
-   "src": "foundation.tsx:257-285",
+   "src": "foundation.tsx:284-312",
    "category": "foundation",
    "uses": [
     "useMotion",
@@ -7315,17 +7323,18 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
-    "foundation:ProvidedCtx",
     "foundation:tokenStyle",
     "foundation:useSwitchHold",
     "portal-order:PortalOrder",
     "portal-order:SharedPortalOrder",
     "utils:DirCtx",
     "utils:LangCtx",
+    "utils:ProvidedCtx",
     "utils:cx",
     "utils:mergeRefs",
     "utils:noSubscribe",
     "utils:refInProps",
+    "utils:themeAttrs",
     "utils:useClient"
    ],
    "core": [
@@ -7333,9 +7342,12 @@
     "setLayerOrder"
    ],
    "classes": [
+    "sg-contrast",
+    "sg-mode",
     "sg-portal",
     "sg-reduce-transparency",
-    "sg-root"
+    "sg-root",
+    "sg-theme"
    ],
    "stylesheets": [
     "data.css",
@@ -7355,10 +7367,13 @@
     "spec/corners.spec.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/forced-colours.spec.mjs",
     "spec/grid.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/keyvalue.spec.mjs",
+    "spec/link.spec.mjs",
     "spec/parts.spec.mjs",
+    "spec/pickers.spec.mjs",
     "spec/prose.spec.mjs",
     "spec/range.spec.mjs",
     "spec/reduce-motion.spec.mjs",
@@ -7368,6 +7383,7 @@
     "spec/settings.spec.mjs",
     "spec/shadow-root.spec.mjs",
     "spec/site.spec.mjs",
+    "spec/sources.spec.mjs",
     "spec/target-size.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/visual.spec.mjs",
@@ -9520,7 +9536,7 @@
    ]
   },
   "Stack": {
-   "src": "foundation.tsx:398-401",
+   "src": "foundation.tsx:425-428",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -10505,7 +10521,7 @@
    ]
   },
   "Text": {
-   "src": "foundation.tsx:374-379",
+   "src": "foundation.tsx:401-406",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -10665,11 +10681,9 @@
    ]
   },
   "ThemeProvider": {
-   "src": "foundation.tsx:181-249",
+   "src": "foundation.tsx:204-276",
    "category": "foundation",
-   "uses": [
-    "createTheme"
-   ],
+   "uses": [],
    "usedBy": [],
    "consumers": [
     "ActionSheet",
@@ -10753,9 +10767,9 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
-    "foundation:DEFAULT_THEME",
+    "foundation:DEFAULTS",
     "foundation:MotionCtx",
-    "foundation:ProvidedCtx",
+    "foundation:NO_THEME",
     "foundation:ThemeCtx",
     "foundation:noMedia",
     "foundation:sameTheme",
@@ -10765,8 +10779,10 @@
     "utils:DirCtx",
     "utils:LangCtx",
     "utils:MessagesCtx",
+    "utils:ProvidedCtx",
     "utils:cx",
     "utils:noSubscribe",
+    "utils:themeAttrs",
     "utils:useClient",
     "words:addMessages",
     "words:cached",
@@ -10784,8 +10800,11 @@
    ],
    "core": [],
    "classes": [
+    "sg-contrast",
+    "sg-mode",
     "sg-reduce-transparency",
-    "sg-root"
+    "sg-root",
+    "sg-theme"
    ],
    "stylesheets": [
     "data.css",
@@ -10800,18 +10819,24 @@
     "spec/a2ui-agent.spec.mjs",
     "spec/a2ui-satin.spec.mjs",
     "spec/blur-budget.spec.mjs",
+    "spec/composer.spec.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
+    "spec/forced-colours.spec.mjs",
     "spec/grid.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/keyvalue.spec.mjs",
+    "spec/link.spec.mjs",
     "spec/parts.spec.mjs",
+    "spec/pickers.spec.mjs",
     "spec/prose.spec.mjs",
     "spec/reduce-motion.spec.mjs",
+    "spec/ring-contrast.spec.mjs",
     "spec/rtl.spec.mjs",
     "spec/settings.spec.mjs",
     "spec/shadow-root.spec.mjs",
     "spec/site.spec.mjs",
+    "spec/sources.spec.mjs",
     "spec/visual.spec.mjs"
    ]
   },
@@ -10900,7 +10925,7 @@
    ]
   },
   "TimePicker": {
-   "src": "wheel.tsx:737-854",
+   "src": "wheel.tsx:738-855",
    "category": "selection",
    "uses": [
     "Button",
@@ -11133,7 +11158,7 @@
    ]
   },
   "TimeWheel": {
-   "src": "wheel.tsx:643-685",
+   "src": "wheel.tsx:644-686",
    "category": "selection",
    "uses": [
     "Wheel",
@@ -11992,7 +12017,7 @@
    ]
   },
   "VisuallyHidden": {
-   "src": "foundation.tsx:412-415",
+   "src": "foundation.tsx:439-442",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -12052,7 +12077,7 @@
    ]
   },
   "Wheel": {
-   "src": "wheel.tsx:151-599",
+   "src": "wheel.tsx:152-600",
    "category": "selection",
    "uses": [
     "useControllable",
@@ -12110,6 +12135,7 @@
     "prefersReducedMotion"
    ],
    "classes": [
+    "sg-contrast",
     "sg-theme",
     "sg-wheel",
     "sg-wheel__item",
@@ -12138,7 +12164,7 @@
    ]
   },
   "WheelGroup": {
-   "src": "wheel.tsx:601-615",
+   "src": "wheel.tsx:602-616",
    "category": "selection",
    "uses": [],
    "usedBy": [
@@ -12179,14 +12205,10 @@
    ]
   },
   "createTheme": {
-   "src": "theme.ts:3-10",
+   "src": "theme.ts:23-25",
    "category": "foundation",
    "uses": [],
-   "usedBy": [
-    "ThemeProvider",
-    "useLocale",
-    "useTheme"
-   ],
+   "usedBy": [],
    "consumers": [],
    "internals": [],
    "core": [],
@@ -12430,7 +12452,7 @@
    "suites": []
   },
   "useControllable": {
-   "src": "utils.ts:136-150",
+   "src": "utils.ts:137-151",
    "category": "foundation",
    "uses": [],
    "usedBy": [
@@ -12472,7 +12494,7 @@
    "suites": []
   },
   "useGlassLight": {
-   "src": "foundation.tsx:313-325",
+   "src": "foundation.tsx:340-352",
    "category": "foundation",
    "uses": [
     "useTheme"
@@ -12514,7 +12536,7 @@
    "suites": []
   },
   "useImageTint": {
-   "src": "utils.ts:289-352",
+   "src": "utils.ts:300-363",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -12529,11 +12551,9 @@
    "suites": []
   },
   "useLocale": {
-   "src": "foundation.tsx:92-96",
+   "src": "foundation.tsx:115-119",
    "category": "foundation",
-   "uses": [
-    "createTheme"
-   ],
+   "uses": [],
    "usedBy": [
     "ActionSheet",
     "ApprovalRequest",
@@ -12613,6 +12633,7 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "foundation:DEFAULTS",
     "foundation:ThemeCtx"
    ],
    "core": [],
@@ -12624,7 +12645,7 @@
    "suites": []
   },
   "useMotion": {
-   "src": "foundation.tsx:102-105",
+   "src": "foundation.tsx:123-126",
    "category": "foundation",
    "uses": [],
    "usedBy": [
@@ -12690,11 +12711,9 @@
    ]
   },
   "useTheme": {
-   "src": "foundation.tsx:87-91",
+   "src": "foundation.tsx:110-114",
    "category": "foundation",
-   "uses": [
-    "createTheme"
-   ],
+   "uses": [],
    "usedBy": [
     "Composer",
     "MediaViewer",
@@ -12708,6 +12727,7 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "foundation:DEFAULTS",
     "foundation:ThemeCtx"
    ],
    "core": [],
@@ -16657,8 +16677,17 @@
   ],
   "foundation.tsx": [
    {
+    "name": "DEFAULTS",
+    "lines": "73",
+    "owners": [
+     "ThemeProvider",
+     "useLocale",
+     "useTheme"
+    ]
+   },
+   {
     "name": "ThemeCtx",
-    "lines": "86",
+    "lines": "109",
     "owners": [
      "ThemeProvider",
      "useLocale",
@@ -16667,29 +16696,21 @@
    },
    {
     "name": "useTheme",
-    "lines": "87-91",
+    "lines": "110-114",
     "owners": [
      "useTheme"
     ]
    },
    {
     "name": "useLocale",
-    "lines": "92-96",
+    "lines": "115-119",
     "owners": [
      "useLocale"
     ]
    },
    {
-    "name": "ProvidedCtx",
-    "lines": "97-98",
-    "owners": [
-     "Portal",
-     "ThemeProvider"
-    ]
-   },
-   {
     "name": "MotionCtx",
-    "lines": "100-101",
+    "lines": "121-122",
     "owners": [
      "MotionScope",
      "ThemeProvider",
@@ -16698,35 +16719,35 @@
    },
    {
     "name": "useMotion",
-    "lines": "102-105",
+    "lines": "123-126",
     "owners": [
      "useMotion"
     ]
    },
    {
     "name": "MotionScope",
-    "lines": "112-124",
+    "lines": "133-145",
     "owners": [
      "MotionScope"
     ]
    },
    {
     "name": "noMedia",
-    "lines": "126-133",
+    "lines": "147-153",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "useMedia",
-    "lines": "134-138",
+    "lines": "154-158",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "useSwitchHold",
-    "lines": "140-158",
+    "lines": "160-181",
     "owners": [
      "Portal",
      "ThemeProvider"
@@ -16734,85 +16755,85 @@
    },
    {
     "name": "tokenStyle",
-    "lines": "160-161",
+    "lines": "183-184",
     "owners": [
      "Portal",
      "ThemeProvider"
     ]
    },
    {
-    "name": "DEFAULT_THEME",
-    "lines": "173-174",
+    "name": "NO_THEME",
+    "lines": "196-197",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "sameTheme",
-    "lines": "175-179",
+    "lines": "198-202",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "ThemeProvider",
-    "lines": "181-249",
+    "lines": "204-276",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "Portal",
-    "lines": "257-285",
+    "lines": "284-312",
     "owners": [
      "Portal"
     ]
    },
    {
     "name": "useGlassLight",
-    "lines": "313-325",
+    "lines": "340-352",
     "owners": [
      "useGlassLight"
     ]
    },
    {
     "name": "Glass",
-    "lines": "334-354",
+    "lines": "361-381",
     "owners": [
      "Glass"
     ]
    },
    {
     "name": "defaultTag",
-    "lines": "372",
+    "lines": "399",
     "owners": [
      "Text"
     ]
    },
    {
     "name": "Text",
-    "lines": "374-379",
+    "lines": "401-406",
     "owners": [
      "Text"
     ]
    },
    {
     "name": "Stack",
-    "lines": "398-401",
+    "lines": "425-428",
     "owners": [
      "Stack"
     ]
    },
    {
     "name": "Divider",
-    "lines": "408-410",
+    "lines": "435-437",
     "owners": [
      "Divider"
     ]
    },
    {
     "name": "VisuallyHidden",
-    "lines": "412-415",
+    "lines": "439-442",
     "owners": [
      "VisuallyHidden"
     ]
@@ -17731,7 +17752,7 @@
    },
    {
     "name": "MediaViewer",
-    "lines": "71-705",
+    "lines": "71-707",
     "owners": [
      "MediaViewer"
     ]
@@ -21641,7 +21662,17 @@
   "theme.ts": [
    {
     "name": "createTheme",
-    "lines": "3-10",
+    "lines": "13-18",
+    "owners": []
+   },
+   {
+    "name": "createTheme",
+    "lines": "19-22",
+    "owners": []
+   },
+   {
+    "name": "createTheme",
+    "lines": "23-25",
     "owners": [
      "createTheme"
     ]
@@ -22204,7 +22235,7 @@
   "utils.ts": [
    {
     "name": "LIBRARY_DATA",
-    "lines": "14-28",
+    "lines": "15-29",
     "owners": [
      "ChipGroup",
      "ColumnChooser",
@@ -22220,7 +22251,7 @@
    },
    {
     "name": "DATA_NAME",
-    "lines": "29-36",
+    "lines": "30-37",
     "owners": [
      "ChipGroup",
      "ColumnChooser",
@@ -22236,7 +22267,7 @@
    },
    {
     "name": "dataAttrs",
-    "lines": "37-49",
+    "lines": "38-50",
     "owners": [
      "ChipGroup",
      "ColumnChooser",
@@ -22252,12 +22283,12 @@
    },
    {
     "name": "LIBRARY_DATA_NAMES",
-    "lines": "50-51",
+    "lines": "51-52",
     "owners": []
    },
    {
     "name": "LangCtx",
-    "lines": "53-56",
+    "lines": "54-57",
     "owners": [
      "DatePicker",
      "DateRangePicker",
@@ -22269,7 +22300,7 @@
    },
    {
     "name": "DirCtx",
-    "lines": "57-58",
+    "lines": "58-59",
     "owners": [
      "Portal",
      "SplitView",
@@ -22278,7 +22309,7 @@
    },
    {
     "name": "MessagesCtx",
-    "lines": "60-64",
+    "lines": "61-65",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -22355,7 +22386,7 @@
    },
    {
     "name": "focusLost",
-    "lines": "66-68",
+    "lines": "67-69",
     "owners": [
      "Accordion",
      "Tabs"
@@ -22363,7 +22394,7 @@
    },
    {
     "name": "drawnInside",
-    "lines": "70-71",
+    "lines": "71-72",
     "owners": [
      "Accordion",
      "SegmentedControl",
@@ -22373,7 +22404,7 @@
    },
    {
     "name": "useIsoLayoutEffect",
-    "lines": "73",
+    "lines": "74",
     "owners": [
      "Accordion",
      "ActionSheet",
@@ -22460,7 +22491,7 @@
    },
    {
     "name": "boxed",
-    "lines": "74-80",
+    "lines": "75-81",
     "owners": [
      "SplitView",
      "Wheel"
@@ -22468,7 +22499,7 @@
    },
    {
     "name": "plainTone",
-    "lines": "85-88",
+    "lines": "86-89",
     "owners": [
      "ListItem",
      "MenuItem",
@@ -22477,7 +22508,7 @@
    },
    {
     "name": "SPACE_STEPS",
-    "lines": "90-92",
+    "lines": "91-93",
     "owners": [
      "Container",
      "Grid",
@@ -22486,7 +22517,7 @@
    },
    {
     "name": "space",
-    "lines": "93-94",
+    "lines": "94-95",
     "owners": [
      "Container",
      "Grid",
@@ -22495,7 +22526,7 @@
    },
    {
     "name": "cx",
-    "lines": "96-98",
+    "lines": "97-99",
     "owners": [
      "Accordion",
      "ActionSheet",
@@ -22637,7 +22668,7 @@
    },
    {
     "name": "releaseSeed",
-    "lines": "100-109",
+    "lines": "101-110",
     "owners": [
      "Drawer",
      "NavigationStack",
@@ -22646,14 +22677,14 @@
    },
    {
     "name": "stackSeeds",
-    "lines": "110-130",
+    "lines": "111-131",
     "owners": [
      "NavigationStack"
     ]
    },
    {
     "name": "resisted",
-    "lines": "131-134",
+    "lines": "132-135",
     "owners": [
      "Drawer",
      "Sheet"
@@ -22661,14 +22692,14 @@
    },
    {
     "name": "useControllable",
-    "lines": "136-150",
+    "lines": "137-151",
     "owners": [
      "useControllable"
     ]
    },
    {
     "name": "useLatest",
-    "lines": "151-160",
+    "lines": "152-161",
     "owners": [
      "ActionSheet",
      "AttachmentCard",
@@ -22715,7 +22746,7 @@
    },
    {
     "name": "useResettable",
-    "lines": "161-181",
+    "lines": "162-182",
     "owners": [
      "Calendar",
      "Checkbox",
@@ -22732,7 +22763,7 @@
    },
    {
     "name": "InTooltip",
-    "lines": "183-185",
+    "lines": "184-186",
     "owners": [
      "IconButton",
      "TabBarAction",
@@ -22741,7 +22772,7 @@
    },
    {
     "name": "chain",
-    "lines": "187-193",
+    "lines": "188-194",
     "owners": [
      "ActionSheet",
      "ChoiceList",
@@ -22764,7 +22795,7 @@
    },
    {
     "name": "refInProps",
-    "lines": "195-197",
+    "lines": "196-198",
     "owners": [
      "Accordion",
      "ActionSheet",
@@ -22835,7 +22866,7 @@
    },
    {
     "name": "refOf",
-    "lines": "198-203",
+    "lines": "199-204",
     "owners": [
      "ContextMenu",
      "HoverCard",
@@ -22844,7 +22875,7 @@
    },
    {
     "name": "mergeRefs",
-    "lines": "205-233",
+    "lines": "206-234",
     "owners": [
      "Accordion",
      "ActionSheet",
@@ -22915,7 +22946,7 @@
    },
    {
     "name": "useMergedRefs",
-    "lines": "235-240",
+    "lines": "236-241",
     "owners": [
      "AppBar",
      "ApprovalRequest",
@@ -22941,7 +22972,7 @@
    },
    {
     "name": "relFor",
-    "lines": "242-253",
+    "lines": "243-254",
     "owners": [
      "Card",
      "Link",
@@ -22952,7 +22983,7 @@
    },
    {
     "name": "idSafe",
-    "lines": "255-261",
+    "lines": "256-262",
     "owners": [
      "Accordion",
      "ActionSheet",
@@ -23018,7 +23049,7 @@
    },
    {
     "name": "useStableId",
-    "lines": "262-264",
+    "lines": "263-265",
     "owners": [
      "Accordion",
      "ActionSheet",
@@ -23083,8 +23114,26 @@
     ]
    },
    {
+    "name": "ProvidedCtx",
+    "lines": "267-268",
+    "owners": [
+     "MediaViewer",
+     "Portal",
+     "ThemeProvider"
+    ]
+   },
+   {
+    "name": "themeAttrs",
+    "lines": "269-275",
+    "owners": [
+     "MediaViewer",
+     "Portal",
+     "ThemeProvider"
+    ]
+   },
+   {
     "name": "noSubscribe",
-    "lines": "266",
+    "lines": "277",
     "owners": [
      "ActionSheet",
      "Badge",
@@ -23112,7 +23161,7 @@
    },
    {
     "name": "useClient",
-    "lines": "267-273",
+    "lines": "278-284",
     "owners": [
      "ActionSheet",
      "Badge",
@@ -23140,7 +23189,7 @@
    },
    {
     "name": "usePresence",
-    "lines": "275-287",
+    "lines": "286-298",
     "owners": [
      "ActionSheet",
      "Combobox",
@@ -23162,14 +23211,14 @@
    },
    {
     "name": "useImageTint",
-    "lines": "289-352",
+    "lines": "300-363",
     "owners": [
      "useImageTint"
     ]
    },
    {
     "name": "tabStop",
-    "lines": "354-360",
+    "lines": "365-371",
     "owners": [
      "ChipGroup",
      "SegmentedControl",
@@ -23179,7 +23228,7 @@
    },
    {
     "name": "INITIALS",
-    "lines": "362-366",
+    "lines": "373-377",
     "owners": [
      "Menu",
      "Select",
@@ -23189,7 +23238,7 @@
    },
    {
     "name": "startsWithTyped",
-    "lines": "367-380",
+    "lines": "378-391",
     "owners": [
      "Menu",
      "Select",
@@ -23199,7 +23248,7 @@
    },
    {
     "name": "popupLabel",
-    "lines": "382-387",
+    "lines": "393-398",
     "owners": [
      "Combobox",
      "Select"
@@ -23207,7 +23256,7 @@
    },
    {
     "name": "pickerName",
-    "lines": "389-430",
+    "lines": "400-441",
     "owners": [
      "DatePicker",
      "DateRangePicker",
@@ -23217,7 +23266,7 @@
    },
    {
     "name": "spoken",
-    "lines": "432-442",
+    "lines": "443-453",
     "owners": [
      "DatePicker",
      "DateRangePicker",
@@ -23227,7 +23276,7 @@
    },
    {
     "name": "useLabelText",
-    "lines": "444-460",
+    "lines": "455-471",
     "owners": [
      "DatePicker",
      "DateRangePicker",
@@ -23237,7 +23286,7 @@
    },
    {
     "name": "WIDGETS",
-    "lines": "462-463",
+    "lines": "473-474",
     "owners": [
      "MediaViewer",
      "MessageList"
@@ -23245,7 +23294,7 @@
    },
    {
     "name": "DEV",
-    "lines": "465-468",
+    "lines": "476-479",
     "owners": [
      "BarChart",
      "CalendarHeatmap",
@@ -23269,7 +23318,7 @@
    },
    {
     "name": "MAX_SAID",
-    "lines": "470-473",
+    "lines": "481-484",
     "owners": [
      "CalendarHeatmap",
      "RibbonChart",
@@ -23281,7 +23330,7 @@
    },
    {
     "name": "warnOnce",
-    "lines": "474-481",
+    "lines": "485-492",
     "owners": [
      "CalendarHeatmap",
      "RibbonChart",
@@ -23510,14 +23559,14 @@
   "wheel.tsx": [
    {
     "name": "highContrastAt",
-    "lines": "27-32",
+    "lines": "27-33",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "GroupContext",
-    "lines": "69-72",
+    "lines": "70-73",
     "owners": [
      "Wheel",
      "WheelGroup"
@@ -23525,7 +23574,7 @@
    },
    {
     "name": "Lens",
-    "lines": "73",
+    "lines": "74",
     "owners": [
      "Wheel",
      "WheelGroup"
@@ -23533,98 +23582,98 @@
    },
    {
     "name": "lensStates",
-    "lines": "75-83",
+    "lines": "76-84",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "lensState",
-    "lines": "84-88",
+    "lines": "85-89",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "HOLD,MIN_HOLD,KNOCK_GAP",
-    "lines": "89",
+    "lines": "90",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "arm",
-    "lines": "89-98",
+    "lines": "90-99",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "tickLens",
-    "lines": "99-111",
+    "lines": "100-112",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "wake",
-    "lines": "112",
+    "lines": "113",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "turning",
-    "lines": "113-128",
+    "lines": "114-129",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "knock",
-    "lines": "129-137",
+    "lines": "130-138",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "letGo",
-    "lines": "138-143",
+    "lines": "139-144",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "sameRows",
-    "lines": "145-146",
+    "lines": "146-147",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "NONE",
-    "lines": "148-149",
+    "lines": "149-150",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "Wheel",
-    "lines": "151-599",
+    "lines": "152-600",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "WheelGroup",
-    "lines": "601-615",
+    "lines": "602-616",
     "owners": [
      "WheelGroup"
     ]
    },
    {
     "name": "TimeDraft",
-    "lines": "640-641",
+    "lines": "641-642",
     "owners": [
      "TimePicker",
      "TimeWheel"
@@ -23632,21 +23681,21 @@
    },
    {
     "name": "TimeWheel",
-    "lines": "643-685",
+    "lines": "644-686",
     "owners": [
      "TimeWheel"
     ]
    },
    {
     "name": "ClockIcon",
-    "lines": "733-735",
+    "lines": "734-736",
     "owners": [
      "TimePicker"
     ]
    },
    {
     "name": "TimePicker",
-    "lines": "737-854",
+    "lines": "738-855",
     "owners": [
      "TimePicker"
     ]

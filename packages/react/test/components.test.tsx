@@ -1426,7 +1426,7 @@ describe('Portal', () => {
     render(<ThemeProvider theme={createTheme({ mode: 'dark', reduceMotion: true, grooves: 'flat' })}><Portal><span data-testid="in" /></Portal></ThemeProvider>);
     const host = screen.getByTestId('in').parentElement!;
     expect(host.dataset.sgReduceMotion).toBe('true');
-    expect(host.dataset.sgTheme).toBe('dark');
+    expect({ ...host.dataset }).toMatchObject({ sgTheme: 'system', sgMode: 'dark', sgContrast: 'system' });   /* the contrast is the system's */
     expect(host.dataset.sgGrooves).toBe('flat');
   });
   /* the class on a provider reduces transparency inside it in CSS; a panel in a portal leaves its DOM, so the provider

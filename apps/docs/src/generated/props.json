@@ -115,17 +115,33 @@
  "createTheme": {
   "kind": "function",
   "category": "foundation",
-  "description": "Builds a complete Theme from the settings given: required settings left out follow the system ('system' for mode, contrast, reduced transparency and reduced motion), with the pointer light on. Optional settings left unset (`motion`, `grooves`, `locale`…) stay unset, so a ThemeProvider inherits them from an outer one.",
+  "description": "Builds a theme from the settings given, and only those: a ThemeProvider takes each setting left out from the provider outside it. When no outer provider sets one, mode, contrast, reduced transparency and reduced motion follow the system, the pointer light is on, and the remaining options take their own defaults. With settings that may not be there at all, or with none, no setting is sure in the result.",
   "signatures": [
    {
-    "code": "createTheme(t: Partial<Theme> = {}): Theme",
+    "code": "createTheme<T extends Theme>(\n  t: Theme & T & { [K in Exclude<keyof T, keyof ResolvedTheme>]: never } & { messages?: { [K in Exclude<keyof NonNullable<T['messages']>, keyof NonNullable<Theme['messages']>>]: never } },\n): Theme & { [K in keyof T & keyof Theme as undefined extends T[K] ? never : K]: Exclude<Theme[K], undefined> }",
     "params": [
      {
       "name": "t",
-      "type": "Partial<Theme>",
+      "type": "Theme & T & { [K in Exclude<keyof T, keyof ResolvedTheme>]: never } & { messages?: { [K in Exclude<keyof NonNullable<T['messages']>, keyof NonNullable<Theme['messages']>>]: never } }",
+      "required": true,
+      "default": null,
+      "description": "The settings to apply."
+     }
+    ],
+    "returns": {
+     "type": "Theme & { [K in keyof T & keyof Theme as undefined extends T[K] ? never : K]: Exclude<Theme[K], undefined> }",
+     "description": "The theme, for a ThemeProvider's `theme`: a copy of what was given; a setting left out is undefined in it."
+    }
+   },
+   {
+    "code": "createTheme(t?: Theme): Theme",
+    "params": [
+     {
+      "name": "t",
+      "type": "Theme",
       "required": false,
-      "default": "{}",
-      "description": "The settings to apply; any left out take the defaults above."
+      "default": null,
+      "description": "The settings to apply, if any."
      }
     ],
     "returns": {
@@ -198,7 +214,7 @@
     "type": "Theme",
     "required": false,
     "default": null,
-    "description": "The settings, made with createTheme; 'system' ones follow the user's OS preferences, and an unset `motion`, `grooves`, `locale` or `composerControlsOverflow` inherits from the provider outside. It may be written in place: a new object with the same settings as the last (`tokens` and `messages` compared as given, not their contents) is the same theme: what the provider hands down does not change, so a memoised component under it does not render again for it. Left out, createTheme()."
+    "description": "The settings, made with createTheme; 'system' ones follow the user's OS preferences, and one left out inherits from the provider outside (`messages` add to its, `tokens` are this element's own). It may be written in place: a new object with the same settings as the last (`tokens` and `messages` compared as given, not their contents) is the same theme: what the provider hands down does not change, so a memoised component under it does not render again for it. Left out, every setting inherits."
    }
   ],
   "inherits": [
@@ -10934,7 +10950,7 @@
    },
    {
     "name": "speaker",
-    "type": "\"user\" | \"assistant\" | \"system\"",
+    "type": "\"system\" | \"user\" | \"assistant\"",
     "required": true,
     "default": null,
     "description": "'user': the person's own message, a bubble at the inline end 'assistant': an answer, open text across the column 'system': a notice about the conversation, a centred line."
@@ -12474,35 +12490,35 @@
  "Theme": {
   "kind": "type",
   "category": "foundation",
-  "description": "The settings a ThemeProvider takes as its `theme`; createTheme fills in the required ones.",
+  "description": "The settings a ThemeProvider takes as its `theme`. One left out inherits from the provider outside, then takes its default; 'system' follows the device again inside a provider that does not. For `mode`, `contrast`, `light`, `reduceMotion` and `reduceTransparency`, undefined is the same as left out (under exactOptionalPropertyTypes too).",
   "props": [
    {
     "name": "mode",
     "type": "ThemeMode",
-    "required": true,
+    "required": false,
     "default": null,
-    "description": "Light or dark colours, or 'system' (createTheme's default) to follow the device."
+    "description": "Light or dark colours, or 'system' (default) to follow the device. Unset inherits from the outer theme."
    },
    {
     "name": "contrast",
     "type": "ThemeContrast",
-    "required": true,
+    "required": false,
     "default": null,
-    "description": "Standard or more contrast, or 'system' (createTheme's default) to follow the device."
+    "description": "Standard or more contrast, or 'system' (default) to follow the device. Unset inherits from the outer theme."
    },
    {
     "name": "reduceTransparency",
     "type": "boolean | \"system\"",
-    "required": true,
+    "required": false,
     "default": null,
-    "description": "Solid surfaces instead of glass ('system' follows prefers-reduced-transparency). The `sg-reduce-transparency` class on a ThemeProvider counts as true, panels in portals included. On any other element it reaches its descendants up to the next ThemeProvider, which decides for itself; panels in portals take their provider's setting, so they follow such a class only where no ThemeProvider is above them (from html or body). The library does not detect software rendering: an app can set this to true to avoid slow background blur where there is no GPU acceleration, as in some remote desktop sessions and virtual machines."
+    "description": "Solid surfaces instead of glass: true, false, or 'system' (default) to follow prefers-reduced-transparency. Unset inherits from the outer theme. The `sg-reduce-transparency` class on a ThemeProvider counts as true, for panels in portals and for providers inside that leave this unset too. On any other element it reaches its descendants up to the next ThemeProvider, which decides for itself; panels in portals take their provider's setting, so they follow such a class only where no ThemeProvider is above them (from html or body). The library does not detect software rendering: an app can set this to true to avoid slow background blur where there is no GPU acceleration, as in some remote desktop sessions and virtual machines."
    },
    {
     "name": "light",
     "type": "boolean",
-    "required": true,
+    "required": false,
     "default": null,
-    "description": "The sheen on glass that follows a mouse or pen and, on pressable glass, gathers where you press with it."
+    "description": "The sheen on glass that follows a mouse or pen and, on pressable glass, gathers where you press with it (default true). Unset inherits from the outer theme."
    },
    {
     "name": "tokens",
@@ -12516,28 +12532,28 @@
     "type": "MotionName",
     "required": false,
     "default": null,
-    "description": "Motion personality: 'calm' | 'lively' (default) | 'playful'."
+    "description": "Motion personality: 'calm' | 'lively' (default) | 'playful'. Unset inherits from the MotionScope or theme outside."
    },
    {
     "name": "reduceMotion",
     "type": "boolean | \"system\"",
-    "required": true,
+    "required": false,
     "default": null,
-    "description": "Reduce motion: true = always (e.g. a remote desktop / VDI session), false = never, 'system' = follow prefers-reduced-motion."
+    "description": "Reduce motion: true = always (e.g. a remote desktop / VDI session), false = never, 'system' (default) = follow prefers-reduced-motion. Unset inherits from the outer theme."
    },
    {
     "name": "grooves",
     "type": "GrooveStyle",
     "required": false,
     "default": null,
-    "description": "Grooves (rails, fields, segmented and stepper troughs): 'inset' (default) cuts them in; 'flat' draws the same parts as a flat tint. Only level −1 changes: handles, glass and shadows stay. Unset inherits the outer theme."
+    "description": "Grooves (rails, fields, segmented and stepper troughs): 'inset' (default) cuts them in; 'flat' draws the same parts as a flat tint. Only level −1 changes: handles, glass and shadows stay. Unset inherits from the outer theme."
    },
    {
     "name": "locale",
     "type": "string",
     "required": false,
     "default": null,
-    "description": "The language, a BCP 47 tag ('ko-KR', 'en-US', 'ja-JP'): how dates, times and numbers are written, how text sorts, and the words components write themselves. Formats follow any locale; built-in words exist in English and Korean (other languages get English). Set it once for the app; a component's own `locale` prop wins, and unset inherits the outer theme, then 'en-US'. The element gets it as `lang`, and so do its portals."
+    "description": "The language, a BCP 47 tag ('ko-KR', 'en-US', 'ja-JP'): how dates, times and numbers are written, how text sorts, and the words components write themselves. Formats follow any locale; built-in words exist in English and Korean (other languages get English). Set it once for the app; a component's own `locale` prop wins, and unset inherits from the outer theme, then 'en-US'. The element gets it as `lang`, and so do its portals."
    },
    {
     "name": "messages",
@@ -12551,7 +12567,7 @@
     "type": "\"wrap\" | \"scroll\"",
     "required": false,
     "default": null,
-    "description": "The Composer's row of controls (stacked) when they do not fit on one line: 'scroll' (default) keeps one line that scrolls sideways, its ends faded where more wait; 'wrap' wraps them onto further lines. A Composer's own `controlsOverflow` wins; unset inherits the outer theme."
+    "description": "The Composer's row of controls (stacked) when they do not fit on one line: 'scroll' (default) keeps one line that scrolls sideways, its ends faded where more wait; 'wrap' wraps them onto further lines. A Composer's own `controlsOverflow` wins; unset inherits from the outer theme."
    }
   ],
   "inherits": []
@@ -12559,35 +12575,35 @@
  "ResolvedTheme": {
   "kind": "type",
   "category": "foundation",
-  "description": "The theme with every 'system' setting resolved: what its element (and its portals) actually show.",
+  "description": "The theme in effect, as its element and its portals show it. What this theme leaves out comes from the theme outside, then from the defaults. `scheme`, `name`, `reducedTransparency` and `reducedMotion` are what is shown once every 'system' setting is resolved.",
   "props": [
    {
     "name": "mode",
-    "type": "ThemeMode",
+    "type": "\"light\" | \"dark\" | \"system\"",
     "required": true,
     "default": null,
-    "description": "Light or dark colours, or 'system' (createTheme's default) to follow the device."
+    "description": "Light or dark, or 'system' where the device decides: this theme's `mode`, else an outer one's, else 'system'. `scheme` says which is shown."
    },
    {
     "name": "contrast",
-    "type": "ThemeContrast",
+    "type": "\"system\" | \"standard\" | \"more\"",
     "required": true,
     "default": null,
-    "description": "Standard or more contrast, or 'system' (createTheme's default) to follow the device."
+    "description": "The contrast asked for: this theme's, else an outer one's, else 'system'. `name` says which is shown."
    },
    {
     "name": "reduceTransparency",
     "type": "boolean | \"system\"",
     "required": true,
     "default": null,
-    "description": "Solid surfaces instead of glass ('system' follows prefers-reduced-transparency). The `sg-reduce-transparency` class on a ThemeProvider counts as true, panels in portals included. On any other element it reaches its descendants up to the next ThemeProvider, which decides for itself; panels in portals take their provider's setting, so they follow such a class only where no ThemeProvider is above them (from html or body). The library does not detect software rendering: an app can set this to true to avoid slow background blur where there is no GPU acceleration, as in some remote desktop sessions and virtual machines."
+    "description": "The setting that applies, which may be 'system': this theme's (true with the `sg-reduce-transparency` class on its provider), else an outer one's, else 'system'. `reducedTransparency` says whether surfaces are solid."
    },
    {
     "name": "light",
     "type": "boolean",
     "required": true,
     "default": null,
-    "description": "The sheen on glass that follows a mouse or pen and, on pressable glass, gathers where you press with it."
+    "description": "Whether glass takes the pointer light: this theme's `light`, else an outer one's, else true."
    },
    {
     "name": "tokens",
@@ -12601,14 +12617,14 @@
     "type": "MotionName",
     "required": false,
     "default": null,
-    "description": "Motion personality: 'calm' | 'lively' (default) | 'playful'."
+    "description": "Motion personality: 'calm' | 'lively' (default) | 'playful'. Unset inherits from the MotionScope or theme outside."
    },
    {
     "name": "reduceMotion",
     "type": "boolean | \"system\"",
     "required": true,
     "default": null,
-    "description": "Reduce motion: true = always (e.g. a remote desktop / VDI session), false = never, 'system' = follow prefers-reduced-motion."
+    "description": "The setting that applies, which may be 'system': this theme's, else an outer one's, else 'system'. `reducedMotion` says whether motion is reduced."
    },
    {
     "name": "grooves",
@@ -12636,7 +12652,7 @@
     "type": "\"wrap\" | \"scroll\"",
     "required": false,
     "default": null,
-    "description": "The Composer's row of controls (stacked) when they do not fit on one line: 'scroll' (default) keeps one line that scrolls sideways, its ends faded where more wait; 'wrap' wraps them onto further lines. A Composer's own `controlsOverflow` wins; unset inherits the outer theme."
+    "description": "The Composer's row of controls (stacked) when they do not fit on one line: 'scroll' (default) keeps one line that scrolls sideways, its ends faded where more wait; 'wrap' wraps them onto further lines. A Composer's own `controlsOverflow` wins; unset inherits from the outer theme."
    },
    {
     "name": "scheme",
@@ -12650,7 +12666,7 @@
     "type": "\"light\" | \"dark\" | \"light-hc\" | \"dark-hc\"",
     "required": true,
     "default": null,
-    "description": "The theme drawn: the scheme, with '-hc' under more contrast (the element's data-sg-theme)."
+    "description": "The theme drawn: the scheme, with '-hc' under more contrast."
    },
    {
     "name": "reducedTransparency",

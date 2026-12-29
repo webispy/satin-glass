@@ -76,6 +76,14 @@ depth.push(decl('selection-outline', '0 0 0 0 transparent'));
 /* a surface (level 1: card, stat, list group) has its own edge in high contrast */
 depth.push(decl('surface-outline', '0 0 0 0 transparent'));
 out.push(':root, [data-sg-theme] {', ...depth, '}');
+/* A theme left to the system in its mode or its contrast (or both) says so on its element: data-sg-theme="system", with
+   what was asked in data-sg-mode (light, dark, system) and data-sg-contrast (standard, more, system). The server can
+   write that, and the media queries below answer it from the first paint, scripts or not. What was asked is in :where(),
+   so such a theme weighs what a forced one does (one attribute), and an app's rule over one is over the other. NONE is
+   the page with no theme on its root, which follows the system in both */
+const NONE = ':root:not([data-sg-theme])';
+const asked = (a: { mode?: string; contrast?: string }) => `[data-sg-theme="system"]:where(${Object.entries(a).map(([k, v]) => `[data-sg-${k}="${v}"]`).join('')})`;
+const DARK = '(prefers-color-scheme: dark)', MORE = '(prefers-contrast: more)';
 /* dark: what stands up is lit on its top edge, and a groove is shaded deep inside its top, with a lit lip at the bottom
    and a faint rim (the light inset shadow alone vanished, and the groove's lighter tint read as raised) */
 const darkDepth = [
@@ -85,9 +93,9 @@ const darkDepth = [
   /* the rim keeps a groove's edge where it cannot be darker than what it is cut into (straight into the page) */
   decl('depth-inset', 'inset 0 0 0 1px rgba(255, 255, 255, 0.1), inset 0 -1px 0 rgba(255, 255, 255, 0.08), inset 0 1px 2px rgba(0, 0, 0, 0.55), inset 0 2px 6px rgba(0, 0, 0, 0.28)'),
 ];
-out.push('[data-sg-theme="dark"] {', ...darkDepth, '}');
+out.push(`[data-sg-theme="dark"], ${asked({ mode: 'dark' })} {`, ...darkDepth, '}');
 out.push('[data-sg-theme="dark-hc"] {', decl('depth-raised-bg', 'var(--sg-fill-strong)'), '}');
-out.push('@media (prefers-color-scheme: dark) {', '  :root:not([data-sg-theme]) {', ...darkDepth.map((d) => '  ' + d), '  }', '}');
+out.push(`@media ${DARK} {`, `  ${NONE}, ${asked({ mode: 'system' })} {`, ...darkDepth.map((d) => '  ' + d), '  }', '}');
 /* high contrast: depth turns into outlines, so every groove, knob and chosen thing keeps a visible edge (3:1 for
    non-text) through the same tokens — no component needs its own high-contrast rule */
 const hcDepth = [
@@ -100,14 +108,16 @@ const hcDepth = [
   decl('depth-thumb', 'var(--sg-depth-raised)'),
   decl('lit-edge', '0 0 0 0 transparent'),   /* over the dark scheme's, which the system's setting sets on the same root */
 ];
-out.push('[data-sg-theme$="-hc"] {', ...hcDepth, '}');
-out.push('@media (prefers-contrast: more) {', '  :root:not([data-sg-theme]) {', ...hcDepth.map((l) => '  ' + l), '  }', '}');
+out.push(`[data-sg-theme$="-hc"], ${asked({ contrast: 'more' })} {`, ...hcDepth, '}');
+out.push(`@media ${MORE} {`, `  ${NONE}, ${asked({ contrast: 'system' })} {`, ...hcDepth.map((l) => '  ' + l), '  }', '}');
 /* grooves: 'flat' (createTheme({ grooves })): level −1 parts become a flat tint, the fills each theme already has, with
    no inset. Declared on the theme element (both attributes on one element), so the fills resolve in that theme and a
    nested island redeclares its own. High contrast keeps the groove's outline: a thin rail needs its 3:1 edge */
 const flat = [decl('groove', 'var(--sg-fill-strong)'), decl('groove-soft', 'var(--sg-fill)'), decl('groove-hover', 'var(--sg-fill-hover)'), decl('depth-inset', '0 0 0 0 transparent')];
 out.push('[data-sg-theme][data-sg-grooves="flat"] {', ...flat, '}');
-out.push('[data-sg-theme$="-hc"][data-sg-grooves="flat"] {', decl('depth-inset', 'inset 0 0 0 1px var(--sg-separator-strong)'), '}');
+const FLAT = '[data-sg-grooves="flat"]', kept = decl('depth-inset', 'inset 0 0 0 1px var(--sg-separator-strong)');
+out.push(`[data-sg-theme$="-hc"]${FLAT}, ${asked({ contrast: 'more' })}${FLAT} {`, kept, '}');
+out.push(`@media ${MORE} {`, `  ${asked({ contrast: 'system' })}${FLAT} {`, '  ' + kept, '  }', '}');
 for (const [name, m] of Object.entries(motions)) out.push(`[data-sg-motion="${name}"] {`, ...priv(motionDecls(m)), '}');
 /* Reduced motion: the nearest boundary decides, as it does for the JS springs (prefersReducedMotion) — an element
    with data-sg-reduce-motion ("true", "false" or "system", written by ThemeProvider and Portal), else the page, which
@@ -126,16 +136,21 @@ out.push(':root, [data-sg-motion], [data-sg-reduce-motion] {', ...names.map(([, 
 const block = (sel: string, t: ThemeName, scheme: 'light' | 'dark') =>
   [`${sel} {`, `  color-scheme: ${scheme};`, ...Object.entries(themes[t]).map(([k, v]) => decl(k, v)), '}'].join('\n');
 
-out.push(block(':root, [data-sg-theme="light"]', 'light', 'light'));
-out.push(block('[data-sg-theme="dark"]', 'dark', 'dark'));
-out.push(block('[data-sg-theme="light-hc"]', 'light-hc', 'light'));
+/* the four themes. Every block sets the same tokens and, on any one element, weighs the same, so of the blocks an
+   element matches the last decides: light first, then dark, then the high contrasts */
+out.push(block(':root, [data-sg-theme="light"], [data-sg-theme="system"]', 'light', 'light'));
+out.push(block(`[data-sg-theme="dark"], ${asked({ mode: 'dark' })}`, 'dark', 'dark'));
+out.push(block(`[data-sg-theme="light-hc"], ${asked({ contrast: 'more' })}`, 'light-hc', 'light'));
 out.push(block('[data-sg-theme="dark-hc"]', 'dark-hc', 'dark'));
-/* follow the system when no theme is forced */
-const sys = (q: string, t: ThemeName, scheme: 'light' | 'dark') =>
-  `@media ${q} {\n${block(':root:not([data-sg-theme])', t, scheme).replace(/^/gm, '  ')}\n}`;
-out.push(sys('(prefers-color-scheme: dark)', 'dark', 'dark'));
-out.push(sys('(prefers-contrast: more) and (prefers-color-scheme: light)', 'light-hc', 'light'));
-out.push(sys('(prefers-contrast: more) and (prefers-color-scheme: dark)', 'dark-hc', 'dark'));
+/* what follows the system. Dark high contrast is reached in three ways, each under its own query, so its block is there
+   three times: together, where a compressor writes the second and third as references to the first */
+const sys = (q: string, sel: string, t: ThemeName, scheme: 'light' | 'dark') =>
+  `@media ${q} {\n${block(sel, t, scheme).replace(/^/gm, '  ')}\n}`;
+out.push(sys(DARK, `${NONE}, ${asked({ mode: 'system' })}`, 'dark', 'dark'));
+out.push(sys(MORE, `${NONE}, ${asked({ mode: 'system', contrast: 'system' })}, ${asked({ mode: 'light' })}`, 'light-hc', 'light'));
+out.push(sys(`${MORE} and ${DARK}`, `${NONE}, ${asked({ mode: 'system', contrast: 'system' })}`, 'dark-hc', 'dark'));
+out.push(sys(MORE, asked({ mode: 'dark' }), 'dark-hc', 'dark'));
+out.push(sys(DARK, asked({ mode: 'system', contrast: 'more' }), 'dark-hc', 'dark'));
 
 mkdirSync(new URL('../dist/', import.meta.url), { recursive: true });
 writeFileSync(new URL('../dist/tokens.css', import.meta.url), out.join('\n') + '\n');
