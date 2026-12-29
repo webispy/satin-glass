@@ -3,7 +3,8 @@
 
    Only what the component can tell for certain is said. A value no option has yet, a field no row has, a control the app
    may name with a <label> of its own: each is also how a correct app looks, so none is a warning (#825). */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { shownSlot } from './badge-slot';
 import { DEV } from './utils';
 
 /* Each instance says a problem once. A list of hundreds with the same one says the first MAX_SAID, then that the rest are
@@ -38,3 +39,9 @@ export const blank = (name: unknown): boolean => typeof name !== 'string' || !na
 /** Internal. The same for a chart, whose plot takes its name from this option alone */
 export const useChartName = (chart: string, label: unknown): void =>
   useDevWarning(chart, 'no name', DEV && blank(label) && 'it has no `aria-label`: give it one that says what it shows');
+/** Internal. A title that shows no text: left out, or blank. A 0 is one that does, and what an element shows is not known */
+export const untitled = (title: ReactNode): boolean => (typeof title === 'string' ? blank(title) : !shownSlot(title));
+/** Internal. The same for a panel, while it is open: its `title` names it, and only without one do `aria-labelledby` and
+    `aria-label`, so a title of spaces takes the name away */
+export const usePanelName = (panel: string, open: boolean, title: ReactNode, labelledBy: unknown, label: unknown): void =>
+  useDevWarning(panel, 'no name', DEV && open && untitled(title) && (shownSlot(title) || (blank(labelledBy) && blank(label))) && 'it has no name for a screen reader: give it a `title`, or an `aria-label` and no `title`');

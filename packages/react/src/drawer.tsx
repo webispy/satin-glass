@@ -27,6 +27,7 @@ import { enterEdge, exitEdge, scrimAt, scrimIn, track, useOverlayLifecycle, useP
 import { useMessages, useWordLang } from './messages';
 import { shownSlot } from './badge-slot';
 import { animationsOf } from './waapi';
+import { usePanelName } from './dev-warning';
 
 type DrawerBase = Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'role' | 'children' | 'aria-label'> & {
   open: boolean;
@@ -389,6 +390,7 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
        mid-entrance), like the sheet */
     return exitEdge(p, offscreen(p), timing.sheetOut, fling.take(), scrim.current);
   }, release);
+  usePanelName('Drawer', open && mounted, title, labelledBy, ariaLabel);
   /* the grip's value follows the height as drawn: after a press, or a controlled height the app sets; when the app
      declines, the height and the value stay */
   useIsoLayoutEffect(() => {

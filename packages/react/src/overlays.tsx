@@ -4,7 +4,7 @@ import {
 } from 'react';
 import { createContext } from './context';
 import { animate, bloomIn, bloomOut, canFocus, canLand, createLayerOrder, dirOf, drag, fade, firstStop, longPress, place, prefersReducedMotion, pastClosed, pushLayer, springTiming, tabBeside, tabFrom, trapFocus, type Placement, timing, easing, activeIn, isFocused, eventOrigin, containsDeep, deepActive, closestDeep } from '@satin-glass/core';
-import { chain, cx, mergeRefs, plainTone, refOf, releaseSeed, resisted, startsWithTyped, useIsoLayoutEffect, usePresence, useStableId, useLatest } from './utils';
+import { chain, cx, DEV, mergeRefs, plainTone, refOf, releaseSeed, resisted, startsWithTyped, useIsoLayoutEffect, usePresence, useStableId, useLatest } from './utils';
 import { Portal, useGlassLight } from './foundation';
 import { useNewTab } from './new-tab';
 import { glassClass } from './glass-class';
@@ -15,6 +15,7 @@ import { CheckIcon, ChevronDownIcon, CloseIcon, ErrorIcon, InfoIcon, SuccessIcon
 import { AnchorSource, enterEdge, exitEdge, scrimAt, scrimIn, scrimOut, track, useAnchored, useOverlayLifecycle, usePanelScroll, revealFocus, useRelease, useSwipeAnswer, useSwipeRelease, type Anchor, type CloseReason } from './overlay-hooks';
 import { useMessages, useWordLang } from './messages';
 import { shownSlot } from './badge-slot';
+import { blank, devWarn, untitled, useDevWarning, usePanelName } from './dev-warning';
 import { play, animationsOf } from './waapi';
 export type { CloseReason } from './overlay-hooks';
 
@@ -63,6 +64,8 @@ export const Dialog = /* @__PURE__ */ forwardRef<HTMLDivElement, DialogProps>(fu
     scrimOut(scrim.current, timing.fold, easing.fold);
     return bloomOut(panel.current!, 0.96);
   }, release);
+  /* its heading is always there: where that is empty, a browser takes the `aria-label`, if there is one */
+  useDevWarning('Dialog', 'no name', open && mounted && untitled(title) && blank(rest['aria-label']) && 'it has no name for a screen reader: give it a `title`');
   if (!mounted) return null;
   const many = Children.count(actions) >= 3;
   return (
@@ -188,6 +191,7 @@ export const Sheet = /* @__PURE__ */ forwardRef<HTMLDivElement, SheetProps>(func
     /* from where it is: a release mid-drag (at the speed it was let go at), or closed mid-entrance */
     return exitEdge(p, 'translateY(calc(100% + 24px))', timing.sheetOut, swipe, scrim.current);
   }, release);
+  usePanelName('Sheet', open && mounted, title, labelledBy, ariaLabel);
   if (!mounted) return null;
   return (
     <Portal>
@@ -213,7 +217,9 @@ export const Sheet = /* @__PURE__ */ forwardRef<HTMLDivElement, SheetProps>(func
 
 /* ================================================================================================ Menu */
 type MenuCtx = { select: (onSelect?: () => void) => void };
-const MenuContext = /* @__PURE__ */ createContext<MenuCtx>({ select: () => {} });
+/* outside a Menu nothing is chosen */
+const NO_MENU: MenuCtx = { select: () => {} };
+const MenuContext = /* @__PURE__ */ createContext<MenuCtx>(NO_MENU);
 /* the radio group an item sits in: its items are menuitemradio, and the one whose value is the group's is checked.
    Each Menu resets it, so a menu opened from inside a group does not inherit it through its portal */
 type MenuRadioCtx = { value: string | undefined; onChange: ((value: string) => void) | undefined };
@@ -285,14 +291,12 @@ type EitherRef = RefObject<HTMLButtonElement | HTMLAnchorElement | null>;
 type MenuItemComponent = ForwardRefExoticComponent<(MenuItemButtonProps & { ref?: Ref<HTMLButtonElement> | EitherRef }) | (MenuItemLinkProps & { ref?: Ref<HTMLAnchorElement> | EitherRef })>;
 export const MenuItem = /* @__PURE__ */ forwardRef<HTMLButtonElement | HTMLAnchorElement, MenuItemProps>(function MenuItem({ tone = 'neutral', ...props }, ref) {
   const { icon, hint, disabled, checked: checkedProp, value, onSelect, onClick, onKeyDown, onKeyUp, onAuxClick, onBlur, children, className, href, target, rel, download, ...rest } = props as MenuItemButtonProps & Omit<MenuItemLinkProps, 'href' | 'checked' | 'value' | keyof MenuItemOwn> & { href?: string };
-  const { select } = useContext(MenuContext);
+  const menu = useContext(MenuContext), dropped = useRef(false);
   const radio = useContext(MenuRadioContext);
   /* a link, unless a radio group makes it a choice */
   const link = href !== undefined && !radio;
-  useEffect(() => {
-    if (href !== undefined && radio) console.warn('@satin-glass/react MenuItem: `href` is ignored inside a MenuRadioGroup, where an item is a radio');
-    else if (href !== undefined && checkedProp !== undefined) console.warn('@satin-glass/react MenuItem: `checked` is ignored with `href`: a link is not a choice');
-  }, [href !== undefined && radio !== null, href !== undefined && checkedProp !== undefined]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useDevWarning('MenuItem', 'href in a radio group', href !== undefined && !!radio && '`href` is ignored inside a MenuRadioGroup, where an item is a radio');
+  useDevWarning('MenuItem', 'checked with href', link && checkedProp !== undefined && '`checked` is ignored with `href`: a link is not a choice');
   /* in a group, the group's value alone says which item is checked and whether choosing one changes anything */
   const on = radio ? value !== undefined && radio.value === value : link ? undefined : checkedProp;
   const role = radio ? 'menuitemradio' : on === undefined ? 'menuitem' : 'menuitemcheckbox';
@@ -308,7 +312,10 @@ export const MenuItem = /* @__PURE__ */ forwardRef<HTMLButtonElement | HTMLAncho
   /* the app's onClick runs first and can keep the menu open with preventDefault (which also keeps a link from being
      followed); it no longer replaces choosing. A disabled item, still focusable, is inert: no onClick, and no click for
      what is around it (as Button) */
-  const click = (e: ReactMouseEvent<HTMLElement>) => { if (disabled) { e.preventDefault(); e.stopPropagation(); return; } (onClick as ((e: ReactMouseEvent<HTMLElement>) => void) | undefined)?.(e); if (!e.defaultPrevented) select(choose); };
+  const click = (e: ReactMouseEvent<HTMLElement>) => { if (disabled) { e.preventDefault(); e.stopPropagation(); return; } (onClick as ((e: ReactMouseEvent<HTMLElement>) => void) | undefined)?.(e); if (e.defaultPrevented) return;
+    if (DEV && menu === NO_MENU && choose && (onSelect || radio?.onChange)) devWarn(dropped, 'MenuItem', 'outside a Menu', `it was chosen, but ${onSelect ? 'its `onSelect`' : 'the `onChange` of its group'} was not called: put it in a Menu or a ContextMenu`);
+    menu.select(choose);
+  };
   const body = (
     <>
       {icon}
@@ -611,6 +618,7 @@ export const ActionSheet = /* @__PURE__ */ forwardRef<HTMLDivElement, ActionShee
     release.run();
     return exitEdge(box.current!, 'translateY(calc(100% + 24px))', timing.actionSheetOut, undefined, scrim.current);
   }, release);
+  usePanelName('ActionSheet', open && mounted, title, labelledBy, labelledBy ? undefined : ariaLabel);
   if (!mounted) return null;
   /* arrows move between the rows like a menu (Tab still works); Home / End go to the ends */
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -941,10 +949,13 @@ function closeOne(l: ToastItem[], id: number): ToastItem[] {
   if (!one || (one.out && !one.toPile)) return l;
   return refill(l.map((t) => (t === one ? { ...t, out: true, toPile: false } : t)), one.toPile ? undefined : one);
 }
-const ToastCtx = /* @__PURE__ */ createContext<(t: ToastOptions) => () => void>(() => () => {});
+/* with no Toaster the toast is lost: said once for the page, however many places show one */
+const unshown = { current: false };
+const noToaster = (_: ToastOptions) => { if (DEV) devWarn(unshown, 'useToast', 'no Toaster', 'a toast was not shown, as there is no Toaster around the component that shows it: wrap the app in one'); return () => {}; };
+const ToastCtx = /* @__PURE__ */ createContext<(t: ToastOptions) => () => void>(noToaster);
 /** Shows toasts in the nearest Toaster: `const toast = useToast(); const dismiss = toast({ title: 'Saved' })`.
     @returns a function that shows a toast and returns a function that dismisses that toast. Outside a Toaster both
-    do nothing */
+    do nothing (in development the console says so, once) */
 export const useToast = () => useContext(ToastCtx);
 /* what a toast needs from its toaster: whether its clock is held (the pointer is over the toasts or the focus is in
    one, WCAG 2.2.1), and where to give the focus back when it leaves with the focus in it */
