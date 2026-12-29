@@ -46,7 +46,7 @@ const git = (...a) => spawnSync('git', a, { encoding: 'utf8', cwd: ROOT, maxBuff
 const argv = process.argv.slice(2);
 const JSON_OUT = argv.includes('--json');
 const log = (...a) => { if (!JSON_OUT) console.log(...a); };
-const IGNORE = [/\.md$/, /^docs\//, /^LICENSE$/, /^packages\/[^/]+\/LICENSE$/, /^packages\/[^/]+\/test\//, /^\.gitignore$/, /^scripts\/components\.json$/,
+const IGNORE = [/\.md$/, /^docs\//, /^LICENSE$/, /^packages\/[^/]+\/LICENSE$/, /^\.github\/(ISSUE_TEMPLATE\/|PULL_REQUEST_TEMPLATE)/, /^packages\/[^/]+\/test\//, /^\.gitignore$/, /^scripts\/components\.json$/,
   /* the workflows that run no suite (the docs site, publishing); ci.yml and nightly.yml are in SELECTOR, and
      nightly-axe.yml picks the one suite it runs. A workflow that ci.yml or nightly.yml come to call (a reusable one)
      must join them there */
