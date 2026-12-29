@@ -9,22 +9,43 @@
   "author": "Inho Oh",
   "license": "Apache-2.0",
   "publishConfig": { "access": "public" },
+  "engines": { "node": ">=18" },
   "type": "module",
   "sideEffects": [
     "*.css"
   ],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "typesVersions": {
+    "*": {
+      "styles.css": ["./dist/styles.css.d.ts"],
+      "styles.min.css": ["./dist/styles.min.css.d.ts"],
+      "styles.layer.css": ["./dist/styles.layer.css.d.ts"],
+      "css/*": ["./dist/css/*.d.ts"]
+    }
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
-    "./styles.css": "./dist/styles.css",
-    "./styles.min.css": "./dist/styles.min.css",
-    "./styles.layer.css": "./dist/styles.layer.css",
-    "./css/*": "./dist/css/*"
+    "./styles.css": {
+      "types": "./dist/styles.css.d.ts",
+      "default": "./dist/styles.css"
+    },
+    "./styles.min.css": {
+      "types": "./dist/styles.min.css.d.ts",
+      "default": "./dist/styles.min.css"
+    },
+    "./styles.layer.css": {
+      "types": "./dist/styles.layer.css.d.ts",
+      "default": "./dist/styles.layer.css"
+    },
+    "./css/*": {
+      "types": "./dist/css/*.d.ts",
+      "default": "./dist/css/*"
+    }
   },
   "files": [
     "dist",

@@ -38,9 +38,11 @@ export function GettingStarted() {
       intro={<L en="Install one package, load its styles, wrap the app in a theme, and use the components." ko="패키지 하나를 설치하고, 스타일을 불러오고, 앱을 테마로 감싼 뒤 컴포넌트를 씁니다." />}>
       <Section title={t({ en: 'Install', ko: '설치' })}>
         <div className="guide">
-          <p><L en={<>A React app installs <Code>@satin-glass/react</Code> only; the design tokens and the behaviour core come with it. React and React DOM 18.2 or later are peer dependencies.</>}
-            ko={<>React 앱에는 <Code>@satin-glass/react</Code> 하나만 설치하면 됩니다. 디자인 토큰과 동작 코어는 함께 설치됩니다. React와 React DOM 18.2 이상이 필요합니다(peer dependency).</>} /></p>
+          <p><L en={<>A React app installs <Code>@satin-glass/react</Code> only; the design tokens and the behaviour core come with it. React and React DOM 18 (18.2 or later) or 19 are peer dependencies.</>}
+            ko={<>React 앱에는 <Code>@satin-glass/react</Code> 하나만 설치하면 됩니다. 디자인 토큰과 동작 코어는 함께 설치됩니다. React와 React DOM 18(18.2 이상)이나 19가 필요합니다(peer dependency).</>} /></p>
           <Snippet lang="shell">{`npm i @satin-glass/react`}</Snippet>
+          <p><L en="The packages are ESM only (no CommonJS build), and a bundler such as Vite or webpack is assumed."
+            ko="패키지는 ESM으로만 제공하며(CommonJS 빌드 없음) Vite나 webpack 같은 번들러 사용을 전제로 합니다." /></p>
           <p><L en={<>Some of the examples also use icons from <Code>lucide-react</Code>. The library does not need it: install it to run those examples as they are, or use icons of your own.</>}
             ko={<>일부 예제는 <Code>lucide-react</Code>의 아이콘도 씁니다. 라이브러리에 필요한 패키지는 아닙니다. 예제를 그대로 실행하려면 설치하고, 아니면 앱에서 쓰는 아이콘으로 바꾸세요.</>} /></p>
           <Snippet lang="shell">{`npm i lucide-react`}</Snippet>

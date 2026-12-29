@@ -90,7 +90,7 @@ export function App() {
 
 ## 프로젝트에 도입하기 전에
 
-React 18.2 이상이 필요합니다. 브라우저는 대략 Chrome·Edge 113, Safari 17.2, Firefox 121부터 지원합니다. `@satin-glass/react`는 서버에서도 렌더링할 수 있습니다.
+React 18(18.2 이상)이나 19가 필요합니다. 패키지는 ESM으로만 제공하며(CommonJS 빌드 없음) 번들러 사용을 전제로 합니다. 브라우저는 대략 Chrome·Edge 113, Safari 17.2, Firefox 121부터 지원합니다. `@satin-glass/react`는 서버에서도 렌더링할 수 있습니다.
 
 아직 알파 단계(0.x)라 마이너 버전을 올릴 때도 API가 바뀔 수 있습니다. 어떤 API가 바뀌었고 기존 코드를 어떻게 고치면 되는지는 [변경 내역](CHANGELOG.md)에 정리해 둡니다.
 

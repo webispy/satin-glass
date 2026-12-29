@@ -7,6 +7,8 @@
 //                            or utility framework): unlayered app styles then win without specificity fights.
 //                            @property rules stay outside the layer (they do not cascade, and not every engine
 //                            accepts them inside one).
+// Each has a declaration beside it (styles.css.d.ts), the `types` of its export: TypeScript then resolves the import in
+// an app without a bundler's ambient types (noUncheckedSideEffectImports, on by default from TypeScript 6).
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { transformSync } from 'esbuild';
@@ -14,7 +16,10 @@ const require = createRequire(import.meta.url);
 export const CATEGORIES = ['foundation', 'controls', 'layout', 'navigation', 'selection', 'overlays', 'feedback', 'data'];
 const tokens = readFileSync(require.resolve('@satin-glass/tokens/tokens.css'), 'utf8');
 const src = (n) => readFileSync(new URL(`../styles/${n}.css`, import.meta.url), 'utf8');
-const out = (p, s) => writeFileSync(new URL(`../dist/${p}`, import.meta.url), s);
+const out = (p, s) => {
+  writeFileSync(new URL(`../dist/${p}`, import.meta.url), s);
+  if (p.endsWith('.css')) writeFileSync(new URL(`../dist/${p}.d.ts`, import.meta.url), 'export {};\n');
+};
 mkdirSync(new URL('../dist/css/', import.meta.url), { recursive: true });
 
 const files = CATEGORIES.map((n) => (n === 'foundation' ? tokens + '\n' + src(n) : src(n)));

@@ -27,7 +27,9 @@ export default defineConfig({
      twice */
   entry: Object.fromEntries(Object.entries(ENTRIES).map(([name, file]) => [`${name}.client`, file])),
   dts: { entry: ENTRIES },
-  format: ['esm'], clean: true, sourcemap: true, splitting: true,
+  /* no source maps: with the sources inside they were half of the package's download, and with the sources left out
+     Vite and webpack's source-map-loader warn of missing files. The output is not minified and names each source file */
+  format: ['esm'], clean: true, splitting: true,
   external: ['react', 'react-dom', '@satin-glass/core', '@satin-glass/tokens'],
   esbuildPlugins: [pure],
   banner: { js: "'use client';" },

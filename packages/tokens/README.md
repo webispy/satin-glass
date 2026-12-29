@@ -6,6 +6,8 @@ Design tokens for [Satin Glass](https://github.com/webispy/satin-glass): an OKLC
 npm i @satin-glass/tokens
 ```
 
+The package is ESM only (no CommonJS build), and a bundler is assumed.
+
 As CSS variables (`--sg-*`):
 
 ```css

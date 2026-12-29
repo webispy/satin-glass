@@ -1,9 +1,10 @@
 /* Server components (#460): packs the built packages, installs them in a Next.js app (the App Router, whose
    components are server components unless marked otherwise), builds it with Turbopack and with webpack, and checks
-   the page a server component wrote with the package's plain functions and a theme's messages. Run after
-   `pnpm build`: node tests/rsc/run.mjs. Needs the npm registry. */
+   the page a server component wrote with the package's plain functions and a theme's messages. Then type-checks an
+   import of every stylesheet the packages export, with no bundler's ambient types (#813). Run after `pnpm build`:
+   node tests/rsc/run.mjs. Needs the npm registry. */
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -40,3 +41,22 @@ for (const bundler of ['--turbopack', '--webpack']) {
   if (!/class="sg-meter__value"[^>]*>측정 안 됨</.test(html) || !html.includes('aria-label="2 페이지로"')) throw new Error(`next build ${bundler}: the theme's messages are missing from the page`);
   console.log(`next ${NEXT} build ${bundler}: the plain functions ran in server components, and the components rendered`);
 }
+
+/* after the builds: Next.js would set up TypeScript for the app if it found the file */
+/* the stylesheets are those the workspace's build wrote, not what the tarball happens to hold: one the tarball lost,
+   or its declaration, fails here */
+const sheets = ['tokens', 'core', 'react'].flatMap((p) => {
+  const dist = join(root, 'packages', p, 'dist');
+  const own = readdirSync(dist, { recursive: true }).map(String).map((f) => f.split('\\').join('/')).filter((f) => f.endsWith('.css'));
+  return own.map((f) => {
+    for (const g of [f, `${f}.d.ts`]) if (!existsSync(join(app, 'node_modules/@satin-glass', p, 'dist', g))) throw new Error(`@satin-glass/${p}: the packed package has no dist/${g}`);
+    return `@satin-glass/${p}/${f}`;
+  });
+});
+if (sheets.length < 23) throw new Error(`only ${sheets.length} stylesheets found in the packages' dist folders`);
+writeFileSync(join(app, 'styles.mts'), sheets.map((f) => `import '${f}';\n`).join(''));
+for (const [module, resolution] of [['esnext', 'bundler'], ['nodenext', 'nodenext'], ['esnext', 'node10']]) {
+  writeFileSync(join(app, 'tsconfig.styles.json'), JSON.stringify({ compilerOptions: { noEmit: true, strict: true, noUncheckedSideEffectImports: true, types: [], module, moduleResolution: resolution }, files: ['styles.mts'] }));
+  run(join(root, 'node_modules/.bin/tsc'), ['-p', 'tsconfig.styles.json'], app);
+}
+console.log(`typescript: the imports of ${sheets.length} stylesheets resolve, with no ambient types (bundler, nodenext, node10)`);

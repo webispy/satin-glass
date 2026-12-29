@@ -90,7 +90,7 @@ English and Korean are built in. For other languages, supply your own translatio
 
 ## Before you use it in a project
 
-You'll need React 18.2 or later. Browser support starts at around Chrome and Edge 113, Safari 17.2 and Firefox 121. `@satin-glass/react` also renders on the server.
+You'll need React 18 (18.2 or later) or 19. The packages are ESM only (no CommonJS build), and a bundler is assumed. Browser support starts at around Chrome and Edge 113, Safari 17.2 and Firefox 121. `@satin-glass/react` also renders on the server.
 
 Satin Glass is in alpha (0.x), so minor releases can change the API. The [changelog](CHANGELOG.md) explains what changed and what to use instead.
 

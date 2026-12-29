@@ -17,7 +17,7 @@ const PURE = new Set([...readFileSync(`${src}pure.ts`, 'utf8').matchAll(/^export
 
 await build({
   entryPoints: { pure: resolve(src, 'pure.ts') },
-  outdir: fileURLToPath(dist), bundle: true, format: 'esm', platform: 'neutral', target: 'es2022', sourcemap: true,
+  outdir: fileURLToPath(dist), bundle: true, format: 'esm', platform: 'neutral', target: 'es2022',
   logLevel: 'warning',
   plugins: [{
     name: 'pure-only',
@@ -34,7 +34,7 @@ await build({
 
 /* the names an esbuild module exports, from its closing `export { a, b as c };` */
 const exportsOf = (code, file) => {
-  const m = /export\s*\{([^}]*)\};\s*(\/\/# sourceMappingURL=.*)?\s*$/.exec(code);
+  const m = /export\s*\{([^}]*)\};\s*$/.exec(code);
   if (!m) throw new Error(`${file}: no export list at its end`);
   return m[1].split(',').map((s) => s.trim()).filter(Boolean).map((s) => s.split(/\s+as\s+/).pop());
 };
