@@ -205,7 +205,7 @@ function LogSection() {
           <Button size="sm" variant="neutral" data-case="follow" aria-pressed={follow} onClick={() => setFollow(!follow)}>{t({ en: 'Follow', ko: '따라가기' })}</Button>
           <Button size="sm" variant="neutral" data-case="drop-half" onClick={() => setLog(({ lines, first, next }) => { const drop = lines.length >> 1; return { lines: lines.slice(drop), first: first + drop, next }; })}>{t({ en: 'Drop the oldest half', ko: '앞쪽 절반 지우기' })}</Button>
           <Button size="sm" variant="neutral" data-case="fill" onClick={fill}>{t({ en: '100,000 lines', ko: '10만 줄' })}</Button>
-          <Button size="sm" variant="neutral" onClick={() => setLog(({ next }) => ({ lines: [], first: next, next }))}>{t({ en: 'Clear', ko: '비우기' })}</Button>
+          <Button size="sm" variant="neutral" data-case="clear" onClick={() => setLog(({ next }) => ({ lines: [], first: next, next }))}>{t({ en: 'Clear', ko: '비우기' })}</Button>
         </Stack>
         <LogView lines={log.lines} firstLine={log.first} follow={follow} onFollowChange={setFollow} label={t({ en: 'Build log', ko: '빌드 로그' })} style={{ width: '100%' }} />
       </Demo>

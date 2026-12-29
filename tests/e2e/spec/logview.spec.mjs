@@ -91,7 +91,7 @@ const toggleWrap = async (p, sc, on) => {
   await settle(p);
 };
 const press = async (p, name) => { await p.locator('[data-demo="log"]').getByRole('button', { name, exact: true }).click(); };
-/* the demo's own buttons, by their hooks (start, stop, follow, drop-half, fill): their words are the demo's */
+/* the demo's own buttons, by their hooks (start, stop, follow, drop-half, fill, clear): their words are the demo's */
 const tap = async (p, id) => { await hook(p.locator('[data-demo="log"]'), 'button', id).click(); };
 /* the count of new lines Jump to end says (0 without the button), and the last line drawn as a number */
 const fresh = (s) => Number((s.jump ?? '').match(/([\d,]+)\D*$/)?.[1].replace(/,/g, '') ?? 0);
@@ -335,6 +335,41 @@ test('the follow option from the page', async ({ newPage }) => {
   const was = lastOf(d), e = await until(() => state(sc), (v) => lastOf(v) >= was + 500);
   check('and it follows', e.dist <= 1 && lastOf(e) >= was + 500, JSON.stringify(e));
   await tap(p, 'stop');
+});
+
+/* ---- emptied while paused (#804): the page gave no lines after the reader had scrolled up, and the jump button and
+   its room came and went until React stopped the page. The room is out of the flow: the box is as tall with the
+   button as without ---- */
+test('emptied while paused', async ({ newPage }) => {
+  const { p, demo, sc } = await open(newPage);
+  const box = () => sc.evaluate((el) => el.clientHeight);
+  const h0 = await box();
+  await moveTo(sc, 0.5);
+  const a = await until(() => state(sc), (v) => v.jump !== null);
+  need(a.jump !== null, 'a wheel up did not pause the log');
+  check('the jump button\'s room leaves the box as tall as it was', (await box()) === h0, `${h0} → ${await box()}`);
+  const emptied = async (what) => {
+    await tap(p, 'clear');
+    await settle(p);
+    const there = await demo.locator('.sg-logview').count(), rows = await demo.locator('.sg-logview__line').count(), jump = await demo.locator('.sg-logview__jump-button').count();
+    check(`${what}, then emptied: the log is there, with no line and no jump button`, there === 1 && rows === 0 && jump === 0, `log=${there} lines=${rows} jump=${jump}`);
+  };
+  await emptied('scrolled up');
+  /* still paused, as the reader left it: the page follows again, so that the lines pressed in are followed */
+  const follow = async () => { const b = hook(demo, 'button', 'follow'); if ((await b.getAttribute('aria-pressed')) !== 'true') await b.click(); };
+  check('emptied, the log is still paused', (await hook(demo, 'button', 'follow').getAttribute('aria-pressed')) === 'false');
+  /* filled again, the oldest half dropped under a paused view, emptied again */
+  await follow();
+  await fill(p, sc);
+  await moveTo(sc, 0.5);
+  need((await until(() => state(sc), (v) => v.jump !== null)).jump !== null, 'a wheel up did not pause the filled log');
+  await tap(p, 'drop-half');
+  await settle(p);
+  await emptied('100,000 lines, scrolled up, the oldest half dropped');
+  await follow();
+  await fill(p, sc);
+  const c = await state(sc);
+  check('and it fills again', lastOf(c) > 0, JSON.stringify(c));
 });
 
 /* ---- forced colours (where the engine emulates them): the active match in Highlight with an outline, the others in
