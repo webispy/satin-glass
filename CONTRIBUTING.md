@@ -34,6 +34,8 @@ pnpm perf            # build, then frame pacing with the CPU slowed 4×; before 
 `--dry` on the `changed` and `affected` commands lists what would run, and `--base <ref>` compares with something other
 than the default: the merge base with `main` on a branch, the uncommitted changes on `main`. See
 [Tests while working](#tests-while-working) for how they choose.
+[`scripts/README.md`](scripts/README.md) says what each script behind these commands and CI's checks reads,
+writes and fails on.
 
 The docs app takes its display settings from the URL (`?mode=dark&hc=1&rt=1&rm=1&motion=calm`), and the gallery's
 `#/lab` page collects edge cases. The docs app and the tests run on React 19; CI also runs React's unit tests on 18.
