@@ -15,6 +15,7 @@ import { focusIn } from './copy';
 import { useSpringFollow } from './use-spring-follow';
 import { easing, timing } from '@satin-glass/core';
 import { formatBytes, numberFormat } from './number-format';
+import { play } from './waapi';
 
 type Status = 'done' | 'queued' | 'uploading' | 'error';
 type Kind = 'file' | 'image' | 'video' | 'audio' | 'pdf' | 'text' | 'archive' | 'spreadsheet';
@@ -203,7 +204,7 @@ function UploadBar({ amount, whole, label, end, onGone }: {
     if (!t || typeof t.animate !== 'function') { gone.current(); return; }
     /* gone when the fade ends, and when it is cancelled too (it would otherwise stay, latched as leaving); a bar that
        has already been replaced by a new upload's is let alone by the card (each run has its own number) */
-    Promise.resolve(t.animate([{ opacity: 1 }, { opacity: 0 }], { duration: timing.leave, easing: easing.exit, fill: 'forwards' }).finished)
+    Promise.resolve(play(t, [{ opacity: 1 }, { opacity: 0 }], { duration: timing.leave, easing: easing.exit, fill: 'forwards' }).finished)
       .then(() => gone.current(), () => gone.current());
   };
   const filling = end === 'done' && !unknown;

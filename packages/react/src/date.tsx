@@ -24,6 +24,7 @@ import { focusDate, onPanelTab, useAnchored } from './overlay-hooks';
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from './icons';
 import { toISODate } from './iso-date';
 import { dateFormat } from './date-format';
+import { play } from './waapi';
 export { toISODate };
 
 /* ---------------------------------------------------------------- date helpers (local days)
@@ -524,7 +525,7 @@ export const Calendar = /* @__PURE__ */ forwardRef<HTMLDivElement, CalendarProps
     };
     if (fresh || newStart) {
       e.stop?.(); e.stop = null; e.H.jump(tintTo); paint(runsAt(tintTo));
-      if (monthMoved) layer.animate([{ opacity: 0 }, { opacity: 1 }], { duration: timing.bandIn, delay: timing.bandInDelay, fill: 'backwards' });   /* after the month's slide */
+      if (monthMoved) play(layer, [{ opacity: 0 }, { opacity: 1 }], { duration: timing.bandIn, delay: timing.bandInDelay, fill: 'backwards' });   /* after the month's slide */
       if (newStart && was && !reduced) seat(startD);
       else if (committed && !monthMoved && !reduced) seat(range.end!);   /* an end chosen as the grid changed */
       return;
@@ -738,13 +739,13 @@ function useGridKeys(cells: Cell[], at: number, onPick: (v: number) => void, onC
     const el = box.current?.querySelector<HTMLElement>(`[data-i="${focus}"]`);
     if (!el) return;
     if (!isFocused(el)) el.focus({ preventScroll: true });
-    el.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    el.scrollIntoView?.({ block: 'nearest', behavior: 'instant' });   /* missing in jsdom (#818) */
   }, [cells]);
   const move = (i: number) => {
     const n = Math.max(0, Math.min(cells.length - 1, i));
     setFocusValue(cells[n]?.value);
     const el = box.current?.querySelector<HTMLElement>(`[data-i="${n}"]`);
-    el?.focus({ preventScroll: true }); el?.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion(el) ? 'instant' : 'smooth' });
+    el?.focus({ preventScroll: true }); el?.scrollIntoView?.({ block: 'nearest', behavior: prefersReducedMotion(el) ? 'instant' : 'smooth' });
   };
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const k = e.key, i = focus;
@@ -823,7 +824,7 @@ function YearGrid({ years, value, current, label, pageRef, onEdge, onPick, onCan
     g.addEventListener('scroll', label, { passive: true });
     pageRef.current = (dir) => {
       const row = (g.children[3] as HTMLElement | undefined)?.offsetTop ?? 52;
-      g.scrollBy({ top: dir * 4 * row, behavior: prefersReducedMotion(g) ? 'instant' : 'smooth' });
+      g.scrollBy?.({ top: dir * 4 * row, behavior: prefersReducedMotion(g) ? 'instant' : 'smooth' });
     };
     return () => g.removeEventListener('scroll', label);
   }, [years]);

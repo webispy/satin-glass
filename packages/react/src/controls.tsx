@@ -553,9 +553,9 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
     motor.current = { pos: new Spring(0, 'snappy', s), W: s.clientWidth, tracking: false, gap: null, finger: 0, stop: null };
     s.style.setProperty('--_at', '0');   /* the motor places the thumb in px from here (--_pos) */
     travelTo(ratio(vRef.current) * s.clientWidth, 'jump');
-    const ro = new ResizeObserver(() => { const m = motor.current!; m.W = s.clientWidth; m.gap = null; travelTo(ratioRef.current(vRef.current) * m.W, 'jump'); });
-    ro.observe(s);
-    return () => { ro.disconnect(); motor.current?.stop?.(); motor.current = null; };
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { const m = motor.current!; m.W = s.clientWidth; m.gap = null; travelTo(ratioRef.current(vRef.current) * m.W, 'jump'); }) : null;   /* missing in jsdom (#818) */
+    ro?.observe(s);
+    return () => { ro?.disconnect(); motor.current?.stop?.(); motor.current = null; };
   }, []);
   /* value changes that are not the finger (press, keyboard, a controlled update) travel on the spring */
   useIsoLayoutEffect(() => {

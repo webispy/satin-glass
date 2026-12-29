@@ -22,6 +22,7 @@ import { Button, Spinner } from './controls';
 import { ErrorIcon } from './icons';
 import { useLocaleOf, useMessages } from './messages';
 import { anchorsPanelIn } from './overlay-hooks';
+import { play } from './waapi';
 
 type ItemKey = string | number;
 
@@ -1109,7 +1110,7 @@ export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
     const from = Number(getComputedStyle(b).opacity);
     if (!(from > 0.01)) { setJumpMounted(false); return; }
     let live = true, done = false;
-    const a = b.animate([{ opacity: from }, { opacity: 0 }], { duration: timing.leave * from, easing: easing.exit, fill: 'forwards' });
+    const a = play(b, [{ opacity: from }, { opacity: 0 }], { duration: timing.leave * from, easing: easing.exit, fill: 'forwards' });
     Promise.resolve(a.finished).then(() => { done = true; if (live) setJumpMounted(false); }, () => {});
     /* shown again on its way out (the reader left the end again): back from where it is, not at once in full */
     return () => {
@@ -1118,7 +1119,7 @@ export const MessageList = /* @__PURE__ */ forwardRef(function MessageList<T>({
       /* one opacity animation through the reversal: an entrance it interrupted is dropped too, so none ends below 1 */
       if (!done) for (const x of b.getAnimations?.() ?? []) if (x !== a && 'opacity' in (((x as Animation).effect as KeyframeEffect | null)?.getKeyframes?.()[0] ?? {})) x.cancel();
       a.cancel?.();
-      if (b.isConnected && now < 0.99) b.animate([{ opacity: now }, { opacity: 1 }], { duration: timing.appear * (1 - now), easing: 'ease-out' });
+      if (b.isConnected && now < 0.99) play(b, [{ opacity: now }, { opacity: 1 }], { duration: timing.appear * (1 - now), easing: 'ease-out' });
     };
   }, [shown, jumpMounted]);
   /* the button out of the scroller's view: where little of the list is left to see (a floating composer taller than

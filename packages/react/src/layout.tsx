@@ -498,7 +498,7 @@ export const Sidebar = /* @__PURE__ */ forwardRef<HTMLElement, SidebarProps>(fun
       schedule();
       if (t === n || !t.matches?.(':focus-visible')) return;
       cancelAnimationFrame(focusRaf);
-      focusRaf = requestAnimationFrame(() => t.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+      focusRaf = requestAnimationFrame(() => t.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }));
     };
     n.addEventListener('focusin', onFocus);
     return () => {

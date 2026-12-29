@@ -7,6 +7,7 @@ import {
   isFocused, deepActive, containsDeep, eventWithin, composedParent, shadowRootsOf, holdsFocus, closestDeep, closestComposed, hearFocusIn,
 } from '@satin-glass/core';
 import { useIsoLayoutEffect, usePresence, useLatest } from './utils';
+import { play } from './waapi';
 
 /** why an overlay asks to close; 'backdrop': a press outside it (or Tab leaving a menu or popover); 'anchor': the
     element an anchored panel points at is no longer on screen (it was hidden — a responsive layout swapping one
@@ -83,7 +84,7 @@ export function scrimOut(s: HTMLElement | null, ms: number, curve: string): Prom
   if (!s) return Promise.resolve();
   const from = takeScrim(s), still = prefersReducedMotion(s);
   s.classList.remove('is-open');
-  return s.animate([{ opacity: from }, { opacity: 0 }], { duration: still ? timing.leave : ms, easing: still ? 'linear' : curve, fill: 'both' }).finished.then(() => undefined, () => undefined);
+  return play(s, [{ opacity: from }, { opacity: 0 }], { duration: still ? timing.leave : ms, easing: still ? 'linear' : curve, fill: 'both' }).finished.then(() => undefined, () => undefined);
 }
 /** the scrim comes with its panel: by the stylesheet's own fade, or, turned round as it was leaving, from where it is */
 export function scrimIn(s: HTMLElement | null): void {
@@ -93,7 +94,7 @@ export function scrimIn(s: HTMLElement | null): void {
   s.classList.add('is-open');
   /* the stylesheet's transition back once it is there, unless it is leaving again */
   const back = () => { if (s.classList.contains('is-open')) s.style.transition = ''; };
-  s.animate([{ opacity: from }, { opacity: 1 }], { duration: timing.fold, easing: easing.settle }).finished.then(back, back);
+  play(s, [{ opacity: from }, { opacity: 1 }], { duration: timing.fold, easing: easing.settle }).finished.then(back, back);
 }
 /** the scrim as dark as a drag leaves it, taken from an entrance still running */
 export function scrimAt(s: HTMLElement | null, opacity: number): void {
@@ -145,8 +146,8 @@ const done = (a: Animation) => a.finished.then(() => undefined, () => undefined)
     panel caught part faded comes back to full on the way). Reduced motion: a fade in, from its opacity. */
 export function enterEdge(p: HTMLElement, offscreen: string, spring: SpringName | SpringParams): Promise<void> {
   const at = takeOver(p), from = at ? at.opacity ?? 1 : 0;
-  if (prefersReducedMotion(p)) return done(track(p, p.animate([{ opacity: from }, { opacity: 1 }], { duration: timing.appear, fill: 'backwards' })));
-  if (at && from < 1) track(p, p.animate([{ opacity: from }, { opacity: 1 }], { duration: timing.appear, fill: 'backwards' }));
+  if (prefersReducedMotion(p)) return done(track(p, play(p, [{ opacity: from }, { opacity: 1 }], { duration: timing.appear, fill: 'backwards' })));
+  if (at && from < 1) track(p, play(p, [{ opacity: from }, { opacity: 1 }], { duration: timing.appear, fill: 'backwards' }));
   return done(track(p, animate(p, [{ transform: at ? at.transform : offscreen }, { transform: 'none' }], spring)));
 }
 /** A swipe's release, handed to the exit it asked for: the speed the panel was drawn moving at when it was let go
@@ -176,7 +177,7 @@ export function exitEdge(p: HTMLElement, offscreen: string, ms: number, swipe?: 
   if (prefersReducedMotion(p)) {
     scrimOut(scrim, timing.leave, 'linear');
     if (at && at.transform !== 'none') p.style.transform = at.transform;   /* cleared by the next takeover */
-    return done(track(p, p.animate([{ opacity: at?.opacity ?? 1 }, { opacity: 0 }], { duration: timing.leave, fill: 'both' })));
+    return done(track(p, play(p, [{ opacity: at?.opacity ?? 1 }, { opacity: 0 }], { duration: timing.leave, fill: 'both' })));
   }
   const o = at?.opacity ?? null, held = o !== null && o < 1 ? { opacity: o } : {};
   const from = at ? at.transform : 'none';
@@ -194,7 +195,7 @@ export function exitEdge(p: HTMLElement, offscreen: string, ms: number, swipe?: 
     }
   }
   scrimOut(scrim, t?.duration ?? ms, t?.easing ?? easing.exit);
-  return done(track(p, p.animate([{ transform: from, ...held }, { transform: offscreen, ...held }], { duration: t?.duration ?? ms, easing: t?.easing ?? easing.exit, fill: 'both' })));
+  return done(track(p, play(p, [{ transform: from, ...held }, { transform: offscreen, ...held }], { duration: t?.duration ?? ms, easing: t?.easing ?? easing.exit, fill: 'both' })));
 }
 /** The release of the swipe that asked an edge panel to close, for that close's exit only. `arm` it as the drag lets
     go, before onClose('swipe'), with where the drag began (its pointerdown's target). It is captured when the close

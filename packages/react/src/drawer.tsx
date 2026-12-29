@@ -26,6 +26,7 @@ import { CloseIcon } from './icons';
 import { enterEdge, exitEdge, scrimAt, scrimIn, track, useOverlayLifecycle, usePanelScroll, useRelease, useSwipeAnswer, useSwipeRelease, type CloseReason } from './overlay-hooks';
 import { useMessages, useWordLang } from './messages';
 import { shownSlot } from './badge-slot';
+import { animationsOf } from './waapi';
 
 type DrawerBase = Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'role' | 'children' | 'aria-label'> & {
   open: boolean;
@@ -278,7 +279,7 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
         raw = d;
         x = s * d > 0 ? d : -s * Math.sqrt(Math.abs(d)) * 2;   /* toward the edge 1:1; the other way resists */
         fling.clear();
-        p.getAnimations().forEach((a) => a.cancel());
+        animationsOf(p).forEach((a) => a.cancel());
         p.style.transform = shift(x);
         scrimAt(scrim.current, Math.max(0, 1 - (s * x) / (extent() * 1.2)));
       },
@@ -307,7 +308,7 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
           sizing = true; voidPress();
           /* the edge goes back under the pointer, where it was pressed: taken mid-entrance, the entrance's offset goes
              (and it may have moved on while the pointer held still); the height may have changed meanwhile too */
-          p.getAnimations().forEach((a) => a.cancel()); h0 = p.offsetHeight - growSign * (edge() - e0);
+          animationsOf(p).forEach((a) => a.cancel()); h0 = p.offsetHeight - growSign * (edge() - e0);
           p.dataset.resizing = '';
         }
         /* the app set a new height meanwhile (a controlled one): that is the height a cancel goes back to */
