@@ -93,3 +93,13 @@ it('SpanChart: a second time zone that is not known is said too', async () => {
   await act(async () => {});
   expect(said().map((m) => /"(.*)"/.exec(m)?.[1])).toEqual(['No/Where', 'Not/There']);
 });
+
+it('TabBar: what is not a Tab is left out without a word in production', async () => {
+  const bar = ({ Tab, TabBar }: Lib) => <TabBar aria-label="t"><Tab value="a" label="A" />{<div /> as never}</TabBar>;
+  render(bar(development));
+  expect(said()).toHaveLength(1);
+  const lib = await production();
+  warn.mockClear();
+  expect(render(bar(lib)).container.querySelectorAll('[role="tab"]')).toHaveLength(1);
+  expect(said()).toEqual([]);
+});

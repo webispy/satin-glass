@@ -1,5 +1,5 @@
 import {
-  Children, cloneElement, forwardRef, isValidElement, useCallback, useContext, useEffect, useMemo, useRef, useState,
+  Children, cloneElement, forwardRef, Fragment, isValidElement, useCallback, useContext, useEffect, useMemo, useRef, useState,
   type AnchorHTMLAttributes, type ButtonHTMLAttributes, type ComponentPropsWithRef, type ComponentType, type CSSProperties, type ElementType, type FocusEvent, type HTMLAttributes, type InputHTMLAttributes,
   type KeyboardEvent, type MouseEvent, type MouseEventHandler, type PointerEvent, type ReactElement, type ReactNode, type Ref, type RefObject, type SVGProps, type TextareaHTMLAttributes,
 } from 'react';
@@ -7,7 +7,7 @@ import { createContext } from './context';
 import { animate, drag, fade, loop, motionFor, prefersReducedMotion, Spring, springTiming, timing, shadowRootsOf } from '@satin-glass/core';
 import { BadgeSlot, BadgeSlotProvider, useBadgeSlot, useSlotHistory } from './badge-slot';
 import { useFormField } from './form-field';
-import { chain, cx, dataAttrs, type DataAttributes, InTooltip, mergeRefs, useMergedRefs, relFor, tabStop, useClient, useControllable, useIsoLayoutEffect, useStableId, useLatest } from './utils';
+import { chain, cx, dataAttrs, DEV, type DataAttributes, InTooltip, mergeRefs, useMergedRefs, relFor, tabStop, useClient, useControllable, useIsoLayoutEffect, useStableId, useLatest } from './utils';
 import { useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { useBridge } from './use-bridge';
@@ -982,8 +982,8 @@ export type TabProps = {
   /** the tab cannot be selected: a press, a drag and the arrow keys pass it by */
   disabled?: boolean;
 };
-/** One tab of a TabBar, written as its direct child. TabBar reads its options and draws the tab: Tab renders nothing
-    on its own. */
+/** One tab of a TabBar, written as its child (directly, or in a fragment). TabBar reads its options and draws the
+    tab: Tab renders nothing on its own. */
 export function Tab(_: TabProps): null { return null; }
 
 export type TabBarProps = Omit<HTMLAttributes<HTMLElement>, 'onChange' | 'defaultValue' | 'aria-label' | 'children'> & {
@@ -1003,9 +1003,28 @@ export type TabBarProps = Omit<HTMLAttributes<HTMLElement>, 'onChange' | 'defaul
   'aria-label'?: string;
 };
 
+/* the elements among the children, a fragment's in its place, each keyed by its path. The path is joined with ':',
+   which Children.toArray writes as '=2' inside an app's own key: a fragment's child cannot take a direct child's key */
+function elements(children: ReactNode, path = ''): ReactElement[] {
+  return Children.toArray(children).filter(isValidElement).flatMap((el) =>
+    el.type === Fragment ? elements((el.props as { children?: ReactNode }).children, `${path}${String(el.key)}:`) : [path ? cloneElement(el, { key: `${path}${String(el.key)}` }) : el]);
+}
+/* a Tab, known by the two options every Tab must have and not by its type: one written in a server component may
+   arrive as a reference that cannot be compared with Tab, and an app's own component with a Tab's options has always
+   been read. A field with a `value`, or a component that makes its label inside, is not one */
+const isTab = (el: ReactElement): el is ReactElement<TabProps> => typeof el.type !== 'string' && typeof (el.props as Partial<TabProps>).value === 'string' && 'label' in (el.props as object);
+const typeName = ({ type }: ReactElement) => (typeof type === 'string' ? type : (type as { displayName?: string } | undefined)?.displayName || (type as { name?: string } | undefined)?.name || 'Component');
+
 export const TabBar = /* @__PURE__ */ forwardRef<HTMLElement, TabBarProps>(function TabBar({ value, defaultValue, onChange, children, action, draggable = false, showLabels = true, className, 'aria-label': labelProp, ...rest }, ref) {
   const words = useMessages(), label = labelProp ?? words.tabs;
-  const tabs = Children.toArray(children).filter(isValidElement).map((c) => (c as ReactElement<TabProps>).props);
+  const kids = elements(children), tabs = kids.filter(isTab).map((c) => c.props);
+  /* said once per bar in the browser's console, in development only (never from the server) */
+  const stray = kids.find((c) => !isTab(c)), strayName = stray && typeName(stray), warned = useRef(false);
+  useEffect(() => {
+    if (!DEV || !strayName || warned.current) return;
+    warned.current = true;
+    console.warn(`@satin-glass/react TabBar: <${strayName}> is not a Tab and is left out; pass \`<Tab>\` elements directly or in a fragment (the options of a Tab that a component returns cannot be read)`);
+  }, [strayName]);
   const [v, setV] = useControllable(value, defaultValue ?? (tabs.find((t) => !t.disabled) ?? tabs[0])?.value, onChange);
   const bar = useRef<HTMLDivElement>(null), ind = useRef<HTMLSpanElement>(null);
   const lightRef = useGlassLight();
@@ -1667,7 +1686,7 @@ export type AvatarGroupProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' |
   className?: string; style?: CSSProperties;
 };
 export const AvatarGroup = /* @__PURE__ */ forwardRef<HTMLDivElement, AvatarGroupProps>(function AvatarGroup({ children, max = 4, total, size = 32, onMoreClick, labels, 'aria-label': ariaLabel, className, style, ...rest }, ref) {
-  const portraits = Children.toArray(children).filter(isValidElement) as ReactElement<AvatarProps>[];
+  const portraits = elements(children) as ReactElement<AvatarProps>[];
   const shown = portraits.slice(0, Math.max(0, Math.floor(Number.isFinite(max) ? max : 4)));
   const count = Math.max(Math.floor(Number.isFinite(total) ? total! : 0), portraits.length);
   const hidden = Math.max(0, count - shown.length);

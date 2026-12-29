@@ -3172,7 +3172,7 @@
  "Tab": {
   "kind": "component",
   "category": "navigation",
-  "description": "One tab of a TabBar, written as its direct child. TabBar reads its options and draws the tab: Tab renders nothing on its own.",
+  "description": "One tab of a TabBar, written as its child (directly, or in a fragment). TabBar reads its options and draws the tab: Tab renders nothing on its own.",
   "props": [
    {
     "name": "dataAttributes",
