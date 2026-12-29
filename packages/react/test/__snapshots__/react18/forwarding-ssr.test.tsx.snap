@@ -540,9 +540,9 @@ exports[`markup without extra props > TextField: client, React 18 1`] = `"<div><
 
 exports[`markup without extra props > TextField: server, React 18 1`] = `"<div class="sg-field"><label class="sg-field__label" for="«id»">Name</label><div class="sg-field__control"><input class="sg-field__input" id="«id»"></div></div>"`;
 
-exports[`markup without extra props > ThemeProvider: client, React 18 1`] = `"<div><div class="sg-root" data-sg-grooves="inset" data-sg-motion="lively" data-sg-reduce-motion="false" data-sg-reduce-transparency="false" data-sg-theme="light"><div>App</div></div></div>"`;
+exports[`markup without extra props > ThemeProvider: client, React 18 1`] = `"<div><div class="sg-root" data-sg-contrast="system" data-sg-grooves="inset" data-sg-mode="system" data-sg-motion="lively" data-sg-reduce-motion="false" data-sg-reduce-transparency="false" data-sg-theme="system"><div>App</div></div></div>"`;
 
-exports[`markup without extra props > ThemeProvider: server, React 18 1`] = `"<div class="sg-root" data-sg-grooves="inset" data-sg-motion="lively" data-sg-reduce-motion="system" data-sg-reduce-transparency="system" data-sg-theme="light"><div>App</div></div>"`;
+exports[`markup without extra props > ThemeProvider: server, React 18 1`] = `"<div class="sg-root" data-sg-contrast="system" data-sg-grooves="inset" data-sg-mode="system" data-sg-motion="lively" data-sg-reduce-motion="system" data-sg-reduce-transparency="system" data-sg-theme="system"><div>App</div></div>"`;
 
 exports[`markup without extra props > Thinking: client, React 18 1`] = `"<div><div class="sg-thinking"><div class="sg-thinking__head"><div class="sg-thinking__line"><span class="sg-thinking__title" lang="en-US">Thinking complete</span></div></div></div></div>"`;
 

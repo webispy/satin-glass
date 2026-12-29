@@ -3,9 +3,9 @@
    Every finger-driven value runs on springs that keep their velocity (core Spring), on transform and opacity
    only. Reduced motion: opening, closing and paging by button or key fade; finger-driven motion still follows
    the finger and settles without overshoot. */
-import { forwardRef, useEffect, useMemo, useRef, useState, type HTMLAttributeReferrerPolicy, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
+import { forwardRef, useContext, useEffect, useMemo, useRef, useState, type HTMLAttributeReferrerPolicy, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 import { Spring, animate, loop, prefersReducedMotion, pushLayer, trapFocus, timing, easing, isFocused, deepActive, containsDeep, closestDeep, eventOrigin, eventWithin, nativeDragWins } from '@satin-glass/core';
-import { chain, cx, mergeRefs, useControllable, useIsoLayoutEffect, useLatest, WIDGETS } from './utils';
+import { chain, cx, mergeRefs, useControllable, useIsoLayoutEffect, useLatest, ProvidedCtx, themeAttrs, WIDGETS } from './utils';
 import { Portal, useTheme } from './foundation';
 import { IconButton } from './controls';
 import { INERT } from './inert';
@@ -100,8 +100,10 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
   const opening = useRef(0);
   /* a gesture under way is let go of when the viewer is hidden (#105): set by the gestures' effect */
   const dropGesture = useRef<() => void>(() => {});
-  /* photos are looked at in the dark: the viewer is always the dark theme (keeping high contrast) */
-  const dark = useTheme().name.endsWith('-hc') ? 'dark-hc' : 'dark';
+  /* photos are looked at in the dark: the viewer is always the dark theme, in the contrast its theme asks for (with no
+     theme, the standard one) */
+  const { contrast } = useTheme();
+  const dark = themeAttrs('dark', useContext(ProvidedCtx) ? contrast : 'standard');
 
   /* the item's own size first: another slide of the same source may have a different one */
   const natural = (i: number): [number, number] => {
@@ -655,7 +657,7 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
   return (
     <Portal>
       {/* tabIndex -1: a click on the photo keeps focus in the viewer, so the keys keep working */}
-      <div ref={rootRef} {...rest} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} className={cx('sg-media', className)} data-sg-theme={dark}
+      <div ref={rootRef} {...rest} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} className={cx('sg-media', className)} {...dark}
         data-chrome={chrome ? 'shown' : 'hidden'} data-zoomed={zoomed || undefined} onKeyDown={chain(onKeyDown, onKey)}
         onFocus={(e) => { setChrome(true); onFocus?.(e); }}>
         <div ref={backdrop} className="sg-media__backdrop" />

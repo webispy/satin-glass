@@ -8,7 +8,7 @@ import { attachLight, createLayerOrder, setLayerOrder, type MotionName } from '@
 import { PortalOrder, SharedPortalOrder } from './portal-order';
 import type { TextStyle } from '@satin-glass/tokens';
 import { glassClass } from './glass-class';
-import { cx, DirCtx, LangCtx, MessagesCtx, mergeRefs, useMergedRefs, plainTone, useClient, space } from './utils';
+import { cx, DirCtx, LangCtx, MessagesCtx, ProvidedCtx, mergeRefs, useMergedRefs, plainTone, themeAttrs, useClient, space } from './utils';
 import { createTheme } from './theme';
 import { addMessages, mergeMessages, messagesFor, wordsScope, type MessagesOverride } from './words';
 export { createTheme, type MessagesOverride };
@@ -20,34 +20,39 @@ export type ThemeMode = 'light' | 'dark' | 'system';
 export type ThemeContrast = 'standard' | 'more' | 'system';
 /** how level −1 parts (rails, fields, troughs) are drawn: cut in ('inset'), or a flat tint ('flat') */
 export type GrooveStyle = 'inset' | 'flat';
-/** the settings a ThemeProvider takes as its `theme`; createTheme fills in the required ones */
+/** the settings a ThemeProvider takes as its `theme`. One left out inherits from the provider outside, then takes its
+    default; 'system' follows the device again inside a provider that does not. For `mode`, `contrast`, `light`,
+    `reduceMotion` and `reduceTransparency`, undefined is the same as left out (under exactOptionalPropertyTypes too) */
 export type Theme = {
-  /** light or dark colours, or 'system' (createTheme's default) to follow the device */
-  mode: ThemeMode;
-  /** standard or more contrast, or 'system' (createTheme's default) to follow the device */
-  contrast: ThemeContrast;
-  /** solid surfaces instead of glass ('system' follows prefers-reduced-transparency). The `sg-reduce-transparency`
-      class on a ThemeProvider counts as true, panels in portals included. On any other element it reaches its
-      descendants up to the next ThemeProvider, which decides for itself; panels in portals take their provider's
-      setting, so they follow such a class only where no ThemeProvider is above them (from html or body). The library
-      does not detect software rendering: an app can set this to true to avoid slow background blur where there is no GPU
-      acceleration, as in some remote desktop sessions and virtual machines */
-  reduceTransparency: boolean | 'system';
-  /** the sheen on glass that follows a mouse or pen and, on pressable glass, gathers where you press with it */
-  light: boolean;
+  /** light or dark colours, or 'system' (default) to follow the device. Unset inherits from the outer theme */
+  mode?: ThemeMode | undefined;
+  /** standard or more contrast, or 'system' (default) to follow the device. Unset inherits from the outer theme */
+  contrast?: ThemeContrast | undefined;
+  /** solid surfaces instead of glass: true, false, or 'system' (default) to follow prefers-reduced-transparency. Unset
+      inherits from the outer theme. The `sg-reduce-transparency` class on a ThemeProvider counts as true, for panels in
+      portals and for providers inside that leave this unset too. On any other element it reaches its descendants up to
+      the next ThemeProvider, which decides for itself; panels in portals take their provider's setting, so they follow
+      such a class only where no ThemeProvider is above them (from html or body). The library does not detect software
+      rendering: an app can set this to true to avoid slow background blur where there is no GPU acceleration, as in
+      some remote desktop sessions and virtual machines */
+  reduceTransparency?: boolean | 'system' | undefined;
+  /** the sheen on glass that follows a mouse or pen and, on pressable glass, gathers where you press with it
+      (default true). Unset inherits from the outer theme */
+  light?: boolean | undefined;
   /** CSS variable overrides, e.g. { accent: '#0a7' } → --sg-accent */
   tokens?: Record<string, string>;
-  /** motion personality: 'calm' | 'lively' (default) | 'playful' */
+  /** motion personality: 'calm' | 'lively' (default) | 'playful'. Unset inherits from the MotionScope or theme outside */
   motion?: MotionName;
-  /** reduce motion: true = always (e.g. a remote desktop / VDI session), false = never, 'system' = follow prefers-reduced-motion */
-  reduceMotion: boolean | 'system';
+  /** reduce motion: true = always (e.g. a remote desktop / VDI session), false = never, 'system' (default) = follow
+      prefers-reduced-motion. Unset inherits from the outer theme */
+  reduceMotion?: boolean | 'system' | undefined;
   /** grooves (rails, fields, segmented and stepper troughs): 'inset' (default) cuts them in; 'flat' draws the same
-      parts as a flat tint. Only level −1 changes: handles, glass and shadows stay. Unset inherits the outer theme */
+      parts as a flat tint. Only level −1 changes: handles, glass and shadows stay. Unset inherits from the outer theme */
   grooves?: GrooveStyle;
   /** the language, a BCP 47 tag ('ko-KR', 'en-US', 'ja-JP'): how dates, times and numbers are written, how text sorts,
       and the words components write themselves. Formats follow any locale; built-in words exist in English and Korean
       (other languages get English). Set it once for the app; a component's own `locale` prop wins, and unset inherits
-      the outer theme, then 'en-US'. The element gets it as `lang`, and so do its portals */
+      from the outer theme, then 'en-US'. The element gets it as `lang`, and so do its portals */
   locale?: string;
   /** the words components write themselves (visible text, accessible names, announcements), for a language the
       built-in English and Korean do not cover, or to reword some: any part of the table, word by word. Put over the
@@ -60,14 +65,32 @@ export type Theme = {
   messages?: MessagesOverride;
   /** the Composer's row of controls (stacked) when they do not fit on one line: 'scroll' (default) keeps one line
       that scrolls sideways, its ends faded where more wait; 'wrap' wraps them onto further lines. A Composer's own
-      `controlsOverflow` wins; unset inherits the outer theme */
+      `controlsOverflow` wins; unset inherits from the outer theme */
   composerControlsOverflow?: 'scroll' | 'wrap';
 };
-/** the theme with every 'system' setting resolved: what its element (and its portals) actually show */
+/* the settings every theme has once what was left out is inherited, with what applies when no provider sets them */
+type Settled = Pick<ResolvedTheme, 'mode' | 'contrast' | 'reduceTransparency' | 'reduceMotion' | 'light'>;
+const DEFAULTS: Settled = { mode: 'system', contrast: 'system', reduceTransparency: 'system', reduceMotion: 'system', light: true };
+/** the theme in effect, as its element and its portals show it. What this theme leaves out comes from the theme outside,
+    then from the defaults. `scheme`, `name`, `reducedTransparency` and `reducedMotion` are what is shown once every
+    'system' setting is resolved */
 export type ResolvedTheme = Theme & {
+  /** light or dark, or 'system' where the device decides: this theme's `mode`, else an outer one's, else 'system'.
+      `scheme` says which is shown */
+  mode: ThemeMode;
+  /** the contrast asked for: this theme's, else an outer one's, else 'system'. `name` says which is shown */
+  contrast: ThemeContrast;
+  /** the setting that applies, which may be 'system': this theme's (true with the `sg-reduce-transparency` class on its
+      provider), else an outer one's, else 'system'. `reducedTransparency` says whether surfaces are solid */
+  reduceTransparency: boolean | 'system';
+  /** the setting that applies, which may be 'system': this theme's, else an outer one's, else 'system'.
+      `reducedMotion` says whether motion is reduced */
+  reduceMotion: boolean | 'system';
+  /** whether glass takes the pointer light: this theme's `light`, else an outer one's, else true */
+  light: boolean;
   /** the colours shown: `mode` with 'system' resolved */
   scheme: 'light' | 'dark';
-  /** the theme drawn: the scheme, with '-hc' under more contrast (the element's data-sg-theme) */
+  /** the theme drawn: the scheme, with '-hc' under more contrast */
   name: 'light' | 'dark' | 'light-hc' | 'dark-hc';
   /** whether surfaces are solid instead of glass: `reduceTransparency` with 'system' resolved (or the
       `sg-reduce-transparency` class on the provider) */
@@ -83,7 +106,7 @@ export type ResolvedTheme = Theme & {
   messages?: MessagesOverride;
 };
 
-const ThemeCtx = /* @__PURE__ */ createContext<ResolvedTheme>({ ...createTheme(), scheme: 'light', name: 'light', reducedTransparency: false, reducedMotion: false, grooves: 'inset', locale: 'en-US' });
+const ThemeCtx = /* @__PURE__ */ createContext<ResolvedTheme>({ ...DEFAULTS, scheme: 'light', name: 'light', reducedTransparency: false, reducedMotion: false, grooves: 'inset', locale: 'en-US' });
 /** The theme in effect: the nearest ThemeProvider's, with its 'system' settings resolved. Outside any ThemeProvider,
     it returns a light, standard-contrast theme with the pointer light on, nothing reduced and the locale 'en-US'.
     @returns the resolved theme; it changes, and the component renders again, when the provider's theme or a system
@@ -94,8 +117,6 @@ export const useTheme = () => useContext(ThemeCtx);
     and formats
     @returns a BCP 47 tag, such as 'ko-KR' */
 export const useLocale = (): string => useContext(ThemeCtx).locale;
-/* whether a ThemeProvider is above: without one a portal writes no settings, so the page's own (system) ones apply */
-const ProvidedCtx = /* @__PURE__ */ createContext(false);
 
 /* the motion personality in effect (overlays rendered in a portal read it from here) */
 const MotionCtx = /* @__PURE__ */ createContext<MotionName | undefined>(undefined);
@@ -127,9 +148,8 @@ export function MotionScope({ motion, children }: MotionScopeProps) {
    frame of the light theme in a dark-mode app). The server cannot know it and answers false: light, standard
    contrast, motion and transparency on. While the browser hydrates the server's HTML it uses that same answer, so the
    two match (useSyncExternalStore's server snapshot), and React renders again with the system's own right after the
-   hydration commit, correcting the attributes. The trade-off: until the script has run, a server-rendered page
-   shows the server's guess, as it did before; an app that knows the reader's choice (a cookie) passes it as `mode`
-   instead of 'system', and nothing changes on hydration. */
+   hydration commit. Only what script reads (useTheme) waits for that: the colours follow the system in CSS from the
+   first paint, by attributes that say "system" (themeAttrs). */
 const noMedia = { matches: false, addEventListener() {}, removeEventListener() {} };
 function useMedia(q: string): boolean {
   const mq = useMemo(() => (typeof matchMedia === 'function' ? matchMedia(q) : noMedia), [q]);
@@ -143,12 +163,15 @@ function useMedia(q: string): boolean {
    a transition's length. Only there: the rest of the page, another provider beside it, keeps its transitions. Taken off
    two frames later, once that frame is drawn (a callback of the next frame runs before it is drawn). Rendered, not
    written on the element, so it is in the same commit as the new theme (a layout effect between them could read
-   styles and start the transitions) and needs no ref. Not on the first render; hydration correcting the server's guess
-   of the system's scheme counts as a switch */
-function useSwitchHold(name: string): boolean {
-  const [shown, setShown] = useState(name);
+   styles and start the transitions) and needs no ref. Not on the first render, nor when hydration replaces the server's
+   guess of the system's scheme (`known` turns true): CSS drew the system's from the start. When the system itself
+   changes, CSS follows by itself and may start transitions; the hold comes with React's commit on the media query's
+   event and ends them, in the same frame in WebKit and Firefox and one frame later in Chromium (measured, #807) */
+function useSwitchHold(name: string, known: boolean): boolean {
+  const [shown, setShown] = useState(name), [sure, setSure] = useState(known);
   const [held, setHeld] = useState(false);
-  if (shown !== name) { setShown(name); setHeld(true); }
+  if (sure !== known) setSure(known);
+  if (shown !== name) { setShown(name); if (sure) setHeld(true); }
   useEffect(() => {
     if (!held || typeof requestAnimationFrame !== 'function') return;
     let id = requestAnimationFrame(() => { id = requestAnimationFrame(() => setHeld(false)); });
@@ -161,17 +184,17 @@ const tokenStyle = (tokens?: Record<string, string>): CSSProperties | undefined 
   tokens ? (Object.fromEntries(Object.entries(tokens).map(([k, v]) => [`--sg-${k}`, v])) as CSSProperties) : undefined;
 
 export type ThemeProviderProps = HTMLAttributes<HTMLDivElement> & {
-  /** the settings, made with createTheme; 'system' ones follow the user's OS preferences, and an unset `motion`,
-      `grooves`, `locale` or `composerControlsOverflow` inherits from the provider outside. It may be written in place:
+  /** the settings, made with createTheme; 'system' ones follow the user's OS preferences, and one left out inherits
+      from the provider outside (`messages` add to its, `tokens` are this element's own). It may be written in place:
       a new object with the same settings as the last (`tokens` and `messages` compared as given, not their contents)
       is the same theme: what the provider hands down does not change, so a memoised component under it does not render
-      again for it. Left out, createTheme() */
+      again for it. Left out, every setting inherits */
   theme?: Theme;
   children?: ReactNode;
 };
 
 /* the theme a provider given none uses: one object, so it does not change at each render */
-const DEFAULT_THEME = /* @__PURE__ */ createTheme();
+const NO_THEME: Theme = {};
 /* two themes with the same settings (`tokens` and `messages` compared as given, not their contents) */
 const sameTheme = (a: Theme, b: Theme) => {
   const ka = Object.keys(a) as (keyof Theme)[], kb = Object.keys(b);
@@ -183,7 +206,7 @@ export const ThemeProvider = /* @__PURE__ */ forwardRef<HTMLDivElement, ThemePro
   /* a theme written in place (`theme={createTheme({ mode: 'system' })}`, as the README shows) is a new object at each
      render of the provider's parent: one with the same settings as the last is taken as the same theme, so what the
      provider hands down stays the same object and its readers, memoised ones included, do not render again for it */
-  const given = asked ?? DEFAULT_THEME;
+  const given = asked ?? NO_THEME;
   const [kept, keep] = useState(given);
   const theme = kept === given || sameTheme(kept, given) ? kept : given;
   if (theme !== kept) keep(theme);
@@ -192,7 +215,12 @@ export const ThemeProvider = /* @__PURE__ */ forwardRef<HTMLDivElement, ThemePro
   const sysRT = useMedia('(prefers-reduced-transparency: reduce)');
   const sysRM = useMedia('(prefers-reduced-motion: reduce)');
   const outerMotion = useContext(MotionCtx);
-  const outerGrooves = useContext(ThemeCtx).grooves, outerOverflow = useContext(ThemeCtx).composerControlsOverflow;
+  /* each setting left out is the outer theme's, whose own were settled the same way; ThemeCtx's default ends the line.
+     Settled before anything is resolved, so the server and the client agree */
+  const outer = useContext(ThemeCtx);
+  const mode = theme.mode ?? outer.mode, contrast = theme.contrast ?? outer.contrast, light = theme.light ?? outer.light;
+  const reduceMotion = theme.reduceMotion ?? outer.reduceMotion;
+  const grooves = theme.grooves ?? outer.grooves, composerControlsOverflow = theme.composerControlsOverflow ?? outer.composerControlsOverflow;
   const outerLang = useContext(LangCtx), outerDir = useContext(DirCtx);
   const dir = rest.dir === 'rtl' || rest.dir === 'ltr' ? rest.dir : rest.dir === 'auto' ? undefined : outerDir;   /* ("auto" is for the browser to say: its portals take the page's) */
   const lang = theme.locale ?? outerLang;
@@ -205,30 +233,29 @@ export const ThemeProvider = /* @__PURE__ */ forwardRef<HTMLDivElement, ThemePro
   /* the class on the provider counts as reduced transparency, as it does in CSS (where it wins over the attribute the
      provider writes): resolved here too, so panels in portals, which leave the provider's DOM, follow it (#91) */
   const classRT = typeof className === 'string' && className.split(/[ \t\n\f\r]+/).includes('sg-reduce-transparency');   /* HTML's class tokens: split on ASCII whitespace only */
-  const resolved = useMemo<ResolvedTheme>(() => {
-    const scheme = theme.mode === 'system' ? (sysDark ? 'dark' : 'light') : theme.mode;
-    const more = theme.contrast === 'system' ? sysMore : theme.contrast === 'more';
-    return {
-      ...theme, scheme, name: `${scheme}${more ? '-hc' : ''}` as ResolvedTheme['name'],
-      reducedTransparency: classRT || (theme.reduceTransparency === 'system' ? sysRT : theme.reduceTransparency),
-      reducedMotion: theme.reduceMotion === 'system' ? sysRM : theme.reduceMotion,
-      grooves: theme.grooves ?? outerGrooves,
-      composerControlsOverflow: theme.composerControlsOverflow ?? outerOverflow,
-      locale: lang ?? 'en-US',
-      messages: words.over,
-    };
-  }, [theme, sysDark, sysMore, sysRT, sysRM, outerGrooves, outerOverflow, lang, classRT, words.over]);
-  /* every setting is written resolved on the element, so the nearest provider decides for CSS, JS and portals alike.
-     Reduced motion that follows the system is not known on the server, nor while hydrating: it is written "system"
-     then, which neither forces motion on nor off, so the CSS follows the media query and prefersReducedMotion() asks
-     matchMedia (a chart's entrance in the hydration commit stays still in a reduced-motion browser). Reduced
+  const reduceTransparency = classRT || (theme.reduceTransparency ?? outer.reduceTransparency);
+  /* resolved before the memo, which depends on the results: a system setting this theme does not follow changes nothing
+     in what it hands down, so its readers do not render for it */
+  const scheme = mode === 'system' ? (sysDark ? 'dark' : 'light') : mode;
+  const name: ResolvedTheme['name'] = (contrast === 'system' ? sysMore : contrast === 'more') ? `${scheme}-hc` : scheme;
+  const reducedTransparency = reduceTransparency === 'system' ? sysRT : reduceTransparency;
+  const reducedMotion = reduceMotion === 'system' ? sysRM : reduceMotion;
+  /* the personality likewise: an outer theme's or MotionScope's where this one names none */
+  const motion = theme.motion ?? outerMotion;
+  const resolved = useMemo<ResolvedTheme>(() => ({
+    ...theme, motion, mode, contrast, reduceTransparency, reduceMotion, light, grooves, composerControlsOverflow, scheme, name, reducedTransparency, reducedMotion,
+    locale: lang ?? 'en-US', messages: words.over,
+  }), [theme, motion, mode, contrast, reduceTransparency, reduceMotion, light, grooves, composerControlsOverflow, scheme, name, reducedTransparency, reducedMotion, lang, words.over]);
+  /* every setting is written on the element, so the nearest provider decides for CSS, JS and portals alike: the colours
+     as asked (themeAttrs), the others resolved. Reduced motion that follows the system is not known on the server, nor
+     while hydrating: it is written "system" then, which neither forces motion on nor off, so the CSS follows the media
+     query and prefersReducedMotion() asks matchMedia (a chart's entrance in the hydration commit stays still in a reduced-motion browser). Reduced
      transparency likewise: "system" until known, so the CSS follows its media query, and an explicit "false" stops an
      outer "true" (the class stays for stylesheets that look for it) */
   const known = useClient();
-  const reduceMotion = theme.reduceMotion === 'system' && !known ? 'system' : String(resolved.reducedMotion);
-  const reduceTransparency = theme.reduceTransparency === 'system' && !known && !classRT ? 'system' : String(resolved.reducedTransparency);
-  const motion = theme.motion ?? outerMotion;
-  const switching = useSwitchHold(resolved.name);
+  const saysRM = reduceMotion === 'system' && !known ? 'system' : String(reducedMotion);
+  const saysRT = reduceTransparency === 'system' && !known ? 'system' : String(reducedTransparency);
+  const switching = useSwitchHold(name, known);
   return (
     <ThemeCtx.Provider value={resolved}>
      <ProvidedCtx.Provider value={true}>
@@ -236,7 +263,7 @@ export const ThemeProvider = /* @__PURE__ */ forwardRef<HTMLDivElement, ThemePro
      <LangCtx.Provider value={lang}>
      <DirCtx.Provider value={dir}>
      <MessagesCtx.Provider value={words}>
-      <div ref={ref} lang={theme.locale} data-sg-theme={resolved.name} data-sg-theme-switching={switching ? '' : undefined} data-sg-motion={motion ?? 'lively'} data-sg-reduce-motion={reduceMotion} data-sg-reduce-transparency={reduceTransparency} data-sg-grooves={resolved.grooves} className={cx('sg-root', reduceTransparency === 'true' && 'sg-reduce-transparency', className)} style={{ ...tokenStyle(theme.tokens), ...style }} {...rest}>
+      <div ref={ref} lang={theme.locale} {...themeAttrs(mode, contrast)} data-sg-theme-switching={switching ? '' : undefined} data-sg-motion={motion ?? 'lively'} data-sg-reduce-motion={saysRM} data-sg-reduce-transparency={saysRT} data-sg-grooves={grooves} className={cx('sg-root', saysRT === 'true' && 'sg-reduce-transparency', className)} style={{ ...tokenStyle(theme.tokens), ...style }} {...rest}>
         {children}
       </div>
      </MessagesCtx.Provider>
@@ -271,12 +298,12 @@ export const Portal = /* @__PURE__ */ forwardRef<HTMLDivElement, PortalProps>(fu
   /* synchronous host so the panel exists in the same commit (enter animations measure it in a layout effect). The
      server writes no portal, so while hydrating there is none either; it follows right after (useClient) */
   const client = useClient();
-  const switching = useSwitchHold(t.name);
+  const switching = useSwitchHold(t.name, client);
   if (!client) return null;
   const host = document.body;
   return createPortal(
     provided
-      ? <div {...rest} ref={hostRef} className={cx('sg-root sg-portal', t.reducedTransparency && 'sg-reduce-transparency', className)} data-sg-theme={t.name} data-sg-theme-switching={switching ? '' : undefined} data-sg-motion={motion ?? 'lively'} data-sg-reduce-motion={String(t.reducedMotion)} data-sg-reduce-transparency={String(t.reducedTransparency)} data-sg-grooves={t.grooves} lang={lang} dir={rest.dir ?? dir} style={style ? { ...tokenStyle(t.tokens), ...style } : tokenStyle(t.tokens)}><PortalOrder.Provider value={order}><SharedPortalOrder.Provider value={null}>{children}</SharedPortalOrder.Provider></PortalOrder.Provider></div>
+      ? <div {...rest} ref={hostRef} className={cx('sg-root sg-portal', t.reducedTransparency && 'sg-reduce-transparency', className)} {...themeAttrs(t.mode, t.contrast)} data-sg-theme-switching={switching ? '' : undefined} data-sg-motion={motion ?? 'lively'} data-sg-reduce-motion={String(t.reducedMotion)} data-sg-reduce-transparency={String(t.reducedTransparency)} data-sg-grooves={t.grooves} lang={lang} dir={rest.dir ?? dir} style={style ? { ...tokenStyle(t.tokens), ...style } : tokenStyle(t.tokens)}><PortalOrder.Provider value={order}><SharedPortalOrder.Provider value={null}>{children}</SharedPortalOrder.Provider></PortalOrder.Provider></div>
       /* no theme above: the page's own settings and the system's apply (a default light, motion-on value would
          override prefers-color-scheme and prefers-reduced-motion) */
       : <div {...rest} ref={hostRef} className={cx('sg-root sg-portal', className)} data-sg-motion={motion} style={style}><PortalOrder.Provider value={order}><SharedPortalOrder.Provider value={null}>{children}</SharedPortalOrder.Provider></PortalOrder.Provider></div>,

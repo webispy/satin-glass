@@ -246,9 +246,7 @@
    system's setting with no theme, as Message's bubble): the surface's outline, the strong separator for the header's
    lines, and a 2 px bar at each tinted side's start; forced colours drop the fills and draw the bar in CanvasText.
    Lines run left to right in a right-to-left page */
-:where(:root, [data-sg-theme]) { --_diff-bar: 0px; --_diff-rule: var(--sg-separator); }
-:where([data-sg-theme$="-hc"]) { --_diff-bar: 2px; --_diff-rule: var(--sg-separator-strong); }
-@media (prefers-contrast: more) { :where(:root:not([data-sg-theme])) { --_diff-bar: 2px; --_diff-rule: var(--sg-separator-strong); } }
+:where(:root, [data-sg-theme]) { --_diff-bar: var(--_hc, 0px)var(--_std, 2px); --_diff-rule: var(--_hc, var(--sg-separator))var(--_std, var(--sg-separator-strong)); }
 .sg-diffview { --_diff-bar-color: transparent; --_radius: var(--sg-radius-lg); --_head: max(36px, calc(var(--sg-size-control-sm) + 4px)); --_nest: calc((var(--_head) - var(--sg-size-control-sm)) / 2); container: sg-diffview / inline-size; position: relative; display: flow-root; min-width: 0; border-radius: var(--_radius); background: var(--sg-surface); box-shadow: var(--sg-surface-outline), inset 0 0 0 1px var(--sg-separator), var(--sg-lit-edge); overflow: hidden; }
 .sg-diffview__head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; box-sizing: border-box; min-height: calc(var(--_head) + 1px); padding: 6px 16px; border-bottom: 1px solid var(--_diff-rule); }
 .sg-diffview__title { flex: 1 1 auto; min-width: 0; color: var(--sg-label-secondary); font-size: 13px; line-height: 18px; font-weight: 560; overflow-wrap: anywhere; }
@@ -391,9 +389,7 @@
    boundary, or the system's setting with no theme) and reduced transparency make the bubble an opaque surface with a
    strong hairline (light high contrast's links fall under 7:1 on the fill); forced colours give it a border. The
    layout and the delivery state do not move. */
-:where(:root, [data-sg-theme]) { --_msg-bubble: var(--sg-fill); --_msg-bubble-edge: none; }
-:where([data-sg-theme$="-hc"]) { --_msg-bubble: var(--sg-surface); --_msg-bubble-edge: inset 0 0 0 1px var(--sg-separator-strong); }
-@media (prefers-contrast: more) { :where(:root:not([data-sg-theme])) { --_msg-bubble: var(--sg-surface); --_msg-bubble-edge: inset 0 0 0 1px var(--sg-separator-strong); } }
+:where(:root, [data-sg-theme]) { --_msg-bubble: var(--_hc, var(--sg-fill))var(--_std, var(--sg-surface)); --_msg-bubble-edge: var(--_hc, none)var(--_std, inset 0 0 0 1px var(--sg-separator-strong)); }
 .sg-message { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
 .sg-message--user { align-items: flex-end; }
 .sg-message--system { align-items: center; }
@@ -674,15 +670,11 @@
    hairline, the reason in the text colour, the attachment limit's fill in the accent text colour (the accent is
    2:1 on dark high contrast's groove, #302) and an edge in it on a Send that cannot be used; forced colours: system outlines on the card and the button, and the
    system's focus colour around the card while the field has the focus. */
-:where(:root, [data-sg-theme]) { --_composer-edge: var(--sg-separator); --_composer-reason: var(--sg-label-secondary); --_composer-limit: var(--sg-accent); --_composer-send-edge: transparent; }
+:where(:root, [data-sg-theme]) { --_composer-edge: var(--_hc, var(--sg-separator))var(--_std, var(--sg-separator-strong)); --_composer-reason: var(--_hc, var(--sg-label-secondary))var(--_std, var(--sg-label)); --_composer-limit: var(--_hc, var(--sg-accent))var(--_std, var(--sg-accent-text)); --_composer-send-edge: var(--_hc, transparent)var(--_std, var(--sg-accent-text)); }
 /* the ledge, a layer behind the card (below it, above the page): in light the fill's tint over the surface, a shade
    darker than the card; in dark, where height is told by light, between the page and the card, darker than the card
    (the fill over the surface would be lighter: a layer above it) */
-:where(:root, [data-sg-theme]) { --_composer-ledge-bg: linear-gradient(var(--sg-fill), var(--sg-fill)) var(--sg-surface); }
-:where([data-sg-theme^="dark"]) { --_composer-ledge-bg: linear-gradient(color-mix(in srgb, var(--sg-surface) 45%, var(--sg-bg)), color-mix(in srgb, var(--sg-surface) 45%, var(--sg-bg))); }
-@media (prefers-color-scheme: dark) { :where(:root:not([data-sg-theme])) { --_composer-ledge-bg: linear-gradient(color-mix(in srgb, var(--sg-surface) 45%, var(--sg-bg)), color-mix(in srgb, var(--sg-surface) 45%, var(--sg-bg))); } }
-:where([data-sg-theme$="-hc"]) { --_composer-edge: var(--sg-separator-strong); --_composer-reason: var(--sg-label); --_composer-limit: var(--sg-accent-text); --_composer-send-edge: var(--sg-accent-text); }
-@media (prefers-contrast: more) { :where(:root:not([data-sg-theme])) { --_composer-edge: var(--sg-separator-strong); --_composer-reason: var(--sg-label); --_composer-limit: var(--sg-accent-text); --_composer-send-edge: var(--sg-accent-text); } }
+:where(:root, [data-sg-theme]) { --_composer-ledge-bg: var(--_light, linear-gradient(var(--sg-fill), var(--sg-fill)) var(--sg-surface))var(--_dark, linear-gradient(color-mix(in srgb, var(--sg-surface) 45%, var(--sg-bg)), color-mix(in srgb, var(--sg-surface) 45%, var(--sg-bg)))); }
 .sg-composer {
   --_sg-composer-h: var(--sg-size-control-md); --_nest: 6px;
   --_radius: calc(var(--_sg-composer-h) / 2 + var(--_nest));
@@ -727,9 +719,7 @@
    fill is stronger than --sg-accent-soft instead; high contrast has the soft fill and an edge. A token over two lines
    is cut, not closed, at the line's end. Two that touch each give up their spread and half a pixel, whichever is on
    the left; with an edge, both edges show inside */
-:where(:root, [data-sg-theme]) { --_sg-token: 22%; }
-:where([data-sg-theme="dark"]) { --_sg-token: 48%; }
-@media (prefers-color-scheme: dark) { :where(:root:not([data-sg-theme])) { --_sg-token: 48%; } }
+:where(:root, [data-sg-theme]) { --_sg-token: var(--_light, 22%)var(--_dark, 48%); }
 .sg-composer__field--marked textarea.sg-field__input { position: relative; z-index: 1; background: none; }
 .sg-composer__marks { position: absolute; z-index: 0; box-sizing: border-box; overflow: hidden; white-space: pre-wrap; overflow-wrap: break-word; color: transparent; pointer-events: none; user-select: none; }
 .sg-composer__token {
@@ -1822,9 +1812,7 @@
    SVG (lines, arrowheads, value pills) follows its viewBox and the node buttons are placed and sized in --_u. Below the
    floor the scroller scrolls sideways. Edges are thin neutral lines; a chosen node's edges take the accent and a
    heavier stroke, the other edges' lines and the other nodes' borders are muted (text stays at full contrast). */
-:where(:root, [data-sg-theme]) { --_tg-edge: var(--sg-label-tertiary); --_tg-muted: var(--sg-separator-strong); --_tg-node-edge: var(--sg-separator-strong); --_tg-pill-edge: var(--sg-separator); }
-:where([data-sg-theme$="-hc"]) { --_tg-edge: var(--sg-label); --_tg-muted: var(--sg-label-tertiary); --_tg-node-edge: var(--sg-label); --_tg-pill-edge: var(--sg-label); }
-@media (prefers-contrast: more) { :where(:root:not([data-sg-theme])) { --_tg-edge: var(--sg-label); --_tg-muted: var(--sg-label-tertiary); --_tg-node-edge: var(--sg-label); --_tg-pill-edge: var(--sg-label); } }
+:where(:root, [data-sg-theme]) { --_tg-edge: var(--_hc, var(--sg-label-tertiary))var(--_std, var(--sg-label)); --_tg-muted: var(--_hc, var(--sg-separator-strong))var(--_std, var(--sg-label-tertiary)); --_tg-node-edge: var(--_hc, var(--sg-separator-strong))var(--_std, var(--sg-label)); --_tg-pill-edge: var(--_hc, var(--sg-separator))var(--_std, var(--sg-label)); }
 .sg-transitiongraph { --sg-transitiongraph-plate: var(--sg-bg-elevated); }
 /* the scroller asks for the drawing's full width and takes no more than it is given (a size container has no width of
    its own, so in a row or a shrink-to-fit box it would collapse to the floor) */
@@ -1926,9 +1914,7 @@ span.sg-transitiongraph__node { cursor: default; }
    to the top of the scroller (as a DataTable's head: z-index 3 on the card's surface) while the rows scroll under them,
    in both directions; the scroller's padding keeps a focused row clear of them. Arrows are thin neutral lines, a reply
    dashed; an unrecorded message is quieter with an open arrowhead; the chosen exchange takes the accent. */
-:where(:root, [data-sg-theme]) { --_seq-line: var(--sg-label-secondary); --_seq-life: var(--sg-separator-strong); --_seq-quiet: var(--sg-label-tertiary); --_seq-shade: color-mix(in oklab, var(--sg-bg), #000 6%); }
-:where([data-sg-theme$="-hc"]) { --_seq-line: var(--sg-label); --_seq-life: var(--sg-label-tertiary); --_seq-quiet: var(--sg-label-secondary); --_seq-shade: color-mix(in oklab, var(--sg-separator-strong) 45%, transparent); }
-@media (prefers-contrast: more) { :where(:root:not([data-sg-theme])) { --_seq-line: var(--sg-label); --_seq-life: var(--sg-label-tertiary); --_seq-quiet: var(--sg-label-secondary); --_seq-shade: color-mix(in oklab, var(--sg-separator-strong) 45%, transparent); } }
+:where(:root, [data-sg-theme]) { --_seq-line: var(--_hc, var(--sg-label-secondary))var(--_std, var(--sg-label)); --_seq-life: var(--_hc, var(--sg-separator-strong))var(--_std, var(--sg-label-tertiary)); --_seq-quiet: var(--_hc, var(--sg-label-tertiary))var(--_std, var(--sg-label-secondary)); --_seq-shade: var(--_hc, color-mix(in oklab, var(--sg-bg), #000 6%))var(--_std, color-mix(in oklab, var(--sg-separator-strong) 45%, transparent)); }
 .sg-sequencechart { --sg-sequencechart-plate: var(--sg-surface); display: flex; flex-direction: column; min-height: 0; }
 /* with maxHeight the figure is bounded and the scroller is what gives way ("100%" fills a pane of a set height) */
 .sg-sequencechart__scroller { position: relative; isolation: isolate; flex: 0 1 auto; min-height: 0; overflow: auto; overscroll-behavior-x: contain; overscroll-behavior-y: contain; scroll-padding-top: var(--_head); scroll-padding-inline: 8px; }
@@ -2568,9 +2554,7 @@ button.sg-ribbonchart__row:active:not(:disabled) { box-shadow: inset 0 0 0 1.5px
    wash and tint paint over them */
 /* the colour is set at each theme boundary (as DiffView's bar), so a tree takes the nearest theme's: a normal theme
    inside a high-contrast one keeps the normal separator */
-:where(:root, [data-sg-theme]) { --_tree-guide: var(--sg-separator); }
-:where([data-sg-theme$="-hc"]) { --_tree-guide: var(--sg-separator-strong); }
-@media (prefers-contrast: more) { :where(:root:not([data-sg-theme])) { --_tree-guide: var(--sg-separator-strong); } }
+:where(:root, [data-sg-theme]) { --_tree-guide: var(--_hc, var(--sg-separator))var(--_std, var(--sg-separator-strong)); }
 /* true: one line per open group, under its parent's chevron, from below the parent row to the group's last row */
 .sg-tree--guides .sg-tree__group { position: relative; }
 .sg-tree--guides .sg-tree__group::before { content: ''; position: absolute; inset-block: 0; inset-inline-start: calc(15.5px + var(--_lvl, 0) * 20px); border-inline-start: 1px solid var(--_tree-guide); pointer-events: none; }

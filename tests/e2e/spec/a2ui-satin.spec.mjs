@@ -287,11 +287,12 @@ for (const [name, query, drop] of SETTINGS) test(`the demo in ${name}`, async ({
   const least = c.reduce((m, x) => (x.ratio < m.ratio ? x : m), { ratio: Infinity });
   /* text 4.5:1 (WCAG 1.4.3); with more contrast asked for (by the setting, or by Q), 7:1 (1.4.6) */
   const asked = new URLSearchParams(withQ(query, drop)), want = asked.get('hc') === '1' ? 7 : 4.5;
-  /* the demo drawn in what was asked for: the theme (its scheme, '-hc' with more contrast), reduced motion and
+  /* the demo drawn in what was asked for: the theme (its scheme and contrast), reduced motion and
      transparency, as the root that holds it says */
-  const root = await demo.evaluate((d) => { const r = d.closest('.sg-root'); return { theme: r?.dataset.sgTheme, rm: r?.dataset.sgReduceMotion, rt: r?.dataset.sgReduceTransparency }; });
-  const mode = /^(light|dark)$/.test(asked.get('mode') ?? '') ? asked.get('mode') : root.theme?.replace(/-hc$/, '');   /* 'system', or none: either scheme */
-  const as = root.theme === `${mode}${asked.get('hc') === '1' ? '-hc' : ''}`
+  /* a theme with either left to the system says "system", and what was asked in two more attributes; else its name says both; contrast left to the system is what the system asks */
+  const root = await demo.evaluate((d) => { const { sgTheme: theme, sgMode, sgContrast, sgReduceMotion: rm, sgReduceTransparency: rt } = d.closest('.sg-root')?.dataset ?? {}, sys = theme === 'system'; return { theme, mode: sys ? sgMode : theme?.replace(/-hc$/, ''), contrast: sys ? (sgContrast === 'system' ? (matchMedia('(prefers-contrast: more)').matches ? 'more' : 'standard') : sgContrast) : theme && (theme.endsWith('-hc') ? 'more' : 'standard'), rm, rt }; });
+  const as = (!/^(light|dark)$/.test(asked.get('mode') ?? '') || root.mode === asked.get('mode'))   /* 'system', or none: either scheme */
+    && root.contrast === (asked.get('hc') === '1' ? 'more' : 'standard')
     && (asked.get('rm') !== '1' || root.rm === 'true') && (asked.get('rt') !== '1' || root.rt === 'true');
   check(`${name}: all three drawn; every text in the demo (${c.length}) at least ${want}:1 over what is behind it`, as && drawn.join() === '6,2,6' && c.length > 60 && least.ratio >= want,
     `drawn as ${JSON.stringify(root)} · least ${least.ratio} (“${least.text}”) · below: ${JSON.stringify(c.filter((x) => x.ratio < want).slice(0, 6))}`);

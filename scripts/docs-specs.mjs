@@ -192,18 +192,18 @@ const compoundsOf = (sel) => splitTop(sel, /[\s>+~]/);   /* combinators at the t
     }
   };
   const reads = (v) => /var\(--_(hc|std|off-[a-z]+)\b/.test(v), extra = [];
-  /* the avatar's own pair of flags (controls.css): pale by default, deep in the dark theme. A rule under the
-     dark theme, a setting, says what differs there without high contrast, which keeps the pale look */
-  const AVATAR = /var\(--_sg-avatar-(pale|deep),\s*/;
-  const avatar = (v, deep) => {
+  /* the colour scheme's pair, `var(--_light, A)var(--_dark, B)`: A by default. A rule under the dark theme, a setting,
+     says what differs there without high contrast */
+  const SCHEME = /var\(--_(light|dark),\s*/;
+  const scheme = (v, deep) => {
     let out = v;
-    for (let m; (m = AVATAR.exec(out));) { const end = closeOf(out, m.index + 3); out = out.slice(0, m.index) + ((m[1] === 'deep') === deep ? out.slice(m.index + m[0].length, end) : '') + out.slice(end + 1); }
+    for (let m; (m = SCHEME.exec(out));) { const end = closeOf(out, m.index + 3); out = out.slice(0, m.index) + ((m[1] === 'dark') === deep ? out.slice(m.index + m[0].length, end) : '') + out.slice(end + 1); }
     return out;
   };
   for (const r of RULES) {
-    const dark = r.decls.filter(([, v]) => AVATAR.test(v)).map(([p, v]) => [p, at(avatar(v, true), false)]);
+    const dark = r.decls.filter(([, v]) => SCHEME.test(v)).map(([p, v]) => [p, at(scheme(v, true), false)]);
     if (!dark.length) continue;
-    r.decls = r.decls.map(([p, v]) => [p, avatar(v, false)]);
+    r.decls = r.decls.map(([p, v]) => [p, scheme(v, false)]);
     extra.push({ file: r.file, selector: `[data-sg-theme="dark"] ${r.selector}`, at: r.at, decls: dark });
   }
   for (const r of RULES) {
@@ -279,7 +279,7 @@ function stateOf(q) {
 }
 function settingOfQualifier(q) {
   if (/data-sg-theme[$*^]?="?[a-z-]*-hc|data-sg-contrast/.test(q)) return 'high-contrast';
-  if (/data-sg-theme[$*^]?="?dark/.test(q)) return 'dark';
+  if (/data-sg-(theme[$*^]?|mode)="?dark/.test(q)) return 'dark';
   if (/data-sg-reduce-transparency/.test(q)) return /="?false/.test(q) ? '' : 'reduced-transparency';
   if (/data-sg-reduce-motion/.test(q)) return 'reduced-motion';
   if (/^:dir\(rtl\)$|\[dir="?rtl|data-sg-rtl/.test(q)) return 'rtl';

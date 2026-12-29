@@ -93,6 +93,26 @@ export function App() {
     </ThemeProvider>
   );
 }`}</Snippet>
+          <Text variant="headline" as="h3">{t({ en: 'A full-page app', ko: '페이지 전체를 쓰는 앱' })}</Text>
+          <p><L en={<><Code>ThemeProvider</Code> adds a <Code>div</Code> and themes only what is inside it. If the app takes the whole page, give the page the theme's background, text colour and font in your own CSS, after the library's. The tokens are on <Code>html</Code> too. There they follow the system, <Code>color-scheme</Code> included, so the scrollbars match.</>}
+            ko={<><Code>ThemeProvider</Code>는 <Code>div</Code>를 하나 추가하고 그 안에만 테마를 적용합니다. 앱이 페이지 전체를 쓴다면 라이브러리 CSS 다음에 불러오는 앱 CSS에서 페이지에도 테마의 배경, 글자색, 글꼴을 지정하세요. 토큰은 <Code>html</Code>에도 있습니다. 여기서는 <Code>color-scheme</Code>까지 시스템 설정을 따르므로 스크롤바도 그에 맞게 표시됩니다.</>} /></p>
+          <Snippet lang="css">{`html {
+  background: var(--sg-bg);
+  color: var(--sg-label);
+  font-family: var(--sg-font-sans);
+}
+body { margin: 0; }`}</Snippet>
+          <p><L en={<>If the app fills the window and its panes scroll on their own, heights in per cent need every element above them to have a height, the provider's <Code>div</Code> included. <Code>#root</Code> stands for the element you render the app into. Leave this rule out when the page itself scrolls: the <Code>div</Code> would end at the window's height, and a sticky bar inside it would scroll away.</>}
+            ko={<>앱이 창을 가득 채우고 영역마다 따로 스크롤된다면, 퍼센트 높이가 적용되도록 프로바이더의 <Code>div</Code>를 포함한 모든 상위 요소에 높이를 지정해야 합니다. <Code>#root</Code>는 앱을 렌더링하는 요소입니다. 페이지 자체가 스크롤되는 앱에는 이 규칙을 넣지 마세요. <Code>div</Code>가 창 높이에서 끝나, 그 안의 sticky 바가 스크롤과 함께 화면 밖으로 밀려납니다.</>} /></p>
+          <Snippet lang="css">{`html, body, #root, #root > .sg-root { height: 100%; }`}</Snippet>
+          <p><L en={<>If the theme sets <Code>mode</Code> or <Code>contrast</Code>, the page has to be told as well. Copy the outer provider's attributes onto <Code>html</Code>, on the server too, and change them when the setting changes. If the theme's <Code>tokens</Code> change the background, text colour or font, set the same variables on <Code>html</Code>. Providers further in style only their own area and need nothing here.</>}
+            ko={<>테마에서 <Code>mode</Code>나 <Code>contrast</Code>를 정했다면 페이지에도 알려야 합니다. 가장 바깥 프로바이더에 붙는 속성을 서버에서부터 <Code>html</Code>에도 똑같이 쓰고, 설정이 바뀌면 함께 바꾸세요. 테마의 <Code>tokens</Code>로 배경, 글자색, 글꼴을 바꿨다면 같은 변수를 <Code>html</Code>에도 지정하세요. 안쪽 프로바이더는 자기 영역에만 적용되므로 따로 할 일이 없습니다.</>} /></p>
+          <Snippet lang="html">{`<!-- createTheme({ mode: 'dark' }): dark, in the contrast the system asks for -->
+<html data-sg-theme="system" data-sg-mode="dark" data-sg-contrast="system">
+
+<!-- createTheme({ mode: 'dark', contrast: 'standard' }): nothing left to the system
+     ('light', 'dark', 'light-hc' or 'dark-hc'; -hc is contrast: 'more') -->
+<html data-sg-theme="dark">`}</Snippet>
           <p><L en={<>An app that shows toasts also needs one <Code>Toaster</Code> inside the theme, around everything that calls <Code>useToast</Code>. Outside a <Code>Toaster</Code>, a toast is not shown.</>}
             ko={<>토스트를 띄우는 앱은 테마 안에 <Code>Toaster</Code>도 하나 둡니다. <Code>useToast</Code>를 호출하는 부분을 모두 감싸야 하고, <Code>Toaster</Code> 밖에서는 토스트가 나타나지 않습니다.</>} /></p>
           <Snippet lang="tsx">{`import { ThemeProvider, Toaster } from '@satin-glass/react';
@@ -150,11 +170,11 @@ function useThemeOptions() {
   ] as const;
 }
 
-/* a provider inside the page's: the other scheme (so it shows in both), keeping the page's contrast, transparency and
-   motion settings; its menu opens in a portal at the end of the page and still takes the panel's theme */
+/* a provider inside the page's: the other scheme (so it shows in both), and the page's other settings, which it
+   inherits; its menu opens in a portal at the end of the page and still takes the panel's theme */
 function NestedTheme() {
   const t = useT(), outer = useTheme();
-  const inner = useMemo(() => createTheme({ mode: outer.scheme === 'dark' ? 'light' : 'dark', contrast: outer.name.endsWith('-hc') ? 'more' : 'standard', reduceTransparency: outer.reducedTransparency, reduceMotion: outer.reducedMotion }), [outer.scheme, outer.name, outer.reducedTransparency, outer.reducedMotion]);
+  const inner = useMemo(() => createTheme({ mode: outer.scheme === 'dark' ? 'light' : 'dark' }), [outer.scheme]);
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
   const dark = inner.mode === 'dark';
@@ -182,8 +202,8 @@ export function Theming() {
         ko="ThemeProvider 하나가 안쪽의 모든 컴포넌트(오버레이 포함)에 화면 모드, 대비, 투명도, 모션, 홈 모양, 언어를 적용합니다. 'system'으로 둔 설정은 사용자 기기의 설정을 따릅니다." />}>
       <Section title={t({ en: 'Settings', ko: '설정' })}>
         <div className="guide">
-          <p><L en={<><Code>createTheme</Code> fills in what you leave out, so a theme names only what it changes.</>}
-            ko={<><Code>createTheme</Code>은 빠진 것을 채우므로, 테마에는 바꾸는 것만 적습니다.</>} /></p>
+          <p><L en={<>A theme names only what it changes. What you leave out comes from the provider outside or, when there is none, takes the default below.</>}
+            ko={<>테마에는 바꾸는 것만 적습니다. 적지 않은 옵션은 바깥 프로바이더의 값을 따르고, 바깥 프로바이더가 없으면 아래 기본값을 씁니다.</>} /></p>
           <div className="api__scroll" tabIndex={0} role="region" aria-label={t({ en: 'Theme settings', ko: '테마 설정' })}>
             <table className="api__table">
               <thead><tr>
@@ -229,8 +249,8 @@ const theme = createTheme({ reduceMotion: true, reduceTransparency: true, motion
 
       <Section title={t({ en: 'Nesting', ko: '중첩' })}>
         <div className="guide">
-          <p><L en={<>Themes nest: a provider inside another sets its own part of the page, such as a dark panel in a light app. An unset <Code>motion</Code>, <Code>grooves</Code> or <Code>locale</Code> inherits from the provider outside. Menus, dialogs and toasts render at the end of the page but keep the theme of the provider they were opened from.</>}
-            ko={<>테마는 중첩할 수 있습니다. 라이트 앱 안의 다크 패널처럼, 안쪽 프로바이더는 자기가 감싼 영역의 테마를 따로 정합니다. 정하지 않은 <Code>motion</Code>, <Code>grooves</Code>, <Code>locale</Code>은 바깥 프로바이더를 따릅니다. 메뉴·대화상자·토스트는 페이지 끝에 그려지지만, 연 곳의 프로바이더 테마를 그대로 씁니다.</>} /></p>
+          <p><L en={<>Themes nest: a provider inside another sets its own part of the page, such as a dark panel in a light app. Every setting it leaves out inherits from the provider outside, so a theme with only a <Code>locale</Code> changes the language and keeps the mode, the contrast and the rest. To go back to the device's setting inside a theme that forces one, say <Code>'system'</Code>. <Code>messages</Code> add to the outer ones when the language and its script stay the same. <Code>tokens</Code> are not inherited: a provider inside sets the library's own semantic colours, shadows, depth and springs again, so give its theme the same <Code>tokens</Code> to keep yours there. Menus and dialogs render at the end of the page but keep the theme of the provider they were opened from. A toast takes the theme of the place its <Code>Toaster</Code> is in, not of the place that raised it.</>}
+            ko={<>테마는 중첩할 수 있습니다. 라이트 앱 안의 다크 패널처럼, 안쪽 프로바이더는 자기가 감싼 영역의 테마를 따로 정합니다. 정하지 않은 설정은 모두 바깥 프로바이더에서 물려받으므로, <Code>locale</Code>만 적은 테마는 언어만 바꾸고 화면 모드, 대비 같은 나머지 설정은 그대로 둡니다. 바깥에서 고정한 설정을 안쪽에서 다시 기기 설정에 맞추려면 <Code>'system'</Code>으로 지정하세요. <Code>messages</Code>는 언어와 문자 체계가 같으면 바깥 문구에 더해집니다. <Code>tokens</Code>는 물려받지 않습니다. 안쪽 프로바이더는 시맨틱 컬러, 그림자, 깊이, 스프링을 라이브러리 값으로 다시 지정하므로, 바꾼 값을 안쪽에서도 쓰려면 안쪽 테마에도 같은 <Code>tokens</Code>를 적으세요. 메뉴와 대화상자는 페이지 끝에 그려지지만, 연 곳의 프로바이더 테마를 그대로 씁니다. 토스트는 띄운 곳이 아니라 <Code>Toaster</Code>가 있는 곳의 테마를 씁니다.</>} /></p>
           <NestedTheme />
           <Snippet lang="tsx">{`<ThemeProvider theme={createTheme({ mode: 'light' })}>
   <Toolbar />
@@ -250,14 +270,40 @@ const theme = createTheme({ reduceMotion: true, reduceTransparency: true, motion
 
       <Section title={t({ en: 'Colours and tokens', ko: '색과 토큰' })}>
         <div className="guide">
-          <p><L en={<>Every colour, radius, space, shadow and spring is a CSS variable named <Code>--sg-…</Code>. Override one for a provider with <Code>tokens</Code>, or in your own CSS on the provider's element or <Code>:root</Code>.</>}
-            ko={<>색·반경·간격·그림자·스프링은 모두 <Code>--sg-…</Code> 이름의 CSS 변수입니다. 프로바이더 하나에서만 바꾸려면 <Code>tokens</Code>를 쓰고, 앱 CSS에서는 프로바이더 요소나 <Code>:root</Code>에 지정합니다.</>} /></p>
+          <p><L en={<>Every colour, radius, space, shadow and spring is a CSS variable named <Code>--sg-…</Code>. To change some, name them in the theme's <Code>tokens</Code>, without the <Code>--sg-</Code>. They apply to the provider and to the menus and dialogs opened from it.</>}
+            ko={<>색·반경·간격·그림자·스프링은 모두 <Code>--sg-…</Code> 이름의 CSS 변수입니다. 바꿀 변수는 <Code>--sg-</Code>를 뺀 이름으로 테마의 <Code>tokens</Code>에 적습니다. 그 프로바이더와 거기서 연 메뉴·대화상자에 적용됩니다.</>} /></p>
           <Snippet lang="tsx">{`createTheme({ tokens: { accent: '#0a7a5c', 'on-accent': '#fff' } });`}</Snippet>
+          <p><L en={<>In CSS, where you set a variable decides whether it takes effect. Each provider sets the semantic colours, shadows and depth again for its own theme, and springs again for its motion, so a value for one of these on <Code>:root</Code> stops at the provider. These are set on <Code>:root</Code> alone, and a value there reaches the whole page:</>}
+            ko={<>CSS로 바꿀 때는 어디에 지정하느냐에 따라 적용 여부가 달라집니다. 프로바이더마다 시맨틱 컬러, 그림자, 깊이는 자기 테마에 맞게, 스프링은 자기 모션 설정에 맞게 다시 지정하므로, 이 값을 <Code>:root</Code>에서 바꾸면 프로바이더 안에는 적용되지 않습니다. 다음 값은 <Code>:root</Code>에만 있어서, 거기서 바꾸면 페이지 전체에 적용됩니다.</>} /></p>
+          <ul>
+            <li><L en={<>the palette's steps (<Code>--sg-iris-600</Code>); the semantic colours are values of their own and do not follow a change here</>} ko={<>팔레트의 단계(<Code>--sg-iris-600</Code>). 시맨틱 컬러는 값을 따로 가지고 있어 팔레트를 바꿔도 따라 바뀌지 않습니다.</>} /></li>
+            <li><L en={<>spacing, radii and control sizes (<Code>--sg-space-*</Code>, <Code>--sg-radius-*</Code>, <Code>--sg-size-*</Code>)</>} ko={<>간격, 반경, 컨트롤 크기(<Code>--sg-space-*</Code>, <Code>--sg-radius-*</Code>, <Code>--sg-size-*</Code>)</>} /></li>
+            <li><L en={<>fonts and text styles (<Code>--sg-font-*</Code>, <Code>--sg-text-*</Code>)</>} ko={<>글꼴과 텍스트 스타일(<Code>--sg-font-*</Code>, <Code>--sg-text-*</Code>)</>} /></li>
+            <li><L en={<>the glass's blur and saturation (<Code>--sg-blur*</Code>, <Code>--sg-saturate</Code>)</>} ko={<>유리의 블러와 채도(<Code>--sg-blur*</Code>, <Code>--sg-saturate</Code>)</>} /></li>
+            <li><L en={<>stacking order, durations and easings (<Code>--sg-z-*</Code>, <Code>--sg-duration-*</Code>, <Code>--sg-ease-*</Code>)</>} ko={<>쌓임 순서, 지속 시간, 이징(<Code>--sg-z-*</Code>, <Code>--sg-duration-*</Code>, <Code>--sg-ease-*</Code>)</>} /></li>
+          </ul>
           <Banner tone="warning" title={t({ en: 'Check the contrast of colours you bring', ko: '직접 정한 색은 대비를 확인하세요' })}>
             {t({ en: 'The built-in themes are checked for WCAG contrast when the tokens are built; a colour set at run time is not. Keep text on it at 4.5:1 or more, and set it in each theme you use, high contrast included.', ko: '내장 테마는 토큰을 빌드할 때 WCAG 대비를 검사하지만, 런타임에 지정한 색은 검사하지 않습니다. 그 위 텍스트의 대비를 4.5:1 이상으로 맞추고, 고대비를 포함해 쓰는 테마마다 지정하세요.' })}
           </Banner>
           <p><L en={<>The <Link href={site('gallery', '#/colors')}>Colour</Link> page lists the palette and the semantic colours, each step with its contrast against white and black text.</>}
             ko={<><Link href={site('gallery', '#/colors')}>색</Link> 페이지에 팔레트와 시맨틱 컬러가 있고, 칸마다 흰·검은 글자와의 대비가 적혀 있습니다.</>} /></p>
+        </div>
+      </Section>
+
+      <Section title={t({ en: 'Your own styles', ko: '직접 작성하는 스타일' })}>
+        <div className="guide">
+          <p><L en={<>Style your own parts with the tokens: they already change with the theme, the system's settings and nested providers. For what CSS cannot reach, read <Code>useTheme()</Code>, as below.</>}
+            ko={<>직접 만든 요소도 토큰으로 스타일을 지정하세요. 토큰은 테마, 시스템 설정, 중첩한 프로바이더에 맞춰 바뀝니다. CSS로 할 수 없는 일에는 아래처럼 <Code>useTheme()</Code>을 쓰세요.</>} /></p>
+          <Snippet lang="css">{`.note { color: var(--sg-label); background: var(--sg-surface); border: 1px solid var(--sg-separator); }`}</Snippet>
+          <p><L en={<>A selector on the theme is the last resort, for a picture that has a dark version, say. <Code>data-sg-theme</Code> names the theme (<Code>"dark"</Code> or <Code>"dark-hc"</Code>, for example) only when both the mode and the contrast are set. When either is left to the system, the attribute is <Code>"system"</Code>, and <Code>data-sg-mode</Code> and <Code>data-sg-contrast</Code> hold what the theme asked for. Dark therefore takes three selectors, one of them in a media query:</>}
+            ko={<>테마를 선택자로 구분하는 것은 다크 버전이 따로 있는 그림처럼 다른 방법이 없을 때만 쓰세요. <Code>data-sg-theme</Code>에 테마 이름(<Code>"dark"</Code>, <Code>"dark-hc"</Code> 등)이 들어가는 것은 화면 모드와 대비를 모두 정했을 때뿐입니다. 하나라도 시스템 설정을 따르면 이 속성은 <Code>"system"</Code>이 되고, 테마에서 정한 값은 <Code>data-sg-mode</Code>와 <Code>data-sg-contrast</Code>에 들어갑니다. 그래서 다크 테마에는 선택자가 세 개 필요하고, 그중 하나는 미디어 쿼리 안에 둡니다.</>} /></p>
+          <Snippet lang="css">{`[data-sg-theme^="dark"] .logo,
+[data-sg-theme="system"][data-sg-mode="dark"] .logo { background-image: url(logo-dark.svg); }
+@media (prefers-color-scheme: dark) {
+  [data-sg-theme="system"][data-sg-mode="system"] .logo { background-image: url(logo-dark.svg); }
+}`}</Snippet>
+          <p><L en={<>For high contrast, match <Code>[data-sg-theme$="-hc"]</Code> and <Code>[data-sg-theme="system"][data-sg-contrast="more"]</Code>, and under <Code>@media (prefers-contrast: more)</Code> also <Code>[data-sg-theme="system"][data-sg-contrast="system"]</Code>. Selectors like these also reach into a provider nested inside, which may have another theme. All of them are for what is inside a provider: a page with none follows the system, so use <Code>:root</Code> under the media query there.</>}
+            ko={<>고대비에는 <Code>[data-sg-theme$="-hc"]</Code>와 <Code>[data-sg-theme="system"][data-sg-contrast="more"]</Code>를 쓰고, <Code>@media (prefers-contrast: more)</Code> 안에 <Code>[data-sg-theme="system"][data-sg-contrast="system"]</Code>도 넣습니다. 이런 선택자는 안쪽에 중첩한 프로바이더에도 적용되는데, 그 프로바이더의 테마는 다를 수 있습니다. 여기 나온 선택자는 모두 프로바이더 안쪽에 쓰는 것입니다. 프로바이더가 없는 페이지는 시스템 설정을 따르므로, 미디어 쿼리 안에서 <Code>:root</Code>를 쓰세요.</>} /></p>
         </div>
       </Section>
 
@@ -401,10 +447,12 @@ renderToString(<App />, { identifierPrefix: 'cart-' });
 
 // in the browser
 hydrateRoot(element, <App />, { identifierPrefix: 'cart-' });`}</Snippet>
-          <p><L en={<>The server does not know the user's system settings. It draws a theme set to <Code>'system'</Code> as light, with standard contrast, and the page changes to the browser's settings once it has hydrated. To avoid that change, pass the user's choice yourself, from a cookie for example.</>}
-            ko={<>서버는 사용자의 시스템 설정을 알 수 없습니다. 그래서 <Code>'system'</Code>으로 둔 테마는 라이트와 기본 대비로 먼저 그려지고, 하이드레이션이 끝나면 브라우저 설정에 맞게 바뀝니다. 이 변화를 피하려면 쿠키 등에 저장해 둔 사용자의 선택을 직접 넘기세요.</>} /></p>
-          <p><L en={<>Reduced motion and reduced transparency need no such care: the CSS follows the browser's setting from the start. For reduced transparency, the browser has to report the setting. Chrome and Edge do from version 118; Safari does not yet, and Firefox only behind a preference.</>}
-            ko={<>동작 줄이기와 투명도 줄이기는 CSS가 처음부터 브라우저 설정을 따르므로 따로 할 일이 없습니다. 다만 투명도 줄이기는 브라우저가 이 설정을 알려 줄 때만 적용됩니다. Chrome과 Edge는 118부터 지원하고, Safari는 아직 지원하지 않으며, Firefox는 별도 설정을 켜야 합니다.</>} /></p>
+          <p><L en={<>The server does not know the user's system settings, and it does not need to. A setting left as <Code>'system'</Code> is written that way in the HTML, and the CSS follows the browser from the first paint, even without JavaScript: light or dark, contrast, reduced motion and reduced transparency. If your app lets people choose a mode of their own, the server has to know that choice: save it in a cookie, for example, and pass it as <Code>mode</Code> on both sides.</>}
+            ko={<>서버는 사용자의 시스템 설정을 알 수 없지만, 몰라도 됩니다. <Code>'system'</Code>으로 둔 설정은 HTML에 그대로 적히고, CSS가 첫 화면부터 브라우저 설정을 따릅니다. 화면 모드, 대비, 동작 줄이기, 투명도 줄이기 모두 JavaScript 없이도 적용됩니다. 앱에서 화면 모드를 직접 고를 수 있게 했다면 서버도 그 선택을 알아야 합니다. 쿠키 등에 저장해 두고 서버와 브라우저에서 똑같이 <Code>mode</Code>로 넘기세요.</>} /></p>
+          <p><L en={<><Code>useTheme()</Code> learns the system's settings only once the page has hydrated. Until then it reports light, standard contrast and nothing reduced for settings left as <Code>'system'</Code>, so a canvas or a chart you draw from it is drawn again when they arrive. Printing can change them too: Chrome prints a theme left as <Code>'system'</Code> in light colours even from a dark screen, and <Code>useTheme()</Code> says light while it does.</>}
+            ko={<><Code>useTheme()</Code>은 하이드레이션이 끝나야 시스템 설정을 알 수 있습니다. 그전까지 <Code>'system'</Code>으로 둔 설정은 라이트, 기본 대비, 줄이지 않음으로 돌려줍니다. 그래서 이 값으로 그리는 캔버스나 차트는 실제 설정을 알게 되면 다시 그려집니다. 인쇄할 때도 값이 바뀔 수 있습니다. Chrome은 화면이 다크여도 <Code>'system'</Code>으로 둔 테마를 라이트로 인쇄하고, 그동안 <Code>useTheme()</Code>도 라이트를 돌려줍니다.</>} /></p>
+          <p><L en={<>For reduced transparency, the browser has to report the setting. Chrome and Edge do from version 118; Safari does not yet, and Firefox only behind a preference.</>}
+            ko={<>투명도 줄이기는 브라우저가 이 설정을 알려 줄 때만 적용됩니다. Chrome과 Edge는 118부터 지원하고, Safari는 아직 지원하지 않으며, Firefox는 별도 설정을 켜야 합니다.</>} /></p>
           <p><L en={<>Pass the date components a local date, built from its parts on each side. JavaScript reads <Code>new Date('2026-12-01')</Code> as midnight UTC, which can be a different day on the server and in the browser.</>}
             ko={<>날짜 컴포넌트에 넘기는 날짜는 서버와 브라우저에서 각각 연, 월, 일을 나눠 로컬 날짜로 만드세요. JavaScript는 <Code>new Date('2026-12-01')</Code>을 UTC 자정으로 읽기 때문에, 서버와 브라우저에서 서로 다른 날이 될 수 있습니다.</>} /></p>
           <Snippet lang="tsx">{`const [y, m, d] = '2026-12-01'.split('-').map(Number);

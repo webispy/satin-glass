@@ -288,7 +288,7 @@ describe('themes and words carried to overlays', () => {
     act(() => btn.focus());
     await act(async () => { press(btn); });
     const portal = document.querySelector('[role="dialog"]')!.closest<HTMLElement>('.sg-portal')!;
-    expect(portal.dataset.sgTheme).toBe('dark');
+    expect({ ...portal.dataset }).toMatchObject({ sgTheme: 'system', sgMode: 'dark', sgContrast: 'system' });
     expect(portal.getAttribute('lang')).toBe('ko-KR');
     expect(portal.style.getPropertyValue('--sg-radius-xl')).toBe('3px');
   });

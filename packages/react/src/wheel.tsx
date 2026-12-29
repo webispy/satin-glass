@@ -24,11 +24,12 @@ import { toTimeString } from './time-string';
 import { minuteStepOf, nextRow, pad, parseTime as parse, timeLocale, WheelBesideCtx, WheelFlush, type WheelFlushSet } from './wheel-shared';
 export { toTimeString };
 
-/* high contrast where the element is: its nearest theme's, or with no theme the system's setting (as the stylesheet's
-   --_hc, foundation.css) */
+/* high contrast where the element is: its nearest theme's, or, where that leaves it to the system or there is none, the
+   system's setting (as the stylesheet's --_hc, foundation.css) */
 const highContrastAt = (el: Element): boolean => {
-  const theme = el.closest('[data-sg-theme]')?.getAttribute('data-sg-theme');
-  return theme != null ? theme.endsWith('-hc') : typeof matchMedia === 'function' && matchMedia('(prefers-contrast: more)').matches;
+  const at = el.closest('[data-sg-theme]'), theme = at?.getAttribute('data-sg-theme');
+  const asked = theme === 'system' ? at!.getAttribute('data-sg-contrast') : theme == null ? 'system' : theme.endsWith('-hc') ? 'more' : 'standard';
+  return asked !== 'system' ? asked === 'more' : typeof matchMedia === 'function' && matchMedia('(prefers-contrast: more)').matches;
 };
 
 /** one row of a Wheel (its `options`) */
@@ -504,8 +505,8 @@ export const Wheel = /* @__PURE__ */ forwardRef(function Wheel<T>({ options, val
     if (s.dragging || s.user || s.touching || untold) back();
     s.drop?.();   /* the press too, one that has not moved yet included (after back(), so that it chooses nothing) */
   }, [disabled]);
-  /* the contrast changed (the theme's, or the system's with no theme) while the wheel is still: its rows fade by the new
-     one at once */
+  /* the contrast changed (the theme's, or the system's) while the wheel is still: its rows fade by the new one at
+     once */
   const themeName = useTheme().name;
   useIsoLayoutEffect(() => {
     const again = () => { s.fadeAt = -Infinity; paint(); };
