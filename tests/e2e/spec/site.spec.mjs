@@ -49,6 +49,7 @@
 // waits for it there (3 s at most). No fixed wait is left. The page errors of every test are checked together at
 // the end of the run (line-reporter.mjs), in place of the suite's own "no page errors" line.
 import { test, check, withQ, engine, pw, hook } from '../fixtures.mjs';
+import { GUIDES, GUIDE_NAMES } from '../pages.mjs';
 
 const THEME = ['mode', 'hc'], PAINT = ['mode', 'hc', 'rt'];
 /* WebKit moves to buttons and links with Alt+Tab, as Safari does with Option+Tab (its Tab skips them by default) */
@@ -696,6 +697,29 @@ test('reference entry at 390 px and at 1280 px: the options', async ({ newPage }
   await entry(p, 'Slider'); await loaded(p);
   const wide = await p.evaluate(() => { const api = document.querySelector('.docs__page .api'); return [getComputedStyle(api.querySelector('.api__scroll')).display !== 'none', getComputedStyle(api.querySelector('.api__list')).display !== 'none']; });
   check('reference at 1280 px: the options are the table', wide[0] && !wide[1], JSON.stringify(wide));
+});
+
+/* every guide opens at its address in both languages, under the name it has in the reference's list, and its tables scroll in
+   their own regions, not the page. The page before may still be drawn when the address changes (the guides load on
+   demand), so a guide is waited for by its own heading */
+for (const lang of ['en', 'ko']) test(`the guides open, ${lang}`, async ({ newPage }) => {
+  const p = await newPage({ viewport: { width: 390, height: 844 } }), bad = []; let scrolled = 0;
+  await p.goto(`${pw.REFERENCE}/${withQ(`lang=${lang}`)}#/guide/${GUIDES[0]}`);
+  for (const g of GUIDES) {
+    await p.evaluate((id) => { location.hash = `#/guide/${id}`; }, g);
+    const name = GUIDE_NAMES[g][lang], title = p.locator('main').getByRole('heading', { level: 1, name, exact: true });
+    const open = await title.waitFor({ timeout: 10_000 }).then(() => true, () => false);
+    if (!open) { bad.push(`${g}: no heading “${name}”`); continue; }
+    await pw.quiet(p);
+    const r = await p.evaluate(() => {
+      const d = document.documentElement, regions = [...document.querySelectorAll('main .api__scroll')];
+      return { wide: d.scrollWidth - d.clientWidth, sections: document.querySelectorAll('main .docs__page section').length, over: regions.filter((x) => x.scrollWidth > x.clientWidth).length, closed: regions.filter((x) => x.scrollWidth > x.clientWidth && (x.tabIndex !== 0 || !x.getAttribute('aria-label') || !/auto|scroll/.test(getComputedStyle(x).overflowX))).length };
+    });
+    scrolled += r.over;
+    if (r.wide > 0 || !r.sections || r.closed) bad.push(`${g}: ${JSON.stringify(r)}`);
+  }
+  check('each guide opens under its own name, with its sections, and nothing sideways at 390 px', bad.length === 0, bad.join(', '));
+  check('the tables wider than the screen scroll in regions the keyboard reaches', scrolled > 0, String(scrolled));
 });
 
 /* Getting started's table of categories: what is drawn, against the package's own exports and what the suites load */

@@ -196,10 +196,13 @@ test('a script: nothing when no page or suite reads it, the reference for its sp
     const p = pick(f);
     assert.equal(p.all, false, f); assert.deepEqual([...p.files, ...p.broad], [], f);
   }
-  /* the reference's specs: the same suites and pages as its option tables */
-  const s = pick('scripts/docs-specs.mjs'), t = pick('apps/docs/src/generated/props.json');
-  assert.equal(s.all, false); assert.ok(s.files.length + s.broad.length > 0);
-  assert.deepEqual([s.files, s.broad, s.pages], [t.files, t.broad, t.pages]); assert.deepEqual(s.pages, ['reference']);
+  /* the reference's specs and its tokens: the same suites and pages as its option tables */
+  const t = pick('apps/docs/src/generated/props.json');
+  for (const f of ['scripts/docs-specs.mjs', 'scripts/docs-tokens.mjs']) {
+    const s = pick(f);
+    assert.equal(s.all, false, f); assert.ok(s.files.length + s.broad.length > 0, f);
+    assert.deepEqual([s.files, s.broad, s.pages], [t.files, t.broad, t.pages], f); assert.deepEqual(s.pages, ['reference'], f);
+  }
   assert.equal(pick('scripts/manifests.mjs').all, true);
 });
 test('run.mjs: a change that only registers new suites picks them; any other change is not recognised', async () => {
@@ -274,6 +277,10 @@ test('what the selection picks, the runner runs: a spec and its harness', () => 
   /* the manifest names it as the runner does */
   const m = spawnSync('node', ['scripts/components.mjs', '--show', 'Tag'], { encoding: 'utf8' });
   assert.match(m.stdout, /"spec\/edge\.spec\.mjs"/);
+});
+
+test('a spec that takes only the guides\' list from pages.mjs walks no pages', () => {
+  assert.deepEqual(pick('tests/e2e/spec/site.spec.mjs', 'apps/docs/src/pages/charts.tsx').pages, ['charts']);
 });
 
 /* the visual baselines (tests/e2e/spec/visual.spec.mjs, #38): its pictures, the docs frame and the overlays pick it; it
