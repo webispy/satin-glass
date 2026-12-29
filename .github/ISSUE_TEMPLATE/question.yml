@@ -1,0 +1,24 @@
+name: Question
+description: How to do something with the library, or whether it can be done
+labels: [question]
+body:
+  - type: markdown
+    attributes:
+      value: Write in English or Korean. Check the [guides and the reference](https://webispy.github.io/satin-glass/reference/) first; an answer may become a line in them.
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: What you are trying to do, and where you got stuck.
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What you tried
+      description: Code, the docs pages you read, or a sandbox link.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: "@satin-glass/react 0.x.y with React 19.2"

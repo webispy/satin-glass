@@ -4,7 +4,9 @@ labels: [bug]
 body:
   - type: markdown
     attributes:
-      value: "Issues are public. Report a security problem [privately](https://github.com/webispy/satin-glass/security/advisories/new) instead."
+      value: |
+        Write in English or Korean. Issues are public: report a security problem [privately](https://github.com/webispy/satin-glass/security/advisories/new) instead.
+        If you have a fix, describe it here; pull requests from outside are not accepted for now.
   - type: textarea
     id: what
     attributes:
@@ -26,9 +28,23 @@ body:
     id: version
     attributes:
       label: Version
-      placeholder: "@satin-glass/react 0.4.0"
+      description: "`npm ls @satin-glass/react` prints it."
+      placeholder: "@satin-glass/react 0.x.y"
     validations:
       required: true
+  - type: input
+    id: stack
+    attributes:
+      label: React, framework and bundler
+      placeholder: React 19.2 with Next.js 16 (App Router); React 18.3 with Vite 7
+    validations:
+      required: true
+  - type: input
+    id: locale
+    attributes:
+      label: Locale
+      description: The `locale` passed to `createTheme` or to a component, if any, and the browser's language.
+      placeholder: "locale: 'ko', browser in English"
   - type: input
     id: env
     attributes:

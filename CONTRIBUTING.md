@@ -2,9 +2,9 @@
 
 **Issues are welcome; pull requests are not accepted for now.** The library is in alpha and its design and API
 still change quickly, so the maintainer makes all code changes. Pull requests from outside will be closed without
-review. Open an [issue](https://github.com/webispy/satin-glass/issues) for a bug or an idea, and describe the fix there
-if you have one. Report a security problem [privately](SECURITY.md), not in an issue. The
-[code of conduct](CODE_OF_CONDUCT.md) applies to issues too. The licence does not cover the name "Satin Glass"
+review. Open an [issue](https://github.com/webispy/satin-glass/issues) for a bug, an idea or a question, in English or
+Korean, and describe the fix there if you have one. Report a security problem [privately](SECURITY.md), not in an
+issue. The [code of conduct](CODE_OF_CONDUCT.md) applies to issues too. The licence does not cover the name "Satin Glass"
 ([LICENSE](LICENSE), section 6).
 
 The rest of this file is for whoever works on the code. How work is planned, checked and shown before it lands is in
@@ -240,7 +240,8 @@ package.
 ## Releases
 
 The four packages are versioned together. A release is one commit, `release: X.Y.Z`: the version in every
-`packages/*/package.json`, the new section of `CHANGELOG.md` (headed `## X.Y.Z — YYYY-MM-DD`), and fresh sizes from
+`packages/*/package.json`, the new section of `CHANGELOG.md` (headed `## X.Y.Z — YYYY-MM-DD`, the day of the release
+commit in UTC), and fresh sizes from
 `pnpm build && node scripts/sizes.mjs` (`scripts/sizes.json`, `docs/bundle-sizes.md`). The changelog section is written then, from the commits and merged pull requests since the last tag
 (`git log <last-tag>..main`, `gh pr list --state merged`), as release notes: `Breaking changes` first, each with
 what to do instead, then `Added`, `Changed` and `Fixed` — one line per entry, with its issue or pull request number,
@@ -250,6 +251,11 @@ full `pnpm e2e` pass: every suite in all three engines, plus the Chromium runs (
 reduced setting; the render matrix and the axe scan with the docs in English). `pnpm perf` (frame pacing with the CPU
 slowed 4×) is run then too, on the reference machine (an M1 MacBook Air), and its summary goes in the release pull
 request. It does not hold back the release: a case that fails there is filed as an issue with its numbers (#253).
+A suite that passed only on its second run in the full run gets a row in `tests/e2e/FLAKES.md` in the release commit.
+The release pull request's description is the [release checklist](docs/release-checklist.md), copied and ticked,
+together with what is in the release, the checks, the `pnpm perf` summary and the sizes against the last release.
+Every pull request merged and issue closed since the last tag carries the release's milestone, which is closed once the
+release is out.
 The release workflow itself runs only at a release, so CI checks its scripts beforehand: on every pull request and
 push to `main`, `node scripts/workflow-scripts.mjs` runs `bash -n` on each `run:` step of every workflow (#428). It
 also fails when a workflow's `uses:` names another repository's action or reusable workflow by anything but a full
@@ -304,3 +310,17 @@ commit the next run will publish (the binding lapses unless a publish through it
 that finds its version already on npm does not use it). Add its release trusted publisher right before the next
 release. A first publish may also point `latest` at that nightly (a
 package always has a `latest`); the release moves it.
+
+### A bad release
+
+A release that breaks apps is not unpublished: npm allows that only in narrow cases, and a lockfile that names the
+version would stop installing. Instead, from your own terminal (these commands change npm's records and publish
+nothing; npm asks for 2FA in the browser):
+
+1. Point `latest` back for each of the four packages: `npm dist-tag add @satin-glass/<package>@<last good version>
+   latest`.
+2. Deprecate the bad version for each: `npm deprecate @satin-glass/<package>@X.Y.Z "<what is wrong>; use <last good
+   version> instead"`.
+3. Say so at the top of its GitHub release and in an issue, kept open until the fix is out. The tag stays.
+4. Fix it in the next patch release, through the workflow as usual, with a changelog section that says what was wrong
+   with `X.Y.Z`. It moves `latest` forward again: the workflow refuses only a `latest` newer than the release.
