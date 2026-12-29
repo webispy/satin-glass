@@ -16,19 +16,19 @@ components pays for what they share once, so the rows do not add up.
 | `DatePicker` | 52.7 | 50.2 |
 | `Dialog` | 27.6 | 26.8 |
 | `LineChart` | 25.0 | 23.3 |
-| `DataTable` | 68.2 | 63.6 |
-| `ThemeProvider`, `Button`, `DataTable` | 69.2 | 64.6 |
+| `DataTable` | 68.6 | 64.0 |
+| `ThemeProvider`, `Button`, `DataTable` | 69.6 | 65.0 |
 | `LogView` | 32.1 | 30.0 |
 | `Composer` | 34.3 | 31.9 |
 | Everything in `controls` | 41.7 | 40.0 |
-| Everything in `data` | 220.3 | 203.6 |
+| Everything in `data` | 220.7 | 203.9 |
 | Everything in `feedback` | 24.5 | 23.9 |
 | Everything in `foundation` | 22.6 | 22.2 |
 | Everything in `layout` | 53.2 | 50.1 |
 | Everything in `navigation` | 55.2 | 52.5 |
 | Everything in `overlays` | 61.3 | 57.9 |
 | Everything in `selection` | 75.4 | 71.4 |
-| Every component | 318.7 | 294.3 |
+| Every component | 319.1 | 294.6 |
 
 ## Stylesheets
 

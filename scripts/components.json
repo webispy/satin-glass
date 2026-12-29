@@ -2318,7 +2318,7 @@
    ]
   },
   "ColumnChooser": {
-   "src": "table.tsx:2201-2266",
+   "src": "table.tsx:2213-2278",
    "category": "data",
    "uses": [
     "Button",
@@ -3155,7 +3155,7 @@
    "suites": []
   },
   "DataTable": {
-   "src": "table.tsx:715-2173",
+   "src": "table.tsx:726-2185",
    "category": "data",
    "uses": [
     "Button",
@@ -3180,6 +3180,13 @@
     "copy:CopyStatus",
     "copy:focusIn",
     "copy:isShadow",
+    "dev-warning:MAX_SAID",
+    "dev-warning:blank",
+    "dev-warning:devWarn",
+    "dev-warning:repeated",
+    "dev-warning:said",
+    "dev-warning:useDevWarning",
+    "dev-warning:useSaid",
     "elapsed:activeIn",
     "elapsed:flat",
     "elapsed:moveFold",
@@ -3240,7 +3247,9 @@
     "table:unfolded",
     "table:useAutoWidths",
     "table:useControlsIn",
+    "table:useTableWarnings",
     "table:widthIn",
+    "utils:DEV",
     "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
@@ -8263,6 +8272,7 @@
     "context:createContext",
     "dev-warning:MAX_SAID",
     "dev-warning:devWarn",
+    "dev-warning:repeated",
     "dev-warning:said",
     "dev-warning:useDevWarning",
     "dev-warning:useSaid",
@@ -15774,6 +15784,7 @@
     "owners": [
      "BarChart",
      "CalendarHeatmap",
+     "DataTable",
      "DonutChart",
      "Heatmap",
      "IconButton",
@@ -15796,6 +15807,7 @@
     "owners": [
      "BarChart",
      "CalendarHeatmap",
+     "DataTable",
      "DonutChart",
      "Heatmap",
      "IconButton",
@@ -15818,6 +15830,7 @@
     "owners": [
      "BarChart",
      "CalendarHeatmap",
+     "DataTable",
      "DonutChart",
      "Heatmap",
      "IconButton",
@@ -15840,6 +15853,7 @@
     "owners": [
      "BarChart",
      "CalendarHeatmap",
+     "DataTable",
      "DonutChart",
      "Heatmap",
      "IconButton",
@@ -15862,6 +15876,7 @@
     "owners": [
      "BarChart",
      "CalendarHeatmap",
+     "DataTable",
      "DonutChart",
      "Heatmap",
      "IconButton",
@@ -15879,13 +15894,22 @@
     ]
    },
    {
-    "name": "blank",
+    "name": "repeated",
     "lines": "34-35",
+    "owners": [
+     "DataTable",
+     "Select"
+    ]
+   },
+   {
+    "name": "blank",
+    "lines": "36-37",
     "owners": [
      "BarChart",
      "CalendarHeatmap",
      "Card",
      "ChipGroup",
+     "DataTable",
      "DonutChart",
      "Heatmap",
      "IconButton",
@@ -15903,7 +15927,7 @@
    },
    {
     "name": "useChartName",
-    "lines": "36-38",
+    "lines": "38-40",
     "owners": [
      "BarChart",
      "CalendarHeatmap",
@@ -21282,224 +21306,231 @@
   "table.tsx": [
    {
     "name": "ROW_H",
-    "lines": "321",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "SEL_W,DEFAULT_W,MIN_W,FLOOR_W,WIDTH_STEP,OVERSCAN,VIRTUAL_FROM,FLING_SETTLE,DETAIL_H",
     "lines": "322",
     "owners": [
      "DataTable"
     ]
    },
    {
-    "name": "FOCUSABLE",
+    "name": "SEL_W,DEFAULT_W,MIN_W,FLOOR_W,WIDTH_STEP,OVERSCAN,VIRTUAL_FROM,FLING_SETTLE,DETAIL_H",
     "lines": "323",
     "owners": [
      "DataTable"
     ]
    },
    {
+    "name": "FOCUSABLE",
+    "lines": "324",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
     "name": "COMPOSITE",
-    "lines": "324-327",
+    "lines": "325-328",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "KEEPS_KEYS",
-    "lines": "328-329",
+    "lines": "329-330",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "UNSTOPPED",
-    "lines": "330-332",
+    "lines": "331-333",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "CELL",
-    "lines": "333-334",
+    "lines": "334-335",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "GRID",
-    "lines": "335-336",
+    "lines": "336-337",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "GROUP_BOXES",
-    "lines": "337",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "INNER_TABBABLE",
     "lines": "338",
     "owners": [
      "DataTable"
     ]
    },
    {
+    "name": "INNER_TABBABLE",
+    "lines": "339",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
     "name": "NO_SPEC",
-    "lines": "347",
+    "lines": "348",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "useAutoWidths",
-    "lines": "348-468",
+    "lines": "349-469",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "NO_KEYS",
-    "lines": "470-471",
+    "lines": "471-472",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "NONE_OPEN",
-    "lines": "472",
+    "lines": "473",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "isDetail",
-    "lines": "473-475",
+    "lines": "474-476",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "DETAIL_CELL,BAND_CELL",
-    "lines": "476",
+    "lines": "477",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "detailOf",
-    "lines": "477-478",
+    "lines": "478-479",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "geometry",
-    "lines": "482-497",
+    "lines": "483-498",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "useControlsIn",
-    "lines": "498-510",
+    "lines": "499-511",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "GroupLabel",
-    "lines": "511-516",
+    "lines": "512-517",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "DetailRow",
-    "lines": "529-587",
+    "lines": "530-588",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "useTableWarnings",
+    "lines": "590-598",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "Group",
-    "lines": "589-592",
+    "lines": "600-603",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "isGroup",
-    "lines": "593",
+    "lines": "604",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "treeLines",
-    "lines": "598-611",
+    "lines": "609-622",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "unfolded",
-    "lines": "613-625",
+    "lines": "624-636",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "sameTree",
-    "lines": "626-633",
+    "lines": "637-644",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "NO_WIDTHS",
-    "lines": "638-639",
+    "lines": "649-650",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "widthIn",
-    "lines": "640-643",
+    "lines": "651-654",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "ResizeGrip",
-    "lines": "651-684",
+    "lines": "662-695",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "WidthPanel",
-    "lines": "686-713",
+    "lines": "697-724",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "DataTable",
-    "lines": "715-2173",
+    "lines": "726-2185",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "ColumnChooser",
-    "lines": "2201-2266",
+    "lines": "2213-2278",
     "owners": [
      "ColumnChooser"
     ]
@@ -23179,6 +23210,7 @@
     "owners": [
      "BarChart",
      "CalendarHeatmap",
+     "DataTable",
      "DonutChart",
      "Heatmap",
      "IconButton",
