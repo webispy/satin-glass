@@ -9,7 +9,7 @@ import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { useAnchored } from './overlay-hooks';
 import { CheckIcon, ChevronDownIcon } from './icons';
-import { useMessages } from './messages';
+import { useMessages, useWordLang } from './messages';
 
 /** one choice of a Select or Combobox (in its `options`) */
 export type SelectOption<T extends string = string> = {
@@ -94,7 +94,7 @@ export const Select = /* @__PURE__ */ forwardRef(function Select<T extends strin
   ref: React.Ref<HTMLButtonElement>,
 ) {
   const [v, setV, resetV] = useResettable<T | null>(value, defaultValue, onChange as (v: T | null) => void);
-  const words = useMessages(), placeholder = placeholderProp ?? words.selectPlaceholder;
+  const words = useMessages(), lang = useWordLang(), placeholder = placeholderProp ?? words.selectPlaceholder;
   const flat = useMemo(() => options.flatMap((x) => (isGroup(x) ? x.options : [x])), [options]);
   const enabled = useMemo(() => flat.map((o, i) => (o.disabled ? -1 : i)).filter((i) => i >= 0), [flat]);
   const selectedIndex = flat.findIndex((o) => o.value === v);
@@ -237,6 +237,7 @@ export const Select = /* @__PURE__ */ forwardRef(function Select<T extends strin
   const error = errorProp || missing;
   const invalid = Boolean(error);
   const help = typeof error === 'string' || (error && typeof error !== 'boolean') ? error : helperText;
+  const helpLang = !errorProp && missing && !requiredMessage?.trim() ? lang(undefined, words, 'chooseRequired') : undefined;   /* the app's words are in the page's language */
   /* the filter pill, and an inline select with no label or help of its own, have no room under them: they are drawn
      bare and show neither, but the message for a missing value is still read (hidden text) */
   const bare = variant === 'filter' || (variant === 'inline' && !label && !(typeof errorProp === 'string' || (errorProp && typeof errorProp !== 'boolean') ? errorProp : helperText));
@@ -290,7 +291,7 @@ export const Select = /* @__PURE__ */ forwardRef(function Select<T extends strin
       {variant === 'filter' && label && <span id={labelId} className="sg-select__prefix" aria-hidden="true">{label}</span>}
       <span className="sg-select__value">
         {selected?.icon}
-        {selected ? <span>{selected.label}</span> : <span className="sg-select__placeholder">{placeholder}</span>}
+        {selected ? <span>{selected.label}</span> : <span className="sg-select__placeholder" lang={lang(placeholderProp, words, 'selectPlaceholder')}>{placeholder}</span>}
       </span>
       {variant === 'filter' ? <ChevronDownIcon className="sg-select__chevrons" /> : <ChevronsIcon className="sg-select__chevrons" />}
     </button>
@@ -298,11 +299,11 @@ export const Select = /* @__PURE__ */ forwardRef(function Select<T extends strin
 
   return (
     <>
-      {bare ? <>{button}{helpId && <span id={helpId} className="sg-visually-hidden">{help}</span>}</> : (
+      {bare ? <>{button}{helpId && <span id={helpId} className="sg-visually-hidden" lang={helpLang}>{help}</span>}</> : (
         <div className={cx('sg-field', variant === 'inline' ? className : undefined)} style={variant === 'inline' ? style : undefined} data-invalid={invalid || undefined} data-disabled={disabled || undefined}>
           {label && <span id={labelId} className="sg-field__label">{label}</span>}
           {button}
-          {helpId && <span id={helpId} className="sg-field__help">{help}</span>}
+          {helpId && <span id={helpId} className="sg-field__help" lang={helpLang}>{help}</span>}
         </div>
       )}
       {/* what the field shows is what it submits: a value no option has (the list changed) is kept for when its option

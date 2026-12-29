@@ -1,9 +1,9 @@
 /* The built-in words in a theme of a language they are not written in (#733 R-374), and a Combobox that changes between
    one value and many (R-320). */
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { StrictMode, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Banner, Breadcrumbs, Combobox, createTheme, describeWeekdays, NavigationPage, NavigationStack, StatusBar, StatusItem, useNavigation, ThemeProvider } from '../src';
+import { Banner, Breadcrumbs, ChipGroup, Combobox, createTheme, describeWeekdays, NavigationPage, NavigationStack, Select, StatusBar, StatusItem, useNavigation, ThemeProvider } from '../src';
 
 afterEach(cleanup);
 const ja = createTheme({ locale: 'ja-JP' }), en = createTheme({ locale: 'en-US' });
@@ -62,6 +62,24 @@ describe('the built-in words in a theme of another language say which they are i
     fireEvent.click(document.querySelector('.sg-field__clear')!);
     fireEvent.click(screen.getByText('送信'));
     expect(langOf(await screen.findByText('Choose an option'))).toBe('en-US');
+  });
+  it('Select and ChipGroup: the message of a required one left empty and Select’s text while empty, not the app’s', async () => {
+    const fields = (own?: string) => <form>
+      <Select label="果物" options={[{ value: 'a', label: '林檎' }]} required requiredMessage={own} placeholder={own} />
+      <ChipGroup label="色" name="c" options={[{ value: 'r', label: '赤' }]} required requiredMessage={own} /><button>送信</button></form>;
+    const said = () => ['.sg-select__placeholder', '.sg-field__help', '.sg-chip-group__error'].map((q) => { const e = document.querySelector(q)!; return [e.textContent, langOf(e)]; });
+    const send = async () => { fireEvent.click(screen.getByText('送信')); await waitFor(() => expect(document.querySelectorAll('.sg-field__help, .sg-chip-group__error')).toHaveLength(2)); };
+    show(fields());
+    await send();
+    expect(said()).toEqual([['Select…', 'en-US'], ['Choose an option', 'en-US'], ['Choose an option', 'en-US']]);
+    cleanup();
+    show(fields('選択'));
+    await send();
+    expect(said()).toEqual([['選択', 'ja-JP'], ['選択', 'ja-JP'], ['選択', 'ja-JP']]);
+    cleanup();
+    show(fields(), en);
+    await send();
+    expect(document.querySelectorAll('.sg-field [lang], .sg-chip-group [lang]')).toHaveLength(0);
   });
   it('the app’s words, and a theme of the words’ own language, are marked as nothing', () => {
     const all = <><StatusBar><i>a</i></StatusBar><Breadcrumbs items={crumbs} maxItems={3} /><Banner onDismiss={() => {}}>b</Banner><Combobox multiple defaultValue={['a']} options={[{ value: 'a', label: 'A' }]} /></>;

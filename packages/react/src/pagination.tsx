@@ -44,22 +44,26 @@ export const Pagination = /* @__PURE__ */ forwardRef<HTMLElement, PaginationProp
   const [compact, setCompact] = useState(false), slots = many ? pageWindow(cur, count, siblings).length : 0;
   useIsoLayoutEffect(() => {
     const el = nav.current, arrow = el?.querySelector<HTMLElement>('.sg-pagination__step');
-    if (!many || !el || !arrow) { setCompact(false); return; }
+    if (!el || !arrow) { setCompact(false); return; }
     const read = () => {
       const list = el.querySelector('.sg-pagination__pages')!;
-      /* every slot is as wide as an arrow, which shows in both forms; 2 px between the pages, 4 beside the arrows. The
-         width as laid out: a transform (a press, a scaled page) does not count */
-      const need = (slots + 2) * (parseFloat(getComputedStyle(arrow).width) || 0) + (slots - 1) * 2 + 8, box = getComputedStyle(el);
-      const room = el.clientWidth - (parseFloat(box.paddingLeft) || 0) - (parseFloat(box.paddingRight) || 0), over = el.clientWidth > 0 && room < need - 0.5;
+      let over = false;
+      if (many) {
+        /* every slot is as wide as an arrow, which shows in both forms; 2 px between the pages, 4 beside the arrows. The
+           width as laid out: a transform (a press, a scaled page) does not count */
+        const need = (slots + 2) * (parseFloat(getComputedStyle(arrow).width) || 0) + (slots - 1) * 2 + 8, box = getComputedStyle(el);
+        const room = el.clientWidth - (parseFloat(box.paddingLeft) || 0) - (parseFloat(box.paddingRight) || 0);
+        over = el.clientWidth > 0 && room < need - 0.5;
+      }
       setCompact(over);
       /* a page about to be hidden, here or by the stylesheet, hands the focus to an arrow */
-      if ((over || getComputedStyle(list).display === 'none') && list.contains((el.getRootNode() as Document | ShadowRoot).activeElement)) el.querySelector<HTMLElement>('.sg-pagination__step:not(:disabled)')?.focus({ preventScroll: true });
+      if (list.contains((el.getRootNode() as Document | ShadowRoot).activeElement) && (over || getComputedStyle(list).display === 'none')) el.querySelector<HTMLElement>('.sg-pagination__step:not(:disabled)')?.focus({ preventScroll: true });
     };
     read();
     if (typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(read); ro.observe(el);
     return () => ro.disconnect();
-  }, [many, slots, digits]);
+  }, [many, whole > 1, slots, digits]);
   return (
     /* --_digits: every slot as wide as the widest page number, so nothing shifts while the window moves */
     <nav ref={refs} lang={navLang} {...rest} aria-label={label} className={cx('sg-pagination', className)} data-wide={whole > 1 || undefined} data-compact={compact || undefined} data-digits={digits > 2 ? Math.min(digits, 7) : undefined} style={{ ...style, ['--_digits' as string]: digits } as CSSProperties}>

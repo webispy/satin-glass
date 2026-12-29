@@ -1863,6 +1863,7 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "elapsed:wordsLocale",
     "form-field:FIELD",
     "form-field:blocking",
     "form-field:checks",
@@ -1882,6 +1883,7 @@
     "form-field:watched",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "messages:useWordLang",
     "utils:DATA_NAME",
     "utils:LIBRARY_DATA",
     "utils:MessagesCtx",
@@ -1896,11 +1898,13 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:isSupplied",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
     "words:plural",
+    "words:supplied",
     "words:wordsScope"
    ],
    "core": [],
@@ -6936,7 +6940,7 @@
    ]
   },
   "Pagination": {
-   "src": "pagination.tsx:28-82",
+   "src": "pagination.tsx:28-86",
    "category": "navigation",
    "uses": [
     "ChevronLeftIcon",
@@ -8159,7 +8163,7 @@
    ]
   },
   "Select": {
-   "src": "select.tsx:92-329",
+   "src": "select.tsx:92-330",
    "category": "selection",
    "uses": [
     "CheckIcon",
@@ -8175,6 +8179,7 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "elapsed:wordsLocale",
     "form-field:FIELD",
     "form-field:blocking",
     "form-field:checks",
@@ -8195,6 +8200,7 @@
     "glass-class:glassClass",
     "messages:useLocaleOf",
     "messages:useMessages",
+    "messages:useWordLang",
     "overlay-hooks:AnchorSource",
     "overlay-hooks:CONTROL",
     "overlay-hooks:OTHER_ROLES",
@@ -8267,11 +8273,13 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:isSupplied",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
     "words:objectParticle",
     "words:plural",
+    "words:supplied",
     "words:wordsScope"
    ],
    "core": [
@@ -15710,6 +15718,7 @@
      "Banner",
      "Breadcrumbs",
      "Calendar",
+     "ChipGroup",
      "Citation",
      "CodeBlock",
      "ColumnChooser",
@@ -15731,6 +15740,7 @@
      "QuestionRequest",
      "RibbonChart",
      "SearchField",
+     "Select",
      "SequenceChart",
      "SourceList",
      "Stat",
@@ -17749,6 +17759,7 @@
      "ActionSheet",
      "Banner",
      "Breadcrumbs",
+     "ChipGroup",
      "CodeBlock",
      "ColumnChooser",
      "Combobox",
@@ -17762,6 +17773,7 @@
      "Pagination",
      "RibbonChart",
      "SearchField",
+     "Select",
      "Stat",
      "StatusBar",
      "TextField",
@@ -19429,7 +19441,7 @@
   "pagination.tsx": [
    {
     "name": "Pagination",
-    "lines": "28-82",
+    "lines": "28-86",
     "owners": [
      "Pagination"
     ]
@@ -19938,7 +19950,7 @@
    },
    {
     "name": "Select",
-    "lines": "92-329",
+    "lines": "92-330",
     "owners": [
      "Select"
     ]
@@ -23774,6 +23786,7 @@
      "Banner",
      "Breadcrumbs",
      "Calendar",
+     "ChipGroup",
      "Citation",
      "CodeBlock",
      "ColumnChooser",
@@ -23796,6 +23809,7 @@
      "QuestionRequest",
      "RibbonChart",
      "SearchField",
+     "Select",
      "SequenceChart",
      "SourceList",
      "Stat",
@@ -23825,6 +23839,7 @@
      "Banner",
      "Breadcrumbs",
      "Calendar",
+     "ChipGroup",
      "Citation",
      "CodeBlock",
      "ColumnChooser",
@@ -23847,6 +23862,7 @@
      "QuestionRequest",
      "RibbonChart",
      "SearchField",
+     "Select",
      "SequenceChart",
      "SourceList",
      "Stat",
