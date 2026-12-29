@@ -26,9 +26,9 @@ components pays for what they share once, so the rows do not add up.
 | Everything in `foundation` | 22.6 | 22.2 |
 | Everything in `layout` | 52.8 | 49.7 |
 | Everything in `navigation` | 54.4 | 51.7 |
-| Everything in `overlays` | 59.6 | 56.3 |
+| Everything in `overlays` | 60.8 | 57.5 |
 | Everything in `selection` | 74.6 | 70.7 |
-| Every component | 316.0 | 291.6 |
+| Every component | 317.4 | 292.7 |
 
 ## Stylesheets
 
@@ -37,13 +37,13 @@ bundler does for you. A category file comes on top of `css/foundation.css`.
 
 | File | Size |
 |---|---:|
-| `styles.css` | 149.5 |
-| `styles.min.css` | 64.7 |
+| `styles.css` | 150.1 |
+| `styles.min.css` | 64.9 |
 | `css/controls.css` | 15.8 |
 | `css/data.css` | 64.0 |
 | `css/feedback.css` | 6.5 |
 | `css/foundation.css` | 24.1 |
 | `css/layout.css` | 11.7 |
 | `css/navigation.css` | 15.4 |
-| `css/overlays.css` | 7.4 |
+| `css/overlays.css` | 8.0 |
 | `css/selection.css` | 12.8 |

@@ -410,6 +410,67 @@ describe('Toaster, the pile', () => {
     } finally { h.restore(); }
   });
 
+  it('counts one on its way to the pile at once, and opened meanwhile, has it back', async () => {
+    const h = held();
+    try {
+      render(<Toaster><App list={errors('A', 'B', 'C', 'D')} /></Toaster>);
+      await next(3); await h.end(); await next();   /* A is leaving for the pile */
+      expect(pile()!.textContent).toBe('1 earlier error');
+      fireEvent.click(pile()!); await flush();
+      expect(live()).toEqual(['A', 'B', 'C', 'D']);
+      await h.end();   /* the exit it did not finish has no say any more */
+      expect([live(), document.querySelectorAll('[data-leaving]').length]).toEqual([['A', 'B', 'C', 'D'], 0]);
+    } finally { h.restore(); }
+  });
+
+  it('one dismissed from the opened pile is gone though the pile is closed over it as it leaves', async () => {
+    const h = held();
+    try {
+      render(<Toaster><App list={errors('A', 'B', 'C', 'D', 'E')} /></Toaster>);
+      await next(5); await h.end();
+      fireEvent.click(pile()!); await flush(); await h.end();
+      await close('A');
+      fireEvent.click(pile()!); await flush(); await h.end();
+      expect(pile()!.textContent).toBe('1 earlier error');
+      expect(screen.queryByText('A')).toBeNull();
+    } finally { h.restore(); }
+  });
+
+  it('one called back in the same go as its exit ends is not taken away', async () => {
+    const ends: (() => void)[] = [], h = held(), real = Element.prototype.animate;
+    /* the end of an exit, told to the toaster at once */
+    Element.prototype.animate = function () { return { finished: { then: (f: () => void) => { ends.push(f); } }, cancel() {}, onfinish: null, effect: null } as unknown as Animation; };
+    try {
+      const dismissers: (() => void)[] = [];
+      render(<Toaster><App list={errors('A', 'B', 'C', 'D')} dismissers={dismissers} /></Toaster>);
+      await next(3); ends.splice(0); await next();   /* A is leaving for the pile */
+      const over = ends.splice(0);
+      act(() => { dismissers[1](); for (const f of over) f(); });
+      expect(live()).toEqual(['A', 'C', 'D']);
+    } finally { Element.prototype.animate = real; h.restore(); }
+  });
+
+  it('the second press of a double click closes no other toast; the keyboard’s next press does', async () => {
+    render(<Toaster><App list={errors('A', 'B', 'C', 'D')} /></Toaster>);
+    await next(4);
+    const x = (i: number) => document.querySelectorAll('.sg-toast:not([hidden]) .sg-toast__close')[i];
+    fireEvent.click(x(1), { detail: 1 }); await flush(); await flush();
+    fireEvent.click(x(1), { detail: 2 }); await flush(); await flush();
+    expect(shown()).toEqual(['A', 'B', 'D']);
+    fireEvent.click(x(1), { detail: 0 }); await flush(); await flush();
+    expect(shown()).toEqual(['A', 'D']);
+    fireEvent.click(x(1), { detail: 1, clientY: 60 }); await flush(); await flush();   /* pressed elsewhere: meant */
+    expect(shown()).toEqual(['A']);
+  });
+
+  it('shows a second edge only for two or more, and none once opened', async () => {
+    render(<Toaster><App list={errors('A', 'B', 'C', 'D', 'E')} /></Toaster>);
+    const edge = () => !!pile()!.querySelector('.sg-toast-pile__next');
+    await next(4); expect(edge()).toBe(false);
+    await next(); expect(edge()).toBe(true);
+    fireEvent.click(pile()!); await flush(); expect(edge()).toBe(false);
+  });
+
   it('a swipe under way when its toast is sent to the pile is over, also when the toast is called back', async () => {
     const h = held();
     try {
