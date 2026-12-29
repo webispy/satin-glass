@@ -10,6 +10,7 @@ import { useMessages, useWordLang } from './messages';
 import { IconButton } from './controls';
 import { AlertIcon, CloseIcon, ErrorIcon, InfoIcon, SuccessIcon } from './icons';
 import { shownSlot } from './badge-slot';
+import { play, animationsOf } from './waapi';
 
 /* ================================================================================================ Tooltip */
 /* scanning a toolbar: while a tooltip is open, or within 400 ms of one closing, the next one shows at once — and
@@ -105,7 +106,7 @@ export const Tooltip = /* @__PURE__ */ forwardRef<HTMLDivElement, TooltipProps>(
     /* shown again still open (an Activity hid it): it stays, without appearing again (#104) */
     const again = kept.current; kept.current = false;
     if (!again) {
-      t.getAnimations().forEach((x) => x.cancel());
+      animationsOf(t).forEach((x) => x.cancel());
       if (prefersReducedMotion(t)) fade(t, 0, 1, timing.appear);
       else animate(t, [{ opacity: 0, transform: `translate(${off[0]}px, ${off[1]}px)` }, { opacity: 1, transform: 'none' }], 'snappy');
     }
@@ -200,7 +201,7 @@ export const Tooltip = /* @__PURE__ */ forwardRef<HTMLDivElement, TooltipProps>(
        one closed while hidden (taken down open, not set up again): it goes without a fade that answers nothing */
     if (!t || instant.current || shown || kept.current) { instant.current = false; kept.current = false; done(); return; }
     let alive = true;
-    const now = () => { if (!alive) return; alive = false; if (fading === now) fading = null; t.getAnimations().forEach((a) => a.cancel()); done(); };
+    const now = () => { if (!alive) return; alive = false; if (fading === now) fading = null; animationsOf(t).forEach((a) => a.cancel()); done(); };
     fading = myFade.current = now;
     fade(t, 1, 0, timing.leave).then(() => { if (alive) { alive = false; if (fading === now) fading = null; done(); } });
     return () => { alive = false; if (fading === now) fading = null; myFade.current = null; };
@@ -331,7 +332,7 @@ export const Banner = /* @__PURE__ */ forwardRef<HTMLDivElement, BannerProps>(fu
       return [from, { ...folded, [side]: Math.abs(left) >= 0.5 ? `${-left}px` : '0px' }];
     };
     const folded = { height: '0px', paddingTop: '0px', paddingBottom: '0px', marginTop: '0px', marginBottom: '0px' };
-    d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: timing.leave, easing: easing.exit, fill: 'forwards' }).finished
+    play(d, [{ opacity: 1 }, { opacity: 0 }], { duration: timing.leave, easing: easing.exit, fill: 'forwards' }).finished
       .then(() => animate(d, measure(), CLOSE, { fill: 'forwards' }).finished)
       .then(done, done);
   };

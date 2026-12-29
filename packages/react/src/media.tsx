@@ -12,6 +12,7 @@ import { INERT } from './inert';
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from './icons';
 import { useOverlayLifecycle, useRelease, type CloseReason } from './overlay-hooks';
 import { useMessages } from './messages';
+import { play, animationsOf } from './waapi';
 
 /** one photo (or rendered item) of a MediaViewer (its `items`) */
 export type MediaItem = {
@@ -66,7 +67,7 @@ type Z = { s: number; x: number; y: number };
    viewer (its className) keeps running (#105) */
 const OWN = 'sg-media';
 const fadeOwn = (x: HTMLElement, a: number, b: number, ms: number) =>
-  x.animate([{ opacity: a }, { opacity: b }], { duration: ms, fill: b === 0 ? 'both' : 'backwards', id: OWN }).finished.then(() => undefined, () => undefined);
+  play(x, [{ opacity: a }, { opacity: b }], { duration: ms, fill: b === 0 ? 'both' : 'backwards', id: OWN }).finished.then(() => undefined, () => undefined);
 export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewerProps>(function MediaViewer({ open, onClose, items, index, defaultIndex = 0, onIndexChange, getOrigin, actions, 'aria-label': labelProp, labels = {}, className, onKeyDown, onFocus, ...rest }, ref) {
   const words = useMessages(), label = labelProp ?? words.mediaViewer;
   const n = items.length;
@@ -260,7 +261,7 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
        thumbnail, the backdrop and the bars faded out), which would apply again once the entrance let go. Each part
        is taken from where it is drawn and the exit's animations are stopped, so the viewer turns round */
     /* the viewer's own animations only (OWN): not an app's on its className, nor the bars' CSS transitions */
-    const own = (x: Element) => x.getAnimations().filter((a) => a.id === OWN);
+    const own = (x: Element) => animationsOf(x).filter((a) => a.id === OWN);
     const held = (x: Element | null | undefined) => {
       const running = x ? own(x) : [];
       if (!x || !running.length) return null;
@@ -274,7 +275,7 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
        transform, left inline for the exit to start from, would show again once the entrance let go */
     el.querySelectorAll<HTMLElement>('.sg-media__dismiss').forEach((x) => { if (x !== l) own(x).forEach((a) => a.cancel()); x.style.transform = ''; });
     /* a zoomed photo was easing back to 1 as it closed: from there to 1, not at once */
-    el.querySelectorAll<HTMLElement>('.sg-media__frame').forEach((f) => { const w = held(f); if (w && w.transform !== 'none') f.animate([{ transform: w.transform }, { transform: 'none' }], { duration: 220, easing: easing.move, fill: 'backwards', id: OWN }); });
+    el.querySelectorAll<HTMLElement>('.sg-media__frame').forEach((f) => { const w = held(f); if (w && w.transform !== 'none') play(f, [{ transform: w.transform }, { transform: 'none' }], { duration: 220, easing: easing.move, fill: 'backwards', id: OWN }); });
     const chromeEls = [...el.querySelectorAll<HTMLElement>('.sg-media__bar, .sg-media__caption, .sg-media__nav')].map((x) => [x, held(x)] as const);
     /* no item to open out of (`items` empty): the viewer fades in with its bar */
     if (prefersReducedMotion(el) || !l) return fadeOwn(el, was.el?.opacity ?? 0, 1, timing.appear);
@@ -323,10 +324,10 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
     if (!l) return fadeOwn(el, 1, 0, 160).then(restore);
     const now = getComputedStyle(l).transform;
     const start = now && now !== 'none' ? now : 'none';
-    if (f && f.style.transform) f.animate([{ transform: f.style.transform }, { transform: 'none' }], { duration: 220, easing: easing.move, fill: 'both', id: OWN });
+    if (f && f.style.transform) play(f, [{ transform: f.style.transform }, { transform: 'none' }], { duration: 220, easing: easing.move, fill: 'both', id: OWN });
     const st = stage.current, to = origin(atRef.current, st ? { w: st.clientWidth, h: st.clientHeight } : box);
-    if (to) return l.animate([{ transform: start, clipPath: to.full }, { transform: to.transform, clipPath: to.clip }], { duration: timing.mediaReturn, easing: easing.move, fill: 'both', id: OWN }).finished.then(restore, restore);
-    return l.animate([{ transform: start, opacity: 1 }, { transform: `${start === 'none' ? '' : start} scale(0.94)`, opacity: 0 }], { duration: 180, easing: 'ease-in', fill: 'both', id: OWN }).finished.then(restore, restore);
+    if (to) return play(l, [{ transform: start, clipPath: to.full }, { transform: to.transform, clipPath: to.clip }], { duration: timing.mediaReturn, easing: easing.move, fill: 'both', id: OWN }).finished.then(restore, restore);
+    return play(l, [{ transform: start, opacity: 1 }, { transform: `${start === 'none' ? '' : start} scale(0.94)`, opacity: 0 }], { duration: 180, easing: 'ease-in', fill: 'both', id: OWN }).finished.then(restore, restore);
   }, release);
   useEffect(() => () => { if (hiddenThumb.current) hiddenThumb.current.style.visibility = ''; }, []);
   /* the track goes to the committed index: on the paging spring (or the reduced-motion fade) when it changed — by
@@ -437,7 +438,7 @@ export const MediaViewer = /* @__PURE__ */ forwardRef<HTMLDivElement, MediaViewe
       pulled.current = y || x ? l : null;
       /* finished entrance / settle animations hold their end state (fill): let go of them, the finger rules now.
          Once per gesture: getAnimations() flushes styles, and per move it cost a style recalculation a frame */
-      if (!freed) { freed = true; l.getAnimations().forEach((a) => a.cancel()); backdrop.current?.getAnimations().forEach((a) => a.cancel()); }
+      if (!freed) { freed = true; animationsOf(l).forEach((a) => a.cancel()); if (backdrop.current) animationsOf(backdrop.current).forEach((a) => a.cancel()); }
       const h = live.current.box.h;
       const k = 1 - Math.min(0.3, Math.abs(y) / (h * 1.6));
       l.style.transform = y || x ? `translate(${x}px, ${y}px) scale(${k})` : '';

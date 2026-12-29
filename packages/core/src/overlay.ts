@@ -1,5 +1,6 @@
 /* Overlay helpers: anchored placement, the "bloom" open/close motion, focus management and a layer stack. */
 import { animate, motionFor, prefersReducedMotion, type SpringName } from './motion';
+import { play, animationsOf } from './waapi';
 /* springs named here resolve against the panel's motion personality (nearest [data-sg-motion]) */
 
 /* ---------------------------------------------------------------- placement */
@@ -121,7 +122,7 @@ export const easing = {
 /** The panel grows out of its anchor (per-axis start scale: it unfolds away from the anchor) with an overshoot;
     its content settles a beat later. Cancels a running exit, so re-opening mid-close just turns around. */
 export function bloomIn(panel: HTMLElement, origin: { x: number; y: number }, from: number | [number, number] = 0.55, spring: SpringName = 'bouncy'): Promise<void> {
-  panel.getAnimations().forEach((a) => a.cancel());
+  animationsOf(panel).forEach((a) => a.cancel());
   panel.style.transformOrigin = `${origin.x}px ${origin.y}px`;
   if (prefersReducedMotion(panel)) return fade(panel, 0, 1, timing.appear);   /* no growing: a short fade */
   /* how far it unfolds follows the personality (its squash; lively as given): calm opens from closer to full size,
@@ -130,7 +131,7 @@ export function bloomIn(panel: HTMLElement, origin: { x: number; y: number }, fr
   const grow = (f: number) => Math.max(0.15, 1 - (1 - f) * reach);
   const [sx, sy] = (typeof from === 'number' ? [from, from] : from).map(grow);
   const a = animate(panel, [{ transform: `scale(${sx.toFixed(3)}, ${sy.toFixed(3)})` }, { transform: 'scale(1)' }], spring);
-  const o = panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: spring === 'pop' ? 70 : 120, easing: 'linear', fill: 'backwards' });
+  const o = play(panel, [{ opacity: 0 }, { opacity: 1 }], { duration: spring === 'pop' ? 70 : 120, easing: 'linear', fill: 'backwards' });
   const content = panel.querySelector<HTMLElement>('[data-sg-content]');
   if (content) animate(content, [{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], 'snappy', { delay: spring === 'pop' ? 25 : 40 });
   return Promise.all([a.finished, o.finished]).then(() => undefined, () => undefined);
@@ -138,16 +139,16 @@ export function bloomIn(panel: HTMLElement, origin: { x: number; y: number }, fr
 
 /** Folds back toward the anchor (to its origin): a quick ease-in, gone in `duration` (`timing.fold` unless given). */
 export function bloomOut(panel: HTMLElement, to: number | [number, number] = 0.9, duration: number = timing.fold): Promise<void> {
-  if (prefersReducedMotion(panel)) { panel.getAnimations().forEach((a) => a.cancel()); return fade(panel, 1, 0, timing.leave); }
-  panel.getAnimations().forEach((a) => a.cancel());
+  if (prefersReducedMotion(panel)) { animationsOf(panel).forEach((a) => a.cancel()); return fade(panel, 1, 0, timing.leave); }
+  animationsOf(panel).forEach((a) => a.cancel());
   const [sx, sy] = typeof to === 'number' ? [to, to] : to;
-  const a = panel.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: `scale(${sx}, ${sy})`, opacity: 0 }], { duration, easing: easing.fold, fill: 'both' });
+  const a = play(panel, [{ transform: 'scale(1)', opacity: 1 }, { transform: `scale(${sx}, ${sy})`, opacity: 0 }], { duration, easing: easing.fold, fill: 'both' });
   return a.finished.then(() => undefined, () => undefined);
 }
 
 export function fade(el: HTMLElement, a: number, b: number, ms: number) {
   /* fading out holds the end (the element is about to go); fading in lets go, as animate() does */
-  return el.animate([{ opacity: a }, { opacity: b }], { duration: ms, fill: b === 0 ? 'both' : 'backwards' }).finished.then(() => undefined, () => undefined);
+  return play(el, [{ opacity: a }, { opacity: b }], { duration: ms, fill: b === 0 ? 'both' : 'backwards' }).finished.then(() => undefined, () => undefined);
 }
 
 /* ---------------------------------------------------------------- focus */

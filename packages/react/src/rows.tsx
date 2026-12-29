@@ -11,6 +11,7 @@ import { Children, cloneElement, Fragment, isValidElement, useRef, useState, typ
 import { animate, loop, motionFor, prefersReducedMotion, Spring } from '@satin-glass/core';
 import { useIsoLayoutEffect } from './utils';
 import { activeIn } from './elapsed';
+import { play, animationsOf } from './waapi';
 
 /** the props the list gives its rows */
 export type RowPhase = {
@@ -162,14 +163,14 @@ export function useRows(children: ReactNode, list: RefObject<HTMLElement | null>
            popped in yet */
         if (!leave && li.dataset[MOVING] !== undefined) { release(li); const m = li.querySelector<HTMLElement>(mark); if (m) m.style.transform = ''; }
         if (leave) gone(k);
-        else if (!run) li.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, fill: 'backwards' });
+        else if (!run) play(li, [{ opacity: 0 }, { opacity: 1 }], { duration: 140, fill: 'backwards' });
         continue;
       }
       const m = li.querySelector<HTMLElement>(mark);
       /* a finished animation left in place (the mark's pop) keeps a layer of its own, which Safari does not clip with the
          folding row: it showed as a broken afterimage. Nothing of it is visible any more, so it goes (only the mark's
          own: a running state's pulse inside it stays) */
-      if (leave && m) for (const a of m.getAnimations()) a.cancel();
+      if (leave && m) for (const a of animationsOf(m)) a.cancel();
       run?.halt();
       starts.push({ li, k, leave, run, m, from: 0 });
     }

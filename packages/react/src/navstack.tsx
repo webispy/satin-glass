@@ -15,6 +15,7 @@ import { Button } from './controls';
 import { ChevronLeftIcon } from './icons';
 import { INERT } from './inert';
 import { useMessages, useWordLang } from './messages';
+import { animationsOf } from './waapi';
 
 /** what useNavigation returns: the stack's actions and how deep it is */
 export type NavigationApi = {
@@ -107,7 +108,7 @@ export const NavigationStack = /* @__PURE__ */ forwardRef<HTMLDivElement, Naviga
   /* the pages hold where a move ends until done() clears them in the same task: let go at the finish and the page
      below flashed back over the screen for a frame */
   const HOLD = { fill: 'both' } as const;
-  const clear = (...els: (HTMLElement | null)[]) => { for (const el of els) el?.getAnimations().forEach((a) => a.cancel()); };
+  const clear = (...els: (HTMLElement | null)[]) => { for (const el of els) if (el) animationsOf(el).forEach((a) => a.cancel()); };
   /* the three layers' timings from their seeds (stackSeeds): equal seeds share one timing; null, a layer already at
      its place, goes there at once and holds */
   const layerTimings = (el: HTMLElement | null, seeds: { top: number | null; below: number | null; shade: number | null }) => {

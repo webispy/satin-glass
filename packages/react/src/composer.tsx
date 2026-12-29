@@ -26,6 +26,7 @@ import { languageOf } from './words';
 import { formatBytes, numberFormat } from './number-format';
 import { useTheme } from './foundation';
 import { anchorsPanelIn } from './overlay-hooks';
+import { play } from './waapi';
 
 type ComposerWords = {
   field?: string; send?: string; stop?: string; sending?: string; answering?: string; stopping?: string; attach?: string;
@@ -582,7 +583,7 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
       ghost.style.setProperty('--_radius', 'var(--_sg-composer-inner)');
       /* first in the composer, so the cards sliding into its place are drawn over it, not under a fading copy */
       host.insertBefore(ghost, host.firstChild); ghosts.add(ghost);
-      const a = ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: timing.leave, easing: easing.exit, fill: 'forwards' });
+      const a = play(ghost, [{ opacity: 1 }, { opacity: 0 }], { duration: timing.leave, easing: easing.exit, fill: 'forwards' });
       const drop = () => { ghost.remove(); ghosts.delete(ghost); };
       a.finished.then(drop, drop);
     };
@@ -619,7 +620,7 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
         if (from === undefined || typeof (c as HTMLElement).animate !== 'function') continue;   /* a card added in the same change */
         const dx = from - x;
         if (Math.abs(dx) < 0.5) continue;
-        const a = (c as HTMLElement).animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { ...springTiming({ response: motionFor(c).smooth.response, damping: 1 }, c), fill: 'backwards' });
+        const a = play(c, [{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { ...springTiming({ response: motionFor(c).smooth.response, damping: 1 }, c), fill: 'backwards' });
         slides.set(c, { a, dx, batch });
         a.finished.then(() => { if (slides.get(c)?.a === a) slides.delete(c); }, () => {});
       }
@@ -847,14 +848,14 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
     /* the floating shadow's layer is there in a dock only (its ::before has content) */
     const layer = getComputedStyle(c, '::before').content;
     ledgeAnims.current = [
-      c.animate([{ marginTop: `${from.room}px` }, { marginTop: `${to.room}px` }], o),
-      p.animate(ledgeFrames(c, p, from, to), o),
+      play(c, [{ marginTop: `${from.room}px` }, { marginTop: `${to.room}px` }], o),
+      play(p, ledgeFrames(c, p, from, to), o),
       /* and how much of the ledge shows (what is above the card's edge, d down behind it; signed, read as 0 below 0, so
          a ledge brought back from wholly behind the card is followed, not led): the floating shadow's top,
          on the card's layer that casts it (::before), so nothing else restyles each frame. An animation of its own:
          WebKit drops a margin animated in the same keyframes as a custom property */
       ...(layer && layer !== 'none' && layer !== 'normal'
-        ? [c.animate([{ '--_sg-composer-room': `${p.offsetHeight - from.d}px` }, { '--_sg-composer-room': `${p.offsetHeight - to.d}px` }], { ...o, pseudoElement: '::before' })]
+        ? [play(c, [{ '--_sg-composer-room': `${p.offsetHeight - from.d}px` }, { '--_sg-composer-room': `${p.offsetHeight - to.d}px` }], { ...o, pseudoElement: '::before' })]
         : []),
     ];
     return ledgeAnims.current;
@@ -896,7 +897,7 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
       if (!first && !said) { ledgeStop(); return; }
       if (reduced()) {
         ledgeStop();
-        if (at.op < 1) ledgeAnims.current = [p.animate([{ opacity: at.op }, { opacity: 1 }], { duration: timing.appear, easing: easing.settle })];
+        if (at.op < 1) ledgeAnims.current = [play(p, [{ opacity: at.op }, { opacity: 1 }], { duration: timing.appear, easing: easing.settle })];
         return;
       }
       /* taller words while shown: it starts as far down as the room is short of it, so it never covers what is above */
@@ -940,7 +941,7 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
        that takes the ledge off the page */
     const go = (from: LedgeAt, duration: number) => {
       const run = reduced
-        ? (ledgeStop(), ledgeAnims.current = [p.animate([{ opacity: from.op }, { opacity: 0 }], { duration, easing: easing.exit, fill: 'forwards' })])
+        ? (ledgeStop(), ledgeAnims.current = [play(p, [{ opacity: from.op }, { opacity: 0 }], { duration, easing: easing.exit, fill: 'forwards' })])
         : ledgeMove(c, p, { ...from, d: Math.max(from.d, hNow - from.room) }, { room: 0, d: hNow, op: 0 }, { duration, easing: easing.exit });
       Promise.all(run.map((a) => a.finished)).then(() => { if (alive && ledgeAnims.current === run) done(); }, () => {});
     };

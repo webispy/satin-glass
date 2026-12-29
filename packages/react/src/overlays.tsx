@@ -15,6 +15,7 @@ import { CheckIcon, ChevronDownIcon, CloseIcon, ErrorIcon, InfoIcon, SuccessIcon
 import { AnchorSource, enterEdge, exitEdge, scrimAt, scrimIn, scrimOut, track, useAnchored, useOverlayLifecycle, usePanelScroll, revealFocus, useRelease, useSwipeAnswer, useSwipeRelease, type Anchor, type CloseReason } from './overlay-hooks';
 import { useMessages, useWordLang } from './messages';
 import { shownSlot } from './badge-slot';
+import { play, animationsOf } from './waapi';
 export type { CloseReason } from './overlay-hooks';
 
 /* ================================================================================================ Dialog */
@@ -126,7 +127,7 @@ export const Sheet = /* @__PURE__ */ forwardRef<HTMLDivElement, SheetProps>(func
   /* a bloom (wide) is core's and not tracked: crossing to the edge path mid-bloom (the window resized across 900 px)
      it is cancelled outright, as bloomIn and bloomOut cancel the panel's animations themselves */
   const bloomed = useRef<HTMLElement | null>(null);   /* the panel element that bloomed last (a new mount is a new one) */
-  const unbloom = (p: HTMLElement) => { if (bloomed.current === p) { bloomed.current = null; p.getAnimations().forEach((a) => a.cancel()); } };
+  const unbloom = (p: HTMLElement) => { if (bloomed.current === p) { bloomed.current = null; animationsOf(p).forEach((a) => a.cancel()); } };
 
   const { mounted } = useOverlayLifecycle(open, (from) => {
     const p = panel.current!;
@@ -156,7 +157,7 @@ export const Sheet = /* @__PURE__ */ forwardRef<HTMLDivElement, SheetProps>(func
         d = dy;
         y = dy > 0 && canSwipe.current ? dy : Math.sign(dy) * Math.sqrt(Math.abs(dy)) * 2;
         fling.clear();
-        p.getAnimations().forEach((a) => a.cancel()); bloomed.current = null;   /* a bloom too: the exit leaves what follows running */
+        animationsOf(p).forEach((a) => a.cancel()); bloomed.current = null;   /* a bloom too: the exit leaves what follows running */
         p.style.transform = `translateY(${y}px)`;
         scrimAt(scrim.current, Math.max(0, 1 - y / (p.offsetHeight * 1.2)));
       },
@@ -854,7 +855,7 @@ export const ContextMenu = /* @__PURE__ */ forwardRef<HTMLDivElement, ContextMen
     const n = openings.current, gone = () => { if (openings.current === n) setState((s) => ({ ...s, rect: null, clone: null })); };   /* the copy let go with it */
     if (lift.current && prefersReducedMotion(lift.current)) clear.then(gone);   /* it never lifted: with the scrim */
     else if (lift.current) {
-      lift.current.animate([{ transform: 'scale(1.03)' }, { transform: 'scale(1)' }], { duration: timing.liftReturn, easing: easing.settle, fill: 'both' })
+      play(lift.current, [{ transform: 'scale(1.03)' }, { transform: 'scale(1)' }], { duration: timing.liftReturn, easing: easing.settle, fill: 'both' })
         .finished.then(gone, gone);
     }
     setState((s) => ({ ...s, open: false }));
@@ -1059,10 +1060,10 @@ function closeCuts(r: HTMLElement): () => void {
   place();
   const scrolled = () => place(true);
   r.addEventListener('scroll', scrolled, { passive: true });
-  const ro = new ResizeObserver(() => place());
-  ro.observe(r);
-  for (const c of cards) ro.observe(c, { box: 'border-box' });
-  return () => { r.removeEventListener('scroll', scrolled); ro.disconnect(); cards.forEach(clear); r.removeAttribute('data-sg-scrolls'); r.style.removeProperty('--_bar'); };
+  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => place()) : null;   /* missing in jsdom (#818) */
+  ro?.observe(r);
+  for (const c of cards) ro?.observe(c, { box: 'border-box' });
+  return () => { r.removeEventListener('scroll', scrolled); ro?.disconnect(); cards.forEach(clear); r.removeAttribute('data-sg-scrolls'); r.style.removeProperty('--_bar'); };
 }
 /* an inline style as the app gave it, compared with the one before: the same declarations, in any order */
 function sameStyle(a: CSSProperties | undefined, b: CSSProperties | undefined): boolean {
@@ -1258,9 +1259,10 @@ export const Toaster = /* @__PURE__ */ forwardRef<HTMLDivElement, Omit<HTMLAttri
     const soon = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(placeStack); };
     /* what is watched: the toasts' own size, the top panel and its handles (their sizes, a drawer let go, its side
        changed); the page's own content is not (a stream of messages under a toast costs nothing here) */
-    const ro = new ResizeObserver(soon);
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(soon) : null;   /* missing in jsdom (#818) */
     let watched: HTMLElement | undefined;
     const observeAll = () => {
+      if (!ro) return;
       ro.disconnect();
       ro.observe(r);
       for (const c of r.children) ro.observe(c, { box: 'border-box' });   /* each toast: one can grow sideways without the region changing */
@@ -1301,7 +1303,7 @@ export const Toaster = /* @__PURE__ */ forwardRef<HTMLDivElement, Omit<HTMLAttri
     win?.addEventListener('resize', soon);
     vv?.addEventListener('resize', soon); vv?.addEventListener('scroll', soon);
     return () => {
-      cancelAnimationFrame(raf); ro.disconnect(); inPanel.disconnect(); cards.disconnect(); panels.disconnect(); marks.disconnect(); rewatch.disconnect();
+      cancelAnimationFrame(raf); ro?.disconnect(); inPanel.disconnect(); cards.disconnect(); panels.disconnect(); marks.disconnect(); rewatch.disconnect();
       win?.removeEventListener('resize', soon); vv?.removeEventListener('resize', soon); vv?.removeEventListener('scroll', soon);
     };
   }, [shown, placeStack]);
@@ -1408,8 +1410,8 @@ function ToastView({ t, edge, toaster, hidden, open, onDone }: { t: ToastItem; e
     /* (one that turned round is not done: its exit is cancelled) */
     const run = ++exit.current, done = () => { if (exit.current === run) onDone(); };
     /* (into the pile, its words go first: the button's come up where they were) */
-    if (t.toPile && !reduced) for (const k of e.children) k.animate([{ opacity: 1 }, { opacity: 0 }], { duration: timing.toastOut / 2, fill: 'both' });
-    el.current.animate(reduced ? [{ opacity }, { opacity: 0 }] : t.toPile ? [{ transform: from, opacity, transformOrigin: edge, ...cutTo(e, edge, e.offsetHeight) }, { opacity, offset: 0.5 }, { ...asPile(e, edge, slot), opacity: 0 }] : [{ transform: from, opacity }, { transform: `translateY(${sign * 24}px) scale(0.96)`, opacity: 0 }], { duration: reduced ? timing.leave : timing.toastOut, easing: easing.exit, fill: 'both' })
+    if (t.toPile && !reduced) for (const k of e.children) play(k, [{ opacity: 1 }, { opacity: 0 }], { duration: timing.toastOut / 2, fill: 'both' });
+    play(el.current, reduced ? [{ opacity }, { opacity: 0 }] : t.toPile ? [{ transform: from, opacity, transformOrigin: edge, ...cutTo(e, edge, e.offsetHeight) }, { opacity, offset: 0.5 }, { ...asPile(e, edge, slot), opacity: 0 }] : [{ transform: from, opacity }, { transform: `translateY(${sign * 24}px) scale(0.96)`, opacity: 0 }], { duration: reduced ? timing.leave : timing.toastOut, easing: easing.exit, fill: 'both' })
       .finished.then(done, done);
   }, [onDone, sign, edge, toaster.giveBack, toaster.leaving, toaster.pile, toaster.pressed, t.id, t.piled, t.toPile]);
   const leaveNow = useLatest(leave), out = useLatest(sign);   /* the toaster may be moved to the other edge while it shows */
@@ -1437,7 +1439,7 @@ function ToastView({ t, edge, toaster, hidden, open, onDone }: { t: ToastItem; e
         words = e.firstElementChild ? Number(getComputedStyle(e.firstElementChild).opacity || 1) : 1;
       }
       exit.current++;
-      for (const x of [e, ...e.children]) x.getAnimations().forEach((a) => a.cancel());
+      for (const x of [e, ...e.children]) animationsOf(x).forEach((a) => a.cancel());
       leaving.current = false; e.inert = false; e.removeAttribute('data-leaving');
       for (const p of ['transform', 'width', 'top', 'bottom']) e.style.removeProperty(p);
     }
@@ -1445,14 +1447,14 @@ function ToastView({ t, edge, toaster, hidden, open, onDone }: { t: ToastItem; e
     /* turned round on its way out: from where it is (the change of slot is glided below, as for the others) */
     if (turn && !prefersReducedMotion(e)) {
       animate(e, [turn, { transform: 'none', opacity: 1, transformOrigin: edge, zIndex: -1, ...(turn.clipPath && cutTo(e, edge, e.offsetHeight)) }], 'smooth');
-      for (const k of e.children) k.animate([{ opacity: words }, { opacity: 1 }], { duration: timing.appear });
+      for (const k of e.children) play(k, [{ opacity: words }, { opacity: 1 }], { duration: timing.appear });
       return;
     }
     if (t.piled || prefersReducedMotion(e)) { fade(e, 0, 1, timing.appear); return; }
     /* back in the stack: out from behind it, as the button's card coming forward. Under the others until it is there,
        its words only once it is mostly out */
     animate(e, [{ ...asPile(e, edge, slotOf(e, edge)), zIndex: -1 }, { transform: 'none', transformOrigin: edge, zIndex: -1, ...cutTo(e, edge, e.offsetHeight) }], 'smooth');
-    for (const k of e.children) k.animate([{ opacity: 0 }, { opacity: 1 }], { duration: timing.appear, delay: 100, fill: 'backwards' });
+    for (const k of e.children) play(k, [{ opacity: 0 }, { opacity: 1 }], { duration: timing.appear, delay: 100, fill: 'backwards' });
   }, [hidden, t.out]);
   useIsoLayoutEffect(() => {
     const e = el.current!;
@@ -1463,7 +1465,7 @@ function ToastView({ t, edge, toaster, hidden, open, onDone }: { t: ToastItem; e
     const off = drag(e, {
       axis: 'y', threshold: 4,
       /* not once it has begun to leave (pushed out mid-drag): the drag would cancel its exit and cut it short */
-      move: ({ dy }) => { if (leaving.current) return; const y = dy * out.current > 0 ? dy : dy * 0.25; e.getAnimations().forEach((a) => a.cancel()); e.style.transform = `translateY(${y}px)`; },
+      move: ({ dy }) => { if (leaving.current) return; const y = dy * out.current > 0 ? dy : dy * 0.25; animationsOf(e).forEach((a) => a.cancel()); e.style.transform = `translateY(${y}px)`; },
       end: ({ dy, vy }, cancelled) => {
         if (leaving.current) return;
         if (!cancelled && (dy * out.current > 30 || vy * out.current > 600)) leaveNow.current();

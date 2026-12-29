@@ -2,6 +2,7 @@ import {
   springs, motions, defaultMotion, reducedMotion, springAt, springDuration, springEasing,
   type SpringParams, type SpringName, type MotionName, type Motion, type SpringStart,
 } from '@satin-glass/tokens';
+import { play } from './waapi';
 
 export { springs, motions, defaultMotion, reducedMotion, springAt, springDuration, springEasing };
 export type { SpringParams, SpringName, MotionName, Motion, SpringStart };
@@ -102,11 +103,12 @@ export function springTiming(s: SpringName | SpringParams, el?: Element | null, 
 }
 
 /** element.animate with a spring. Returns the browser's Animation: its `finished` resolves at the end, and rejects when
-    the animation is cancelled. */
+    the animation is cancelled. Where the page has no Web Animations (such as jsdom in unit tests), it returns an
+    Animation that has already finished: `finished` resolves at once, and cancelling it does nothing. */
 /* fill 'backwards' by default: the first frame holds through a delay, and once finished the animation lets go, so the
    element's own style (where nearly every motion ends) shows again. A finished fill kept its own compositing layer
    (Safari drew afterimages from it) and masked any later inline style or class change on the same property. Pass
    fill 'both' or 'forwards' only to hold an end state that is not the element's own until something removes it. */
 export function animate(el: Element, keyframes: Keyframe[], spring: SpringName | SpringParams, extra: KeyframeAnimationOptions = {}): Animation {
-  return el.animate(keyframes, { fill: 'backwards', ...springTiming(spring, el), ...extra });
+  return play(el, keyframes, { fill: 'backwards', ...springTiming(spring, el), ...extra });
 }

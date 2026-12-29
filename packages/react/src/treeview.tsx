@@ -25,6 +25,7 @@ import { Portal, useLocale } from './foundation';
 import { cx, dataAttrs, DEV, type DataAttributes, useControllable, useIsoLayoutEffect, useMergedRefs, useStableId, warnOnce } from './utils';
 import { blank, useDevWarning } from './dev-warning';
 import { createTypeAhead } from './typeahead';
+import { animationsOf } from './waapi';
 
 /** One item of a TreeView, a branch when it has children (loaded or still to load) */
 export type TreeItem = {
@@ -599,7 +600,7 @@ export const TreeView = /* @__PURE__ */ forwardRef<HTMLDivElement, TreeViewProps
   useIsoLayoutEffect(() => {
     const t = tipEl.current;
     if (!tipIn || !t) return;
-    t.getAnimations().forEach((x) => x.cancel());
+    animationsOf(t).forEach((x) => x.cancel());
     if (prefersReducedMotion(t)) fade(t, 0, 1, timing.appear);
     else animate(t, [{ opacity: 0, transform: `translateY(${t.dataset.side === 'bottom' ? -4 : 4}px)` }, { opacity: 1, transform: 'none' }], 'snappy');
     const pop = pushLayer(() => hideTip(), false, t);
@@ -630,7 +631,7 @@ export const TreeView = /* @__PURE__ */ forwardRef<HTMLDivElement, TreeViewProps
     const gone = () => setTip((x) => (x === tip ? null : x));
     if (!t) { gone(); return; }
     let alive = true;
-    t.getAnimations().forEach((x) => x.cancel());
+    animationsOf(t).forEach((x) => x.cancel());
     fade(t, 1, 0, timing.leave).then(() => { if (alive) gone(); });
     return () => { alive = false; };
   }, [tip]);
