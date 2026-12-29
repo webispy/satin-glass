@@ -111,7 +111,7 @@ jobs:
           # how the night ended: a job out of its time ends as cancelled, as does one in a run cancelled by hand
           case "$PLAN/$ENDED" in
             success/failure) how="failed" ;;
-            success/*) how="did not finish ($ENDED: out of time, or stopped)" ;;
+            success/*) how="did not finish ($ENDED: no runner came, out of time, or stopped)" ;;
             *) how="did not run (the plan job: $PLAN)" ;;
           esac
           run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

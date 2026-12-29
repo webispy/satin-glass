@@ -249,7 +249,7 @@ for (const [name, job, subject] of [['nightly.yml', 'webkit-macos', 'WebKit on m
       const title = /^\s*title="(Nightly [^"$]+)"$/m.exec(script)?.[1];
       assert.ok(title, 'a fixed title');
       assert.match(post('success', 'failure'), new RegExp(`^issue\ncreate\n-R\no/r\n--title\n${title}\n--body\n${subject} failed on main at bbb: https://github\\.com/o/r/actions/runs/7\n\nCommits since the last night that passed: https://github\\.com/o/r/compare/aaa\\.\\.\\.bbb\n`));
-      assert.match(post('success', 'cancelled'), new RegExp(`\n${subject} did not finish \\(cancelled: out of time, or stopped\\) on main at bbb: `));
+      assert.match(post('success', 'cancelled'), new RegExp(`\n${subject} did not finish \\(cancelled: no runner came, out of time, or stopped\\) on main at bbb: `));
       assert.match(post('failure', 'skipped'), new RegExp(`\n${subject} did not run \\(the plan job: failure\\) on main at bbb: `));
       /* an issue still open: a comment on it */
       assert.match(post('success', 'cancelled', '41'), new RegExp(`^issue\ncomment\n41\n-R\no/r\n--body\n${subject} did not finish `));
