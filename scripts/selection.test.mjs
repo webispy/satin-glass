@@ -217,20 +217,20 @@ test('run.mjs: a change that only registers new suites picks them; any other cha
   const base = readFileSync(new URL('../tests/e2e/run.mjs', import.meta.url), 'utf8');
   const anchor = "perEngine(checks, 'prose', 'spec/prose.spec.mjs');";
   assert.ok(base.includes(anchor));
-  const reg = base.replace(anchor, `${anchor}\n/* a new suite */\nperEngine(checks, 'new thing', 'new-thing.mjs');`).replace("'spec/prose.spec.mjs': 6,", "'spec/prose.spec.mjs': 6, 'new-thing.mjs': 9,");
+  const reg = base.replace(anchor, `${anchor}\n/* a new suite */\nperEngine(checks, 'new thing', 'new-thing.mjs');`);
   assert.deepEqual(addedSuites(base, reg), ['new-thing.mjs']);
-  assert.deepEqual(addedSuites(base, base.replace(anchor, `${anchor}\nperEngine(motion, 'two', 'two.mjs');`)), ['two.mjs'], 'without an estimate');
+  assert.deepEqual(addedSuites(base, base.replace(anchor, `${anchor}\nperEngine(motion, 'two', 'two.mjs');`)), ['two.mjs'], 'without a comment');
   assert.equal(addedSuites(base, base), null, 'nothing added');
-  assert.equal(addedSuites(base, reg.replace("'spec/settings.spec.mjs': 4", "'spec/settings.spec.mjs': 5")), null, 'an estimate changed too');
+  assert.equal(addedSuites(base, reg.replace("'spec/blur-budget.spec.mjs': 0.8", "'spec/blur-budget.spec.mjs': 0.7")), null, 'a number of the runner changed too');
   assert.equal(addedSuites(base, reg.replace("process.env.E2E_RETRY !== '0'", "process.env.E2E_RETRY !== '1'")), null, 'the runner changed too');
   assert.equal(addedSuites(base, base.replace(anchor, `perEngine(checks, 'prose', 'prose2.mjs');`)), null, 'a suite replaced');
   assert.equal(addedSuites(base, `${reg}\nif (x) checks.push(['n', 'new-thing.mjs', {}]);`), null, 'the new suite named elsewhere too');
   assert.equal(addedSuites(base, base.replace(anchor, `${anchor}\nperEngine(checks, 'p', 'spec/prose.spec.mjs');`)), null, 'a suite the base already runs');
   assert.equal(addedSuites(base, reg.replace("'spec/overflow.spec.mjs', {", "'overflow .mjs', {")), null, 'a space put into a file name');
   /* a Playwright Test spec (tests/e2e/spec, #60), registered the same way by its path */
-  const spec = base.replace(anchor, `${anchor}\nperEngine(checks, 'new spec', 'spec/new-thing.spec.mjs');`).replace("'spec/prose.spec.mjs': 6,", "'spec/prose.spec.mjs': 6, 'spec/new-thing.spec.mjs': 9,");
+  const spec = base.replace(anchor, `${anchor}\nperEngine(checks, 'new spec', 'spec/new-thing.spec.mjs');`);
   assert.deepEqual(addedSuites(base, spec), ['spec/new-thing.spec.mjs'], 'a spec');
-  assert.equal(addedSuites(base, spec.replace("'spec/settings.spec.mjs': 4", "'spec/settings.spec.mjs': 5")), null, 'a spec, and an estimate changed too');
+  assert.equal(addedSuites(base, spec.replace("'spec/blur-budget.spec.mjs': 0.8", "'spec/blur-budget.spec.mjs': 0.7")), null, 'a spec, and a number of the runner changed too');
   assert.equal(addedSuites(base, base.replace("'spec/edge.spec.mjs');", "'spec/edge2.spec.mjs');")), null, 'a spec replaced');
   /* and through affected.mjs, against a commit (the working tree is the head) */
   assert.equal(pick('tests/e2e/run.mjs').all, true, 'run.mjs as it is: everything');
@@ -268,8 +268,9 @@ test('a spec in the runner\'s plan: its estimate, scaled by the pages walked (E2
   const secs = (x) => +new RegExp(`(\\d+)s\\s+edge cases · chromium$`, 'm').exec(x.stdout)?.[1];
   const all = listed({ E2E_FILES: SPEC }), one = listed({ E2E_FILES: SPEC, E2E_PAGES: 'charts' });
   assert.equal(all.status, 0, all.stderr); assert.equal(one.status, 0, one.stderr);
-  assert.equal(secs(all), 75, all.stdout);
-  assert.ok(secs(one) < secs(all) && secs(one) > 60, `${secs(one)}s narrowed, ${secs(all)}s every page`);
+  const time = JSON.parse(readFileSync('tests/e2e/times.json', 'utf8'))['edge cases'].chromium;
+  assert.equal(secs(all), time, all.stdout);
+  assert.ok(secs(one) < secs(all) && secs(one) > 0.8 * time, `${secs(one)}s narrowed, ${secs(all)}s every page`);
 });
 /* spec/axe-open.spec.mjs runs only in the nightly axe workflow, by its name: it has no `covers:` line, and both commands
    leave it out, though a helper it shares with an ordinary suite has changed, or the harness, or it itself */

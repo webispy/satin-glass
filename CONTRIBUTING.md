@@ -183,9 +183,10 @@ provider sets.
 `pnpm test:changed` and `pnpm e2e:affected` run only what covers the change: uncommitted work on `main`, or a branch
 against its merge base (or against `--base <ref>`).
 `pnpm e2e:changed` is the broader run, by category and in all three engines.
-A new e2e suite needs two things to run at all: an entry in the phase lists of `tests/e2e/run.mjs` (and its time in
-`EST`), and a `// covers: <categories>` line near its top (category names, `*` for any, `css` for any stylesheet)
-so that `e2e:changed` picks it.
+A new e2e suite needs two things to run at all: an entry in the phase lists of `tests/e2e/run.mjs`, and a
+`// covers: <categories>` line near its top (category names, `*` for any, `css` for any stylesheet) so that
+`e2e:changed` picks it. Its time goes into `tests/e2e/times.json`, which CI's jobs are dealt by
+(`node scripts/e2e-times.mjs --write tests/e2e/last-run.log` after a run of it).
 
 `e2e:changed` maps each changed file to categories: a component by its category entry and imports, a stylesheet by its
 name, a docs page by the category it shows or the components it imports, and the docs stylesheet by the pages that use

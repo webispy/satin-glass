@@ -47,6 +47,8 @@ const argv = process.argv.slice(2);
 const JSON_OUT = argv.includes('--json');
 const log = (...a) => { if (!JSON_OUT) console.log(...a); };
 const IGNORE = [/\.md$/, /^docs\//, /^LICENSE$/, /^packages\/[^/]+\/LICENSE$/, /^\.github\/(ISSUE_TEMPLATE\/|PULL_REQUEST_TEMPLATE)/, /^packages\/[^/]+\/test\//, /^\.git(ignore|attributes)$/, /^scripts\/components\.json$/,
+  /* how long each suite takes: it deals the shares and changes nothing a suite checks (scripts/e2e-times.test.mjs) */
+  /^tests\/e2e\/times\.json$/,
   /* the workflows that run no suite (the docs site, publishing); ci.yml and nightly.yml are in SELECTOR, and
      nightly-axe.yml picks the one suite it runs. A workflow that ci.yml or nightly.yml come to call (a reusable one)
      must join them there */

@@ -1,10 +1,10 @@
 // A change to tests/e2e/run.mjs that only registers new suites: the suites it adds, or null when it does anything
 // else. tests/e2e/affected.mjs runs every suite when the runner changes, because a change to it can change what any
-// suite does; adding a suite (its line, its comment, its estimate in EST) changes nothing for the others, so the new
-// suites alone run then (the full run on main still runs every suite).
+// suite does; adding a suite (its line and its comment) changes nothing for the others, so the new suites alone run
+// then (the full run on main still runs every suite). How long a suite takes is kept apart (tests/e2e/times.json).
 //
-// The base and the head must be the same once comments, whitespace, the new suites' registration lines and their EST
-// entries are taken out, and every suite added must be new (named nowhere in the base). Registration lines:
+// The base and the head must be the same once comments, whitespace and the new suites' registration lines are taken
+// out, and every suite added must be new (named nowhere in the base). Registration lines:
 // `perEngine(checks|motion, '<label>', '<file>.mjs');`, the form every suite in one phase and all engines takes, the
 // file a suite of its own (`<name>.mjs`) or a Playwright Test spec (`spec/<name>.spec.mjs`, #60).
 // Anything else (a variant, a shard, a timing suite, a phase or an option changed) is not recognised: null.
@@ -23,9 +23,8 @@ export function addedSuites(baseSrc, headSrc) {
   let rest = head;
   for (const s of added) {
     const esc = s.replace(/[\\^$.*+?()[\]{}|/-]/g, '\\$&');   /* every character a pattern reads, backslash first */
-    /* its registration line(s), and its estimate: `'x.mjs': 12,` (or the last entry, without the comma) */
+    /* its registration line(s) */
     rest = rest.replace(new RegExp(`^\\s*perEngine\\((?:checks|motion), '[^'\\\\\\n]*', '${esc}'\\);[ \\t]*$`, 'gm'), '');
-    rest = rest.replace(new RegExp(`'${esc}': \\d+(?:\\.\\d+)?\\s*,?`, 'g'), '');
   }
   /* a file the base did not know is named nowhere else in what is left */
   if (added.some((s) => rest.includes(`'${s}'`))) return null;
