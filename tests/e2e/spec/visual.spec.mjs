@@ -1,9 +1,10 @@
 // Visual baselines (#38): the surfaces whose defects reached the owner before any test caught them (the docs header,
-// the display settings and the overlays), captured settled and compared with PNGs kept in the repository.
+// the display settings and the overlays), and one of each kind of dense content (a table, a date and time, a
+// conversation, a chart, a form: #817), captured settled and compared with PNGs kept in the repository.
 // usage: node tests/e2e/run.mjs with E2E_FILES=spec/visual.spec.mjs (E2E_VISUAL=1 to compare); the baselines are
 // made and checked in the CI image by scripts/visual-baselines.sh [--compare].
-// covers: css, foundation, navigation, overlays   (categories, for `pnpm e2e:changed`; css = any stylesheet)
-// components: Glass, IconButton, Button, Popover, Menu, MenuItem, MenuRadioGroup, Dialog, Sheet, ActionSheet, Drawer, Toaster, useToast, Sidebar, SegmentedControl, Switch, List, ListItem, ListSection, MenuSeparator, Select, TextField, ChoiceList, Text, Stack   (for `pnpm e2e:affected`: exports this spec finds by role or text, or that its pictures show)
+// covers: css, foundation, navigation, overlays, controls, selection, data   (categories, for `pnpm e2e:changed`; css = any stylesheet)
+// components: Glass, IconButton, Button, Popover, Menu, MenuItem, MenuRadioGroup, Dialog, Sheet, ActionSheet, Drawer, Toaster, useToast, Sidebar, SegmentedControl, Switch, List, ListItem, ListSection, MenuSeparator, Select, TextField, ChoiceList, Text, Stack, DataTable, DateTimePicker, Message, Prose, BarChart, NumberField, Checkbox   (for `pnpm e2e:affected`: exports this spec finds by role or text, or that its pictures show)
 //
 // One set of baselines: Chromium in the image CI runs in (mcr.microsoft.com/playwright:v1.65.1-noble, linux/amd64),
 // under tests/e2e/spec/__screenshots__/linux-chromium/ (playwright.config.mjs). Other machines draw text and glass
@@ -59,8 +60,15 @@ const CASES = [
   ...['sheet', 'popover', 'menu', 'drawer-end', 'action-sheet', 'toast'].map((o) => cell(`overlay-${o}`, 1280, 'ko', 'light')),
   ...['dialog', 'sheet', 'popover', 'menu', 'drawer-end'].map((o) => cell(`overlay-${o}`, 1280, 'ko', 'dark')),
   ...['sheet', 'popover', 'menu', 'action-sheet'].map((o) => cell(`overlay-${o}`, 390, 'ko', 'light')),
+  /* what a check of roles or places cannot see (#817): a frozen column over scrolled cells and the tint of chosen rows,
+     a filled date and time open, a conversation of every kind of message, a chart's series over one another, and the
+     states of fields */
+  ...['table', 'datetime', 'chart', 'fields'].flatMap((o) => ['light', 'dark'].map((th) => cell(`data-${o}`, 1280, 'ko', th))),
+  cell('data-conversation', 1280, 'ko', 'light'),
+  ...['table', 'conversation'].map((o) => cell(`data-${o}`, 390, 'ko', 'light')),
 ];
-const ROUTE = (surface) => (surface.startsWith('header') || surface === 'settings-popover' ? 'table' : surface.startsWith('showcase') ? 'showcase' : 'overlays');
+const DATA = { 'data-table': 'lab', 'data-fields': 'lab', 'data-datetime': 'lab', 'data-chart': 'charts', 'data-conversation': 'conversation' };
+const ROUTE = (surface) => DATA[surface] ?? (surface.startsWith('header') || surface === 'settings-popover' ? 'table' : surface.startsWith('showcase') ? 'showcase' : 'overlays');
 
 /* ---- settling ---- */
 /* the page's address: the language and the settings before the hash, nothing else of the run's */
@@ -113,6 +121,12 @@ const shoot = async (target, c, options = {}) => {
 /* ---- each surface: open it, check where it is, capture it ---- */
 /* a demo on the page, to find its openers in by role and hook (#39) */
 const demo = (p, id) => p.locator(`[data-demo="${id}"]`);
+/* a demo in the middle of the window, once it is there and still */
+const centred = async (p, box) => {
+  await box.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  expect(await pw.quiet(p), 'the page settles').toBe(true);
+  return box;
+};
 const SURFACE = {
   async header(p, c) {
     const bar = p.locator('.site-head__bar');
@@ -211,6 +225,44 @@ const SURFACE = {
     check(`${c.name}: still focused once settled`, await close.evaluate((e) => document.activeElement === e));
     await shoot(toast, c);
   },
+  async 'data-table'(p, c) {
+    const box = await centred(p, demo(p, 'fixed-table'));
+    /* scrolled, so that the frozen column has cells under it: as far as the table goes, up to 120 px */
+    const at = await box.locator('table').evaluate((t) => { let e = t; while (e && e.scrollWidth <= e.clientWidth) e = e.parentElement; if (e) e.scrollTo({ left: 120, behavior: 'instant' }); return e?.scrollLeft ?? 0; });
+    check(`${c.name}: ${c.width < 600 ? 'scrolled under its frozen column' : 'it fits'}, two rows chosen`, (at > 0) === c.width < 600 && (await box.locator('tbody tr[aria-selected="true"]').count()) === 2, `scrolled ${at}`);
+    await settle(p, c);
+    await shoot(box, c);
+  },
+  async 'data-fields'(p, c) {
+    const box = await centred(p, demo(p, 'fixed-form')), field = hook(box, 'textbox', 'filled');
+    await field.focus();
+    await settle(p, c);
+    check(`${c.name}: a field holds the focus, two are refused, three disabled`, (await field.evaluate((e) => document.activeElement === e))
+      && (await box.locator('[aria-invalid="true"]').count()) === 2 && (await box.locator(':disabled').count()) === 3, JSON.stringify([await box.locator('[aria-invalid="true"]').count(), await box.locator(':disabled').count()]));
+    await shoot(box, c);
+  },
+  async 'data-datetime'(p, c) {
+    /* the panel is glass, and shows what is behind it, blurred: it opens over its demo's own empty card, so that a change
+       elsewhere on the page does not come through */
+    const box = await centred(p, demo(p, 'fixed-datetime')), btn = hook(box, 'button', 'filled');
+    await btn.click();
+    const panel = p.getByRole('dialog');
+    await expect(panel).toBeVisible();
+    await settle(p, c);
+    const [d, b, r] = await Promise.all([box, btn, panel].map((l) => l.boundingBox()));
+    check(`${c.name}: the panel is under its field, over the empty card alone`, r.y >= b.y + b.height && r.x >= d.x && r.x + r.width <= d.x + d.width && r.y + r.height <= d.y + d.height, JSON.stringify({ card: d, field: b, panel: r }));
+    await shoot(p, c, { clip: await union(p, btn, panel) });
+  },
+  async 'data-chart'(p, c) {
+    const box = await centred(p, demo(p, 'bar'));
+    await settle(p, c);
+    await shoot(box, c);
+  },
+  async 'data-conversation'(p, c) {
+    const box = await centred(p, demo(p, 'messages'));
+    await settle(p, c);
+    await shoot(box, c);
+  },
 };
 
 if (!ENABLED) {
@@ -225,6 +277,8 @@ if (!ENABLED) {
   for (const c of CASES) {
     test(c.name, async ({ newPage }) => {
       const p = await newPage({ viewport: { width: c.width, height: H }, deviceScaleFactor: 1, hasTouch: false, isMobile: false, locale: c.lang === 'en' ? 'en-US' : 'ko-KR' });
+      /* one day for every picture that has a date in it: a calendar marks today */
+      if (DATA[c.surface]) await p.clock.setFixedTime(new Date('2026-12-15T10:00:00'));
       await p.goto(url(c));
       const route = ROUTE(c.surface);
       await expect(p.locator(`.docs__nav a[aria-current="page"][href="#/${route}"]`)).toBeAttached();

@@ -961,7 +961,8 @@
     "spec/reduce-motion.spec.mjs",
     "spec/spanchart.spec.mjs",
     "spec/text-spacing.spec.mjs",
-    "spec/v06.spec.mjs"
+    "spec/v06.spec.mjs",
+    "spec/visual.spec.mjs"
    ]
   },
   "BarMeter": {
@@ -1773,7 +1774,8 @@
     "spec/selection.spec.mjs",
     "spec/settings.spec.mjs",
     "spec/table-groups.spec.mjs",
-    "spec/v06.spec.mjs"
+    "spec/v06.spec.mjs",
+    "spec/visual.spec.mjs"
    ]
   },
   "ChevronDownIcon": {
@@ -3495,7 +3497,8 @@
     "spec/table-groups.spec.mjs",
     "spec/table-widths.spec.mjs",
     "spec/text-spacing.spec.mjs",
-    "spec/v06.spec.mjs"
+    "spec/v06.spec.mjs",
+    "spec/visual.spec.mjs"
    ]
   },
   "DatePicker": {
@@ -4245,9 +4248,11 @@
     "table.css"
    ],
    "pages": [
+    "lab",
     "selection"
    ],
    "suites": [
+    "spec/a2ui.spec.mjs",
     "spec/axe.spec.mjs",
     "spec/blur-budget.spec.mjs",
     "spec/corners.spec.mjs",
@@ -4268,6 +4273,7 @@
     "spec/touch.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/v06.spec.mjs",
+    "spec/visual.spec.mjs",
     "spec/wheel-motion.spec.mjs"
    ]
   },
@@ -5285,7 +5291,8 @@
     "spec/selection.spec.mjs",
     "spec/site.spec.mjs",
     "spec/sources.spec.mjs",
-    "spec/target-size.spec.mjs"
+    "spec/target-size.spec.mjs",
+    "spec/visual.spec.mjs"
    ]
   },
   "IconButton": {
@@ -6136,7 +6143,8 @@
     "spec/rtl.spec.mjs",
     "spec/settings.spec.mjs",
     "spec/text-spacing.spec.mjs",
-    "spec/toast-clear.spec.mjs"
+    "spec/toast-clear.spec.mjs",
+    "spec/visual.spec.mjs"
    ]
   },
   "Menu": {
@@ -6636,6 +6644,7 @@
     "spec/rtl-mixed.spec.mjs",
     "spec/text-spacing.spec.mjs",
     "spec/versions.spec.mjs",
+    "spec/visual.spec.mjs",
     "spec/workspace.spec.mjs"
    ]
   },
@@ -7181,7 +7190,8 @@
     "spec/settings.spec.mjs",
     "spec/shadow-root.spec.mjs",
     "spec/text-spacing.spec.mjs",
-    "spec/textarea.spec.mjs"
+    "spec/textarea.spec.mjs",
+    "spec/visual.spec.mjs"
    ]
   },
   "PageControl": {
@@ -7704,7 +7714,8 @@
    ],
    "suites": [
     "spec/prose.spec.mjs",
-    "spec/rtl-mixed.spec.mjs"
+    "spec/rtl-mixed.spec.mjs",
+    "spec/visual.spec.mjs"
    ]
   },
   "QuestionRequest": {
@@ -12572,6 +12583,7 @@
     "spec/ring-contrast.spec.mjs",
     "spec/target-size.spec.mjs",
     "spec/touch.spec.mjs",
+    "spec/visual.spec.mjs",
     "spec/wheel-motion.spec.mjs"
    ]
   },

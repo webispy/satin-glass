@@ -7,7 +7,7 @@ import chatMessage from '../../../../packages/a2ui/test/fixtures/v1/chat-message
 import contactCard from '../../../../packages/a2ui/test/fixtures/v1/contact-card.json';
 import { A2UI_ICONS } from '../a2ui/icons';
 import {
-  Breadcrumbs, Button, ButtonGroup, Checkbox, Chip, ChoiceList, Code, Combobox, DataTable, DatePicker, DateRangePicker, Dialog, Radio, RadioGroup, TimePicker, Divider, Select, IconButton, List, ListItem, ListSection, Menu, MenuItem,
+  Breadcrumbs, Button, ButtonGroup, Checkbox, Chip, ChoiceList, Code, Combobox, DataTable, DatePicker, DateTimePicker, DateRangePicker, Dialog, Radio, RadioGroup, TimePicker, Divider, Select, IconButton, List, ListItem, ListSection, Menu, MenuItem,
   PageControl, Progress, SearchField, SegmentedControl, Slider, Stack, Stepper, Switch, Tab, TabBar, TabBarAction, Tag, Text, TextField, Badge, BadgeAnchor, Avatar,
   BarChart, LineChart, Message, MessageCopyButton, NumberField, SpanChart, Tabs, ThemeProvider, Timeline, TimelineItem, useTheme, type SpanItem,
   AttachmentCard, Citation, CodeBlock, Prose, SourceList,
@@ -337,6 +337,52 @@ function MixedScripts({ t }: { t: T }) {
   );
 }
 
+/* A table with a frozen column, chosen rows and a summary, and a form whose fields are filled, empty, refused, disabled
+   and read-only: they start the same on every load, for the pictures spec/visual.spec.mjs compares (#817) */
+const STOCK = [
+  { id: 'a1', en: 'Desk lamp', ko: '책상 조명', sold: 1284, stock: 42, returns: 1.8, price: 39000 },
+  { id: 'a2', en: 'Wool blanket', ko: '울 담요', sold: 960, stock: 0, returns: 3.2, price: 72000 },
+  { id: 'a3', en: 'Kettle', ko: '전기 주전자', sold: 731, stock: 118, returns: 0.9, price: 54000 },
+  { id: 'a4', en: 'Notebook, A5', ko: 'A5 노트', sold: 5120, stock: 860, returns: 0.4, price: 4500 },
+];
+function FixedTable({ t }: { t: T }) {
+  const [chosen, setChosen] = useState(['a2', 'a3']);
+  const n = (v: number) => v.toLocaleString('en-US');
+  return (
+    <DataTable aria-label={t({ en: 'Stock by product', ko: '상품별 재고' })} rows={STOCK} rowKey="id" selectable selected={chosen} onSelectedChange={setChosen}
+      columns={[
+        { key: 'name', header: t({ en: 'Product', ko: '상품' }), sticky: true, width: 130, render: (r) => t(r), textValue: (r) => t(r) },
+        { key: 'sold', header: t({ en: 'Sold', ko: '판매량' }), align: 'end', width: 90, render: (r) => n(r.sold) },
+        { key: 'stock', header: t({ en: 'In stock', ko: '재고' }), align: 'end', width: 90, render: (r) => (r.stock ? n(r.stock) : <span className="sg-cell-danger">0</span>) },
+        { key: 'returns', header: t({ en: 'Return rate', ko: '반품률' }), align: 'end', width: 100, render: (r) => `${r.returns.toFixed(1)}%` },
+        { key: 'price', header: t({ en: 'Price', ko: '가격' }), align: 'end', width: 100, render: (r) => `₩${n(r.price)}` },
+      ]} />
+  );
+}
+function FixedForm({ t }: { t: T }) {
+  return (
+    <div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', width: '100%' }}>
+      <TextField data-case="filled" label={t({ en: 'Name', ko: '이름' })} defaultValue="Ada" />
+      <TextField label={t({ en: 'Email', ko: '이메일' })} defaultValue="hello@" error={t({ en: 'Enter a valid email address', ko: '올바른 이메일 주소를 입력해 주세요' })} />
+      <TextField label={t({ en: 'Company', ko: '회사' })} defaultValue="Example" disabled />
+      <NumberField label={t({ en: 'Seats', ko: '좌석 수' })} defaultValue={24} helperText={t({ en: 'Up to 50', ko: '최대 50' })} />
+      <Select label={t({ en: 'Plan', ko: '요금제' })} placeholder={t({ en: 'Choose one', ko: '선택하세요' })} error={t({ en: 'Choose a plan', ko: '요금제를 선택해 주세요' })} options={[{ value: 'team', label: t({ en: 'Team', ko: '팀' }) }]} />
+      <Select label={t({ en: 'Region', ko: '지역' })} defaultValue="seoul" disabled options={[{ value: 'seoul', label: t({ en: 'Seoul', ko: '서울' }) }]} />
+      <Checkbox label={t({ en: 'Send receipts', ko: '영수증 받기' })} defaultChecked />
+      <Checkbox label={t({ en: 'Share usage', ko: '사용 정보 공유' })} disabled />
+    </div>
+  );
+}
+/* the field at the top of a card tall enough for its panel: the glass then has the empty card behind it, and nothing of the page */
+function FixedDateTime({ t }: { t: T }) {
+  const locale = useLocale();
+  return (
+    <div style={{ minHeight: 500, width: '100%' }}>
+      <DateTimePicker data-case="filled" label={t({ en: 'Departure', ko: '출발' })} locale={locale} hour12={false} defaultValue="2026-12-24T18:30" style={{ width: 400, maxWidth: '100%' }} />
+    </div>
+  );
+}
+
 export function Lab() {
   const t = useT(), locale = useLocale(), MANY_SEG = manySeg(t), LONG = t(LONG_TEXT);
   const [refused] = useState(false);
@@ -620,6 +666,13 @@ export function Lab() {
         en="A right-to-left conversation, its sources, two attachments, a table and a text field. URLs, order numbers, negative amounts and commands each read left to right within the Arabic, a name that does not fit is cut at its end, and copying gives the text in the order it is read."
         ko="오른쪽에서 왼쪽으로 쓰는 대화와 출처, 첨부 파일 두 개, 표, 텍스트 필드입니다. URL, 주문 번호, 음수 금액, 명령은 아랍어 문장 안에서도 각각 왼쪽에서 오른쪽으로 읽히고, 다 들어가지 않는 이름은 끝이 잘리며, 텍스트는 읽는 순서대로 복사됩니다." />}>
         <Demo col data-demo="mixed-scripts"><MixedScripts t={t} /></Demo>
+      </Section>
+      <Section title={t({ en: 'A table, a form and a date and time picker with the same starting state (#817)', ko: '처음 상태가 항상 같은 표, 폼, 날짜와 시간 선택기 (#817)' })} intro={<L
+        en="A table with a frozen column and two selected rows, a form with filled, invalid, disabled and empty fields, and a filled date and time picker with room under it for its panel. They start in the same state on every load, and the visual checks compare pictures of that starting state. You can still change them."
+        ko="고정 열이 있고 두 행이 선택된 표, 값이 입력된 필드·오류가 있는 필드·비활성 필드·빈 필드가 있는 폼, 그리고 값이 있고 아래에 패널이 열릴 자리가 있는 날짜와 시간 선택기입니다. 페이지를 열 때마다 같은 상태로 시작하며, 시각 검사는 이 처음 상태의 이미지를 비교합니다. 값은 직접 바꿔 볼 수 있습니다." />}>
+        <Demo col data-demo="fixed-table"><FixedTable t={t} /></Demo>
+        <Demo col data-demo="fixed-form"><FixedForm t={t} /></Demo>
+        <Demo col data-demo="fixed-datetime"><FixedDateTime t={t} /></Demo>
       </Section>
       {DIRS && <OtherWay />}
       <ListSection level={3} header={t({ en: 'End', ko: '끝' })}><Stack><Text tone="tertiary">—</Text></Stack></ListSection>

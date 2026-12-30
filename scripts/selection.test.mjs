@@ -318,7 +318,7 @@ test('the overlays: their stylesheet, their components and the pages that show t
   for (const f of ['apps/docs/src/pages/components.tsx', 'apps/docs/src/pages/showcase.tsx']) assert.ok(pick(f).files.includes(VISUAL), f);
   const m = JSON.parse(spawnSync('node', ['--input-type=module', '-e', "const { manifest } = await import('./scripts/components.mjs'); const m = manifest(); console.log(JSON.stringify({ routes: m.suiteRoutes['spec/visual.spec.mjs'], of: Object.keys(m.exports).filter((n) => m.exports[n].suites.includes('spec/visual.spec.mjs')) }))"], { encoding: 'utf8' }).stdout);
   for (const n of ['Dialog', 'Sheet', 'ActionSheet', 'Drawer', 'Menu', 'Popover', 'Toaster', 'useToast', 'Glass']) assert.ok(m.of.includes(n), `${n} in ${m.of}`);
-  assert.deepEqual(m.routes, ['overlays', 'showcase', 'table'], 'the routes it opens, not every page');
+  assert.deepEqual(m.routes, ['charts', 'conversation', 'lab', 'overlays', 'showcase', 'table'], 'the routes it opens, not every page');
 });
 test('ALL_PAGES alone is not a walk: the visual spec picked does not widen the pages others walk', () => {
   assert.deepEqual(pick(`tests/e2e/${VISUAL}`, 'apps/docs/src/pages/charts.tsx').pages, ['charts']);
