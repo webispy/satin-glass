@@ -46,7 +46,7 @@ export function A2uiButton(r: Rendered<{ child?: string; variant?: keyof typeof 
     /* asked of its own root: inside a shadow root, document.activeElement is the host */
     for (const t of list) { t.focus(); if ((t.getRootNode() as Document | ShadowRoot).activeElement === t) return; }
     self.current?.focus();
-  }, [attempt]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [attempt]);
   const refuse = () => {
     const raw = r.context.componentModel.properties;
     const hits = revealFields(scope, resolvePaths(r, pathsIn(raw['@checks'] ?? raw.checks)));

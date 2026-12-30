@@ -59,6 +59,12 @@ with esbuild and with rolldown, minified and gzipped. It writes `scripts/sizes.j
 the Markdown no longer matches the JSON. If a change is meant to move a size, commit both files and say why in the
 commit message.
 
+**`pnpm lint`** runs eslint, with the config in `eslint.config.mjs`, over the TypeScript sources of every package and
+the docs app, and needs no build. It checks two rules from `eslint-plugin-react-hooks`. Breaking the rules of hooks
+fails the run, and so does a disable comment that suppresses nothing. A missing or unneeded effect dependency
+(including in `useIsoLayoutEffect`) is only a warning. Where one is left out on purpose, say why after the rule's name
+in the disable comment (`-- the grid is read again on each resize`).
+
 **`workflow-scripts.mjs`** checks that every `run:` step in `.github/workflows/` parses as bash, and that every action
 is pinned to a full commit SHA. A step whose `${{ … }}` expression changes the script's shape (such as a heredoc's
 delimiter) cannot be checked and fails: write it another way.

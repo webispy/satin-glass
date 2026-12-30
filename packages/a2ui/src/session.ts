@@ -307,7 +307,7 @@ export function useA2ui(options: A2uiOptions = {}): A2uiSession {
     /* the surfaces, cleared once the session has ended (its listeners have left with its component) */
     const clear = () => { state.snapshot = []; listeners.forEach((l) => l()); };
     return { state, swap, retire, report, session, publishEnv, tell, clear };
-  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   /* The session lives as long as the component that owns it, and only a real unmount ends it: an insertion effect's
      cleanup runs then and when Fast Refresh replaces the session, but at no other time (React 19: not when Suspense

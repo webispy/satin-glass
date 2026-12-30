@@ -102,7 +102,7 @@ defects these checks would have found.
   Chromium; `--dry` shows what it picked and why, and a change it cannot trace by component falls back to
   `e2e:changed` in Chromium). A suite that finds a component by role or text rather than by one of its classes names
   the component on a `// components:` line; otherwise a change to that component may not pick the suite.
-- Before asking to push: `pnpm typecheck`, `node scripts/docs-props.mjs --check`, `node scripts/components.mjs
+- Before asking to push: `pnpm lint`, `pnpm typecheck`, `node scripts/docs-props.mjs --check`, `node scripts/components.mjs
   --check`, `node scripts/glossary.mjs --check`, `node scripts/sizes.mjs --check` (after `pnpm build`: what usual
   imports weigh; when a change is meant to move a size, run it without `--check`, commit `scripts/sizes.json` and `docs/bundle-sizes.md` and give
   the reason in the commit message), `LC_ALL=en_US.UTF-8 pnpm test` (CI runs under an English locale) and `pnpm e2e:affected` (the same
