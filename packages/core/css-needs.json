@@ -1,0 +1,14 @@
+{
+  "foundation": { "needs": [] },
+  "controls": { "needs": [] },
+  "layout": { "needs": ["controls", "overlays"] },
+  "navigation": { "needs": ["controls", "overlays"] },
+  "selection": { "needs": ["controls", "overlays", "layout", "navigation"] },
+  "overlays": { "needs": ["controls"] },
+  "feedback": { "needs": ["controls"] },
+  "charts": { "in": "data", "needs": ["layout"], "components": ["BarChart", "BarMeter", "CalendarHeatmap", "DonutChart", "Heatmap", "IntervalPlot", "LineChart", "Meter", "RibbonChart", "RibbonHeader", "RibbonRow", "ScatterChart", "SpanChart", "Sparkline", "Stat"] },
+  "graphs": { "in": "data", "needs": ["charts", "controls", "overlays"], "components": ["SequenceChart", "TransitionGraph"] },
+  "table": { "in": "data", "needs": ["controls", "selection", "overlays", "layout"], "components": ["ColumnChooser", "DataTable", "TreeView"] },
+  "code": { "in": "data", "needs": ["controls"], "components": ["CodeBlock", "DiffView", "KeyValueList", "LogView"] },
+  "conversation": { "in": "data", "needs": ["controls", "overlays"], "components": ["ApprovalRequest", "AttachmentCard", "Citation", "Composer", "ComposerDock", "ComposerSuggestions", "Message", "MessageCopyButton", "MessageList", "QuestionRequest", "SourceList", "TaskItem", "TaskList", "ToolCall", "VariantPager"] }
+}

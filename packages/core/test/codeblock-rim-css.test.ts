@@ -14,7 +14,7 @@ import { radius } from '@satin-glass/tokens';
 
 const sheet = (f: string) => readFileSync(join(import.meta.dirname, '../styles', f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const rulesOf = (css: string) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selector: m[1].trim().replace(/\s+/g, ' '), body: m[2] }));
-const data = rulesOf(sheet('data.css')), foundation = rulesOf(sheet('foundation.css'));
+const data = rulesOf(['charts', 'graphs', 'table', 'code', 'conversation'].map((f) => sheet(`${f}.css`)).join('\n')), foundation = rulesOf(sheet('foundation.css'));
 const rule = (rules: typeof data, selector: string) => rules.filter((r) => r.selector === selector).map((r) => r.body).join(';');
 const decl = (body: string, prop: string) => body.split(';').map((d) => [d.slice(0, d.indexOf(':')).trim(), d.slice(d.indexOf(':') + 1).trim()]).filter(([n]) => n === prop).at(-1)?.[1];
 const px = (v: string) => { const m = /^(-?[\d.]+)px$/.exec(v.trim()); if (!m) throw new Error(`not a px length: ${v}`); return +m[1]; };

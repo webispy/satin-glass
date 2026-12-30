@@ -1044,14 +1044,19 @@ for (const lang of ['en', 'ko']) test(`the guides open, ${lang}`, async ({ newPa
   check('the tables wider than the screen scroll in regions the keyboard reaches', scrolled > 0, String(scrolled));
 });
 
-/* Getting started's table of categories: what is drawn, against the package's own exports and what the suites load */
-for (const lang of ['en', 'ko']) test(`the guide's table of categories, ${lang}`, async ({ newPage }) => {
-  const { CATS, DEPS } = await import('../categories.mjs'), { readFileSync } = await import('node:fs');
+/* Getting started's table of stylesheets: what is drawn, against the package's own exports and what the suites load.
+   A category's sheet lists its exports; data's five sheets list its components between them (#819) */
+for (const lang of ['en', 'ko']) test(`the guide's table of stylesheets, ${lang}`, async ({ newPage }) => {
+  const { SHEETS, SHEET_DEPS, sheetsOf } = await import('../categories.mjs'), { readFileSync } = await import('node:fs');
   const has = JSON.parse(readFileSync(new URL('../../../packages/react/test/exports.json', import.meta.url), 'utf8'));
   const p = await newPage({ viewport: { width: 1280, height: 900 } }); await p.goto(`${pw.REFERENCE}/?lang=${lang}#/guide/start`);
   await p.locator('.guide__categories').waitFor(); await pw.quiet(p);
-  const rows = await p.locator('.guide__categories tbody tr').evaluateAll((l) => l.map((r) => ({ c: r.dataset.category, css: [...r.cells[1].querySelectorAll('code')].map((x) => x.textContent), names: [...r.cells[2].querySelectorAll('a')].map((a) => (a.getAttribute('href') === `#/${a.textContent}` ? a.textContent : `? ${a.textContent}`)) })));
-  check('every category, in order', JSON.stringify(rows.map((r) => r.c)) === JSON.stringify(CATS), JSON.stringify(rows.map((r) => r.c)));
-  const wrong = rows.flatMap((r) => { const want = has[`./${r.c}`].values.filter((n) => !/Icon$/.test(n)), css = r.c === 'foundation' ? ['overlays', 'Portal'] : DEPS[r.c]; return [...want.filter((n) => !r.names.includes(n)).map((n) => `${r.c}: no ${n}`), ...r.names.filter((n) => !want.includes(n)).map((n) => `${r.c}: ${n}?`), ...(JSON.stringify([...css].sort()) === JSON.stringify([...r.css].sort()) ? [] : [`${r.c}: css ${r.css}`])]; });
+  const rows = await p.locator('.guide__categories tbody tr').evaluateAll((l) => l.map((r) => ({ s: r.dataset.sheet, c: r.dataset.category, css: [...r.cells[1].querySelectorAll('code')].map((x) => x.textContent), names: [...r.cells[2].querySelectorAll('a')].map((a) => (a.getAttribute('href') === `#/${a.textContent}` ? a.textContent : `? ${a.textContent}`)) })));
+  check('every stylesheet, in order', JSON.stringify(rows.map((r) => r.s)) === JSON.stringify(SHEETS), JSON.stringify(rows.map((r) => r.s)));
+  const wrong = [...new Set(rows.map((r) => r.c))].flatMap((c) => {
+    const split = sheetsOf(c).length > 1, want = has[`./${c}`].values.filter((n) => !/Icon$/.test(n) && (!split || /^[A-Z]/.test(n))), mine = rows.filter((r) => r.c === c), names = mine.flatMap((r) => r.names);
+    return [...want.filter((n) => !names.includes(n)).map((n) => `${c}: no ${n}`), ...names.filter((n) => !want.includes(n)).map((n) => `${c}: ${n}?`),
+      ...mine.flatMap((r) => { const css = r.s === 'foundation' ? ['overlays', 'Portal'] : SHEET_DEPS[r.s]; return JSON.stringify([...css].sort()) === JSON.stringify([...r.css].sort()) ? [] : [`${r.s}: css ${r.css}`]; })];
+  });
   check('each with its exports and the stylesheets it needs', wrong.length === 0, wrong.join(', '));
 });

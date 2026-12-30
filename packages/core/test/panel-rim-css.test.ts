@@ -16,7 +16,7 @@ import { radius } from '@satin-glass/tokens';
 
 const sheet = (f: string) => readFileSync(join(import.meta.dirname, '../styles', f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const rulesOf = (css: string) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selector: m[1].trim().replace(/\s+/g, ' '), body: m[2] }));
-const rules = [...rulesOf(sheet('overlays.css')), ...rulesOf(sheet('selection.css')), ...rulesOf(sheet('foundation.css')), ...rulesOf(sheet('navigation.css')), ...rulesOf(sheet('data.css'))];
+const rules = [...rulesOf(sheet('overlays.css')), ...rulesOf(sheet('selection.css')), ...rulesOf(sheet('foundation.css')), ...rulesOf(sheet('navigation.css')), ...rulesOf(['charts', 'graphs', 'table', 'code', 'conversation'].map((f) => sheet(`${f}.css`)).join('\n'))];
 const rule = (selector: string) => {
   const r = rules.filter((x) => x.selector === selector);
   expect(r, selector).toHaveLength(1);

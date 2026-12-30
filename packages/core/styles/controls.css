@@ -616,3 +616,11 @@ button.sg-avatar-group__more:focus-visible { outline: var(--sg-focus-outline); o
   .sg-stepper__btn:is(:disabled, [aria-disabled="true"]), .sg-stepper[data-disabled], .sg-stepper[data-disabled] .sg-stepper__btn:disabled { color: GrayText; }
   .sg-stepper[data-disabled]:where(:not(:focus-visible)) { outline-color: GrayText; }
 }
+
+/* ---- the copy glyph (KeyValueList, CodeBlock, LogView, Message's copy button; here, where each of them finds it,
+   #819): the mark, and a check after a copy, cross-faded ---- */
+.sg-copy-glyph { display: grid; width: 16px; height: 16px; }
+.sg-copy-glyph > svg { grid-area: 1 / 1; width: 16px; height: 16px; transition: var(--_rm-none, opacity var(--sg-duration-fast) ease, transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy)); }
+.sg-copy-glyph__check { opacity: 0; transform: var(--_rm-none, scale(0.6)); }
+.sg-copy-glyph[data-done] .sg-copy-glyph__copy { opacity: 0; transform: var(--_rm-none, scale(0.6)); }
+.sg-copy-glyph[data-done] .sg-copy-glyph__check { opacity: 1; transform: none; color: var(--sg-success-text); }

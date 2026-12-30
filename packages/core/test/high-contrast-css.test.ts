@@ -9,7 +9,7 @@ import { readdirSync } from 'node:fs';
 import { resolve } from './hc';
 
 const read = (f: string) => readFileSync(join(import.meta.dirname, '../styles', f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-const controls = read('controls.css'), selection = read('selection.css'), navigation = read('navigation.css'), data = read('data.css');
+const controls = read('controls.css'), selection = read('selection.css'), navigation = read('navigation.css'), data = ['charts', 'graphs', 'table', 'code', 'conversation'].map((f) => read(`${f}.css`)).join('\n');
 /* every rule, in the file's order (an at-rule's prelude before its first rule is dropped: a rule inside an at-rule
    reads as one outside it) */
 const rules = (css: string) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selector: m[1].trim().replace(/\s+/g, ' ').replace(/^@[^{]*\{\s*/, ''), body: m[2].trim().replace(/\s+/g, ' ') }));

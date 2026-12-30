@@ -95,7 +95,7 @@ finds a component by role or text without a `// components:` line is not picked.
 
 **`tests/e2e/changed.mjs`** (`pnpm e2e:changed`) makes the coarser selection, by library category. Each changed file
 maps to the categories that export or show it, and a stylesheet pulls in the categories that need it
-(`categories.mjs`, from `apps/docs/src/css-needs.json`). Every suite names what it covers on a `// covers:` line. A
+(`categories.mjs`, from `packages/core/css-needs.json`). Every suite names what it covers on a `// covers:` line. A
 file it cannot map runs every suite. `pnpm e2e:changed --dry` still builds first; `node tests/e2e/changed.mjs --dry`
 only shows what it picks.
 

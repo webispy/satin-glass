@@ -550,3 +550,12 @@ a.sg-link:not([href]) { color: inherit; text-decoration: none; cursor: auto; }
 @media (hover: none) { :where(.sg-sidebar__frame, .sg-sidebar__scroll, .sg-dialog__scroll, .sg-sheet__body, .sg-drawer__body, .sg-menu > [data-sg-content], .sg-listbox > [data-sg-content], .sg-colchooser > [data-sg-content], .sg-actionsheet__list, .sg-scroll--hover) { scrollbar-color: var(--_sg-thumb) transparent; } }
 :where(.sg-scroll:not(.sg-scroll--hover), .sg-table, .sg-sequencechart__scroller, .sg-ribbonchart__bar, .sg-codeblock__scroll, .sg-diffview__scroll, .sg-messagelist, .sg-nav__scroll, .sg-calendar__cells--scroll, .sg-field__input--capped, .sg-message-copy__field, .sg-kv__field) { scrollbar-width: thin; scrollbar-color: var(--_sg-thumb) transparent; }
 @media (forced-colors: active) { :where(.sg-sidebar__frame, .sg-sidebar__scroll, .sg-dialog__scroll, .sg-sheet__body, .sg-drawer__body, .sg-menu > [data-sg-content], .sg-listbox > [data-sg-content], .sg-colchooser > [data-sg-content], .sg-actionsheet__list, .sg-scroll, .sg-table, .sg-sequencechart__scroller, .sg-ribbonchart__bar, .sg-codeblock__scroll, .sg-diffview__scroll, .sg-messagelist, .sg-nav__scroll, .sg-calendar__cells--scroll, .sg-field__input--capped, .sg-message-copy__field, .sg-kv__field, .sg-prose pre, .sg-prose .sg-prose-table-scroll) { scrollbar-width: auto; } }
+
+/* one tooltip surface for the library (Tooltip's, overlays.css, and the chart's, charts.css): a small raised card, the
+   theme's own colours. Here, where both find it: a chart then needs no overlays.css for its tip (#819). In :is(), at
+   the same specificity, so that no line here starts with either class: the checks give a block to the first sheet
+   that does (css-split, category-css.test), which is overlays' and the charts' own */
+:is(.sg-tooltip, .sg-chart__tip) {
+  border-radius: var(--sg-radius-sm); background: var(--sg-bg-elevated); color: var(--sg-label);
+  box-shadow: var(--sg-shadow-md), 0 0 0 var(--_hc, 1px)var(--_std, 1.5px) var(--_hc, var(--sg-separator))var(--_std, var(--sg-label)); font-size: 13px; line-height: 18px;
+}

@@ -23,10 +23,10 @@ test('a test reads what it opens from disk, not what it imports from its own pac
     const { Composer } = await import('../src/composer');
     vi.mock('../src/overlay', () => ({}));
     const SRC = join(HERE, '../src/'), LIST = join(HERE, 'exports.json'), other = join(HERE, 'no-such.json');
-    const css = readFileSync(new URL('../../core/styles/data.css', import.meta.url), 'utf8');
+    const css = readFileSync(new URL('../../core/styles/table.css', import.meta.url), 'utf8');
     const built = join(HERE, '../dist/index.js'), up = <a href="../">up</a>;`;
   assert.deepEqual(readsOf('packages/react/test/x.test.tsx', text, (at) => at.endsWith('/exports.json')),
-    ['packages/core/styles/data.css', 'packages/react/src', 'packages/react/test/exports.json', 'scripts/forwarding.json']);
+    ['packages/core/styles/table.css', 'packages/react/src', 'packages/react/test/exports.json', 'scripts/forwarding.json']);
   /* imports only: nothing to add to Vitest's own pick */
   assert.deepEqual(readsOf('packages/react/test/y.test.tsx', "import { a } from '../src/a';\nexport * from './helpers';", () => true), []);
 });
@@ -79,7 +79,7 @@ test('a test that reads its own package\'s build: run on a change to the sources
 });
 
 test('a package changed: every package after it runs whole, and itself too for its stylesheets or configuration', () => {
-  for (const f of ['packages/tokens/src/index.ts', 'packages/core/styles/data.css', 'packages/core/package.json']) {
+  for (const f of ['packages/tokens/src/index.ts', 'packages/core/styles/table.css', 'packages/core/package.json']) {
     assert.deepEqual(plan([f], tests).packages.map((j) => [j.pkg, j.mode]), [['core', 'all'], ['react', 'all'], ['a2ui', 'all']], f);
   }
   assert.deepEqual(plan(['packages/core/src/overlay.ts'], tests).packages.map((j) => [j.pkg, j.mode]), [['core', 'changed'], ['react', 'all'], ['a2ui', 'all']]);
@@ -98,8 +98,9 @@ test('outside packages/: the root configuration, the scripts, the workflows, a f
   /* the release notes test reads the changelog (its 0.7.0 section) */
   assert.deepEqual(plan(['CHANGELOG.md'], tests), { packages: [], scripts: true, workflows: false });
   /* and the other files a script's test reads: the glossary, the hook, the categories' stylesheets */
-  const needs = plan(['apps/docs/src/css-needs.json'], tests);
-  assert.equal(needs.scripts, true); assert.deepEqual(needs.packages.map((j) => [j.pkg, j.extra]), [['react', ['test/category-css.test.tsx']]]);
+  /* (in core's folder: core, and every package after it, runs whole) */
+  const needs = plan(['packages/core/css-needs.json'], tests);
+  assert.equal(needs.scripts, true); assert.deepEqual(needs.packages.map((j) => [j.pkg, j.mode]), [['core', 'all'], ['react', 'all'], ['a2ui', 'all']]);
   assert.deepEqual(of('react', 'apps/docs/src/pages/guides.tsx').extra, ['test/category-css.test.tsx']);
   assert.equal(plan(['packages/react/src/entries/data.ts'], tests).scripts, true);   /* (the selection's test lists the entries) */
   for (const f of ['docs/glossary.json', '.githooks/commit-msg']) assert.deepEqual(plan([f], tests), { packages: [], scripts: true, workflows: false }, f);
@@ -161,8 +162,8 @@ test('a build is good only when this command saw it finish, and nothing it is ma
   assert.equal(stale('core', root), 'its build is older than its sources');
   time('packages/core/src/index.ts', 100);
   /* a file deleted: only its folder's time says so */
-  put('packages/core/styles/data.css'); sources(100); assert.equal(stale('core', root), '');
-  rmSync(join(root, 'packages/core/styles/data.css'));
+  put('packages/core/styles/table.css'); sources(100); assert.equal(stale('core', root), '');
+  rmSync(join(root, 'packages/core/styles/table.css'));
   assert.equal(stale('core', root), 'its build is older than its sources');
   sources(100);
   /* what it is built from: the packages before it, and the root configuration, changed or not in the diff at hand */

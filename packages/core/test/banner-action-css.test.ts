@@ -29,7 +29,7 @@ const rules = (css: string) => {
   });
   return out;
 };
-const F = rules(read('feedback.css')), C = rules(read('controls.css')), D = rules(read('data.css'));
+const F = rules(read('feedback.css')), C = rules(read('controls.css')), D = rules(['charts', 'graphs', 'table', 'code', 'conversation'].map((f) => read(`${f}.css`)).join('\n'));
 const one = (list: typeof F, selector: string) => { const r = list.filter((x) => x.selector === selector); expect(r, selector).toHaveLength(1); return r[0]; };
 /* the weight of the selectors compared below, which hold classes, attributes and pseudo-classes only: :not() by the
    one simple selector it holds, :where() as nothing. Not a general specificity (no id, type, :is() or selector list) */

@@ -4,7 +4,7 @@
 //    feedback, data):
 //      packages/react/src/<file>   the categories whose entry (src/entries/<category>.ts) re-exports it or a file
 //                                  that imports it (directly or not)
-//      packages/core/styles/<c>.css   that category
+//      packages/core/styles/<c>.css   that category (one of data's five sheets: data)
 //      docs pages                  the categories of the library components they import (foundation aside);
 //                                  a hand-kept list of what each page shows went stale as pages grew
 //      apps/docs/src/docs.css      the pages that use the classes on the changed lines (each line's rule
@@ -24,7 +24,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { posix } from 'node:path';
 import { changedFiles } from '../../scripts/changed-files.mjs';
-import { CATS, dependents } from './categories.mjs';
+import { CATS, categoryOf, dependents } from './categories.mjs';
 
 const ROOT = new URL('../../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, ROOT), 'utf8');
@@ -134,7 +134,8 @@ for (const f of files) {
     }
   } else if ((m = f.match(/^packages\/core\/styles\/([\w-]+)\.css$/))) {
     css = true;
-    if (m[1] === 'foundation' || !CATS.includes(m[1])) everything(f, 'stylesheet every category builds on'); else { cats.add(m[1]); cssCats.add(m[1]); why.push(`${f}: ${m[1]}`); }
+    const c = categoryOf(m[1]);
+    if (m[1] === 'foundation' || !c) everything(f, 'stylesheet every category builds on'); else { cats.add(c); cssCats.add(c); why.push(`${f}: ${c}`); }
   } else if ((m = f.match(/^apps\/docs\/src\/pages\/([\w-]+\.tsx)$/)) && pageCats(m[1])) {
     const c = pageCats(m[1]); c.forEach((x) => cats.add(x)); why.push(`${f}: ${c.join(', ')}`);
   } else if (f === `${DOCS_DIR}docs.css` && existsSync(new URL(f, ROOT)) && docsCssPages(base)?.length && docsCssPages(base).every((pg) => pageCats(pg))) {

@@ -1,0 +1,479 @@
+/* ============================================================================================
+   Table: data table, column chooser, tree view. Dense but calm: hairlines instead of boxes, tabular figures.
+   One of the five files data.css is made of (#819); css-needs.json says what each needs besides foundation.
+   ============================================================================================ */
+/* ---------------------------------------------------------------- DataTable */
+/* isolation: the sticky header, columns and summary rows stack inside the table only — without it their z-index
+   reached past the scroller, over the scroll indicator iOS draws on it (it looked cut in two by the frozen column) */
+/* the table's inline start and end, taken once on the table (foundation.css): a cell with a dir of its own keeps the
+   column lines and placeholders on the table's sides */
+.sg-table { --_tbl-start: var(--_sg-start, left); --_tbl-end: var(--_sg-end, right); }
+.sg-table { position: relative; isolation: isolate; overflow: auto; min-width: 0; overscroll-behavior-x: contain; scroll-padding-top: calc(var(--_head-h, 0px) + var(--_pin-h, 0px)); scroll-padding-inline-start: var(--_stick-w, 0px); --_head-bg: var(--sg-surface); --_row-bg: var(--sg-surface); }
+.sg-table:focus { outline: none; }
+/* a table without a height scrolls sideways only: no vertical scroller (a horizontal scrollbar that takes room would
+   otherwise add a vertical one), and vertical swipes go to the page (iOS kept them inside, with its own indicator) */
+.sg-table:not(.sg-table--scroll-y) { overflow-y: hidden; }
+/* (#303) more columns past the inline end: that edge fades over 24 px, as Tabs and the Sidebar fade where more waits.
+   The fade ends at the vertical scrollbar's gutter and leaves the horizontal one whole (--_sb-w, --_sb-h: measured
+   by DataTable); its direction is the nearest dir's (--_tbl-end). Off while the keyboard is in the grid, so a focused
+   cell at the edge is never faded, and in forced colours (system colours stay whole) */
+@media (forced-colors: none) {
+  .sg-table[data-sg-more-end]:not(:has(:focus-visible)) {
+    --_fade-end: calc(100% - var(--_sb-w, 0px));
+    -webkit-mask-image: linear-gradient(to var(--_tbl-end), #000 calc(var(--_fade-end) - 24px), transparent var(--_fade-end), #000 var(--_fade-end)), linear-gradient(#000, #000);
+            mask-image: linear-gradient(to var(--_tbl-end), #000 calc(var(--_fade-end) - 24px), transparent var(--_fade-end), #000 var(--_fade-end)), linear-gradient(#000, #000);
+    -webkit-mask-size: 100% 100%, 100% var(--_sb-h, 0px); mask-size: 100% 100%, 100% var(--_sb-h, 0px);
+    -webkit-mask-position: 0 0, 0 100%; mask-position: 0 0, 0 100%;
+    -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  }
+}
+.sg-table--scroll-y { overscroll-behavior-y: contain; }   /* focusable only by script / click (tabIndex -1), never a visible stop */
+/* the table's own parts are picked out by :where(.sg-table > table …), which adds nothing to a rule's weight: a table of
+   the app's in a cell or in an open row's detail is not the grid's, and keeps its own look (#733 R-308) */
+.sg-table > table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums; }
+.sg-table--compact > table { font-size: 13px; }
+/* (#378) a shown column of width 'auto' (DataTable): the table lays itself out, as wide as its columns' content on one
+   line (max-content: never squeezed, so a narrower box scrolls sideways). DataTable shares the room left over in whole
+   pixels (--_tbl-g<n> on the table): an 'auto' column's cells take their share (--_tbl-gx) as padding on the side
+   away from their alignment, in total the same in every cell of the column; a px column in its <col>, and its cells
+   are given a max-width of the same (border box), so long content, in the header too, is cut there instead of
+   widening it. Group headings and the empty state add no width either: they wrap within the columns'. */
+.sg-table--auto > table { width: max-content; table-layout: auto; }
+.sg-table--auto > table > * > tr > * { box-sizing: border-box; }
+.sg-table--auto :is(th, td)[data-auto] { padding-inline-end: calc(12px + var(--_tbl-gx, 0px)); }
+.sg-table--auto :is(th, td)[data-auto][data-align="end"] { padding-inline: calc(12px + var(--_tbl-gx, 0px)) 12px; }
+.sg-table--auto :is(th, td)[data-auto][data-align="center"] { padding-inline: calc(12px + var(--_tbl-gx, 0px) / 2); }
+.sg-table--auto > table > thead .sg-table__group > span { width: 0; min-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.sg-table--auto > table > tbody > tr > td.sg-table__empty { max-width: 0; }
+/* (#32) resizable columns and widths set by the reader. The last column's cells end with the empty room left after it
+   (--_tbl-rest) as padding, so the row lines and tints run on across it; its grip has no next cell to reach into, so
+   they end 24 px in, not 12 (--_tbl-last). Both are the DataTable's, on its <table>; put back here, so that a table in
+   a cell of another does not take the outer one's */
+.sg-table { --_tbl-rest: 0px; --_tbl-last: 12px; }
+.sg-table th:where(.sg-table > table > * > tr > *), .sg-table td:where(.sg-table > table > * > tr > *) { padding: 0 12px; text-align: start; vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; outline: none;
+  /* lines are background layers (row line at the bottom, column line on the right), not inset shadows: shadows on
+     cells of fractional width leave hairline seams between cells in Firefox, and box-shadow stays free for focus */
+  --_hline: transparent; --_vline: transparent; --_bg: transparent;
+  background: linear-gradient(var(--_hline), var(--_hline)) left bottom / 100% 1px no-repeat, linear-gradient(var(--_vline), var(--_vline)) var(--_tbl-end) top / 1px 100% no-repeat, var(--_bg); }
+.sg-table [data-align="end"] { text-align: end; }
+.sg-table [data-align="center"] { text-align: center; }
+.sg-table thead th:where(.sg-table > table > thead > tr > *) { position: sticky; top: 0; z-index: 3; --_bg: var(--_head-bg); --_hline: var(--sg-separator-strong); color: var(--sg-label-secondary); font-size: 13px; font-weight: 600; padding-top: 8px; padding-bottom: 8px; vertical-align: bottom; }
+.sg-table thead .sg-table__group { text-align: start; padding-bottom: 6px; }
+.sg-table__group span { display: block; padding-bottom: 6px; border-bottom: 2px solid var(--sg-separator-strong); color: var(--sg-label-secondary); font-weight: 600; font-size: 12.5px; }
+.sg-table thead tr:first-child .sg-table__group { --_hline: transparent; }
+.sg-table__head { display: inline-flex; flex-direction: column; min-width: 0; max-width: 100%; vertical-align: bottom; }
+[data-align="end"] .sg-table__head { align-items: flex-end; }
+[data-align="center"] .sg-table__head { align-items: center; }
+/* a title wraps between words only; a word too long for its column ends in an ellipsis, as a cell's text does
+   (overflow-wrap is set back to normal: a table in a container that breaks anywhere, a message's text for one, would
+   inherit that). The title's own box is what cuts it, so a control in a title (a link, a button) is not cut while its
+   focus ring shows, and a term's title reaches 2 px below its line for the dotted underline: the padding, taken back
+   by the margin, moves nothing */
+.sg-table__title { color: var(--sg-label); min-width: 0; max-width: 100%; white-space: normal; word-break: keep-all; overflow-wrap: normal; overflow: hidden; text-overflow: ellipsis; }
+.sg-table__title:has(:focus-visible) { overflow: visible; }
+.sg-table__title--term { text-decoration: underline dotted 1.5px; text-underline-offset: 4px; text-decoration-color: var(--sg-label-tertiary); padding-bottom: 2px; margin-bottom: -2px; }
+.sg-table__sub { font-size: 12px; font-weight: 450; color: var(--sg-label-tertiary); white-space: normal; }
+.sg-table__sortbtn { appearance: none; border: 0; margin: 0; padding: 2px 4px; margin: -2px -4px; max-width: calc(100% + 8px); background: none; font: inherit; color: inherit; text-align: inherit; cursor: pointer; display: inline-flex; border-radius: var(--sg-radius-xs); }
+/* the title and its arrow share a line (the second line below them): the arrow stays beside the title however long
+   the second line is, after it, or before it in an end-aligned column */
+.sg-table__titleline { display: inline-flex; align-items: flex-start; gap: 4px; min-width: 0; max-width: 100%; }
+[data-align="end"] .sg-table__titleline { flex-direction: row-reverse; }
+.sg-table thead .sg-table__sortbtn, .sg-table thead .sg-table__headtxt, .sg-table thead .sg-check { vertical-align: bottom; }
+@media (hover: hover) { .sg-table__sortbtn:hover .sg-table__title { color: var(--sg-accent-text); } }
+.sg-table__sortbtn:focus-visible, .sg-table__headtxt:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
+.sg-table__sort { flex: none; width: 12px; height: 12px; margin-top: 4px; fill: none; stroke: var(--sg-label-tertiary); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0; overflow: visible; transition: opacity var(--sg-duration-fast) ease; }
+.sg-table__sort path { transition: transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy), opacity var(--sg-duration-fast) ease; }
+.sg-table__sortbtn:focus-visible .sg-table__sort, .sg-table__sort[data-dir] { opacity: 1; }
+@media (hover: hover) { .sg-table__sortbtn:hover .sg-table__sort { opacity: 1; } }
+@media (hover: none) { .sg-table__sort { opacity: 1; } }   /* no hover to show them: which columns sort is seen before a tap */
+.sg-table__sort[data-dir] { stroke: var(--sg-accent-text); }
+.sg-table__sort[data-dir="asc"] .sg-table__sort-up { transform: translateY(1.5px); }
+.sg-table__sort[data-dir="asc"] .sg-table__sort-down { opacity: 0; transform: translateY(-1.5px); }
+.sg-table__sort[data-dir="desc"] .sg-table__sort-down { transform: translateY(-1.5px); }
+.sg-table__sort[data-dir="desc"] .sg-table__sort-up { opacity: 0; transform: translateY(1.5px); }
+.sg-table tbody tr:where(.sg-table > table > tbody > *) { height: var(--_rh); }
+.sg-table tbody th:where(.sg-table > table > tbody > tr > *), .sg-table tbody td:where(.sg-table > table > tbody > tr > *) { --_bg: var(--_row-bg); --_hline: var(--_hc, var(--sg-separator))var(--_std, var(--sg-separator-strong)); font-weight: inherit; color: var(--sg-label); }
+.sg-table tbody th:where(.sg-table > table > tbody > tr > *) { font-weight: 500; }
+/* (#128) a column that wraps: its text on as many lines as it needs (long ids and JSON break anywhere), the row
+   growing from its height; the padding keeps one line where it was (a 20 px line centred in the row's height) */
+.sg-table tbody :is(th, td)[data-wrap] { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; padding-block: calc((var(--_rh) - 20px) / 2); }
+@media (hover: hover) { .sg-table tbody tr:where(:not(.sg-table__fling)):hover > * { --_row-bg: color-mix(in srgb, var(--sg-surface), var(--sg-label) 3.5%); } }
+/* (#128) a highlighted row (rowState → highlighted, a row that changed, say): the info tint laid over the row's own
+   ground (so sticky cells stay opaque, and hover still shades under it), and a 3 px bar at the start of its first
+   data cell so the mark is not colour alone. Selection's tint wins over it while the bar stays. Both are tokens, so
+   high contrast (system or theme, nested or not) strengthens them with the rest. Pinned rows take no highlight */
+.sg-table tbody tr:where(.sg-table > table > tbody > *)[data-highlighted] > * { --_hl-tint: var(--sg-info-soft);
+  background: linear-gradient(var(--_hline), var(--_hline)) left bottom / 100% 1px no-repeat, linear-gradient(var(--_vline), var(--_vline)) var(--_tbl-end) top / 1px 100% no-repeat, linear-gradient(var(--_hl-tint), var(--_hl-tint)), var(--_bg); }
+.sg-table tbody tr:where(.sg-table > table > tbody > *)[data-highlighted][aria-selected="true"] > * { --_hl-tint: transparent; }
+.sg-table tbody tr:where(.sg-table > table > tbody > *)[data-highlighted] > th {
+  background: linear-gradient(var(--sg-info-text), var(--sg-info-text)) var(--_tbl-start) top / 3px 100% no-repeat, linear-gradient(var(--_hline), var(--_hline)) left bottom / 100% 1px no-repeat, linear-gradient(var(--_vline), var(--_vline)) var(--_tbl-end) top / 1px 100% no-repeat, linear-gradient(var(--_hl-tint), var(--_hl-tint)), var(--_bg); }
+@media (forced-colors: active) {   /* tints and the bar's gradient are dropped: a real border in the text colour */
+  .sg-table tbody tr:where(.sg-table > table > tbody > *)[data-highlighted] > th { border-inline-start: 3px solid CanvasText; padding-inline-start: 9px; }
+  /* an 'auto' column's share of the room stays in the padding beside the border */
+  .sg-table--auto tbody tr:where(.sg-table > table > tbody > *)[data-highlighted] > th[data-auto][data-align="end"] { padding-inline-start: calc(9px + var(--_tbl-gx, 0px)); }
+  .sg-table--auto tbody tr:where(.sg-table > table > tbody > *)[data-highlighted] > th[data-auto][data-align="center"] { padding-inline-start: calc(9px + var(--_tbl-gx, 0px) / 2); }
+  /* a pressed button keeps its own colours (controls.css): its ring, outside it, in the colour of text on the page */
+  .sg-table [data-r] button[aria-pressed="true"]:focus-visible { outline-color: CanvasText; }
+}
+.sg-table tbody tr:where(.sg-table > table > tbody > *)[aria-selected="true"] > * { --_row-bg: color-mix(in srgb, var(--sg-surface), var(--sg-accent) 9%); }
+.sg-table tbody tr:where(.sg-table > table > tbody > *)[data-muted] > * { color: var(--sg-label-tertiary); }
+.sg-table__row--action { cursor: pointer; }
+.sg-table [data-r]:focus-visible, .sg-table [data-r]:focus { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); border-radius: var(--sg-radius-xs); }
+.sg-table [data-r] a:focus-visible, .sg-table [data-r] button:focus-visible, .sg-table [data-r] input:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); border-radius: var(--sg-radius-xs); }
+/* a linked Tag (#547) draws its ring round the tag it paints, not round its 24 px box (feedback.css) */
+.sg-table [data-r] a.sg-tag--link:focus-visible { outline: none; }
+.sg-table [data-r] button.sg-citation:focus-visible { outline: none; }   /* a citation, on its pill */
+.sg-table__pinned th:where(.sg-table__pinned > tr > *), .sg-table__pinned td:where(.sg-table__pinned > tr > *) { --_row-bg: color-mix(in srgb, var(--sg-surface), var(--sg-label) 2.5%); color: var(--sg-label-secondary); }
+.sg-table__pinned tr:last-child > * { --_hline: var(--sg-separator-strong); }
+.sg-table__pinned th:where(.sg-table__pinned > tr > *), .sg-table__pinned td:where(.sg-table__pinned > tr > *) { position: sticky; top: calc(var(--_head-h, 0px) + var(--_pi, 0) * var(--_rh)); z-index: 2; }
+.sg-table__pinned .sg-table__sticky { z-index: 4; }
+.sg-table__sticky { position: sticky; z-index: 1; }
+.sg-table thead .sg-table__sticky { z-index: 5; }
+.sg-table .sg-table__sticky--last { --_vline: var(--sg-separator); }
+/* columnLines (0.6): a line at a column's end, through the header rows, summary rows and body, in the row lines'
+   colour, so the grid reads as one weight */
+.sg-table .sg-table__vline { --_vline: var(--_hc, var(--sg-separator))var(--_std, var(--sg-separator-strong)); }
+.sg-table.sg-table > table > * > tr > .sg-table__last { padding-inline-end: calc(var(--_tbl-last) + var(--_tbl-rest)); }
+.sg-table--auto.sg-table--auto > table > * > tr > .sg-table__last[data-auto] { padding-inline-end: calc(var(--_tbl-last) + var(--_tbl-rest) + var(--_tbl-gx, 0px)); }
+.sg-table--auto.sg-table--auto > table > * > tr > .sg-table__last[data-auto][data-align="end"] { padding-inline-end: calc(var(--_tbl-last) + var(--_tbl-rest)); }
+.sg-table--auto.sg-table--auto > table > * > tr > .sg-table__last[data-auto][data-align="center"] { padding-inline-end: calc(var(--_tbl-last) + var(--_tbl-rest) + var(--_tbl-gx, 0px) / 2); }
+/* the grip: 24 px across the column's edge, in the 12 px of padding on either side of it, so it covers no header's words
+   and moves none; the last column's is inside its own 24. The sort buttons keep out of it (no -4 px margins). The dots
+   are SplitView's handle's, shown while the pointer or the focus is in the header, and always where nothing hovers */
+.sg-table--resizable > table > thead > tr > th[data-c] { overflow: visible; }
+.sg-table--resizable > table > thead .sg-table__busy td { z-index: 1000; }
+.sg-table--resizable > table > thead .sg-table__sortbtn { margin-inline: 0; padding-inline: 0; max-width: 100%; }
+.sg-table--resizable > table > thead .sg-table__sub { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }   /* the header itself no longer clips */
+.sg-table__resize { appearance: none; border: 0; margin: 0; padding: 0; background: none; position: absolute; inset-block: 0; inset-inline-end: -12px; inline-size: 24px; display: grid; place-items: center; cursor: col-resize; touch-action: pan-y; }
+.sg-table__last > .sg-table__resize { inset-inline-end: var(--_tbl-rest); justify-items: end; }
+.sg-table__resize::before { content: ""; pointer-events: none; inline-size: 4px; block-size: 20px; margin-inline-end: 0; -webkit-mask: var(--_grip); mask: var(--_grip); --_grip: radial-gradient(circle at center, #000 1.75px, transparent 2.1px) center / 4px 8px round; background: var(--_sg-thumb); opacity: 0; transition: opacity var(--sg-duration-fast) ease, background-color var(--sg-duration-fast) ease; }
+.sg-table__last > .sg-table__resize::before { margin-inline-end: 4px; }
+.sg-table > table > thead:focus-within .sg-table__resize::before, .sg-table__resize[aria-expanded="true"]::before { opacity: 1; }
+@media (hover: hover) { .sg-table > table > thead:hover .sg-table__resize::before { opacity: 1; } .sg-table__resize:hover::before { background: var(--sg-label-secondary); } }
+@media (hover: none) { .sg-table__resize::before { opacity: 1; } }
+.sg-table .sg-table__resize.sg-table__resize:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); border-radius: var(--sg-radius-xs); }
+.sg-table__keep { position: absolute; top: 0; inset-inline-start: 0; height: 1px; pointer-events: none; }
+/* the line down the table at the edge being dragged; it follows the hand, with no motion of its own */
+.sg-table__guide { position: absolute; top: 0; z-index: 1001; width: 2px; margin-left: -1px; background: var(--sg-accent); pointer-events: none; }
+.sg-popover .sg-table__width { display: flex; flex-direction: column; gap: 10px; }
+.sg-table__width-name { font-size: var(--sg-text-subhead-size); font-weight: 600; }
+.sg-table__width-row { display: flex; align-items: center; gap: 8px; }
+.sg-table__width-field { flex: 1; min-width: 0; }
+@media (forced-colors: active) {
+  .sg-table__resize::before { background: CanvasText; }
+  .sg-table__guide { background: Highlight; forced-color-adjust: none; }
+}
+.sg-table .sg-table__check { padding: 0; text-align: center; }
+.sg-table__checkbox { vertical-align: middle; }
+/* (#31) rows that open. The button is the whole of its 44 px cell; its chevron points to the row's end and turns down with
+   the detail's height (script; at rest the open state holds it). An open row has no line under it: the two are one, and
+   the line comes after the detail. The detail's cell spans the table, and what is in it is as wide as the box and sticks
+   to its start (--_tbl-view, measured), so it stays in view as the columns scroll and wraps there; it gives an 'auto'
+   table no width. Its text starts on the first column's line and ends clear of the end fade */
+.sg-table .sg-table__toggle { padding: 0; text-align: center; }
+.sg-table__open { appearance: none; border: 0; margin: 0; padding: 0; background: none; display: inline-grid; place-items: center; inline-size: 100%; block-size: calc(var(--_rh) - 1px); vertical-align: middle; color: var(--sg-label-secondary); cursor: pointer; }
+.sg-table__open svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transform: scaleX(var(--_sg-flip, 1)); }
+.sg-table__open[aria-expanded="true"] svg { transform: scaleX(var(--_sg-flip, 1)) rotate(90deg); }
+@media (hover: hover) { .sg-table__open:hover { color: var(--sg-label); } }
+.sg-table .sg-table__toggle > .sg-table__open:focus-visible { outline-offset: calc(-1 * var(--sg-focus-width)); }
+/* (#715) rows under rows: 20 px a level (TreeView's), the button's 24 px kept on a row with none, so siblings line up; the
+   column's title starts where the first level's text does. In a column too narrow for its level the indent stops where the
+   button and 60 px of the text still fit; one sized by its content is as wide as it needs */
+.sg-table__branch { display: flex; align-items: center; min-width: 0; padding-inline-start: clamp(0px, var(--_lvl, 0) * 20px, 100% - 78px); }
+.sg-table [data-auto]:not([data-held]) > .sg-table__branch { padding-inline-start: calc(var(--_lvl, 0) * 20px); }
+.sg-table__kids { flex: none; inline-size: 24px; margin-inline-start: -6px; }
+.sg-table [data-r] .sg-table__branch > .sg-table__kids:focus-visible { outline-offset: calc(-1 * var(--sg-focus-width)); }
+/* on the first line of a cell that wraps, no taller than its 20 px line */
+.sg-table [data-wrap] > .sg-table__branch { align-items: flex-start; }
+.sg-table [data-wrap] > .sg-table__branch > .sg-table__kids { block-size: 24px; margin-block: -2px; }
+.sg-table__gone { pointer-events: none; }
+.sg-table__branch-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sg-table__branch-text:has(:focus-visible) { overflow: visible; }
+.sg-table > table[role="treegrid"] > thead th[data-tree] { padding-inline-start: 30px; }
+.sg-table > table > tbody > tr.sg-table__row--open > * { --_hline: transparent; }
+.sg-table tbody tr.sg-table__detail { height: auto; }
+.sg-table tbody tr.sg-table__detail > td { --_row-bg: var(--sg-surface); padding: 0; white-space: normal; overflow: visible; text-align: start; vertical-align: top; }
+.sg-table--auto tbody tr.sg-table__detail > td { max-width: 0; }
+.sg-table .sg-table__detail > td > .sg-table__detail-view { position: sticky; inset-inline-start: 0; box-sizing: border-box; inline-size: var(--_tbl-view, 100%); max-height: none; overflow: visible; }
+/* the focus ring round what is in view, not round a cell as wide as the columns */
+.sg-table > table > tbody > .sg-table__detail > td:is(:focus, :focus-visible) { outline: none; }
+.sg-table > table > tbody > .sg-table__detail > td:focus-visible > .sg-table__detail-view { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); border-radius: var(--sg-radius-xs); }
+.sg-table__detail-fold { overflow: hidden; }
+.sg-table__detail[aria-hidden] > td > .sg-table__detail-view > .sg-table__detail-fold { height: 0; }   /* closed: the motion's own height while it runs, then none until the row is gone */
+.sg-table__detail-content { box-sizing: border-box; padding-block: 4px 16px; padding-inline: calc(var(--_tbl-own, 1) * 44px + 12px) 24px; overflow-wrap: anywhere; }
+.sg-table__detail[data-enter] .sg-table__detail-content { --_rm-fade-in: var(--_rm) sg-fade-in-plain var(--sg-duration-fast) ease backwards; animation: var(--_rm-fade-in, none); }
+/* (#715) a group's heading: one row of the table's height whose cell spans the columns, in view as they scroll, as a detail's.
+   Its button is in the last of the table's own columns, or in the button's room of the first where there are none, so the
+   name starts where the text of the rows under it does */
+.sg-table tbody tr.sg-table__band > td { --_row-bg: var(--sg-surface); padding: 0; overflow: visible; text-align: start; }
+.sg-table--auto tbody tr.sg-table__band > td { max-width: 0; }
+.sg-table .sg-table__band-view { position: sticky; inset-inline-start: 0; box-sizing: border-box; inline-size: var(--_tbl-view, 100%); block-size: calc(var(--_rh) - 1px); display: flex; align-items: center; gap: 8px; padding-inline: calc(var(--_tbl-own, 0) * 44px + 30px * (1 - min(var(--_tbl-own, 0), 1)) + 12px * min(var(--_tbl-own, 0), 1)) 24px; font-weight: 600; }
+/* a stronger line where a group begins */
+.sg-table > table > tbody > tr:has(+ .sg-table__band) > * { --_hline: var(--sg-separator-strong); }
+.sg-table__fold { position: absolute; inset-block-start: 0; inset-inline-start: calc(6px * (1 - min(var(--_tbl-own, 0), 1)) + 44px * max(var(--_tbl-own, 0) - 1, 0)); inline-size: calc(24px + 20px * min(var(--_tbl-own, 0), 1)); }
+.sg-table .sg-table__band-view > .sg-table__fold:focus-visible { outline-offset: calc(-1 * var(--sg-focus-width)); }
+/* (with rows under its rows as well, whose own buttons come before their text) */
+.sg-table [data-tree] > .sg-table__band-view::before { content: ''; flex: none; inline-size: 10px; }
+.sg-table__band-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-table .sg-table__band-label :focus-visible { outline-offset: calc(-1 * var(--sg-focus-width)); }
+.sg-table__band-count { flex: none; color: var(--sg-label-secondary); font-weight: 400; font-variant-numeric: tabular-nums; }
+.sg-table > table > tbody > .sg-table__band > td:is(:focus, :focus-visible) { outline: none; }
+.sg-table > table > tbody > .sg-table__band > td:focus-visible > .sg-table__band-view { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); border-radius: var(--sg-radius-xs); }
+/* a virtual window with rows open holds its own place as their heights become known (DataTable, hold) */
+.sg-table--anchored { overflow-anchor: none; }
+.sg-table thead .sg-table__check { padding-bottom: 8px; }   /* on the header text's line, like the other header cells */
+.sg-table thead .sg-table__checkbox { margin-bottom: -1px; }   /* the 22 px box centred on the 20 px header line */
+.sg-table > table > thead:has(.sg-table__sub) > tr > .sg-table__check .sg-table__checkbox { margin-bottom: 19px; }   /* second lines: on the titles' line, 20 px up (#609 R-109) */
+.sg-table__checkbox .sg-check__input { top: 0; }
+.sg-table__checkbox .sg-check__box { margin-top: 0; }
+.sg-table__none { color: var(--sg-label-tertiary); }
+.sg-table tbody td.sg-table__empty { height: auto; padding: 0; white-space: normal; }
+.sg-table .sg-table__busy td { position: sticky; top: var(--_head-h, 0px); z-index: 6; height: 0; padding: 0; overflow: visible; background: none; }
+.sg-table__busy span { position: absolute; left: 0; right: 0; top: -2px; height: 2px; overflow: hidden; background: var(--sg-accent-soft); }
+.sg-table__busy span::after { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; width: var(--_rm-full, 30%); background: var(--sg-accent); transform: var(--_rm-none, translateX(calc(-100% * var(--_sg-flip, 1)))); animation: var(--_rm-pulse, sg-indeterminate-busy 1.3s cubic-bezier(0.45, 0, 0.2, 1) infinite); }
+@keyframes sg-indeterminate-busy { to { transform: translateX(calc(340% * var(--_sg-flip, 1))); } }   /* a 30 % bar from just off the start edge to just off the end */
+.sg-table tbody tr:where(.sg-table > table > tbody > *) { transition: opacity var(--sg-duration-base) ease; }   /* on the base rule: rows fade back when loading ends, too */
+/* the row holding the focus stays whole: dimmed, its focus ring fell to 1.95:1 on a selected row (#286) */
+.sg-table--loading tbody tr:where(.sg-table--loading > table > tbody > *):not([aria-hidden], :focus-within) { opacity: 0.55; }
+.sg-table--loading tbody tr:focus-within { transition: none; }   /* whole from the first frame the focus lands in it */
+.sg-table .sg-skeleton { max-width: 100%; }
+.sg-table [data-align="end"] .sg-skeleton { margin-inline-start: auto; }
+.sg-table [data-align="center"] .sg-skeleton { margin-inline: auto; }
+/* a fling's placeholder (DataTable): one tall row whose cells repeat, every row height, the row's line and a still bar
+   where the text runs, on the table's own ground; no light sweep, as it shows only while the rows fly past */
+.sg-table .sg-table__fling > td { padding: 0;
+  --_fl-line: repeating-linear-gradient(transparent 0 calc(var(--_rh) - 1px), var(--_hline) calc(var(--_rh) - 1px) var(--_rh));
+  background: var(--_fl-line), linear-gradient(var(--_vline), var(--_vline)) var(--_tbl-end) top / 1px 100% no-repeat, var(--_bg); }
+.sg-table .sg-table__fling > td[data-bar] {
+  background: linear-gradient(transparent calc(50% - 5px), var(--sg-fill) calc(50% - 5px) calc(50% + 5px), transparent calc(50% + 5px)) var(--_tbl-start) 12px top 0 / calc((100% - 24px) * 0.6) var(--_rh) repeat-y,
+    var(--_fl-line), linear-gradient(var(--_vline), var(--_vline)) var(--_tbl-end) top / 1px 100% no-repeat, var(--_bg); }
+.sg-table .sg-table__fling > td[data-bar="end"] { background-position: var(--_tbl-end) 12px top 0, 0 0, var(--_tbl-end) top, 0 0; }
+/* the last column's bar is in the column, not in the empty room after it (centred: at its end) */
+.sg-table .sg-table__fling > .sg-table__last[data-bar] { background-size: calc((100% - 12px - var(--_tbl-last) - var(--_tbl-rest)) * 0.6) var(--_rh), 100% 100%, 1px 100%, 100% 100%; }
+.sg-table .sg-table__fling > .sg-table__last[data-bar="center"], .sg-table .sg-table__fling > .sg-table__last[data-bar="end"] { background-position: var(--_tbl-end) calc(var(--_tbl-last) + var(--_tbl-rest)) top 0, 0 0, var(--_tbl-end) top, 0 0; }
+.sg-table .sg-table__fling > td[data-bar="center"] { background-position: center top, 0 0, var(--_tbl-end) top, 0 0; }
+/* virtualised rows are one fixed height (the spacers assume it): taller cell content is cut, not allowed to grow the row */
+.sg-table--virtual > table > tbody > tr > :is(td, th) > * { max-height: var(--_rh); overflow: hidden; }
+/* several blocks in a cell are cut as one (#733 R-302), 4 px outside it, where a focus ring inside is still whole */
+.sg-table__fit { box-sizing: content-box; margin: -4px; padding: 4px; overflow: hidden; text-overflow: ellipsis; }
+.sg-table--virtual > table > tbody > tr > * > .sg-table__branch > * > .sg-table__fit { max-height: var(--_rh); }   /* beside a row's own button too, a level further in */
+/* except a linked Tag (#547): 24 px, its label clipped on its own, and its focus ring drawn outside its box */
+.sg-table--virtual tbody :is(td, th) > a.sg-tag--link { overflow: visible; }
+/* …and a meter whose number is the app's markup (#563): a link or button there keeps its focus ring */
+.sg-table--virtual tbody :is(td, th) > .sg-table__meter:has(> [data-render]) { overflow: visible; }
+/* cell helpers (named after the shared tones): a number with its meter, a value that stands out, values that need
+   attention, a value that matters less. Weight changes with colour, so the meaning survives without colour. */
+.sg-cell-meter > :last-child { min-width: 2.9em; text-align: end; }   /* ~4 digits, in em: `ch` would grow with a bold value */
+.sg-cell-meter { display: flex; align-items: center; justify-content: flex-end; gap: 8px; width: 100%; }
+/* (#563) a meter column (DataTable `meter`): [bar][number][secondary] on one line, in slots of the same widths in
+   every row of the column, so the bars start, the numbers end and the secondary texts start at the same place with
+   nothing measured. The group sits at the cell's alignment. The gaps are inside the slots (the bar's after it, the
+   secondary text's before it), so a slot that narrows takes its gap with it. --_mt-b: the bar's width (the meter's
+   `width`); --_mt-n, --_mt-s: the number's and the secondary text's slots.
+   A px column: slots of 4em and 5em (they follow the density's font; a bold number takes no more room), capped there
+   however wide the column. The group is a size container and the slots are given out from its width in order, so
+   when the column is too narrow the secondary text is cut first (ellipsis), then the bar narrows and goes, then the
+   number is cut (ellipsis); exact widths, no shrink ratios to leave remnants */
+.sg-table__meter { --_mt-b: 40px; --_mt-n: 4em; --_mt-s: 5em; --_mt-gap: 8px; container: sg-meter / inline-size; display: flex; align-items: center; justify-content: flex-end; min-width: 0; }
+.sg-table [data-align="start"] > .sg-table__meter { justify-content: flex-start; }
+.sg-table [data-align="center"] > .sg-table__meter { justify-content: center; }
+.sg-table__meter > * { flex: none; min-width: 0; overflow: hidden; white-space: nowrap; }
+.sg-table__meter-num { width: min(var(--_mt-n), 100cqi); text-overflow: ellipsis; text-align: end; }
+.sg-table__meter-bar { display: flex; align-items: center; width: clamp(0px, 100cqi - var(--_mt-n), var(--_mt-b) + var(--_mt-gap)); }
+.sg-table__meter-sec { width: clamp(0px, 100cqi - var(--_mt-n) - var(--_mt-b) - var(--_mt-gap), var(--_mt-s) + var(--_mt-gap)); color: var(--sg-label-secondary); }
+.sg-table__meter-text { display: block; margin-inline-start: var(--_mt-gap); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; }
+.sg-table tbody tr:where(.sg-table > table > tbody > *)[data-muted] .sg-table__meter-sec { color: inherit; }
+/* the header of an end-aligned meter column with secondary text ends where the numbers do (#609 R-228): ::after keeps the
+   secondary slot's room, worked out as the slot is (--_mt-f: the body cell's font size, the header's own is 13 px). A
+   title that needs the room takes it back: the spacer gives way, all of it, before the title wraps or is cut */
+.sg-table__meter-head { --_mt-b: 40px; --_mt-f: 14px; --_mt-gap: 8px; display: flex; justify-content: flex-end; align-items: flex-end; min-width: 0; }
+.sg-table--compact > table > thead .sg-table__meter-head { --_mt-f: 13px; }
+.sg-table__meter-head > * { min-width: 0; }
+.sg-table__meter-head::after { content: ""; min-width: 0; flex: 0 99999 clamp(0px, 100% - 4 * var(--_mt-f) - var(--_mt-b) - var(--_mt-gap), 5 * var(--_mt-f) + var(--_mt-gap)); }
+.sg-table [data-auto] > .sg-table__meter-head::after { flex-basis: calc((100% - var(--_mt-b) - var(--_mt-gap)) / 2); }
+/* the number's and the secondary text's text: isolated in a <bdi> of its own direction (DataTable), placed by its
+   slot (start or end of the table's direction) and cut at the end of its own text */
+.sg-table__meter-val { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: top; }
+/* a `render` result is the app's markup (a link, a button): not clipped by its slot, so a control in it and its focus
+   ring stay whole; laid out at the slot's end, so a wider one reaches over the bar's space, not the secondary text's */
+.sg-table__meter-num[data-render] { display: flex; align-items: center; justify-content: flex-end; overflow: visible; text-overflow: clip; }
+/* the bar: BarMeter's look (a 4 px groove, a flat fill from the inline start, as wide as its share), narrowing with
+   its slot */
+.sg-table__meter-track { position: relative; display: block; flex: 1 1 0; min-width: 0; height: 4px; margin-inline-end: var(--_mt-gap); border-radius: var(--sg-radius-full); background: var(--sg-groove); box-shadow: var(--sg-depth-inset); overflow: hidden; --_c: var(--sg-label-secondary); }
+.sg-table__meter-track[data-tone="accent"] { --_c: var(--sg-accent); }
+.sg-table__meter-track[data-tone="success"] { --_c: var(--sg-success); }
+.sg-table__meter-track[data-tone="warning"] { --_c: var(--sg-warning); }
+.sg-table__meter-track[data-tone="danger"] { --_c: var(--sg-danger); }
+.sg-table__meter-track[data-tone="info"] { --_c: var(--sg-info, var(--sg-accent)); }
+.sg-table__meter-fill { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: inherit; background: var(--_c); }
+/* a px slot cut down to a sliver shows nothing rather than a stub: the bar below 12 px (its slot below 20 px with
+   the gap), unless the meter's own width is that short (data-short-bar); the secondary text below 20 px, where not
+   even its ellipsis fits, clipped out of sight but still read and copied. The slots are size containers: their
+   widths are given, never their content's */
+.sg-table__meter-bar { container: sg-meter-bar / inline-size; }
+.sg-table__meter-sec { container: sg-meter-sec / inline-size; }
+@container sg-meter-bar (width < 20px) { .sg-table__meter:not([data-short-bar]) .sg-table__meter-track { visibility: hidden; } }
+@container sg-meter-sec (width < 28px) { .sg-table__meter-text { clip-path: inset(50%); } }
+/* an 'auto' column (data-auto on the cell; a table may mix both): the two text slots share what the column leaves
+   after the bar equally (minmax(0, 1fr) each), so the column, sized to its content, fits the longer of the number and
+   the secondary text whole in every row. Nothing here is a size container: the slots' content gives the column its
+   width */
+.sg-table [data-auto] > .sg-table__meter { container: none; display: grid; grid-template-columns: calc(var(--_mt-b) + var(--_mt-gap)) minmax(0, 1fr); }
+.sg-table [data-auto] > .sg-table__meter[data-secondary] { grid-template-columns: calc(var(--_mt-b) + var(--_mt-gap)) minmax(0, 1fr) minmax(0, 1fr); }
+.sg-table [data-auto] > .sg-table__meter > * { width: auto; container: none; }
+/* the space read and copied between the number and the secondary text (the slots' gap is not text) */
+/* (#32) an 'auto' column with a width set over it is as narrow as the reader makes it: the bar gives way first, to leave
+   the number 4em */
+.sg-table [data-auto][data-held] > .sg-table__meter { grid-template-columns: min(var(--_mt-b) + var(--_mt-gap), max(0px, 100% - var(--_mt-n))) minmax(0, 1fr); }
+.sg-table [data-auto][data-held] > .sg-table__meter[data-secondary] { grid-template-columns: min(var(--_mt-b) + var(--_mt-gap), max(0px, 100% - 2 * var(--_mt-n))) minmax(min(var(--_mt-n), 100%), 1fr) minmax(0, 1fr); }
+.sg-table [data-auto][data-held] > .sg-table__meter > .sg-table__meter-bar { container: sg-meter-bar / inline-size; }
+.sg-table__meter-sp { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: pre; }
+@media (forced-colors: active) {   /* the groove's shadow and the tone are dropped: an outlined track, a filled share */
+  .sg-table__meter-track { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .sg-table__meter-fill { background: CanvasText; forced-color-adjust: none; }
+}
+.sg-cell-strong { font-weight: 700; color: var(--sg-label); }
+.sg-cell-warning { color: var(--sg-warning-text); font-weight: 600; }
+.sg-cell-danger { color: var(--sg-danger-text); font-weight: 650; }
+.sg-cell-muted { color: var(--sg-label-tertiary); }
+
+/* ---- ColumnChooser (0.6): a popover of checkboxes in the table's header groups; scrolls when the list is long ---- */
+.sg-colchooser__count { margin-inline-start: 2px; font-variant-numeric: tabular-nums; color: var(--sg-label-secondary); font-weight: 560; }   /* 6 px from the label with the space before it (a word of the name) */
+.sg-popover.sg-colchooser {
+  display: flex; flex-direction: column; min-width: min(220px, calc(100% - 24px)); max-height: min(480px, calc(var(--_view-h, 100vh) - 24px), var(--_room-h, 100vh));
+  /* 220 px wide unless the screen is narrower: then the width inside the 12 px margins (#303). 100 % is the panel's
+     containing block: the viewport-wide portal it is placed in, or the viewport when it is fixed to a pinned anchor;
+     neither counts a classic scrollbar, which 100vw would */
+  --_min-room: 54px;   /* it scrolls: capped to the room on its side, never over its button (useAnchored, #240), down to Show all (32 px) with its ring above and below (4 + 4), the rim at both ends (12) and forced colours' 1 px borders (2) */
+  padding: 0; --_rim: 4px; --_rim-b: 6px;
+}
+/* the list stops short of the popover's rounded corners (16 px), so the curve does not cut its scrollbar's thumb
+   (#245; the rim, as in the menus and list boxes, #242): 4 from the sides and 6 from the ends,
+   (16 − 4)² + (16 − 6)² ≤ 16², the paddings giving it back, so the checkboxes stay where they were. Their focus
+   ring is drawn outside the box (4 px), so the ends keep 4 of the 10 px padding: the last row's ring and the Show all
+   button's lie inside the list (the first row's has 5 more, its own padding and the box's 1 px). scroll-padding brings
+   a checkbox reached by Tab into view with its ring */
+.sg-colchooser > [data-sg-content] { min-height: 0; overflow: auto; overscroll-behavior: none contain; margin: var(--_rim-b) var(--_rim); padding: calc(10px - var(--_rim-b)) calc(14px - var(--_rim)); scroll-padding-block: 4px; display: flex; flex-direction: column; gap: 8px; }
+.sg-colchooser__section { display: flex; flex-direction: column; gap: 2px; }
+.sg-colchooser__section + .sg-colchooser__section { padding-top: 8px; border-top: 1px solid var(--sg-separator); }
+.sg-colchooser .sg-check { padding: 4px 0; }
+/* the real input over the drawn box (the row's 4 px and the box's 1; a nested row's 30 px in, from the inline start),
+   so Tab scrolls the box and its ring into view, not 4 px above them */
+.sg-colchooser .sg-check__input { top: 5px; left: auto; inset-inline-start: 0; }
+.sg-colchooser .sg-check__text { font-size: 15px; line-height: 20px; }
+.sg-colchooser__group .sg-check__text { font-weight: 620; }
+.sg-colchooser .sg-colchooser__item--nested { padding-inline-start: 30px; }
+.sg-colchooser__item--nested .sg-check__input { inset-inline-start: 30px; }
+.sg-colchooser__foot { display: flex; justify-content: flex-end; padding-top: 4px; }
+
+/* ---------------------------------------------------------------- TreeView (#28)
+   Nested items as the ARIA tree pattern: each row is an li[role=treeitem] holding its 36 px row and, while open, its
+   children's ul[role=group]. The focus sits on the li; the ring is drawn on its row, inset, so it never surrounds the
+   open subtree. Rows indent 20 px per level (TaskList's children); a leaf keeps the chevron's room so labels at one
+   level align. Only open branches are rendered, and each row skips layout and paint while off screen
+   (content-visibility, remembering its last size), so thousands of open rows stay in the DOM and the accessibility
+   tree. Opening shows the children at once (a §5 exception: trees are opened over and over while browsing, and the
+   next → must find them there); only the chevron turns, on the snappy spring */
+.sg-tree { position: relative; min-width: 0; color: var(--sg-label); }
+.sg-tree--scroll { overflow: auto; overscroll-behavior-y: contain; }
+.sg-tree__list, .sg-tree__group { list-style: none; margin: 0; padding: 0; }
+.sg-tree__item, .sg-tree__item:focus-visible { outline: none; }   /* the ring is the row's (over the root's rule for any [tabindex]) */
+.sg-tree__row {
+  display: flex; align-items: center; gap: 6px; box-sizing: border-box; min-height: 36px; padding-block: 8px;
+  padding-inline: calc(4px + var(--_lvl, 0) * 20px) 12px;
+  border-radius: var(--sg-radius-xs);   /* the tint's, the wash's and the ring's ends (#609 R-235) */
+  font-size: var(--sg-text-item-size); line-height: 20px; cursor: default; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+  content-visibility: auto; contain-intrinsic-block-size: auto 20px;   /* the content box: with the padding, 36 px */
+}
+/* hover and press wash the full width over any selection tint, as ListItem's rows; a disabled row takes none */
+@media (hover: hover) { .sg-tree__item:not([aria-disabled="true"]) > .sg-tree__row:hover { background-image: linear-gradient(var(--sg-fill), var(--sg-fill)); } }
+.sg-tree__item:not([aria-disabled="true"]) > .sg-tree__row:active { background-image: linear-gradient(var(--sg-fill-strong), var(--sg-fill-strong)); }
+.sg-tree__item:focus-visible > .sg-tree__row { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }
+/* (#286, #355) on glass, a row with keyboard focus lies on the theme's opaque raised ground (a selected row's tint over
+   it), and its ring sits 1 px inside the row, so the plate is on both sides of the ring whatever shows through the
+   glass; as Select's active option. None in high contrast, where the glass is opaque (--_sg-focus-back) */
+:where(.sg-glass) .sg-tree__item:focus-visible > .sg-tree__row { background-color: var(--_sg-focus-back, var(--sg-bg-elevated)); outline-offset: calc(-1 * var(--sg-focus-width) - 1px); }
+:where(.sg-glass) .sg-tree__list[aria-multiselectable="true"] .sg-tree__item[aria-selected="true"]:focus-visible > .sg-tree__row { background-color: var(--_sg-focus-back, var(--sg-bg-elevated)); background-image: linear-gradient(color-mix(in srgb, var(--sg-accent) 9%, transparent), color-mix(in srgb, var(--sg-accent) 9%, transparent)); }
+/* the chevron: 16 px in a 24 × 36 hit area at the row's start; it turns a quarter on the snappy spring when the branch
+   opens, mirrored right to left (it points to the start's opposite there) */
+.sg-tree__toggle { flex: none; align-self: flex-start; display: grid; place-items: center; width: 24px; height: 36px; margin-block: -8px; }
+.sg-tree__item[aria-expanded] > .sg-tree__row > .sg-tree__toggle { cursor: pointer; }
+.sg-tree__chevron { width: 16px; height: 16px; color: var(--sg-label-tertiary); transform: scaleX(var(--_sg-flip, 1)); transition: var(--_rm-none, transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy)); }
+.sg-tree__item[aria-expanded="true"] > .sg-tree__row .sg-tree__chevron { transform: scaleX(var(--_sg-flip, 1)) rotate(90deg); }
+.sg-tree__icon { flex: none; display: grid; place-items: center; width: 18px; height: 18px; color: var(--sg-label-secondary); }
+.sg-tree__icon > svg { width: 18px; height: 18px; }
+.sg-tree__label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-tree__trailing { flex: none; display: inline-flex; align-items: center; gap: 6px; max-width: 50%; overflow: hidden; white-space: nowrap; font-size: 13px; color: var(--sg-label-secondary); font-variant-numeric: tabular-nums; }
+/* single: the item the app shows, a check at the end (ListItem's `selected`), room kept on every eligible row; it
+   grows from half size on the snappy spring, at once with reduced motion */
+.sg-tree__check { flex: none; width: 16px; height: 16px; color: var(--sg-accent-text); opacity: 0; transform: var(--_rm-none, scale(0.5)); transition: var(--_rm-none, opacity var(--sg-duration-fast) ease, transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy)); }
+.sg-tree__item[aria-selected="true"] > .sg-tree__row > .sg-tree__check { opacity: 1; transform: none; }
+/* multiple: a picked set, Checkbox's drawn box after the chevron (not focusable: the row's aria-selected is its state)
+   and the soft highlight tint of a table's chosen rows. A leaf that cannot be picked keeps the
+   box's room, so its label lines up with its neighbours'; a branch does not: its icon stays by its chevron (#609 R-235) */
+.sg-tree__box, .sg-tree__box.sg-check__box { flex: none; width: 22px; height: 22px; margin-block: -1px; }   /* on the 20 px line: the row stays 36 */
+.sg-tree__item[aria-selected="true"] > .sg-tree__row > .sg-check__box { background: var(--sg-accent); box-shadow: inset 0 0 0 1.5px var(--sg-accent); }
+.sg-tree__item[aria-selected="true"] > .sg-tree__row > .sg-check__box .sg-check__tick { stroke-dashoffset: var(--_rm-zero, 3); opacity: 1; transition: var(--_rm-fade-t, opacity 0s, stroke-dashoffset var(--sg-spring-snappy-duration) var(--sg-spring-snappy)); }
+.sg-tree__list[aria-multiselectable="true"] .sg-tree__item[aria-selected="true"] > .sg-tree__row { background-color: color-mix(in srgb, var(--sg-accent) 9%, transparent); }
+/* unavailable: dimmed, the chevron kept (it still opens) */
+.sg-tree__item[aria-disabled="true"] > .sg-tree__row > :not(.sg-tree__toggle, .sg-tree__check) { opacity: 0.42; }
+/* a branch loading its children: one line at the children's level, where their labels start */
+.sg-tree__loading { box-sizing: border-box; min-height: 36px; padding-block: 8px; padding-inline: calc(4px + var(--_lvl, 0) * 20px + 30px) 12px; font-size: 13px; line-height: 20px; color: var(--sg-label-secondary); }
+/* failed: a row that retries, at the children's level */
+.sg-tree__retry > .sg-tree__row > .sg-tree__label { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }   /* short words: they wrap rather than hide the action */
+.sg-tree__error { flex: none; width: 16px; height: 16px; color: var(--sg-danger-text); }
+.sg-tree__action { margin-inline-start: 2px; color: var(--sg-accent-text); font-weight: 590; white-space: nowrap; }
+.sg-tree__empty { box-sizing: border-box; padding: 8px 12px; font-size: var(--sg-text-item-size); line-height: 20px; color: var(--sg-label-secondary); outline: none; }
+.sg-tree__empty:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }
+/* wrap: long labels run on in 20 px lines; the chevron, box, icon and check stay on the first line */
+.sg-tree[data-wrap] .sg-tree__row { align-items: flex-start; }
+.sg-tree[data-wrap] .sg-tree__label { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }   /* Korean breaks between words; a long path anywhere */
+.sg-tree[data-wrap] .sg-tree__icon { margin-top: 1px; }
+.sg-tree[data-wrap] .sg-tree__check, .sg-tree[data-wrap] .sg-tree__error { margin-top: 2px; }
+.sg-tree__retry .sg-tree__error { align-self: flex-start; margin-top: 2px; }   /* its words wrap even without wrap: the icon stays on their first line */
+/* indentGuides: a static 1 px line in the separator colour (the strong one in high contrast), drawn by empty
+   pseudo-elements that take no pointer. A row's padding gives its level (--_lvl on the li, which its row and groups
+   inherit), so the parent's chevron centre is 16 px + 20 px a level from the start. Each row is its own stacking
+   context (content-visibility's paint containment) and comes after the strokes that cross it, so its focus ring,
+   wash and tint paint over them */
+/* the colour is set at each theme boundary (as DiffView's bar), so a tree takes the nearest theme's: a normal theme
+   inside a high-contrast one keeps the normal separator */
+:where(:root, [data-sg-theme]) { --_tree-guide: var(--_hc, var(--sg-separator))var(--_std, var(--sg-separator-strong)); }
+/* true: one line per open group, under its parent's chevron, from below the parent row to the group's last row */
+.sg-tree--guides .sg-tree__group { position: relative; }
+.sg-tree--guides .sg-tree__group::before { content: ''; position: absolute; inset-block: 0; inset-inline-start: calc(15.5px + var(--_lvl, 0) * 20px); border-inline-start: 1px solid var(--_tree-guide); pointer-events: none; }
+/* 'connectors': the terminal tree's ├── and └──. Each child of a group draws, on its own row, the rail under its
+   parent's chevron (::before), the row's full height or, for the last child, down to its first line's middle (18 px:
+   the elbow), and an arm at that height (::after) reaching the item: 4 px before the first thing it draws (a leaf's
+   icon or label, 34 px; a branch's chevron stroke, 13 px). An open branch hangs its children's rail from 4 px under
+   its own chevron (24 px) to its row's end, on its toggle's ::after placed against the row, so the line leaves the
+   parent as the terminal's does. Below an open child that is not the last, its group carries the parent's rail on
+   through its rows (::after). The row's own strokes sit behind its content in its own stacking context: over its wash and tint,
+   under its focus ring. So the strokes of rows off screen are skipped with the rows (content-visibility), and a group adds
+   one. A loading line (a sole child, no row) draws its own with a leaf's end; a retry row is a row */
+.sg-tree--connectors .sg-tree__row { position: relative; isolation: isolate; }
+.sg-tree--connectors .sg-tree__group > li > .sg-tree__row::before, .sg-tree--connectors .sg-tree__group > li > .sg-tree__row::after { z-index: -1; }   /* over the row's wash and tint, under its focus ring */
+.sg-tree--connectors .sg-tree__group > li > .sg-tree__row::before, .sg-tree--connectors .sg-tree__group > li > .sg-tree__row::after,
+.sg-tree--connectors .sg-tree__loading::before, .sg-tree--connectors .sg-tree__loading::after,
+.sg-tree--connectors .sg-tree__group > li:not(:last-child) > .sg-tree__group::after,
+.sg-tree--connectors .sg-tree__item[aria-expanded="true"] > .sg-tree__row > .sg-tree__toggle::after { content: ''; position: absolute; pointer-events: none; }
+.sg-tree--connectors .sg-tree__loading { position: relative; }
+.sg-tree--connectors .sg-tree__group > li:not(:last-child) > .sg-tree__group { position: relative; }
+.sg-tree--connectors .sg-tree__group > li > .sg-tree__row::before, .sg-tree--connectors .sg-tree__loading::before,
+.sg-tree--connectors .sg-tree__group > li:not(:last-child) > .sg-tree__group::after { inset-block: 0; inset-inline-start: calc(var(--_lvl, 1) * 20px - 4.5px); border-inline-start: 1px solid var(--_tree-guide); }
+.sg-tree--connectors .sg-tree__group > li:last-child > .sg-tree__row::before, .sg-tree--connectors .sg-tree__loading::before { bottom: auto; height: 18.5px; }
+.sg-tree--connectors .sg-tree__group > li > .sg-tree__row::after, .sg-tree--connectors .sg-tree__loading::after { top: 17.5px; inset-inline-start: calc(var(--_lvl, 1) * 20px - 4px); width: 34px; border-block-start: 1px solid var(--_tree-guide); }
+.sg-tree--connectors .sg-tree__group > li[aria-expanded] > .sg-tree__row::after { width: 13px; }
+/* a set's leaf with nothing to choose keeps the checkbox's room empty (22 px and the 6 px gap): its arm crosses it */
+.sg-tree--connectors .sg-tree__list[aria-multiselectable="true"] .sg-tree__group > li:not([aria-expanded], [aria-selected], .sg-tree__retry) > .sg-tree__row::after { width: 62px; }
+/* the hang: an open item always renders its group (rows, a loading line or a retry row), so aria-expanded is enough */
+.sg-tree--connectors .sg-tree__item[aria-expanded="true"] > .sg-tree__row > .sg-tree__toggle::after { z-index: -1; inset-block: 24px 0; inset-inline-start: calc(15.5px + var(--_lvl, 0) * 20px); border-inline-start: 1px solid var(--_tree-guide); }
+/* a focused row rises over every stroke of either kind, so its ring is whole (a positioned stroke later in the tree,
+   as a group's line, would paint over a row that is not) */
+:is(.sg-tree--guides, .sg-tree--connectors) .sg-tree__item:focus-visible > .sg-tree__row { position: relative; z-index: 1; }
+@media (forced-colors: active) {
+  .sg-tree { --_tree-guide: GrayText; }   /* the guides' strokes: TaskList's structural line */
+  .sg-tree__box.sg-check__box { border: 1px solid CanvasText; }
+  .sg-tree__item[aria-selected="true"] > .sg-tree__row > .sg-check__box { background: Highlight; }
+  .sg-tree__item[aria-selected="true"] > .sg-tree__row > .sg-check__box .sg-check__mark { color: HighlightText; }
+}

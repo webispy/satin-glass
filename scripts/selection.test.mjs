@@ -41,7 +41,7 @@ test('the selection, the runner or CI: everything', () => {
 /* layout needs the controls and overlays stylesheets (SplitView opens a Sheet or a Drawer): a change confined to
    one of them once left the layout suites out */
 test('a stylesheet: the suites of the categories that need it too, as the Getting started guide lists them', async () => {
-  const { CATS, DEPS, dependents } = await import('../tests/e2e/categories.mjs');
+  const { CATS, DEPS, SHEETS, categoryOf, dependents, sheetsOf } = await import('../tests/e2e/categories.mjs');
   for (const f of ['packages/core/styles/controls.css', 'packages/core/styles/overlays.css']) {
     const p = pick(f);
     assert.equal(p.all, false, f);
@@ -51,14 +51,20 @@ test('a stylesheet: the suites of the categories that need it too, as the Gettin
   assert.ok(!pick('packages/core/styles/navigation.css').files.includes('spec/splitview.spec.mjs'));
   assert.deepEqual(dependents('controls'), ['layout', 'navigation', 'selection', 'overlays', 'feedback', 'data']);
   assert.deepEqual(dependents('overlays'), ['layout', 'navigation', 'selection', 'data']);
-  /* the graph as it is meant to be, apart from the file it is read from (apps/docs/src/css-needs.json, which the guide's
-     table draws): foundation first, the others in the docs' order, and every entry of the package */
+  /* the graph as it is meant to be, apart from the file it is read from (packages/core/css-needs.json, which the
+     guide's table draws): foundation first, the others in the docs' order, and every entry of the package; data's
+     needs are those of its five sheets taken together */
   assert.deepEqual(CATS, ['foundation', 'controls', 'layout', 'navigation', 'selection', 'overlays', 'feedback', 'data']);
   assert.deepEqual(DEPS, {
     controls: [], layout: ['controls', 'overlays'], navigation: ['controls', 'overlays'], selection: ['controls', 'overlays', 'layout', 'navigation'],
-    overlays: ['controls'], feedback: ['controls'], data: ['controls', 'selection', 'overlays', 'layout'],
+    overlays: ['controls'], feedback: ['controls'], data: ['layout', 'controls', 'overlays', 'selection'],
   });
   assert.deepEqual([...CATS].sort(), readdirSync('packages/react/src/entries').map((f) => f.replace(/\.tsx?$/, '')).sort());
+  assert.deepEqual(sheetsOf('data'), ['charts', 'graphs', 'table', 'code', 'conversation']);
+  assert.deepEqual(SHEETS.map(categoryOf), [...CATS.slice(0, -1), ...sheetsOf('data').map(() => 'data')]);
+  /* a change to one of data's sheets is a change to data, and to what needs it */
+  const charts = pick('packages/core/styles/charts.css');
+  assert.equal(charts.all, false); assert.ok(charts.why.includes('packages/core/styles/charts.css: data'), charts.why.join('; '));
 });
 test('a file traced by component and one by category: both picks, joined', () => {
   const p = pick('tests/e2e/spec/link.spec.mjs', 'packages/core/styles/controls.css');

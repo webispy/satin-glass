@@ -189,10 +189,11 @@ so that `e2e:changed` picks it.
 name, a docs page by the category it shows or the components it imports, and the docs stylesheet by the pages that use
 the classes on its changed lines. It runs the suites that cover those categories. A change to something every category
 relies on (tokens, core, foundation), or a file it cannot map, runs everything. The render matrix, edge cases, axe and
-reduced motion run once, in Chromium. `apps/docs/src/css-needs.json` says which stylesheets a category needs besides
-foundation: the guide shows it, and the selection reads it. The `css-split` suite checks it on every gallery page: a
-category's own elements have the same computed styles with only those files as with the single file, and so does the
-whole page with the category files loaded in reverse.
+reduced motion run once, in Chromium. `packages/core/css-needs.json` says which stylesheets each stylesheet needs
+besides foundation, and which five make up `data.css`: the package ships it as `css/needs.json`, the guide
+shows it, and the selection reads it. The `css-split` suite checks it on every gallery page: a stylesheet's own
+elements have the same computed styles with only those files as with the single file, and so does the whole page with
+the files loaded in reverse.
 
 A run writes each suite's full output to `tests/e2e/last-run.log` and names the failed suites last. It serves the docs
 build on port 4173, or on the next free one up to 4189 when another run or a preview holds it (`E2E_PORT` sets it, also
@@ -200,20 +201,20 @@ for a suite run by hand), and says when another e2e run shares the machine.
 
 `test:changed` compares with the commit where the branch left `main` (or `--base`), as Vitest's `--changed` does. It
 lets Vitest pick within a package whose `src/` or `test/` changed, runs the whole suite of one whose configuration or
-stylesheets changed, and the whole suite of every package after a changed one (tokens, core, react, a2ui). A
-package's tests import the build of the packages before it, not their sources, so each package before the last one
-tested is built first unless the command can vouch for its build: it saw that build finish, and nothing is newer
-than that in `dist`, in the package's own files, in those of the packages before it or in the root configuration. A
-build made by `pnpm build`, or left by a build that failed, is therefore made again. `--no-build` leaves every `dist`
-alone and names those builds instead (for when a docs server or an e2e run is reading this tree's `dist`). A test
-that reads a changed or deleted file from disk instead of importing it runs as well, found by the relative paths its
-source quotes (react's exports audit for `src/`, core's stylesheet rules for `apps/docs/src/docs.css`). A change to
-the root configuration (the lockfile, `tsconfig.base.json`) runs every package's tests and the scripts' own
+stylesheets changed, and the whole suite of every package after a changed one (tokens, core, react, a2ui). A package's
+tests import the build of the packages before it, not their sources, so each package before the last one tested is
+built first unless the command can vouch for its build: it saw that build finish, and nothing is newer than that in
+`dist`, in the package's own files, in those of the packages before it or in the root configuration. A build made by
+`pnpm build`, or left by a build that failed, is therefore made again. `--no-build` leaves every `dist` alone and
+names those builds instead (for when a docs server or an e2e run is reading this tree's `dist`). A test that reads a
+changed or deleted file from disk instead of importing it runs as well, found by the relative paths its source quotes
+(react's exports audit for `src/`, core's stylesheet rules for `apps/docs/src/docs.css`). A change to the root
+configuration (the lockfile, `tsconfig.base.json`) runs every package's tests and the scripts' own
 (`scripts/*.test.mjs`). One to `scripts/`, `tests/e2e/`, the workflows, the commit hook or a file those tests read
 (`CHANGELOG.md`, `docs/glossary.json`, the built-in words) runs the scripts' tests alone;
-`apps/docs/src/css-needs.json` and `packages/react/src/entries/` run React's tests that read them as well; a workflow or
-`scripts/workflow-scripts.mjs` also runs the check that the workflows' steps parse. `--dry` lists what would run, and
-why.
+`packages/react/src/entries/` runs React's tests that read it as well (`packages/core/css-needs.json`, in core, runs
+every package's tests); a workflow or `scripts/workflow-scripts.mjs` also runs the check that the workflows' steps
+parse. `--dry` lists what would run, and why.
 
 The suites are moving to Playwright Test one at a time (#60). A suite that has moved lives in `tests/e2e/spec/` as
 `<name>.spec.mjs`, and `run.mjs` and suite selection name it by its path under `tests/e2e/`
