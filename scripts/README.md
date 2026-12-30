@@ -106,7 +106,7 @@ file it cannot map runs every suite. `pnpm e2e:changed --dry` still builds first
 only shows what it picks.
 
 **`suite-registration.mjs`** tells `affected.mjs` whether a change to `tests/e2e/run.mjs` only registers new suites
-(their `perEngine` lines and their estimates). If the change does anything else, the script returns `null` and every
+(their `perEngine` lines). If the change does anything else, the script returns `null` and every
 suite runs.
 
 **`ci-plan.mjs`** builds CI's e2e jobs as a GitHub Actions matrix. On a pull request, it runs the suites
@@ -114,6 +114,12 @@ suite runs.
 can reach. On `main` it runs everything, split by engine. With `--inert`, before the install, a pull request that
 changes only prose the suites never read skips the e2e jobs. A new kind of prose file goes into the `--inert` pattern
 in `ci-plan.mjs` and into the `IGNORE` lists of `affected.mjs` and `changed.mjs`.
+
+**`e2e-times.mjs`** reads how long each suite took from the logs of a CI run (`gh run view <id> --log`) and, with
+`--write`, puts the times into `tests/e2e/times.json`, by engine. The runner deals the shares of a run by them, and
+`ci-plan.mjs` sizes a pull request's jobs. A new suite needs a line there (its time in `tests/e2e/last-run.log` will
+do); `e2e-times.test.mjs` fails without one, and when a suite falls into no share of CI's run or into two. Refresh the
+file when the jobs of one engine end minutes apart.
 
 ## The e2e runner
 

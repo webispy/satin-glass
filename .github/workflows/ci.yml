@@ -80,6 +80,8 @@ jobs:
         run: node --test scripts/nightly-report.test.mjs
       - name: The e2e pick widens where it cannot trace a change (scripts/selection.test.mjs)
         run: node --test scripts/selection.test.mjs
+      - name: Every e2e suite is in one share of its engine's run, and has a time to be dealt by (scripts/e2e-times.test.mjs)
+        run: node --test scripts/e2e-times.test.mjs
       - name: The e2e suites count the docs' own console errors, not the requests they refuse (scripts/e2e-errors.test.mjs)
         run: node --test scripts/e2e-errors.test.mjs
       - name: Which failed checks WebKit's CI job may report as warnings (scripts/webkit-report.test.mjs)

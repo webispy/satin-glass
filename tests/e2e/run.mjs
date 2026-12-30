@@ -87,6 +87,7 @@ import { dirname, join } from 'node:path';
 /* E2E_PAGES is read (and an unknown page refused) here once, before anything starts; the suites inherit it */
 import { PAGES, ALL_PAGES, NARROWED, SITE_PAGES, SPECIMENS, walkShare } from './pages.mjs';
 import { doneLine } from './webkit-report.mjs';
+import { halves } from '../../scripts/e2e-times.mjs';
 
 /* each engine once: a label names one suite in one engine (shards and the second run go by it) */
 const ENGINES = [...new Set((process.env.E2E_ENGINES || 'chromium,webkit,firefox').split(',').map((s) => s.trim()).filter(Boolean))];
@@ -106,7 +107,7 @@ const JOBS = Math.max(1, Number(process.env.E2E_JOBS) || Math.min(16, availableP
 const MOTION_JOBS = Math.max(1, Number(process.env.E2E_MOTION_JOBS) || Math.min(8, JOBS));
 const VERBOSE = !!process.env.E2E_VERBOSE;
 
-/* [label, script, env]; within a phase the longest suites first, so the pool never waits on one late starter */
+/* [label, script, env] */
 const checks = [], motion = [];
 const perEngine = (to, label, file) => { for (const b of ENGINES) to.push([`${label} · ${b}`, file, { BROWSER: b }]); };
 const variants = (to, label, file, qs) => { if (!QUICK && ENGINES.includes('chromium')) for (const q of qs) to.push([`${label} · chromium ${q}`, file, { Q: q }]); };
@@ -292,12 +293,11 @@ const only = (l) => l.filter(([label, file, env]) => {
   return !!BROAD?.includes(file) && (env.BROWSER ?? 'chromium') === 'chromium' && !env.Q;
 });
 
-/* E2E_SHARD=k/n: this machine runs the k-th of n shares (CI runs the shares on separate runners). Suites go,
-   longest first, to the share with the least so far, by the time each took on a CI runner (Chromium; other
-   engines a third longer); every runner computes the same split */
-const EST = { 'spec/css-split.spec.mjs': 126, 'spec/focus.spec.mjs': 40, 'spec/edge.spec.mjs': 75, 'spec/axe.spec.mjs': 45, 'spec/overflow.spec.mjs': 95, 'spec/overflow.spec.mjs#browse': 15, 'spec/overflow.spec.mjs#widths': 110, 'spec/text-spacing.spec.mjs': 160, 'spec/rtl-mixed.spec.mjs': 8, 'spec/axe-open.spec.mjs': 540, 'soak.mjs': 330, 'spec/matrix.spec.mjs': 52, 'spec/interact.spec.mjs': 59, 'spec/data.spec.mjs': 78,
-  'spec/corners.spec.mjs': 51, 'spec/target-size.spec.mjs': 75, 'spec/forced-colours.spec.mjs': 60, 'spec/reduce-motion.spec.mjs': 49, 'spec/pickers.spec.mjs': 37, 'spec/wheel-motion.spec.mjs': 33, 'spec/display.spec.mjs': 32, 'spec/selection.spec.mjs': 28,
-  'spec/blur-budget.spec.mjs': 23, 'spec/composer-suggestions.spec.mjs': 12, 'spec/touch.spec.mjs': 23, 'spec/release-velocity.spec.mjs': 30, 'spec/range.spec.mjs': 15, 'spec/datetime.spec.mjs': 12, 'spec/v05.spec.mjs': 45, 'spec/toast-clear.spec.mjs': 12, 'spec/toast-pile.spec.mjs': 15, 'spec/sweep.spec.mjs': 48, 'spec/settings.spec.mjs': 4, 'spec/a2ui.spec.mjs': 20, 'spec/a2ui-satin.spec.mjs': 20, 'spec/a2ui-agent.spec.mjs': 25, 'spec/v06.spec.mjs': 20, 'spec/link.spec.mjs': 8, 'spec/textarea.spec.mjs': 12, 'spec/number.spec.mjs': 10, 'spec/keyvalue.spec.mjs': 8, 'spec/grid.spec.mjs': 6, 'spec/splitview.spec.mjs': 20, 'spec/statusbar.spec.mjs': 14, 'spec/shadow-root.spec.mjs': 24, 'spec/spanchart.spec.mjs': 12, 'spec/heatmap.spec.mjs': 10, 'spec/calendar-heatmap.spec.mjs': 12, 'spec/transitiongraph.spec.mjs': 8, 'spec/sequencechart.spec.mjs': 8, 'spec/parts.spec.mjs': 8, 'spec/code.spec.mjs': 8, 'spec/logview.spec.mjs': 21, 'spec/prose.spec.mjs': 6, 'spec/message.spec.mjs': 6, 'spec/versions.spec.mjs': 8, 'spec/sources.spec.mjs': 12, 'spec/attachment.spec.mjs': 8, 'spec/stream.spec.mjs': 16, 'spec/toolcall.spec.mjs': 14, 'spec/tasklist.spec.mjs': 16, 'spec/requests.spec.mjs': 14, 'spec/composer.spec.mjs': 13, 'spec/composer-motion.spec.mjs': 5, 'spec/composer-dock.spec.mjs': 20, 'spec/messagelist.spec.mjs': 40, 'spec/conversation-example.spec.mjs': 20, 'spec/workspace.spec.mjs': 45, 'spec/diffview.spec.mjs': 12, 'spec/treeview.spec.mjs': 13, 'spec/table-widths.spec.mjs': 15, 'spec/table-details.spec.mjs': 15, 'spec/table-children.spec.mjs': 25, 'spec/table-groups.spec.mjs': 20, 'spec/scroll-area.spec.mjs': 8, 'spec/charts-review.spec.mjs': 12, 'spec/ribbonchart.spec.mjs': 14, 'spec/look-review.spec.mjs': 8, 'spec/visual.spec.mjs': 120 };
+/* how long each suite takes, in seconds, by its label (times.json: a CI runner's times, as this runner's own logs give
+   them; scripts/e2e-times.mjs reads them there and says how to refresh the file). The numbers size and deal the shares
+   (below) and a pull request's jobs (scripts/ci-plan.mjs); they decide nothing a suite checks, and one that is far off
+   makes the jobs end far apart. An engine with no number takes a third longer than Chromium; a suite with none, 60 s */
+const TIMES = JSON.parse(readFileSync(new URL('./times.json', import.meta.url), 'utf8'));
 /* E2E_SHARD, read once, as whole numbers: k/n with k from 1 to n, or unset. A share there is not (5/4, 0/4) would
    run nothing and pass, and a value not read as a share (2) would start the whole run on a runner meant to take a
    part of it; everything after goes by these two numbers, not by the text (01/1 is the first share of one) */
@@ -325,20 +325,44 @@ const scale = (file, env) => {
   const part = file === 'spec/matrix.spec.mjs' ? walkShare() : file === 'spec/axe.spec.mjs' ? walkShare(SPECIMENS) : PAGES.length / ALL_PAGES.length;
   return 1 - WALK[file] + WALK[file] * part * shares;
 };
-const est = ([, file, env]) => Math.max(5, (EST[`${file}#${env.OVF_PART}`] ?? EST[file] ?? 60) * scale(file, env)) * ((env.BROWSER ?? 'chromium') === 'chromium' ? 1 : 1.3);
+const timed = (parts, part) => {
+  if (!NARROWED && parts[part]) return parts[part];
+  /* some pages only (E2E_PAGES), or shares it was not timed in: the mean of its shares */
+  const kind = (x) => x.replace(/\d+\/\d+$/, ''), like = Object.keys(parts).filter((x) => kind(x) === kind(part)).map((x) => parts[x]);
+  return like.length ? like.reduce((t, x) => t + x, 0) / like.length : null;
+};
+const est = ([label, file, env]) => {
+  const [suite, part] = halves(label), parts = TIMES[suite] ?? {};
+  const secs = timed(parts, part) ?? (env.BROWSER && env.BROWSER !== 'chromium' ? (timed(parts, part.replace(env.BROWSER, 'chromium')) ?? 60) * 1.3 : 60);
+  return Math.max(5, secs * scale(file, env));
+};
 /* What this run holds, decided once, for the checks below, the list (E2E_LIST) and the run itself: `picked` is what
    the settings leave of every phase, the timing suites too (E2E_SKIP leaves one of them out like any other), and
    `plan` this machine's share of it. The timing suites go with the first share */
-const picked = { checks: only(checks), motion: only(motion), timing: only(timing) };
+/* the longest first: a heuristic, so that a phase is less likely to end waiting on one long suite started late. The
+   times are not a schedule: which suites then run side by side, and how that slows them, is not in them */
+const byTime = (l) => l.toSorted((a, b) => est(b) - est(a));
+const picked = { checks: byTime(only(checks)), motion: byTime(only(motion)), timing: only(timing) };
+/* E2E_SHARD=k/n: this machine runs the k-th of n shares (CI runs the shares on separate runners; every one computes the
+   same split). The checks and the motion suites run one phase after the other, so each phase is dealt for itself: the
+   longest first, to the share with the least of that phase so far. Then the share with the most motion goes with the
+   one with the least checks, and so on, so that what one phase leaves uneven the other takes up */
+const dealt = (l, n) => {
+  const bins = Array.from({ length: n }, () => ({ secs: 0, labels: [] }));
+  for (const s of l) {
+    const to = bins.reduce((least, b) => (b.secs < least.secs ? b : least));
+    to.secs += est(s); to.labels.push(s[0]);
+  }
+  return bins;
+};
 let mine = null;
 if (SHARD) {
   /* shares past the number of suites would stay empty: no need to count them (n may be very large) */
-  const dealt = [...picked.checks, ...picked.motion].sort((a, b) => est(b) - est(a)), load = Array(Math.min(SHARD.n, Math.max(1, dealt.length))).fill(0);
-  mine = new Set();
-  for (const s of dealt) {
-    const i = load.indexOf(Math.min(...load)); load[i] += est(s);
-    if (i === SHARD.k - 1) mine.add(s[0]);
-  }
+  const n = Math.min(SHARD.n, Math.max(1, picked.checks.length + picked.motion.length));
+  const a = dealt(picked.checks, n).sort((x, y) => x.secs - y.secs), b = dealt(picked.motion, n).sort((x, y) => y.secs - x.secs);
+  /* the fullest first: with fewer suites than shares, the last ones are the empty ones */
+  const shares = a.map((x, i) => ({ secs: x.secs + b[i].secs, labels: [...x.labels, ...b[i].labels] })).sort((x, y) => y.secs - x.secs);
+  mine = new Set(shares[SHARD.k - 1]?.labels);
 }
 const share = (l) => (mine ? l.filter((s) => mine.has(s[0])) : l);
 const plan = { checks: share(picked.checks), motion: share(picked.motion), timing: !SHARD || SHARD.k === 1 ? picked.timing : [] };
