@@ -14,7 +14,7 @@
 // the suite's own lines (fixtures.mjs's `check`, which goes on after a failure as `ok()` did); a check's name can
 // hold a value measured as it runs, a test's title never does. The page errors of every test are checked together at
 // the end of the run (line-reporter.mjs).
-import { test, check, skip, engine, launch, pw, hook, L } from '../fixtures.mjs';
+import { test, check, skip, engine, launchDrawn, pw, hook, L } from '../fixtures.mjs';
 import { words } from '../words.mjs';
 import { PAGES } from '../pages.mjs';
 
@@ -935,7 +935,7 @@ test.describe('keyboard only', () => {
 /* one test: the four checks share the browser launched with visible scrollbars */
 test('classic scrollbars', async () => {
   /* headless browsers hide scrollbars by default; a visible 15 px scrollbar is what exposes the jump */
-  const sb = await launch(engine === 'chromium' ? { ignoreDefaultArgs: ['--hide-scrollbars'] } : {});
+  const sb = await launchDrawn();
   try {
     const p = await sb.newPage({ viewport: { width: 1280, height: 900 } });
     await p.goto(U('overlays')); await p.waitForTimeout(700);

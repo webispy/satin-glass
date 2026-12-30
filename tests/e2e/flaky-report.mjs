@@ -17,6 +17,6 @@ for (const f of flaky) {
   const line = `${f.suite} (${f.phase}): ${what}`;
   if (process.env.GITHUB_ACTIONS) console.log(`::warning title=Passed on the second run::${esc(line.slice(0, 900))}`);
   else console.log(line);
-  md.push(`- **${f.suite}** (${f.phase}): ${what.replace(/\|/g, '\\|')}`);
+  md.push(`- **${f.suite}** (${f.phase}): ${what.replace(/[\\|]/g, '\\$&')}`);
 }
 try { if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, md.join('\n') + '\n'); } catch { /* a summary it cannot write is no failure */ }

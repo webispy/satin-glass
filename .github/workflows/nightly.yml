@@ -2,14 +2,13 @@ name: Nightly
 
 # Runs what a push to main does not settle, each night main has changed since the last night that passed: WebKit's
 # part of the full run on a macOS runner, wheel-motion included, where a failed motion check fails the job. On a
-# Linux runner WebKit misses frames as each wheel turn starts and its motion checks are only reported as warnings
+# Linux runner WebKit misses frames as each wheel turn starts and its timing checks are only reported as warnings
 # (#113, ci.yml); here they count. Chromium and Firefox run in full on every push to main (ci.yml). The timing phase
 # stays off on a shared runner; the full `pnpm e2e` runs it before a release (CONTRIBUTING.md).
-# A night that fails or does not finish (a job out of its time ends as cancelled) opens an issue, or comments on the
-# one still open, with the commits since the last night that passed. The report is a job of the same run, so it
-# covers the endings that still let that job start, and not a run that is force-cancelled, which stops it as well.
-# One more ending may go unreported: a shard cancelled before a runner took it has been seen to read as passed to
-# the job that waits for it, in other repositories' macOS matrices, though the run itself ends as failed.
+# A night with a failed check, and a night that did not finish (no runner came, or a job ran out of its time), each
+# opens an issue of its own, or comments on the one still open, with the commits since the last night that passed; the
+# third night in a row without a pass stops the line. The report is a workflow of its own, which starts once this one has
+# completed, however it ended (nightly-report.yml).
 # A run by hand (workflow_dispatch) reports only in its own result and is not a night to compare with.
 
 on:
@@ -29,27 +28,28 @@ jobs:
     name: Has main changed since the last night that passed?
     runs-on: ubuntu-latest
     permissions:
-      actions: read
+      actions: read   # the nights before this one, and their jobs
+      contents: read
     outputs:
       run: ${{ steps.p.outputs.run }}
-      since: ${{ steps.p.outputs.since }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - id: p
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
         run: |
-          # --status success together with --event schedule lists nothing, even with a scheduled night that passed:
-          # list the scheduled nights and take the latest that passed, among those started before this one (a rerun
-          # of an older night must not compare against a later one)
-          since="$(gh run list -R "$GITHUB_REPOSITORY" --workflow nightly.yml --branch "$GITHUB_REF_NAME" --event schedule --limit 200 --json databaseId,headSha,conclusion \
-            -q "map(select(.conclusion == \"success\" and .databaseId < $GITHUB_RUN_ID))[0].headSha // \"\"")"
-          echo "since=$since" >> "$GITHUB_OUTPUT"
-          if [ "$EVENT" = schedule ] && [ "$since" = "$GITHUB_SHA" ]; then
-            echo "main is still at $GITHUB_SHA, which passed: nothing to run"; echo "run=" >> "$GITHUB_OUTPUT"
+          # the script judges the nights as the report does; when it knows of no pass, or fails, the suites run
+          if [ "$EVENT" = schedule ] && passed="$(node scripts/nightly-report.mjs --last-pass nightly.yml)" && [ "$passed" = "$GITHUB_SHA" ]; then
+            echo "run=" >> "$GITHUB_OUTPUT"
           else
             echo "run=1" >> "$GITHUB_OUTPUT"
           fi
+      - name: "Main unchanged since a night that passed: nothing to run"   # the report knows such a night by this step
+        if: steps.p.outputs.run != '1'
+        run: echo "main is still at $GITHUB_SHA, which passed"
 
   webkit-macos:
     name: WebKit on macOS ${{ matrix.shard }}/4
@@ -80,7 +80,8 @@ jobs:
       - run: pnpm install --frozen-lockfile || pnpm install --frozen-lockfile   # a second try for a registry hiccup
       - run: pnpm exec playwright install webkit
       - run: pnpm build && pnpm --filter docs build
-      - run: node tests/e2e/run.mjs
+      - name: The suites   # the report knows a failed check by this step
+        run: node tests/e2e/run.mjs
       - name: Warn about suites that passed only on their second run
         if: always()
         run: node tests/e2e/flaky-report.mjs
@@ -92,36 +93,3 @@ jobs:
           path: tests/e2e/failures/
           if-no-files-found: ignore
           retention-days: 30
-
-  report:
-    name: Report a failed night
-    needs: [plan, webkit-macos]
-    # a night that did not pass, not only one that failed: a job that runs out of its time (timeout-minutes) ends as
-    # cancelled, which failure() does not count, so a night that hung opened no issue. A night with nothing to run
-    # (main unchanged: the job skipped) has nothing to report. always() starts this job after a cancelled one, and
-    # after a run is cancelled in the usual way; nothing starts it in a run that is force-cancelled
-    if: >-
-      always() && github.event_name == 'schedule' &&
-      (needs.plan.result != 'success' || (needs.webkit-macos.result != 'success' && needs.webkit-macos.result != 'skipped'))
-    runs-on: ubuntu-latest
-    permissions:
-      issues: write
-    steps:
-      - env:
-          GH_TOKEN: ${{ github.token }}
-          SINCE: ${{ needs.plan.outputs.since }}
-          PLAN: ${{ needs.plan.result }}
-          ENDED: ${{ needs.webkit-macos.result }}
-        run: |
-          # how the night ended: a job out of its time ends as cancelled, as does one in a run cancelled by hand
-          case "$PLAN/$ENDED" in
-            success/failure) how="failed" ;;
-            success/*) how="did not finish ($ENDED: no runner came, out of time, or stopped)" ;;
-            *) how="did not run (the plan job: $PLAN)" ;;
-          esac
-          run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-          range="${SINCE:+$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/${SINCE}...${GITHUB_SHA}}"
-          body="WebKit on macOS $how on main at $GITHUB_SHA: $run"$'\n\n'"Commits since the last night that passed: ${range:-(no night has passed yet)}"$'\n\n'"Rerun each failed suite alone before fixing; a suite that then passes goes into tests/e2e/FLAKES.md."
-          title="Nightly e2e: WebKit on macOS failed"
-          open="$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number -q '.[0].number // ""')"
-          if [ -n "$open" ]; then gh issue comment "$open" -R "$GITHUB_REPOSITORY" --body "$body"; else gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --body "$body"; fi

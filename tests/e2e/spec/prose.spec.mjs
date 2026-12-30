@@ -20,7 +20,7 @@
 // (the pageErrors fixture); the suite's other "no page errors" lines give way to the run's own check of every test's
 // page errors (line-reporter.mjs). One fixed wait, kept: 300 ms with the pointer on the code block before its
 // scrollbar's picture is taken, for the bar's hover look, which the browser draws and nothing on the page shows.
-import { test, check, skip, withQ, engine, launch, watch, pw } from '../fixtures.mjs';
+import { test, check, skip, withQ, engine, launchDrawn, watch, pw } from '../fixtures.mjs';
 
 const PAINT = ['mode', 'hc', 'rt'];
 
@@ -37,7 +37,7 @@ const open = async (newPage, q = '', width = 1280, opts = {}, drop = []) => {
    of its own in it, its errors collected as newPage's are, its context closed after the test */
 const withScrollbars = test.extend({
   scrollbars: [async ({}, use) => {
-    const sb = engine === 'chromium' ? await launch({ ignoreDefaultArgs: ['--hide-scrollbars'] }) : null;
+    const sb = engine === 'chromium' ? await launchDrawn() : null;
     await use(sb);
     await sb?.close();
   }, { scope: 'worker', timeout: 0 }],

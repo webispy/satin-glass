@@ -40,7 +40,7 @@
 // between turns), part of the gesture. The scrollbar tests (Chromium) take their pages from a browser launched with
 // scrollbars drawn, one per worker, as the suite launched a second one. The page errors of every test are checked
 // together at the end of the run (line-reporter.mjs).
-import { test, check, withQ, engine, launch, watch, pw, hook } from '../fixtures.mjs';
+import { test, check, withQ, engine, launchDrawn, watch, pw, hook } from '../fixtures.mjs';
 import { words } from '../words.mjs';
 /* a test that reads painted colours (they are judged against light mode's) or the glow's shadow (a band under reduced
    transparency): Q's theme and transparency left out */
@@ -69,7 +69,7 @@ const open = async (newPage, width = 1280, q = '', hash = 'conversation', drop =
    collected as newPage's are, its context closed after the test */
 const withScrollbars = test.extend({
   scrollbars: [async ({}, use) => {
-    const sb = await launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+    const sb = await launchDrawn();
     await use(sb);
     await sb.close();
   }, { scope: 'worker', timeout: 0 }],

@@ -349,7 +349,8 @@ test('two months', async ({ newPage }) => {
     return { ...r, first };
   }, [g1[g1.length - 8], g1[g1.length - 1], g2[5]]);
   /* with reduced motion the band is drawn at its end at once: no frame part way is asked for */
-  check('two months: the band\'s head moves through the days, reaching the first month\'s last day before it goes on into the second', started === g1[g1.length - 8] && seam.reached && seam.bad === 0 && (/rm=1/.test(Q) || seam.partWay), JSON.stringify({ started, ...seam }));
+  check('two months: the band\'s head reaches the first month\'s last day before it goes on into the second', started === g1[g1.length - 8] && seam.reached && seam.bad === 0, JSON.stringify({ started, ...seam }));
+  if (!/rm=1/.test(Q)) check('two months: the band\'s head moves through the days (seen part way)', seam.partWay, JSON.stringify({ started, ...seam }), { timing: true });
 });
 
 /* ================================================================ DateRangePicker months={2}: resized while open */

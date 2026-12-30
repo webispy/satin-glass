@@ -25,7 +25,7 @@
 // turns, which ends Firefox's wheel transaction (1.5 s) as a person pausing would. The browser is launched as
 // the suite launched it (in Firefox, the docs' port let through), one per worker. The page errors of every test are
 // checked together at the end of the run (line-reporter.mjs).
-import { test as base, check, skip, withQ, engine, launch, watch, pw } from '../fixtures.mjs';
+import { test as base, check, skip, withQ, engine, launchDrawn, launch, watch, pw } from '../fixtures.mjs';
 
 /* the browser as the suite launched it: in Firefox the docs' port let through, whatever port it is served on */
 const test = base.extend({
@@ -55,7 +55,7 @@ const DEMO = '[data-demo="sidebar-attached"]';
 const withScrollbars = test.extend({
   scrollbars: [async ({}, use) => {
     let sb = null;
-    await use(async () => (sb ??= await launch({ ignoreDefaultArgs: ['--hide-scrollbars'] })));
+    await use(async () => (sb ??= await launchDrawn()));
     await sb?.close();
   }, { scope: 'worker', timeout: 0 }],
   scrollbarPage: async ({ scrollbars, pageErrors }, use) => {

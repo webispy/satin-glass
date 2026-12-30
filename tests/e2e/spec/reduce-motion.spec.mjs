@@ -158,7 +158,10 @@ function calm(tr, limit = 300) {
   const moved = v.filter((x) => Math.abs(x - start) > 0.5 && Math.abs(x - end) > 0.5).length;
   const rest = v.length >= 3 && Math.abs(v[v.length - 1] - v[v.length - 3]) < 0.3;
   const onset = first < 0 ? Infinity : first;
-  return { ok: rest && onset <= 3 && back === 0 && past === 0 && done <= limit, back, past, done: Math.round(done), stall, moved, rest, onset };
+  /* `once`: what it did (one way, never past its end, at rest); `brief`: how soon and how long, by frames and ms (a
+     timing check, fixtures.mjs); `ok`: both */
+  const once = rest && back === 0 && past === 0, brief = onset <= 3 && done <= limit;
+  return { ok: once && brief, once, brief, back, past, done: Math.round(done), stall, moved, rest, onset };
 }
 /* ---- sweep: while each interaction plays, no element grows, shrinks or travels (except the brief slides) ---- */
 /* watches the transforms of everything matching `sel` every frame for `ms` after `act` (or, with `until`, a page
@@ -299,7 +302,9 @@ for (const mode of MODES) test.describe(mode.label, () => {
       if (!ct.stall) break;
     }
     const tw = tab.map(([, v]) => v[1]), tsq = tab.map(([, v]) => 1 - v[2]);
-    check(`${label}: tab selection slides briefly, rigid (no stretch, no squash, no overshoot)`, ct.ok && ct.moved >= 2 && Math.abs(ct.after) < 0.5 && Math.abs(ct.off) < 1 && Math.max(...tw) - Math.min(...tw) <= 1 && Math.max(...tsq) < 0.001, JSON.stringify({ ...ct, widthRange: +(Math.max(...tw) - Math.min(...tw)).toFixed(2) }));
+    const slid = JSON.stringify({ ...ct, widthRange: +(Math.max(...tw) - Math.min(...tw)).toFixed(2) });
+    check(`${label}: tab selection goes to the tab once, rigid (no stretch, no squash, no overshoot)`, ct.once && Math.abs(ct.after) < 0.5 && Math.abs(ct.off) < 1 && Math.max(...tw) - Math.min(...tw) <= 1 && Math.max(...tsq) < 0.001, slid);
+    check(`${label}: tab selection slides there briefly`, ct.brief && ct.moved >= 2, slid, { timing: true });
   });
 
   test('switch, slider and stepper', async ({ newPage }) => {
@@ -324,13 +329,16 @@ for (const mode of MODES) test.describe(mode.label, () => {
     /* it ends at rest at the other end, as far in from that side as it started from its own */
     const widths = swt.map((f) => f[2]), cs = calm(swt.map(([t, x]) => [t, x]), 600), sides = [swt[0][3], swt[0][4], swt.at(-1)[3], swt.at(-1)[4]].map((v) => +v.toFixed(2));
     const swEnd = Math.abs(sides[0] - sides[3]) < 0.5 || Math.abs(sides[1] - sides[2]) < 0.5;
-    check(`${label}: switch tap slides once — no widening on press, no back-and-forth`, settled && cs.back === 0 && cs.past === 0 && cs.moved >= 2 && cs.rest && swEnd && Math.max(...widths) - Math.min(...widths) <= 0.6, JSON.stringify({ ...cs, settled, sides, widthRange: +(Math.max(...widths) - Math.min(...widths)).toFixed(2) }));
+    const tapped = JSON.stringify({ ...cs, settled, sides, widthRange: +(Math.max(...widths) - Math.min(...widths)).toFixed(2) });
+    check(`${label}: switch tap goes across once — no widening on press, no back-and-forth`, settled && cs.once && swEnd && Math.max(...widths) - Math.min(...widths) <= 0.6, tapped);
+    check(`${label}: switch tap slides across (seen part way)`, cs.moved >= 2, tapped, { timing: true });
 
     const sl = await trace(p, `() => { const s = document.querySelector('.docs__page .sg-slider'); s.focus(); s.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true })); }`, `() => document.querySelector('.docs__page .sg-slider__thumb').getBoundingClientRect().left`, 700, { loop: true });
     /* at the start: Home sets the minimum value, and the thumb's centre comes to rest on the track's left edge */
     const home = await p.evaluate(() => { const s = document.querySelector('.docs__page .sg-slider'), th = s.querySelector('.sg-slider__thumb').getBoundingClientRect(), tr = s.querySelector('.sg-slider__track').getBoundingClientRect(); return { min: s.getAttribute('aria-valuenow') === s.getAttribute('aria-valuemin'), off: +(th.left + th.width / 2 - tr.left).toFixed(2) }; });
     const csl = { ...calm(sl), after: +(sl.after - sl.at(-1)[1]).toFixed(2), ...home };
-    check(`${label}: slider glides briefly without overshoot`, csl.ok && csl.moved >= 2 && Math.abs(csl.after) < 0.5 && csl.min && Math.abs(csl.off) < 1, JSON.stringify(csl));
+    check(`${label}: slider goes to its start once, without overshoot`, csl.once && Math.abs(csl.after) < 0.5 && csl.min && Math.abs(csl.off) < 1, JSON.stringify(csl));
+    check(`${label}: slider glides there briefly`, csl.brief && csl.moved >= 2, JSON.stringify(csl), { timing: true });
 
     /* read during the change, on purpose: the number's offset every frame for 250 ms; the number must change */
     const stepper = p.locator('.docs__page .sg-stepper').first(), was = await stepperNumber(stepper);
@@ -344,7 +352,9 @@ for (const mode of MODES) test.describe(mode.label, () => {
     await go('overlays');
     const menu = await trace(p, `() => ${button(L('Directions', '길찾기'))}.click()`, `() => { const m = document.querySelector('.sg-menu'); return m ? new DOMMatrix(getComputedStyle(m).transform).a * 1000 + Math.round(+getComputedStyle(m).opacity * 100) / 100 : -1; }`, 250);
     const scales = menu.filter(([, v]) => v >= 0).map(([, v]) => Math.floor(v) / 1000), ops = menu.filter(([, v]) => v >= 0).map(([, v]) => v % 1);
-    check(`${label}: menu fades in place (no growing)`, scales.every((s) => Math.abs(s - 1) < 0.005) && ops.some((o) => o > 0.05 && o < 0.95), `scales ${[...new Set(scales)].join(',')}, fading frames ${ops.filter((o) => o > 0.05 && o < 0.95).length}`);
+    const fading = `scales ${[...new Set(scales)].join(',')}, fading frames ${ops.filter((o) => o > 0.05 && o < 0.95).length}`;
+    check(`${label}: menu comes in place (no growing)`, scales.length > 0 && scales.every((s) => Math.abs(s - 1) < 0.005), fading);
+    check(`${label}: menu fades in (seen part way)`, ops.some((o) => o > 0.05 && o < 0.95), fading, { timing: true });
     await p.keyboard.press('Escape'); need(await gone(p, p.locator('.sg-menu')), 'the menu did not close');
     /* sheet: slides up on narrow screens and blooms on wide ones — either way, reduced motion means neither; it must
        be there to be read (frames that found it) */
@@ -640,5 +650,6 @@ if (!process.env.SANITY) test('control', async ({ newPage }) => {
   const p = await newPage();
   await load(p, 'navigation');
   const w = await trace(p, `() => document.querySelectorAll('.sg-tabbar__bar .sg-tabbar__item')[3].click()`, `() => document.querySelector('.sg-tabbar__indicator').getBoundingClientRect().width`);
-  check('control: without reduced motion the tab drop stretches', Math.max(...w.map(([, x]) => x)) - w[0][1] > 15, `stretch ${(Math.max(...w.map(([, x]) => x)) - w[0][1]).toFixed(0)} px`);
+  const stretch = Math.max(...w.map(([, x]) => x)) - w[0][1];
+  check('control: without reduced motion the tab drop stretches', stretch > 15, `stretch ${stretch.toFixed(0)} px`, { timing: true });
 });

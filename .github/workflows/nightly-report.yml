@@ -1,0 +1,53 @@
+name: Nightly report
+
+# Opens an issue, or comments on the one still open, for a scheduled night that did not pass (scripts/nightly-report.mjs
+# says what, and which issue). It is not a job of the nightly runs themselves: it starts once such a run has completed,
+# however it ended, so a night that was cancelled, or force-cancelled, or whose shard no runner took is reported too, by
+# the jobs of the attempt that has just ended. One that ended well is looked at too: a run can end green with a shard
+# missing. A night run again (Re-run failed jobs) is another attempt, reported once
+# if it fails again. Running this workflow's own job again posts nothing twice: each text carries its run and attempt.
+# GitHub starts it only from the default branch, on the code there. If it fails itself, only its own red run says so.
+
+on:
+  workflow_run:
+    workflows: [Nightly, Nightly axe]
+    types: [completed]
+
+permissions:
+  contents: read
+
+# one report at a time, so that two cannot both find no issue; each waits its turn (without `queue`, a third would replace
+# the one that waits, and its night would go unreported)
+concurrency:
+  group: nightly-report
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  report:
+    name: Report a failed night
+    # scheduled nights of this repository's main only: a run by hand reports in its own result, and a fork's run is not
+    # ours, whatever its branch is called
+    if: >-
+      github.event.workflow_run.event == 'schedule' && github.event.workflow_run.head_branch == github.event.repository.default_branch &&
+      github.event.workflow_run.head_repository.id == github.event.repository.id
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read   # the run's jobs, and the nights before it
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_PATH: ${{ github.event.workflow_run.path }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          RUN_STARTED: ${{ github.event.workflow_run.created_at }}
+          RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+        run: node scripts/nightly-report.mjs

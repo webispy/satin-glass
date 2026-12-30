@@ -18,7 +18,7 @@
 // Playwright Test (#60), as edge.spec.mjs: each test is one scenario on a page of its own; steps that start from what
 // the one before left are one test, in the suite's order. The checks are the suite's own lines (fixtures.mjs's
 // `check`); the page errors of every test are checked together at the end of the run (line-reporter.mjs).
-import { test, expect, check, engine, launch, watch, pw, hook, L } from '../fixtures.mjs';
+import { test, expect, check, engine, launchDrawn, watch, pw, hook, L } from '../fixtures.mjs';
 
 test.use({ pageOptions: { viewport: { width: 1280, height: 900 } } });
 
@@ -565,7 +565,7 @@ test('combobox', async ({ newPage }) => {
    newPage's are, its context closed after the test */
 const withScrollbars = test.extend({
   scrollbars: [async ({}, use) => {
-    const b = await launch(engine === 'chromium' ? { ignoreDefaultArgs: ['--hide-scrollbars'] } : {});
+    const b = await launchDrawn();
     await use(b);
     await b.close();
   }, { scope: 'worker', timeout: 0 }],
