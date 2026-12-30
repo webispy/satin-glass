@@ -172,11 +172,14 @@ test('the alarm\'s wheels: the lens squeezes, knocks and pops with the rows', as
   check('the row in the lens is magnified, its neighbours recede', Math.abs(scales[0] - 1.14) < 0.01 && scales[1] < 1 && scales[2] < scales[1], scales.map((x) => x.toFixed(3)).join(' / '));
 
   /* ---------------------------------------------------------------- a click is as quick as a turn */
-  /* a click glides the rows on a spring and the lens lets go as the row reaches it (within a fifth of a row), not after
-     the spring's tail. Counted in frames from that arrival to the squeeze halving: 2–3 in every engine, on a Mac and in
-     the CI image; letting go only once the spring lands takes 15 here and 5–7 there. It was compared with a notch's time
-     home, which a runner without a GPU broke: there a frame of the glide takes up to 130 ms, the springs step at most
-     50 ms a frame, and the click's whole motion runs late in wall time while a notch (scrolled by the browser) does not */
+  /* a click glides the rows on a spring and the lens lets go as the row reaches it (within a fifth of a row), not
+     after the spring's tail. The lens runs on the clock: it holds for 40 ms after the arrival (longer for a squeeze
+     only just begun) and springs out. Measured on a Mac in Firefox and Chromium, the squeeze is halved 66–69 ms after
+     the arrival and the rows land some 180 ms after it. That is four frames at 60 Hz, which was the limit, and five
+     where the frames come a little closer; so 100 ms is allowed, or four frames where they are longer. A lens that
+     waits for the rows to land halves after 243–266 ms. It was compared with a notch's time home, which a runner
+     without a GPU broke: there a frame of the glide takes up to 130 ms, the rows' springs step at most 50 ms a frame,
+     and the click's whole motion runs late in wall time while a notch (scrolled by the browser) does not */
   await place(MIN, 31); await settle(); await hover(MIN);
   const rowH = await cols.nth(MIN).evaluate((sc) => sc.firstElementChild.offsetHeight);
   const two = await cols.nth(MIN).locator('.sg-wheel__item').nth(33).boundingBox();
@@ -187,8 +190,8 @@ test('the alarm\'s wheels: the lens squeezes, knocks and pops with the rows', as
     let land = fr.length; while (land > 0 && Math.abs(fr[land - 1][1] - end) < 0.5) land--;
     let peak = 0; fr.forEach((x, i) => { if (x[3] < fr[peak][3]) peak = i; });
     const half = fr.findIndex((x, i) => i > peak && x[3] > fr[peak][3] / 2);
-    check('a click two rows away lets the lens go as soon as the row reaches it (squeeze halved within 4 frames of arriving, before the row lands)',
-      Math.abs(fr.at(-1)[1] - end) < 0.5 && arrive > 0 && fr[peak][3] < -5 && half >= arrive && half - arrive <= 4 && half < land && rest(fr),
+    check('a click two rows away lets the lens go as soon as the row reaches it (squeeze halved within 100 ms or 4 frames of arriving, before the row lands)',
+      Math.abs(fr.at(-1)[1] - end) < 0.5 && arrive > 0 && fr[peak][3] < -5 && half >= arrive && (half - arrive <= 4 || fr[half][0] - fr[arrive][0] <= 100) && half < land && rest(fr),
       `arrives frame ${arrive}, lands frame ${land}, squeeze ${fr[peak][3].toFixed(1)} px, halved frame ${half} (${Math.round(fr[half]?.[0] - fr[arrive]?.[0])} ms)`);
   }
 
