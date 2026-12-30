@@ -38,6 +38,8 @@ export default class LineReporter {
     this.tests = suite.allTests();
     this.began = new Set();
     this.ended = new Set();
+    /* the tests that ran: not skipped */
+    this.ran = 0;
     this.failed = 0;
     /* of them, the FAIL lines this reporter printed itself: no check's verdict */
     this.other = 0;
@@ -100,6 +102,7 @@ export default class LineReporter {
       if (!skipped(test, result)) this.own(`${name} — not run: skipped`);
       return;
     }
+    this.ran++;
     /* a check's error stands for itself only when this test printed its FAIL line (one line for one error) */
     const printed = [...(this.fails.get(test) ?? [])];
     this.fails.delete(test);
@@ -134,6 +137,8 @@ export default class LineReporter {
     /* interrupted or out of time after its last test ended: said, though every test's own verdict is in */
     if ((result.status === 'interrupted' || result.status === 'timedout') && !left.length) this.own(`the run — ${why.slice(8)}`);
     else if (result.status !== 'passed' && !this.failed) this.own(`the run — ended ${result.status}`);
+    /* a run under settings (Q, fixtures.mjs `pins`) whose every test was left out checked nothing under them */
+    if (process.env.Q && this.ended.size && !this.ran && !this.failed) this.own(`the run — every test was left out under ${process.env.Q}: nothing was checked`);
     /* edge.mjs's last check, over every test of the run */
     const seen = [...new Set(this.errors)].slice(0, 3).join(' | ');
     this.line(`${this.errors.length ? 'FAIL' : 'PASS'} no page errors during the whole run${seen ? ` — ${seen}` : ''}`);

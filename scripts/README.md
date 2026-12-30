@@ -135,7 +135,10 @@ leaves no suites, stops it before anything runs.
 are Playwright Test files. `run.mjs` starts Playwright on each one and goes by its exit status; the reporter prints
 the PASS and FAIL lines that the logs and CI's summaries show. The fixtures give each test the engine, the language, a
 guard that keeps every request on this machine, and a record of the page's errors, which the reporter adds up over the
-run. If a test throws, times out or does not run, the reporter prints a FAIL line of its own. CI lets the failed
+run. Some suites run again in Chromium under other settings (`variants` in `run.mjs`). A test that takes none of a
+setting says so with `pins`, and the runs that set nothing else leave it out with a SKIP line. If it takes the setting
+after all, it fails in every run that runs it, the one without settings among them (`e2e-settings.test.mjs`); a run
+under settings that leaves every test out fails too. If a test throws, times out or does not run, the reporter prints a FAIL line of its own. CI lets the failed
 checks of a motion suite in WebKit on Linux pass as warnings (WebKit's motion is checked on macOS each night), but
 never a FAIL line of the reporter's own.
 
