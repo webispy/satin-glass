@@ -25,7 +25,8 @@ import {
   type CSSProperties, type HTMLAttributes, type KeyboardEvent as ReactKeyboardEvent, type ReactNode,
 } from 'react';
 import { flushSync } from 'react-dom';
-import { Button, IconButton, SearchField } from './controls';
+import { Button, IconButton } from './button';
+import { SearchField } from './textfield';
 import { ChevronDownIcon, CloseIcon, SearchIcon } from './icons';
 import { useLocaleOf, useMessages, useWordLang } from './messages';
 import { CopyGlyph, CopyStatus, ManualCopy, focusIn, useCopy } from './copy';

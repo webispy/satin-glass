@@ -5,7 +5,7 @@
    highlighter is bundled: an app passes its own token markup in `highlighted`, which must read as the same text. */
 import { forwardRef, useEffect, useRef, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
 import { cx, useControllable, useIsoLayoutEffect, useStableId } from './utils';
-import { IconButton } from './controls';
+import { IconButton } from './button';
 import { useMessages, useWordLang } from './messages';
 import { CopyGlyph, CopyStatus, focusIn, useCopy } from './copy';
 

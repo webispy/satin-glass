@@ -105,7 +105,11 @@ Signed-off-by: Your Name <you@example.com>
 
 1. Write its public contract first ([AGENTS.md, Before building](AGENTS.md#before-building)), with the names in
    [Naming options](#naming-options), and get it reviewed.
-2. Build it in `packages/react/src` and put its styles in the category stylesheet under `packages/core/styles`.
+2. Build it in `packages/react/src`, in a file of its own, and put its styles in the category stylesheet under
+   `packages/core/styles`. Only a component and its parts or close variants share a file (Card with CardBody, TextField
+   with SearchField), and a helper that more than one file needs goes in a shared module. When a component function
+   passes about 400 lines, move a self-contained feature (column sizing, virtual rows, selection) into a hook in a
+   file beside the component's.
    Export it from `packages/react/src/index.ts` and from its category entry in `packages/react/src/entries/` (the
    entry is how `e2e:changed` and `scripts/docs-props.mjs` find it).
 3. Put the words it writes itself (labels, accessible names, announcements) in `packages/react/src/words.ts`, in

@@ -5,7 +5,7 @@
    a label sits above its value. */
 import { forwardRef, useCallback, useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
 import { cx, dataAttrs, type DataAttributes, useStableId } from './utils';
-import { IconButton } from './controls';
+import { IconButton } from './button';
 import { useMessages, useWordLang } from './messages';
 import { CopyGlyph, CopyStatus, ManualCopy, focusIn, useCopy, type CopyState } from './copy';
 

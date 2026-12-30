@@ -20,7 +20,9 @@ import { createOverflowStrip, easing, glide, motionFor, prefersReducedMotion, sp
 import { ComposerSlot, type ComposerPlug } from './composer-slot';
 import type { ComposerToken } from './composer-tokens';
 import { cx, mergeRefs, useIsoLayoutEffect, useLatest, useStableId } from './utils';
-import { Button, IconButton, Spinner, TextField, type TextAreaFieldProps } from './controls';
+import { Button, IconButton } from './button';
+import { Spinner } from './spinner';
+import { TextField, type TextAreaFieldProps } from './textfield';
 import { isSupplied, useLocaleOf, useMessages } from './messages';
 import { languageOf } from './words';
 import { formatBytes, numberFormat } from './number-format';

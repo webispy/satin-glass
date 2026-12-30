@@ -6,7 +6,7 @@
    Announcements belong to the conversation (MessageList, StreamStatus), not to each message. */
 import { forwardRef, useCallback, useRef, type HTMLAttributes, type ReactNode } from 'react';
 import { cx, useMergedRefs, useIsoLayoutEffect, useStableId } from './utils';
-import { Button, IconButton } from './controls';
+import { Button, IconButton } from './button';
 import { CheckIcon, ErrorIcon } from './icons';
 import { useMessages } from './messages';
 import { CopyGlyph, CopyStatus, ManualCopy, focusIn, useCopy } from './copy';

@@ -5,7 +5,7 @@
    goes away under it. Nothing in the bar moves. */
 import { forwardRef, useEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from 'react';
 import { cx, mergeRefs } from './utils';
-import { Button } from './controls';
+import { Button } from './button';
 import { useMessages } from './messages';
 import { isFocused } from '@satin-glass/core';
 

@@ -16,7 +16,7 @@ import { cx, useMergedRefs, useControllable, useStableId } from './utils';
 import { ChevronDownIcon } from './icons';
 import { INERT } from './inert';
 import { isSupplied, useLocaleOf, useMessages } from './messages';
-import { StatusDot } from './controls';
+import { StatusDot } from './statusdot';
 import { ElapsedClock, formatSpan, spanOf, usable, useFold, wordsLocale, timeLangOf } from './elapsed';
 export { summarizeToolCallStatuses } from './tool-call-status';
 

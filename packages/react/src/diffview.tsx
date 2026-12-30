@@ -16,7 +16,7 @@
    every cell keeps its column and its header. The hidden words are left out of a text selection, as the numbers
    are. */
 import { Fragment, forwardRef, useEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
-import { Button, IconButton } from './controls';
+import { Button, IconButton } from './button';
 import { ChevronDownIcon } from './icons';
 import { isSupplied, useLocaleOf, useMessages } from './messages';
 import { activeIn, wordsLocale } from './elapsed';

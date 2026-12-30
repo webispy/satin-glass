@@ -21,7 +21,7 @@ import { animate, drag, fade, firstStop, inLayerAbove, prefersReducedMotion, pus
 import { cx, mergeRefs, releaseSeed, resisted, useIsoLayoutEffect, useStableId, useLatest } from './utils';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
-import { IconButton } from './controls';
+import { IconButton } from './button';
 import { CloseIcon } from './icons';
 import { enterEdge, exitEdge, scrimAt, scrimIn, track, useOverlayLifecycle, usePanelScroll, useRelease, useSwipeAnswer, useSwipeRelease, type CloseReason } from './overlay-hooks';
 import { useMessages, useWordLang } from './messages';

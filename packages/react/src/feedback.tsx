@@ -7,7 +7,7 @@ import { animate, dirOf, easing, fade, focusables, place, prefersReducedMotion, 
 import { cx, InTooltip, mergeRefs, refOf, useIsoLayoutEffect, useLatest, usePresence, useStableId } from './utils';
 import { Portal } from './foundation';
 import { useMessages, useWordLang } from './messages';
-import { IconButton } from './controls';
+import { IconButton } from './button';
 import { AlertIcon, CloseIcon, ErrorIcon, InfoIcon, SuccessIcon } from './icons';
 import { shownSlot } from './badge-slot';
 import { play, animationsOf } from './waapi';
