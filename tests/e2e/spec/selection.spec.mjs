@@ -625,7 +625,9 @@ test('combobox, a list that fits neither side', async ({ newPage }) => {
 /* ---------------- a resize that takes the anchor out of the view (a narrower window reflows the page under it): the
    open list and date panel go with their field, below it as they opened, not turned to the other side and pulled into
    the view away from it (Select-2; design-language 3.6). The reflow is made a fixed size: a block is put in above the
-   field's section, with scroll anchoring off, so the field lies below the view; then the window is resized by a little */
+   field's section, with scroll anchoring off, so the field lies below the view; then the window is resized by a little.
+   The page is laid out between the two: without that, WebKit scrolled by the block's height and left the field where
+   it was in the view */
 test('a resize that takes the anchor out of the view', async ({ newPage }) => {
   const p = await newPage();
   await go(p, 'selection');
@@ -637,7 +639,7 @@ test('a resize that takes the anchor out of the view', async ({ newPage }) => {
     const field = open(); await field.scrollIntoViewIfNeeded(); await field.click(); await settle(p, 700);
     const read = () => p.evaluate((sel) => { const l = document.querySelector(sel), a = document.querySelector('[aria-expanded="true"]'); if (!l || !a) return null; const r = l.getBoundingClientRect(), c = a.getBoundingClientRect(); return { lt: Math.round(r.top), ll: Math.round(r.left), side: l.dataset.side, ct: Math.round(c.top), cb: Math.round(c.bottom), cl: Math.round(c.left), ih: innerHeight }; }, sel);
     const o = await read();
-    await field.evaluate((el) => { document.documentElement.style.overflowAnchor = 'none'; const d = document.createElement('div'); d.id = 'e2e-push'; d.style.height = '1200px'; el.closest('.section').before(d); });
+    await field.evaluate((el) => { document.documentElement.style.overflowAnchor = 'none'; void document.body.offsetHeight; const d = document.createElement('div'); d.id = 'e2e-push'; d.style.height = '1200px'; el.closest('.section').before(d); });
     const pushed = await read();
     /* what is checked is that the panel does not move: still, then a fixed 700 ms (the old suite's wait) for a wrong
        move, which a resize sets off through an observer and a frame, to show */
