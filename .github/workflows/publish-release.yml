@@ -21,15 +21,17 @@ name: Publish release
 #   - Re-runs: a stop part way is finished by running again. "Re-run failed jobs" on that run, while its artifacts are
 #     kept (30 days), sends the same tarballs; a new run of the same version on the same commit packs afresh. Either
 #     way, a version already on npm with the same tarball is skipped, and so is one an earlier attempt on this very
-#     commit packed: its integrity stands in that attempt's manifest, kept 30 days as an artifact. Any other must
+#     commit packed: its integrity stands in that attempt's manifest, kept 30 days as an artifact, or npm's provenance for
+#     it (which does not expire) is this workflow's signature for that tarball, from this commit on main. Any other must
 #     be the tarball this run packs, to the byte, or it stops the run before anything is published, whatever commit
 #     npm says it came from. Once all four are out as packed by such attempts, a new run goes straight to the tag
 #     and the release, and once those are there too, it reports the release done, unless a manifest still kept says
-#     a package on npm is another tarball. After those 30 days nothing recorded is left to compare with: a complete
-#     release is then reported done by the commit npm names and the tag alone, with a warning, and a partial one goes on
-#     only if this run packs the very same tarballs, else it stays blocked (a new patch version). a2ui goes last, so its `latest`
-#     never points past a set that is not all there. A tag already on another commit, a version on npm from another
-#     commit, or a `latest` newer than this version (checked again after the approval) stops the run.
+#     a package on npm is another tarball and npm has no provenance for it (attempts pack different bytes, so the
+#     manifest of one says nothing against the provenance of another). With the manifests past their 30 days and no provenance on npm either, a
+#     complete release is reported done by the commit npm names and the tag alone, with a warning, and a partial one goes
+#     on only if this run packs the very same tarballs, else it stays blocked (a new patch version). a2ui goes last, so
+#     its `latest` never points past a set that is not all there. A tag already on another commit, a version on npm from
+#     another commit, or a `latest` newer than this version (checked again after the approval) stops the run.
 #   - Set up once (CONTRIBUTING.md, Releases): the environment `npm-release` (only main may deploy, the owner as
 #     required reviewer) and, on npmjs.com, a trusted publisher for this file in that environment on each package,
 #     right before the first release: npm drops a new one unless a publish through it succeeds within two days.
@@ -168,8 +170,9 @@ jobs:
           [ "$out" != "$n" ] || [ -z "$stale" ] || fail "$VERSION is on npm but latest is not:$stale (repair: npm dist-tag add @satin-glass/<p>@$VERSION latest)"
           # a version already out must be one a run of this workflow packed and tested from this commit: npm's integrity
           # for it stands in the manifest of one of those runs, kept 30 days (one for each attempt; a run from before
-          # that has it inside its `npm-release` artifact). Sets, each a list of <package id>=<integrity>:
-          #   earlier    known by such a manifest
+          # that has it inside its `npm-release` artifact), or npm's provenance for it says so (`proved`), which does
+          # not expire. Sets, each a list of <package id>=<integrity>:
+          #   earlier    known by such a manifest or by its provenance
           #   unsettled  not known: only this run's own pack can still vouch for it, by having the very same integrity
           #              (`build` compares; seldom so, as the names of the type declarations' shared files change from
           #              build to build), and nothing is published until it does
@@ -177,6 +180,39 @@ jobs:
           #              only not known to be the same
           # and `lost`, how many of those manifests are past their 30 days: listed as expired, gone between the listing and
           # the download, or (GitHub drops them from the list in time) of a run older than that which lists none
+          # npm's provenance for a version: a statement about the tarball's sha512, signed in the workflow run that sent it
+          # to npm. True when it is this workflow's, on main, at this commit, for the tarball npm has and under this package's
+          # name; false when npm has none (a 404 or only npm's own statement, and none named in the version's metadata).
+          # Provenance that is present but does not verify, or cannot be read, stops the run: it is never treated as
+          # absent. Called in a condition, where `set -e` is off: each step is checked by hand
+          proved() {   # <package> <integrity>
+            local id="@satin-glass/$1@$VERSION" at code got i none=""; at="$(mktemp -d)" || exit 1
+            code="$(curl -sS --retry 3 --max-time 60 -o "$at/all.json" -w '%{http_code}' "https://registry.npmjs.org/-/npm/v1/attestations/@satin-glass%2f$1@$VERSION")" || { echo "::error::reading npm's provenance for $id failed" >&2; exit 1; }
+            if [ "$code" = 404 ]; then none=1
+            elif [ "$code" != 200 ]; then echo "::error::reading npm's provenance for $id failed: HTTP $code" >&2; exit 1
+            else node -e 'const fs = require("fs"), [from, to] = process.argv.slice(1), all = JSON.parse(fs.readFileSync(from, "utf8")).attestations; if (!Array.isArray(all) || !all.every((a) => a && typeof a.predicateType === "string" && a.predicateType && a.bundle && typeof a.bundle === "object")) process.exit(1); const it = all.find((a) => a.predicateType === "https://slsa.dev/provenance/v1"); if (it) fs.writeFileSync(to, JSON.stringify(it.bundle))' "$at/all.json" "$at/bundle.json" \
+              || { echo "::error::npm's answer about the provenance of $id is not one" >&2; exit 1; }
+            fi
+            if [ -n "$none" ] || [ ! -f "$at/bundle.json" ]; then
+              got="$(npm view "$id" dist.attestations.provenance.predicateType)" || { echo "::error::npm view $id failed" >&2; exit 1; }
+              [ -z "$got" ] || { echo "::error::npm names provenance for $id ($got) but does not give it: run again later" >&2; exit 1; }
+              return 1
+            fi
+            curl -sSf --retry 3 --max-time 120 -o "$at/package.tgz" "https://registry.npmjs.org/@satin-glass/$1/-/$1-$VERSION.tgz" || { echo "::error::downloading $id failed" >&2; exit 1; }
+            got="sha512-$(openssl dgst -sha512 -binary "$at/package.tgz" | openssl base64 -A)" || { echo "::error::hashing $id failed" >&2; exit 1; }
+            [ "$got" = "$2" ] || { echo "::error::$id as downloaded is not what npm names ($2)" >&2; exit 1; }
+            # three times: it fetches Sigstore's trusted root, and a failed fetch looks the same as a failed verification
+            for i in 1 2 3; do
+              [ "$i" = 1 ] || sleep 10
+              if got="$(gh attestation verify "$at/package.tgz" --repo "$GITHUB_REPOSITORY" --bundle "$at/bundle.json" --digest-alg sha512 \
+                --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/publish-release.yml" --source-ref refs/heads/main --source-digest "$SHA" --deny-self-hosted-runners \
+                --format json --jq '[.[].verificationResult.statement.subject[].name] | unique | join(" ")')"; then
+                [ "$got" = "pkg:npm/%40satin-glass/$1@$VERSION" ] || { echo "::error::npm's provenance for $id is signed for another package: $got" >&2; exit 1; }
+                return 0
+              fi
+            done
+            echo "::error::npm's provenance for $id does not verify as this workflow's from $short on main (gh's reason is above): if a service could not be reached, run again later; if the signature is another's, release a new patch version" >&2; exit 1
+          }
           vouched() {   # <package>=<integrity> …
             local runs_ arts id aged a name expired dir pi file; dir="$(mktemp -d)"; : > "$dir/seen"; earlier=""; unsettled=""; other=""; lost=0
             runs_="$(api "$repo/actions/workflows/publish-release.yml/runs?branch=main&event=workflow_dispatch&head_sha=$SHA&per_page=100" '.workflow_runs[] | "\(.id) \((now - (.created_at | fromdateiso8601)) > 2592000)"')" || exit 1
@@ -197,7 +233,7 @@ jobs:
             done <<< "$runs_"
             for pi in "$@"; do
               name="@satin-glass/${pi%%=*}@$VERSION"; file="satin-glass-${pi%%=*}-$VERSION.tgz"
-              if grep -Fxq "$file ${pi#*=sha512-}" "$dir/seen"; then earlier="$earlier$name=${pi#*=} "; continue; fi
+              if grep -Fxq "$file ${pi#*=sha512-}" "$dir/seen" || proved "${pi%%=*}" "${pi#*=}"; then earlier="$earlier$name=${pi#*=} "; continue; fi
               unsettled="$unsettled$name=${pi#*=} "
               if awk -v f="$file" '$1 == f { hit = 1 } END { exit !hit }' "$dir/seen"; then other="$other$name=${pi#*=} "; fi
             done
@@ -212,7 +248,7 @@ jobs:
             if [ -z "$unsettled" ]; then how="each tarball as a run of this workflow packed it"
             elif [ -n "$other" ]; then fail "$VERSION is out and tagged, but the runs of this workflow on $short packed $(names "$other") with other contents than npm has: compare it by hand"
             elif [ "$lost" -gt 0 ]; then
-              how="by the commit npm names and the tag only: the manifests to compare $(names "$unsettled") with are past their 30 days"
+              how="by the commit npm names and the tag only: the manifests to compare $(names "$unsettled") with are past their 30 days, and npm has no provenance for it"
               echo "::warning::$VERSION is out, $how"
             else fail "$VERSION is out and tagged, but no run of this workflow on $short packed $(names "$unsettled") as npm has it: compare it by hand"; fi
             echo "publish=false" >> "$GITHUB_OUTPUT"; echo "release=false" >> "$GITHUB_OUTPUT"
@@ -220,7 +256,7 @@ jobs:
             exit 0
           fi
           echo "earlier=$earlier" >> "$GITHUB_OUTPUT"; echo "unsettled=$unsettled" >> "$GITHUB_OUTPUT"
-          [ -z "$unsettled" ] || echo "::warning::$(names "$unsettled") on npm from $short, but in no manifest kept for that commit: this run goes on only if it packs the very same tarball"
+          [ -z "$unsettled" ] || echo "::warning::$(names "$unsettled") on npm from $short, but in no manifest kept for that commit, and without provenance: this run goes on only if it packs the very same tarball"
 
           # CI: the latest attempt of this commit's push to main has passed; waited for (up to 150 minutes)
           ci_state() {
