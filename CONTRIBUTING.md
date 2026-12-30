@@ -369,11 +369,13 @@ annotated tag `vX.Y.Z` on the commit and the GitHub release, titled `X.Y.Z`, who
 the changelog section. Tick `dry_run` to check and pack only: nothing is published, tagged or released. If a run stops
 part way, "Re-run failed jobs" on that run, or a new run of the same version on the same commit, finishes it. What is
 already on npm is skipped when it is the tarball just packed, or one an earlier attempt on that commit packed and tested
-(each attempt's manifest of integrities is kept for 30 days as an artifact). Anything else stops the run before any
-package is published, whatever commit npm names for it, and the way forward is a new patch version. A partial release
-whose manifests have expired stops the run in the same way, unless the run packs the very same tarballs. A complete
-release whose manifests have expired is reported as done, with a warning, on the strength of the commit npm names and
-the tag alone. An existing tag or release on that commit is kept.
+(each attempt's manifest of integrities is kept for 30 days as an artifact; where no kept manifest matches a package,
+npm's provenance confirms the tarball when it verifies as signed by this workflow from that commit on `main`). Anything
+else stops the run before any package is published, whatever commit npm names for it, and the way forward is a new patch
+version. Provenance that is present but cannot be read or verified also stops the run; run it again if a service could
+not be reached. A partial release whose manifests have expired, and for which npm has no provenance, stops the run in
+the same way, unless the run packs the very same tarballs. A complete release in that state is reported as done, with a
+warning, on the strength of the commit npm names and the tag alone. An existing tag or release on that commit is kept.
 
 Set up once, right before the first release through the workflow: in GitHub, an environment `npm-release` that only
 `main` may deploy to, with the owner as required reviewer; on npmjs.com, for each package, a second

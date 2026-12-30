@@ -4,10 +4,11 @@
 // Also here, since they are cut from the workflows the same way: the publish gates' reading of the Nightly runs, the
 // release's comparison of what npm already has, and what starts the report of a night that did not pass.
 // usage: node --test scripts/workflow-scripts.test.mjs
-import { test } from 'node:test';
+import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -259,7 +260,7 @@ test('a Nightly run in progress: waited for after a night, passed over by hand a
 });
 
 /* A release run again meets versions already on npm (publish-release.yml, #798 R-578). The gate knows those
-   that an earlier run on the commit packed by the manifests those runs kept; the build job compares the others with its
+   that an earlier run on the commit packed by the manifests those runs kept, or by npm's provenance; the build job compares the others with its
    own pack, and the publish job's judge() keeps both kinds and stops at any other, though npm names the same commit for
    it. All are cut from the workflow and run, with a `gh` that answers with real zip files. */
 const RELEASE = workflow('publish-release.yml');
@@ -289,9 +290,14 @@ const PKGS = ['tokens', 'core', 'react', 'a2ui'];
      runs       the workflow's runs on the commit, each a list of artifacts [name, manifest text, or null when expired; and
                 how its download fails, though listed as kept: 'expired' (410, while its record still says it is kept), 'gone' (it is no longer there) or 'error']
      days       how old those runs are
+     proof      <package>: how npm's provenance for it answers: 'good', 'bad' (it does not verify), 'none' (only npm's own
+                attestation is there), 'odd' (an entry with nothing in it), 'withheld' (404, though the version's metadata names one),
+                'other' (signed for another package), 'swapped' (another tarball comes down),
+                'down' (no answer), or an HTTP status; left out: 404
      tag, rel   the tag is on the commit; the GitHub release is there
    Returns its status, its outputs, its summary and what it printed */
-function gate(t, { npm = {}, runs = [], days = 1, tag = false, rel = false, night = [], env = {} }) {
+const tarball = (p) => `the tarball of ${p}`, digest = (p) => createHash('sha512').update(tarball(p)).digest('base64');
+async function gate(t, { npm = {}, proof = {}, runs = [], days = 1, tag = false, rel = false, night = [], env = {} }) {
   const dir = mkdtempSync(join(tmpdir(), 'sg-gate-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const answers = {
@@ -312,6 +318,7 @@ function gate(t, { npm = {}, runs = [], days = 1, tag = false, rel = false, nigh
   writeFileSync(join(dir, 'answers.json'), JSON.stringify(answers)); writeFileSync(join(dir, 'npm.json'), JSON.stringify(npm));
   writeFileSync(join(dir, 'gh'), `#!${process.execPath}
 const { readFileSync, existsSync } = require('fs'), { execFileSync } = require('child_process'), a = process.argv.slice(2).filter((x) => x !== '--paginate');
+if (a[0] === 'attestation') { require('fs').appendFileSync('${dir}/verified', JSON.stringify([...a, readFileSync(a[2], 'utf8')]) + '\\n'); const { good, of } = JSON.parse(readFileSync(a[a.indexOf('--bundle') + 1], 'utf8')), ok = good && readFileSync(a[2], 'utf8') === 'the tarball of ' + of; if (!ok) console.error('Error: verifying with issuer "sigstore.dev"'); else console.log(of === 'core' && good === 'other' ? 'pkg:npm/%40satin-glass/tokens@1.0.0' : 'pkg:npm/%40satin-glass/' + of + '@1.0.0'); process.exit(ok ? 0 : 1); }
 const path = a[1].replace('repos/o/r/', ''), zip = /^actions\\/artifacts\\/(\\d+)\\/zip$/.exec(path), jq = a[a.indexOf('--jq') + 1];
 if (zip) { const bad = '${dir}/' + zip[1] + '.bad'; if (existsSync(bad)) { console.error({ expired: 'gh: Artifact has expired (HTTP 410)', gone: 'gh: Not Found (HTTP 404)', error: 'gh: HTTP 502' }[readFileSync(bad, 'utf8')]); process.exit(1); } process.stdout.write(readFileSync('${dir}/' + zip[1] + '.zip')); process.exit(0); }
 const got = JSON.parse(readFileSync('${dir}/answers.json'))[path];
@@ -319,83 +326,133 @@ if (!got) { console.error('gh (stand-in): HTTP 404 for ' + path); process.exit(1
 process.stdout.write(execFileSync('jq', ['-r', jq], { input: JSON.stringify(got) }));
 `);
   writeFileSync(join(dir, 'npm'), `#!${process.execPath}
-const m = JSON.parse(require('fs').readFileSync('${dir}/npm.json')), a = process.argv.slice(2), [, p, v] = /^@satin-glass\\/(\\w+)(?:@(.+))?$/.exec(a[1]), it = m[p] && [m[p]].flat();
+const m = JSON.parse(require('fs').readFileSync('${dir}/npm.json')), named = JSON.parse(require('fs').readFileSync('${dir}/proof.json')), a = process.argv.slice(2), [, p, v] = /^@satin-glass\\/(\\w+)(?:@(.+))?$/.exec(a[1]), it = m[p] && [m[p]].flat();
+if (a[2] === 'dist.attestations.provenance.predicateType') { if (named[p] === 'withheld') console.log('https://slsa.dev/provenance/v1'); process.exit(0); }
 if (!v) { console.log(m.latest ?? (it ? '1.0.0' : '0.9.0')); process.exit(0); }
 if (!it) { console.error('npm error code E404'); process.exit(1); }
 console.log(JSON.stringify({ dist: { integrity: 'sha512-' + it[0] }, gitHead: it[1] ?? 'abcdef0123456' }));
 `);
-  for (const f of ['gh', 'npm']) chmodSync(join(dir, f), 0o755);
+  writeFileSync(join(dir, 'proof.json'), JSON.stringify(proof));
+  writeFileSync(join(dir, 'curl'), `#!${process.execPath}
+const { readFileSync, writeFileSync } = require('fs'), a = process.argv.slice(2), to = a[a.indexOf('-o') + 1], url = a.at(-1), proof = JSON.parse(readFileSync('${dir}/proof.json'));
+const about = /^https:\\/\\/registry\\.npmjs\\.org\\/-\\/npm\\/v1\\/attestations\\/@satin-glass%2f(\\w+)@1\\.0\\.0$/.exec(url), tar = /^https:\\/\\/registry\\.npmjs\\.org\\/@satin-glass\\/(\\w+)\\/-\\/\\1-1\\.0\\.0\\.tgz$/.exec(url);
+if (tar) { writeFileSync(to, proof[tar[1]] === 'swapped' ? 'another' : 'the tarball of ' + tar[1]); process.exit(0); }
+if (!about) { console.error('curl (stand-in): ' + url); process.exit(3); }
+const said = proof[about[1]] ?? 404, how = said === 'withheld' ? 404 : said;
+if (how === 'down') { console.error('curl: (6) Could not resolve host'); process.exit(6); }
+const own = { predicateType: 'https://github.com/npm/attestation/tree/main/specs/publish/v0.1', bundle: { good: false } };
+writeFileSync(to, JSON.stringify(typeof how === 'number' ? { error: 'x' } : { attestations: how === 'odd' ? [{}] : how === 'none' ? [own] : [own, { predicateType: 'https://slsa.dev/provenance/v1', bundle: { good: how === 'other' ? how : how !== 'bad', of: about[1] } }] }));
+process.stdout.write(String(typeof how === 'number' ? how : 200));
+`);
+  writeFileSync(join(dir, 'sleep'), '#!/bin/sh\n');   /* no waiting between two tries */
+  for (const f of ['gh', 'npm', 'curl', 'sleep']) chmodSync(join(dir, f), 0o755);
   writeFileSync(join(dir, 'out'), ''); writeFileSync(join(dir, 'summary'), '');
   const script = runnable(parse(RELEASE).jobs.gate.steps.find((x) => x.id === 's').run);
-  const r = spawnSync('bash', ['--noprofile', '--norc', '-e', '-o', 'pipefail', '-c', script], { encoding: 'utf8', timeout: 60_000, env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, GITHUB_REPOSITORY: 'o/r', VERSION: '1.0.0', SHA: 'abcdef0123456', DRY: 'false', PACKAGES: PKGS.join(' '), GITHUB_OUTPUT: join(dir, 'out'), GITHUB_STEP_SUMMARY: join(dir, 'summary'), ...env } });
-  return { status: r.status, out: Object.fromEntries(readFileSync(join(dir, 'out'), 'utf8').trim().split('\n').filter(Boolean).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)])), summary: readFileSync(join(dir, 'summary'), 'utf8'), said: r.stdout + r.stderr };
+  const run = spawn('bash', ['--noprofile', '--norc', '-e', '-o', 'pipefail', '-c', script], { timeout: 60_000, env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, GITHUB_REPOSITORY: 'o/r', VERSION: '1.0.0', SHA: 'abcdef0123456', DRY: 'false', PACKAGES: PKGS.join(' '), GITHUB_OUTPUT: join(dir, 'out'), GITHUB_STEP_SUMMARY: join(dir, 'summary'), ...env } });
+  let said = '';
+  for (const from of [run.stdout, run.stderr]) from.setEncoding('utf8').on('data', (x) => { said += x; });
+  const status = await new Promise((ok, no) => { run.on('error', no); run.on('close', ok); });
+  return { status, out: Object.fromEntries(readFileSync(join(dir, 'out'), 'utf8').trim().split('\n').filter(Boolean).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)])), summary: readFileSync(join(dir, 'summary'), 'utf8'), said,
+    verified: existsSync(join(dir, 'verified')) ? readFileSync(join(dir, 'verified'), 'utf8').trim().split('\n').map((l) => JSON.parse(l)) : [] };
 }
 const manifest = (tag, ps = PKGS) => ps.map((p) => `satin-glass-${p}-1.0.0.tgz ${p}${tag}==\n`).join('');
 const onNpm = (tag, ps = PKGS) => Object.fromEntries(ps.map((p) => [p, `${p}${tag}==`]));
 const needsGate = { skip: (!hasJq || !hasZip) && !process.env.CI && 'needs jq, zip and unzip' };
-test('publish-release.yml, the whole gate: nothing out yet, part of it, all of it', needsGate, (t) => {
-  const none = gate(t, {});
+/* each on files of its own, so side by side: a gate takes over a second, most of it starting its programs */
+describe('the whole gate', { concurrency: 4 }, () => {
+test('publish-release.yml, the whole gate: nothing out yet, part of it, all of it', needsGate, async (t) => {
+  const none = await gate(t, {});
   assert.equal(none.status, 0, none.said); assert.equal(none.out.publish, 'true'); assert.equal(none.out.release, 'true'); assert.equal(none.out.earlier, ''); assert.equal(none.out.unsettled, '');
   assert.match(none.summary, /WebKit on macOS has not been checked on abcdef012345.*approve without it/, 'none finished: said, and it does not block');
   /* two attempts of one run and a run before it, each with its own pack */
   const runs = [[['npm-release-manifest-1', manifest('B')], ['npm-release-manifest-2', manifest('C')], ['npm-release', manifest('C')]], [['npm-release-manifest-1', manifest('A')]]];
-  const part = gate(t, { npm: { ...onNpm('A', ['tokens']), ...onNpm('B', ['core']) }, runs });
+  const part = await gate(t, { npm: { ...onNpm('A', ['tokens']), ...onNpm('B', ['core']) }, runs });
   assert.equal(part.status, 0, part.said); assert.equal(part.out.publish, 'true'); assert.equal(part.out.unsettled, '');
   assert.equal(part.out.earlier, '@satin-glass/tokens@1.0.0=sha512-tokensA== @satin-glass/core@1.0.0=sha512-coreB== ');
-  const all = gate(t, { npm: onNpm('A'), runs });
+  const all = await gate(t, { npm: onNpm('A'), runs });
   assert.equal(all.out.publish, 'false', all.said); assert.equal(all.out.release, 'true');
 });
-test('publish-release.yml, the whole gate: a run from before the manifests is known by the one inside its tarballs\' artifact', needsGate, (t) => {
-  const r = gate(t, { npm: onNpm('A', ['tokens', 'core']), runs: [[['release-notes', 'x'], ['npm-release', manifest('A')]]] });
+test('publish-release.yml, the whole gate: a run from before the manifests is known by the one inside its tarballs\' artifact', needsGate, async (t) => {
+  const r = await gate(t, { npm: onNpm('A', ['tokens', 'core']), runs: [[['release-notes', 'x'], ['npm-release', manifest('A')]]] });
   assert.equal(r.status, 0, r.said); assert.equal(r.out.unsettled, ''); assert.match(r.out.earlier, /tokensA==.*coreA==/);
 });
-test('publish-release.yml, the whole gate: what no manifest knows is left to this run\'s own pack, with publish on for the comparison', needsGate, (t) => {
+test('publish-release.yml, the whole gate: what no manifest knows is left to this run\'s own pack, with publish on for the comparison', needsGate, async (t) => {
   for (const [npm, runs] of [[onNpm('X', ['tokens']), [[['npm-release-manifest-1', manifest('A')]]]], [onNpm('A'), [[['npm-release-manifest-1', null]]]], [onNpm('A'), []]]) {
-    const r = gate(t, { npm, runs });
+    const r = await gate(t, { npm, runs });
     assert.equal(r.status, 0, r.said); assert.equal(r.out.publish, 'true'); assert.equal(r.out.earlier, '');
     assert.equal(r.out.unsettled.trim().split(' ').length, Object.keys(npm).length); assert.match(r.said, /::warning::.*only if it packs the very same tarball/);
   }
   /* another package's integrity, or the start of one, is no match */
-  for (const x of ['tokensA==', 'coreA=', 'coreA==x']) assert.match(gate(t, { npm: { core: x }, runs: [[['npm-release-manifest-1', manifest('A')]]] }).out.unsettled, /^@satin-glass\/core/, x);
+  for (const x of ['tokensA==', 'coreA=', 'coreA==x']) assert.match((await gate(t, { npm: { core: x }, runs: [[['npm-release-manifest-1', manifest('A')]]] })).out.unsettled, /^@satin-glass\/core/, x);
 });
-test('publish-release.yml, the whole gate: a release already complete says what that rests on, and is refused when its manifests say otherwise', needsGate, (t) => {
+test('publish-release.yml, the whole gate: a release already complete says what that rests on, and is refused when its manifests say otherwise', needsGate, async (t) => {
   const done = { tag: true, rel: true, npm: onNpm('A') };
-  const known = gate(t, { ...done, runs: [[['npm-release-manifest-1', manifest('A')]]] });
+  const known = await gate(t, { ...done, runs: [[['npm-release-manifest-1', manifest('A')]]] });
   assert.equal(known.status, 0, known.said); assert.deepEqual(known.out, { publish: 'false', release: 'false' }); assert.match(known.summary, /Already released.*each tarball as a run of this workflow packed it/);
-  const old = gate(t, { ...done, runs: [[['npm-release', null]]] });
+  const old = await gate(t, { ...done, runs: [[['npm-release', null]]] });
   assert.equal(old.status, 0, old.said); assert.deepEqual(old.out, { publish: 'false', release: 'false' });
   assert.match(old.summary, /by the commit npm names and the tag only: .*@satin-glass\/tokens@1\.0\.0, .* past their 30 days/); assert.match(old.said, /::warning::/);
   /* the commit alone is not taken for it: a manifest that is there and names another tarball, or no run at all */
   const three = manifest('A', ['tokens', 'core', 'react']), other = `${three}satin-glass-a2ui-1.0.0.tgz OTHER==\n`;
   for (const [runs, why] of [[[[['npm-release-manifest-1', other]]], /::error::.*packed @satin-glass\/a2ui@1\.0\.0 with other contents than npm has/], [[[['npm-release-manifest-1', three]]], /no run of this workflow on abcdef012345 packed @satin-glass\/a2ui@1\.0\.0 as npm has it/], [[[]], /no run of this workflow/], [[], /no run of this workflow/]]) {
-    const r = gate(t, { ...done, runs });
+    const r = await gate(t, { ...done, runs });
     assert.equal(r.status, 1, r.said); assert.deepEqual(r.out, {}); assert.match(r.said, why);
   }
   /* some of the evidence gone: what is left decides. A record that says otherwise is refused whatever else has expired */
   const M = 'npm-release-manifest-', gone = /by the commit npm names and the tag only: .*with are past their 30 days/;
   for (const [runs, days] of [[[[[`${M}1`, null], [`${M}2`, other]]], 1], [[[[`${M}1`, null]], [[`${M}1`, other]]], 1], [[[], [[`${M}1`, other]]], 40], [[[[`${M}1`, 'x', 'expired'], [`${M}2`, other]]], 1]]) {
-    const r = gate(t, { ...done, runs, days });
+    const r = await gate(t, { ...done, runs, days });
     assert.equal(r.status, 1, r.said); assert.deepEqual(r.out, {}); assert.match(r.said, /packed @satin-glass\/a2ui@1\.0\.0 with other contents/);
   }
-  const mixed = gate(t, { ...done, runs: [[[`${M}1`, null], [`${M}2`, manifest('A')]]] }); assert.equal(mixed.status, 0, mixed.said); assert.match(mixed.summary, /each tarball as a run/, 'the one still kept is enough');
-  const partly = gate(t, { ...done, runs: [[[`${M}1`, null], [`${M}2`, three]]] }); assert.equal(partly.status, 0, partly.said); assert.match(partly.summary, /to compare @satin-glass\/a2ui@1\.0\.0 with are past/);
+  const mixed = await gate(t, { ...done, runs: [[[`${M}1`, null], [`${M}2`, manifest('A')]]] }); assert.equal(mixed.status, 0, mixed.said); assert.match(mixed.summary, /each tarball as a run/, 'the one still kept is enough');
+  const partly = await gate(t, { ...done, runs: [[[`${M}1`, null], [`${M}2`, three]]] }); assert.equal(partly.status, 0, partly.said); assert.match(partly.summary, /to compare @satin-glass\/a2ui@1\.0\.0 with are past/);
   /* no longer even listed, for runs old enough for that */
-  const none = gate(t, { ...done, runs: [[]], days: 40 }); assert.equal(none.status, 0, none.said); assert.match(none.summary, gone);
+  const none = await gate(t, { ...done, runs: [[]], days: 40 }); assert.equal(none.status, 0, none.said); assert.match(none.summary, gone);
 });
-test('publish-release.yml, the whole gate: a manifest that expires between the listing and its download leaves the others to decide', needsGate, (t) => {
+test('publish-release.yml, the whole gate: a manifest that expires between the listing and its download leaves the others to decide', needsGate, async (t) => {
   const M = 'npm-release-manifest-';
   for (const how of ['expired', 'gone']) {
-    const r = gate(t, { npm: onNpm('A', ['tokens']), runs: [[[`${M}1`, 'x', how], [`${M}2`, manifest('A')]]] });
+    const r = await gate(t, { npm: onNpm('A', ['tokens']), runs: [[[`${M}1`, 'x', how], [`${M}2`, manifest('A')]]] });
     assert.equal(r.status, 0, r.said); assert.match(r.out.earlier, /tokensA==/); assert.equal(r.out.unsettled, '');
-    const alone = gate(t, { npm: onNpm('A', ['tokens']), runs: [[[`${M}1`, 'x', how]]] });
+    const alone = await gate(t, { npm: onNpm('A', ['tokens']), runs: [[[`${M}1`, 'x', how]]] });
     assert.equal(alone.status, 0, alone.said); assert.match(alone.out.unsettled, /tokensA==/, 'nothing left: only this run\'s own pack can vouch for it'); assert.equal(alone.out.publish, 'true');
   }
 });
-test('publish-release.yml, the whole gate: another commit\'s version, a newer latest, or an answer that fails stops it', needsGate, (t) => {
-  assert.match(gate(t, { npm: { tokens: ['tokensA==', 'fff'] } }).said, /not from abcdef012345/);
-  assert.match(gate(t, { npm: { latest: '1.1.0' } }).said, /newer than 1\.0\.0/);
-  const r = gate(t, { npm: onNpm('A', ['tokens']), runs: [[['npm-release-manifest-1', manifest('A'), 'error'], ['npm-release-manifest-2', manifest('A')]]] });
+test('publish-release.yml, the whole gate: npm\'s provenance vouches for what no manifest knows, and is not passed over when it does not verify', needsGate, async (t) => {
+  const real = (ps = PKGS) => Object.fromEntries(ps.map((p) => [p, digest(p)])), all = (how, ps = PKGS) => Object.fromEntries(ps.map((p) => [p, how]));
+  const kept = (ps) => ps.map((p) => `satin-glass-${p}-1.0.0.tgz ${digest(p)}\n`).join(''), gone = [[['npm-release-manifest-1', null]]];
+  const part = await gate(t, { npm: real(['tokens', 'core']), proof: all('good'), runs: gone });
+  assert.equal(part.status, 0, part.said); assert.equal(part.out.publish, 'true'); assert.equal(part.out.unsettled, '');
+  assert.equal(part.out.earlier, `@satin-glass/tokens@1.0.0=sha512-${digest('tokens')} @satin-glass/core@1.0.0=sha512-${digest('core')} `);
+  /* asked for this repository, workflow, branch and commit, over the tarball npm has */
+  assert.deepEqual(part.verified.map((a) => a.at(-1)), ['tokens', 'core'].map(tarball));
+  const asked = (list) => { for (const a of list) {
+    assert.deepEqual([a[1], a.includes('--deny-self-hosted-runners')], ['verify', true]);
+    assert.deepEqual(['--repo', '--signer-workflow', '--source-ref', '--source-digest', '--digest-alg'].map((flag) => a[a.indexOf(flag) + 1]), ['o/r', 'o/r/.github/workflows/publish-release.yml', 'refs/heads/main', 'abcdef0123456', 'sha512']);
+  } };
+  asked(part.verified);
+  const done = { tag: true, rel: true, npm: real(), days: 400 };
+  const old = await gate(t, { ...done, proof: all('good') });
+  assert.equal(old.status, 0, old.said); assert.match(old.summary, /each tarball as a run of this workflow packed it/); assert.doesNotMatch(old.said, /::warning::/);
+  const mixed = await gate(t, { ...done, proof: { a2ui: 'good' }, runs: [[['npm-release-manifest-1', kept(['tokens', 'core', 'react'])]]] });
+  assert.equal(mixed.status, 0, mixed.said); assert.match(mixed.summary, /each tarball as a run/); assert.equal(mixed.verified.length, 1, 'only for what no manifest knows');
+  const swap = await gate(t, { npm: real(['core']), proof: { core: 'other' }, runs: gone }); assert.equal(swap.status, 1); assert.match(swap.said, /signed for another package: pkg:npm\/%40satin-glass\/tokens@1\.0\.0/);
+  /* another attempt's manifest, with other bytes, says nothing against the signature */
+  const two = await gate(t, { ...done, proof: all('good'), runs: [[['npm-release-manifest-1', manifest('A')]]] });
+  assert.equal(two.status, 0, two.said); assert.match(two.summary, /each tarball as a run/);
+  /* npm has none: as before, this run's own pack decides */
+  for (const how of [404, 'none']) { const r = await gate(t, { npm: real(['tokens']), proof: { tokens: how }, runs: gone }); assert.equal(r.status, 0, r.said); assert.match(r.out.unsettled, /^@satin-glass\/tokens/); assert.equal(r.out.earlier, ''); }
+  /* there and not good, or not readable: no evidence either way, and nothing goes on */
+  for (const [how, why] of [['bad', /does not verify as this workflow's from abcdef012345 on main/], ['withheld', /names provenance for @satin-glass\/tokens@1\.0\.0 .* but does not give it/], ['odd', /about the provenance of @satin-glass\/tokens@1\.0\.0 is not one/], ['swapped', /as downloaded is not what npm names/], [500, /provenance for @satin-glass\/tokens@1\.0\.0 failed: HTTP 500/], ['down', /reading npm's provenance for @satin-glass\/tokens@1\.0\.0 failed/]]) {
+    for (const x of [{ npm: real(['tokens']), runs: gone }, { ...done, runs: gone }]) { const r = await gate(t, { ...x, proof: { ...all('good'), tokens: how } }); assert.equal(r.status, 1, `${how}: ${r.said}`); assert.match(r.said, why); assert.deepEqual(r.out, {}); assert.equal(r.verified.length, how === 'bad' ? 3 : 0, 'tried again only where a signature is checked'); asked(r.verified); }
+  }
+});
+test('publish-release.yml, the whole gate: another commit\'s version, a newer latest, or an answer that fails stops it', needsGate, async (t) => {
+  assert.match((await gate(t, { npm: { tokens: ['tokensA==', 'fff'] } })).said, /not from abcdef012345/);
+  assert.match((await gate(t, { npm: { latest: '1.1.0' } })).said, /newer than 1\.0\.0/);
+  const r = await gate(t, { npm: onNpm('A', ['tokens']), runs: [[['npm-release-manifest-1', manifest('A'), 'error'], ['npm-release-manifest-2', manifest('A')]]] });
   assert.equal(r.status, 1); assert.match(r.said, /reading the manifest of run 1 failed/); assert.deepEqual(r.out, {});
+});
 });
 test('publish-release.yml: the build stops, before any approval, at an unsettled version that is not its own pack', (t) => {
   const { jobs } = parse(RELEASE), steps = jobs.build.steps, step = steps.find((x) => x.env?.UNSETTLED), dir = mkdtempSync(join(tmpdir(), 'sg-unsettled-'));
