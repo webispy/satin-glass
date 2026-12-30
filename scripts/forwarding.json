@@ -618,7 +618,10 @@
   "target": "svg"
  },
  "Switch": {
-  "target": "button.sg-switch[role=\"switch\"]"
+  "target": "button.sg-switch[role=\"switch\"]",
+  "routes": {
+   "fieldClassName": "label.sg-switch-field"
+  }
  },
  "Tab": {
   "exempt": "renders nothing: TabBar reads its options"

@@ -511,7 +511,7 @@
    ]
   },
   "Avatar": {
-   "src": "controls.tsx:1872-1902",
+   "src": "controls.tsx:1950-1980",
    "category": "controls",
    "uses": [],
    "usedBy": [],
@@ -544,7 +544,7 @@
    ]
   },
   "AvatarGroup": {
-   "src": "controls.tsx:1924-1944",
+   "src": "controls.tsx:2002-2022",
    "category": "controls",
    "uses": [
     "useLocale"
@@ -591,7 +591,7 @@
    ]
   },
   "Badge": {
-   "src": "controls.tsx:1796-1846",
+   "src": "controls.tsx:1874-1924",
    "category": "controls",
    "uses": [],
    "usedBy": [
@@ -650,7 +650,7 @@
    ]
   },
   "BadgeAnchor": {
-   "src": "controls.tsx:1855-1858",
+   "src": "controls.tsx:1933-1936",
    "category": "controls",
    "uses": [],
    "usedBy": [],
@@ -1076,7 +1076,7 @@
    ]
   },
   "Button": {
-   "src": "controls.tsx:140-212",
+   "src": "controls.tsx:141-213",
    "category": "controls",
    "uses": [
     "Spinner",
@@ -1177,7 +1177,7 @@
    ]
   },
   "ButtonGroup": {
-   "src": "controls.tsx:277-282",
+   "src": "controls.tsx:278-283",
    "category": "controls",
    "uses": [
     "useGlassLight"
@@ -1500,7 +1500,7 @@
    ]
   },
   "Card": {
-   "src": "controls.tsx:2041-2108",
+   "src": "controls.tsx:2119-2186",
    "category": "layout",
    "uses": [
     "useLocale"
@@ -1568,7 +1568,7 @@
    ]
   },
   "CardBody": {
-   "src": "controls.tsx:2116-2122",
+   "src": "controls.tsx:2194-2200",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -1603,7 +1603,7 @@
    ]
   },
   "CardHeader": {
-   "src": "controls.tsx:2133-2144",
+   "src": "controls.tsx:2211-2222",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -1634,7 +1634,7 @@
    ]
   },
   "CardMedia": {
-   "src": "controls.tsx:2110-2114",
+   "src": "controls.tsx:2188-2192",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -1688,7 +1688,7 @@
    "suites": []
   },
   "Checkbox": {
-   "src": "selection.tsx:51-79",
+   "src": "selection.tsx:34-69",
    "category": "selection",
    "uses": [],
    "usedBy": [
@@ -1699,6 +1699,7 @@
    "internals": [
     "badge-slot:emptySlot",
     "badge-slot:shownSlot",
+    "choice-name:useChoiceName",
     "dev-warning:MAX_SAID",
     "dev-warning:blank",
     "dev-warning:devWarn",
@@ -1712,7 +1713,6 @@
     "form-reset:useFormReset",
     "form-reset:watchFrom",
     "form-reset:watched",
-    "selection:useChoiceName",
     "utils:DEV",
     "utils:cx",
     "utils:idSafe",
@@ -1727,6 +1727,9 @@
    "core": [],
    "classes": [
     "sg-check",
+    "sg-check-field",
+    "sg-check-field--error",
+    "sg-check-field__error",
     "sg-check__box",
     "sg-check__dash",
     "sg-check__desc",
@@ -1745,6 +1748,7 @@
     "dashboard",
     "evaluation",
     "form",
+    "inputs",
     "lab",
     "selection",
     "table"
@@ -1847,7 +1851,7 @@
    "suites": []
   },
   "Chip": {
-   "src": "controls.tsx:1567-1588",
+   "src": "controls.tsx:1645-1666",
    "category": "controls",
    "uses": [
     "CloseIcon",
@@ -1918,7 +1922,7 @@
    ]
   },
   "ChipGroup": {
-   "src": "controls.tsx:1675-1755",
+   "src": "controls.tsx:1753-1833",
    "category": "controls",
    "uses": [
     "Chip",
@@ -2012,7 +2016,7 @@
    ]
   },
   "ChoiceList": {
-   "src": "selection.tsx:206-282",
+   "src": "selection.tsx:196-272",
    "category": "selection",
    "uses": [
     "CheckIcon",
@@ -5257,7 +5261,7 @@
    ]
   },
   "IconButton": {
-   "src": "controls.tsx:253-267",
+   "src": "controls.tsx:254-268",
    "category": "controls",
    "uses": [
     "Button"
@@ -5469,7 +5473,8 @@
     "spec/interact.spec.mjs",
     "spec/keyvalue.spec.mjs",
     "spec/matrix.spec.mjs",
-    "spec/requests.spec.mjs"
+    "spec/requests.spec.mjs",
+    "spec/selection.spec.mjs"
    ]
   },
   "LineChart": {
@@ -7037,7 +7042,7 @@
    ]
   },
   "NumberField": {
-   "src": "number.tsx:76-326",
+   "src": "number.tsx:80-330",
    "category": "controls",
    "uses": [
     "useLocale"
@@ -7139,7 +7144,7 @@
    ]
   },
   "PageControl": {
-   "src": "controls.tsx:2207-2266",
+   "src": "controls.tsx:2285-2344",
    "category": "controls",
    "uses": [
     "useControllable",
@@ -7577,7 +7582,7 @@
    ]
   },
   "Progress": {
-   "src": "controls.tsx:2161-2182",
+   "src": "controls.tsx:2239-2260",
    "category": "controls",
    "uses": [
     "useLocale"
@@ -7748,7 +7753,7 @@
    ]
   },
   "Radio": {
-   "src": "selection.tsx:136-156",
+   "src": "selection.tsx:126-146",
    "category": "selection",
    "uses": [],
    "usedBy": [],
@@ -7756,6 +7761,7 @@
    "internals": [
     "badge-slot:emptySlot",
     "badge-slot:shownSlot",
+    "choice-name:useChoiceName",
     "context:COPY",
     "context:countCopy",
     "context:counted",
@@ -7766,7 +7772,6 @@
     "dev-warning:said",
     "dev-warning:untitled",
     "selection:RadioContext",
-    "selection:useChoiceName",
     "utils:DEV",
     "utils:cx",
     "utils:idSafe",
@@ -7801,7 +7806,7 @@
    ]
   },
   "RadioGroup": {
-   "src": "selection.tsx:103-124",
+   "src": "selection.tsx:93-114",
    "category": "selection",
    "uses": [],
    "usedBy": [],
@@ -8284,7 +8289,7 @@
    ]
   },
   "SearchField": {
-   "src": "controls.tsx:1523-1552",
+   "src": "controls.tsx:1601-1630",
    "category": "controls",
    "uses": [
     "Button",
@@ -8400,7 +8405,7 @@
    "suites": []
   },
   "SegmentedControl": {
-   "src": "controls.tsx:1160-1194",
+   "src": "controls.tsx:1238-1272",
    "category": "controls",
    "uses": [],
    "usedBy": [],
@@ -8424,8 +8429,10 @@
     "form-reset:watched",
     "press-reset:CLICK_WAIT",
     "press-reset:OWN",
+    "press-reset:OWN_CLICK",
     "press-reset:PRESS",
     "press-reset:listen",
+    "press-reset:passesOn",
     "press-reset:presses",
     "press-reset:usePressReset",
     "use-bridge:itemsOf",
@@ -9201,7 +9208,7 @@
    ]
   },
   "Slider": {
-   "src": "controls.tsx:599-879",
+   "src": "controls.tsx:673-957",
    "category": "controls",
    "uses": [],
    "usedBy": [],
@@ -9212,6 +9219,7 @@
     "controls:drawnRtl",
     "controls:entry",
     "controls:px",
+    "controls:useBarred",
     "controls:validStep",
     "form-reset:FIELD",
     "form-reset:listen",
@@ -9229,8 +9237,10 @@
     "number-format:unbig",
     "press-reset:CLICK_WAIT",
     "press-reset:OWN",
+    "press-reset:OWN_CLICK",
     "press-reset:PRESS",
     "press-reset:listen",
+    "press-reset:passesOn",
     "press-reset:presses",
     "press-reset:usePressReset",
     "utils:chain",
@@ -9658,7 +9668,7 @@
    ]
   },
   "Spinner": {
-   "src": "controls.tsx:32-42",
+   "src": "controls.tsx:33-43",
    "category": "controls",
    "uses": [
     "useLocale"
@@ -9988,7 +9998,7 @@
    ]
   },
   "StatusDot": {
-   "src": "controls.tsx:1610-1634",
+   "src": "controls.tsx:1688-1712",
    "category": "controls",
    "uses": [],
    "usedBy": [
@@ -10067,7 +10077,7 @@
    ]
   },
   "Stepper": {
-   "src": "controls.tsx:908-1094",
+   "src": "controls.tsx:986-1172",
    "category": "controls",
    "uses": [
     "MinusIcon",
@@ -10099,8 +10109,10 @@
     "number-format:plain",
     "press-reset:CLICK_WAIT",
     "press-reset:OWN",
+    "press-reset:OWN_CLICK",
     "press-reset:PRESS",
     "press-reset:listen",
+    "press-reset:passesOn",
     "press-reset:presses",
     "press-reset:usePressReset",
     "utils:MessagesCtx",
@@ -10238,13 +10250,21 @@
    "suites": []
   },
   "Switch": {
-   "src": "controls.tsx:308-555",
+   "src": "controls.tsx:320-609",
    "category": "controls",
    "uses": [],
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "badge-slot:emptySlot",
+    "badge-slot:shownSlot",
+    "choice-name:useChoiceName",
     "controls:drawnRtl",
+    "dev-warning:MAX_SAID",
+    "dev-warning:blank",
+    "dev-warning:devWarn",
+    "dev-warning:said",
+    "dev-warning:untitled",
     "form-reset:FIELD",
     "form-reset:listen",
     "form-reset:native",
@@ -10255,21 +10275,27 @@
     "form-reset:watched",
     "press-reset:CLICK_WAIT",
     "press-reset:OWN",
+    "press-reset:OWN_CLICK",
     "press-reset:PRESS",
     "press-reset:listen",
+    "press-reset:passesOn",
     "press-reset:presses",
     "press-reset:usePressReset",
+    "utils:DEV",
     "utils:cx",
+    "utils:idSafe",
     "utils:mergeRefs",
     "utils:refInProps",
     "utils:useIsoLayoutEffect",
     "utils:useLatest",
     "utils:useMergedRefs",
-    "utils:useResettable"
+    "utils:useResettable",
+    "utils:useStableId"
    ],
    "core": [
     "Spring",
     "drag",
+    "isFocused",
     "loop",
     "motionFor",
     "prefersReducedMotion"
@@ -10280,6 +10306,9 @@
     "sg-sw-r",
     "sg-switch",
     "sg-switch--sm",
+    "sg-switch-field",
+    "sg-switch-field__desc",
+    "sg-switch-field__text",
     "sg-switch__knob",
     "sg-switch__thumb"
    ],
@@ -10305,7 +10334,7 @@
    ]
   },
   "Tab": {
-   "src": "controls.tsx:1212-1218",
+   "src": "controls.tsx:1290-1296",
    "category": "navigation",
    "uses": [],
    "usedBy": [
@@ -10345,7 +10374,7 @@
    ]
   },
   "TabBar": {
-   "src": "controls.tsx:1249-1286",
+   "src": "controls.tsx:1327-1364",
    "category": "navigation",
    "uses": [
     "Tab",
@@ -10456,7 +10485,7 @@
    ]
   },
   "TabBarAction": {
-   "src": "controls.tsx:1295-1304",
+   "src": "controls.tsx:1373-1382",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -10852,7 +10881,7 @@
    ]
   },
   "TextField": {
-   "src": "controls.tsx:1414-1503",
+   "src": "controls.tsx:1492-1581",
    "category": "controls",
    "uses": [
     "ClearIcon",
@@ -13290,6 +13319,7 @@
      "Stat",
      "StatusButton",
      "StatusItem",
+     "Switch",
      "TabBar",
      "Tabs",
      "TimelineItem"
@@ -13320,6 +13350,7 @@
      "Stat",
      "StatusButton",
      "StatusItem",
+     "Switch",
      "TimelineItem"
     ]
    },
@@ -14369,6 +14400,17 @@
     ]
    }
   ],
+  "choice-name.ts": [
+   {
+    "name": "useChoiceName",
+    "lines": "5-24",
+    "owners": [
+     "Checkbox",
+     "Radio",
+     "Switch"
+    ]
+   }
+  ],
   "citation.tsx": [
    {
     "name": "absolute",
@@ -15286,21 +15328,21 @@
   "controls.tsx": [
    {
     "name": "Spinner",
-    "lines": "32-42",
+    "lines": "33-43",
     "owners": [
      "Spinner"
     ]
    },
    {
     "name": "Button",
-    "lines": "140-212",
+    "lines": "141-213",
     "owners": [
      "Button"
     ]
    },
    {
     "name": "named",
-    "lines": "214-219",
+    "lines": "215-220",
     "owners": [
      "ChipGroup",
      "IconButton",
@@ -15311,7 +15353,7 @@
    },
    {
     "name": "nameless",
-    "lines": "220-226",
+    "lines": "221-227",
     "owners": [
      "IconButton",
      "TabBarAction"
@@ -15319,21 +15361,21 @@
    },
    {
     "name": "IconButton",
-    "lines": "253-267",
+    "lines": "254-268",
     "owners": [
      "IconButton"
     ]
    },
    {
     "name": "ButtonGroup",
-    "lines": "277-282",
+    "lines": "278-283",
     "owners": [
      "ButtonGroup"
     ]
    },
    {
     "name": "drawnRtl",
-    "lines": "303-306",
+    "lines": "315-318",
     "owners": [
      "Slider",
      "Switch"
@@ -15341,14 +15383,14 @@
    },
    {
     "name": "Switch",
-    "lines": "308-555",
+    "lines": "320-609",
     "owners": [
      "Switch"
     ]
    },
    {
     "name": "entry",
-    "lines": "588-589",
+    "lines": "642-643",
     "owners": [
      "Slider",
      "Stepper"
@@ -15356,43 +15398,50 @@
    },
    {
     "name": "validStep",
-    "lines": "591-593",
+    "lines": "645-647",
     "owners": [
      "Slider",
      "Stepper"
     ]
    },
    {
+    "name": "useBarred",
+    "lines": "649-667",
+    "owners": [
+     "Slider"
+    ]
+   },
+   {
     "name": "KEYED_BUBBLE_MS",
-    "lines": "595-596",
+    "lines": "669-670",
     "owners": [
      "Slider"
     ]
    },
    {
     "name": "TOUCH_SLOP",
-    "lines": "597-598",
+    "lines": "671-672",
     "owners": [
      "Slider"
     ]
    },
    {
     "name": "Slider",
-    "lines": "599-879",
+    "lines": "673-957",
     "owners": [
      "Slider"
     ]
    },
    {
     "name": "Stepper",
-    "lines": "908-1094",
+    "lines": "986-1172",
     "owners": [
      "Stepper"
     ]
    },
    {
     "name": "rovingKeys",
-    "lines": "1134-1158",
+    "lines": "1212-1236",
     "owners": [
      "SegmentedControl",
      "TabBar"
@@ -15400,21 +15449,21 @@
    },
    {
     "name": "SegmentedControl",
-    "lines": "1160-1194",
+    "lines": "1238-1272",
     "owners": [
      "SegmentedControl"
     ]
    },
    {
     "name": "Tab",
-    "lines": "1212-1218",
+    "lines": "1290-1296",
     "owners": [
      "Tab"
     ]
    },
    {
     "name": "elements",
-    "lines": "1237-1242",
+    "lines": "1315-1320",
     "owners": [
      "AvatarGroup",
      "TabBar"
@@ -15422,63 +15471,63 @@
    },
    {
     "name": "isTab",
-    "lines": "1243-1246",
+    "lines": "1321-1324",
     "owners": [
      "TabBar"
     ]
    },
    {
     "name": "typeName",
-    "lines": "1247",
+    "lines": "1325",
     "owners": [
      "TabBar"
     ]
    },
    {
     "name": "TabBar",
-    "lines": "1249-1286",
+    "lines": "1327-1364",
     "owners": [
      "TabBar"
     ]
    },
    {
     "name": "TabBarAction",
-    "lines": "1295-1304",
+    "lines": "1373-1382",
     "owners": [
      "TabBarAction"
     ]
    },
    {
     "name": "rowCount",
-    "lines": "1354-1355",
+    "lines": "1432-1433",
     "owners": [
      "TextField"
     ]
    },
    {
     "name": "shows",
-    "lines": "1356-1357",
+    "lines": "1434-1435",
     "owners": [
      "TextField"
     ]
    },
    {
     "name": "sizesItself",
-    "lines": "1358",
+    "lines": "1436",
     "owners": [
      "TextField"
     ]
    },
    {
     "name": "TWIN",
-    "lines": "1360-1366",
+    "lines": "1438-1444",
     "owners": [
      "TextField"
     ]
    },
    {
     "name": "px",
-    "lines": "1367",
+    "lines": "1445",
     "owners": [
      "Slider",
      "TextField"
@@ -15486,98 +15535,98 @@
    },
    {
     "name": "useGrowFallback",
-    "lines": "1368-1412",
+    "lines": "1446-1490",
     "owners": [
      "TextField"
     ]
    },
    {
     "name": "TextField",
-    "lines": "1414-1503",
+    "lines": "1492-1581",
     "owners": [
      "TextField"
     ]
    },
    {
     "name": "SearchField",
-    "lines": "1523-1552",
+    "lines": "1601-1630",
     "owners": [
      "SearchField"
     ]
    },
    {
     "name": "Chip",
-    "lines": "1567-1588",
+    "lines": "1645-1666",
     "owners": [
      "Chip"
     ]
    },
    {
     "name": "StatusDot",
-    "lines": "1610-1634",
+    "lines": "1688-1712",
     "owners": [
      "StatusDot"
     ]
    },
    {
     "name": "ChipGroup",
-    "lines": "1675-1755",
+    "lines": "1753-1833",
     "owners": [
      "ChipGroup"
     ]
    },
    {
     "name": "renderedText",
-    "lines": "1758-1775",
+    "lines": "1836-1853",
     "owners": [
      "Badge"
     ]
    },
    {
     "name": "Badge",
-    "lines": "1796-1846",
+    "lines": "1874-1924",
     "owners": [
      "Badge"
     ]
    },
    {
     "name": "BadgeAnchor",
-    "lines": "1855-1858",
+    "lines": "1933-1936",
     "owners": [
      "BadgeAnchor"
     ]
    },
    {
     "name": "AVATAR_HUES",
-    "lines": "1860",
+    "lines": "1938",
     "owners": [
      "Avatar"
     ]
    },
    {
     "name": "Avatar",
-    "lines": "1872-1902",
+    "lines": "1950-1980",
     "owners": [
      "Avatar"
     ]
    },
    {
     "name": "AvatarGroup",
-    "lines": "1924-1944",
+    "lines": "2002-2022",
     "owners": [
      "AvatarGroup"
     ]
    },
    {
     "name": "CARD_TAGS",
-    "lines": "1954",
+    "lines": "2032",
     "owners": [
      "Card"
     ]
    },
    {
     "name": "CardInButton",
-    "lines": "2032-2033",
+    "lines": "2110-2111",
     "owners": [
      "Card",
      "CardBody"
@@ -15585,42 +15634,42 @@
    },
    {
     "name": "Card",
-    "lines": "2041-2108",
+    "lines": "2119-2186",
     "owners": [
      "Card"
     ]
    },
    {
     "name": "CardMedia",
-    "lines": "2110-2114",
+    "lines": "2188-2192",
     "owners": [
      "CardMedia"
     ]
    },
    {
     "name": "CardBody",
-    "lines": "2116-2122",
+    "lines": "2194-2200",
     "owners": [
      "CardBody"
     ]
    },
    {
     "name": "CardHeader",
-    "lines": "2133-2144",
+    "lines": "2211-2222",
     "owners": [
      "CardHeader"
     ]
    },
    {
     "name": "Progress",
-    "lines": "2161-2182",
+    "lines": "2239-2260",
     "owners": [
      "Progress"
     ]
    },
    {
     "name": "PageControl",
-    "lines": "2207-2266",
+    "lines": "2285-2344",
     "owners": [
      "PageControl"
     ]
@@ -16212,6 +16261,7 @@
      "SequenceChart",
      "Sheet",
      "SpanChart",
+     "Switch",
      "Tab",
      "TabBarAction",
      "Toaster",
@@ -16244,6 +16294,7 @@
      "SequenceChart",
      "Sheet",
      "SpanChart",
+     "Switch",
      "Tab",
      "TabBarAction",
      "Toaster",
@@ -16276,6 +16327,7 @@
      "SequenceChart",
      "Sheet",
      "SpanChart",
+     "Switch",
      "Tab",
      "TabBarAction",
      "Toaster",
@@ -16373,6 +16425,7 @@
      "Sheet",
      "SpanChart",
      "StatusDot",
+     "Switch",
      "TabBarAction",
      "TransitionGraph",
      "TreeView"
@@ -16403,7 +16456,8 @@
      "Dialog",
      "Drawer",
      "Radio",
-     "Sheet"
+     "Sheet",
+     "Switch"
     ]
    },
    {
@@ -19050,21 +19104,21 @@
   "number.tsx": [
    {
     "name": "ok",
-    "lines": "73",
+    "lines": "77",
     "owners": [
      "NumberField"
     ]
    },
    {
     "name": "subscribe",
-    "lines": "74",
+    "lines": "78",
     "owners": [
      "NumberField"
     ]
    },
    {
     "name": "NumberField",
-    "lines": "76-326",
+    "lines": "80-330",
     "owners": [
      "NumberField"
     ]
@@ -20550,8 +20604,28 @@
     ]
    },
    {
+    "name": "OWN_CLICK",
+    "lines": "34-36",
+    "owners": [
+     "SegmentedControl",
+     "Slider",
+     "Stepper",
+     "Switch"
+    ]
+   },
+   {
+    "name": "passesOn",
+    "lines": "37",
+    "owners": [
+     "SegmentedControl",
+     "Slider",
+     "Stepper",
+     "Switch"
+    ]
+   },
+   {
     "name": "presses",
-    "lines": "30-65",
+    "lines": "40-98",
     "owners": [
      "SegmentedControl",
      "Slider",
@@ -20561,7 +20635,7 @@
    },
    {
     "name": "usePressReset",
-    "lines": "67-85",
+    "lines": "100-119",
     "owners": [
      "SegmentedControl",
      "Slider",
@@ -21038,23 +21112,15 @@
   ],
   "selection.tsx": [
    {
-    "name": "useChoiceName",
-    "lines": "15-34",
-    "owners": [
-     "Checkbox",
-     "Radio"
-    ]
-   },
-   {
     "name": "Checkbox",
-    "lines": "51-79",
+    "lines": "34-69",
     "owners": [
      "Checkbox"
     ]
    },
    {
     "name": "RadioContext",
-    "lines": "83",
+    "lines": "73",
     "owners": [
      "Radio",
      "RadioGroup"
@@ -21062,21 +21128,21 @@
    },
    {
     "name": "RadioGroup",
-    "lines": "103-124",
+    "lines": "93-114",
     "owners": [
      "RadioGroup"
     ]
    },
    {
     "name": "Radio",
-    "lines": "136-156",
+    "lines": "126-146",
     "owners": [
      "Radio"
     ]
    },
    {
     "name": "ChoiceList",
-    "lines": "206-282",
+    "lines": "196-272",
     "owners": [
      "ChoiceList"
     ]
@@ -23692,6 +23758,7 @@
      "Sparkline",
      "SplitView",
      "StatusBar",
+     "Switch",
      "Tabs",
      "Tag",
      "TaskItem",
@@ -23758,6 +23825,7 @@
      "Sparkline",
      "SplitView",
      "StatusBar",
+     "Switch",
      "Tabs",
      "Tag",
      "TaskItem",
@@ -23975,6 +24043,7 @@
      "SequenceChart",
      "Sheet",
      "SpanChart",
+     "Switch",
      "Tab",
      "TabBar",
      "TabBarAction",

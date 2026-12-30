@@ -51,6 +51,10 @@ type Own = {
   endAdornment?: ReactNode;
   /** class names for the outer wrapper (label, control and help text); `className` goes on the control */
   fieldClassName?: string;
+  /** what a `required` field left empty says when its form is submitted, in the browser's own message; text that is not
+      a number says the built-in message, required or not (default: the built-in message, "Enter a number", or "숫자를
+      입력하세요" in Korean) */
+  requiredMessage?: string;
   /** the name in form data; the submitted value is the plain number ("1234.5", 0.15 for 15%), empty when empty */
   name?: string;
 };
@@ -79,7 +83,7 @@ export const NumberField = /* @__PURE__ */ forwardRef<HTMLInputElement, NumberFi
   const {
     value, defaultValue = null, onChange, min: minProp, max: maxProp, step: stepProp, wheel = false, locale: localeProp,
     formatOptions, unit: unitProp, label, helperText, error, startAdornment, endAdornment, fieldClassName, className, name, form,
-    id, disabled, readOnly, required, inputMode, onFocus, onBlur, onKeyDown, onInput, ...rest
+    id, disabled, readOnly, required, requiredMessage, inputMode, onFocus, onBlur, onKeyDown, onInput, ...rest
   } = props;
   const auto = useStableId('sg-number');
   const fid = id ?? auto;
@@ -132,9 +136,9 @@ export const NumberField = /* @__PURE__ */ forwardRef<HTMLInputElement, NumberFi
   const invalidText = parsed === undefined;
 
   /* the visible input carries the parse error to the form's own validation, so a submit with "12a" is stopped; a
-     required field with only spaces in it is empty too */
-  const blocked = invalidText || (Boolean(required) && parsed === null);
-  useIsoLayoutEffect(() => { el.current?.setCustomValidity(blocked ? m.numberInvalid : ''); }, [blocked, m.numberInvalid]);
+     required field with only spaces in it is empty too. By the message, so that one takes the other's place */
+  const blocked = invalidText ? m.numberInvalid : required && parsed === null ? requiredMessage?.trim() || m.numberInvalid : '';
+  useIsoLayoutEffect(() => { el.current?.setCustomValidity(blocked); }, [blocked]);
   /* text typed before hydration is kept as the edit */
   const first = useRef(true);
   useIsoLayoutEffect(() => {

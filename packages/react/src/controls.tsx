@@ -4,11 +4,12 @@ import {
   type KeyboardEvent, type MouseEvent, type MouseEventHandler, type PointerEvent, type ReactElement, type ReactNode, type Ref, type RefAttributes, type RefObject, type SVGProps, type TextareaHTMLAttributes,
 } from 'react';
 import { createContext } from './context';
-import { animate, drag, fade, loop, motionFor, prefersReducedMotion, Spring, springTiming, timing, shadowRootsOf } from '@satin-glass/core';
-import { BadgeSlot, BadgeSlotProvider, useBadgeSlot, useSlotHistory } from './badge-slot';
+import { animate, drag, fade, isFocused, loop, motionFor, prefersReducedMotion, Spring, springTiming, timing, shadowRootsOf } from '@satin-glass/core';
+import { BadgeSlot, BadgeSlotProvider, shownSlot, useBadgeSlot, useSlotHistory } from './badge-slot';
 import { useFormField } from './form-field';
 import { chain, cx, dataAttrs, DEV, type DataAttributes, InTooltip, mergeRefs, useMergedRefs, relFor, tabStop, useClient, useControllable, useIsoLayoutEffect, useStableId, useLatest, useResettable } from './utils';
-import { blank, useDevWarning } from './dev-warning';
+import { blank, useDevWarning, untitled } from './dev-warning';
+import { useChoiceName } from './choice-name';
 import { useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { useLinkFor } from './link-component';
@@ -287,6 +288,17 @@ export type SwitchProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onChang
   checked?: boolean;
   defaultChecked?: boolean;
   onChange?: (checked: boolean) => void;
+  /** the text beside the switch; a click on it toggles the switch, and it alone names the switch. An `aria-labelledby` or
+      `aria-label` of the app's takes its place, and must contain the label's text as a word (WCAG 2.5.3): label "B",
+      aria-label "Alerts for call (B)". With a label or a description there is a `<label>` around the switch, so do not
+      put the switch inside another one. In a list, a switch at the end of a row is `ListItem`'s `trailing`, with an `aria-label` */
+  label?: ReactNode;
+  /** a smaller line under the label, read as the switch's description, not as part of its name: a switch with a
+      description and no `label` needs an `aria-label` */
+  description?: ReactNode;
+  /** class names for the `<label>` around the switch and its words, there only with a `label` or a `description`;
+      `className` and `style` go on the switch itself */
+  fieldClassName?: string;
   /** 'sm' is a smaller switch, for dense rows */
   size?: 'sm' | 'md';
   /** submitted with forms as `name=value` while the switch is on and not disabled; off, it adds nothing, as a native
@@ -305,9 +317,14 @@ export type SwitchProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onChang
    turns the mapping with the drawing */
 const drawnRtl = (n: Element) => getComputedStyle(n).getPropertyValue('--_sg-flip').trim() === '-1';
 
-export const Switch = /* @__PURE__ */ forwardRef<HTMLButtonElement, SwitchProps>(function Switch({ checked, defaultChecked = false, onChange, size = 'md', name, value = 'on', form, className, disabled, onClick, ...rest }, ref) {
+export const Switch = /* @__PURE__ */ forwardRef<HTMLButtonElement, SwitchProps>(function Switch({ checked, defaultChecked = false, onChange, label, description, fieldClassName, size = 'md', name, value = 'on', form, className, disabled, id, onClick, 'aria-describedby': describedBy, 'aria-labelledby': labelledBy, 'aria-label': ariaLabel, ...rest }, ref) {
   const [on, setOn, reset] = useResettable(checked, defaultChecked, onChange);
-  const el = useRef<HTMLButtonElement>(null);
+  const el = useRef<HTMLButtonElement>(null), box = useRef<HTMLLabelElement>(null);
+  /* with words, a <label> holds the button; as the first of them comes, or the last goes, React makes the button anew:
+     what is bound to it is bound again (`worded`), and the focus goes to the new one (`held`) */
+  /* a 0 is a word, spaces alone are none, as for the name */
+  const labelled = !untitled(label), described = !untitled(description), worded = labelled || described;
+  const auto = useStableId('sg-switch'), iid = id || auto, names = useChoiceName('Switch', box, iid, label, description, labelledBy, ariaLabel);
   const dragged = useRef(false);
   const onRef = useLatest(on);
   /* press / drag looks live in React state so a re-render never strips them mid-gesture */
@@ -316,7 +333,9 @@ export const Switch = /* @__PURE__ */ forwardRef<HTMLButtonElement, SwitchProps>
   const [draggingSw, setDraggingSw] = useState(false);
   /* ends the press under way, committing nothing: neither its release nor the click that follows toggles */
   const letGo = useRef<(() => void) | null>(null);
-  const settle = usePressReset(el, el, () => { letGo.current?.(); dragged.current = false; reset(); });
+  /* a press on the words is one on the switch: a reset during it ends that too */
+  const [root] = useState(() => ({ get current() { return box.current ?? el.current; } }));
+  const settle = usePressReset(root, el, () => { letGo.current?.(); dragged.current = false; reset(); }, worded);
 
   /* ---- the thumb: two edges on JS springs (like the tab bar's drop), so a retarget mid-flight keeps its speed.
      A tap retargets three times (press reach → toggle → release); CSS transitions restarted from rest each time,
@@ -443,7 +462,7 @@ export const Switch = /* @__PURE__ */ forwardRef<HTMLButtonElement, SwitchProps>
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => remeasure());
     ro?.observe(b);
     return () => { ro?.disconnect(); eng.current?.stop?.(); eng.current?.knock?.(); eng.current = null; };
-  }, []);
+  }, [worded]);
   const firstOn = useRef(true);
   useIsoLayoutEffect(() => { if (firstOn.current) { firstOn.current = false; return; } go(true); }, [on]);
   useIsoLayoutEffect(() => { go(false); }, [pressed]);
@@ -520,15 +539,29 @@ export const Switch = /* @__PURE__ */ forwardRef<HTMLButtonElement, SwitchProps>
       delete b.dataset.drag;
       setDraggingSw(false); setPressed(false);
     };
-  }, [disabled, setOn]);
+  }, [disabled, setOn, worded]);
 
-  const forwarded = useMergedRefs(ref, el);
-  return (
+  /* the focus, as the button is let go of: React detaches the ref while the old one is still in the page */
+  const held = useRef<{ ring: boolean } | null>(null);
+  const seat = useCallback((b: HTMLButtonElement | null) => {
+    const old = el.current;
+    if (!b) held.current = isFocused(old) ? { ring: old!.matches(':focus-visible') } : null;
+    el.current = b;
+  }, []);
+  useIsoLayoutEffect(() => {
+    const was = held.current;
+    held.current = null;
+    if (was && !isFocused(el.current)) el.current?.focus({ preventScroll: true, focusVisible: was.ring } as FocusOptions);
+  }, [worded]);
+  const forwarded = useMergedRefs(ref, seat);
+  const control = (
     <>
       <button
         ref={forwarded}
+        id={worded ? iid : id}
         role="switch"
         aria-checked={on}
+        aria-describedby={cx(describedBy, described && `${iid}-d`) || undefined}
         disabled={disabled}
         form={form}
         /* the thumb is dragged sideways: a surface that is swiped away (Drawer) leaves the drag to it */
@@ -545,12 +578,33 @@ export const Switch = /* @__PURE__ */ forwardRef<HTMLButtonElement, SwitchProps>
           setOn(!on);
         }}
         {...rest}
+        {...names}
         type="button"
       >
         <span className="sg-switch__thumb"><span className="sg-switch__knob" /></span>
       </button>
+      {worded && (
+        <span className="sg-switch-field__text">
+          {labelled && <span id={names['aria-labelledby'] === `${iid}-l` ? `${iid}-l` : undefined}>{label}</span>}
+          {described && <span id={`${iid}-d`} className="sg-switch-field__desc">{description}</span>}
+        </span>
+      )}
       {name && on && <input type="hidden" name={name} form={form} value={value} disabled={disabled} />}
     </>
+  );
+  if (!worded) return control;
+  const onWords = (e: { target: EventTarget }) => !el.current?.contains(e.target as Node);
+  /* `for` as well, though the button is inside: axe looks no further than an input in a <label> for whether what it
+     labels is disabled, and would find fault with the contrast of a disabled switch's dimmed words */
+  return (
+    <label ref={box} htmlFor={iid} className={cx('sg-switch-field', fieldClassName)}
+      /* the click a drag ends in goes to the switch, which holds the pointer; once it has let go of it (the button made
+         anew in the middle), one let go over the words goes to them, and would toggle it once more: it is the drag's
+         still. A press that begins on the words is a new one (a finger's drag ends in no click) */
+      onPointerDown={(e) => { if (onWords(e) && !letGo.current) dragged.current = false; }}
+      onClick={(e) => { if (onWords(e)) { if (dragged.current && e.detail !== 0) e.preventDefault(); dragged.current = false; } }}>
+      {control}
+    </label>
   );
 });
 
@@ -592,12 +646,32 @@ const entry = (v: number) => (Number.isFinite(v) ? plain(v) : '');
    one step is 1. A step of 0 would make every value NaN (Slider) or a press do nothing (Stepper) */
 const validStep = (step: number | undefined) => (step !== undefined && Number.isFinite(step) && step > 0 ? step : 1);
 
+/* Whether a fieldset around `field` bars it, for a control the browser does not disable itself (a div). A fieldset's
+   change is told to no one below it, so those around are watched: their `disabled`, and which of their legends is the
+   first (what is in that one is not barred). False on the server and in the first client render, which have no page to
+   ask; the real answer comes before the first paint after hydration (the server's page may have been painted before,
+   enabled). The control's own `disabled` (`own`) disables `field` too, so it is
+   asked again when that changes */
+function useBarred(field: RefObject<HTMLInputElement | null>, own: boolean | undefined): boolean {
+  const [barred, setBarred] = useState(false);
+  useIsoLayoutEffect(() => {
+    const f = field.current;
+    if (!f) return;
+    const read = () => setBarred(f.matches(':disabled'));
+    read();
+    const seen = new MutationObserver(read);
+    for (let s = f.closest('fieldset'); s; s = s.parentElement?.closest('fieldset') ?? null) seen.observe(s, { attributes: true, attributeFilter: ['disabled'], childList: true });
+    return () => seen.disconnect();
+  }, [own]);
+  return barred;
+}
+
 /* how long the value bubble stays after a key changes the value (long enough to read "31 km"; a held key keeps it) */
 const KEYED_BUBBLE_MS = 1000;
 /* how far a finger moves before the slider knows a drag from a tap or a scroll (as PageControl's) */
 const TOUCH_SLOP = 6;
 export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(function Slider(
-  { value, min = 0, max = 100, defaultValue = min, onChange, onChangeEnd, step: stepProp, disabled, format = (v) => String(v), showValue = true, name, form, className, style, ...rest }, ref,
+  { value, min = 0, max = 100, defaultValue = min, onChange, onChangeEnd, step: stepProp, disabled, format = (v) => String(v), showValue = true, name, form, className, style, tabIndex = 0, 'aria-disabled': ariaDisabled, ...rest }, ref,
 ) {
   const step = validStep(stepProp);
   const [given, setV, reset] = useResettable(value, defaultValue, onChange);
@@ -609,6 +683,8 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
      itself, a div, is told of neither) */
   const field = useRef<HTMLInputElement>(null);
   const barred = () => !!field.current?.matches(':disabled');
+  /* what it shows and says of that (the handlers ask, at the time) */
+  const under = useBarred(field, disabled), off = disabled || under, unusable = !!off;
   /* ends the press under way, setting and saying nothing */
   const letGo = useRef<(() => void) | null>(null);
   const settle = usePressReset(el, field, () => { letGo.current?.(); reset(); });
@@ -715,7 +791,7 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
   /* with the motor, in a layout effect (as Switch's drag) */
   useIsoLayoutEffect(() => {
     const s = el.current;
-    if (!s || disabled) return;
+    if (!s || unusable) return;
     /* the share of the track from its start: from the right edge right to left (controls.css), read at each press */
     let rtl = false;
     const at = (clientX: number) => {
@@ -750,7 +826,8 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
         if (touched) { press = 'waits'; return; }
         takeHold();
         if (gone) return false;   /* disabled by the app as it took the focus: no drag begins */
-        if (settle()) { holding = false; setActive(false); pressed.current = null; letGo.current = null; return false; }   /* nor where it reset the form */
+        /* nor where it reset the form, or disabled a fieldset around */
+        if (settle() || barred()) { holding = false; setActive(false); pressed.current = null; letGo.current = null; return false; }
         ask(valueAt(x));
         return gone ? false : undefined;   /* or taken down by the app as it heard of the value */
       },
@@ -764,6 +841,7 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
           takeHold();
           /* the app may disable the slider, or reset the form, as it takes the focus: this drag is over then */
           if (gone || settle()) return;
+          if (barred()) { letGo.current?.(); return; }
         }
         if (press === 'ignored') return;
         rtl = drawnRtl(s);
@@ -795,7 +873,7 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
           if (cancelled || quiet || (dy >= TOUCH_SLOP && dx <= dy)) return;
           rtl = drawnRtl(s);
           takeFocus();
-          if (gone || settle()) return;
+          if (gone || settle() || barred()) return;
           const nv = valueAt(x); if (nv !== (asked ?? vRef.current)) setV(nv);
           if (!settle()) endRef.current?.(nv);
           return;
@@ -815,7 +893,7 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
     });
     /* taken down mid-drag (as Switch): no release will come, so the value bubble goes and the thumb stops following the
        finger. Hidden by Suspense, the motor is gone already and is made again at the value; set up again for a new
-       disabled, min, max or step, the motor stays, so it lets go of the finger and travels to the value (left tracking,
+       disabled (its own or a fieldset's), min, max or step, the motor stays, so it lets go of the finger and travels to the value (left tracking,
        the thumb stayed where the finger was and missed every later change). onChangeEnd is not called: the hand did not
        let go here */
     return () => {
@@ -826,7 +904,7 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
       const m = motor.current;
       if (m?.tracking) { m.tracking = false; m.gap = null; travelTo(ratioRef.current(vRef.current) * m.W, 'spring'); }
     };
-  }, [disabled, min, max, step]);
+  }, [unusable, min, max, step]);
 
   const onKey = (e: KeyboardEvent) => {
     el.current?.removeAttribute('data-sg-pointer');
@@ -861,9 +939,9 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
     <div
       ref={forwarded}
       role="slider"
-      tabIndex={disabled ? -1 : 0}
+      tabIndex={off ? -1 : tabIndex}
       aria-valuemin={min} aria-valuemax={max} aria-valuenow={v} aria-valuetext={format(v)}
-      aria-disabled={disabled || undefined}
+      aria-disabled={off || ariaDisabled}
       className={cx('sg-slider', active && 'is-active', keyed && !active && 'is-keyed', className)}
       style={{ ...seed, ...style }}
       {...rest}

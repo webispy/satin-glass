@@ -44,6 +44,7 @@ export function Selection() {
   const t = useT(), locale = useLocale();
   const AMENITIES = useAmenities();
   const [agree, setAgree] = useState(false);
+  const [rules, setRules] = useState(false);
   const [am, setAm] = useState<string[]>(['parking']);
   const [mode, setMode] = useState('walk');
   const [unit, setUnit] = useState('km');
@@ -97,6 +98,14 @@ export function Selection() {
             <Button variant="filled" disabled={!agree} onClick={() => toast({ title: t({ en: 'Saved', ko: '저장했어요' }), tone: 'success' })}>{t({ en: 'Continue', ko: '계속' })}</Button>
           </Demo>
         </div>
+        <Demo col data-demo="checkbox-error" caption={<L
+          en={<><Code>error</Code> marks the box, by its edge and not by colour alone, and says why under the label. <Code>error={'{true}'}</Code> marks only the box, for a message shown elsewhere.</>}
+          ko={<><Code>error</Code>는 상자에 색과 테두리 모양으로 오류를 표시하고 라벨 아래에 이유를 보여 줍니다. 문구를 다른 곳에 보여 줄 때는 <Code>error={'{true}'}</Code>로 상자에만 표시합니다.</>} />}>
+          <Checkbox data-case="error-terms" label={t({ en: 'I have read the park rules', ko: '공원 이용 규칙을 읽었습니다' })} checked={rules} onChange={setRules} error={!rules && t({ en: 'Read the rules to continue', ko: '계속하려면 규칙을 확인하세요' })} />
+          <Checkbox data-case="error-described" label={t({ en: 'Bring my dog', ko: '반려견과 함께 방문' })} description={t({ en: 'Dogs stay on a lead in the park.', ko: '공원에서는 목줄을 매야 합니다.' })} defaultChecked error={t({ en: 'Dogs are not allowed on this trail', ko: '이 산책로에는 반려견이 들어갈 수 없습니다' })} />
+          <Checkbox data-case="error-mixed" label={t({ en: 'All facilities', ko: '모든 편의시설' })} indeterminate error />
+          <Checkbox data-case="error-bare" label={t({ en: 'Night visit', ko: '야간 방문' })} error />
+        </Demo>
         <Usage example={CheckboxExample} code={checkboxSrc} />
       </Section>
 

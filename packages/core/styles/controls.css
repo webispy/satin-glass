@@ -199,6 +199,15 @@
 .sg-switch__knob { position: absolute; inset: 0; border-radius: var(--sg-radius-full); background: var(--sg-depth-handle-bg);
   box-shadow: var(--sg-depth-raised), var(--sg-depth-raised-edge); }
 .sg-switch--sm { --_w: 40px; --_h: 24px; --_t: 20px; --_reach: 4px; }
+/* a switch with words beside it (label, description): a <label> around the two, laid out and set as a checkbox's
+   (selection.css). The first line is centred on the switch, 30 or 24 px tall, which is also the least height of what a
+   press toggles. Disabled, by itself or by a fieldset, the switch and the words are each dimmed once */
+.sg-switch-field { display: inline-flex; align-items: flex-start; gap: 10px; min-width: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+.sg-switch-field:has(> .sg-switch:disabled) { cursor: default; }
+.sg-switch-field__text { display: flex; flex-direction: column; min-width: 0; margin-block-start: 3px; font-size: 16px; line-height: 24px; }
+.sg-switch--sm + .sg-switch-field__text { margin-block-start: 0; }
+.sg-switch:disabled + .sg-switch-field__text { opacity: 0.42; }
+.sg-switch-field__desc { font-size: 13px; line-height: 18px; color: var(--sg-label-secondary); }
 
 /* ============================================================================================
    Slider: 6 px track, accent fill, 24 px thumb; a glass value bubble rises while held
@@ -209,8 +218,14 @@
 .sg-slider:focus-visible { outline: none; }
 /* a press focuses the slider by script, which the browser takes for keyboard focus: no ring until a key is pressed
    (data-sg-pointer, set by the press and cleared by a key or a blur) */
-.sg-slider:focus-visible:not([data-sg-pointer]) .sg-slider__thumb { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
-.sg-slider[aria-disabled="true"] { opacity: 0.42; cursor: default; }
+.sg-slider:focus-visible:not([data-sg-pointer]):where(:not([aria-disabled="true"])) .sg-slider__thumb { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
+/* disabled: the track and the thumb are dimmed, not the slider, which may have the focus still (it is a div: disabled
+   while the keyboard is on it, it stays there until Tab leaves). Its ring then goes on a shape of its own in the thumb's
+   place, at full strength; and as the thumb lets what is under it through, the track is left out there */
+.sg-slider[aria-disabled="true"] { cursor: default; --_mid: calc((1 - var(--_sg-flip, 1)) * 50% + var(--_at, 0) * 100% * var(--_sg-flip, 1)); --_go: calc(var(--_pos, 0px) * var(--_sg-flip, 1)); }
+.sg-slider[aria-disabled="true"] :is(.sg-slider__track, .sg-slider__thumb), .sg-slider[aria-disabled="true"]:is(.is-active, .is-keyed) .sg-slider__bubble { opacity: 0.42; }
+.sg-slider[aria-disabled="true"] .sg-slider__track { --_hole: radial-gradient(circle at calc(var(--_mid) + var(--_go)) 50%, transparent 11.5px, #000 12.5px); -webkit-mask-image: var(--_hole); mask-image: var(--_hole); }
+.sg-slider[aria-disabled="true"]:focus-visible:not([data-sg-pointer])::after { content: ""; position: absolute; top: 4px; left: var(--_mid); width: 24px; height: 24px; margin-left: -12px; translate: var(--_go) 0; border-radius: 50%; outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); pointer-events: none; }
 .sg-slider__track { position: absolute; left: 0; right: 0; top: 13px; height: 6px; border-radius: var(--sg-radius-full); background: var(--sg-groove); box-shadow: var(--sg-depth-inset); overflow: hidden; }
 .sg-slider__fill { position: absolute; inset: 0; border-radius: inherit; background: var(--sg-accent); transform-origin: var(--_sg-start, left) center; transform: scaleX(var(--_fp, 0)); }   /* from the inline start (foundation.css); its end is under the thumb */
 /* position (translate) and gel (transform) come from the JS spring every frame; the press swell (scale) is a CSS spring */
@@ -587,7 +602,7 @@ button.sg-avatar-group__more:focus-visible { outline: var(--sg-focus-outline); o
   .sg-switch__knob { forced-color-adjust: none; background: Canvas; box-shadow: none; outline: 2px solid CanvasText; outline-offset: -2px; }
   .sg-slider__fill, .sg-progress__bar { forced-color-adjust: none; background: Highlight; }
   .sg-slider__thumb { forced-color-adjust: none; background: Canvas; box-shadow: none; outline: 2px solid CanvasText; outline-offset: -2px; }
-  .sg-slider:focus-visible:not([data-sg-pointer]) .sg-slider__thumb { outline: var(--sg-focus-outline); outline-color: CanvasText; outline-offset: var(--sg-focus-offset); }
+  .sg-slider:focus-visible:not([data-sg-pointer]):where(:not([aria-disabled="true"])) .sg-slider__thumb { outline: var(--sg-focus-outline); outline-color: CanvasText; outline-offset: var(--sg-focus-offset); }
   /* the segmented control's drop is a Highlight ring, not a fill: it glides after a tap and follows a drag on its own
      time, so a label coloured for a fill would sit off it, HighlightText on Canvas, for part of every move. Its
      labels keep the text colour; the strip's end fades are dropped with the fills, or they would fade its edge */
@@ -612,6 +627,7 @@ button.sg-avatar-group__more:focus-visible { outline: var(--sg-focus-outline); o
   .sg-switch:disabled::before, .sg-switch:disabled::after, .sg-switch:disabled .sg-switch__knob { outline-color: GrayText; }
   .sg-switch:disabled::after, .sg-slider[aria-disabled="true"] .sg-slider__fill { background: GrayText; }
   .sg-slider[aria-disabled="true"] .sg-slider__thumb { outline-color: GrayText; }
+  .sg-slider[aria-disabled="true"]:focus-visible:not([data-sg-pointer])::after { outline-color: CanvasText; }
   /* a stepper's button at its limit, and the whole stepper disabled: GrayText, its edge included */
   .sg-stepper__btn:is(:disabled, [aria-disabled="true"]), .sg-stepper[data-disabled], .sg-stepper[data-disabled] .sg-stepper__btn:disabled { color: GrayText; }
   .sg-stepper[data-disabled]:where(:not(:focus-visible)) { outline-color: GrayText; }

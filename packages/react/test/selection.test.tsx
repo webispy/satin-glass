@@ -22,6 +22,53 @@ describe('Checkbox', () => {
   });
 });
 
+describe('a Checkbox\'s error (#811)', () => {
+  const box = () => screen.getByRole('checkbox') as HTMLInputElement;
+  const text = () => document.querySelector('.sg-check-field__error');
+  it('content is the error under the words, outside the label, read after the app\'s and the checkbox\'s own', () => {
+    const onChange = vi.fn();
+    render(<><span id="more">more</span><Checkbox label="Terms" description="details" error="Accept them" aria-describedby="more" onChange={onChange} /></>);
+    expect(screen.getByRole('checkbox', { name: 'Terms', description: 'more details Accept them' })).toBe(box());
+    expect([box().getAttribute('aria-invalid'), text()!.textContent, text()!.closest('label')]).toEqual(['true', 'Accept them', null]);
+    fireEvent.click(text()!);
+    expect([box().checked, onChange.mock.calls]).toEqual([false, []]);
+  });
+  it('true marks it invalid with no words; an empty string, false, nothing and a 0 are no error; "0" is text', () => {
+    const { rerender } = render(<Checkbox label="t" error />);
+    expect([box().getAttribute('aria-invalid'), text(), box().hasAttribute('aria-describedby')]).toEqual(['true', null, false]);
+    for (const none of ['', false, undefined, null, 0]) {
+      rerender(<Checkbox label="t" error={none} />);
+      expect([box().hasAttribute('aria-invalid'), text(), box().hasAttribute('aria-describedby')]).toEqual([false, null, false]);
+    }
+    rerender(<Checkbox label="t" error="0" />);
+    expect([box().getAttribute('aria-invalid'), text()!.textContent]).toEqual(['true', '0']);
+  });
+  it('the app\'s own aria-invalid stands, true or false, and one left undefined takes nothing away', () => {
+    const { rerender } = render(<Checkbox label="t" aria-invalid={false} />);
+    expect(box().getAttribute('aria-invalid')).toBe('false');
+    rerender(<Checkbox label="t" aria-invalid />); expect(box().getAttribute('aria-invalid')).toBe('true');
+    rerender(<Checkbox label="t" error="e" aria-invalid="false" />); expect(box().getAttribute('aria-invalid')).toBe('false');
+    rerender(<Checkbox label="t" error="e" aria-invalid={undefined} />); expect(box().getAttribute('aria-invalid')).toBe('true');
+  });
+  it('coming and going, it keeps the same input: the focus, and the click that clears it', () => {
+    function App() {
+      const [agreed, setAgreed] = useState(false);
+      return <Checkbox label="t" checked={agreed} onChange={setAgreed} error={agreed ? undefined : 'e'} />;
+    }
+    render(<App />);
+    const was = box(); act(() => was.focus());
+    fireEvent.click(was);
+    expect([box(), document.activeElement, was.checked, text()]).toEqual([was, was, true, null]);
+    fireEvent.click(was);
+    expect([box(), document.activeElement, text()!.textContent]).toEqual([was, was, 'e']);
+  });
+  it('says nothing of its own for a required one left empty: that is the browser\'s', () => {
+    render(<form><Checkbox label="t" required /></form>);
+    act(() => { document.querySelector('form')!.reportValidity(); });
+    expect([box().hasAttribute('aria-invalid'), text(), box().validity.customError, box().validity.valueMissing]).toEqual([false, null, false, true]);
+  });
+});
+
 /* the <label> around the input names it by all its text, the description too, unless it points to the label's (#811) */
 describe.each([
   ['checkbox', Checkbox],
@@ -664,4 +711,15 @@ describe('ColumnChooser', () => {
     fireEvent.click(box('비용'));
     expect(box('MMLU').disabled).toBe(false);
   });
+});
+
+/* what the forms guide says of `error` (#811): the filter pill keeps its text back, a bare inline select does not */
+it('Select: an error\'s text is shown under every variant but the filter, which is marked and takes the app\'s description', () => {
+  const at = (variant: 'inline' | 'filter' | undefined) => <><span id="m">mine</span><Select aria-label="s" variant={variant} options={[{ value: 'a', label: 'A' }]} error="Choose one" aria-describedby="m" /></>;
+  const { rerender, container } = render(at(undefined));
+  const seen = () => [container.textContent!.includes('Choose one'), screen.getByRole('combobox').getAttribute('aria-invalid')];
+  expect(seen()).toEqual([true, 'true']);
+  rerender(at('inline')); expect(seen()).toEqual([true, 'true']);
+  rerender(at('filter')); expect(seen()).toEqual([false, 'true']);
+  expect(screen.getByRole('combobox', { description: 'mine' })).toBeTruthy();
 });

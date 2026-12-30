@@ -1181,6 +1181,27 @@
     "common": true
    },
    {
+    "name": "label",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "The text beside the switch; a click on it toggles the switch, and it alone names the switch. An `aria-labelledby` or `aria-label` of the app's takes its place, and must contain the label's text as a word (WCAG 2.5.3): label \"B\", aria-label \"Alerts for call (B)\". With a label or a description there is a `<label>` around the switch, so do not put the switch inside another one. In a list, a switch at the end of a row is `ListItem`'s `trailing`, with an `aria-label`."
+   },
+   {
+    "name": "description",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "A smaller line under the label, read as the switch's description, not as part of its name: a switch with a description and no `label` needs an `aria-label`."
+   },
+   {
+    "name": "fieldClassName",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Class names for the `<label>` around the switch and its words, there only with a `label` or a `description`; `className` and `style` go on the switch itself."
+   },
+   {
     "name": "size",
     "type": "\"sm\" | \"md\"",
     "required": false,
@@ -1591,6 +1612,13 @@
   "description": "",
   "props": [
    {
+    "name": "fieldClassName",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Class names for the outer wrapper (label, control and help text); `className` goes on the control."
+   },
+   {
     "name": "helperText",
     "type": "ReactNode",
     "required": false,
@@ -1624,13 +1652,6 @@
     "required": false,
     "default": null,
     "description": "Called when the clear button is pressed, before focus returns to the field."
-   },
-   {
-    "name": "fieldClassName",
-    "type": "string",
-    "required": false,
-    "default": null,
-    "description": "Class names for the outer wrapper (label, control and help text); `className` goes on the control."
    },
    {
     "name": "multiline",
@@ -2350,6 +2371,13 @@
     "required": false,
     "default": null,
     "description": "Class names for the outer wrapper (label, control and help text); `className` goes on the control."
+   },
+   {
+    "name": "requiredMessage",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "What a `required` field left empty says when its form is submitted, in the browser's own message; text that is not a number says the built-in message, required or not (default: the built-in message, \"Enter a number\", or \"숫자를 입력하세요\" in Korean)."
    },
    {
     "name": "name",
@@ -4171,6 +4199,13 @@
     "required": false,
     "default": null,
     "description": "A smaller line under the label, read as the checkbox's description, not as part of its name: a checkbox with a description and no `label` needs an `aria-label`."
+   },
+   {
+    "name": "error",
+    "type": "ReactNode",
+    "required": false,
+    "default": null,
+    "description": "Marks the checkbox invalid (aria-invalid, a red ring on the box); text is shown under the label, outside what a click toggles, and read after the description. `true` marks it with no text; an empty string counts as no error. An `aria-invalid` of the app's decides whether it is marked; the text is shown either way."
    }
   ],
   "inherits": [

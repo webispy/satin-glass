@@ -179,7 +179,7 @@ function ToolCalls() {
       <Demo col data-demo="tool-call-narrow" caption={<L
         en={<>Toggle <Code>wrap</Code> in a narrow panel. "Set by code" is set with <Code>trailing</Code>. The searches' status and failure count come from <Code>summarizeToolCallStatuses</Code>.</>}
         ko={<>좁은 패널에서 <Code>wrap</Code>을 켜고 꺼 볼 수 있습니다. "코드가 정함"은 <Code>trailing</Code>으로 넣었습니다. 검색 묶음의 상태와 실패 수는 <Code>summarizeToolCallStatuses</Code>로 구합니다.</>} />}>
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Text>{t({ en: 'Wrap', ko: '줄바꿈' })}</Text><Switch checked={wrap} onChange={setWrap} /></label>
+        <Switch label={t({ en: 'Wrap', ko: '줄바꿈' })} checked={wrap} onChange={setWrap} />
         <div style={{ width: '100%', maxWidth: 320 }}>
           <ToolCall wrap={wrap} name="transfer_to_research_agent" title={t({ en: '#1 triage_agent: Hand off to research_agent', ko: '#1 triage_agent: research_agent에게 인계' })} status="done" startedAt={0} endedAt={840}
             trailing={<Tag>{t({ en: 'Set by code', ko: '코드가 정함' })}</Tag>} input={{ content: json({ reason: 'needs sources' }) }} />
@@ -369,7 +369,7 @@ function Requests() {
         </div>
         <Stack direction="row" gap={3} align="center" wrap>
           <Button size="sm" variant="neutral" data-case="ask-again" onClick={again}>{t({ en: 'Ask again', ko: '다시 묻기' })}</Button>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Text>{t({ en: 'Fail the next send', ko: '다음 전송 실패' })}</Text><Switch checked={fail} onChange={setFail} /></label>
+          <Switch label={t({ en: 'Fail the next send', ko: '다음 전송 실패' })} checked={fail} onChange={setFail} />
         </Stack>
         <div role="status" className="sg-visually-hidden" data-announcer>{said}</div>
       </Demo>
@@ -506,8 +506,8 @@ function Composers() {
         <Popover data-case="tools-popover" open={toolsOpen} onClose={() => setToolsOpen(false)} anchor={toolsChip} aria-labelledby="composer-tools-title">
           <Stack gap={2} style={{ minWidth: 220 }}>
             <Text id="composer-tools-title" variant="headline">{t({ en: 'Tools', ko: '도구' })}</Text>
-            <div className="label-row"><Text>{t({ en: 'Web search', ko: '웹 검색' })}</Text><Switch checked={web} onChange={setWeb} aria-label={t({ en: 'Web search', ko: '웹 검색' })} /></div>
-            <div className="label-row"><Text>{t({ en: 'Run code', ko: '코드 실행' })}</Text><Switch checked={code} onChange={setCode} aria-label={t({ en: 'Run code', ko: '코드 실행' })} /></div>
+            <Switch label={t({ en: 'Web search', ko: '웹 검색' })} checked={web} onChange={setWeb} />
+            <Switch label={t({ en: 'Run code', ko: '코드 실행' })} checked={code} onChange={setCode} />
           </Stack>
         </Popover>
       </Demo>
@@ -744,10 +744,8 @@ function LiveList() {
   const [paused, setPaused] = useState(false), [follow, setFollow] = useState(true);
   return (
     <div className="docs-chat" data-demo="messagelist">
-      <label className="docs-chat__follow">
-        <Switch size="sm" checked={!paused} onChange={(v) => { setPaused(!v); setFollow(v); }} />
-        <span>{t({ en: 'Follow latest', ko: '최신 메시지 따라가기' })}</span>
-      </label>
+      <Switch size="sm" fieldClassName="docs-chat__follow" label={<Text as="span" variant="footnote" tone="secondary">{t({ en: 'Follow latest', ko: '최신 메시지 따라가기' })}</Text>}
+        checked={!paused} onChange={(v) => { setPaused(!v); setFollow(v); }} />
       <MessageList items={items} itemKey={(m) => m.id} renderItem={renderItem} dateOf={(m) => m.at} timeZone={zone()}
         follow={paused ? false : follow} onFollowChange={(v) => { if (!paused) setFollow(v); }}
         hasOlder={hasOlder} onLoadOlder={loadOlder} className="docs-chat__list" />

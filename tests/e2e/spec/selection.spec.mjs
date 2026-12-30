@@ -77,6 +77,76 @@ test('checkbox', async ({ newPage }) => {
   check('checkbox: mixed is drawn filled, with the dash', !!chosen && mixed.bg === chosen && mixed.dash === 1, JSON.stringify({ ...mixed, chosen }));
 });
 
+test('checkbox: an error', async ({ newPage }) => {
+  const p = await newPage();
+  await go(p, 'selection');
+  const demo = p.locator('[data-demo="checkbox-error"]'), bare = hook(demo, 'checkbox', 'error-bare'), terms = hook(demo, 'checkbox', 'error-terms');
+  const ring = () => bare.evaluate((e) => { const c = getComputedStyle(e.nextElementSibling); return { edge: c.boxShadow, focus: c.outlineStyle === 'none' ? null : c.outlineColor }; });
+  await bare.scrollIntoViewIfNeeded(); await p.mouse.move(0, 0); await settle(p, 300);
+  const rest = await ring();
+  await bare.hover(); await settle(p, 300);
+  const over = await ring();
+  check('checkbox with an error: the same ring on the box under the pointer as at rest', rest.edge !== 'none' && over.edge === rest.edge, JSON.stringify({ rest, over }));
+  await hook(demo, 'checkbox', 'error-mixed').focus(); await p.keyboard.press(TAB); await settle(p, 300);
+  const focused = await ring();
+  check('checkbox with an error: the focus ring is drawn as well, in another colour', focused.edge === rest.edge && !!focused.focus && !rest.edge.startsWith(focused.focus), JSON.stringify(focused));
+  await demo.locator('.sg-check-field__error').first().click();
+  const pressed = await terms.isChecked();
+  await terms.focus(); await p.keyboard.press('Space'); await settle(p, 300);
+  const cleared = await terms.evaluate((e) => ({ checked: e.checked, invalid: e.getAttribute('aria-invalid'), focused: e === document.activeElement }));
+  check('checkbox with an error: a click on its words toggles nothing; ticked, the error goes and the focus stays', !pressed && cleared.checked && cleared.invalid === null && cleared.focused, JSON.stringify({ pressed, ...cleared }));
+});
+
+/* the state is told without the colour (WCAG 1.4.1): an empty box by a heavier edge than one without an error, a filled
+   one, ticked or mixed, by a line between the edge and the fill that reads against both */
+const lum = (c) => { const [r, g, b] = c.match(/[\d.]+/g).slice(0, 3).map((v) => { const x = +v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return +((x + 0.05) / (y + 0.05)).toFixed(2); };
+const drawn = (loc) => loc.evaluate((e) => {
+  const b = e.nextElementSibling, c = getComputedStyle(b), edge = getComputedStyle(b, '::before');
+  return { rings: [...c.boxShadow.matchAll(/(rgba?\([^)]*\)) 0px 0px 0px ([\d.]+)px inset/g)].map((m) => ({ colour: m[1], to: +m[2] })), fill: c.backgroundColor, focus: c.outlineStyle === 'none' ? null : c.outlineColor,
+    edge: edge.content === 'none' ? null : { colour: edge.borderTopColor, width: parseFloat(edge.borderTopWidth), line: edge.boxShadow }, mark: +getComputedStyle(b.querySelector(e.indeterminate ? '.sg-check__dash' : '.sg-check__tick')).opacity };
+});
+test('checkbox: an error is told by its shape too', async ({ newPage }) => {
+  const p = await newPage();
+  await go(p, 'selection');
+  const demo = p.locator('[data-demo="checkbox-error"]'), plain = await drawn(p.locator('.sg-check__input:not(:checked, :indeterminate, [aria-invalid]):enabled').first());
+  await p.mouse.move(0, 0);
+  const empty = await drawn(hook(demo, 'checkbox', 'error-bare'));
+  check('checkbox with an error, empty: its edge is at least 1 px heavier than without one', empty.rings[0]?.to >= plain.rings[0].to + 1, JSON.stringify({ empty: empty.rings, plain: plain.rings }));
+  /* in the value of a KeyValueList, whose own custom properties reach it: nothing is painted inside the edge */
+  const kv = await hook(demo, 'checkbox', 'error-bare').evaluate((e) => {
+    const list = document.querySelector('.sg-kv') ?? Object.assign(document.createElement('dl'), { className: 'sg-kv' }), wrap = e.closest('label').parentElement;
+    wrap.before(list); list.append(wrap);
+    return getComputedStyle(e.nextElementSibling).getPropertyValue('--_line').trim();
+  }), inKv = (await drawn(hook(demo, 'checkbox', 'error-bare'))).rings.map((r) => r.to);
+  check('checkbox with an error, empty, in a KeyValueList: its inside stays empty', kv !== '' && inKv.join() === `${empty.rings[0].to},0`, JSON.stringify({ kv, inKv }));
+  for (const [state, id] of [['ticked', 'error-described'], ['mixed', 'error-mixed']]) {
+    const box = hook(demo, 'checkbox', id);
+    const read = (d) => ({ line: d.rings[1] && contrast(d.rings[1].colour, d.fill), edge: d.rings[1] && contrast(d.rings[1].colour, d.rings[0].colour), wide: d.rings[1] && d.rings[1].to - d.rings[0].to, mark: d.mark });
+    const rest = await drawn(box), r = read(rest);
+    check(`checkbox with an error, ${state}: a line inside the edge reads against the fill and the edge (3:1), and the mark stays`, r.line >= 3 && r.edge >= 3 && r.wide >= 1.5 && r.mark === 1, JSON.stringify({ ...r, rings: rest.rings, fill: rest.fill }));
+    await box.focus(); await p.keyboard.press('Shift'); await settle(p, 300);
+    const f = await drawn(box);
+    check(`checkbox with an error, ${state} and focused: drawn the same, with the focus ring as well`, !!f.focus && JSON.stringify(f.rings) === JSON.stringify(rest.rings), JSON.stringify(f));
+  }
+});
+test('checkbox: an error in forced colours', async ({ newPage }) => {
+  if (engine !== 'chromium') return skip('checkbox: an error in forced colours', 'only Chromium emulates them');
+  const p = await newPage({ forcedColors: 'active' });
+  await go(p, 'selection');
+  const demo = p.locator('[data-demo="checkbox-error"]');
+  /* read in the demo: Highlight is another colour outside the theme's root */
+  const system = await demo.evaluate((d) => { const i = d.appendChild(document.createElement('i')); i.style.forcedColorAdjust = 'none'; const of = (c) => { i.style.color = c; return getComputedStyle(i).color; }; const all = Object.fromEntries(['Canvas', 'CanvasText', 'Highlight', 'HighlightText', 'GrayText'].map((c) => [c, of(c)])); i.remove(); return all; });
+  for (const [state, id] of [['empty', 'error-bare'], ['ticked', 'error-described'], ['mixed', 'error-mixed']]) {
+    const box = hook(demo, 'checkbox', id), full = state !== 'empty', d = await drawn(box);
+    check(`forced colours, ${state} with an error: a heavy edge in the text colour, a line that reads against the fill, no theme colour`,
+      d.rings.length === 0 && d.edge?.colour === system.CanvasText && d.edge.width >= (full ? 2 : 3) && (!full || (d.fill === system.Highlight && d.edge.line.startsWith(system.HighlightText))), JSON.stringify(d));
+    await box.evaluate((e) => { e.disabled = true; }); await settle(p, 300);
+    const off = await drawn(box);
+    check(`forced colours, ${state} with an error, disabled: GrayText`, off.edge?.colour === system.GrayText && (!full || (off.fill === system.GrayText && off.edge.line.startsWith(system.Canvas))), JSON.stringify(off));
+  }
+});
+
 /* ---------------- radio */
 test('radio', async ({ newPage }) => {
   const p = await newPage();
