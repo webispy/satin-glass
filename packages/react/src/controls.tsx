@@ -11,6 +11,7 @@ import { chain, cx, dataAttrs, DEV, type DataAttributes, InTooltip, mergeRefs, u
 import { blank, useDevWarning } from './dev-warning';
 import { useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
+import { useLinkFor } from './link-component';
 import { useBridge } from './use-bridge';
 import { useLimitPress } from './limit-press';
 import { useSpringFollow } from './use-spring-follow';
@@ -82,7 +83,7 @@ export type ButtonProps = ButtonOwnProps & Omit<ButtonHTMLAttributes<HTMLButtonE
 type ButtonLinkNotOwn = keyof ButtonOwnProps | 'component' | 'type' | 'dangerouslySetInnerHTML';
 /** A button that is a link: an `<a>` with an `href`, drawn as a button. */
 export type ButtonLinkProps = ButtonOwnProps & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, ButtonLinkNotOwn | 'href' | 'target' | 'rel' | 'download'> & {
-  /** the native `<a>` (the default) */
+  /** the native `<a>`. Left out, a path is drawn by the ThemeProvider's `linkComponent` when there is one */
   component?: 'a';
   /** where the link goes */
   href: string;
@@ -139,7 +140,9 @@ export const Button = /* @__PURE__ */ forwardRef<HTMLElement, AnyButtonProps>(fu
   { variant = 'tinted', size = 'md', tone = 'accent', shape = 'rounded', block, loading, startIcon, endIcon, component, className, children, disabled, type, href, onClick, 'aria-disabled': ariaDisabled, ...rest }, ref,
 ) {
   /* an href makes a link, as a native button cannot navigate */
-  const Comp = (component ?? (href !== undefined ? 'a' : 'button')) as ElementType;
+  const linkFor = useLinkFor(), { target, download } = rest as AnchorHTMLAttributes<HTMLAnchorElement>;
+  /* (disabled or loading it has no address, so none for the app's link component either) */
+  const Comp = (component ?? (href === undefined ? 'button' : disabled || loading ? 'a' : linkFor(href, target, download))) as ElementType;
   const native = Comp === 'button';
   /* a link has no disabled state: it loses its href (so it cannot be followed) but keeps its role, says so with
      aria-disabled, and its clicks do nothing — a router link sees the prevented default and stays put */
@@ -1918,7 +1921,8 @@ type CardLinkProps = CardLinkOwn & Omit<AnchorHTMLAttributes<HTMLAnchorElement>,
   /** where the card goes: the card is then a link, an `<a>` with a link's gestures (open in a new tab, copy the
       address) */
   href: string;
-  /** a router's link component to render in place of the `<a>` (default 'a' with `href`); Card then takes that
+  /** a router's link component to render in place of the `<a>` (left out, the ThemeProvider's `linkComponent`
+      draws a path; 'a' is always an `<a>`); Card then takes that
       component's options (`to`, …), and the component must render an `<a href>` */
   component?: 'a';
 };
@@ -1951,7 +1955,7 @@ export const Card = /* @__PURE__ */ forwardRef<HTMLElement, AnyCardProps>(functi
   ref,
 ) {
   const m = useMessages();
-  const id = useStableId('sg-card');
+  const id = useStableId('sg-card'), linkFor = useLinkFor();
   /* a link with a destination: a component of its own (a router's, which supplies it), or an href (an empty href=""
      is still a URL). 'a' without an href, or a null component, is no link: an anchor without href has no role and no
      tab stop */
@@ -1970,7 +1974,7 @@ export const Card = /* @__PURE__ */ forwardRef<HTMLElement, AnyCardProps>(functi
     );
   }
   if (link) {
-    const Comp = (component ?? 'a') as 'a';
+    const Comp = (component ?? linkFor(rest.href, rest.target, rest.download)) as 'a';
     const { target, rel, download, 'aria-describedby': describedBy } = rest;
     const blank = typeof target === 'string' && target.toLowerCase() === '_blank';
     /* a download does not open the file in a new tab, whatever the target */

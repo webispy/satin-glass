@@ -2,6 +2,7 @@ import { Children, Fragment, cloneElement, forwardRef, isValidElement, useEffect
 import { cx, useMergedRefs, plainTone, relFor, useIsoLayoutEffect, useStableId } from './utils';
 import { useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
+import { useLinkFor } from './link-component';
 import { CheckIcon, ChevronRightIcon } from './icons';
 import { BadgeSlotProvider, shownSlot, useSlotHistory } from './badge-slot';
 import { useMessages, useWordLang } from './messages';
@@ -80,7 +81,7 @@ export type ListItemProps = Omit<HTMLAttributes<HTMLElement>, 'title'> & {
       takes focus; `hidden`, `slot`, `aria-posinset`, `aria-setsize` and `aria-level` stay on the list item. An
       `aria-label` replaces the row's text as its name, so start it with the visible title */
   onClick?: () => void;
-  /** makes the whole row a link to this URL (a link even with `onClick`, which then runs on a click unless the row is
+  /** makes the whole row a link to this URL, a path through the ThemeProvider's `linkComponent` (a link even with `onClick`, which then runs on a click unless the row is
       `disabled`); attributes go to the link as described under `onClick` */
   href?: string;
   /** with `href`: where the link opens; "_blank" (a new tab or window) also adds `noopener` to `rel` and drops `opener` */
@@ -114,7 +115,8 @@ export const ListItem = /* @__PURE__ */ forwardRef<HTMLElement, ListItemProps>(f
      the check; not selected, the caller's aria-current goes through as it is (#181) */
   const current = own['aria-current'];
   const rest = selected ? { ...own, 'aria-current': current && current !== 'false' ? current : 'true' } : own;
-  const Inner = (link ? 'a' : 'button') as ElementType;
+  const linkFor = useLinkFor();
+  const Inner = (link ? linkFor(href, target, download) : 'button') as ElementType;
   /* the trailing slot's history, kept while it is empty, so a Badge arriving there pops (see Badge's `appear`) */
   const hasLeading = shownSlot(leading), hasTrailing = shownSlot(trailing);
   const trailingSlot = useSlotHistory(trailing);
@@ -562,7 +564,7 @@ type SidebarItemOwn = {
    cannot offer is left out of the sidebar */
 export type SidebarItemProps = SidebarItemOwn & (
   | (Omit<AnchorHTMLAttributes<HTMLAnchorElement>, keyof SidebarItemOwn | 'href'> & {
-      /** makes the item a link to this URL instead of a button */
+      /** makes the item a link to this URL instead of a button; a path goes through the ThemeProvider's `linkComponent` */
       href: string;
     })
   | (Omit<ButtonHTMLAttributes<HTMLButtonElement>, keyof SidebarItemOwn | 'disabled'> & { href?: undefined })
@@ -570,7 +572,8 @@ export type SidebarItemProps = SidebarItemOwn & (
 export const SidebarItem = /* @__PURE__ */ forwardRef<HTMLElement, SidebarItemProps>(function SidebarItem({ icon, selected, subtitle, count, href, children, className, ...rest }, ref) {
   /* an empty href is a link too (to the current document), as its type says */
   const link = href !== undefined;
-  const Comp = (link ? 'a' : 'button') as ElementType;
+  const linkFor = useLinkFor(), { target, download } = rest as AnchorHTMLAttributes<HTMLAnchorElement>;
+  const Comp = (link ? linkFor(href, target, download) : 'button') as ElementType;
   const id = useStableId('sg-sidebar-item');
   const hasSub = shownSlot(subtitle);
   /* the count's history, kept while it is empty, so a Badge arriving there pops (see Badge's `appear`) */

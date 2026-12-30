@@ -87,7 +87,8 @@ function SourceTitle({ source, linkProps, notice, id }: { source: Source; linkPr
   /* the address after linkProps: an object with an `href` in it (which the type refuses) must not replace the one checked */
   return (
     <NoticeCtx.Provider value={notice}>
-      <Link external={absolute(source.url)} {...linkProps} href={source.url} className={cx('sg-source__title', linkProps?.className as string | undefined)}>
+      {/* native: an address in the data is not a route of the app's, to load ahead or to resolve as one */}
+      <Link external={absolute(source.url)} {...linkProps} component="a" href={source.url} className={cx('sg-source__title', linkProps?.className as string | undefined)}>
         {text}
       </Link>
     </NoticeCtx.Provider>

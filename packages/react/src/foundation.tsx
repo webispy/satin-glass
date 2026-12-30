@@ -3,6 +3,7 @@ import {
   type CSSProperties, type ElementType, type HTMLAttributes, type ReactNode, type ComponentPropsWithoutRef,
 } from 'react';
 import { createContext } from './context';
+import { LinkComponentCtx, type LinkComponent } from './link-component';
 import { createPortal } from 'react-dom';
 import { attachLight, createLayerOrder, setLayerOrder, type MotionName } from '@satin-glass/core';
 import { PortalOrder, SharedPortalOrder } from './portal-order';
@@ -183,6 +184,7 @@ function useSwitchHold(name: string, known: boolean): boolean {
 const tokenStyle = (tokens?: Record<string, string>): CSSProperties | undefined =>
   tokens ? (Object.fromEntries(Object.entries(tokens).map(([k, v]) => [`--sg-${k}`, v])) as CSSProperties) : undefined;
 
+export type { LinkComponent, LinkComponentAttributes } from './link-component';
 export type ThemeProviderProps = HTMLAttributes<HTMLDivElement> & {
   /** the settings, made with createTheme; 'system' ones follow the user's OS preferences, and one left out inherits
       from the provider outside (`messages` add to its, `tokens` are this element's own). It may be written in place:
@@ -190,6 +192,18 @@ export type ThemeProviderProps = HTMLAttributes<HTMLDivElement> & {
       is the same theme: what the provider hands down does not change, so a memoised component under it does not render
       again for it. Left out, every setting inherits */
   theme?: Theme;
+  /** draws the app's own links, so that a client-side router follows them without a full page load: every link the
+      library makes from an `href` that is a path (it starts with one `/`), in Link, Button, IconButton, Card, Tag,
+      ListItem, SidebarItem, MenuItem and the levels of Breadcrumbs, those in portals too. Give a router's link that
+      takes an `href` (`next/link`), or a component of your own that passes the `href` on as the router's `to`. It is
+      given the ref, `className`, children, events and attributes of an `<a>` (LinkComponentAttributes) and must forward
+      them all, so that it renders an `<a>` with an `href` (use `forwardRef` for React 18). Write paths as the router expects,
+      without any base path. Define the component outside any other: a new one at each render is a new element. Any
+      other link is a native `<a>`: another site, `mailto:`, "#part", "?q=1", "./x", one with a `target` other than
+      "_self" or a `download`, or one without an address while its button is disabled or loading. So are the files of
+      AttachmentCard and the sources of SourceList and Citation. A component's own `component` comes first ('a' there
+      keeps one link native). Left out, the outer provider's is used; 'a' (the default) goes back to native links */
+  linkComponent?: LinkComponent;
   children?: ReactNode;
 };
 
@@ -202,7 +216,7 @@ const sameTheme = (a: Theme, b: Theme) => {
 };
 
 /** Sets the theme on its own element (themes nest: a dark island inside a light page works). */
-export const ThemeProvider = /* @__PURE__ */ forwardRef<HTMLDivElement, ThemeProviderProps>(function ThemeProvider({ theme: asked, className, style, children, ...rest }, ref) {
+export const ThemeProvider = /* @__PURE__ */ forwardRef<HTMLDivElement, ThemeProviderProps>(function ThemeProvider({ theme: asked, linkComponent, className, style, children, ...rest }, ref) {
   /* a theme written in place (`theme={createTheme({ mode: 'system' })}`, as the README shows) is a new object at each
      render of the provider's parent: one with the same settings as the last is taken as the same theme, so what the
      provider hands down stays the same object and its readers, memoised ones included, do not render again for it */
@@ -221,6 +235,7 @@ export const ThemeProvider = /* @__PURE__ */ forwardRef<HTMLDivElement, ThemePro
   const mode = theme.mode ?? outer.mode, contrast = theme.contrast ?? outer.contrast, light = theme.light ?? outer.light;
   const reduceMotion = theme.reduceMotion ?? outer.reduceMotion;
   const grooves = theme.grooves ?? outer.grooves, composerControlsOverflow = theme.composerControlsOverflow ?? outer.composerControlsOverflow;
+  const outerLink = useContext(LinkComponentCtx);
   const outerLang = useContext(LangCtx), outerDir = useContext(DirCtx);
   const dir = rest.dir === 'rtl' || rest.dir === 'ltr' ? rest.dir : rest.dir === 'auto' ? undefined : outerDir;   /* ("auto" is for the browser to say: its portals take the page's) */
   const lang = theme.locale ?? outerLang;
@@ -263,9 +278,11 @@ export const ThemeProvider = /* @__PURE__ */ forwardRef<HTMLDivElement, ThemePro
      <LangCtx.Provider value={lang}>
      <DirCtx.Provider value={dir}>
      <MessagesCtx.Provider value={words}>
+     <LinkComponentCtx.Provider value={linkComponent ?? outerLink}>
       <div ref={ref} lang={theme.locale} {...themeAttrs(mode, contrast)} data-sg-theme-switching={switching ? '' : undefined} data-sg-motion={motion ?? 'lively'} data-sg-reduce-motion={saysRM} data-sg-reduce-transparency={saysRT} data-sg-grooves={grooves} className={cx('sg-root', saysRT === 'true' && 'sg-reduce-transparency', className)} style={{ ...tokenStyle(theme.tokens), ...style }} {...rest}>
         {children}
       </div>
+     </LinkComponentCtx.Provider>
      </MessagesCtx.Provider>
      </DirCtx.Provider>
      </LangCtx.Provider>

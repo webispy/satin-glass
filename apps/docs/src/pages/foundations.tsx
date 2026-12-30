@@ -91,8 +91,8 @@ export function Typography() {
         </Demo>
         <Usage example={TypeLink} code={typeLinkSrc} />
         <Text variant="subhead" tone="secondary" as="p" style={{ margin: '16px 0 8px' }}><L
-          en={<>With a router, the router's link goes in <Code>component</Code>, and Link takes its options (<Code>to</Code>, and a NavLink's <Code>className</Code> and <Code>children</Code> as functions) in place of <Code>href</Code>:</>}
-          ko={<>라우터를 쓸 때는 라우터의 링크를 <Code>component</Code>에 넘기고, <Code>href</Code> 대신 그 링크의 옵션(<Code>to</Code>, NavLink의 함수형 <Code>className</Code>·<Code>children</Code>)을 씁니다.</>} /></Text>
+          en={<>A <Code>ThemeProvider</Code> with a <Code>linkComponent</Code> sends the links to your app's own pages through your router. Where one link needs the router's own options, the router's link goes in <Code>component</Code>, and Link takes its options (<Code>to</Code>, and a NavLink's <Code>className</Code> and <Code>children</Code> as functions) in place of <Code>href</Code>:</>}
+          ko={<><Code>ThemeProvider</Code>에 <Code>linkComponent</Code>를 지정하면 앱 안의 페이지로 가는 링크가 라우터를 거칩니다. 링크 하나에 라우터 링크의 옵션이 필요하면 그 링크를 <Code>component</Code>에 넘기고, <Code>href</Code> 대신 그 링크의 옵션(<Code>to</Code>, NavLink의 함수형 <Code>className</Code>·<Code>children</Code>)을 씁니다.</>} /></Text>
         <Snippet lang="tsx">{`import { Link } from '@satin-glass/react';
 import { NavLink } from 'react-router';
 

@@ -7,6 +7,7 @@
    (the visible tag is still drawn 22 px high, centred in it), and opens in a new tab or window as a Link does (new-tab.tsx). */
 import { forwardRef, type AnchorHTMLAttributes, type ComponentPropsWithRef, type ComponentType, type ElementType, type HTMLAttributes, type ReactElement, type ReactNode, type Ref, type RefAttributes } from 'react';
 import { cx, type Tone } from './utils';
+import { useLinkFor } from './link-component';
 import { mapState, NewTabArrow, useNewTab } from './new-tab';
 
 type TagOwnProps = {
@@ -54,7 +55,7 @@ export type TagLinkProps = TagLinkOwnProps & NoInnerHtml & Omit<AnchorHTMLAttrib
   children: ReactNode;
   /** where the tag links to (its subject's page); an empty string is a destination too */
   href: string;
-  /** the native `<a>` (default: 'a'); a router's link component goes in the same option, with that component's own
+  /** the native `<a>`. Left out, a path is drawn by the ThemeProvider's `linkComponent` when there is one; a router's link component goes in the same option, with that component's own
       options in place of `href` (TagComponentProps) */
   component?: 'a';
 };
@@ -94,7 +95,8 @@ type AnyTagLinkProps = Omit<AnyTagProps, 'tone' | 'variant'> & { tone: Tone; var
 function TagLink({ children, tone, variant, icon, className, component, labels, linkRef, ...rest }: AnyTagLinkProps) {
   const { target, rel, download, 'aria-describedby': describedBy } = rest;
   const { blank, notice, attrs } = useNewTab('sg-tag', { target, rel, download, describedBy, labels });
-  const Comp = (component ?? 'a') as 'a';
+  const linkFor = useLinkFor();
+  const Comp = (component ?? linkFor(rest.href, target, download)) as 'a';
   /* the icon is hidden from screen readers in a span the tag owns (the words name the link), whatever the icon does
      with its props; the stylesheet sizes an SVG in it as it does one in the tag */
   const shownIcon = icon != null && icon !== false && <span className="sg-tag__icon" aria-hidden="true">{icon}</span>;
