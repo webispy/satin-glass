@@ -2400,7 +2400,7 @@
    ]
   },
   "ColumnChooser": {
-   "src": "table.tsx:2213-2278",
+   "src": "table.tsx:1697-1762",
    "category": "data",
    "uses": [
     "Button",
@@ -3257,7 +3257,7 @@
    "suites": []
   },
   "DataTable": {
-   "src": "table.tsx:726-2185",
+   "src": "table.tsx:522-1669",
    "category": "data",
    "uses": [
     "Button",
@@ -3301,6 +3301,12 @@
     "messages:useLocaleOf",
     "messages:useMessages",
     "messages:useWordLang",
+    "table-columns:NO_SPEC",
+    "table-columns:SEL_W",
+    "table-columns:useAutoWidths",
+    "table-columns:useTableColumns",
+    "table-columns:widthIn",
+    "table-selection:useTableSelection",
     "table-text:FORMULA",
     "table-text:cellText",
     "table-text:collatorFor",
@@ -3320,6 +3326,15 @@
     "table-text:shownValue",
     "table-text:sortRows",
     "table-text:valueText",
+    "table-tree:Group",
+    "table-tree:isGroup",
+    "table-tree:sameTree",
+    "table-tree:treeLines",
+    "table-tree:unfolded",
+    "table-window:OVERSCAN",
+    "table-window:geometry",
+    "table-window:isDetail",
+    "table-window:useTableWindow",
     "table:CELL",
     "table:COMPOSITE",
     "table:DETAIL_CELL",
@@ -3327,30 +3342,20 @@
     "table:FOCUSABLE",
     "table:GRID",
     "table:GROUP_BOXES",
-    "table:Group",
     "table:GroupLabel",
     "table:INNER_TABBABLE",
     "table:KEEPS_KEYS",
     "table:NONE_OPEN",
     "table:NO_KEYS",
-    "table:NO_SPEC",
     "table:NO_WIDTHS",
     "table:ROW_H",
     "table:ResizeGrip",
-    "table:SEL_W",
     "table:UNSTOPPED",
+    "table:WIDTH_STEP",
     "table:WidthPanel",
     "table:detailOf",
-    "table:geometry",
-    "table:isDetail",
-    "table:isGroup",
-    "table:sameTree",
-    "table:treeLines",
-    "table:unfolded",
-    "table:useAutoWidths",
     "table:useControlsIn",
     "table:useTableWarnings",
-    "table:widthIn",
     "utils:DEV",
     "utils:MessagesCtx",
     "utils:cx",
@@ -21978,6 +21983,52 @@
     ]
    }
   ],
+  "table-columns.ts": [
+   {
+    "name": "SEL_W,DEFAULT_W,MIN_W,FLOOR_W",
+    "lines": "8",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "NO_SPEC",
+    "lines": "17",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "useAutoWidths",
+    "lines": "18-138",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "widthIn",
+    "lines": "140-144",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "useTableColumns",
+    "lines": "151-290",
+    "owners": [
+     "DataTable"
+    ]
+   }
+  ],
+  "table-selection.ts": [
+   {
+    "name": "useTableSelection",
+    "lines": "6-31",
+    "owners": [
+     "DataTable"
+    ]
+   }
+  ],
   "table-text.ts": [
    {
     "name": "collators",
@@ -22136,234 +22187,231 @@
     ]
    }
   ],
-  "table.tsx": [
-   {
-    "name": "ROW_H",
-    "lines": "322",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "SEL_W,DEFAULT_W,MIN_W,FLOOR_W,WIDTH_STEP,OVERSCAN,VIRTUAL_FROM,FLING_SETTLE,DETAIL_H",
-    "lines": "323",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "FOCUSABLE",
-    "lines": "324",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "COMPOSITE",
-    "lines": "325-328",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "KEEPS_KEYS",
-    "lines": "329-330",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "UNSTOPPED",
-    "lines": "331-333",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "CELL",
-    "lines": "334-335",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "GRID",
-    "lines": "336-337",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "GROUP_BOXES",
-    "lines": "338",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "INNER_TABBABLE",
-    "lines": "339",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "NO_SPEC",
-    "lines": "348",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "useAutoWidths",
-    "lines": "349-469",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "NO_KEYS",
-    "lines": "471-472",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "NONE_OPEN",
-    "lines": "473",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "isDetail",
-    "lines": "474-476",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "DETAIL_CELL,BAND_CELL",
-    "lines": "477",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "detailOf",
-    "lines": "478-479",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "geometry",
-    "lines": "483-498",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "useControlsIn",
-    "lines": "499-511",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "GroupLabel",
-    "lines": "512-517",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "DetailRow",
-    "lines": "530-588",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "useTableWarnings",
-    "lines": "590-598",
-    "owners": [
-     "DataTable"
-    ]
-   },
+  "table-tree.ts": [
    {
     "name": "Group",
-    "lines": "600-603",
+    "lines": "1-6",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "isGroup",
-    "lines": "604",
+    "lines": "7",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "treeLines",
-    "lines": "609-622",
+    "lines": "12-25",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "unfolded",
-    "lines": "624-636",
+    "lines": "27-39",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "sameTree",
-    "lines": "637-644",
+    "lines": "40-47",
+    "owners": [
+     "DataTable"
+    ]
+   }
+  ],
+  "table-window.ts": [
+   {
+    "name": "OVERSCAN,VIRTUAL_FROM,FLING_SETTLE,DETAIL_H",
+    "lines": "9",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "isDetail",
+    "lines": "11-13",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "geometry",
+    "lines": "17-32",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "useTableWindow",
+    "lines": "34-217",
+    "owners": [
+     "DataTable"
+    ]
+   }
+  ],
+  "table.tsx": [
+   {
+    "name": "ROW_H",
+    "lines": "326",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "WIDTH_STEP",
+    "lines": "327",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "FOCUSABLE",
+    "lines": "328",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "COMPOSITE",
+    "lines": "329-332",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "KEEPS_KEYS",
+    "lines": "333-334",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "UNSTOPPED",
+    "lines": "335-337",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "CELL",
+    "lines": "338-339",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "GRID",
+    "lines": "340-341",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "GROUP_BOXES",
+    "lines": "342",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "INNER_TABBABLE",
+    "lines": "343",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "NO_KEYS",
+    "lines": "345-346",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "NO_WIDTHS",
-    "lines": "649-650",
+    "lines": "347",
     "owners": [
      "DataTable"
     ]
    },
    {
-    "name": "widthIn",
-    "lines": "651-654",
+    "name": "NONE_OPEN",
+    "lines": "348",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "DETAIL_CELL,BAND_CELL",
+    "lines": "349",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "detailOf",
+    "lines": "350-351",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "useControlsIn",
+    "lines": "352-364",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "GroupLabel",
+    "lines": "365-370",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "DetailRow",
+    "lines": "383-441",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
+    "name": "useTableWarnings",
+    "lines": "443-451",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "ResizeGrip",
-    "lines": "662-695",
+    "lines": "458-491",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "WidthPanel",
-    "lines": "697-724",
+    "lines": "493-520",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "DataTable",
-    "lines": "726-2185",
+    "lines": "522-1669",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "ColumnChooser",
-    "lines": "2213-2278",
+    "lines": "1697-1762",
     "owners": [
      "ColumnChooser"
     ]
