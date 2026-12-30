@@ -5,8 +5,8 @@
 //   charts: stat, line, bar, donut · dashboard: how the parts work together, axe on every section.
 // usage: node tests/e2e/run.mjs with E2E_FILES=spec/data.spec.mjs; or by hand against a served docs build, one case:
 //   BROWSER=webkit npx playwright test --config tests/e2e/playwright.config.mjs spec/data -g 'tooltips' --trace on
-//   (Q for settings, as run.mjs sets it for the variants: Q='?rm=1'; the banner's tinted action names its four
-//   themes itself and leaves Q's theme and reduced transparency out: it reads colours)
+//   (Q for settings, as run.mjs sets it for the variants: Q='?rm=1'; a test that takes none of some settings says so,
+//   with `pins`, and is left out where the run sets no other: the banner's tinted action names its four themes itself)
 // covers: data, navigation, feedback, overlays, layout   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
 // components: Accordion, Checkbox, Chip, FilterBar, IconButton, SegmentedControl, Sheet, Switch, Tooltip   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
 //
@@ -16,15 +16,14 @@
 // (pw.quiet), or until a demo's pretend load (a timer, which quiet cannot see) has come and gone; the few fixed ones
 // left are times the checks are about, each with its reason. The page errors of every test are checked together at
 // the end of the run (line-reporter.mjs).
-import { test, check, withQ, engine, pw, hook, L } from '../fixtures.mjs';
+import { test, check, pins, withQ, Q, THEME, MOTION, engine, pw, hook, L } from '../fixtures.mjs';
 import { words } from '../words.mjs';
 import { readFileSync } from 'node:fs';
 import { motions, springAt } from '../../../packages/core/dist/index.js';
 
 test.use({ pageOptions: { viewport: { width: 1440, height: 1000 } } });
 
-const Q = process.env.Q || '';
-const U = (id) => `${pw.GALLERY}/${Q}#/${id}`;
+const U = (id) => `${pw.GALLERY}/${Q()}#/${id}`;
 /* until the page has answered (pw.quiet); the time given is now only how long a stalled runner may take, three times it, 3 s at least */
 const settle = (p, ms = 900) => pw.quiet(p, { max: Math.max(3000, ms * 3) });
 /* a docs page, once its demos are there and still */
@@ -55,8 +54,8 @@ const restingLeft = (loc) => loc.evaluate((e) => new Promise((done) => {
 }));
 /* the morph's spring (the personality's smooth response, critically damped: charts.tsx useMorph), and the most of a
    whole travel it moves in three of loop()'s 50 ms steps */
-const morph = { response: motions[/motion=(\w+)/.exec(Q)?.[1] ?? 'lively'].smooth.response, damping: 1 };
-let most = 0; for (let t = 0; t < 1500; t++) most = Math.max(most, springAt(morph, (t + 150) / 1000) - springAt(morph, t / 1000));
+const morph = () => ({ response: motions[/motion=(\w+)/.exec(Q())?.[1] ?? 'lively'].smooth.response, damping: 1 });
+const mostIn = (ms) => { const spring = morph(); let m = 0; for (let t = 0; t < 1500; t++) m = Math.max(m, springAt(spring, (t + ms) / 1000) - springAt(spring, t / 1000)); return m; };
 
 /* ================================================================ navigation: tabs, pagination */
 test.describe('navigation', () => {
@@ -188,7 +187,7 @@ test.describe('feedback', () => {
      as computed, through a canvas, beside probes that compute the expected values in the banner (the same expression
      takes the same path, so the two agree to the channel); the text against its fill is worked out over the banner's
      own background and the demo's ground, both plain colours here */
-  test('banner: a tinted action takes the banner\'s tone, in the four themes', async ({ newPage }) => {
+  test('banner: a tinted action takes the banner\'s tone, in the four themes', pins(...THEME, ...MOTION), async ({ newPage }) => {
     const lum = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
     const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
     const near = (a, b) => !!a && !!b && a.slice(0, 3).every((v, i) => Math.abs(v - b[i]) <= 2) && Math.abs(a[3] - b[3]) <= 0.01;
@@ -228,7 +227,7 @@ test.describe('feedback', () => {
     for (const [theme, q] of [['light', 'mode=light'], ['dark', 'mode=dark'], ['light-hc', 'mode=light&hc=1'], ['dark-hc', 'mode=dark&hc=1']]) {
       const hc = theme.endsWith('-hc');
       const p = await newPage();
-      await p.goto(`${pw.GALLERY}/${withQ(q, ['mode', 'hc', 'rt'])}#/feedback`);
+      await p.goto(`${pw.GALLERY}/${withQ(q, THEME)}#/feedback`);
       await pw.until(p, () => !!document.querySelector('.docs__page [data-demo="banners"]'), null, { max: 10000 }); await settle(p, 900);
       const d = demo(p, 'banners');
       await d.scrollIntoViewIfNeeded();
@@ -304,7 +303,7 @@ test.describe('feedback', () => {
     /* judged only when the last frame with the banner drew it folded (a frame missed under load would add the spring's
        last travel to the step); with reduced motion it fades in place and the content closes up at once, by design */
     const foldedAtEnd = gone1 > 0 && bf[gone1 - 1][3] < 0.5;
-    if (!/rm=1/.test(Q)) check('banner: nothing moves when it unmounts (the gap closed beforehand)', !foldedAtEnd || jumpAtUnmount < 1, `${jumpAtUnmount.toFixed(2)} px${foldedAtEnd ? '' : ' (the last frame before it went was not folded: not judged)'}`);
+    if (!/rm=1/.test(Q())) check('banner: nothing moves when it unmounts (the gap closed beforehand)', !foldedAtEnd || jumpAtUnmount < 1, `${jumpAtUnmount.toFixed(2)} px${foldedAtEnd ? '' : ' (the last frame before it went was not folded: not judged)'}`);
     /* with motion: on a spring, at most 20 px for each 16.7 ms of a frame's time (a frame missed under load is not a jump),
        and no stop over 100 ms once it has started; with reduced motion it fades and then closes at once */
     const moving = bf.findIndex((f) => Math.abs(f[1] - bf[0][1]) > 0.5);
@@ -313,7 +312,7 @@ test.describe('feedback', () => {
       step = Math.max(step, Math.abs(bf[i][1] - bf[i - 1][1]) / Math.max(1, (bf[i][0] - bf[i - 1][0]) / 16.7));
       if (Math.abs(bf[i][1] - bf[i - 1][1]) < 0.05 && Math.abs(bf[i][1] - y1) > 0.5) { since ??= bf[i - 1][0]; still = Math.max(still, bf[i][0] - since); } else since = null;
     }
-    if (!/rm=1/.test(Q)) check('banner: the content below closes the gap smoothly — no step over 20 px a frame, no stop over 100 ms part way', moving > 0 && step <= 20 && still <= 100, JSON.stringify({ step: +step.toFixed(1), still: Math.round(still), frames: gone1 - moving }));
+    if (!/rm=1/.test(Q())) check('banner: the content below closes the gap smoothly — no step over 20 px a frame, no stop over 100 ms part way', moving > 0 && step <= 20 && still <= 100, JSON.stringify({ step: +step.toFixed(1), still: Math.round(still), frames: gone1 - moving }));
     check('banner: a live danger banner is an alert; quiet ones have no role', (await d.locator('.sg-banner--danger').getAttribute('role')) === 'alert' && (await d.locator('.sg-banner--success').getAttribute('role')) === null);
   });
 
@@ -1006,7 +1005,7 @@ test.describe('table', () => {
   /* 5,000 rows */
   /* a jump to the end by a script: the rows once, and still (WebKit scrolled back as they took the placeholder's place,
      which counted as the next fling, on and on) */
-  test('5,000 rows, scrolled to the end by a script: it comes to rest there', async ({ newPage }) => {
+  test('5,000 rows, scrolled to the end by a script: it comes to rest there', pins(...MOTION), async ({ newPage }) => {
     const p = await newPage({ viewport: { width: 1280, height: 900 } });
     await p.goto(`${pw.GALLERY}/${withQ('lang=ko')}#/table`);
     const box = demo(p, 'table-virtual').locator('.sg-table'); await box.waitFor(); await box.evaluate((e) => e.scrollIntoView({ block: 'center' })); await pw.quiet(p);
@@ -1084,7 +1083,7 @@ test.describe('table', () => {
      does not fit is cut on its line, which is what the checks here hold */
   test('column titles', async ({ newPage }) => {
     const p = await newPage();
-    const inLang = (lang) => { const q = new URLSearchParams(Q); q.set('lang', lang); return `${pw.GALLERY}/?${q}#/table`; };
+    const inLang = (lang) => { const q = new URLSearchParams(Q()); q.set('lang', lang); return `${pw.GALLERY}/?${q}#/table`; };
     /* a title's words, each with the number of lines it is on (one, unless it was broken inside), whether the title
        is cut, and how many lines it takes */
     const read = (grid) => grid.evaluate((t) => [...t.querySelectorAll('thead .sg-table__title')].map((e) => {
@@ -1242,12 +1241,12 @@ test.describe('charts', () => {
          larger than about twice a steady frame's (4.3 px), each step scaled to the time its frame covers as loop()
          advances the morph (1 to 50 ms a step: motion.ts), so a frame the machine dropped is not a jump and a faster
          display counts in full. Unscaled: no single painted step, the first from the layout before the click included,
-         covers more of a bar's whole travel than the morph's spring (`most`, above) moves in three of loop()'s 50 ms
+         covers more of a bar's whole travel than the morph's spring (`mostIn(150)`, above) moves in three of loop()'s 50 ms
          steps, while a snap covers all of it */
       /* the most of a bar's whole travel the morph moves in `ms` of its time (each frame's, as loop() steps it: 1 to 50 ms) */
       const reached = new Map(), reach = (ms) => {
         const k = Math.round(ms);
-        if (!reached.has(k)) { let m = 0; for (let t = 0; t < 1500; t++) m = Math.max(m, springAt(morph, (t + k) / 1000) - springAt(morph, t / 1000)); reached.set(k, m); }
+        if (!reached.has(k)) reached.set(k, mostIn(k));
         return reached.get(k);
       };
       let jump = 0, moved = 0, raw = 0, share = 0;
@@ -1274,8 +1273,8 @@ test.describe('charts', () => {
         if (d < 0.05 && d0 > 0.5 && d1 > 0.5) { missed++; worst ||= `frame ${i + 1} held between steps of ${d0.toFixed(1)} and ${d1.toFixed(1)} px`; }
         else if (d > 1 && v > 1.4 * around && past > 2) { missed++; worst ||= `frame ${i + 1}: ${d.toFixed(1)} px at ${(v / (around || 1)).toFixed(1)} × its neighbours, ${past.toFixed(1)} × the spring's most`; }
       }));
-      if (/rm=1/.test(Q)) check('bar chart (reduced motion): grouped → stacked changes at once', moved <= 1, `${moved} moving frames`);
-      else check('bar chart: grouped → stacked slides the bars together and widens them over many frames (no jump)', moved >= 8 && missed === 0 && jump < 9 && share < most, `${moved} moving frames, ${missed} missed frames${worst ? ` (${worst})` : ''}, largest step ${jump.toFixed(1)} px per 60 Hz frame (${raw.toFixed(1)} px as drawn, ${(share * 100).toFixed(0)} % of its travel; limit ${(most * 100).toFixed(0)} %)`);
+      if (/rm=1/.test(Q())) check('bar chart (reduced motion): grouped → stacked changes at once', moved <= 1, `${moved} moving frames`);
+      else check('bar chart: grouped → stacked slides the bars together and widens them over many frames (no jump)', moved >= 8 && missed === 0 && jump < 9 && share < mostIn(150), `${moved} moving frames, ${missed} missed frames${worst ? ` (${worst})` : ''}, largest step ${jump.toFixed(1)} px per 60 Hz frame (${raw.toFixed(1)} px as drawn, ${(share * 100).toFixed(0)} % of its travel; limit ${(mostIn(150) * 100).toFixed(0)} %)`);
     });
     await test.step('stacked', async () => {
       await settle(p, 600);
@@ -1418,9 +1417,9 @@ test.describe('charts', () => {
     for (const [option, stack, flips, what] of moves) {
       await test.step(what, async () => {
         const j = judge(await film(option), stack);
-        if (/rm=1/.test(Q)) check(`bar chart below zero (reduced motion): ${what}, at once`, j.moved <= 1 && j.round === 0 && j.side === 0, JSON.stringify(j));
+        if (/rm=1/.test(Q())) check(`bar chart below zero (reduced motion): ${what}, at once`, j.moved <= 1 && j.round === 0 && j.side === 0, JSON.stringify(j));
         else check(`bar chart below zero: ${what}, over many frames; never rounder than tall, never across the zero line${stack ? ', no piece over another' : ''}`,
-          j.moved >= 8 && j.round === 0 && j.side === 0 && j.over === 0 && (j.flip > 0) === flips && (stack || j.share < most), `${JSON.stringify(j)}${stack ? '' : ` (limit ${most.toFixed(2)})`}`);
+          j.moved >= 8 && j.round === 0 && j.side === 0 && j.over === 0 && (j.flip > 0) === flips && (stack || j.share < mostIn(150)), `${JSON.stringify(j)}${stack ? '' : ` (limit ${mostIn(150).toFixed(2)})`}`);
         await settle(p, 600);
       });
     }
