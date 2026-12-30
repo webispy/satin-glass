@@ -938,9 +938,9 @@ for (const [doc, base, hash, title] of [['gallery', pw.GALLERY, '#/buttons', '�
 
 /* ---- the first Tab stop: past the header to the page, on each document, the address kept ---- */
 for (const [base, hash] of [[pw.ORIGIN, ''], [pw.GALLERY, '#/buttons'], [pw.REFERENCE, '#/Button']]) {
-  const url = `${base}/${withQ('lang=ko')}${hash}`;
-  test(`the first Tab stop on ${new URL(url).pathname}`, async ({ newPage }) => {
-    const p = await open(newPage, url, { width: 390, height: 844 });
+  const path = new URL(`${base}/`).pathname;
+  test(`the first Tab stop on ${path}`, async ({ newPage }) => {
+    const p = await open(newPage, `${base}/${withQ('lang=ko')}${hash}`, { width: 390, height: 844 });
     const hidden = await p.evaluate(() => document.querySelector('.skip-link').getBoundingClientRect().bottom <= 0);
     await p.keyboard.press(TAB);
     const first = await p.evaluate(() => { const e = document.activeElement, r = e.getBoundingClientRect(); return { skip: e.classList.contains('skip-link'), text: e.textContent, inView: r.top >= 0 && r.bottom <= innerHeight }; });
@@ -949,7 +949,7 @@ for (const [base, hash] of [[pw.ORIGIN, ''], [pw.GALLERY, '#/buttons'], [pw.REFE
     await pw.until(p, () => !document.activeElement?.classList.contains('skip-link'));
     await p.keyboard.press(TAB);
     const next = await p.evaluate(() => !!document.activeElement?.closest('main') && !document.activeElement.closest('.site-head'));
-    check(`${new URL(url).pathname}: the first Tab stop, out of sight until then, skips to the page: the next Tab is in it, the address unchanged`,
+    check(`${path}: the first Tab stop, out of sight until then, skips to the page: the next Tab is in it, the address unchanged`,
       hidden && first.skip && first.inView && first.text === '본문으로 건너뛰기' && next && at(p) === before, JSON.stringify({ hidden, first, next, before, after: at(p) }));
   });
 }

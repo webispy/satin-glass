@@ -84,6 +84,8 @@ jobs:
         run: node --test scripts/e2e-times.test.mjs
       - name: The e2e suites count the docs' own console errors, not the requests they refuse (scripts/e2e-errors.test.mjs)
         run: node --test scripts/e2e-errors.test.mjs
+      - name: A setting variant leaves out only the tests that take none of its settings (scripts/e2e-settings.test.mjs)
+        run: node --test scripts/e2e-settings.test.mjs
       - name: Which failed checks WebKit's CI job may report as warnings (scripts/webkit-report.test.mjs)
         run: node --test scripts/webkit-report.test.mjs
       - name: Release notes come from one changelog section (scripts/release-notes.test.mjs)

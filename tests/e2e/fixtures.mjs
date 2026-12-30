@@ -1,8 +1,8 @@
 // What a spec of tests/e2e/spec (Playwright Test, #60) imports instead of '@playwright/test': `test` and `expect`,
 // with the settings every suite runs under taken from pw.mjs, not copied: the engine BROWSER names (chromium unless
 // set), the docs' language (E2E_LANG), the guard that keeps every request on this machine, and Firefox's MOZ_APP_DATA
-// on macOS. `Q` (the setting variants) is not applied here: a spec that reads it builds its URLs with it, as a suite
-// of its own does.
+// on macOS. `Q` (the setting variants) is not applied to a page here: a spec builds its URLs with it (`Q()`, `withQ`),
+// and a test whose pages take none of a setting says so (`pins`), for the variants of that setting to leave it out.
 //
 // Fixtures:
 //   browser     the engine's browser, launched by pw.mjs; one per worker, as a suite of its own launched one
@@ -71,6 +71,15 @@ export const watch = (page, errors) => {
 };
 
 export const test = base.extend({
+  /* a variant leaves out a test that takes none of its settings (`pins`, below) */
+  variant: [async ({}, use, info) => {
+    const q = settings(), own = pinned(info), keys = [...new URLSearchParams(q).keys()];
+    if (keys.length && keys.every((k) => own.includes(k))) skip(info.title, `it takes none of this run's settings (${q}); the run without them checks it`);
+    /* the settings are read between here and the test's end: a hook for several tests (beforeAll) would read them
+       under the name of the first, whatever the others pin */
+    running = info;
+    try { await use(); } finally { running = null; }
+  }, { auto: true }],
   browser: [async ({}, use) => {
     const b = await launch();
     await use(b);
@@ -109,12 +118,43 @@ export const skip = (name, reason) => {
   test.skip(true, reason);
 };
 
-/* Q: display settings for the whole run, e.g. Q='?mode=dark&hc=1&rt=1'. A moved suite's test sets its own language
-   and motion (`OWN`), and a test that pins more, such as its theme, names those keys in `drop`: Q's values for them
-   are left out and the test's own put in. Kept here rather than in each spec: scripts/components.mjs reads a quoted
-   route id in a suite as a page it opens, and 'motion' is one */
-export const OWN = ['lang', 'rm', 'motion'], MOTION = ['rm', 'motion'];
-export const withQ = (own = '', drop = []) => { const q = new URLSearchParams(process.env.Q || ''); for (const k of [...drop, ...OWN]) q.delete(k); for (const [k, v] of new URLSearchParams(own)) q.set(k, v); return `?${q}`; };
+/* Q: display settings for the whole run, e.g. Q='?mode=dark&hc=1&rt=1' (run.mjs, `variants`). `Q()` gives them as they
+   are; `withQ` gives them for a test that sets its own language and motion (`OWN`), and one that pins more, such as its
+   theme, names those keys in `drop`: Q's values for them are left out and the test's own put in. Kept here rather than in
+   each spec: scripts/components.mjs reads a quoted route id in a suite as a page it opens, and 'motion' is one.
+
+   A test that takes none of some settings, whatever the run's are, says so where it is declared:
+     test('the four themes', pins(...THEME), async ({ newPage }) => { … withQ('mode=dark', THEME) … })
+   It would be the same test under a variant that sets nothing else, so that run leaves it out and prints a SKIP line.
+   One that says nothing runs under every variant: forgetting costs time, not a check. What it says is held to: taking a
+   setting it says it pins (Q(), or withQ without that key) throws in every run that runs the test, the one without
+   settings among them, which every full run has. So a spec that uses `pins` reads the settings through these two alone,
+   inside its tests (a constant worked out as the file loads, or in a hook for several tests, would be no test's);
+   scripts/e2e-settings.test.mjs checks both, the second by looking for the environment's name in the sources, which
+   finds the usual ways of reading it and not every one. A run under settings that leaves every test out fails
+   (line-reporter.mjs): nothing was checked under them */
+export const OWN = ['lang', 'rm', 'motion'], MOTION = ['rm', 'motion'], THEME = ['mode', 'hc', 'rt'];
+const settings = () => process.env.Q || '';
+export const pins = (...keys) => ({ annotation: { type: 'pins', description: keys.join(' ') } });
+const pinned = (info) => info.annotations.filter((a) => a.type === 'pins').flatMap((a) => a.description.split(' '));
+/* the test that runs now (the `variant` fixture): one at a time in a worker */
+let running = null;
+/* the run's settings, all but `left`, for the test that runs now: an error when it says it pins one of the others
+   (`own` are those it sets itself) */
+const take = (how, left = [], own = []) => {
+  if (!running) throw new Error(`${how}: read the run's settings in a test, not as the file loads or in a hook for several tests (fixtures.mjs, \`pins\`)`);
+  const wrong = pinned(running).filter((k) => !left.includes(k) && !own.includes(k));
+  if (wrong.length) throw new Error(`it says it pins ${wrong.join(', ')}, and takes ${wrong.length > 1 ? 'them' : 'it'} from the run's settings all the same (${how}): a variant would leave it out and lose its checks`);
+  const q = new URLSearchParams(settings());
+  for (const k of left) q.delete(k);
+  return q;
+};
+export const Q = () => { take('Q()'); return settings(); };
+export const withQ = (own = '', drop = []) => {
+  const mine = new URLSearchParams(own), q = take(`withQ('${own}')`, [...drop, ...OWN], [...mine.keys()]);
+  for (const [k, v] of mine) q.set(k, v);
+  return `?${q}`;
+};
 
 /* Finding things (#39). A demo's own words are free to change, so a spec does not find a control by them: it scopes to
    the demo (`[data-demo]`), then finds the control by its role; where several of a role are there, by a hook the demo
