@@ -2,14 +2,36 @@
    assistive technology work natively; the box, tick and dot are drawn by CSS (selection.css). */
 import {
   forwardRef, useContext, useEffect, useMemo, useRef,
-  type CSSProperties, type FieldsetHTMLAttributes, type HTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode, type Ref,
+  type CSSProperties, type FieldsetHTMLAttributes, type HTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode, type Ref, type RefObject,
 } from 'react';
 import { createContext } from './context';
 import { chain, cx, mergeRefs, useMergedRefs, useControllable, type UseList, useIsoLayoutEffect, useResettable, useStableId } from './utils';
 import { useFormField } from './form-field';
+import { blank, devWarn, untitled } from './dev-warning';
 import { CheckIcon } from './icons';
 import { BadgeSlot, shownSlot } from './badge-slot';
 import { activeIn } from '@satin-glass/core';
+
+/* What names a Checkbox's or a Radio's input: the app's aria-labelledby, then its aria-label, then the label's text alone
+   (blank ones count as absent). The <label> around it would name it by all the text in it, the description too, which is
+   its description already; so with both, the input points to the label's text. With a description and no name the <label>
+   still names it, by the description: better than no name, and said in development, unless the app has a <label> of its
+   own for it */
+function useChoiceName(component: string, box: RefObject<HTMLElement | null>, id: string, label: ReactNode, description: ReactNode, labelledBy: string | undefined, ariaLabel: string | undefined) {
+  const own = blank(labelledBy) && blank(ariaLabel), nameless = own && !untitled(description) && untitled(label);
+  const seen = useRef(false);
+  useEffect(() => {
+    /* asked here, and not of DEV, which no bundler works out as it builds: a production bundle leaves the words out.
+       Loaded with no bundler at all, there is no `process` to ask, and this one is not said */
+    try {
+      if (process.env.NODE_ENV !== 'production' && nameless && (box.current?.querySelector('input')?.labels?.length ?? 1) <= 1) devWarn(seen, component, 'no name', 'it has a `description` and no name of its own, so the description is read as its name: give it a `label`, or an `aria-label`');
+    } catch { /* no bundler */ }
+  }, [nameless]);
+  return {
+    'aria-labelledby': blank(labelledBy) ? (own && !untitled(label) && shownSlot(description) ? `${id}-l` : undefined) : labelledBy,
+    'aria-label': blank(ariaLabel) ? undefined : ariaLabel,
+  };
+}
 
 /* ================================================================================================ Checkbox */
 export type CheckboxProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'size' | 'onChange' | 'checked' | 'defaultChecked'> & {
@@ -18,13 +40,15 @@ export type CheckboxProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' |
   /** shows a dash; the checked value is unchanged (e.g. "select all" with some selected) */
   indeterminate?: boolean;
   onChange?: (checked: boolean) => void;
-  /** the text beside the box; a click on it toggles the box, and it names the checkbox */
+  /** the text beside the box; a click on it toggles the box, and it alone names the checkbox (an `aria-labelledby` or
+      `aria-label` of the app's takes its place) */
   label?: ReactNode;
-  /** a smaller line under the label, read as the checkbox's description */
+  /** a smaller line under the label, read as the checkbox's description, not as part of its name: a checkbox with a
+      description and no `label` needs an `aria-label` */
   description?: ReactNode;
 };
 
-export const Checkbox = /* @__PURE__ */ forwardRef<HTMLInputElement, CheckboxProps>(function Checkbox({ checked, defaultChecked = false, indeterminate = false, onChange, label, description, className, style, disabled, id, 'aria-describedby': describedBy, ...rest }, ref) {
+export const Checkbox = /* @__PURE__ */ forwardRef<HTMLInputElement, CheckboxProps>(function Checkbox({ checked, defaultChecked = false, indeterminate = false, onChange, label, description, className, style, disabled, id, 'aria-describedby': describedBy, 'aria-labelledby': labelledBy, 'aria-label': ariaLabel, ...rest }, ref) {
   const [on, setOn, reset] = useResettable(checked, defaultChecked, onChange);
   const input = useRef<HTMLInputElement>(null);
   /* a reset of its form puts `defaultChecked` back (controlled: the app's `checked` again) without calling
@@ -36,17 +60,18 @@ export const Checkbox = /* @__PURE__ */ forwardRef<HTMLInputElement, CheckboxPro
      (a partly selected group) keeps the dash */
   useEffect(() => { if (input.current) input.current.indeterminate = indeterminate; });
   const forwarded = useMergedRefs(ref, input);
+  const box = useRef<HTMLLabelElement>(null), name = useChoiceName('Checkbox', box, iid, label, description, labelledBy, ariaLabel);
   return (
-    <label className={cx('sg-check', className)} style={style} data-disabled={disabled || undefined}>
+    <label ref={box} className={cx('sg-check', className)} style={style} data-disabled={disabled || undefined}>
       <input ref={forwarded} id={iid} type="checkbox" className="sg-check__input" checked={on} disabled={disabled}
-        aria-describedby={cx(describedBy, description ? `${iid}-d` : undefined) || undefined} onChange={(e) => { e.currentTarget.indeterminate = indeterminate; setOn(e.currentTarget.checked); }} {...rest} />
+        aria-describedby={cx(describedBy, shownSlot(description) ? `${iid}-d` : undefined) || undefined} onChange={(e) => { e.currentTarget.indeterminate = indeterminate; setOn(e.currentTarget.checked); }} {...rest} {...name} />
       <span className="sg-check__box" aria-hidden="true">
         <svg className="sg-check__mark" viewBox="0 0 16 16"><path className="sg-check__tick" d="M3.5 8.4l3 3 6-6.6" /><path className="sg-check__dash" d="M4 8h8" /></svg>
       </span>
-      {(label || description) && (
+      {(shownSlot(label) || shownSlot(description)) && (
         <span className="sg-check__text">
-          {label && <span>{label}</span>}
-          {description && <span id={`${iid}-d`} className="sg-check__desc">{description}</span>}
+          {shownSlot(label) && <span id={name['aria-labelledby'] === `${iid}-l` ? `${iid}-l` : undefined}>{label}</span>}
+          {shownSlot(description) && <span id={`${iid}-d`} className="sg-check__desc">{description}</span>}
         </span>
       )}
     </label>
@@ -101,26 +126,29 @@ export const RadioGroup = /* @__PURE__ */ forwardRef<HTMLFieldSetElement, RadioG
 export type RadioProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'size' | 'name' | 'value' | 'checked' | 'onChange'> & {
   /** what the group's `value` becomes when this radio is chosen; submitted with forms */
   value: string;
-  /** the text beside the circle; a click on it selects the radio, and it names the radio */
+  /** the text beside the circle; a click on it selects the radio, and it alone names the radio (an `aria-labelledby` or
+      `aria-label` of the app's takes its place) */
   label?: ReactNode;
-  /** a smaller line under the label, read as the radio's description */
+  /** a smaller line under the label, read as the radio's description, not as part of its name: a radio with a
+      description and no `label` needs an `aria-label` */
   description?: ReactNode;
 };
-export const Radio = /* @__PURE__ */ forwardRef<HTMLInputElement, RadioProps>(function Radio({ value, label, description, className, style, disabled, id, 'aria-describedby': describedBy, ...rest }, ref) {
+export const Radio = /* @__PURE__ */ forwardRef<HTMLInputElement, RadioProps>(function Radio({ value, label, description, className, style, disabled, id, 'aria-describedby': describedBy, 'aria-labelledby': labelledBy, 'aria-label': ariaLabel, ...rest }, ref) {
   const ctx = useContext(RadioContext);
   if (!ctx) throw new Error('Radio must be inside a RadioGroup');
   const auto = useStableId('sg-radio-i');
   const iid = id ?? auto;
   const off = disabled || ctx.disabled;
+  const box = useRef<HTMLLabelElement>(null), name = useChoiceName('Radio', box, iid, label, description, labelledBy, ariaLabel);
   return (
-    <label className={cx('sg-check', 'sg-check--radio', className)} style={style} data-disabled={off || undefined}>
+    <label ref={box} className={cx('sg-check', 'sg-check--radio', className)} style={style} data-disabled={off || undefined}>
       <input ref={ref} id={iid} type="radio" className="sg-check__input" name={ctx.name} value={value} checked={ctx.value === value} disabled={off}
-        aria-describedby={cx(describedBy, description ? `${iid}-d` : undefined) || undefined} onChange={() => ctx.set(value)} {...rest} />
+        aria-describedby={cx(describedBy, shownSlot(description) ? `${iid}-d` : undefined) || undefined} onChange={() => ctx.set(value)} {...rest} {...name} />
       <span className="sg-check__box" aria-hidden="true"><span className="sg-check__dot" /></span>
-      {(label || description) && (
+      {(shownSlot(label) || shownSlot(description)) && (
         <span className="sg-check__text">
-          {label && <span>{label}</span>}
-          {description && <span id={`${iid}-d`} className="sg-check__desc">{description}</span>}
+          {shownSlot(label) && <span id={name['aria-labelledby'] === `${iid}-l` ? `${iid}-l` : undefined}>{label}</span>}
+          {shownSlot(description) && <span id={`${iid}-d`} className="sg-check__desc">{description}</span>}
         </span>
       )}
     </label>

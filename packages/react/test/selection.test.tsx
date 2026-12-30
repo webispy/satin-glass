@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { Activity, useState } from 'react';
-import { Badge, Checkbox, RadioGroup, Radio, ChoiceList, Select, Calendar, DatePicker, Combobox, ColumnChooser, FilterBar, RangeCalendar, ThemeProvider, createTheme, type Column } from '../src';
+import { Badge, Checkbox, RadioGroup, Radio, ChoiceList, Select, Calendar, DatePicker, Combobox, ColumnChooser, FilterBar, RangeCalendar, ThemeProvider, createTheme, type Column, type RadioProps } from '../src';
 
 describe('Checkbox', () => {
   it('is a real checkbox with a label; toggles and reports', () => {
@@ -19,6 +19,59 @@ describe('Checkbox', () => {
     render(<Checkbox label="약관" description="자세한 내용" />);
     const c = screen.getByRole('checkbox');
     expect(document.getElementById(c.getAttribute('aria-describedby')!)!.textContent).toBe('자세한 내용');
+  });
+});
+
+/* the <label> around the input names it by all its text, the description too, unless it points to the label's (#811) */
+describe.each([
+  ['checkbox', Checkbox],
+  ['radio', (p: Omit<RadioProps, 'value'>) => <RadioGroup label="수단"><Radio value="a" {...p} /></RadioGroup>],
+] as const)('the name of a %s', (role, Choice) => {
+  const at = () => screen.getByRole(role);
+  it('is its label alone, with the description its description only', () => {
+    render(<Choice label="약관" description="자세한 내용" />);
+    expect(screen.getByRole(role, { name: '약관', description: '자세한 내용' })).toBe(at());
+    fireEvent.click(screen.getByText('자세한 내용'));
+    expect((at() as HTMLInputElement).checked).toBe(true);
+  });
+  it('is the app\'s aria-labelledby, then its aria-label, then the label; a blank one is none', () => {
+    const { rerender } = render(<Choice label="B" description="설명" aria-label="비교할 호출 B" />);
+    expect(screen.getByRole(role, { name: '비교할 호출 B', description: '설명' })).toBeTruthy();
+    rerender(<><span id="own">앱의 이름 B</span><Choice label="B" description="설명" aria-label="비교할 호출 B" aria-labelledby="own" /></>);
+    expect(screen.getByRole(role, { name: '앱의 이름 B' })).toBeTruthy();
+    rerender(<Choice label="B" description="설명" aria-label=" " aria-labelledby="" />);
+    expect(screen.getByRole(role, { name: 'B' })).toBeTruthy();
+    expect(at().hasAttribute('aria-label')).toBe(false);
+    rerender(<Choice aria-label="이름" description="설명" />);
+    expect(screen.getByRole(role, { name: '이름', description: '설명' })).toBeTruthy();
+  });
+  it('counts a 0 as the text it is, in the label and in the description, and nothing React draws as nothing', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { rerender, container } = render(<Choice label={0} description="설명" />);
+    expect(screen.getByRole(role, { name: '0', description: '설명' })).toBe(at());
+    rerender(<Choice label="B" description={0} />);
+    expect(screen.getByRole(role, { name: 'B', description: '0' })).toBe(at());
+    expect([...container.querySelectorAll('.sg-check__text > *')].map((n) => n.textContent)).toEqual(['B', '0']);
+    rerender(<Choice label="B" description="" />);
+    expect([at().hasAttribute('aria-labelledby'), at().hasAttribute('aria-describedby'), container.querySelectorAll('.sg-check__text > *').length]).toEqual([false, false, 1]);
+    rerender(<Choice label={false} description="" aria-label="이름" />);
+    expect(container.querySelector('.sg-check__text')).toBeNull();
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+  it('keeps the app\'s aria-describedby beside its own description', () => {
+    render(<><span id="more">더 보기</span><Choice label="B" description="설명" aria-describedby="more" /></>);
+    expect(screen.getByRole(role, { name: 'B', description: '더 보기 설명' })).toBe(at());
+  });
+  it('stays the native one where there is nothing to leave out: a label alone, or a description alone', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { rerender } = render(<Choice label="약관" />);
+    expect(screen.getByRole(role, { name: '약관' }).hasAttribute('aria-labelledby')).toBe(false);
+    rerender(<Choice description="설명" />);
+    expect(screen.getByRole(role, { name: '설명' }).hasAttribute('aria-labelledby')).toBe(false);
+    rerender(<Choice label=" " description="설명" />);
+    expect(screen.getByRole(role, { name: '설명' })).toBeTruthy();
+    warn.mockRestore();
   });
 });
 

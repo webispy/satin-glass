@@ -40,12 +40,12 @@ describe('Select names (#120)', () => {
   });
   it('aria-label alone; neither: the built-in word, in English and Korean', async () => {
     expect(await both(<Select aria-label={OWN} options={opts} />)).toEqual([[OWN], [OWN]]);
-    expect(await both(<Select options={opts} defaultValue="a" />)).toEqual([['Select…'], ['Select…']]);
+    expect(await both(<Select options={opts} defaultValue="a" />)).toEqual([['Choose…'], ['Choose…']]);
     expect(await both(ko(<Select options={opts} />))).toEqual([['선택…'], ['선택…']]);
   });
   it('a blank aria-label counts as not given', async () => {
     expect(await both(<Select label="B" aria-label="  " options={opts} />)).toEqual([['B'], ['B']]);
-    expect(await both(<Select aria-label="" options={opts} />)).toEqual([['Select…'], ['Select…']]);
+    expect(await both(<Select aria-label="" options={opts} />)).toEqual([['Choose…'], ['Choose…']]);
   });
   it('a JSX label names it as its text', async () => {
     expect(await both(<Select label={JSX_LABEL} options={opts} defaultValue="b" />)).toEqual([['Fruit kind'], ['Fruit kind']]);
@@ -99,16 +99,16 @@ describe('picker names (#120)', () => {
   it('DatePicker: the name, then what the field shows (the date or the placeholder); the panel takes the name alone', async () => {
     expect(await both(<DatePicker {...date} label="B" aria-label={OWN} defaultValue={day} />)).toEqual([[`${OWN} 5 Mar`], [OWN]]);
     expect(await both(<DatePicker {...date} label="B" defaultValue={day} />)).toEqual([['B 5 Mar'], ['B']]);
-    expect(await both(<DatePicker {...date} label="B" />)).toEqual([['B Select a date'], ['B']]);
+    expect(await both(<DatePicker {...date} label="B" />)).toEqual([['B Choose a date'], ['B']]);
     expect(await both(<DatePicker {...date} label="B" placeholder="Any day" />)).toEqual([['B Any day'], ['B']]);
-    expect(await both(<DatePicker {...date} aria-label={OWN} />)).toEqual([[`${OWN} Select a date`], [OWN]]);
+    expect(await both(<DatePicker {...date} aria-label={OWN} />)).toEqual([[`${OWN} Choose a date`], [OWN]]);
     /* neither name and the default placeholder: the placeholder alone, not the built-in words twice in Korean */
-    expect(await both(<DatePicker {...date} />)).toEqual([['Select a date'], ['Choose a date']]);
+    expect(await both(<DatePicker {...date} />)).toEqual([['Choose a date'], ['Choose a date']]);
     expect(await both(<DatePicker locale="ko-KR" />)).toEqual([['날짜 선택'], ['날짜 선택']]);
     expect(await both(<DatePicker locale="ko-KR" placeholder={null} />)).toEqual([['날짜 선택'], ['날짜 선택']]);
     expect(await both(<DatePicker {...date} placeholder="Any day" />)).toEqual([['Choose a date Any day'], ['Choose a date']]);
     expect(await both(<DatePicker {...date} defaultValue={day} />)).toEqual([['Choose a date 5 Mar'], ['Choose a date']]);
-    expect(await both(<DatePicker {...date} label="B" aria-label="  " />)).toEqual([['B Select a date'], ['B']]);
+    expect(await both(<DatePicker {...date} label="B" aria-label="  " />)).toEqual([['B Choose a date'], ['B']]);
     expect(await both(<DatePicker {...date} label={JSX_LABEL} defaultValue={day} />)).toEqual([['Fruit kind 5 Mar'], ['Fruit kind']]);
     expect(await both(<DatePicker format={() => '3월 5일'} locale="ko-KR" defaultValue={day} />)).toEqual([['날짜 선택 3월 5일'], ['날짜 선택']]);
   });
@@ -141,7 +141,7 @@ describe('picker names (#120)', () => {
     rerender(<DatePicker {...date} label={<>End<br />date</>} />);
     await waitFor(() => expect(names('dialog')).toEqual(['End date']));
     cleanup();
-    expect(await both(<DatePicker {...date} label="  " />)).toEqual([['Select a date'], ['Choose a date']]);
+    expect(await both(<DatePicker {...date} label="  " />)).toEqual([['Choose a date'], ['Choose a date']]);
   });
   it('DatePicker: the label stays visible, and the override is read from a hidden span', () => {
     render(<DatePicker {...date} label="B" aria-label={OWN} defaultValue={day} />);
@@ -165,8 +165,8 @@ describe('picker names (#120)', () => {
     /* the panel's wheels are named groups and spinbuttons: only the dialog is read here */
     expect(await both(<TimePicker {...t} label="B" aria-label={OWN} />)).toEqual([[`${OWN} 09:30`], [OWN]]);
     expect(await both(<TimePicker {...t} label="B" />)).toEqual([['B 09:30'], ['B']]);
-    expect(await both(<TimePicker {...t} aria-label={OWN} defaultValue={null} />)).toEqual([[`${OWN} Select a time`], [OWN]]);
-    expect(await both(<TimePicker locale="en-US" />)).toEqual([['Select a time'], ['Choose a time']]);
+    expect(await both(<TimePicker {...t} aria-label={OWN} defaultValue={null} />)).toEqual([[`${OWN} Choose a time`], [OWN]]);
+    expect(await both(<TimePicker locale="en-US" />)).toEqual([['Choose a time'], ['Choose a time']]);
     expect(await both(<TimePicker locale="ko-KR" />)).toEqual([['시간 선택'], ['시간 선택']]);
     expect(await both(<TimePicker {...t} label="B" aria-label=" " />)).toEqual([['B 09:30'], ['B']]);
     expect(await both(<TimePicker {...t} label={JSX_LABEL} />)).toEqual([['Fruit kind 09:30'], ['Fruit kind']]);
@@ -256,6 +256,6 @@ describe('a labelled field inside a shadow root (#120)', () => {
   it('a label still names its portalled list and panel (a JSX label: the panel by its text, the list by the built-in words)', async () => {
     const opts = [{ value: 'a', label: 'Apple' }];
     expect(await inShadow(<><Select label="F" options={opts} /><DatePicker label="B" locale="en-US" /></>)).toEqual([['F'], ['B']]);
-    expect(await inShadow(<><Select label={JSX_LABEL} options={opts} /><DatePicker label={JSX_LABEL} locale="en-US" /></>)).toEqual([['Select…'], ['Fruit kind']]);
+    expect(await inShadow(<><Select label={JSX_LABEL} options={opts} /><DatePicker label={JSX_LABEL} locale="en-US" /></>)).toEqual([['Choose…'], ['Fruit kind']]);
   });
 });

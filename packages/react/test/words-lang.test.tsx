@@ -71,7 +71,7 @@ describe('the built-in words in a theme of another language say which they are i
     const send = async () => { fireEvent.click(screen.getByText('送信')); await waitFor(() => expect(document.querySelectorAll('.sg-field__help, .sg-chip-group__error')).toHaveLength(2)); };
     show(fields());
     await send();
-    expect(said()).toEqual([['Select…', 'en-US'], ['Choose an option', 'en-US'], ['Choose an option', 'en-US']]);
+    expect(said()).toEqual([['Choose…', 'en-US'], ['Choose an option', 'en-US'], ['Choose an option', 'en-US']]);
     cleanup();
     show(fields('選択'));
     await send();

@@ -167,7 +167,7 @@ export type DateTimePickerProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 
       visible) and must contain the label's text as a word (WCAG 2.5.3). It also names the open panel. Without `label`
       or `aria-label`, the name is "Choose a date and time" ("날짜와 시간 선택" in Korean). The field's button is named by
       the name, then the date and time or the placeholder it shows; with neither `label` nor `aria-label`, nothing
-      chosen and no `placeholder`, by the placeholder alone ("Select a date and time") */
+      chosen and no `placeholder`, by the placeholder alone ("Choose a date and time") */
   'aria-label'?: string;
   /** the language of `label` and `aria-label` when they are not in the picker's language, such as a label in Korean on
       a page in English; the panel's own words keep the picker's language. A BCP 47 tag, such as 'ko' */

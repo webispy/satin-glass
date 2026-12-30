@@ -1,6 +1,6 @@
 /* #825 (R-511): what a component says of a mistake in how it is used, in development only: once per instance, the first
    twenty of a kind, and nothing of what a correct app does too */
-// components: IconButton, TabBarAction, SegmentedControl, Tab, TabBar, Select, TreeView, LineChart, RibbonChart, Heatmap, DataTable, Dialog, Sheet, ActionSheet, Drawer, Menu, MenuItem, MenuRadioGroup, Toaster
+// components: IconButton, TabBarAction, SegmentedControl, Tab, TabBar, Select, TreeView, LineChart, RibbonChart, Heatmap, DataTable, Dialog, Sheet, ActionSheet, Drawer, Menu, MenuItem, MenuRadioGroup, Toaster, Checkbox, Radio
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { StrictMode, Suspense, useLayoutEffect, useState, type ReactElement } from 'react';
 import { renderToString } from 'react-dom/server';
@@ -55,6 +55,11 @@ const WRONG: [string, (l: Lib) => ReactElement, RegExp][] = [
   ['ActionSheet with a message alone', (l) => <l.ActionSheet open onClose={noop} message="It cannot be undone" actions={[{ label: 'Delete' }]} />, /^ActionSheet: it has no name/],
   ['ActionSheet whose blank aria-labelledby hides its aria-label', (l) => <l.ActionSheet open onClose={noop} aria-labelledby=" " aria-label="Delete" actions={[]} />, /^ActionSheet: it has no name/],
   ['Drawer without a name', (l) => <l.Drawer open onClose={noop} {...{ 'aria-label': none }}>Text</l.Drawer>, /^Drawer: it has no name/],
+  ['Checkbox with a description alone', (l) => <l.Checkbox description="Once a month" />, /^Checkbox: it has a `description` and no name of its own/],
+  ['Checkbox with a blank label and names', (l) => <l.Checkbox label=" " aria-label="" aria-labelledby=" " description="Once a month" />, /^Checkbox: it has a `description`/],
+  ['Checkbox with a title, which its description comes before as a name', (l) => <l.Checkbox title="Offers" description="Once a month" />, /^Checkbox: it has a `description`/],
+  ['Checkbox described by the app too, which names nothing', (l) => <l.Checkbox aria-describedby="x" description="Once a month" />, /^Checkbox: it has a `description`/],
+  ['Radio with a description alone', (l) => <l.RadioGroup label="By" name="by"><l.Radio value="a" description="48 min" /></l.RadioGroup>, /^Radio: it has a `description` and no name of its own/],
   ['MenuItem, a link in a radio group', (l) => <Menu l={l}><l.MenuRadioGroup value="a" onChange={noop}><l.MenuItem {...{ href: '/a', value: 'a' } as object}>A</l.MenuItem></l.MenuRadioGroup></Menu>, /^MenuItem: `href` is ignored inside a MenuRadioGroup/],
   ['MenuItem, a link with `checked`', (l) => <Menu l={l}><l.MenuItem {...{ href: '/a', checked: true } as object}>A</l.MenuItem></Menu>, /^MenuItem: `checked` is ignored with `href`/],
 ];
@@ -79,7 +84,7 @@ describe.each(WRONG)('%s', (_, ui, message) => {
 
 it('says nothing of what a correct app does', async () => {
   const { IconButton, TabBarAction, SegmentedControl, Tab, TabBar, Select, TreeView, Heatmap, Tooltip, DataTable } = lib;
-  const { Dialog, Sheet, Drawer, ActionSheet, MenuItem, useToast } = lib;
+  const { Dialog, Sheet, Drawer, ActionSheet, MenuItem, useToast, Checkbox, Radio, RadioGroup } = lib;
   const Link = (p: object) => <a {...p}>Print</a>;
   const Reads = () => { useToast(); return null; };
   render(<>
@@ -107,6 +112,12 @@ it('says nothing of what a correct app does', async () => {
     <ActionSheet open onClose={noop} title="Delete?" actions={[]} /><ActionSheet open onClose={noop} aria-label="Delete" actions={[]} /><Drawer open onClose={noop} aria-label="Files" />
     {/* an item drawn on its own (a page of parts), a hook read where no toast is shown */}
     <MenuItem onSelect={noop}>Copy</MenuItem><Reads />
+    {/* a description with a name: a label, the app's own, its own <label>; and neither */}
+    <Checkbox label="Offers" description="Once a month" /><Checkbox label={<b>Offers</b>} description="Once a month" /><Checkbox aria-label="Offers" description="Once a month" /><Checkbox aria-labelledby="x" description="Once a month" />
+    <label htmlFor="own">Offers</label><Checkbox id="own" description="Once a month" /><Checkbox /><Checkbox description=" " /><Checkbox label={0} description="Once a month" />
+    <Checkbox label="Offers" description="Once a month" aria-describedby="x" />
+    <RadioGroup label="By"><Radio value="a" label="Walk" description="48 min" /><Radio value="b" aria-label="Bike" description="17 min" />
+      <label htmlFor="own-c">Bus</label><Radio id="own-c" value="c" description="21 min" /><Radio value="d" label={0} description="none" /></RadioGroup>
   </>);
   await act(async () => {});
   expect(said()).toEqual([]);

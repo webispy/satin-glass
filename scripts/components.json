@@ -1667,7 +1667,7 @@
    "suites": []
   },
   "Checkbox": {
-   "src": "selection.tsx:27-54",
+   "src": "selection.tsx:51-79",
    "category": "selection",
    "uses": [],
    "usedBy": [
@@ -1676,6 +1676,13 @@
    ],
    "consumers": [],
    "internals": [
+    "badge-slot:emptySlot",
+    "badge-slot:shownSlot",
+    "dev-warning:MAX_SAID",
+    "dev-warning:blank",
+    "dev-warning:devWarn",
+    "dev-warning:said",
+    "dev-warning:untitled",
     "form-field:FIELD",
     "form-field:blocking",
     "form-field:checks",
@@ -1693,6 +1700,8 @@
     "form-field:useFormField",
     "form-field:watch",
     "form-field:watched",
+    "selection:useChoiceName",
+    "utils:DEV",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
@@ -1993,7 +2002,7 @@
    ]
   },
   "ChoiceList": {
-   "src": "selection.tsx:178-254",
+   "src": "selection.tsx:206-282",
    "category": "selection",
    "uses": [
     "CheckIcon",
@@ -7672,17 +7681,26 @@
    ]
   },
   "Radio": {
-   "src": "selection.tsx:109-128",
+   "src": "selection.tsx:136-156",
    "category": "selection",
    "uses": [],
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "badge-slot:emptySlot",
+    "badge-slot:shownSlot",
     "context:COPY",
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "dev-warning:MAX_SAID",
+    "dev-warning:blank",
+    "dev-warning:devWarn",
+    "dev-warning:said",
+    "dev-warning:untitled",
     "selection:RadioContext",
+    "selection:useChoiceName",
+    "utils:DEV",
     "utils:cx",
     "utils:idSafe",
     "utils:useStableId"
@@ -7716,7 +7734,7 @@
    ]
   },
   "RadioGroup": {
-   "src": "selection.tsx:78-99",
+   "src": "selection.tsx:103-124",
    "category": "selection",
    "uses": [],
    "usedBy": [],
@@ -13088,6 +13106,7 @@
      "AppBar",
      "BadgeAnchor",
      "Banner",
+     "Checkbox",
      "ChoiceList",
      "Citation",
      "Dialog",
@@ -13097,6 +13116,7 @@
      "ListSection",
      "Meter",
      "NavigationPage",
+     "Radio",
      "Sheet",
      "Sidebar",
      "SidebarItem",
@@ -13117,6 +13137,7 @@
      "ActionSheet",
      "AppBar",
      "Banner",
+     "Checkbox",
      "ChoiceList",
      "Citation",
      "Dialog",
@@ -13125,6 +13146,7 @@
      "ListItem",
      "ListSection",
      "Meter",
+     "Radio",
      "Sheet",
      "Sidebar",
      "SidebarItem",
@@ -15995,6 +16017,7 @@
      "ActionSheet",
      "BarChart",
      "CalendarHeatmap",
+     "Checkbox",
      "DataTable",
      "Dialog",
      "DonutChart",
@@ -16003,6 +16026,7 @@
      "IconButton",
      "LineChart",
      "MenuItem",
+     "Radio",
      "RibbonChart",
      "ScatterChart",
      "SegmentedControl",
@@ -16025,6 +16049,7 @@
      "ActionSheet",
      "BarChart",
      "CalendarHeatmap",
+     "Checkbox",
      "DataTable",
      "Dialog",
      "DonutChart",
@@ -16033,6 +16058,7 @@
      "IconButton",
      "LineChart",
      "MenuItem",
+     "Radio",
      "RibbonChart",
      "ScatterChart",
      "SegmentedControl",
@@ -16055,6 +16081,7 @@
      "ActionSheet",
      "BarChart",
      "CalendarHeatmap",
+     "Checkbox",
      "DataTable",
      "Dialog",
      "DonutChart",
@@ -16063,6 +16090,7 @@
      "IconButton",
      "LineChart",
      "MenuItem",
+     "Radio",
      "RibbonChart",
      "ScatterChart",
      "SegmentedControl",
@@ -16150,6 +16178,7 @@
      "BarChart",
      "CalendarHeatmap",
      "Card",
+     "Checkbox",
      "ChipGroup",
      "DataTable",
      "Dialog",
@@ -16158,6 +16187,7 @@
      "Heatmap",
      "IconButton",
      "LineChart",
+     "Radio",
      "RibbonChart",
      "ScatterChart",
      "SegmentedControl",
@@ -16191,8 +16221,10 @@
     "lines": "42-43",
     "owners": [
      "ActionSheet",
+     "Checkbox",
      "Dialog",
      "Drawer",
+     "Radio",
      "Sheet"
     ]
    },
@@ -20640,15 +20672,23 @@
   ],
   "selection.tsx": [
    {
+    "name": "useChoiceName",
+    "lines": "15-34",
+    "owners": [
+     "Checkbox",
+     "Radio"
+    ]
+   },
+   {
     "name": "Checkbox",
-    "lines": "27-54",
+    "lines": "51-79",
     "owners": [
      "Checkbox"
     ]
    },
    {
     "name": "RadioContext",
-    "lines": "58",
+    "lines": "83",
     "owners": [
      "Radio",
      "RadioGroup"
@@ -20656,21 +20696,21 @@
    },
    {
     "name": "RadioGroup",
-    "lines": "78-99",
+    "lines": "103-124",
     "owners": [
      "RadioGroup"
     ]
    },
    {
     "name": "Radio",
-    "lines": "109-128",
+    "lines": "136-156",
     "owners": [
      "Radio"
     ]
    },
    {
     "name": "ChoiceList",
-    "lines": "178-254",
+    "lines": "206-282",
     "owners": [
      "ChoiceList"
     ]
@@ -23548,6 +23588,7 @@
      "ActionSheet",
      "BarChart",
      "CalendarHeatmap",
+     "Checkbox",
      "DataTable",
      "Dialog",
      "DonutChart",
@@ -23556,6 +23597,7 @@
      "IconButton",
      "LineChart",
      "MenuItem",
+     "Radio",
      "RibbonChart",
      "ScatterChart",
      "SegmentedControl",
@@ -24194,7 +24236,7 @@
    },
    {
     "name": "en",
-    "lines": "14-327",
+    "lines": "14-329",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -24272,7 +24314,7 @@
    },
    {
     "name": "ko",
-    "lines": "332-488",
+    "lines": "334-490",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -24350,7 +24392,7 @@
    },
    {
     "name": "cached",
-    "lines": "490-502",
+    "lines": "492-504",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -24428,7 +24470,7 @@
    },
    {
     "name": "languageOf",
-    "lines": "503-507",
+    "lines": "505-509",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -24506,7 +24548,7 @@
    },
    {
     "name": "messagesFor",
-    "lines": "509-510",
+    "lines": "511-512",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -24584,7 +24626,7 @@
    },
    {
     "name": "wordsScope",
-    "lines": "512-516",
+    "lines": "514-518",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -24661,7 +24703,7 @@
    },
    {
     "name": "clean",
-    "lines": "526-541",
+    "lines": "528-543",
     "owners": [
      "ThemeProvider",
      "describeWeekdays"
@@ -24669,21 +24711,21 @@
    },
    {
     "name": "deepMerge",
-    "lines": "542-546",
+    "lines": "544-548",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "addMessages",
-    "lines": "547-553",
+    "lines": "549-555",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "supplied",
-    "lines": "555-556",
+    "lines": "557-558",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -24736,7 +24778,7 @@
    },
    {
     "name": "isSupplied",
-    "lines": "557-558",
+    "lines": "559-560",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -24787,7 +24829,7 @@
    },
    {
     "name": "mergeMessages",
-    "lines": "560-581",
+    "lines": "562-583",
     "owners": [
      "ThemeProvider",
      "describeWeekdays"

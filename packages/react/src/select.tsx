@@ -48,7 +48,7 @@ export type SelectProps<T extends string = string> = Omit<ButtonHTMLAttributes<H
       empty; it is kept, and shown once `options` has it */
   value?: T | null;
   defaultValue?: T | null; onChange?: (value: T) => void;
-  /** shown while nothing is chosen (default "Select…") */
+  /** shown while nothing is chosen (default "Choose…") */
   placeholder?: ReactNode;
   /** the visible label (above the field; inside the pill for 'filter'); it names the select */
   label?: ReactNode;
@@ -79,7 +79,7 @@ export type SelectProps<T extends string = string> = Omit<ButtonHTMLAttributes<H
   id?: string; className?: string; style?: CSSProperties;
   /** the select's accessible name. With `label`, it takes the place of the name the label gives (the label stays
       visible) and must contain the label's text as a word (WCAG 2.5.3): label "B", aria-label "Call to compare (B)";
-      the label's text is best at the start. It also names the open list. Without either, the select is named "Select…"
+      the label's text is best at the start. It also names the open list. Without either, the select is named "Choose…"
       ("선택…" in Korean). The chosen option is the select's value, not part of its name */
   'aria-label'?: string;
 };
