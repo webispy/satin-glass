@@ -143,7 +143,7 @@ export function Showcase() {
       </Sheet>
       <Sheet open={search} onClose={() => { setSearch(false); setQ(''); }} height="full" aria-label={t({ en: 'Search', ko: '검색' })}>
         <Stack gap={4}>
-          <SearchField value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} placeholder={t({ en: 'Search places', ko: '장소 검색' })} autoFocus />
+          <SearchField value={q} onChange={(e) => setQ(e.target.value)} placeholder={t({ en: 'Search places', ko: '장소 검색' })} autoFocus />
           <List>{found.map((p) => <ListItem key={p.name} title={p.name} subtitle={p.dist} chevron onClick={() => { setHero(PLACES.indexOf(p)); setSearch(false); setQ(''); }} />)}</List>
           {!found.length && <Text tone="secondary" style={{ textAlign: 'center', padding: 24 }}>{t({ en: 'No results', ko: '결과가 없어요' })}</Text>}
         </Stack>

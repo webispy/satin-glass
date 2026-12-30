@@ -152,12 +152,12 @@ export function Inputs() {
         ko="여러 줄 필드(multiline)는 세 줄 높이로 시작해 글에 맞춰 늘어나고 줄어듭니다. 상한은 없지만 maxRows를 지정하면 그 줄 수에서 멈추고, 넘치는 글은 필드 안에서 스크롤됩니다." />}>
         <div className="grid grid--2">
           <Demo col>
-            <TextField label={t({ en: 'Place name', ko: '장소 이름' })} placeholder={t({ en: 'e.g. Heron Point', ko: '예: 헤론 포인트' })} value={name} onChange={(e) => setName(e.target.value)} clearable onClear={() => setName('')} helperText={t({ en: 'Shown on the map and in lists', ko: '지도와 목록에 보이는 이름' })} />
+            <TextField label={t({ en: 'Place name', ko: '장소 이름' })} placeholder={t({ en: 'e.g. Heron Point', ko: '예: 헤론 포인트' })} value={name} onChange={(e) => setName(e.target.value)} clearable helperText={t({ en: 'Shown on the map and in lists', ko: '지도와 목록에 보이는 이름' })} />
             <TextField label={t({ en: 'Email', ko: '이메일' })} type="email" defaultValue="hello@" error={t({ en: 'Enter a valid email address', ko: '이메일 형식이 아니에요' })} />
           </Demo>
           <Demo col>
             <SearchField placeholder={t({ en: 'Search places or addresses', ko: '장소, 주소 검색' })} onCancel={() => {}} />
-            <TextField label={t({ en: 'Notes', ko: '메모' })} multiline maxRows={6} value={notes} onChange={(e) => setNotes(e.target.value)} clearable onClear={() => setNotes('')} placeholder={t({ en: 'Directions, parking…', ko: '가는 길, 주차 정보…' })} />
+            <TextField label={t({ en: 'Notes', ko: '메모' })} multiline maxRows={6} value={notes} onChange={(e) => setNotes(e.target.value)} clearable placeholder={t({ en: 'Directions, parking…', ko: '가는 길, 주차 정보…' })} />
           </Demo>
         </div>
         <Usage example={InputsTextField} code={inputsTextFieldSrc} />
@@ -1187,7 +1187,7 @@ function AttachedSidebarDemo() {
   return (
     <Demo style={{ padding: 0, height: 360, gap: 0, flexWrap: 'nowrap', alignItems: 'stretch', overflow: 'hidden' }} data-demo="sidebar-attached">
       <Sidebar attached className="docs-attached__bar" aria-label={t({ en: 'Workspace', ko: '작업 공간' })}
-        header={<SearchField value={query} onChange={(e) => setQuery(e.target.value)} onClear={() => setQuery('')} placeholder={t({ en: 'Find a project', ko: '프로젝트 찾기' })} label={t({ en: 'Find a project', ko: '프로젝트 찾기' })} />}
+        header={<SearchField value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t({ en: 'Find a project', ko: '프로젝트 찾기' })} label={t({ en: 'Find a project', ko: '프로젝트 찾기' })} />}
         footer={<Button variant="tinted" size="sm" block startIcon={<Plus />}>{t({ en: 'New project', ko: '새 프로젝트' })}</Button>}>
         {views.map((v) => <SidebarItem key={v.id} icon={v.icon} count={v.count} selected={current === v.id} onClick={() => setCurrent(v.id)}>{v.label}</SidebarItem>)}
         <SidebarSection header={t({ en: 'Projects', ko: '프로젝트' })}>

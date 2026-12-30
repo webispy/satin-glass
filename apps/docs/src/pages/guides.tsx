@@ -507,8 +507,8 @@ export function Forms() {
             </table>
           </div>
           <Banner tone="info" title={t({ en: 'Only TextField and SearchField pass the change event', ko: 'change 이벤트를 넘기는 것은 TextField와 SearchField뿐입니다' })}>
-            <L en={<>Their <Code>onChange</Code> is the input's own: read <Code>event.target.value</Code>. Every other field calls <Code>onChange</Code> with the value itself, so a handler written for one kind does not fit the other. The clear button (in a SearchField, or a TextField with <Code>clearable</Code>) calls <Code>onClear</Code>, not <Code>onChange</Code>: empty the value your app keeps there.</>}
-              ko={<>두 필드의 <Code>onChange</Code>는 input의 것이므로 <Code>event.target.value</Code>를 읽습니다. 나머지 필드는 모두 <Code>onChange</Code>에 값을 바로 넘깁니다. 그래서 한쪽에 맞춰 쓴 핸들러를 다른 쪽에 그대로 쓸 수 없습니다. 지우기 버튼(SearchField나 <Code>clearable</Code>을 지정한 TextField)은 <Code>onChange</Code>가 아니라 <Code>onClear</Code>를 호출하므로, 앱이 갖고 있는 값은 거기서 비우세요.</>} />
+            <L en={<>Their <Code>onChange</Code> is the input's own: read <Code>event.target.value</Code>. Every other field calls <Code>onChange</Code> with the value itself, so a handler written for one kind does not fit the other. The clear button (in a SearchField, or a TextField with <Code>clearable</Code>) edits the field too: it calls <Code>onChange</Code> with the field empty, then <Code>onClear</Code>. Update the value in <Code>onChange</Code>, and keep <Code>onClear</Code> for what belongs to the button alone.</>}
+              ko={<>두 필드의 <Code>onChange</Code>는 input의 것이므로 <Code>event.target.value</Code>를 읽습니다. 나머지 필드는 모두 <Code>onChange</Code>에 값을 바로 넘깁니다. 그래서 한쪽에 맞춰 쓴 핸들러를 다른 쪽에 그대로 쓸 수 없습니다. 지우기 버튼(SearchField나 <Code>clearable</Code>을 지정한 TextField)을 눌러도 일반 입력처럼 필드가 빈 상태로 <Code>onChange</Code>를 호출하고, 이어서 <Code>onClear</Code>를 호출합니다. 값은 <Code>onChange</Code>에서 바꾸고, <Code>onClear</Code>는 버튼을 눌렀을 때만 할 일에 쓰세요.</>} />
           </Banner>
           <p><L en={<>A field adds its value only with a <Code>name</Code>, and not while it is disabled; RadioGroup makes up a name when it has none, so pass one for a key you can rely on. <Code>onChange</Code> of Select, DatePicker, DateRangePicker, TimePicker, DateTimePicker and ChipGroup is called with a value, never with the empty one: the app empties those fields, and the form's reset puts back their default, which is empty unless set. The four pickers can also have a Clear button (<Code>clearable</Code>), which calls <Code>onClear</Code>; with a controlled <Code>value</Code>, set it to <Code>null</Code> there.</>}
             ko={<>필드는 <Code>name</Code>이 있고 비활성 상태가 아닐 때만 폼 데이터에 값을 넣습니다. RadioGroup은 name이 없으면 직접 만들어 쓰므로, 정해진 키가 필요하면 name을 지정하세요. Select, DatePicker, DateRangePicker, TimePicker, DateTimePicker, ChipGroup의 <Code>onChange</Code>는 빈 값으로 호출되지 않습니다. 이 필드들은 앱에서 직접 비웁니다. 폼을 초기화하면 기본값으로 돌아가며, 기본값을 정하지 않았으면 비워집니다. 날짜와 시간 선택기 네 가지에는 지우기 버튼도 넣을 수 있습니다(<Code>clearable</Code>). 이 버튼을 누르면 <Code>onClear</Code>가 호출되므로, <Code>value</Code>를 앱이 제어한다면 <Code>onClear</Code>에서 <Code>null</Code>로 바꾸세요.</>} /></p>
@@ -630,9 +630,16 @@ export function OrderForm({ onOrder }: { onOrder: (order: Order) => void }) {
     </form>
   );
 }`}</Snippet>
-          <p><L en={<>A <Code>SearchField</Code> needs one more line: its clear button does not tell <Code>register</Code>, so a search submitted with Enter would still send the old text.</>}
-            ko={<><Code>SearchField</Code>에는 한 줄이 더 필요합니다. 지우기 버튼은 <Code>register</Code>에 알리지 않으므로, 지운 뒤 Enter로 제출하면 이전 텍스트가 그대로 전송됩니다.</>} /></p>
-          <Snippet lang="tsx">{`<SearchField label="Orders" {...register('q')} onClear={() => setValue('q', '')} />`}</Snippet>
+          <p><L en={<><Code>register</Code> leaves the text to the input, and React Hook Form's <Code>setValue</Code> and <Code>reset</Code> write into it without an event. The text updates, but the clear button may not appear or go to match. When your code also sets or resets a field with a clear button, use <Code>Controller</Code>.</>}
+            ko={<><Code>register</Code>를 쓰면 텍스트는 input이 갖고 있고, React Hook Form의 <Code>setValue</Code>와 <Code>reset</Code>은 이벤트 없이 input의 값을 직접 바꿉니다. 이때 텍스트는 바뀌어도 지우기 버튼은 그에 맞춰 나타나거나 사라지지 않을 수 있습니다. 지우기 버튼이 있는 필드의 값을 코드에서도 바꾸거나 초기화한다면 <Code>Controller</Code>를 쓰세요.</>} /></p>
+          <p><L en={<>The Clear button of DatePicker, DateRangePicker, TimePicker and DateTimePicker calls only <Code>onClear</Code>, so pass the empty value on from there:</>}
+            ko={<>DatePicker, DateRangePicker, TimePicker, DateTimePicker의 지우기 버튼은 <Code>onClear</Code>만 호출하므로, 거기서 빈 값을 넘겨 주세요.</>} /></p>
+          <Snippet lang="tsx">{`<Controller name="day" control={control}
+  render={({ field }) => (
+    <DatePicker label="Day" clearable onClear={() => field.onChange(null)} {...field} />
+  )} />`}</Snippet>
+          <p><L en={<>Other form libraries fit the same way: a function that takes a value goes straight into <Code>onChange</Code>, such as <Code>field.handleChange</Code> in TanStack Form. In Formik, name the field: <Code>{"onChange={(size) => setFieldValue('size', size)}"}</Code>. Its <Code>handleChange</Code> takes an event, so it suits only <Code>TextField</Code> and <Code>SearchField</Code>.</>}
+            ko={<>다른 폼 라이브러리도 같은 방식으로 연결합니다. TanStack Form의 <Code>field.handleChange</Code>처럼 값을 받는 함수는 <Code>onChange</Code>에 바로 넘깁니다. Formik에서는 필드 이름을 함께 넘깁니다(<Code>{"onChange={(size) => setFieldValue('size', size)}"}</Code>). Formik의 <Code>handleChange</Code>는 이벤트를 받으므로 <Code>TextField</Code>와 <Code>SearchField</Code>에만 맞습니다.</>} /></p>
           <p><L en={<>When a submit fails, the form library focuses the first invalid field through its <Code>ref</Code>. That works where the <Code>ref</Code> lands on what takes the focus:</>}
             ko={<>제출이 막히면 폼 라이브러리는 <Code>ref</Code>로 첫 번째 잘못된 필드에 포커스를 줍니다. <Code>ref</Code>가 포커스를 받는 요소를 가리킬 때만 동작합니다.</>} /></p>
           <div className="api__scroll" tabIndex={0} role="region" aria-label={t({ en: 'Where each ref lands', ko: 'ref가 가리키는 요소' })}>
@@ -664,8 +671,8 @@ export function OrderForm({ onOrder }: { onOrder: (order: Order) => void }) {
         focus: () => el.querySelector<HTMLElement>('[tabindex="0"]')?.focus(),
       })} />
   )} />`}</Snippet>
-          <p><L en={<><Code>NumberField</Code> calls <Code>onChange</Code> when a new, valid number is committed (on leaving the field, Enter, a step or a submit), not at each keystroke, so a rule checked while typing sees the last committed number.</>}
-            ko={<><Code>NumberField</Code>는 글자를 입력할 때마다가 아니라 올바른 새 숫자가 확정될 때(필드를 벗어나거나, Enter를 누르거나, 값을 한 단계 바꾸거나, 폼을 제출할 때) <Code>onChange</Code>를 호출합니다. 입력 중에 실행되는 검증 규칙에는 마지막으로 확정된 숫자가 전달됩니다.</>} /></p>
+          <p><L en={<><Code>NumberField</Code> calls <Code>onChange</Code> when a new, valid number is committed (on leaving the field, Enter, a step or a submit), not at each keystroke, so a rule checked while typing sees the last committed number. Submit through the form, with a submit button or <Code>form.requestSubmit()</Code>: calling the library's submit function by itself skips a number still being typed.</>}
+            ko={<><Code>NumberField</Code>는 글자를 입력할 때마다가 아니라 올바른 새 숫자가 확정될 때(필드를 벗어나거나, Enter를 누르거나, 값을 한 단계 바꾸거나, 폼을 제출할 때) <Code>onChange</Code>를 호출합니다. 입력 중에 실행되는 검증 규칙에는 마지막으로 확정된 숫자가 전달됩니다. 제출 버튼이나 <Code>form.requestSubmit()</Code>으로 폼을 통해 제출하세요. 라이브러리의 제출 함수만 직접 호출하면 아직 입력 중인 숫자는 반영되지 않습니다.</>} /></p>
         </div>
       </Section>
     </Page>

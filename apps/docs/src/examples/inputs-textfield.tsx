@@ -10,7 +10,7 @@ export default function Example() {
     <Stack gap={4} style={{ maxWidth: 360 }}>
       <TextField label="Email" type="email" value={email}
         onChange={(e) => setEmail(e.target.value)} onBlur={() => setTouched(true)}
-        clearable onClear={() => setEmail('')}
+        clearable
         helperText="We send the receipt here"
         error={invalid ? 'Enter a valid email address' : undefined} />
       {/* three lines to start, then a line at a time up to six; past six the text scrolls inside */}

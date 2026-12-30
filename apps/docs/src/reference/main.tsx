@@ -132,7 +132,7 @@ function Reference() {
   const search = (
     <div className="ref__search">
       {/* named for what it does, narrowing the list beside the page: the index has a search of its own over its entries */}
-      <SearchField aria-label={t({ en: 'Filter reference list', ko: '레퍼런스 목록 필터' })} placeholder={t({ en: 'Filter…', ko: '필터…' })} value={q} onChange={(e) => setQ(e.target.value)} clearable onClear={() => setQ('')} />
+      <SearchField aria-label={t({ en: 'Filter reference list', ko: '레퍼런스 목록 필터' })} placeholder={t({ en: 'Filter…', ko: '필터…' })} value={q} onChange={(e) => setQ(e.target.value)} clearable />
     </div>
   );
   return (
