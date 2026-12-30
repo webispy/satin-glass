@@ -3,7 +3,8 @@
 // surfaces' clipping and the display settings.
 // usage: node tests/e2e/run.mjs with E2E_FILES=spec/interact.spec.mjs; or by hand against a served docs build, one case:
 //   BROWSER=webkit npx playwright test --config tests/e2e/playwright.config.mjs spec/interact -g 'sheet' --trace on
-//   (Q for settings, as run.mjs sets it for the variants: Q='?motion=calm')
+//   (Q for settings, as run.mjs sets it for the variants: Q='?motion=calm'; a test that sets them all itself says so,
+//   with `pins`, and the variants of run.mjs leave it out)
 // components: Badge, BadgeAnchor, Button, IconButton, Stepper, Switch, Tabs   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
 // covers: controls, navigation, overlays, layout   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
 //
@@ -19,21 +20,20 @@
 // were. The demos' words are the docs pages' own (L, from their t({ en, ko })) and the components' built-in words
 // (words.mjs), so the suite reads the docs in either language (#39). The page errors of every test are checked
 // together at the end of the run (line-reporter.mjs).
-import { test, check, skip, engine, pw, hook, L } from '../fixtures.mjs';
+import { test, check, skip, pins, Q, THEME, MOTION, engine, pw, hook, L } from '../fixtures.mjs';
 import { words } from '../words.mjs';
 
 test.use({ pageOptions: { viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 } });
 
-/* Q: display settings for the whole run, e.g. Q='?motion=calm' or Q='?mode=dark&hc=1&rt=1' */
-const Q = process.env.Q || '';
-const reduced = /[?&]rm=1/.test(Q);
+/* Q(): display settings for the whole run, e.g. Q='?motion=calm' or Q='?mode=dark&hc=1&rt=1' */
+const reduced = () => /[?&]rm=1/.test(Q());
 /* until the page has answered (pw.quiet); the time given is now only how long a stalled runner may take, three times it, 3 s at least */
 const settle = (p, ms = 600) => pw.quiet(p, { max: Math.max(3000, ms * 3) });
 /* a docs page, loaded: until its own content has replaced the Suspense fallback (an empty .docs__page), then still; it
    says whether it came */
 const PAGE_IN = () => !!document.querySelector('.docs__page:not([data-e2e-old]):not(:empty):not([role=alert])');
 const go = async (p, id) => {
-  await p.goto(`${pw.GALLERY}/${Q}#/${id}`);
+  await p.goto(`${pw.GALLERY}/${Q()}#/${id}`);
   const came = await pw.until(p, PAGE_IN, null, { max: 10000 });
   await settle(p, 900);
   return came;
@@ -269,12 +269,12 @@ test('badges', async ({ newPage }) => {
   await more.click();
   const arrive = await after(true);
   check('badges: one that arrives while the user looks pops in once (with reduced motion, a fade)', lists && arrive.length === 1
-    && (reduced ? arrive[0].every((f) => f.transform === undefined) && arrive[0][0].opacity === 0 && arrive[0].at(-1).opacity === 1 : arrive[0][0].transform === 'scale(0.4)'), JSON.stringify(arrive));
+    && (reduced() ? arrive[0].every((f) => f.transform === undefined) && arrive[0][0].opacity === 0 && arrive[0].at(-1).opacity === 1 : arrive[0][0].transform === 'scale(0.4)'), JSON.stringify(arrive));
   await more.click();
-  const bump = await after(!reduced);
+  const bump = await after(!reduced());
   /* the second message counted (a bump not made because the count never changed would pass with reduced motion) */
   const count = await demo.locator('.sg-badge').textContent();
-  check('badges: a new count bumps it once (with reduced motion, not at all)', count?.trim() === '2' && (reduced ? bump.length === 0 : bump.length === 1 && bump[0][0].transform === 'scale(1.28)'), JSON.stringify({ bump, count }));
+  check('badges: a new count bumps it once (with reduced motion, not at all)', count?.trim() === '2' && (reduced() ? bump.length === 0 : bump.length === 1 && bump[0][0].transform === 'scale(1.28)'), JSON.stringify({ bump, count }));
 });
 
 /* ================================================================ tab badge geometry */
@@ -323,7 +323,7 @@ test('page control', async ({ newPage }) => {
     return { hc: !!c.closest('[data-sg-theme]')?.matches(`[data-sg-theme$="-hc"], [data-sg-contrast="more"]${matchMedia('(prefers-contrast: more)').matches ? ', [data-sg-contrast="system"]' : ''}`), glass: c.classList.contains('sg-pagecontrol--glass'), label: tok('--sg-label'), secondary: tok('--sg-label-secondary'), accent: tok('--sg-accent-text'), dots };
   }));
   check('page control: the other pages\' dots are opaque, in the secondary label colour and 3:1 or more on the page in a high-contrast theme, and faded to 0.28 in the default themes; the current dot is fully opaque (#600)',
-    paint.length === 2 && paint.some((c) => c.glass) && paint.some((c) => !c.glass) && paint.every((c) => c.hc === /[?&]hc=1/.test(Q)) && paint.every((c) => {
+    paint.length === 2 && paint.some((c) => c.glass) && paint.some((c) => !c.glass) && paint.every((c) => c.hc === /[?&]hc=1/.test(Q())) && paint.every((c) => {
       const others = c.dots.filter((d) => !d.current), current = c.dots.filter((d) => d.current);
       return others.length === 4 && current.length === 1 && current[0].opacity === '1' && current[0].color === c.accent && current[0].fill === c.accent
         && others.every((d) => (c.hc ? d.opacity === '1' && d.color === c.secondary && d.fill === c.secondary && (c.glass || d.ratio >= 3) : d.opacity === '0.28' && d.color === c.label && d.fill === c.label));
@@ -589,7 +589,7 @@ test('chips', async ({ newPage }) => {
   const bg = (l) => l.evaluate((e) => getComputedStyle(e).backgroundColor);
   const look = await off.evaluate((e) => ({ opacity: getComputedStyle(e).opacity, cursor: getComputedStyle(e).cursor }));
   /* in high contrast it is not dimmed: a dashed edge says so (#608 R-100, parts.spec.mjs) */
-  check('chip: a disabled chip is dimmed (in high contrast, edged with dashes instead), with the default cursor', look.opacity === (/[?&]hc=1/.test(Q) ? '1' : '0.42') && look.cursor === 'default', JSON.stringify(look));
+  check('chip: a disabled chip is dimmed (in high contrast, edged with dashes instead), with the default cursor', look.opacity === (/[?&]hc=1/.test(Q()) ? '1' : '0.42') && look.cursor === 'default', JSON.stringify(look));
   const [offBg, onBg] = [await bg(off), await bg(on)];
   await off.hover(); await settle(p, 250); const offHover = await bg(off);
   await on.hover(); await settle(p, 250); const onHover = await bg(on);
@@ -609,7 +609,7 @@ test('chips', async ({ newPage }) => {
    it, so the theme's own colours are what is read. The theme read from the page is the one this run asked for (Q) */
 test('pale fills in high contrast', async ({ newPage }) => {
   const p = await newPage();
-  const hc = /[?&]hc=1/.test(Q);
+  const hc = /[?&]hc=1/.test(Q());
   const look = (loc) => loc.evaluateAll((es) => es.filter((e) => e.getClientRects().length).map((e) => {
     const as = (v) => { const s = document.createElement('span'); s.style.boxShadow = v; e.append(s); const r = getComputedStyle(s).boxShadow; s.remove(); return r; };
     return {
@@ -1292,7 +1292,7 @@ test('motion: the app bar\'s glass', async ({ newPage }) => {
   /* reduced transparency (#303): unpainted at the top too, where nothing is under the bar yet; the solid plate comes in
      when content reaches it, where the glass would (the settings suite checks the material: no blur, alpha 0 and 255).
      Both read at rest: the top before the scroll, the plate once its fade has settled */
-  if (/rt=1/.test(Q)) {
+  if (/rt=1/.test(Q())) {
     await settle(p, 500);
     const settled = await barAlpha();
     check('app bar (reduce transparency): unpainted at the top, solid once content is under it', atTop[0] === 0 && atTop[1] < 0.02 && settled[0] > 0 && settled[1] === 1,
@@ -1556,10 +1556,10 @@ test('display settings', async ({ newPage }) => {
 
 /* ================================================================ #610: lively, and nothing out of place (design language §5) */
 /* the animations are held and put at each 8 ms of their time, so what is read is the motion as designed, whatever the
-   machine's frames */
-const LIVELY = 'lang=ko&rm=0&motion=lively';
+   machine's frames. The pages are opened with settings of their own (LIVELY, the theme as it comes), whatever the run's */
+const LIVELY = 'lang=ko&rm=0&motion=lively', ALONE = pins(...THEME, ...MOTION);
 const openAt = async (newPage, id) => { const p = await newPage(); await p.goto(`${pw.GALLERY}/?${LIVELY}#/${id}`); await pw.until(p, () => !!document.querySelector('.docs__page [data-demo]'), null, { max: 10000 }); await pw.quiet(p); return p; };
-test('#610: a select\'s list blooms close to its field\'s width and still swings', async ({ newPage }) => {
+test('#610: a select\'s list blooms close to its field\'s width and still swings', ALONE, async ({ newPage }) => {
   const p = await openAt(newPage, 'selection');
   const field = p.locator('.docs__page [aria-haspopup="listbox"]').first();
   await field.scrollIntoViewIfNeeded(); await pw.quiet(p);
@@ -1574,7 +1574,7 @@ test('#610: a select\'s list blooms close to its field\'s width and still swings
   });
   check('the list is never much narrower than its field, nor more than 3 px wider a side, and swings past its height', r.min > -r.w * 0.1 && r.max > 0 && r.max <= 6 && r.tall > r.h * 1.04, JSON.stringify(r));
 });
-test('#610: a dialog\'s scrim leaves with it', async ({ newPage }) => {
+test('#610: a dialog\'s scrim leaves with it', ALONE, async ({ newPage }) => {
   const p = await openAt(newPage, 'overlays');
   await hook(p.locator('[data-demo="dialogs-sheets"]'), 'button', 'delete-place').click();
   await p.locator('.sg-dialog').waitFor(); await pw.quiet(p);
@@ -1591,7 +1591,7 @@ test('#610: a dialog\'s scrim leaves with it', async ({ newPage }) => {
   });
   check('the scrim and the dialog fade together, in the same time and by one curve', r.panel.length > 0 && r.scrim.length > 0 && r.panel[0] === r.scrim[0] && r.out.every(([x, y]) => Math.abs(x - y) < 0.02), JSON.stringify(r));
 });
-test('#610: a scrim turned round half-way leaves with its panel all the same', async ({ newPage }) => {
+test('#610: a scrim turned round half-way leaves with its panel all the same', ALONE, async ({ newPage }) => {
   const p = await openAt(newPage, 'overlays');
   const open = hook(p.locator('[data-demo="dialogs-sheets"]'), 'button', 'edit-place');
   await p.setViewportSize({ width: 390, height: 844 }); await pw.quiet(p);
@@ -1610,7 +1610,7 @@ test('#610: a scrim turned round half-way leaves with its panel all the same', a
 });
 const need = (ok, what) => { if (!ok) throw new Error(what); };
 /* #806: the second press of a double click on what opened a panel fell on the panel's new scrim and dismissed it */
-test('#806: a double click on the trigger leaves the panel open', async ({ newPage }) => {
+test('#806: a double click on the trigger leaves the panel open', ALONE, async ({ newPage }) => {
   const p = await openAt(newPage, 'overlays');
   /* a point of the scrim well away from the panel and from where the trigger was pressed */
   const far = (sel, [x, y]) => p.evaluate(([sel, x, y]) => {
@@ -1657,7 +1657,7 @@ test('#806: a double click on the trigger leaves the panel open', async ({ newPa
   }
 });
 
-test('#610: an accordion unfolds from its first line, and swings', async ({ newPage }) => {
+test('#610: an accordion unfolds from its first line, and swings', ALONE, async ({ newPage }) => {
   const p = await openAt(newPage, 'display');
   const demo = p.locator('[data-demo="accordion"]');
   await demo.scrollIntoViewIfNeeded(); await pw.quiet(p);
@@ -1671,7 +1671,7 @@ test('#610: an accordion unfolds from its first line, and swings', async ({ newP
   check('it comes to rest at its height', Math.abs(seen.at(-1)[1] - 1) < 0.005, unfolds);
   check('it opens from flat, past its height once', Math.min(...seen.map((x) => x[1])) < 0.9 && Math.max(...seen.map((x) => x[1])) > 1.01, unfolds, { timing: true });
 });
-test('#610: bars never pass their values, stay in their places, and swing in width', async ({ newPage }) => {
+test('#610: bars never pass their values, stay in their places, and swing in width', ALONE, async ({ newPage }) => {
   const p = await newPage();
   await p.addInitScript(() => {
     window.__rise = []; const o = Element.prototype.animate;
