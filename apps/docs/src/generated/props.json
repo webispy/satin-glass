@@ -1143,12 +1143,26 @@
   "description": "",
   "props": [
    {
+    "name": "name",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Submitted with forms as `name=value` while the switch is on and not disabled; off, it adds nothing, as a native checkbox. The hidden input that carries it is on the page only while the switch is on. An empty name counts as none."
+   },
+   {
     "name": "defaultChecked",
     "type": "boolean",
     "required": false,
     "default": "false",
     "description": "Whether it starts checked or on when uncontrolled.",
     "common": true
+   },
+   {
+    "name": "form",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The id of the form it belongs to (it submits and resets with it), for a switch outside its `<form>` (the HTML `form` attribute; default: the form it is in)."
    },
    {
     "name": "checked",
@@ -1172,6 +1186,13 @@
     "required": false,
     "default": "'md'",
     "description": "'sm' is a smaller switch, for dense rows."
+   },
+   {
+    "name": "value",
+    "type": "string",
+    "required": false,
+    "default": "'on'",
+    "description": "What is submitted while the switch is on (default \"on\"); not its state, which is `checked`."
    }
   ],
   "inherits": [
@@ -1261,6 +1282,20 @@
     "required": false,
     "default": "true",
     "description": "A bubble above the thumb shows the value while it is held, and for a moment after a key changes it."
+   },
+   {
+    "name": "name",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Submitted with forms as `name=value`: the number shown, within `min` and `max`, as plain digits (no unit or `format`); nothing while disabled. An empty name counts as none."
+   },
+   {
+    "name": "form",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The id of the form it belongs to (it submits and resets with it), for a slider outside its `<form>` (the HTML `form` attribute; default: the form it is in)."
    }
   ],
   "inherits": [
@@ -1341,6 +1376,20 @@
     "required": false,
     "default": "false",
     "description": "The stepper cannot be used (default false): both buttons are disabled and out of the tab order, the group has `aria-disabled=\"true\"`, the whole control is dimmed, and any press or hold in progress stops. The number shown still follows `value`."
+   },
+   {
+    "name": "name",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Submitted with forms as `name=value`: the number shown, within `min` and `max`, as plain digits (no unit or `format`), and empty when it is not a number; nothing while disabled. An empty name counts as none."
+   },
+   {
+    "name": "form",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The id of the form it belongs to (it submits and resets with it), for a stepper outside its `<form>` (the HTML `form` attribute; default: the form it is in)."
    }
   ],
   "inherits": [
@@ -1361,7 +1410,7 @@
     "type": "readonly SegmentOption<T>[]",
     "required": true,
     "default": null,
-    "description": "The segments, in order; without a value the first enabled one is selected."
+    "description": "The segments, in order; without a value the first enabled one is selected. A `value` none of them has yet (they are still loading, say) shows the first as selected, and adds nothing to a form until its option is there."
    },
    {
     "name": "value",
@@ -1400,6 +1449,27 @@
     "required": false,
     "default": null,
     "description": "Only the icons show (each option needs one); the labels still name the options for assistive technology, and a string label is also the option's tooltip, as an IconButton's label is."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "No segment can be chosen, by a press, a drag or a key; the chosen one is kept, and the group takes no focus."
+   },
+   {
+    "name": "name",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Submitted with forms as `name=value`: the chosen option's value; nothing while the group or that option is disabled, or while no option has the `value`. An empty name counts as none."
+   },
+   {
+    "name": "form",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "The id of the form it belongs to (it submits and resets with it), for a control outside its `<form>` (the HTML `form` attribute; default: the form it is in)."
    },
    {
     "name": "aria-label",

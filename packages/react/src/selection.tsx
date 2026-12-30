@@ -6,7 +6,7 @@ import {
 } from 'react';
 import { createContext } from './context';
 import { chain, cx, mergeRefs, useMergedRefs, useControllable, type UseList, useIsoLayoutEffect, useResettable, useStableId } from './utils';
-import { useFormField } from './form-field';
+import { useFormReset } from './form-reset';
 import { blank, devWarn, untitled } from './dev-warning';
 import { CheckIcon } from './icons';
 import { BadgeSlot, shownSlot } from './badge-slot';
@@ -53,7 +53,7 @@ export const Checkbox = /* @__PURE__ */ forwardRef<HTMLInputElement, CheckboxPro
   const input = useRef<HTMLInputElement>(null);
   /* a reset of its form puts `defaultChecked` back (controlled: the app's `checked` again) without calling
      `onChange`, as the choice fields do; the native `required` stays the browser's */
-  useFormField({ control: input, filled: true, message: '', onReset: reset });
+  useFormReset(input, reset);
   const auto = useStableId('sg-check');
   const iid = id ?? auto;
   /* a click clears the DOM's indeterminate; put it back after every render and on change, so an app that keeps it
@@ -112,7 +112,7 @@ export const RadioGroup = /* @__PURE__ */ forwardRef<HTMLFieldSetElement, RadioG
   const setRef = useMemo(() => mergeRefs(ref, set), [ref]);
   /* before the hook's own layout effect reads it; the radios, being children, are in place by then */
   useIsoLayoutEffect(() => { first.current = set.current?.querySelector<HTMLInputElement>('input[type="radio"]') ?? null; });
-  useFormField({ control: first, filled: true, message: '', onReset: reset });
+  useFormReset(first, reset);
   return (
     <RadioContext.Provider value={{ name: name ?? auto, value: v, set: (x) => setV(x), disabled }}>
       <fieldset ref={setRef} {...rest} className={cx('sg-radio-group', direction === 'row' && 'sg-radio-group--row', className)} aria-label={ariaLabel?.trim() ? ariaLabel : undefined} disabled={disabled}>

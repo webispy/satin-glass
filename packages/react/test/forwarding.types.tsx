@@ -4,7 +4,7 @@
 import { createRef, forwardRef } from 'react';
 import {
   BarChart, ChipGroup, Container, Grid, GridItem, ChoiceList, Combobox, DataTable, DatePicker, Dialog, Drawer, ErrorIcon, Menu, Popover, Select,
-  SegmentedControl, Spinner, Tabs, TimePicker, Tooltip, Wheel,
+  SegmentedControl, Slider, Spinner, Stepper, Switch, Tabs, TimePicker, Tooltip, Wheel,
 } from '../src';
 
 export function TypeFixtures() {
@@ -44,6 +44,33 @@ export function TypeFixtures() {
       <Menu open={false} onClose={() => {}} anchor={anchor} role="listbox"><span /></Menu>
       {/* @ts-expect-error a picker's button type is its own */}
       <DatePicker type="submit" />
+      {/* @ts-expect-error a switch submits no form: its button type is its own */}
+      <Switch type="submit" />
+      {/* @ts-expect-error nor has it what only a submitting button has */}
+      <Switch formAction="/save" />
+      {/* @ts-expect-error */}
+      <Switch formMethod="post" />
+      {/* @ts-expect-error */}
+      <Switch formEncType="text/plain" />
+      {/* @ts-expect-error */}
+      <Switch formNoValidate />
+      {/* @ts-expect-error */}
+      <Switch formTarget="_blank" />
+      {/* @ts-expect-error what a switch submits is a string; its state is `checked` */}
+      <Switch value={true} />
+      {/* @ts-expect-error off is an answer: what must be agreed to is a Checkbox */}
+      <Switch required />
+      {/* @ts-expect-error nor can one of these be left empty */}
+      <Slider required />
+      {/* @ts-expect-error */}
+      <Stepper required />
+      {/* @ts-expect-error */}
+      <SegmentedControl required options={[{ value: 'x', label: 'X' }]} />
+      {/* the four in a form */}
+      <Switch ref={button} name="news" value="yes" form="f" />
+      <Slider ref={div} name="volume" form="f" />
+      <Stepper ref={div} name="guests" form="f" />
+      <SegmentedControl ref={div} name="view" form="f" disabled options={[{ value: 'x', label: 'X' }]} />
       {/* @ts-expect-error a select's role is its own */}
       <Select options={[]} role="listbox" />
       {/* @ts-expect-error a tooltip's id is what its trigger points to */}

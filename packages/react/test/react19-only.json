@@ -95,5 +95,15 @@
  "image-tint.test.tsx": [
   "useImageTint > `src` taken away while an Activity hides it: shown again with another image, it starts with no colour",
   "useImageTint > hidden by an Activity and shown again with the same image: its colour is still there"
+ ],
+ "form-entries.test.tsx": [
+  "Switch in a form > hidden in an Activity, takes a reset when it is shown again, with the default it then has",
+  "Switch in a form > is reset by a form action, to the default that action's commit brings",
+  "Slider in a form > hidden in an Activity, takes a reset when it is shown again, with the default it then has",
+  "Slider in a form > is reset by a form action, to the default that action's commit brings",
+  "Stepper in a form > hidden in an Activity, takes a reset when it is shown again, with the default it then has",
+  "Stepper in a form > is reset by a form action, to the default that action's commit brings",
+  "SegmentedControl in a form > hidden in an Activity, takes a reset when it is shown again, with the default it then has",
+  "SegmentedControl in a form > is reset by a form action, to the default that action's commit brings"
  ]
 }

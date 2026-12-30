@@ -37,14 +37,15 @@ const records = () => {
 /** Internal: the props of one button (call it once for each), from whether it is at its limit and what its click does.
     A press begun at the limit is refused to its end, though the limit moves before its release: each pointer by its id,
     each key by its name. A click with no press before it (a script's, assistive technology's) goes by the limit as it
-    is. The pointer's are capture handlers, so a button may have its own beside them */
+    is. The pointer's are capture handlers, so a button may have its own beside them. `now` says it as a press begins,
+    where that may be another than the one drawn (a form's reset not acted on yet) */
 export function useLimitPress() {
   const [r] = useState(records);
   useIsoLayoutEffect(() => r.clear, [r]);
-  return (off: boolean, go: (e: MouseEvent<HTMLButtonElement>) => void) => ({
+  return (off: boolean, go: (e: MouseEvent<HTMLButtonElement>) => void, now = () => off) => ({
     'aria-disabled': off || undefined,
     /* only the primary button clicks */
-    onPointerDownCapture: (e: PointerEvent) => { r.seen = e.pointerId; r.drop(e.pointerId); if (off && e.button === 0) r.refuse(e.pointerId, e.currentTarget); },
+    onPointerDownCapture: (e: PointerEvent) => { r.seen = e.pointerId; r.drop(e.pointerId); if (e.button === 0 && now()) r.refuse(e.pointerId, e.currentTarget); },
     onPointerUpCapture: (e: PointerEvent) => { r.seen = e.pointerId; },
     /* a key's click is the default of its keydown (Enter, repeats included) or of its keyup (Space) */
     onKeyDown: (e: KeyboardEvent) => {

@@ -27,8 +27,9 @@ function onTurn(el: Element, turned: () => void): () => void {
 }
 
 /** Shared by SegmentedControl and TabBar: the droplet-bridge indicator, on a track that scrolls sideways when
-    the items do not fit (the selected item is kept in view). */
-export function useBridge(container: React.RefObject<HTMLElement | null>, indicator: React.RefObject<HTMLElement | null>, index: number, onDragCommit: (i: number) => void, draggable = true) {
+    the items do not fit (the selected item is kept in view). Returns a function that ends a press or drag of the drop, or
+    a pan of the strip, committing nothing. */
+export function useBridge(container: React.RefObject<HTMLElement | null>, indicator: React.RefObject<HTMLElement | null>, index: number, onDragCommit: (i: number) => void, draggable = true): () => void {
   const bridge = useRef<Bridge | null>(null), strip = useRef<OverflowStrip | null>(null), sizes = useRef<ResizeObserver | null>(null), turns = useRef<(() => void) | null>(null);
   /* as committed (#498): a render React throws away neither replaces the callback nor moves where a refused drop goes */
   const commit = useLatest(onDragCommit);
@@ -99,4 +100,5 @@ export function useBridge(container: React.RefObject<HTMLElement | null>, indica
     strip.current?.refresh();
     if (sizes.current) for (const el of items) sizes.current.observe(el);
   });
+  return () => bridge.current?.cancel();
 }

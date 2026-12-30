@@ -22,6 +22,10 @@ export type Bridge = {
       to, and what it is dragged across is measured again. With no items there is no indicator. */
   moveTo(index: number, animate?: boolean): void;
   refresh(): void;
+  /** Ends a press, a drag or a mouse's pan of the strip in progress as if the system took the pointer: a dragged
+      indicator goes back to its item, the strip stays where it is, and nothing is committed. The click the release may
+      still bring is the caller's to refuse. */
+  cancel(): void;
   destroy(): void;
 };
 
@@ -30,7 +34,11 @@ export function createBridge(container: HTMLElement, indicator: HTMLElement, opt
   /* squash & stretch from the motion personality, re-read whenever a move starts (personalities can change live) */
   let squash = motionFor(container).squash;
   let current = -1, stop: (() => void) | null = null, hover = -1, over: HTMLElement | undefined;
-  let dragging = false, pressed = false, touch = false, pid: number | null = null, downX = 0, startX = 0, grab = 0, lastX = 0, atX = 0, aim = 0, vx = 0, lastT = 0, swallow = false;
+  let dragging = false, pressed = false, touch = false, pid: number | null = null, downX = 0, startX = 0, grab = 0, lastX = 0, atX = 0, aim = 0, vx = 0, lastT = 0;
+  /* the pointer whose drag or pan was just let go: its click selects nothing (nor does one that does not say whose it is,
+     as older browsers'); a key's says it is of none (-1) */
+  let spent: number | null = null;
+  const spend = (id: number | null) => { spent = id; setTimeout(() => { spent = null; }, 0); };
 
   const geom = (i: number) => {
     const el = opts.items()[i];
@@ -137,7 +145,7 @@ export function createBridge(container: HTMLElement, indicator: HTMLElement, opt
   const panEnd = (ev: PointerEvent) => {
     if (!pan || ev.pointerId !== pan.id) return;
     if (pan.on) {
-      swallow = true; setTimeout(() => { swallow = false; }, 0);
+      spend(pan.id);
       /* let go while moving: the strip coasts on (logical: toward the end is the pointer moving back); after a pause, or
          cancelled (the hand did not let go), it stays */
       const rtl = getComputedStyle(container).direction === 'rtl' ? -1 : 1;
@@ -148,9 +156,9 @@ export function createBridge(container: HTMLElement, indicator: HTMLElement, opt
   };
   /* the browser's own drag of an icon's image (nativeDragWins): refused, or the strip stays where it is */
   const panNative = (ev: DragEvent) => {
-    if (!pan || !nativeDragWins(ev, container)) return;
-    pan = null; container.removeAttribute('data-sg-panning'); listenPan(false);
+    if (pan && nativeDragWins(ev, container)) dropPan();
   };
+  const dropPan = () => { if (pan) { pan = null; container.removeAttribute('data-sg-panning'); listenPan(false); } };
   const listenPan = (on: boolean) => {
     const m = on ? 'addEventListener' : 'removeEventListener';
     win[m]('pointermove', panMove as EventListener, true); win[m]('pointerup', panEnd as EventListener, true); win[m]('pointercancel', panEnd as EventListener, true);
@@ -170,7 +178,9 @@ export function createBridge(container: HTMLElement, indicator: HTMLElement, opt
     if (!item || !container.contains(item)) return;
     if (!pan) win = container.ownerDocument.defaultView ?? window;
     const overflowing = container.scrollWidth > container.clientWidth + 1;
-    if (overflowing && (!opts.draggable || item !== opts.items()[current])) {
+    /* with every item disabled (by a fieldset around it too, which tells nobody) there is nowhere to drag to */
+    const draggable = opts.draggable && opts.items().some((el) => !el.matches(':disabled'));
+    if (overflowing && (!draggable || item !== opts.items()[current])) {
       if (ev.pointerType === 'mouse') {
         glide(container).stop();   /* a press catches a coasting strip */
         pan = { id: ev.pointerId, x0: ev.clientX, s: container.scrollLeft, on: false, lx: ev.clientX, lt: ev.timeStamp, v: 0 };
@@ -178,7 +188,7 @@ export function createBridge(container: HTMLElement, indicator: HTMLElement, opt
       }
       return;
     }
-    if (!opts.draggable) return;
+    if (!draggable) return;
     pressed = true; dragging = false; pid = ev.pointerId; touch = ev.pointerType === 'touch'; hold(true); bounds();
     downX = ev.clientX; startX = lastX = localX(ev.clientX); lastT = performance.now(); vx = 0;
     const g = geom(current);
@@ -218,16 +228,17 @@ export function createBridge(container: HTMLElement, indicator: HTMLElement, opt
     lead(Math.sign(vx));
     follow();
   };
-  const finish = (commit: boolean) => {
+  /* `click`: the release may be followed by a click, which is the drag's */
+  const finish = (commit: boolean, click = true) => {
     if (commit && dragging) { bounds(); follow(); }   /* what is under the finger as it lets go */
     if (!pressed) return;
     pressed = false; hold(false);
     container.removeAttribute('data-sg-pressing'); container.removeAttribute('data-sg-dragging');
     try { if (pid !== null && container.hasPointerCapture(pid)) container.releasePointerCapture(pid); } catch { /* released */ }
-    pid = null;
+    const id = pid; pid = null;
     if (!dragging) return;
     dragging = false;
-    swallow = true; setTimeout(() => { swallow = false; }, 0);
+    if (click) spend(id);
     const i = indexAt(aim);
     hover = -1; over = undefined; opts.onHover?.(-1);
     if (commit && i >= 0 && i !== current) opts.onDragCommit?.(i);
@@ -253,7 +264,7 @@ export function createBridge(container: HTMLElement, indicator: HTMLElement, opt
   const onScroll = () => { if (dragging) follow(); };
   const onCancel = (ev: PointerEvent) => { if (ev.pointerId === pid) finish(false); };
   const onNative = (ev: DragEvent) => { if (pressed && nativeDragWins(ev, container, touch && !dragging)) finish(false); };
-  const onClick = (ev: MouseEvent) => { if (swallow) { ev.stopPropagation(); ev.preventDefault(); } };
+  const onClick = (ev: MouseEvent) => { if (spent !== null && ((ev as Partial<PointerEvent>).pointerId ?? spent) === spent) { ev.stopPropagation(); ev.preventDefault(); } };
 
   container.addEventListener('pointerdown', onDown);
   container.addEventListener('touchstart', onTouchStart, { passive: true });
@@ -272,6 +283,7 @@ export function createBridge(container: HTMLElement, indicator: HTMLElement, opt
   return {
     moveTo,
     refresh: () => { if (current >= 0) moveTo(current, false); },
+    cancel() { dropPan(); finish(false, false); },
     destroy() {
       stop?.(); ro?.disconnect();
       /* a track that is set up again (or kept by the page) must not keep a press, drag, pan or hover from this one */

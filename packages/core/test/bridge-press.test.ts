@@ -42,6 +42,48 @@ describe('createBridge: the end of a press', () => {
     expect(held()).toEqual([false, false]);
     expect(hover).not.toHaveBeenCalled();
   });
+  it('cancel() ends a press or a drag, and commits nothing', () => {
+    bridge.cancel();
+    pointer(list[0], 'pointerdown', { x: 50 }); bridge.cancel();
+    expect(held()).toEqual([false, false]);
+    pointer(list[0], 'pointerdown', { x: 50 }); pointer(track, 'pointermove', { x: 250 });
+    expect(held()).toEqual([true, true]);
+    bridge.cancel();
+    expect(held()).toEqual([false, false]);
+    /* a click is left to the caller, which knows whose it is */
+    const click = vi.fn(); list[1].addEventListener('click', click); list[1].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(click).toHaveBeenCalledTimes(1);
+    pointer(track, 'pointermove', { x: 260 }); pointer(track, 'pointerup', { x: 260 });
+    expect([held(), commit.mock.calls]).toEqual([[false, false], []]);
+  });
+  it.each([['a drag', 50, 'touch'], ['a pan', 150, 'mouse']] as const)('the click %s ends in is swallowed, also one that says of no pointer; a key\'s or another pointer\'s is not', (_n, x, type) => {
+    if (type === 'mouse') Object.defineProperties(track, { scrollWidth: { value: 300 }, clientWidth: { value: 200 } });
+    const click = vi.fn(), went = (id?: number) => { const n = click.mock.calls.length, e = new MouseEvent('click', { bubbles: true, cancelable: true }); if (id !== undefined) Object.defineProperty(e, 'pointerId', { value: id }); list[2].dispatchEvent(e); return click.mock.calls.length > n; };
+    list[2].addEventListener('click', click);
+    pointer(list[x === 50 ? 0 : 1], 'pointerdown', { type, x }); pointer(track, 'pointermove', { type, x: x + 30 }); pointer(track, 'pointerup', { type, x: x + 30 });
+    expect([went(1), went(), went(-1), went(2)]).toEqual([false, false, true, true]);
+    vi.advanceTimersByTime(1); expect([went(1), went()]).toEqual([true, true]);
+  });
+  it('cancel() ends a mouse\'s pan of a strip that scrolls, and hears no more of it', () => {
+    Object.defineProperties(track, { scrollWidth: { value: 300 }, clientWidth: { value: 200 } });
+    const off = vi.spyOn(window, 'removeEventListener'), at = () => [track.hasAttribute('data-sg-panning'), track.scrollLeft];
+    pointer(list[1], 'pointerdown', { type: 'mouse', x: 150 }); pointer(track, 'pointermove', { type: 'mouse', x: 120 });
+    expect(at()).toEqual([true, 30]);
+    bridge.cancel();
+    expect(off.mock.calls.map(([k]) => k)).toEqual(['pointermove', 'pointerup', 'pointercancel', 'dragstart']);
+    pointer(track, 'pointermove', { type: 'mouse', x: 60 });
+    expect(at()).toEqual([false, 30]);
+    off.mockRestore();
+  });
+  it('no drag begins where every item is disabled, by a fieldset around them too', () => {
+    const drags = () => { pointer(list[0], 'pointerdown', { x: 50 }); pointer(track, 'pointermove', { x: 250 }); const on = held()[1]; pointer(track, 'pointercancel', { x: 250 }); return on; };
+    const fs = document.body.appendChild(document.createElement('fieldset')); fs.append(track);
+    expect(drags()).toBe(true);
+    fs.disabled = true; expect(drags()).toBe(false);
+    fs.disabled = false; expect(drags()).toBe(true);
+    list.slice(1).forEach((b) => { (b as HTMLButtonElement).disabled = true; }); expect(drags()).toBe(true);
+    (list[0] as HTMLButtonElement).disabled = true; expect(drags()).toBe(false);
+  });
   /* an icon's image dragged by the browser (in WebKit no release and no cancel follow) */
   const native = (from: Element) => { const e = new Event('dragstart', { bubbles: true, cancelable: true }); from.dispatchEvent(e); return e.defaultPrevented; };
   it('a native drag is refused under a press; one the app made ends it, and nothing is chosen', () => {
