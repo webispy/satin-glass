@@ -7,15 +7,16 @@ import { createContext } from './context';
 import { animate, drag, fade, loop, motionFor, prefersReducedMotion, Spring, springTiming, timing, shadowRootsOf } from '@satin-glass/core';
 import { BadgeSlot, BadgeSlotProvider, useBadgeSlot, useSlotHistory } from './badge-slot';
 import { useFormField } from './form-field';
-import { chain, cx, dataAttrs, DEV, type DataAttributes, InTooltip, mergeRefs, useMergedRefs, relFor, tabStop, useClient, useControllable, useIsoLayoutEffect, useStableId, useLatest } from './utils';
+import { chain, cx, dataAttrs, DEV, type DataAttributes, InTooltip, mergeRefs, useMergedRefs, relFor, tabStop, useClient, useControllable, useIsoLayoutEffect, useStableId, useLatest, useResettable } from './utils';
 import { blank, useDevWarning } from './dev-warning';
 import { useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { useLinkFor } from './link-component';
 import { useBridge } from './use-bridge';
 import { useLimitPress } from './limit-press';
+import { usePressReset } from './press-reset';
 import { useSpringFollow } from './use-spring-follow';
-import { decimals, stepFrom } from './number-format';
+import { decimals, plain, stepFrom } from './number-format';
 import { useMessages, useWordLang } from './messages';
 import { ClearIcon, MinusIcon, PlusIcon, SearchIcon, CloseIcon } from './icons';
 
@@ -281,12 +282,22 @@ export const ButtonGroup = /* @__PURE__ */ forwardRef<HTMLDivElement, ButtonGrou
 });
 
 /* ================================================================================================ Switch */
-export type SwitchProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onChange' | 'value' | 'defaultValue'> & {
+/* always a button of type "button": what makes a button submit or reset a form is not offered */
+export type SwitchProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onChange' | 'value' | 'defaultValue' | 'type' | 'formAction' | 'formMethod' | 'formEncType' | 'formNoValidate' | 'formTarget'> & {
   checked?: boolean;
   defaultChecked?: boolean;
   onChange?: (checked: boolean) => void;
   /** 'sm' is a smaller switch, for dense rows */
   size?: 'sm' | 'md';
+  /** submitted with forms as `name=value` while the switch is on and not disabled; off, it adds nothing, as a native
+      checkbox. The hidden input that carries it is on the page only while the switch is on. An empty name counts as
+      none */
+  name?: string;
+  /** what is submitted while the switch is on (default "on"); not its state, which is `checked` */
+  value?: string;
+  /** the id of the form it belongs to (it submits and resets with it), for a switch outside its `<form>` (the HTML
+      `form` attribute; default: the form it is in) */
+  form?: string;
 };
 
 /* right to left as the styles draw it: the nearest dir="rtl" (foundation.css, --_sg-flip), not CSS direction alone,
@@ -294,8 +305,8 @@ export type SwitchProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onChang
    turns the mapping with the drawing */
 const drawnRtl = (n: Element) => getComputedStyle(n).getPropertyValue('--_sg-flip').trim() === '-1';
 
-export const Switch = /* @__PURE__ */ forwardRef<HTMLButtonElement, SwitchProps>(function Switch({ checked, defaultChecked = false, onChange, size = 'md', className, disabled, onClick, ...rest }, ref) {
-  const [on, setOn] = useControllable(checked, defaultChecked, onChange);
+export const Switch = /* @__PURE__ */ forwardRef<HTMLButtonElement, SwitchProps>(function Switch({ checked, defaultChecked = false, onChange, size = 'md', name, value = 'on', form, className, disabled, onClick, ...rest }, ref) {
+  const [on, setOn, reset] = useResettable(checked, defaultChecked, onChange);
   const el = useRef<HTMLButtonElement>(null);
   const dragged = useRef(false);
   const onRef = useLatest(on);
@@ -303,6 +314,9 @@ export const Switch = /* @__PURE__ */ forwardRef<HTMLButtonElement, SwitchProps>
   const [pressed, setPressed] = useState(false);
   const pressedRef = useLatest(pressed);
   const [draggingSw, setDraggingSw] = useState(false);
+  /* ends the press under way, committing nothing: neither its release nor the click that follows toggles */
+  const letGo = useRef<(() => void) | null>(null);
+  const settle = usePressReset(el, el, () => { letGo.current?.(); dragged.current = false; reset(); });
 
   /* ---- the thumb: two edges on JS springs (like the tab bar's drop), so a retarget mid-flight keeps its speed.
      A tap retargets three times (press reach → toggle → release); CSS transitions restarted from rest each time,
@@ -445,6 +459,9 @@ export const Switch = /* @__PURE__ */ forwardRef<HTMLButtonElement, SwitchProps>
     const off = drag(b, {
       axis: 'x',
       start: () => {
+        /* a fieldset around it is disabled, which tells no one: asked at each step */
+        if (b.matches(':disabled')) return false;
+        letGo.current = () => { dragged.current = true; off.cancel(); };
         holding = true;
         dragged.current = false; engaged = false; startOn = onRef.current;
         const e = eng.current!;
@@ -458,6 +475,7 @@ export const Switch = /* @__PURE__ */ forwardRef<HTMLButtonElement, SwitchProps>
         setPressed(true);
       },
       move: ({ x, y, dx }) => {
+        if (b.matches(':disabled')) { letGo.current?.(); return; }
         if (!dragged.current && Math.abs(dx) < 4) return;
         const e = eng.current!;
         const far = !box || y < box.top - SLOP_Y || y > box.bottom + SLOP_Y || x < box.left - SLOP_X || x > box.right + SLOP_X;
@@ -479,9 +497,9 @@ export const Switch = /* @__PURE__ */ forwardRef<HTMLButtonElement, SwitchProps>
         b.dataset.drag = c > e.W / 2 ? 'on' : 'off';
       },
       end: (_i, cancelled) => {
-        holding = false;
+        holding = false; letGo.current = null;
         const next = b.dataset.drag === 'on';
-        const commit = dragged.current && engaged && !cancelled && b.dataset.drag !== undefined;
+        const commit = dragged.current && engaged && !cancelled && b.dataset.drag !== undefined && !b.matches(':disabled');
         setDraggingSw(false);
         delete b.dataset.drag;
         engaged = false;
@@ -496,7 +514,7 @@ export const Switch = /* @__PURE__ */ forwardRef<HTMLButtonElement, SwitchProps>
        the hidden switch the release's click, which must not toggle it (a key's click is never swallowed, below). The
        engine is gone by now; it is made again where the state says */
     return () => {
-      off();
+      off(); letGo.current = null;
       if (!holding) return;
       holding = false; engaged = false;
       delete b.dataset.drag;
@@ -506,27 +524,33 @@ export const Switch = /* @__PURE__ */ forwardRef<HTMLButtonElement, SwitchProps>
 
   const forwarded = useMergedRefs(ref, el);
   return (
-    <button
-      ref={forwarded}
-      type="button"
-      role="switch"
-      aria-checked={on}
-      disabled={disabled}
-      /* the thumb is dragged sideways: a surface that is swiped away (Drawer) leaves the drag to it */
-      data-sg-nodrag={disabled ? undefined : ''}
-      className={cx('sg-switch', size === 'sm' && 'sg-switch--sm', pressed && 'is-pressed', draggingSw && 'is-dragging', className)}
-      onClick={(e) => {
-        onClick?.(e);
-        if (e.defaultPrevented) return;
-        /* the click a drag ends in is the drag's, not a toggle; a click from Space or Enter (detail 0) always toggles,
-           so one never waits behind a drag that was cut short */
-        if (dragged.current) { dragged.current = false; if (e.detail !== 0) return; }
-        setOn(!on);
-      }}
-      {...rest}
-    >
-      <span className="sg-switch__thumb"><span className="sg-switch__knob" /></span>
-    </button>
+    <>
+      <button
+        ref={forwarded}
+        role="switch"
+        aria-checked={on}
+        disabled={disabled}
+        form={form}
+        /* the thumb is dragged sideways: a surface that is swiped away (Drawer) leaves the drag to it */
+        data-sg-nodrag={disabled ? undefined : ''}
+        className={cx('sg-switch', size === 'sm' && 'sg-switch--sm', pressed && 'is-pressed', draggingSw && 'is-dragging', className)}
+        onClick={(e) => {
+          onClick?.(e);
+          if (e.defaultPrevented || settle()) return;
+          /* the click a drag ends in is the drag's, not a toggle; a click from Space or Enter (detail 0) always toggles,
+             so one never waits behind a drag that was cut short */
+          if (dragged.current) { dragged.current = false; if (e.detail !== 0) return; }
+          /* a click on the thumb of a button a fieldset disables can still arrive here */
+          if (e.currentTarget.matches(':disabled')) return;
+          setOn(!on);
+        }}
+        {...rest}
+        type="button"
+      >
+        <span className="sg-switch__thumb"><span className="sg-switch__knob" /></span>
+      </button>
+      {name && on && <input type="hidden" name={name} form={form} value={value} disabled={disabled} />}
+    </>
   );
 });
 
@@ -553,7 +577,16 @@ export type SliderProps = Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'def
   format?: (value: number) => string;
   /** a bubble above the thumb shows the value while it is held, and for a moment after a key changes it */
   showValue?: boolean;
+  /** submitted with forms as `name=value`: the number shown, within `min` and `max`, as plain digits (no unit or
+      `format`); nothing while disabled. An empty name counts as none */
+  name?: string;
+  /** the id of the form it belongs to (it submits and resets with it), for a slider outside its `<form>` (the HTML
+      `form` attribute; default: the form it is in) */
+  form?: string;
 };
+
+/* a number as a form sends it: plain digits, empty when it is not a finite one */
+const entry = (v: number) => (Number.isFinite(v) ? plain(v) : '');
 
 /* a step that is not a positive finite number (0, negative, NaN, Infinity) is ignored, as a range input ignores it:
    one step is 1. A step of 0 would make every value NaN (Slider) or a press do nothing (Stepper) */
@@ -564,14 +597,21 @@ const KEYED_BUBBLE_MS = 1000;
 /* how far a finger moves before the slider knows a drag from a tap or a scroll (as PageControl's) */
 const TOUCH_SLOP = 6;
 export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(function Slider(
-  { value, min = 0, max = 100, defaultValue = min, onChange, onChangeEnd, step: stepProp, disabled, format = (v) => String(v), showValue = true, className, style, ...rest }, ref,
+  { value, min = 0, max = 100, defaultValue = min, onChange, onChangeEnd, step: stepProp, disabled, format = (v) => String(v), showValue = true, name, form, className, style, ...rest }, ref,
 ) {
   const step = validStep(stepProp);
-  const [given, setV] = useControllable(value, defaultValue, onChange);
+  const [given, setV, reset] = useResettable(value, defaultValue, onChange);
   /* shown and announced within min..max, whatever was given (a value of 0 on a 10–20 track sits at 10; one that is not
      a number, an empty input parsed, at min) */
   const v = Math.min(max, Math.max(min, Number.isNaN(given) ? min : given));
   const el = useRef<HTMLDivElement>(null);
+  /* its form element: what it submits, the form it belongs to, and whether a fieldset around it is disabled (the slider
+     itself, a div, is told of neither) */
+  const field = useRef<HTMLInputElement>(null);
+  const barred = () => !!field.current?.matches(':disabled');
+  /* ends the press under way, setting and saying nothing */
+  const letGo = useRef<(() => void) | null>(null);
+  const settle = usePressReset(el, field, () => { letGo.current?.(); reset(); });
   const [active, setActive] = useState(false);
   /* a key that changes the value shows the bubble for a moment (the thumb does not swell: nothing is held) */
   const [keyed, setKeyed] = useState(false);
@@ -698,8 +738,11 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
     const takeHold = () => { press = 'holds'; holding = true; setActive(true); takeFocus(); };
     const valueAt = (x: number) => snap(min + at(x) * (max - min));
     const ask = (nv: number) => { const p = pressed.current!; if (nv !== (p.asked ?? vRef.current)) { p.asked = nv; setV(nv); } };
+    let dropped = false;
     const off = drag(s, {
       start: ({ x, y, event }) => {
+        if (barred()) return false;
+        dropped = false; letGo.current = () => { dropped = true; off.cancel(); };
         x0 = x; y0 = y; pressed.current = {};
         rtl = drawnRtl(s);
         event.preventDefault();
@@ -707,18 +750,20 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
         if (touched) { press = 'waits'; return; }
         takeHold();
         if (gone) return false;   /* disabled by the app as it took the focus: no drag begins */
+        if (settle()) { holding = false; setActive(false); pressed.current = null; letGo.current = null; return false; }   /* nor where it reset the form */
         ask(valueAt(x));
         return gone ? false : undefined;   /* or taken down by the app as it heard of the value */
       },
       move: ({ x, y }) => {
+        if (barred()) { letGo.current?.(); return; }
         const m = motor.current!;
         if (press === 'waits') {
           const dx = Math.abs(x - x0), dy = Math.abs(y - y0);
           if (Math.max(dx, dy) < TOUCH_SLOP) return;
           if (dx <= dy) { press = 'ignored'; return; }
           takeHold();
-          /* the app may disable the slider as it takes the focus: this drag is over then */
-          if (gone) return;
+          /* the app may disable the slider, or reset the form, as it takes the focus: this drag is over then */
+          if (gone || settle()) return;
         }
         if (press === 'ignored') return;
         rtl = drawnRtl(s);
@@ -739,18 +784,20 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
       },
       end: ({ x, y }, cancelled) => {
         const asked = pressed.current?.asked;
-        pressed.current = null;
+        pressed.current = null; letGo.current = null;
+        /* a reset, or a fieldset disabled meanwhile, ended it, not the hand */
+        const quiet = dropped || barred();
         if (press === 'ignored') return;
         if (press === 'waits') {
           /* a tap: the value goes to where the finger was lifted. Taken by the browser, or lifted above or below: nothing */
           press = 'ignored';
           const dx = Math.abs(x - x0), dy = Math.abs(y - y0);
-          if (cancelled || (dy >= TOUCH_SLOP && dx <= dy)) return;
+          if (cancelled || quiet || (dy >= TOUCH_SLOP && dx <= dy)) return;
           rtl = drawnRtl(s);
           takeFocus();
-          if (gone) return;
+          if (gone || settle()) return;
           const nv = valueAt(x); if (nv !== (asked ?? vRef.current)) setV(nv);
-          endRef.current?.(nv);
+          if (!settle()) endRef.current?.(nv);
           return;
         }
         holding = false;
@@ -763,7 +810,7 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
         setActive(false);
         /* settle on the stepped value with the snappy spring (and let the gel relax) */
         if (was) travelTo(ratio(vRef.current) * m.W, 'spring');
-        endRef.current?.(asked ?? vRef.current);
+        if (!quiet) endRef.current?.(asked ?? vRef.current);
       },
     });
     /* taken down mid-drag (as Switch): no release will come, so the value bubble goes and the thumb stops following the
@@ -772,7 +819,7 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
        the thumb stayed where the finger was and missed every later change). onChangeEnd is not called: the hand did not
        let go here */
     return () => {
-      off(); gone = true; pressed.current = null;
+      off(); gone = true; pressed.current = null; letGo.current = null;
       if (!holding) return;
       holding = false;
       setActive(false);
@@ -783,7 +830,7 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
 
   const onKey = (e: KeyboardEvent) => {
     el.current?.removeAttribute('data-sg-pointer');
-    if (disabled) return;
+    if (disabled || settle() || barred()) return;
     const big = Math.max(step, (max - min) / 10);
     /* ← and → move the thumb the way they point: right to left the values rise to the left (as a range input's, and
        as Chromium's accessibility Increase sends ← there); ↑ and ↓ raise and lower it either way. WebKit sends the
@@ -800,7 +847,7 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
     if (nv === undefined) return;
     e.preventDefault();
     /* a key that changes nothing (End at the top) ends no change, and leaves the bubble to the key before it */
-    if (nv !== from) { keyedTo.current = nv; if (p) p.asked = nv; setV(nv); onChangeEnd?.(nv); }
+    if (nv !== from) { keyedTo.current = nv; if (p) p.asked = nv; setV(nv); if (!settle()) onChangeEnd?.(nv); }
     if (keyedTo.current !== null) setTimeout(() => { if (keyedTo.current === nv) keyedTo.current = null; }, 0);
   };
   const onBlur = (e: FocusEvent<HTMLDivElement>) => {
@@ -826,6 +873,7 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLDivElement, SliderProps>(fu
       <span className="sg-slider__track"><span className="sg-slider__fill" /></span>
       <span className="sg-slider__thumb" />
       {showValue && <span className={cx('sg-slider__bubble', glassClass('strong'))} aria-hidden="true">{format(v)}</span>}
+      <input ref={field} type="hidden" name={name || undefined} form={form} value={entry(v)} disabled={disabled} />
     </div>
   );
 });
@@ -850,10 +898,16 @@ export type StepperProps = Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'de
       `aria-disabled="true"`, the whole control is dimmed, and any press or hold in progress stops. The number shown
       still follows `value`. */
   disabled?: boolean;
+  /** submitted with forms as `name=value`: the number shown, within `min` and `max`, as plain digits (no unit or
+      `format`), and empty when it is not a number; nothing while disabled. An empty name counts as none */
+  name?: string;
+  /** the id of the form it belongs to (it submits and resets with it), for a stepper outside its `<form>` (the HTML
+      `form` attribute; default: the form it is in) */
+  form?: string;
 };
-export const Stepper = /* @__PURE__ */ forwardRef<HTMLDivElement, StepperProps>(function Stepper({ value, defaultValue = 0, onChange, min = -Infinity, max = Infinity, step: stepProp, format = (v) => v, label: labelProp, disabled = false, 'aria-disabled': ariaDisabled, className, ...rest }, ref) {
+export const Stepper = /* @__PURE__ */ forwardRef<HTMLDivElement, StepperProps>(function Stepper({ value, defaultValue = 0, onChange, min = -Infinity, max = Infinity, step: stepProp, format = (v) => v, label: labelProp, disabled = false, name, form, 'aria-disabled': ariaDisabled, className, ...rest }, ref) {
   const m = useMessages(), label = labelProp ?? m.value, step = validStep(stepProp);
-  const [given, setV] = useControllable(value, defaultValue, onChange);
+  const [given, setV, reset] = useResettable(value, defaultValue, onChange);
   /* kept within min..max when it is shown, announced and stepped from, whatever was given (as in Slider): a default
      of 0 with a min of 1 shows 1 */
   const v = Math.min(max, Math.max(min, given));
@@ -938,6 +992,14 @@ export const Stepper = /* @__PURE__ */ forwardRef<HTMLDivElement, StepperProps>(
     if (!heldRef.current) return;
     heldRef.current = false; setHeld(false); sayAgain(); sent.current = [];
   };
+  /* a form's reset ends a hold, and the click its release brings is no step. Its number is said after the commit that
+     brings it: one that came as the region was turned on again might not be */
+  const field = useRef<HTMLInputElement>(null);
+  const settle = usePressReset(root, field, () => {
+    clearHold(); repeated.current = false;
+    if (heldRef.current) { heldRef.current = false; setHeld(false); sent.current = []; queueMicrotask(sayAgain); }
+    reset();
+  });
   /* a press the stepper cancelled (disabled while it was down): the click that ends it is not a step, even when the
      stepper is enabled again before the release */
   const cancelled = useRef(false);
@@ -962,6 +1024,7 @@ export const Stepper = /* @__PURE__ */ forwardRef<HTMLDivElement, StepperProps>(
     timer.current.t = window.setTimeout(() => {
       if (b.matches(':disabled')) { cancelled.current = true; clearHold(); return; }
       timer.current.i = window.setInterval(() => {
+        if (settle()) return;
         /* disabled since (by the stepper or a fieldset around it): no further step */
         if (b.matches(':disabled')) { cancelled.current = true; stop(); return; }
         repeated.current = true;
@@ -974,7 +1037,10 @@ export const Stepper = /* @__PURE__ */ forwardRef<HTMLDivElement, StepperProps>(
   };
   /* the click that ends a repeat or a cancelled press is not one more step; a keyboard click (detail 0) always is */
   const press = (dir: 1 | -1) => (e: MouseEvent<HTMLButtonElement>) => {
+    if (e.defaultPrevented) return;   /* a reset came in its press (press-reset.ts) */
     if (e.detail > 0 && (repeated.current || cancelled.current)) { repeated.current = false; cancelled.current = false; return; }
+    /* a click on the icon of a button a fieldset disables can still arrive here */
+    if (e.currentTarget.matches(':disabled')) return;
     cancelReplay(); bump(dir, vr.current);
   };
   const letGo = (e: PointerEvent<HTMLButtonElement>) => { if (e.pointerId === by.current.id) stop(); };
@@ -1005,6 +1071,8 @@ export const Stepper = /* @__PURE__ */ forwardRef<HTMLDivElement, StepperProps>(
     if (timer.current.t !== undefined && spent(by.current.dir, v)) { cancelled.current = true; stop(); }
   }, [v, min, max]);
   const less = useLimitPress(), more = useLimitPress();
+  /* heard by React before press-reset.ts hears of it */
+  const limited = (dir: 1 | -1) => () => { settle(); return !disabled && spent(dir, vr.current); };
   /* hidden mid-hold (Activity, Suspense), the timers stop and no release comes: shown again, it is not held. The timers
      stop in a layout cleanup, which runs when a Suspense fallback hides the stepper too (a passive one does not) */
   useIsoLayoutEffect(() => { heldRef.current = false; setHeld(false); return () => { clearHold(); cancelReplay(); }; }, []);
@@ -1012,14 +1080,15 @@ export const Stepper = /* @__PURE__ */ forwardRef<HTMLDivElement, StepperProps>(
   const forwarded = useMergedRefs(ref, root);
   return (
     <div ref={forwarded} role="group" aria-label={label} className={cx('sg-stepper', className)} {...rest} aria-disabled={disabled || ariaDisabled} data-disabled={disabled || undefined}>
-      <button type="button" className="sg-stepper__btn" aria-label={m.decrease(label)} disabled={disabled} {...less(!disabled && v <= min, press(-1))} onPointerDown={hold(-1)} onPointerMove={moved} onPointerUp={letGo} onPointerLeave={letGo} onPointerCancel={letGo} onContextMenu={menu}><MinusIcon /></button>
+      <button type="button" className="sg-stepper__btn" aria-label={m.decrease(label)} disabled={disabled} {...less(!disabled && v <= min, press(-1), limited(-1))} onPointerDown={hold(-1)} onPointerMove={moved} onPointerUp={letGo} onPointerLeave={letGo} onPointerCancel={letGo} onContextMenu={menu}><MinusIcon /></button>
       <span className="sg-stepper__value" aria-live={held ? 'off' : 'polite'}>
         {leaving.map((l) => (
           <span key={`out-${l.id}`} data-leave={l.dir} aria-hidden="true" onAnimationEnd={() => setLeaving((xs) => xs.filter((x) => x.id !== l.id))}>{format(l.v)}</span>
         ))}
         <span ref={now} key={again ? `${v}:${replay.n}` : v} data-roll={again ? undefined : dir}>{format(v)}</span>
       </span>
-      <button type="button" className="sg-stepper__btn" aria-label={m.increase(label)} disabled={disabled} {...more(!disabled && v >= max, press(1))} onPointerDown={hold(1)} onPointerMove={moved} onPointerUp={letGo} onPointerLeave={letGo} onPointerCancel={letGo} onContextMenu={menu}><PlusIcon /></button>
+      <button type="button" className="sg-stepper__btn" aria-label={m.increase(label)} disabled={disabled} {...more(!disabled && v >= max, press(1), limited(1))} onPointerDown={hold(1)} onPointerMove={moved} onPointerUp={letGo} onPointerLeave={letGo} onPointerCancel={letGo} onContextMenu={menu}><PlusIcon /></button>
+      <input ref={field} type="hidden" name={name || undefined} form={form} value={entry(v)} disabled={disabled} />
     </div>
   );
 });
@@ -1040,7 +1109,8 @@ export type SegmentOption<T extends string> = {
   disabled?: boolean;
 };
 export type SegmentedControlProps<T extends string> = Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue' | 'aria-label' | 'children'> & {
-  /** the segments, in order; without a value the first enabled one is selected */
+  /** the segments, in order; without a value the first enabled one is selected. A `value` none of them has yet (they
+      are still loading, say) shows the first as selected, and adds nothing to a form until its option is there */
   options: readonly SegmentOption<T>[];
   value?: T; defaultValue?: T; onChange?: (v: T) => void;
   /** 'sm' is shorter, for toolbars and card headers */
@@ -1048,6 +1118,14 @@ export type SegmentedControlProps<T extends string> = Omit<HTMLAttributes<HTMLDi
   /** only the icons show (each option needs one); the labels still name the options for assistive technology, and a
       string label is also the option's tooltip, as an IconButton's label is */
   iconOnly?: boolean;
+  /** no segment can be chosen, by a press, a drag or a key; the chosen one is kept, and the group takes no focus */
+  disabled?: boolean;
+  /** submitted with forms as `name=value`: the chosen option's value; nothing while the group or that option is
+      disabled, or while no option has the `value`. An empty name counts as none */
+  name?: string;
+  /** the id of the form it belongs to (it submits and resets with it), for a control outside its `<form>` (the HTML
+      `form` attribute; default: the form it is in) */
+  form?: string;
   /** the radio group's name; when visible text names the group, point to it with `aria-labelledby` instead (no
       built-in name) */
   'aria-label'?: string;
@@ -1079,26 +1157,38 @@ function rovingKeys(e: KeyboardEvent<HTMLElement>, count: number, current: numbe
   (to?.isConnected && !to.matches(':disabled') ? to : items().find((i) => i.matches('[aria-checked="true"], [aria-selected="true"]')))?.focus();
 }
 
-export const SegmentedControl = /* @__PURE__ */ forwardRef(function SegmentedControl<T extends string>({ options, value, defaultValue, onChange, size = 'md', iconOnly, className, ...rest }: SegmentedControlProps<T>, ref: Ref<HTMLDivElement>) {
-  const [v, setV] = useControllable(value, defaultValue ?? (options.find((o) => !o.disabled) ?? options[0])?.value, onChange);
+export const SegmentedControl = /* @__PURE__ */ forwardRef(function SegmentedControl<T extends string>({ options, value, defaultValue, onChange, size = 'md', iconOnly, disabled, name, form, className, ...rest }: SegmentedControlProps<T>, ref: Ref<HTMLDivElement>) {
+  const [v, setV, reset] = useResettable<T | undefined>(value, defaultValue ?? options.find((o) => !o.disabled)?.value, onChange as (v: T | undefined) => void);
   const box = useRef<HTMLDivElement>(null), ind = useRef<HTMLSpanElement>(null);
   const refs = useMemo(() => mergeRefs(ref, box), [ref]);
   const mute = DEV && iconOnly && options.find(({ label: l, icon }) => (l === undefined || l === null || typeof l === 'boolean' || (typeof l === 'string' && !l.trim())) && !named(icon));
   useDevWarning('SegmentedControl', 'option without a label', !!mute && `the option "${mute.value}" has no name: with \`iconOnly\` its \`label\` is not shown, but is still read`);
-  const index = Math.max(0, options.findIndex((o) => o.value === v));
-  useBridge(box, ind, index, (i) => !options[i].disabled && setV(options[i].value));
-  const stop = tabStop(index, options.length, (i) => !!options[i].disabled);
+  /* given no value, the first enabled option, one that comes or is enabled later too: drawn, focused and submitted alike */
+  const index = Math.max(0, options.findIndex((o) => (v === undefined ? !o.disabled : o.value === v)));
+  const off = (i: number) => !!disabled || !!options[i]?.disabled;
+  /* its form element: what it submits, the form it belongs to, and whether a fieldset around it is disabled */
+  const field = useRef<HTMLInputElement>(null);
+  const barred = () => !!field.current?.matches(':disabled');
+  const letGo = useBridge(box, ind, index, (i) => !off(i) && !barred() && setV(options[i].value), !disabled);
+  /* a form's reset ends a press, a drag or a pan; the click its release brings chooses nothing */
+  const settle = usePressReset(box, field, () => { letGo(); reset(); });
+  const stop = tabStop(index, options.length, off);
+  /* a value no option has is not replaced by the one drawn as chosen: what is saved would change unasked (#811) */
+  const chosen = options[index] && !off(index) && (v === undefined || options[index].value === v) ? options[index] : undefined;
   return (
     /* the indicator is dragged across the segments: a surface that is swiped away (Drawer) leaves the drag to it */
-    <div ref={refs} role="radiogroup" data-sg-nodrag="" className={cx('sg-segmented', size === 'sm' && 'sg-segmented--sm', iconOnly && 'sg-segmented--icons', className)} {...rest}
-      onKeyDown={chain(rest.onKeyDown, (e) => rovingKeys(e, options.length, index, (i) => setV(options[i].value), (i) => !!options[i].disabled))}>
+    <div ref={refs} role="radiogroup" data-sg-nodrag={disabled ? undefined : ''} className={cx('sg-segmented', size === 'sm' && 'sg-segmented--sm', iconOnly && 'sg-segmented--icons', className)} {...rest}
+      aria-disabled={disabled || rest['aria-disabled']}
+      onKeyDown={chain(rest.onKeyDown, (e) => { if (!settle() && !barred()) rovingKeys(e, options.length, index, (i) => setV(options[i].value), off); })}>
       <span ref={ind} className="sg-segmented__indicator" aria-hidden="true" />
       {options.map((o, i) => (
-        <button {...dataAttrs(o.dataAttributes)} key={o.value} type="button" role="radio" data-sg-item aria-checked={i === index} tabIndex={i === stop ? 0 : -1} disabled={o.disabled} className="sg-segmented__item" onClick={() => setV(o.value)}
+        <button {...dataAttrs(o.dataAttributes)} key={o.value} type="button" role="radio" data-sg-item aria-checked={i === index} tabIndex={i === stop ? 0 : -1} disabled={off(i)} className="sg-segmented__item"
+          onClick={(e) => { if (!e.defaultPrevented && !barred()) setV(o.value); }}
           title={iconOnly && typeof o.label === 'string' ? o.label : undefined}>
           {o.icon}{iconOnly ? <span className="sg-visually-hidden">{o.label}</span> : <span className="sg-segmented__label" data-label={typeof o.label === 'string' ? o.label : undefined}>{o.label}</span>}
         </button>
       ))}
+      <input ref={field} type="hidden" name={(chosen && name) || undefined} form={form} value={chosen?.value ?? ''} disabled={disabled} />
     </div>
   );
 }) as <T extends string>(p: SegmentedControlProps<T> & { ref?: Ref<HTMLDivElement> }) => ReactElement;

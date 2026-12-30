@@ -151,7 +151,7 @@ it.each([true, false])('a tap on the value shown, after a key while the finger w
 });
 
 it('taken down by the app as it hears of the press: nothing more is told, and no listener is left', () => {
-  const log: string[] = [], listen = vi.spyOn(window, 'addEventListener');
+  const log: string[] = [], listen = vi.spyOn(window, 'addEventListener'), deaf = vi.spyOn(window, 'removeEventListener');
   function App() {
     const [on, setOn] = useState(true);
     return on ? <Slider aria-label="x" defaultValue={50} onChange={(n) => { log.push(`change ${n}`); flushSync(() => setOn(false)); }} onChangeEnd={(n) => log.push(`end ${n}`)} /> : null;
@@ -161,5 +161,5 @@ it('taken down by the app as it hears of the press: nothing more is told, and no
   listen.mockClear();
   act(() => { fire('pointerdown', 20, 'mouse', s); });
   act(() => { fire('pointermove', 43, 'mouse'); fire('pointerup', 43, 'mouse'); });
-  expect([log, listen.mock.calls.filter(([t]) => String(t).startsWith('pointer'))]).toEqual([['change 20'], []]);
+  expect([log, listen.mock.calls.filter(([t, f]) => String(t).startsWith('pointer') && !deaf.mock.calls.some(([u, g]) => u === t && g === f))]).toEqual([['change 20'], []]);
 });

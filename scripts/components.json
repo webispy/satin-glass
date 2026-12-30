@@ -511,7 +511,7 @@
    ]
   },
   "Avatar": {
-   "src": "controls.tsx:1782-1812",
+   "src": "controls.tsx:1872-1902",
    "category": "controls",
    "uses": [],
    "usedBy": [],
@@ -544,7 +544,7 @@
    ]
   },
   "AvatarGroup": {
-   "src": "controls.tsx:1834-1854",
+   "src": "controls.tsx:1924-1944",
    "category": "controls",
    "uses": [
     "useLocale"
@@ -591,7 +591,7 @@
    ]
   },
   "Badge": {
-   "src": "controls.tsx:1706-1756",
+   "src": "controls.tsx:1796-1846",
    "category": "controls",
    "uses": [],
    "usedBy": [
@@ -650,7 +650,7 @@
    ]
   },
   "BadgeAnchor": {
-   "src": "controls.tsx:1765-1768",
+   "src": "controls.tsx:1855-1858",
    "category": "controls",
    "uses": [],
    "usedBy": [],
@@ -1076,7 +1076,7 @@
    ]
   },
   "Button": {
-   "src": "controls.tsx:139-211",
+   "src": "controls.tsx:140-212",
    "category": "controls",
    "uses": [
     "Spinner",
@@ -1177,7 +1177,7 @@
    ]
   },
   "ButtonGroup": {
-   "src": "controls.tsx:276-281",
+   "src": "controls.tsx:277-282",
    "category": "controls",
    "uses": [
     "useGlassLight"
@@ -1500,7 +1500,7 @@
    ]
   },
   "Card": {
-   "src": "controls.tsx:1951-2018",
+   "src": "controls.tsx:2041-2108",
    "category": "layout",
    "uses": [
     "useLocale"
@@ -1568,7 +1568,7 @@
    ]
   },
   "CardBody": {
-   "src": "controls.tsx:2026-2032",
+   "src": "controls.tsx:2116-2122",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -1603,7 +1603,7 @@
    ]
   },
   "CardHeader": {
-   "src": "controls.tsx:2043-2054",
+   "src": "controls.tsx:2133-2144",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -1634,7 +1634,7 @@
    ]
   },
   "CardMedia": {
-   "src": "controls.tsx:2020-2024",
+   "src": "controls.tsx:2110-2114",
    "category": "layout",
    "uses": [],
    "usedBy": [],
@@ -1704,23 +1704,14 @@
     "dev-warning:devWarn",
     "dev-warning:said",
     "dev-warning:untitled",
-    "form-field:FIELD",
-    "form-field:blocking",
-    "form-field:checks",
-    "form-field:flush",
-    "form-field:flushTimer",
-    "form-field:formOf",
-    "form-field:isSubmit",
-    "form-field:listen",
-    "form-field:made",
-    "form-field:resetOf",
-    "form-field:resetPress",
-    "form-field:seq",
-    "form-field:submitsOnEnter",
-    "form-field:submitting",
-    "form-field:useFormField",
-    "form-field:watch",
-    "form-field:watched",
+    "form-reset:FIELD",
+    "form-reset:listen",
+    "form-reset:native",
+    "form-reset:nextSeq",
+    "form-reset:seq",
+    "form-reset:useFormReset",
+    "form-reset:watchFrom",
+    "form-reset:watched",
     "selection:useChoiceName",
     "utils:DEV",
     "utils:cx",
@@ -1742,11 +1733,9 @@
     "sg-check__input",
     "sg-check__mark",
     "sg-check__text",
-    "sg-check__tick",
-    "sg-visually-hidden"
+    "sg-check__tick"
    ],
    "stylesheets": [
-    "foundation.css",
     "selection.css",
     "table.css"
    ],
@@ -1761,14 +1750,9 @@
     "table"
    ],
    "suites": [
-    "spec/a2ui-agent.spec.mjs",
-    "spec/a2ui-satin.spec.mjs",
-    "spec/a2ui.spec.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/forced-colours.spec.mjs",
-    "spec/interact.spec.mjs",
-    "spec/matrix.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/rtl.spec.mjs",
     "spec/selection.spec.mjs",
@@ -1863,7 +1847,7 @@
    "suites": []
   },
   "Chip": {
-   "src": "controls.tsx:1477-1498",
+   "src": "controls.tsx:1567-1588",
    "category": "controls",
    "uses": [
     "CloseIcon",
@@ -1934,7 +1918,7 @@
    ]
   },
   "ChipGroup": {
-   "src": "controls.tsx:1585-1665",
+   "src": "controls.tsx:1675-1755",
    "category": "controls",
    "uses": [
     "Chip",
@@ -1950,7 +1934,6 @@
     "controls:named",
     "dev-warning:blank",
     "elapsed:wordsLocale",
-    "form-field:FIELD",
     "form-field:blocking",
     "form-field:checks",
     "form-field:flush",
@@ -1961,12 +1944,18 @@
     "form-field:made",
     "form-field:resetOf",
     "form-field:resetPress",
-    "form-field:seq",
     "form-field:submitsOnEnter",
     "form-field:submitting",
     "form-field:useFormField",
-    "form-field:watch",
     "form-field:watched",
+    "form-reset:FIELD",
+    "form-reset:listen",
+    "form-reset:native",
+    "form-reset:nextSeq",
+    "form-reset:seq",
+    "form-reset:useFormReset",
+    "form-reset:watchFrom",
+    "form-reset:watched",
     "messages:useLocaleOf",
     "messages:useMessages",
     "messages:useWordLang",
@@ -2479,7 +2468,6 @@
     "context:counted",
     "context:createContext",
     "elapsed:wordsLocale",
-    "form-field:FIELD",
     "form-field:blocking",
     "form-field:checks",
     "form-field:flush",
@@ -2490,12 +2478,18 @@
     "form-field:made",
     "form-field:resetOf",
     "form-field:resetPress",
-    "form-field:seq",
     "form-field:submitsOnEnter",
     "form-field:submitting",
     "form-field:useFormField",
-    "form-field:watch",
     "form-field:watched",
+    "form-reset:FIELD",
+    "form-reset:listen",
+    "form-reset:native",
+    "form-reset:nextSeq",
+    "form-reset:seq",
+    "form-reset:useFormReset",
+    "form-reset:watchFrom",
+    "form-reset:watched",
     "glass-class:glassClass",
     "messages:useLocaleOf",
     "messages:useMessages",
@@ -3515,7 +3509,6 @@
     "date:ymd",
     "date:zone",
     "elapsed:wordsLocale",
-    "form-field:FIELD",
     "form-field:blocking",
     "form-field:checks",
     "form-field:flush",
@@ -3526,12 +3519,18 @@
     "form-field:made",
     "form-field:resetOf",
     "form-field:resetPress",
-    "form-field:seq",
     "form-field:submitsOnEnter",
     "form-field:submitting",
     "form-field:useFormField",
-    "form-field:watch",
     "form-field:watched",
+    "form-reset:FIELD",
+    "form-reset:listen",
+    "form-reset:native",
+    "form-reset:nextSeq",
+    "form-reset:seq",
+    "form-reset:useFormReset",
+    "form-reset:watchFrom",
+    "form-reset:watched",
     "glass-class:glassClass",
     "messages:fallbackLang",
     "messages:useLocaleOf",
@@ -3767,7 +3766,6 @@
     "date:ymd",
     "date:zone",
     "elapsed:wordsLocale",
-    "form-field:FIELD",
     "form-field:blocking",
     "form-field:checks",
     "form-field:flush",
@@ -3778,12 +3776,18 @@
     "form-field:made",
     "form-field:resetOf",
     "form-field:resetPress",
-    "form-field:seq",
     "form-field:submitsOnEnter",
     "form-field:submitting",
     "form-field:useFormField",
-    "form-field:watch",
     "form-field:watched",
+    "form-reset:FIELD",
+    "form-reset:listen",
+    "form-reset:native",
+    "form-reset:nextSeq",
+    "form-reset:seq",
+    "form-reset:useFormReset",
+    "form-reset:watchFrom",
+    "form-reset:watched",
     "glass-class:glassClass",
     "messages:fallbackLang",
     "messages:useLocaleOf",
@@ -4019,7 +4023,6 @@
     "datetime:toCivil",
     "datetime:write",
     "elapsed:wordsLocale",
-    "form-field:FIELD",
     "form-field:blocking",
     "form-field:checks",
     "form-field:flush",
@@ -4030,12 +4033,18 @@
     "form-field:made",
     "form-field:resetOf",
     "form-field:resetPress",
-    "form-field:seq",
     "form-field:submitsOnEnter",
     "form-field:submitting",
     "form-field:useFormField",
-    "form-field:watch",
     "form-field:watched",
+    "form-reset:FIELD",
+    "form-reset:listen",
+    "form-reset:native",
+    "form-reset:nextSeq",
+    "form-reset:seq",
+    "form-reset:useFormReset",
+    "form-reset:watchFrom",
+    "form-reset:watched",
     "glass-class:glassClass",
     "messages:fallbackLang",
     "messages:useLocaleOf",
@@ -5248,7 +5257,7 @@
    ]
   },
   "IconButton": {
-   "src": "controls.tsx:252-266",
+   "src": "controls.tsx:253-267",
    "category": "controls",
    "uses": [
     "Button"
@@ -7130,7 +7139,7 @@
    ]
   },
   "PageControl": {
-   "src": "controls.tsx:2117-2176",
+   "src": "controls.tsx:2207-2266",
    "category": "controls",
    "uses": [
     "useControllable",
@@ -7568,7 +7577,7 @@
    ]
   },
   "Progress": {
-   "src": "controls.tsx:2071-2092",
+   "src": "controls.tsx:2161-2182",
    "category": "controls",
    "uses": [
     "useLocale"
@@ -7804,23 +7813,14 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
-    "form-field:FIELD",
-    "form-field:blocking",
-    "form-field:checks",
-    "form-field:flush",
-    "form-field:flushTimer",
-    "form-field:formOf",
-    "form-field:isSubmit",
-    "form-field:listen",
-    "form-field:made",
-    "form-field:resetOf",
-    "form-field:resetPress",
-    "form-field:seq",
-    "form-field:submitsOnEnter",
-    "form-field:submitting",
-    "form-field:useFormField",
-    "form-field:watch",
-    "form-field:watched",
+    "form-reset:FIELD",
+    "form-reset:listen",
+    "form-reset:native",
+    "form-reset:nextSeq",
+    "form-reset:seq",
+    "form-reset:useFormReset",
+    "form-reset:watchFrom",
+    "form-reset:watched",
     "selection:RadioContext",
     "utils:cx",
     "utils:idSafe",
@@ -7836,11 +7836,9 @@
     "sg-radio",
     "sg-radio-group",
     "sg-radio-group--row",
-    "sg-radio-group__legend",
-    "sg-visually-hidden"
+    "sg-radio-group__legend"
    ],
    "stylesheets": [
-    "foundation.css",
     "selection.css"
    ],
    "pages": [
@@ -7849,11 +7847,6 @@
     "selection"
    ],
    "suites": [
-    "spec/a2ui-agent.spec.mjs",
-    "spec/a2ui-satin.spec.mjs",
-    "spec/a2ui.spec.mjs",
-    "spec/interact.spec.mjs",
-    "spec/matrix.spec.mjs",
     "spec/selection.spec.mjs"
    ]
   },
@@ -8291,7 +8284,7 @@
    ]
   },
   "SearchField": {
-   "src": "controls.tsx:1433-1462",
+   "src": "controls.tsx:1523-1552",
    "category": "controls",
    "uses": [
     "Button",
@@ -8407,11 +8400,9 @@
    "suites": []
   },
   "SegmentedControl": {
-   "src": "controls.tsx:1082-1104",
+   "src": "controls.tsx:1160-1194",
    "category": "controls",
-   "uses": [
-    "useControllable"
-   ],
+   "uses": [],
    "usedBy": [],
    "consumers": [],
    "internals": [
@@ -8423,6 +8414,20 @@
     "dev-warning:said",
     "dev-warning:useDevWarning",
     "dev-warning:useSaid",
+    "form-reset:FIELD",
+    "form-reset:listen",
+    "form-reset:native",
+    "form-reset:nextSeq",
+    "form-reset:seq",
+    "form-reset:useFormReset",
+    "form-reset:watchFrom",
+    "form-reset:watched",
+    "press-reset:CLICK_WAIT",
+    "press-reset:OWN",
+    "press-reset:PRESS",
+    "press-reset:listen",
+    "press-reset:presses",
+    "press-reset:usePressReset",
     "use-bridge:itemsOf",
     "use-bridge:onTurn",
     "use-bridge:turning",
@@ -8438,7 +8443,8 @@
     "utils:refInProps",
     "utils:tabStop",
     "utils:useIsoLayoutEffect",
-    "utils:useLatest"
+    "utils:useLatest",
+    "utils:useResettable"
    ],
    "core": [
     "composedParent",
@@ -8511,7 +8517,6 @@
     "dev-warning:useDevWarning",
     "dev-warning:useSaid",
     "elapsed:wordsLocale",
-    "form-field:FIELD",
     "form-field:blocking",
     "form-field:checks",
     "form-field:flush",
@@ -8522,12 +8527,18 @@
     "form-field:made",
     "form-field:resetOf",
     "form-field:resetPress",
-    "form-field:seq",
     "form-field:submitsOnEnter",
     "form-field:submitting",
     "form-field:useFormField",
-    "form-field:watch",
     "form-field:watched",
+    "form-reset:FIELD",
+    "form-reset:listen",
+    "form-reset:native",
+    "form-reset:nextSeq",
+    "form-reset:seq",
+    "form-reset:useFormReset",
+    "form-reset:watchFrom",
+    "form-reset:watched",
     "glass-class:glassClass",
     "messages:useLocaleOf",
     "messages:useMessages",
@@ -9190,32 +9201,46 @@
    ]
   },
   "Slider": {
-   "src": "controls.tsx:566-831",
+   "src": "controls.tsx:599-879",
    "category": "controls",
-   "uses": [
-    "useControllable"
-   ],
+   "uses": [],
    "usedBy": [],
    "consumers": [],
    "internals": [
     "controls:KEYED_BUBBLE_MS",
     "controls:TOUCH_SLOP",
     "controls:drawnRtl",
+    "controls:entry",
     "controls:px",
     "controls:validStep",
+    "form-reset:FIELD",
+    "form-reset:listen",
+    "form-reset:native",
+    "form-reset:nextSeq",
+    "form-reset:seq",
+    "form-reset:useFormReset",
+    "form-reset:watchFrom",
+    "form-reset:watched",
     "glass-class:glassClass",
     "number-format:big",
     "number-format:decimals",
     "number-format:plain",
     "number-format:stepFrom",
     "number-format:unbig",
+    "press-reset:CLICK_WAIT",
+    "press-reset:OWN",
+    "press-reset:PRESS",
+    "press-reset:listen",
+    "press-reset:presses",
+    "press-reset:usePressReset",
     "utils:chain",
     "utils:cx",
     "utils:mergeRefs",
     "utils:refInProps",
     "utils:useIsoLayoutEffect",
     "utils:useLatest",
-    "utils:useMergedRefs"
+    "utils:useMergedRefs",
+    "utils:useResettable"
    ],
    "core": [
     "Spring",
@@ -9633,7 +9658,7 @@
    ]
   },
   "Spinner": {
-   "src": "controls.tsx:31-41",
+   "src": "controls.tsx:32-42",
    "category": "controls",
    "uses": [
     "useLocale"
@@ -9963,7 +9988,7 @@
    ]
   },
   "StatusDot": {
-   "src": "controls.tsx:1520-1544",
+   "src": "controls.tsx:1610-1634",
    "category": "controls",
    "uses": [],
    "usedBy": [
@@ -10042,12 +10067,11 @@
    ]
   },
   "Stepper": {
-   "src": "controls.tsx:854-1025",
+   "src": "controls.tsx:908-1094",
    "category": "controls",
    "uses": [
     "MinusIcon",
     "PlusIcon",
-    "useControllable",
     "useLocale"
    ],
    "usedBy": [],
@@ -10057,13 +10081,28 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "controls:entry",
     "controls:validStep",
+    "form-reset:FIELD",
+    "form-reset:listen",
+    "form-reset:native",
+    "form-reset:nextSeq",
+    "form-reset:seq",
+    "form-reset:useFormReset",
+    "form-reset:watchFrom",
+    "form-reset:watched",
     "limit-press:records",
     "limit-press:useLimitPress",
     "messages:useLocaleOf",
     "messages:useMessages",
     "number-format:decimals",
     "number-format:plain",
+    "press-reset:CLICK_WAIT",
+    "press-reset:OWN",
+    "press-reset:PRESS",
+    "press-reset:listen",
+    "press-reset:presses",
+    "press-reset:usePressReset",
     "utils:MessagesCtx",
     "utils:cx",
     "utils:mergeRefs",
@@ -10071,6 +10110,7 @@
     "utils:useIsoLayoutEffect",
     "utils:useLatest",
     "utils:useMergedRefs",
+    "utils:useResettable",
     "words:cached",
     "words:en",
     "words:freeze",
@@ -10198,21 +10238,34 @@
    "suites": []
   },
   "Switch": {
-   "src": "controls.tsx:297-531",
+   "src": "controls.tsx:308-555",
    "category": "controls",
-   "uses": [
-    "useControllable"
-   ],
+   "uses": [],
    "usedBy": [],
    "consumers": [],
    "internals": [
     "controls:drawnRtl",
+    "form-reset:FIELD",
+    "form-reset:listen",
+    "form-reset:native",
+    "form-reset:nextSeq",
+    "form-reset:seq",
+    "form-reset:useFormReset",
+    "form-reset:watchFrom",
+    "form-reset:watched",
+    "press-reset:CLICK_WAIT",
+    "press-reset:OWN",
+    "press-reset:PRESS",
+    "press-reset:listen",
+    "press-reset:presses",
+    "press-reset:usePressReset",
     "utils:cx",
     "utils:mergeRefs",
     "utils:refInProps",
     "utils:useIsoLayoutEffect",
     "utils:useLatest",
-    "utils:useMergedRefs"
+    "utils:useMergedRefs",
+    "utils:useResettable"
    ],
    "core": [
     "Spring",
@@ -10252,7 +10305,7 @@
    ]
   },
   "Tab": {
-   "src": "controls.tsx:1122-1128",
+   "src": "controls.tsx:1212-1218",
    "category": "navigation",
    "uses": [],
    "usedBy": [
@@ -10292,7 +10345,7 @@
    ]
   },
   "TabBar": {
-   "src": "controls.tsx:1159-1196",
+   "src": "controls.tsx:1249-1286",
    "category": "navigation",
    "uses": [
     "Tab",
@@ -10403,7 +10456,7 @@
    ]
   },
   "TabBarAction": {
-   "src": "controls.tsx:1205-1214",
+   "src": "controls.tsx:1295-1304",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
@@ -10799,7 +10852,7 @@
    ]
   },
   "TextField": {
-   "src": "controls.tsx:1324-1413",
+   "src": "controls.tsx:1414-1503",
    "category": "controls",
    "uses": [
     "ClearIcon",
@@ -11176,7 +11229,6 @@
     "date-format:FITS",
     "date-format:dateFormat",
     "elapsed:wordsLocale",
-    "form-field:FIELD",
     "form-field:blocking",
     "form-field:checks",
     "form-field:flush",
@@ -11187,12 +11239,18 @@
     "form-field:made",
     "form-field:resetOf",
     "form-field:resetPress",
-    "form-field:seq",
     "form-field:submitsOnEnter",
     "form-field:submitting",
     "form-field:useFormField",
-    "form-field:watch",
     "form-field:watched",
+    "form-reset:FIELD",
+    "form-reset:listen",
+    "form-reset:native",
+    "form-reset:nextSeq",
+    "form-reset:seq",
+    "form-reset:useFormReset",
+    "form-reset:watchFrom",
+    "form-reset:watched",
     "glass-class:glassClass",
     "messages:fallbackLang",
     "messages:useLocaleOf",
@@ -12717,12 +12775,8 @@
     "MediaViewer",
     "PageControl",
     "RibbonChart",
-    "SegmentedControl",
     "SequenceChart",
-    "Slider",
     "SpanChart",
-    "Stepper",
-    "Switch",
     "TabBar",
     "Tabs",
     "Thinking",
@@ -12741,7 +12795,28 @@
    "classes": [],
    "stylesheets": [],
    "pages": [
-    "*"
+    "a2ui",
+    "buttons",
+    "charts",
+    "conversation",
+    "conversation-example",
+    "dashboard",
+    "display",
+    "evaluation",
+    "feedback",
+    "form",
+    "inputs",
+    "lab",
+    "lists",
+    "material",
+    "motion",
+    "navigation",
+    "overlays",
+    "selection",
+    "showcase",
+    "table",
+    "type",
+    "workspace"
    ],
    "suites": []
   },
@@ -15211,21 +15286,21 @@
   "controls.tsx": [
    {
     "name": "Spinner",
-    "lines": "31-41",
+    "lines": "32-42",
     "owners": [
      "Spinner"
     ]
    },
    {
     "name": "Button",
-    "lines": "139-211",
+    "lines": "140-212",
     "owners": [
      "Button"
     ]
    },
    {
     "name": "named",
-    "lines": "213-218",
+    "lines": "214-219",
     "owners": [
      "ChipGroup",
      "IconButton",
@@ -15236,7 +15311,7 @@
    },
    {
     "name": "nameless",
-    "lines": "219-225",
+    "lines": "220-226",
     "owners": [
      "IconButton",
      "TabBarAction"
@@ -15244,21 +15319,21 @@
    },
    {
     "name": "IconButton",
-    "lines": "252-266",
+    "lines": "253-267",
     "owners": [
      "IconButton"
     ]
    },
    {
     "name": "ButtonGroup",
-    "lines": "276-281",
+    "lines": "277-282",
     "owners": [
      "ButtonGroup"
     ]
    },
    {
     "name": "drawnRtl",
-    "lines": "292-295",
+    "lines": "303-306",
     "owners": [
      "Slider",
      "Switch"
@@ -15266,14 +15341,22 @@
    },
    {
     "name": "Switch",
-    "lines": "297-531",
+    "lines": "308-555",
     "owners": [
      "Switch"
     ]
    },
    {
+    "name": "entry",
+    "lines": "588-589",
+    "owners": [
+     "Slider",
+     "Stepper"
+    ]
+   },
+   {
     "name": "validStep",
-    "lines": "558-560",
+    "lines": "591-593",
     "owners": [
      "Slider",
      "Stepper"
@@ -15281,35 +15364,35 @@
    },
    {
     "name": "KEYED_BUBBLE_MS",
-    "lines": "562-563",
+    "lines": "595-596",
     "owners": [
      "Slider"
     ]
    },
    {
     "name": "TOUCH_SLOP",
-    "lines": "564-565",
+    "lines": "597-598",
     "owners": [
      "Slider"
     ]
    },
    {
     "name": "Slider",
-    "lines": "566-831",
+    "lines": "599-879",
     "owners": [
      "Slider"
     ]
    },
    {
     "name": "Stepper",
-    "lines": "854-1025",
+    "lines": "908-1094",
     "owners": [
      "Stepper"
     ]
    },
    {
     "name": "rovingKeys",
-    "lines": "1056-1080",
+    "lines": "1134-1158",
     "owners": [
      "SegmentedControl",
      "TabBar"
@@ -15317,21 +15400,21 @@
    },
    {
     "name": "SegmentedControl",
-    "lines": "1082-1104",
+    "lines": "1160-1194",
     "owners": [
      "SegmentedControl"
     ]
    },
    {
     "name": "Tab",
-    "lines": "1122-1128",
+    "lines": "1212-1218",
     "owners": [
      "Tab"
     ]
    },
    {
     "name": "elements",
-    "lines": "1147-1152",
+    "lines": "1237-1242",
     "owners": [
      "AvatarGroup",
      "TabBar"
@@ -15339,63 +15422,63 @@
    },
    {
     "name": "isTab",
-    "lines": "1153-1156",
+    "lines": "1243-1246",
     "owners": [
      "TabBar"
     ]
    },
    {
     "name": "typeName",
-    "lines": "1157",
+    "lines": "1247",
     "owners": [
      "TabBar"
     ]
    },
    {
     "name": "TabBar",
-    "lines": "1159-1196",
+    "lines": "1249-1286",
     "owners": [
      "TabBar"
     ]
    },
    {
     "name": "TabBarAction",
-    "lines": "1205-1214",
+    "lines": "1295-1304",
     "owners": [
      "TabBarAction"
     ]
    },
    {
     "name": "rowCount",
-    "lines": "1264-1265",
+    "lines": "1354-1355",
     "owners": [
      "TextField"
     ]
    },
    {
     "name": "shows",
-    "lines": "1266-1267",
+    "lines": "1356-1357",
     "owners": [
      "TextField"
     ]
    },
    {
     "name": "sizesItself",
-    "lines": "1268",
+    "lines": "1358",
     "owners": [
      "TextField"
     ]
    },
    {
     "name": "TWIN",
-    "lines": "1270-1276",
+    "lines": "1360-1366",
     "owners": [
      "TextField"
     ]
    },
    {
     "name": "px",
-    "lines": "1277",
+    "lines": "1367",
     "owners": [
      "Slider",
      "TextField"
@@ -15403,98 +15486,98 @@
    },
    {
     "name": "useGrowFallback",
-    "lines": "1278-1322",
+    "lines": "1368-1412",
     "owners": [
      "TextField"
     ]
    },
    {
     "name": "TextField",
-    "lines": "1324-1413",
+    "lines": "1414-1503",
     "owners": [
      "TextField"
     ]
    },
    {
     "name": "SearchField",
-    "lines": "1433-1462",
+    "lines": "1523-1552",
     "owners": [
      "SearchField"
     ]
    },
    {
     "name": "Chip",
-    "lines": "1477-1498",
+    "lines": "1567-1588",
     "owners": [
      "Chip"
     ]
    },
    {
     "name": "StatusDot",
-    "lines": "1520-1544",
+    "lines": "1610-1634",
     "owners": [
      "StatusDot"
     ]
    },
    {
     "name": "ChipGroup",
-    "lines": "1585-1665",
+    "lines": "1675-1755",
     "owners": [
      "ChipGroup"
     ]
    },
    {
     "name": "renderedText",
-    "lines": "1668-1685",
+    "lines": "1758-1775",
     "owners": [
      "Badge"
     ]
    },
    {
     "name": "Badge",
-    "lines": "1706-1756",
+    "lines": "1796-1846",
     "owners": [
      "Badge"
     ]
    },
    {
     "name": "BadgeAnchor",
-    "lines": "1765-1768",
+    "lines": "1855-1858",
     "owners": [
      "BadgeAnchor"
     ]
    },
    {
     "name": "AVATAR_HUES",
-    "lines": "1770",
+    "lines": "1860",
     "owners": [
      "Avatar"
     ]
    },
    {
     "name": "Avatar",
-    "lines": "1782-1812",
+    "lines": "1872-1902",
     "owners": [
      "Avatar"
     ]
    },
    {
     "name": "AvatarGroup",
-    "lines": "1834-1854",
+    "lines": "1924-1944",
     "owners": [
      "AvatarGroup"
     ]
    },
    {
     "name": "CARD_TAGS",
-    "lines": "1864",
+    "lines": "1954",
     "owners": [
      "Card"
     ]
    },
    {
     "name": "CardInButton",
-    "lines": "1942-1943",
+    "lines": "2032-2033",
     "owners": [
      "Card",
      "CardBody"
@@ -15502,42 +15585,42 @@
    },
    {
     "name": "Card",
-    "lines": "1951-2018",
+    "lines": "2041-2108",
     "owners": [
      "Card"
     ]
    },
    {
     "name": "CardMedia",
-    "lines": "2020-2024",
+    "lines": "2110-2114",
     "owners": [
      "CardMedia"
     ]
    },
    {
     "name": "CardBody",
-    "lines": "2026-2032",
+    "lines": "2116-2122",
     "owners": [
      "CardBody"
     ]
    },
    {
     "name": "CardHeader",
-    "lines": "2043-2054",
+    "lines": "2133-2144",
     "owners": [
      "CardHeader"
     ]
    },
    {
     "name": "Progress",
-    "lines": "2071-2092",
+    "lines": "2161-2182",
     "owners": [
      "Progress"
     ]
    },
    {
     "name": "PageControl",
-    "lines": "2117-2176",
+    "lines": "2207-2266",
     "owners": [
      "PageControl"
     ]
@@ -16753,247 +16836,191 @@
   "form-field.tsx": [
    {
     "name": "formOf",
-    "lines": "38",
+    "lines": "30",
     "owners": [
-     "Checkbox",
      "ChipGroup",
      "Combobox",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
-     "RadioGroup",
-     "Select",
-     "TimePicker"
-    ]
-   },
-   {
-    "name": "seq",
-    "lines": "39-40",
-    "owners": [
-     "Checkbox",
-     "ChipGroup",
-     "Combobox",
-     "DatePicker",
-     "DateRangePicker",
-     "DateTimePicker",
-     "RadioGroup",
      "Select",
      "TimePicker"
     ]
    },
    {
     "name": "checks",
-    "lines": "44",
+    "lines": "34",
     "owners": [
-     "Checkbox",
      "ChipGroup",
      "Combobox",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
-     "RadioGroup",
      "Select",
      "TimePicker"
     ]
    },
    {
     "name": "made",
-    "lines": "45-46",
+    "lines": "35-36",
     "owners": [
-     "Checkbox",
      "ChipGroup",
      "Combobox",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
-     "RadioGroup",
      "Select",
      "TimePicker"
     ]
    },
    {
     "name": "flushTimer",
-    "lines": "47",
+    "lines": "37",
     "owners": [
-     "Checkbox",
      "ChipGroup",
      "Combobox",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
-     "RadioGroup",
      "Select",
      "TimePicker"
     ]
    },
    {
     "name": "flush",
-    "lines": "48-58",
+    "lines": "38-48",
     "owners": [
-     "Checkbox",
      "ChipGroup",
      "Combobox",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
-     "RadioGroup",
      "Select",
      "TimePicker"
     ]
    },
    {
     "name": "blocking",
-    "lines": "59-61",
+    "lines": "49-51",
     "owners": [
-     "Checkbox",
      "ChipGroup",
      "Combobox",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
-     "RadioGroup",
      "Select",
      "TimePicker"
     ]
    },
    {
     "name": "submitsOnEnter",
-    "lines": "62-69",
+    "lines": "52-59",
     "owners": [
-     "Checkbox",
      "ChipGroup",
      "Combobox",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
-     "RadioGroup",
      "Select",
      "TimePicker"
     ]
    },
    {
     "name": "submitting",
-    "lines": "70-71",
+    "lines": "60-61",
     "owners": [
-     "Checkbox",
      "ChipGroup",
      "Combobox",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
-     "RadioGroup",
      "Select",
      "TimePicker"
     ]
    },
    {
     "name": "isSubmit",
-    "lines": "72-75",
+    "lines": "62-65",
     "owners": [
-     "Checkbox",
      "ChipGroup",
      "Combobox",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
-     "RadioGroup",
      "Select",
      "TimePicker"
     ]
    },
    {
     "name": "resetPress",
-    "lines": "76-77",
+    "lines": "66-67",
     "owners": [
-     "Checkbox",
      "ChipGroup",
      "Combobox",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
-     "RadioGroup",
      "Select",
      "TimePicker"
     ]
    },
    {
     "name": "resetOf",
-    "lines": "78-81",
+    "lines": "68-71",
     "owners": [
-     "Checkbox",
      "ChipGroup",
      "Combobox",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
-     "RadioGroup",
-     "Select",
-     "TimePicker"
-    ]
-   },
-   {
-    "name": "FIELD",
-    "lines": "82-83",
-    "owners": [
-     "Checkbox",
-     "ChipGroup",
-     "Combobox",
-     "DatePicker",
-     "DateRangePicker",
-     "DateTimePicker",
-     "RadioGroup",
      "Select",
      "TimePicker"
     ]
    },
    {
     "name": "watched",
-    "lines": "85-88",
+    "lines": "72",
     "owners": [
-     "Checkbox",
      "ChipGroup",
      "Combobox",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
-     "RadioGroup",
-     "Select",
-     "TimePicker"
-    ]
-   },
-   {
-    "name": "watch",
-    "lines": "89-94",
-    "owners": [
-     "Checkbox",
-     "ChipGroup",
-     "Combobox",
-     "DatePicker",
-     "DateRangePicker",
-     "DateTimePicker",
-     "RadioGroup",
      "Select",
      "TimePicker"
     ]
    },
    {
     "name": "listen",
-    "lines": "95-133",
+    "lines": "73-97",
     "owners": [
-     "Checkbox",
      "ChipGroup",
      "Combobox",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
-     "RadioGroup",
      "Select",
      "TimePicker"
     ]
    },
    {
     "name": "useFormField",
-    "lines": "153-246",
+    "lines": "117-164",
+    "owners": [
+     "ChipGroup",
+     "Combobox",
+     "DatePicker",
+     "DateRangePicker",
+     "DateTimePicker",
+     "Select",
+     "TimePicker"
+    ]
+   }
+  ],
+  "form-reset.ts": [
+   {
+    "name": "seq",
+    "lines": "23-24",
     "owners": [
      "Checkbox",
      "ChipGroup",
@@ -17002,7 +17029,144 @@
      "DateRangePicker",
      "DateTimePicker",
      "RadioGroup",
+     "SegmentedControl",
      "Select",
+     "Slider",
+     "Stepper",
+     "Switch",
+     "TimePicker"
+    ]
+   },
+   {
+    "name": "nextSeq",
+    "lines": "25",
+    "owners": [
+     "Checkbox",
+     "ChipGroup",
+     "Combobox",
+     "DatePicker",
+     "DateRangePicker",
+     "DateTimePicker",
+     "RadioGroup",
+     "SegmentedControl",
+     "Select",
+     "Slider",
+     "Stepper",
+     "Switch",
+     "TimePicker"
+    ]
+   },
+   {
+    "name": "FIELD",
+    "lines": "26-27",
+    "owners": [
+     "Checkbox",
+     "ChipGroup",
+     "Combobox",
+     "DatePicker",
+     "DateRangePicker",
+     "DateTimePicker",
+     "RadioGroup",
+     "SegmentedControl",
+     "Select",
+     "Slider",
+     "Stepper",
+     "Switch",
+     "TimePicker"
+    ]
+   },
+   {
+    "name": "native",
+    "lines": "29-31",
+    "owners": [
+     "Checkbox",
+     "ChipGroup",
+     "Combobox",
+     "DatePicker",
+     "DateRangePicker",
+     "DateTimePicker",
+     "RadioGroup",
+     "SegmentedControl",
+     "Select",
+     "Slider",
+     "Stepper",
+     "Switch",
+     "TimePicker"
+    ]
+   },
+   {
+    "name": "watchFrom",
+    "lines": "32-39",
+    "owners": [
+     "Checkbox",
+     "ChipGroup",
+     "Combobox",
+     "DatePicker",
+     "DateRangePicker",
+     "DateTimePicker",
+     "RadioGroup",
+     "SegmentedControl",
+     "Select",
+     "Slider",
+     "Stepper",
+     "Switch",
+     "TimePicker"
+    ]
+   },
+   {
+    "name": "watched",
+    "lines": "40",
+    "owners": [
+     "Checkbox",
+     "ChipGroup",
+     "Combobox",
+     "DatePicker",
+     "DateRangePicker",
+     "DateTimePicker",
+     "RadioGroup",
+     "SegmentedControl",
+     "Select",
+     "Slider",
+     "Stepper",
+     "Switch",
+     "TimePicker"
+    ]
+   },
+   {
+    "name": "listen",
+    "lines": "41-51",
+    "owners": [
+     "Checkbox",
+     "ChipGroup",
+     "Combobox",
+     "DatePicker",
+     "DateRangePicker",
+     "DateTimePicker",
+     "RadioGroup",
+     "SegmentedControl",
+     "Select",
+     "Slider",
+     "Stepper",
+     "Switch",
+     "TimePicker"
+    ]
+   },
+   {
+    "name": "useFormReset",
+    "lines": "53-118",
+    "owners": [
+     "Checkbox",
+     "ChipGroup",
+     "Combobox",
+     "DatePicker",
+     "DateRangePicker",
+     "DateTimePicker",
+     "RadioGroup",
+     "SegmentedControl",
+     "Select",
+     "Slider",
+     "Stepper",
+     "Switch",
      "TimePicker"
     ]
    }
@@ -17781,7 +17945,7 @@
    },
    {
     "name": "useLimitPress",
-    "lines": "37-63",
+    "lines": "37-64",
     "owners": [
      "Calendar",
      "Pagination",
@@ -20344,6 +20508,68 @@
     ]
    }
   ],
+  "press-reset.ts": [
+   {
+    "name": "CLICK_WAIT",
+    "lines": "19-20",
+    "owners": [
+     "SegmentedControl",
+     "Slider",
+     "Stepper",
+     "Switch"
+    ]
+   },
+   {
+    "name": "OWN",
+    "lines": "21",
+    "owners": [
+     "SegmentedControl",
+     "Slider",
+     "Stepper",
+     "Switch"
+    ]
+   },
+   {
+    "name": "PRESS",
+    "lines": "22",
+    "owners": [
+     "SegmentedControl",
+     "Slider",
+     "Stepper",
+     "Switch"
+    ]
+   },
+   {
+    "name": "listen",
+    "lines": "23-26",
+    "owners": [
+     "SegmentedControl",
+     "Slider",
+     "Stepper",
+     "Switch"
+    ]
+   },
+   {
+    "name": "presses",
+    "lines": "30-65",
+    "owners": [
+     "SegmentedControl",
+     "Slider",
+     "Stepper",
+     "Switch"
+    ]
+   },
+   {
+    "name": "usePressReset",
+    "lines": "67-85",
+    "owners": [
+     "SegmentedControl",
+     "Slider",
+     "Stepper",
+     "Switch"
+    ]
+   }
+  ],
   "prose.tsx": [
    {
     "name": "Prose",
@@ -22643,7 +22869,7 @@
    },
    {
     "name": "useBridge",
-    "lines": "29-102",
+    "lines": "29-104",
     "owners": [
      "SegmentedControl",
      "TabBar",
@@ -23185,7 +23411,11 @@
      "DateTimePicker",
      "RadioGroup",
      "RangeCalendar",
+     "SegmentedControl",
      "Select",
+     "Slider",
+     "Stepper",
+     "Switch",
      "TimePicker",
      "useControllable"
     ]

@@ -3,6 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
 import { useLayoutEffect, useRef, useState, type ComponentType, type ReactElement, type ReactNode } from 'react';
 import { Checkbox, ChipGroup, Combobox, DatePicker, DateRangePicker, Radio, RadioGroup, Select, TimePicker } from '../src';
+import { useFormField } from '../src/form-field';
 
 const opts = [{ value: 'a', label: 'Apple' }, { value: 'b', label: 'Banana' }];
 const tick = () => act(async () => { await new Promise((r) => setTimeout(r, 5)); });
@@ -55,6 +56,23 @@ describe('Select in a form', () => {
     expect(trigger.getAttribute('aria-invalid')).toBe('true');
     expect(document.getElementById(trigger.getAttribute('aria-describedby')!)!.textContent).toBe('Choose an option');
     expect(carrierOf(form).validationMessage).toBe('Choose an option');
+  });
+  it('takes the focus of a failed submit though its own ref is detached at the time, as in a commit', () => {
+    const control: { current: HTMLButtonElement | null } = { current: null };
+    const Field = () => { const { nodes } = useFormField({ control, required: true, filled: false, message: 'm' }); return <><button type="button" ref={control}>own</button>{nodes}</>; };
+    const { container } = render(<form><Field /></form>);
+    control.current = null;
+    carrierOf(container.querySelector('form')!).focus();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'own' }));
+  });
+  it.each([['one text field: Enter submits, and the message shows', false], ['two and no button: it does not', true]])('a form with fields named as what a form says of itself, %s', async (_, two) => {
+    const { container } = render(<form><input name="elements" />{two && <input />}<input name="getRootNode" type="hidden" /><input name="noValidate" type="hidden" /><Select label="과일" options={opts} required /></form>);
+    /* what a browser does for a field's name, and jsdom does not */
+    const form = container.querySelector('form')!;
+    for (const n of ['elements', 'getRootNode', 'noValidate']) Object.defineProperty(form, n, { configurable: true, value: form.querySelector(`[name="${n}"]`) });
+    fireEvent.keyDown(container.querySelector('input')!, { key: 'Enter' });
+    carrierOf(form).checkValidity(); await tick();
+    expect(screen.getByRole('combobox').hasAttribute('aria-invalid')).toBe(!two);
   });
   it('a choice satisfies it and takes the message away', async () => {
     const { container } = render(<form><Select label="과일" name="fruit" options={opts} required /></form>);
@@ -598,6 +616,14 @@ describe('Checkbox and RadioGroup in a form', () => {
     expect(data(form)).toBe('[["t","on"],["r","s"]]');
   });
 
+  it.each([['a Checkbox', false], ['a Checkbox', true], ['a Radio', false]] as const)('a click right after the reset is the browser\'s own: %s (default %s)', async (which, d) => {
+    const onChange = vi.fn();
+    const { container } = render(<form>{which === 'a Checkbox' ? <Checkbox label="B" defaultChecked={d} onChange={onChange} /> : <RadioGroup defaultValue="a" onChange={onChange}><Radio value="a" label="A" /><Radio value="b" label="B" /></RadioGroup>}</form>);
+    const el = screen.getByLabelText('B') as HTMLInputElement;
+    act(() => container.querySelector('form')!.reset());
+    fireEvent.click(el);
+    expect([el.checked, onChange.mock.calls.length]).toEqual([!d, 1]);
+  });
   it('a default checked box comes back checked; a group with no default comes back with none', async () => {
     const { container } = render(<Host>{() => <><Checkbox name="t" label="Terms" defaultChecked />{group()}</>}</Host>);
     const form = container.querySelector('form')!;

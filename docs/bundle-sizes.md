@@ -13,26 +13,26 @@ React. An app that uses several components pays for what they share once, so the
 | Import | esbuild | Vite (Rolldown) |
 |---|---:|---:|
 | `niceTicks` | 0.5 | 0.5 |
-| `Spinner` | 8.9 | 8.9 |
-| `ThemeProvider`, `Button` | 15.6 | 15.4 |
-| `Select` | 35.7 | 34.3 |
-| `DatePicker` | 51.3 | 48.9 |
+| `Spinner` | 9.0 | 8.9 |
+| `ThemeProvider`, `Button` | 15.7 | 15.5 |
+| `Select` | 35.8 | 34.5 |
+| `DatePicker` | 51.7 | 49.3 |
 | `Dialog` | 18.8 | 17.7 |
 | `LineChart` | 22.7 | 21.0 |
-| `DataTable` | 66.4 | 62.0 |
-| `ThemeProvider`, `Button`, `DataTable` | 67.5 | 63.1 |
-| `LogView` | 29.4 | 27.7 |
-| `Composer` | 31.9 | 29.7 |
+| `DataTable` | 65.9 | 61.5 |
+| `ThemeProvider`, `Button`, `DataTable` | 67.0 | 62.7 |
+| `LogView` | 29.6 | 27.8 |
+| `Composer` | 32.1 | 29.8 |
 | `springs` from `@satin-glass/tokens` | 0.3 | 0.3 |
-| Everything in `controls` | 39.7 | 38.4 |
-| Everything in `data` | 218.8 | 202.2 |
-| Everything in `feedback` | 22.1 | 21.8 |
-| Everything in `foundation` | 20.1 | 20.0 |
-| Everything in `layout` | 51.3 | 48.3 |
-| Everything in `navigation` | 53.8 | 51.3 |
-| Everything in `overlays` | 59.7 | 56.5 |
-| Everything in `selection` | 73.8 | 69.9 |
-| Every component | 318.3 | 294.0 |
+| Everything in `controls` | 41.1 | 39.6 |
+| Everything in `data` | 218.2 | 201.6 |
+| Everything in `feedback` | 22.3 | 21.9 |
+| Everything in `foundation` | 20.3 | 20.1 |
+| Everything in `layout` | 51.4 | 48.4 |
+| Everything in `navigation` | 54.2 | 51.6 |
+| Everything in `overlays` | 59.8 | 56.6 |
+| Everything in `selection` | 74.4 | 70.5 |
+| Every component | 320.0 | 295.6 |
 
 ## Stylesheets
 
