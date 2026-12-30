@@ -13,9 +13,12 @@ on:
 permissions:
   contents: read
 
+# A pull request's newer push replaces its run. Every push to main keeps a run of its own (its group is its commit's):
+# when main goes red, the run of each push says which one did it (#862). Three merges in a row cancelled the first two
+# runs before
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   commits:
