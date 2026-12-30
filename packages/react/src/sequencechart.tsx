@@ -97,7 +97,7 @@ export const SequenceChart = /* @__PURE__ */ forwardRef<HTMLElement, SequenceCha
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(width);
     ro?.observe(sc);
     return () => { live = false; doc.fonts?.removeEventListener?.('loadingdone', again); ro?.disconnect(); };
-  }, [empty, rest.dir]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [empty, rest.dir]);
   const measure = useMemo<Measure>(() => {
     const doc = plotRef.current?.ownerDocument, c = font && doc ? canvasOf(doc) : null;
     if (!c || !font) return estimate;
@@ -245,7 +245,7 @@ export const SequenceChart = /* @__PURE__ */ forwardRef<HTMLElement, SequenceCha
     return () => { sc.removeEventListener('scroll', check); ro?.disconnect(); };
   }, [actNow, index]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* the message read taken out: the reading ends (it does not come back with the message) */
-  useEffect(() => { if (act !== null && actNow === null) { setAct(null); setSay(''); hideTip(); } }, [act, actNow]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (act !== null && actNow === null) { setAct(null); setSay(''); hideTip(); } }, [act, actNow]);
   useIsoLayoutEffect(placeTip);
   const placeLatest = useLatest(placeTip), anchorLatest = useLatest(anchorOf);
   useEffect(() => {

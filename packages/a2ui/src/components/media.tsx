@@ -85,10 +85,10 @@ function EdgeImage({ src, alt, edge, header, fit, pressable, onError }: { src: s
     const ro = new ResizeObserver(() => measure());
     ro.observe(i);
     return () => ro.disconnect();
-  }, [src]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [src]);
   /* and when the agent changes only the fit: the box keeps its size, so nothing else would measure it */
   const fitted = useRef(fit);
-  useLayoutEffect(() => { if (fitted.current !== fit) { fitted.current = fit; measure(); } }, [fit]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { if (fitted.current !== fit) { fitted.current = fit; measure(); } }, [fit]);
   /* the viewer gives the focus back to its opener as it closes, after this closes it: the button is held until the
      focus next moves (to it, where it then stays while focused, or elsewhere), even if the photo is no longer cropped */
   const [hold, setHold] = useState(false);

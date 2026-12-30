@@ -50,6 +50,8 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile || pnpm install --frozen-lockfile   # a second try for a registry hiccup
+      - name: The rules of hooks hold; missing effect dependencies are warnings (eslint.config.mjs, #822)
+        run: pnpm lint
       - run: pnpm build
       - run: pnpm typecheck
       - name: Docs option tables match the types, every option described

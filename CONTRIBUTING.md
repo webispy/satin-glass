@@ -24,6 +24,7 @@ pnpm build           # tokens, core, react, a2ui
 pnpm dev             # the docs app, at http://localhost:5173
 pnpm test            # unit tests (Vitest)
 pnpm test:changed    # only the unit and script tests of what changed
+pnpm lint            # the rules of hooks in the sources of every package and the docs app; needs no build
 pnpm e2e:affected    # only the e2e suites of what changed, in Chromium, as a pull request's CI picks them
 pnpm e2e:changed     # the e2e suites of the changed categories, in three engines
 pnpm e2e:changed:quick   # the same in Chromium only, without the setting variants
