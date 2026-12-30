@@ -25,8 +25,9 @@
 //
 // What a crop shows: the element by default; an anchored panel with its trigger, the smallest box around both (a panel
 // that moved off its anchor changes the picture), so that no table cell or heading of the page comes into it; the
-// modal dialog once with the whole window, scrim included, and the header once over the scrolled page. The header's
-// inset from the window's edges and the drawer's end edge are measured as well.
+// modal dialog once with the whole window, scrim included, and the header once over a scrolled page. Behind an overlay
+// and the scrolled header stands a pattern in place of the page (`stage`), so that the page's words do not come through
+// the glass. The header's inset from the window's edges and the drawer's end edge are measured as well.
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { cpus } from 'node:os';
@@ -82,11 +83,19 @@ const park = async (p) => {
   await p.mouse.move(0, 0);
   await p.evaluate(() => document.documentElement.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse', clientX: -1, clientY: -1 })));
 };
+/* a sheet is a layer that moves (`will-change`), and may keep the text it drew on the way, a fraction of a pixel off, once
+   it has come to rest: at 390 px its words came out in two or three ways from run to run. Without the hint for two
+   frames, it is drawn anew where it stands */
+const redraw = async (p) => {
+  const off = await p.addStyleTag({ content: '.sg-sheet, .sg-sheet * { will-change: auto !important; }' });
+  await p.evaluate(async (e) => { const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); await frames(); e.remove(); await frames(); }, off);
+};
 const settle = async (p, c) => {
   await p.evaluate(() => document.fonts.ready);
   await park(p);
   check(`${c.name}: no glass lit by the pointer`, await pw.until(p, () => !document.querySelector('[data-sg-lit]'), undefined, { max: 5000 }));
   expect(await pw.quiet(p, { max: 8000 }), `${c.name}: the page settles`).toBe(true);
+  if (await p.locator('.sg-sheet').count()) await redraw(p);
 };
 /* the smallest box around both rectangles, inside the window */
 const union = async (p, ...locs) => {
@@ -96,11 +105,37 @@ const union = async (p, ...locs) => {
   const x1 = Math.min(vw, Math.ceil(Math.max(...rs.map((r) => r.x + r.width)))), y1 = Math.min(H, Math.ceil(Math.max(...rs.map((r) => r.y + r.height))));
   return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
 };
-/* a trigger scrolled to the middle of the window (the page behind a panel is the same every time), then pressed */
-const press = async (p, trigger) => {
+/* what stands behind an overlay: glass shows it, blurred, and the page's words and their lengths would come into every
+   picture, so that editing a demo changed the menu's baseline. The page is hidden and a pattern of bars is painted in
+   its place, with edges and a colour for the blur to show. `el` stays: seen, when it is part of the picture (an
+   anchored panel's trigger; the pattern then starts at it, to the pixel, so that a trigger moved along by the words
+   beside it has the same bars around it), or there to be pressed and not seen. The overlays are outside #root and stay as they are.
+   Called before the overlay opens, so that it comes in over the pattern */
+const stage = async (p, el, seen) => {
+  const at = seen ? await el.boundingBox() : { x: 0, y: 0 };
+  await el.evaluate((e) => e.setAttribute('data-visual-keep', ''));
+  await p.addStyleTag({ content: `
+    #root > .sg-root *:not([data-visual-keep], [data-visual-keep] *) { visibility: hidden !important; }
+    #root > .sg-root [data-visual-keep] { visibility: visible; }
+    ${seen ? '' : '#root > .sg-root [data-visual-keep] { opacity: 0 !important; }'}
+    #root > .sg-root { background-image: linear-gradient(90deg, rgb(0 110 230 / .55) 56px, transparent 0), linear-gradient(rgb(128 128 128 / .6) 10px, transparent 0) !important;
+      background-size: 176px 100%, 100% 32px !important; background-attachment: fixed !important; background-position: ${Math.round(at.x)}px 0, 0 ${Math.round(at.y)}px !important; }` });
+  expect(await pw.quiet(p), 'the page settles over the pattern').toBe(true);
+};
+/* a trigger scrolled to the middle of the window (the page behind a panel is the same every time), then pressed, over
+   the pattern; `seen`: it is in the picture with its panel */
+const press = async (p, trigger, seen = false) => {
   await trigger.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
   expect(await pw.quiet(p), 'the page settles before the press').toBe(true);
+  await stage(p, trigger, seen);
   await trigger.click();
+};
+/* the bars repeat, so a panel in the wrong place may have the same picture: its place in the window is measured. In the
+   middle across; down, in the middle, 12 px off the window's foot, or for a toast 8 px under the docs header's 64 */
+const PLACES = { middle: (r) => H / 2 - (r.y + r.height / 2), foot: (r) => H - 12 - (r.y + r.height), 'under the header': (r) => r.y - 72 };
+const stands = async (c, panel, place) => {
+  const r = await panel.boundingBox();
+  check(`${c.name}: in the middle across, and down: ${place}`, Math.abs(c.width / 2 - (r.x + r.width / 2)) < 1 && Math.abs(PLACES[place](r)) < 1, JSON.stringify(r));
 };
 const COMPARED = () => join(test.info().project.outputDir, '.visual-compared');
 const IGNORED = 'E2E_VISUAL=1, but snapshots are ignored (ignoreSnapshots): nothing would be compared';
@@ -143,14 +178,15 @@ const SURFACE = {
     await shoot(p.locator('.site-head'), c);
   },
   async 'header-scrolled'(p, c) {
-    /* the page's first table under the glass */
     await p.evaluate(() => scrollTo({ top: 520, behavior: 'instant' }));
+    await stage(p, p.locator('.site-head'), true);
     await settle(p, c);
     check(`${c.name}: scrolled 520 px`, (await p.evaluate(() => scrollY)) === 520);
     return SURFACE.header(p, c);
   },
   async 'settings-popover'(p, c) {
     const btn = p.locator('.docs__settings-btn');
+    await stage(p, btn, true);
     await btn.click();
     const panel = p.locator('.sg-popover');
     await expect(panel).toBeVisible();
@@ -163,11 +199,12 @@ const SURFACE = {
     const sheet = hook(p, 'dialog', 'settings-sheet');
     await expect(sheet).toBeVisible();
     await settle(p, c);
+    await stands(c, sheet, 'foot');
     await shoot(sheet, c);
   },
   async 'overlay-menu'(p, c) {
     const btn = p.locator('#demo-menu-popover button[aria-haspopup="menu"]');
-    await press(p, btn);
+    await press(p, btn, true);
     const panel = p.getByRole('menu');
     await expect(panel).toBeVisible();
     await settle(p, c);
@@ -175,7 +212,7 @@ const SURFACE = {
   },
   async 'overlay-popover'(p, c) {
     const btn = p.locator('#demo-menu-popover button[aria-haspopup="dialog"]');
-    await press(p, btn);
+    await press(p, btn, true);
     const panel = p.locator('.sg-popover');
     await expect(panel).toBeVisible();
     await settle(p, c);
@@ -186,6 +223,7 @@ const SURFACE = {
     const panel = p.getByRole('alertdialog');
     await expect(panel).toBeVisible();
     await settle(p, c);
+    await stands(c, panel, 'middle');
     await shoot(whole ? p : panel, c);
   },
   'overlay-dialog-viewport': (p, c) => SURFACE['overlay-dialog'](p, c, true),
@@ -194,6 +232,7 @@ const SURFACE = {
     const panel = hook(p, 'dialog', 'edit-place-sheet');
     await expect(panel).toBeVisible();
     await settle(p, c);
+    await stands(c, panel, c.width < 600 ? 'foot' : 'middle');
     await shoot(panel, c);
   },
   async 'overlay-action-sheet'(p, c) {
@@ -201,6 +240,7 @@ const SURFACE = {
     const panel = p.locator('.sg-actionsheet');
     await expect(panel).toBeVisible();
     await settle(p, c);
+    await stands(c, panel, 'foot');
     await shoot(panel, c);
   },
   async 'overlay-drawer-end'(p, c) {
@@ -223,6 +263,7 @@ const SURFACE = {
     check(`${c.name}: the dismiss button holds the focus`, await close.evaluate((e) => document.activeElement === e));
     await settle(p, c);
     check(`${c.name}: still focused once settled`, await close.evaluate((e) => document.activeElement === e));
+    await stands(c, toast, 'under the header');
     await shoot(toast, c);
   },
   async 'data-table'(p, c) {
