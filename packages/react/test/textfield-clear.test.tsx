@@ -57,17 +57,18 @@ describe.each([['input', false], ['textarea', true]] as const)('%s', (_, multili
     expect(onClear).toHaveBeenCalledOnce();
   });
 
-  it('says so again after a form reset put the text back', () => {
+  it('says so again after a form reset put the text back', async () => {
     const onChange = vi.fn();
     const { container } = render(<form><F defaultValue="heron" onChange={(e) => onChange(e.target.value)} /></form>);
-    const press = button()!;
-    fireEvent.click(press);
+    clear();
+    expect(button()).toBeNull();
     container.querySelector('form')!.reset();
     expect(field().value).toBe('heron');
-    return new Promise((r) => setTimeout(r, 5)).then(() => {
-      fireEvent.click(button() ?? press);
-      expect(onChange.mock.calls).toEqual([[''], ['']]);
-    });
+    /* back with a render of React's own after the reset, at no set time */
+    const again = await screen.findByRole('button', { name: 'Clear' });
+    expect(onChange.mock.calls).toEqual([['']]);
+    fireEvent.click(again);
+    expect(onChange.mock.calls).toEqual([[''], ['']]);
   });
 
   it.each([['takes the field away', { gone: true }], ['disables it', { disabled: true }], ['keeps it', {}]])('a handler that moves the focus on and %s keeps the focus there', (_, then: { gone?: boolean; disabled?: boolean }) => {
