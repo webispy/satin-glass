@@ -1,18 +1,19 @@
 // scripts/workflow-scripts.mjs (#428): it reads the steps' `run:` as the runner decodes them, and only the steps; a
 // script bash cannot parse (the apostrophe in `node -e '…'` that stopped the first publish of 0.9.0) fails, as do
 // the cases a word cannot stand in for an expression and bash's warnings.
-// Also here, since they are cut from the workflows the same way: the publish gates' reading of the Nightly runs, and
-// the nightly workflows' report of a night that did not pass.
+// Also here, since they are cut from the workflows the same way: the publish gates' reading of the Nightly runs, the
+// release's comparison of what npm already has, and what starts the report of a night that did not pass.
 // usage: node --test scripts/workflow-scripts.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parse } from 'yaml';
 import { runSteps, parseError, unpinned } from './workflow-scripts.mjs';
+import { NIGHTS } from './nightly-report.mjs';
 
 const wf = `jobs:
   a:
@@ -257,55 +258,209 @@ test('a Nightly run in progress: waited for after a night, passed over by hand a
   assert.equal(webkitVerdict('publish-release.yml', [[running, failed]]), 'failed');
 });
 
-/* The nightly workflows open an issue from a job of the same run (nightly.yml and nightly-axe.yml, `report`). It ran on
-   failure(), which does not count a job cancelled at its timeout-minutes: a night that hung told no one. GitHub
-   alone decides a job's `if`; here the condition is read as it is written, for the few names it uses, and the
-   step's script runs against a stand-in `gh` that keeps what it is asked to post. */
-const reportJob = (name) => parse(workflow(name)).jobs.report;
-function reports(name, event, results) {
-  const condition = reportJob(name).if;
-  /* always(), github.event_name and needs.<job>.result, compared and joined: the expression then reads as
-     JavaScript once a job's name with a hyphen is put in brackets */
-  assert.match(condition, /^always\(\) && [\w\s.()'!=&|-]+$/, `${name}: a condition this test can read`);
-  assert.doesNotMatch(condition.slice(8), /\w\(/, `${name}: no other function`);
-  const needs = Object.fromEntries(Object.entries(results).map(([job, result]) => [job, { result }]));
-  return new Function('always', 'github', 'needs', `return (${condition.replace(/needs\.([\w-]+)/g, "needs['$1']")});`)(() => true, { event_name: event }, needs);
+/* A release run again meets versions already on npm (publish-release.yml, #798 R-578). The gate knows those
+   that an earlier run on the commit packed by the manifests those runs kept; the build job compares the others with its
+   own pack, and the publish job's judge() keeps both kinds and stops at any other, though npm names the same commit for
+   it. All are cut from the workflow and run, with a `gh` that answers with real zip files. */
+const RELEASE = workflow('publish-release.yml');
+function cutFrom(names) {
+  const { script } = runSteps(RELEASE).find((s) => names.every((n) => new RegExp(`^\\s*${n}\\(\\) \\{`, 'm').test(s.script ?? ''))), lines = script.split('\n');
+  return names.map((n) => {
+    const from = lines.findIndex((l) => l.trimStart().startsWith(`${n}() {`)), indent = /^\s*/.exec(lines[from])[0];
+    return /\}$/.test(lines[from]) ? lines[from] : lines.slice(from, lines.findIndex((l, i) => i > from && l === `${indent}}`) + 1).join('\n');
+  }).join('\n');
 }
-for (const [name, job, subject] of [['nightly.yml', 'webkit-macos', 'WebKit on macOS'], ['nightly-axe.yml', 'axe', 'The axe scan of every reference page']]) {
-  test(`${name}: a scheduled night that fails, is cancelled or cannot be planned is reported; a passed or unchanged one is not`, () => {
-    assert.deepEqual(reportJob(name).needs, ['plan', job]);
-    const night = (plan, ended, event = 'schedule') => reports(name, event, { plan, [job]: ended });
-    assert.equal(night('success', 'failure'), true);
-    assert.equal(night('success', 'cancelled'), true, 'a job out of its time');
-    assert.equal(night('failure', 'skipped'), true);
-    assert.equal(night('cancelled', 'skipped'), true);
-    assert.equal(night('success', 'success'), false);
-    assert.equal(night('success', 'skipped'), false, 'main unchanged');
-    for (const ended of ['failure', 'cancelled']) assert.equal(night('success', ended, 'workflow_dispatch'), false, 'a run by hand');
-  });
-  test(`${name}: the issue says how the night ended, under the title the next night finds it by`, () => {
-    const dir = mkdtempSync(join(tmpdir(), 'sg-workflow-report-'));
-    try {
-      /* `gh issue list` answers the open issue's number ($OPEN, or nothing); what is posted is kept */
-      writeFileSync(join(dir, 'gh'), '#!/bin/bash\nif [ "$1 $2" = "issue list" ]; then echo "$OPEN"; else printf \'%s\\n\' "$@" > "$POSTED"; fi\n');
-      chmodSync(join(dir, 'gh'), 0o755);
-      const script = reportJob(name).steps[0].run;
-      const post = (PLAN, ENDED, OPEN = '') => {
-        const r = spawnSync('bash', ['--noprofile', '--norc', '-e', '-o', 'pipefail', '-c', script], { encoding: 'utf8',
-          env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, POSTED: join(dir, 'posted'), OPEN, PLAN, ENDED, SINCE: 'aaa', GITHUB_SHA: 'bbb', GITHUB_RUN_ID: '7', GITHUB_REPOSITORY: 'o/r', GITHUB_SERVER_URL: 'https://github.com' } });
-        assert.equal(r.status, 0, r.stderr);
-        return readFileSync(join(dir, 'posted'), 'utf8');
-      };
-      const title = /^\s*title="(Nightly [^"$]+)"$/m.exec(script)?.[1];
-      assert.ok(title, 'a fixed title');
-      assert.match(post('success', 'failure'), new RegExp(`^issue\ncreate\n-R\no/r\n--title\n${title}\n--body\n${subject} failed on main at bbb: https://github\\.com/o/r/actions/runs/7\n\nCommits since the last night that passed: https://github\\.com/o/r/compare/aaa\\.\\.\\.bbb\n`));
-      assert.match(post('success', 'cancelled'), new RegExp(`\n${subject} did not finish \\(cancelled: no runner came, out of time, or stopped\\) on main at bbb: `));
-      assert.match(post('failure', 'skipped'), new RegExp(`\n${subject} did not run \\(the plan job: failure\\) on main at bbb: `));
-      /* an issue still open: a comment on it */
-      assert.match(post('success', 'cancelled', '41'), new RegExp(`^issue\ncomment\n41\n-R\no/r\n--body\n${subject} did not finish `));
-    } finally { rmSync(dir, { recursive: true, force: true }); }
-  });
+const bash = (script, env, ...args) => spawnSync('bash', ['--noprofile', '--norc', '-e', '-o', 'pipefail', '-c', script, 'step', ...args], { encoding: 'utf8', env: { ...process.env, ...env } });
+test('publish-release.yml: a version on npm is kept as this run or an earlier one packed it, not by its commit', () => {
+  const judge = (got, EARLIER = '') => { const r = bash(`${cutFrom(['judge'])}\njudge "$@"\necho went on`, { EARLIER, SHA: 'abc' }, '@satin-glass/react@1.0.0', got, 'sha512-NEW='); return [r.status, r.stdout]; };
+  assert.match(String(judge('sha512-NEW= abc')), /^0,.*with the packed contents\nwent on/);
+  assert.match(String(judge('sha512-OLD= abc', '@satin-glass/core@1.0.0=sha512-X= @satin-glass/react@1.0.0=sha512-OLD= ')), /^0,::notice::.*as an earlier run on this commit packed it/);
+  for (const EARLIER of ['', '@satin-glass/react@1.0.0=sha512-X= ', '@satin-glass/core@1.0.0=sha512-OLD= ', '@satin-glass/react@1.0.0=sha512-OLD=more ']) {
+    const [status, out] = judge('sha512-OLD= abc', EARLIER);
+    assert.equal(status, 1, EARLIER); assert.match(out, /^::error::.*other contents/); assert.doesNotMatch(out, /went on/);
+  }
+});
+const hasZip = spawnSync('zip', ['-v']).status === 0 && spawnSync('unzip', ['-v']).status === 0;
+/* bash before 4.4 (macOS) has no inherit_errexit: left out there, for the script's own checks to run */
+const runnable = (script) => (spawnSync('bash', ['-c', 'shopt -s inherit_errexit']).status === 0 ? script : script.replaceAll('shopt -s inherit_errexit', ':'));
+const PKGS = ['tokens', 'core', 'react', 'a2ui'];
+/* the gate's whole step, against an npm and a GitHub given as data:
+     npm        <package>: its integrity (without `sha512-`), or [integrity, gitHead]; none: not on npm
+     runs       the workflow's runs on the commit, each a list of artifacts [name, manifest text, or null when expired; and
+                how its download fails, though listed as kept: 'expired' (410, while its record still says it is kept), 'gone' (it is no longer there) or 'error']
+     days       how old those runs are
+     tag, rel   the tag is on the commit; the GitHub release is there
+   Returns its status, its outputs, its summary and what it printed */
+function gate(t, { npm = {}, runs = [], days = 1, tag = false, rel = false, night = [], env = {} }) {
+  const dir = mkdtempSync(join(tmpdir(), 'sg-gate-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const answers = {
+    'git/ref/tags/v1.0.0': tag ? { object: { type: 'commit', sha: 'abcdef0123456' } } : null,
+    'releases/tags/v1.0.0': tag && rel ? { id: 5 } : null,
+    'actions/workflows/publish-release.yml/runs?branch=main&event=workflow_dispatch&head_sha=abcdef0123456&per_page=100': { workflow_runs: runs.map((_, i) => ({ id: i + 1, created_at: new Date(Date.now() - days * 864e5).toISOString().replace(/\.\d+/, '') })) },
+    'actions/workflows/ci.yml/runs?branch=main&event=push&head_sha=abcdef0123456&per_page=1': { workflow_runs: [{ status: 'completed', conclusion: 'success' }] },
+    'actions/workflows/nightly.yml/runs?head_sha=abcdef0123456&per_page=100': { workflow_runs: night },
+  };
+  let id = 100;
+  runs.forEach((arts, i) => { answers[`actions/runs/${i + 1}/artifacts?per_page=100`] = { artifacts: arts.map(([name, text, bad]) => {
+    id++;
+    if (bad) writeFileSync(join(dir, `${id}.bad`), bad);
+    if (bad && bad !== 'gone') answers[`actions/artifacts/${id}`] = { expired: false };
+    if (text !== null) { writeFileSync(join(dir, 'manifest.txt'), text); assert.equal(spawnSync('zip', ['-q', `${id}.zip`, 'manifest.txt'], { cwd: dir }).status, 0); }
+    return { id, name, expired: text === null };
+  }) }; });
+  writeFileSync(join(dir, 'answers.json'), JSON.stringify(answers)); writeFileSync(join(dir, 'npm.json'), JSON.stringify(npm));
+  writeFileSync(join(dir, 'gh'), `#!${process.execPath}
+const { readFileSync, existsSync } = require('fs'), { execFileSync } = require('child_process'), a = process.argv.slice(2).filter((x) => x !== '--paginate');
+const path = a[1].replace('repos/o/r/', ''), zip = /^actions\\/artifacts\\/(\\d+)\\/zip$/.exec(path), jq = a[a.indexOf('--jq') + 1];
+if (zip) { const bad = '${dir}/' + zip[1] + '.bad'; if (existsSync(bad)) { console.error({ expired: 'gh: Artifact has expired (HTTP 410)', gone: 'gh: Not Found (HTTP 404)', error: 'gh: HTTP 502' }[readFileSync(bad, 'utf8')]); process.exit(1); } process.stdout.write(readFileSync('${dir}/' + zip[1] + '.zip')); process.exit(0); }
+const got = JSON.parse(readFileSync('${dir}/answers.json'))[path];
+if (!got) { console.error('gh (stand-in): HTTP 404 for ' + path); process.exit(1); }
+process.stdout.write(execFileSync('jq', ['-r', jq], { input: JSON.stringify(got) }));
+`);
+  writeFileSync(join(dir, 'npm'), `#!${process.execPath}
+const m = JSON.parse(require('fs').readFileSync('${dir}/npm.json')), a = process.argv.slice(2), [, p, v] = /^@satin-glass\\/(\\w+)(?:@(.+))?$/.exec(a[1]), it = m[p] && [m[p]].flat();
+if (!v) { console.log(m.latest ?? (it ? '1.0.0' : '0.9.0')); process.exit(0); }
+if (!it) { console.error('npm error code E404'); process.exit(1); }
+console.log(JSON.stringify({ dist: { integrity: 'sha512-' + it[0] }, gitHead: it[1] ?? 'abcdef0123456' }));
+`);
+  for (const f of ['gh', 'npm']) chmodSync(join(dir, f), 0o755);
+  writeFileSync(join(dir, 'out'), ''); writeFileSync(join(dir, 'summary'), '');
+  const script = runnable(parse(RELEASE).jobs.gate.steps.find((x) => x.id === 's').run);
+  const r = spawnSync('bash', ['--noprofile', '--norc', '-e', '-o', 'pipefail', '-c', script], { encoding: 'utf8', timeout: 60_000, env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, GITHUB_REPOSITORY: 'o/r', VERSION: '1.0.0', SHA: 'abcdef0123456', DRY: 'false', PACKAGES: PKGS.join(' '), GITHUB_OUTPUT: join(dir, 'out'), GITHUB_STEP_SUMMARY: join(dir, 'summary'), ...env } });
+  return { status: r.status, out: Object.fromEntries(readFileSync(join(dir, 'out'), 'utf8').trim().split('\n').filter(Boolean).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)])), summary: readFileSync(join(dir, 'summary'), 'utf8'), said: r.stdout + r.stderr };
 }
+const manifest = (tag, ps = PKGS) => ps.map((p) => `satin-glass-${p}-1.0.0.tgz ${p}${tag}==\n`).join('');
+const onNpm = (tag, ps = PKGS) => Object.fromEntries(ps.map((p) => [p, `${p}${tag}==`]));
+const needsGate = { skip: (!hasJq || !hasZip) && !process.env.CI && 'needs jq, zip and unzip' };
+test('publish-release.yml, the whole gate: nothing out yet, part of it, all of it', needsGate, (t) => {
+  const none = gate(t, {});
+  assert.equal(none.status, 0, none.said); assert.equal(none.out.publish, 'true'); assert.equal(none.out.release, 'true'); assert.equal(none.out.earlier, ''); assert.equal(none.out.unsettled, '');
+  assert.match(none.summary, /WebKit on macOS has not been checked on abcdef012345.*approve without it/, 'none finished: said, and it does not block');
+  /* two attempts of one run and a run before it, each with its own pack */
+  const runs = [[['npm-release-manifest-1', manifest('B')], ['npm-release-manifest-2', manifest('C')], ['npm-release', manifest('C')]], [['npm-release-manifest-1', manifest('A')]]];
+  const part = gate(t, { npm: { ...onNpm('A', ['tokens']), ...onNpm('B', ['core']) }, runs });
+  assert.equal(part.status, 0, part.said); assert.equal(part.out.publish, 'true'); assert.equal(part.out.unsettled, '');
+  assert.equal(part.out.earlier, '@satin-glass/tokens@1.0.0=sha512-tokensA== @satin-glass/core@1.0.0=sha512-coreB== ');
+  const all = gate(t, { npm: onNpm('A'), runs });
+  assert.equal(all.out.publish, 'false', all.said); assert.equal(all.out.release, 'true');
+});
+test('publish-release.yml, the whole gate: a run from before the manifests is known by the one inside its tarballs\' artifact', needsGate, (t) => {
+  const r = gate(t, { npm: onNpm('A', ['tokens', 'core']), runs: [[['release-notes', 'x'], ['npm-release', manifest('A')]]] });
+  assert.equal(r.status, 0, r.said); assert.equal(r.out.unsettled, ''); assert.match(r.out.earlier, /tokensA==.*coreA==/);
+});
+test('publish-release.yml, the whole gate: what no manifest knows is left to this run\'s own pack, with publish on for the comparison', needsGate, (t) => {
+  for (const [npm, runs] of [[onNpm('X', ['tokens']), [[['npm-release-manifest-1', manifest('A')]]]], [onNpm('A'), [[['npm-release-manifest-1', null]]]], [onNpm('A'), []]]) {
+    const r = gate(t, { npm, runs });
+    assert.equal(r.status, 0, r.said); assert.equal(r.out.publish, 'true'); assert.equal(r.out.earlier, '');
+    assert.equal(r.out.unsettled.trim().split(' ').length, Object.keys(npm).length); assert.match(r.said, /::warning::.*only if it packs the very same tarball/);
+  }
+  /* another package's integrity, or the start of one, is no match */
+  for (const x of ['tokensA==', 'coreA=', 'coreA==x']) assert.match(gate(t, { npm: { core: x }, runs: [[['npm-release-manifest-1', manifest('A')]]] }).out.unsettled, /^@satin-glass\/core/, x);
+});
+test('publish-release.yml, the whole gate: a release already complete says what that rests on, and is refused when its manifests say otherwise', needsGate, (t) => {
+  const done = { tag: true, rel: true, npm: onNpm('A') };
+  const known = gate(t, { ...done, runs: [[['npm-release-manifest-1', manifest('A')]]] });
+  assert.equal(known.status, 0, known.said); assert.deepEqual(known.out, { publish: 'false', release: 'false' }); assert.match(known.summary, /Already released.*each tarball as a run of this workflow packed it/);
+  const old = gate(t, { ...done, runs: [[['npm-release', null]]] });
+  assert.equal(old.status, 0, old.said); assert.deepEqual(old.out, { publish: 'false', release: 'false' });
+  assert.match(old.summary, /by the commit npm names and the tag only: .*@satin-glass\/tokens@1\.0\.0, .* past their 30 days/); assert.match(old.said, /::warning::/);
+  /* the commit alone is not taken for it: a manifest that is there and names another tarball, or no run at all */
+  const three = manifest('A', ['tokens', 'core', 'react']), other = `${three}satin-glass-a2ui-1.0.0.tgz OTHER==\n`;
+  for (const [runs, why] of [[[[['npm-release-manifest-1', other]]], /::error::.*packed @satin-glass\/a2ui@1\.0\.0 with other contents than npm has/], [[[['npm-release-manifest-1', three]]], /no run of this workflow on abcdef012345 packed @satin-glass\/a2ui@1\.0\.0 as npm has it/], [[[]], /no run of this workflow/], [[], /no run of this workflow/]]) {
+    const r = gate(t, { ...done, runs });
+    assert.equal(r.status, 1, r.said); assert.deepEqual(r.out, {}); assert.match(r.said, why);
+  }
+  /* some of the evidence gone: what is left decides. A record that says otherwise is refused whatever else has expired */
+  const M = 'npm-release-manifest-', gone = /by the commit npm names and the tag only: .*with are past their 30 days/;
+  for (const [runs, days] of [[[[[`${M}1`, null], [`${M}2`, other]]], 1], [[[[`${M}1`, null]], [[`${M}1`, other]]], 1], [[[], [[`${M}1`, other]]], 40], [[[[`${M}1`, 'x', 'expired'], [`${M}2`, other]]], 1]]) {
+    const r = gate(t, { ...done, runs, days });
+    assert.equal(r.status, 1, r.said); assert.deepEqual(r.out, {}); assert.match(r.said, /packed @satin-glass\/a2ui@1\.0\.0 with other contents/);
+  }
+  const mixed = gate(t, { ...done, runs: [[[`${M}1`, null], [`${M}2`, manifest('A')]]] }); assert.equal(mixed.status, 0, mixed.said); assert.match(mixed.summary, /each tarball as a run/, 'the one still kept is enough');
+  const partly = gate(t, { ...done, runs: [[[`${M}1`, null], [`${M}2`, three]]] }); assert.equal(partly.status, 0, partly.said); assert.match(partly.summary, /to compare @satin-glass\/a2ui@1\.0\.0 with are past/);
+  /* no longer even listed, for runs old enough for that */
+  const none = gate(t, { ...done, runs: [[]], days: 40 }); assert.equal(none.status, 0, none.said); assert.match(none.summary, gone);
+});
+test('publish-release.yml, the whole gate: a manifest that expires between the listing and its download leaves the others to decide', needsGate, (t) => {
+  const M = 'npm-release-manifest-';
+  for (const how of ['expired', 'gone']) {
+    const r = gate(t, { npm: onNpm('A', ['tokens']), runs: [[[`${M}1`, 'x', how], [`${M}2`, manifest('A')]]] });
+    assert.equal(r.status, 0, r.said); assert.match(r.out.earlier, /tokensA==/); assert.equal(r.out.unsettled, '');
+    const alone = gate(t, { npm: onNpm('A', ['tokens']), runs: [[[`${M}1`, 'x', how]]] });
+    assert.equal(alone.status, 0, alone.said); assert.match(alone.out.unsettled, /tokensA==/, 'nothing left: only this run\'s own pack can vouch for it'); assert.equal(alone.out.publish, 'true');
+  }
+});
+test('publish-release.yml, the whole gate: another commit\'s version, a newer latest, or an answer that fails stops it', needsGate, (t) => {
+  assert.match(gate(t, { npm: { tokens: ['tokensA==', 'fff'] } }).said, /not from abcdef012345/);
+  assert.match(gate(t, { npm: { latest: '1.1.0' } }).said, /newer than 1\.0\.0/);
+  const r = gate(t, { npm: onNpm('A', ['tokens']), runs: [[['npm-release-manifest-1', manifest('A'), 'error'], ['npm-release-manifest-2', manifest('A')]]] });
+  assert.equal(r.status, 1); assert.match(r.said, /reading the manifest of run 1 failed/); assert.deepEqual(r.out, {});
+});
+test('publish-release.yml: the build stops, before any approval, at an unsettled version that is not its own pack', (t) => {
+  const { jobs } = parse(RELEASE), steps = jobs.build.steps, step = steps.find((x) => x.env?.UNSETTLED), dir = mkdtempSync(join(tmpdir(), 'sg-unsettled-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  assert.equal(step.env.UNSETTLED, '${{ needs.gate.outputs.unsettled }}'); assert.equal(jobs.gate.outputs.unsettled, '${{ steps.s.outputs.unsettled }}');
+  assert.ok(jobs.publish.needs.includes('build') && !/always|cancelled/.test(jobs.publish.if), 'publish waits for build to pass');
+  mkdirSync(join(dir, 'pack')); writeFileSync(join(dir, 'pack/manifest.txt'), manifest('N'));
+  const go = (UNSETTLED, DRY = 'false') => { writeFileSync(join(dir, 'summary'), ''); return spawnSync('bash', ['-e', '-c', runnable(step.run)], { encoding: 'utf8', env: { ...process.env, RUNNER_TEMP: dir, VERSION: '1.0.0', UNSETTLED, DRY, GITHUB_STEP_SUMMARY: join(dir, 'summary') } }); };
+  assert.equal(go('').status, 0); assert.equal(go('@satin-glass/tokens@1.0.0=sha512-tokensN== @satin-glass/a2ui@1.0.0=sha512-a2uiN== ').status, 0);
+  const bad = go('@satin-glass/tokens@1.0.0=sha512-tokensN== @satin-glass/core@1.0.0=sha512-coreX== ');
+  assert.equal(bad.status, 1); assert.match(bad.stdout, /::error::.*earlier run on this commit: @satin-glass\/core@1\.0\.0 \(/);
+  assert.equal(go('@satin-glass/core@1.0.0=sha512-coreX== ', 'true').status, 0, 'a dry run says it and goes on');
+});
+test('publish-release.yml: every version already on npm is judged before the first is published', () => {
+  const run = parse(RELEASE).jobs.publish.steps.find((x) => /judge\(\)/.test(x.run ?? '')).run;
+  const first = run.indexOf('judge "$id" "$got"'); assert.ok(first > 0 && first < run.indexOf('npm publish "$PWD'));
+});
+test('publish-release.yml: each attempt keeps its manifest under a name of its own, and the publish job gets what the gate vouched for', () => {
+  const { jobs } = parse(RELEASE), up = jobs.build.steps.find((x) => /^npm-release-manifest-/.test(x.with?.name ?? ''));
+  assert.equal(up.with.name, 'npm-release-manifest-${{ github.run_attempt }}'); assert.equal(up.with.overwrite, undefined);
+  assert.match(up.with.path, /\/pack\/manifest\.txt$/);
+  assert.equal(jobs.gate.outputs.earlier, '${{ steps.s.outputs.earlier }}');
+  assert.equal(jobs.publish.steps.find((x) => /judge\(\)/.test(x.run ?? '')).env.EARLIER, '${{ needs.gate.outputs.earlier }}');
+});
+
+/* A scheduled night that did not pass is reported by a workflow of its own (nightly-report.yml), which GitHub starts when
+   a nightly run has completed, however it ended: a job of the night's own run missed one that was cancelled. GitHub
+   alone decides a job's `if`; here the condition is read as it is written, for the few names it uses (what the report
+   says and posts: scripts/nightly-report.test.mjs). */
+const REPORT = parse(workflow('nightly-report.yml'));
+test('nightly-report.yml: every scheduled night of this repository\'s main is looked at, however it ended; a run by hand, another branch and a fork\'s are not', () => {
+  const condition = REPORT.jobs.report.if;
+  assert.match(condition, /^[\w\s.'!=&]+$/, 'a condition this test can read, with no function in it');
+  const night = (more) => new Function('github', `return (${condition});`)({ event: { repository: { id: 1, default_branch: 'main' }, workflow_run: { event: 'schedule', conclusion: 'failure', head_branch: 'main', head_repository: { id: 1 }, ...more } } });
+  for (const conclusion of ['success', 'failure', 'cancelled', 'timed_out', 'startup_failure', 'stale']) assert.equal(night({ conclusion }), true, conclusion);
+  assert.equal(night({ event: 'workflow_dispatch' }), false); assert.equal(night({ head_branch: 'x' }), false);
+  /* a fork's payload: its own main, and a schedule in its own name */
+  assert.equal(night({ head_repository: { id: 2, fork: true } }), false); assert.equal(night({ event: 'pull_request', head_repository: { id: 2, fork: true } }), false);
+});
+test('nightly-report.yml: reports wait for each other, and none is dropped while it waits', () => {
+  assert.deepEqual(REPORT.concurrency, { group: 'nightly-report', 'cancel-in-progress': false, queue: 'max' }); assert.equal(REPORT.jobs.report.concurrency, undefined);
+});
+test('nightly-report.yml: it follows the nightly workflows by their names, and the report knows their files, jobs and steps', () => {
+  const { workflows, types } = (REPORT.on ?? REPORT.true).workflow_run;
+  assert.deepEqual(types, ['completed']);
+  assert.deepEqual(workflows, Object.keys(NIGHTS).map((f) => parse(workflow(f)).name));
+  for (const [file, { plan, unchanged, job, jobs: names, step }] of Object.entries(NIGHTS)) {
+    const { jobs } = parse(workflow(file)), suites = Object.values(jobs).filter((j) => j.name.startsWith(job));
+    assert.equal(suites.length, 1, file); assert.equal(suites[0].steps.filter((x) => x.name === step && /node tests\/e2e\/run\.mjs/.test(x.run)).length, 1, file);
+    const { name, strategy } = suites[0], each = strategy?.matrix?.shard?.map((n) => name.replace('${{ matrix.shard }}', n)) ?? [name];
+    assert.deepEqual(names, each, `${file}: every job the night should have`); assert.equal(jobs.plan.name, plan);
+    /* the planner: the script for the last pass, and a step that records that there was nothing to run */
+    const { steps: planned, permissions, outputs } = jobs.plan, record = planned.find((x) => x.name === unchanged);
+    assert.deepEqual(permissions, { actions: 'read', contents: 'read' }); assert.match(planned[0].uses, /^actions\/checkout@/); assert.equal(outputs.run, '${{ steps.p.outputs.run }}');
+    assert.ok(planned.find((x) => x.id === 'p').run.includes(`node scripts/nightly-report.mjs --last-pass ${file})`), file);
+    assert.equal(record?.if, "steps.p.outputs.run != '1'"); assert.equal(suites[0].if, "needs.plan.outputs.run == '1'"); assert.equal(suites[0].needs, 'plan');
+    assert.equal(jobs.report, undefined, `${file} reports nothing itself`);
+  }
+  const { steps, permissions } = REPORT.jobs.report, step = steps.find((x) => x.run);
+  assert.equal(step.run.trim(), 'node scripts/nightly-report.mjs'); assert.deepEqual(permissions, { actions: 'read', contents: 'read', issues: 'write' });
+  /* every name the script reads from its environment is given */
+  const read = new Set([...readFileSync(new URL('./nightly-report.mjs', import.meta.url), 'utf8').matchAll(/env\.(RUN_\w+)/g)].map((m) => m[1]));
+  assert.deepEqual([...read].sort(), Object.keys(step.env).filter((k) => k.startsWith('RUN_')).sort());
+  assert.equal(step.env.RUN_ATTEMPT, '${{ github.event.workflow_run.run_attempt }}');
+});
 
 /* a script run as a command (through a link too) and imported (from stdin, where there is no file) */
 test('the scripts\' main guards: a link runs the command, an import from stdin does not', () => {
@@ -316,7 +471,7 @@ test('the scripts\' main guards: a link runs the command, an import from stdin d
     linked = spawnSync(process.execPath, [join(dir, 'ws.mjs')], { encoding: 'utf8' });
   } finally { rmSync(dir, { recursive: true, force: true }); }
   assert.equal(linked.status, 0, linked.stderr); assert.match(linked.stdout, /all parse as bash/);
-  for (const f of ['components', 'release-notes', 'workflow-scripts', 'test-changed']) {
+  for (const f of ['components', 'release-notes', 'workflow-scripts', 'test-changed', 'nightly-report']) {
     const r = spawnSync(process.execPath, ['--input-type=module', '-'], { input: `await import(${JSON.stringify(pathToFileURL(join(process.cwd(), `scripts/${f}.mjs`)).href)}); console.log('imported');`, encoding: 'utf8' });
     assert.equal(r.status, 0, `${f}: ${r.stderr}`); assert.equal(r.stdout.trim(), 'imported', f);
   }

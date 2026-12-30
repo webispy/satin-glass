@@ -281,14 +281,34 @@ test('skeleton', async ({ newPage }) => {
   const hidden = await page.locator('[data-demo=skeleton] [aria-busy=true]').locator('.sg-skeleton, .sg-skeleton-lines').evaluateAll((xs) => xs.length >= 6 && xs.every((x) => x.closest('[aria-hidden=true]')));
   /* read before the trace below, which takes nearly all of the 1.8 s the demo loads for */
   const anim = await page.locator('[data-demo=skeleton] [aria-busy=true] .sg-skeleton').first().evaluate((e) => getComputedStyle(e).animationName);
+  /* the band's own animation on two placeholders, held at five places of its cycle: where it is there does not depend on
+     the frames drawn. A placeholder starts part way in, by a negative delay of up to 8 s, and an animation has no effect
+     at a time before 0: held whole cycles further on, past it. `apart`: how far the two are from each other in the cycle
+     as they run, in ms: each has the time it mounted at, on a clock that WebKit moves by 1 ms. In 5 ms, at its fastest,
+     the band goes 2 % of its placeholder's width, what the frames below allow too */
+  const held = await page.locator('[data-demo=skeleton]').evaluate((d) => {
+    const run = [...d.querySelectorAll('.sg-skeleton')].slice(0, 2).map((e) => [e, e.getAnimations({ subtree: true }).find((a) => a.effect.pseudoElement === '::after')]).filter(([, a]) => a);
+    if (run.length < 2) return { n: run.length };
+    const cycle = run.map(([, a]) => a.effect.getComputedTiming().duration), delay = run.map(([, a]) => a.effect.getComputedTiming().delay), was = run.map(([, a]) => a.currentTime), at = was.map((t, i) => (t - delay[i]) % cycle[0]);
+    const places = [0.1, 0.25, 0.4, 0.55, 0.7].map((f) => run.map(([e, a], i) => { a.currentTime = delay[i] + cycle[i] * (Math.ceil(-delay[i] / cycle[i]) + f); const m = new DOMMatrix(getComputedStyle(e, '::after').transform); return m.e / e.offsetWidth; }));
+    run.forEach(([, a], i) => { a.currentTime = was[i]; });
+    const gap = Math.abs(at[0] - at[1]);
+    return { n: 2, cycle, apart: Math.min(gap, cycle[0] - gap), alike: places.every(([a, c]) => Math.abs(a - c) < 0.02), places: new Set(places.map(([a]) => a.toFixed(2))).size };
+  });
   /* the light band: position (relative to each element's width) of two skeletons of different widths, read every frame
      over a whole 1.6 s cycle on purpose (the band rests at the end of each pass). The demo
      loads for 1.8 s: a frame read after that has none */
   const sweep = (await frames(p, '() => {}', `() => [...document.querySelectorAll('[data-demo=skeleton] .sg-skeleton')].slice(0, 2).map((e) => { const m = new DOMMatrix(getComputedStyle(e, '::after').transform); return m.e / e.offsetWidth; })`, 1700)).filter((v) => v.length === 2);
   const xs = sweep.map((v) => v[0]), moving = new Set(xs.map((x) => x.toFixed(2))).size;
-  const inStep = sweep.length > 10 && sweep.every(([a, c]) => Math.abs(a - c) < 0.02);
-  if (reduced) check('skeleton (reduced motion): no moving band; the placeholders breathe instead', sweep.length > 10 && moving <= 1 && anim.includes('breathe'), `band positions ${moving}, animation ${anim}`);
-  else check('skeleton: one band of light sweeps every placeholder in step', moving > 10 && inStep, `positions ${moving}, in step ${inStep}`);
+  /* what was drawn, on every frame there is, however few or none; how many a cycle draws is the timing check's */
+  const inStep = sweep.every(([a, c]) => Math.abs(a - c) < 0.02), drew = `${moving} places in ${sweep.length} frames`;
+  if (reduced) {
+    check('skeleton (reduced motion): no moving band; the placeholders breathe instead', held.n === 0 && moving <= 1 && anim.includes('breathe'), `bands animated ${held.n}, ${drew}, animation ${anim}`);
+    check('skeleton (reduced motion): …on more than ten frames', sweep.length > 10, drew, { timing: true });
+  } else {
+    check('skeleton: one band of light sweeps every placeholder in step', held.n === 2 && held.cycle[0] === held.cycle[1] && held.apart < 5 && held.alike && held.places === 5 && inStep, `${JSON.stringify(held)}, in step on ${sweep.length} frames ${inStep}`);
+    check('skeleton: …through more than ten places in a cycle', sweep.length > 10 && moving > 10, drew, { timing: true });
+  }
   check('skeleton: placeholders are hidden from screen readers; the region is aria-busy', hidden && busy === 1);
   /* the demo loads for 1.8 s (a timer): until its content is there and the region no longer busy, then still */
   await pw.until(p, () => document.querySelectorAll('.docs__page [data-demo=skeleton] .sg-avatar').length === 3 && !document.querySelector('.docs__page [aria-busy=true]'), null, { max: 5000 });
@@ -446,9 +466,10 @@ test('media viewer', async ({ newPage }) => {
   const slide = paging.out.map(([, v]) => v);
   const mids = slide.filter((x) => Math.abs(x - x0) > 2 && Math.abs(x - target) > 2).length;
   const at = paging.arrived ? slide.indexOf(paging.arrived[1]) : -1, took = paging.arrived ? paging.arrived[0] : Infinity;
-  check(reduced ? 'viewer (reduced motion): → shows the next photo without sliding' : 'viewer: → slides to the next photo',
-    (await count()) === '3 / 6' && !!paging.arrived && (reduced ? mids === 0 && at <= 1 : mids >= 3 && took <= smoothMs * 1.25),
-    `in-between frames ${mids}, ${paging.arrived ? `at the next photo after ${took.toFixed(0)} ms of spring time (limit ${(smoothMs * 1.25).toFixed(0)}; frame ${at + 1})` : `not at rest on it after 3 s (${(slide[slide.length - 1] - target).toFixed(1)} px off)`}, counter ${await count()}`);
+  const paged = `in-between frames ${mids}, ${paging.arrived ? `at the next photo after ${took.toFixed(0)} ms of spring time (limit ${(smoothMs * 1.25).toFixed(0)}; frame ${at + 1})` : `not at rest on it after 3 s (${(slide[slide.length - 1] - target).toFixed(1)} px off)`}, counter ${await count()}`;
+  check(reduced ? 'viewer (reduced motion): → shows the next photo without sliding' : 'viewer: → goes to the next photo and rests on it',
+    (await count()) === '3 / 6' && !!paging.arrived && (!reduced || (mids === 0 && at <= 1)), paged);
+  if (!reduced) check('viewer: …sliding there, no slower than its spring', mids >= 3 && took <= smoothMs * 1.25, paged, { timing: true });
   await p.keyboard.press('ArrowLeft'); await onPhoto(p, '2 / 6'); await stripAt(p, -1304);
   /* swipe with the mouse. Fixed: the pace of the hand, 16 ms a step (a quick swipe) */
   await p.mouse.move(900, 450); await p.mouse.down();

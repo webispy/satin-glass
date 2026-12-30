@@ -25,7 +25,7 @@
 // more. No pause is left fixed. The demos' words are the docs pages' own (L, from their t({ en, ko })) and the
 // components' built-in words (words.mjs), so the suite reads the docs in either language (#39). The page errors of
 // every test are checked together at the end of the run (line-reporter.mjs).
-import { test, check, skip, engine, launch, watch, pw, L, hook } from '../fixtures.mjs';
+import { test, check, skip, engine, launchDrawn, watch, pw, L, hook } from '../fixtures.mjs';
 import { words } from '../words.mjs';
 
 test.use({ pageOptions: { viewport: { width: 1280, height: 900 } } });
@@ -183,7 +183,7 @@ test.describe('column chooser in the popover\'s corners', () => {
 
 test('column chooser thumb, classic scrollbars', async ({ pageErrors }) => {
   if (engine !== 'chromium') skip('column chooser thumb', `the gutter's pictures are taken in Chromium only, where headless shows classic scrollbars (${engine} here)`);
-  const sb = await launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+  const sb = await launchDrawn();
   try {
     const ctx = await sb.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2 });
     const pg = watch(await ctx.newPage(), pageErrors);

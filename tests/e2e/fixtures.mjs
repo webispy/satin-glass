@@ -19,12 +19,43 @@
 // and records a failure softly, so the steps after it still run, as `ok()` did; `skip(name, reason)` prints
 // `SKIP name: reason`, as the suites do, and skips the rest of the test, for a check this engine cannot make here
 // (no classic scrollbar): no failure.
+//
+// Timing checks: `check(name, cond, detail, { timing: true })` marks one whose verdict depends on how soon or how often
+// the machine draws (a value caught in the frames as they come, a number of frames, a time in ms), and prints its name
+// after `[timing] `. CI's WebKit job reports these, in the suites of the motion phase, as warnings
+// (webkit-report.mjs, #113); every other failed check fails it. Mark a check only for that reason, and split one that
+// also says what the component did (the value chosen, where the focus went): that part stays unmarked. A motion held
+// at chosen times (pw.SCRUB) does not depend on frames and is not a timing check.
+import { TIMING } from './timing-mark.mjs';
 import { test as base, expect } from '@playwright/test';
 import * as pw from './pw.mjs';
 
 export { expect, pw };
 export const engine = process.env.BROWSER || 'chromium';
 export const launch = (options) => pw[engine].launch(options);
+/* `launch` for a browser whose scrollbars are drawn in a gutter of their own (Chromium; the other engines as they are).
+   Headless Chromium hides them unless told not to, and on macOS it then follows the system: overlay scrollbars, no
+   gutter, on a machine set to show them "when scrolling", or automatically with no mouse attached. There the feature
+   behind them is turned off too. A second --disable-features replaces the first, so Playwright's own list is read from
+   the command it starts a browser with and kept whole; on Linux, where scrollbars are always classic, nothing changes.
+   `options` is for other settings: a caller's own ignoreDefaultArgs or --disable-features would be replaced, not merged
+   (no caller passes either) */
+let ownFeatures;   /* Playwright's --disable-features, read once a worker */
+export const launchDrawn = async (options = {}) => {
+  if (engine !== 'chromium') return launch(options);
+  const args = [...(options.args ?? [])];
+  if (process.platform === 'darwin') {
+    ownFeatures ??= (async () => {
+      const server = await pw.chromium.launchServer(), flag = '--disable-features=';
+      const list = server.process().spawnargs.findLast((a) => a.startsWith(flag))?.slice(flag.length);
+      await server.close();
+      if (!list) throw new Error("Playwright's own --disable-features is not in the command it starts Chromium with");
+      return list;
+    })();
+    args.push(`--disable-features=${await ownFeatures},OverlayScrollbar`);
+  }
+  return launch({ ...options, args, ignoreDefaultArgs: ['--hide-scrollbars'] });
+};
 
 /* an error the docs' own code logs, not an engine's report of a request refused off this machine (pw.ownError, by
    the requests pw.mjs's guard refused on the message's page); `site` for a suite that serves the docs from another
@@ -66,7 +97,8 @@ export const test = base.extend({
 /* how a check's own failure starts (its step's title too): line-reporter.mjs knows it by this, as one that printed its
    FAIL line already */
 export const CHECK = 'check: ';
-export const check = (name, cond, detail = '') => {
+export const check = (what, cond, detail = '', { timing = false } = {}) => {
+  const name = timing ? `${TIMING}${what}` : what;
   console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`);
   expect.soft(!!cond, `${CHECK}${name}`).toBe(true);
 };

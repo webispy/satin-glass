@@ -56,9 +56,21 @@ test('a ribbon to another lane passes no card, and a badge touches none, nor ano
 
 test('scrolled sideways, the lanes\' names stay at the start, over the cards', async ({ newPage }) => {
   const { p, box } = await open(newPage, 'ribbon-chart');
-  const sc = box.locator('.sg-ribbonchart__scroller').first(), at = () => sc.evaluate((e) => { const l = e.querySelector('.sg-ribbonchart__lane').getBoundingClientRect(), s = e.getBoundingClientRect(); return { x: Math.round(l.left - s.left), top: document.elementsFromPoint(l.left + 4, l.top + 60).find((x) => x.closest('.sg-ribbonchart__plot'))?.className ?? '', moved: e.querySelector('.sg-ribbonchart__gutter').classList.contains('is-moved') }; });
-  const before = await at(); await sc.evaluate((e) => { e.scrollLeft = 160; }); await pw.quiet(p); const after = await at();
-  check('the names do not move, and get their shadow', before.x === after.x && !before.moved && after.moved && /gutter|lane/.test(after.top), JSON.stringify({ before, after }));
+  /* elementsFromPoint sees only what is in the window, and the chart was found out of it on a CI runner, some time after
+     open() had scrolled to it (FLAKES.md): the page is still first, then scrolled to the chart in the same turn as the
+     point is read, with nothing in between. The reading says where the point and the window were */
+  const sc = box.locator('.sg-ribbonchart__scroller').first(), at = async () => {
+    await pw.quiet(p);
+    return sc.evaluate((e) => {
+      const was = Math.round(scrollY), lane = e.querySelector('.sg-ribbonchart__lane');
+      e.closest('[data-demo]').scrollIntoView({ block: 'start', behavior: 'instant' });
+      const l = lane.getBoundingClientRect(), s = e.getBoundingClientRect(), point = [Math.round(l.left + 4), Math.round(l.top + 60)], hit = document.elementsFromPoint(l.left + 4, l.top + 60);
+      return { x: Math.round(l.left - s.left), top: hit.find((x) => x.closest('.sg-ribbonchart__plot'))?.className ?? '', moved: e.querySelector('.sg-ribbonchart__gutter').classList.contains('is-moved'),
+        point, hits: hit.length, window: [innerWidth, innerHeight], scrollY: [was, Math.round(scrollY)], page: document.documentElement.scrollHeight };
+    });
+  };
+  const before = await at(); await sc.evaluate((e) => { e.scrollLeft = 160; }); const after = await at();
+  check('the names do not move, and get their shadow', before.x === after.x && !before.moved && after.moved && [before, after].every((r) => /gutter|lane/.test(r.top)), JSON.stringify({ before, after }));
 });
 
 test('the card in the middle stays there when the detail changes', async ({ newPage }) => {

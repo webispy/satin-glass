@@ -289,19 +289,37 @@ that sizes the jobs counts the pages. On `main` it runs the full run, split by e
 with the setting variants and English in six, WebKit and Firefox in five each, one suite at a time (they draw
 slower on a shared runner). WebKit's jobs leave out the wheel lens's frame-by-frame suite (`wheel-motion`): on the
 runner WebKit stops drawing for 60–200 ms as each turn starts, so it runs in WebKit on macOS only (#113). On the
-runner, WebKit still misses one timing check or another in most runs, so the failed checks of a suite that measures
-motion as it happens (the motion phase), when it ran to its end, are reported as warnings on the run and in the
-job's summary without turning the job or the commit red. A WebKit warning on `main` is a lead to check on macOS,
-not a broken build. Any other WebKit failure still turns the job red: a setup or build step, a suite of the checks
-phase, a suite that crashed or stopped part way, a page or console error. WebKit's motion checks count in the
-nightly run instead (`.github/workflows/nightly.yml`): each night `main` has changed since the last night that
-passed, it runs WebKit's part of the full run on a macOS runner, `wheel-motion` included, and a failed motion check
-fails the job. A failed night opens an issue, or comments on the one still open, with the commits since the last
-night that passed. So an engine-only failure shows after the merge: on the push to `main`, or in the next night's
+runner, WebKit still misses a timing check now and then. A check whose verdict depends on how soon or how often the
+machine draws says so (`check(…, { timing: true })`, `tests/e2e/fixtures.mjs`), and when nothing else failed in a
+suite of the motion phase, its failed timing checks are reported as warnings on the run and in the job's summary
+without turning the job or the commit red (`tests/e2e/webkit-report.mjs`). A WebKit warning on `main` is a lead to
+check on macOS, not a broken build. Any other WebKit failure turns the job red: a check of what a component did (even
+in a motion suite), a suite that crashed or stopped part way, a page or console error, or a setup or build step. WebKit's
+timing checks count in the nightly run instead (`.github/workflows/nightly.yml`): each night `main` has changed since
+the last night that passed, it runs WebKit's part of the full run on a macOS runner, `wheel-motion` included, and any
+failed check fails the job. So an engine-only failure shows after the merge: on the push to `main`, or in the next night's
 run. A push to `main` scans the reference's index and a few of its entries and guides with axe;
 `.github/workflows/nightly-axe.yml` scans every reference page each night `main` has changed, in Korean and in English
 (`E2E_REFERENCE=all`), and reports a failure the same way. A failure there does not hold back a release or a nightly
 package.
+
+A scheduled night that does not pass opens an issue, or comments on the one still open, with the commits since the last
+night that passed (`scripts/nightly-report.mjs`). A night with a failed check and a night that did not finish (no
+runner came, or a job ran out of its time) have an issue each: the first is about the commits, the second about the
+workflow or its runners. The target is that `main` is green and the last night passed. A red `main`, or a night with a
+failed check, is fixed or reverted before the next change lands, or its flake recorded in `tests/e2e/FLAKES.md`. The
+third scheduled night in a row without a pass, whatever ended it, stops the line, and the issue's title says so: until a
+scheduled night passes, only changes meant to make it pass land on `main`. A run of the workflow by hand checks a fix, but
+only a scheduled night resets the count. A night passed when each of its jobs ran the suites to a pass; a green run with a
+job missing is not one, and neither is a night with nothing to run, which the count passes over. Close the issue once one
+has passed.
+
+The report is a workflow of its own (`.github/workflows/nightly-report.yml`), which GitHub starts when a nightly run has
+completed, however it ended. It therefore also reports a night that was cancelled, or that ended green with a job missing
+or cancelled, and posts no more than once for each attempt of a run. It finds its open issue by a label
+(`nightly-webkit: failed`, `nightly-webkit: unfinished`, and the same for `nightly-axe`), which it makes itself:
+keep the label on the issue, whatever its title. It is still best-effort: nothing reports a night GitHub never started,
+or a report that itself failed (a red run of Nightly report; running it again posts what is missing).
 
 ## Releases
 
@@ -335,13 +353,20 @@ Run workflow, on `main`) with the version, `X.Y.Z`. Nothing is published from a 
 head commit is `release: X.Y.Z`, that all four packages are at that version, that `CHANGELOG.md` has its section, that
 the tag `vX.Y.Z` is not on another commit and the version on npm is not from another commit, that npm's `latest` is not
 newer, that CI on the commit's push passed (it waits for CI), and that the Nightly WebKit run on macOS has not failed on
-the commit (it does not wait for that run). It then builds, tests and packs, and waits for the owner to approve the
+the commit (it does not wait for that run, as a macOS runner may never come). If no Nightly WebKit run has finished on
+the commit, the release run says so in its summary: run Nightly by hand on `main` and wait for it before approving, or
+approve without it. The release run then builds, tests and packs, and waits for the owner to approve the
 `npm-release` environment; that approval takes the place of the 2FA prompt of a publish from a terminal. It publishes
 the packages under `latest` through npm trusted publishing (no token, with provenance), then creates the
 annotated tag `vX.Y.Z` on the commit and the GitHub release, titled `X.Y.Z`, whose notes are an install line followed by
 the changelog section. Tick `dry_run` to check and pack only: nothing is published, tagged or released. If a run stops
-part way, "Re-run failed jobs" on that run, or a new run of the same version on the same commit, finishes it: what is
-already on npm from that commit is skipped, and an existing tag or release on it is kept.
+part way, "Re-run failed jobs" on that run, or a new run of the same version on the same commit, finishes it. What is
+already on npm is skipped when it is the tarball just packed, or one an earlier attempt on that commit packed and tested
+(each attempt's manifest of integrities is kept for 30 days as an artifact). Anything else stops the run before any
+package is published, whatever commit npm names for it, and the way forward is a new patch version. A partial release
+whose manifests have expired stops the run in the same way, unless the run packs the very same tarballs. A complete
+release whose manifests have expired is reported as done, with a warning, on the strength of the commit npm names and
+the tag alone. An existing tag or release on that commit is kept.
 
 Set up once, right before the first release through the workflow: in GitHub, an environment `npm-release` that only
 `main` may deploy to, with the owner as required reviewer; on npmjs.com, for each package, a second

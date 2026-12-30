@@ -272,7 +272,8 @@ if (PART !== 'browse' && !process.env.OVF_ONLY) test('reduced motion @390: four 
    On a busy machine (suites side by side) the browser may deliver the test's events further apart than that — then
    the component rightly treats them as separate gestures and the check would test something else. So each gesture
    records its own event times in the page; one whose timing broke the premise is tried again (up to 3 times), and
-   the check reports how many tries it took. A real fault fails all three. */
+   the check reports how many tries it took. A real fault fails all three; three tries whose events never came close
+   enough together say nothing of the component, and fail as a timing check (fixtures.mjs). */
 const GAP_WHEEL = 250, GAP_FLING = 70;
 if (PART !== 'checks' && !process.env.OVF_ONLY) for (const id of ['many-seg-360', 'many-tabs-360']) test(`browsing ${id}: wheel, pan, fling`, async ({ newPage, pageErrors }) => {
   const p = await open(newPage, { width: 1280, height: 900 }, pageErrors);
@@ -316,7 +317,7 @@ if (PART !== 'checks' && !process.env.OVF_ONLY) for (const id of ['many-seg-360'
     return { one, end, d1: y1 - y0, d2: y2 - y0, y2, pre: (await maxWheelGap()) < GAP_WHEEL };
   });
   check(`${id}: the mouse wheel scrolls the strip sideways, and one gesture that reaches the end stays there (the page does not take over mid-gesture)${note(g1)}`,
-    g1.pre && g1.one.sl > 0 && g1.d1 === 0 && g1.end.sl >= g1.end.max - 1 && g1.d2 === 0, `first ${g1.one.sl} (page ${g1.d1}), end ${g1.end.sl}/${g1.end.max} (page ${g1.d2})`);
+    g1.pre && g1.one.sl > 0 && g1.d1 === 0 && g1.end.sl >= g1.end.max - 1 && g1.d2 === 0, `first ${g1.one.sl} (page ${g1.d1}), end ${g1.end.sl}/${g1.end.max} (page ${g1.d2})`, { timing: !g1.pre });
   /* after a pause, a new turn at the end scrolls the page (a pause is always longer than the latch) */
   await p.waitForTimeout(400);   // fixed: the pause is what is checked (longer than the wheel's 250 ms latch)
   for (let k = 0; k < 3; k++) await p.mouse.wheel(0, 100);
@@ -336,7 +337,7 @@ if (PART !== 'checks' && !process.env.OVF_ONLY) for (const id of ['many-seg-360'
     const s5 = (await st()).sl, y5 = await y();
     return { s4, s5, y4, y5, pre: (await maxWheelGap()) < GAP_WHEEL };
   });
-  check(`${id}: a wheel gesture that started on the page keeps scrolling the page over the strip${note(g3)}`, g3.pre && g3.s5 === g3.s4 && g3.y5 > g3.y4, `strip ${g3.s4} → ${g3.s5}, page ${g3.y4} → ${g3.y5}`);
+  check(`${id}: a wheel gesture that started on the page keeps scrolling the page over the strip${note(g3)}`, g3.pre && g3.s5 === g3.s4 && g3.y5 > g3.y4, `strip ${g3.s4} → ${g3.s5}, page ${g3.y4} → ${g3.y5}`, { timing: !g3.pre });
 
   /* a mouse drag that starts off the selection pans the strip and chooses nothing; let go while moving, it coasts */
   const items = t.locator('[data-sg-item]');
@@ -353,7 +354,7 @@ if (PART !== 'checks' && !process.env.OVF_ONLY) for (const id of ['many-seg-360'
     return { before, atRelease, after: await st(), gap: await releaseGap(), pre: (await releaseGap()) < GAP_FLING };
   });
   check(`${id}: a mouse drag off the selection pans the strip and chooses nothing (not even the item it ends on)`, g4.after.sl < g4.before.sl - 150 && g4.after.sel === g4.before.sel, `scroll ${g4.before.sl} → ${g4.after.sl}, selection ${g4.before.sel} → ${g4.after.sel}`);
-  check(`${id}: let go while moving, it coasts on and comes to rest (a fling)${note(g4)}`, g4.pre && (g4.after.sl < g4.atRelease - 20 || g4.after.sl === 0), `at release ${g4.atRelease} → at rest ${g4.after.sl}; release ${g4.gap} ms after the last move`);
+  check(`${id}: let go while moving, it coasts on and comes to rest (a fling)${note(g4)}`, g4.pre && (g4.after.sl < g4.atRelease - 20 || g4.after.sl === 0), `at release ${g4.atRelease} → at rest ${g4.after.sl}; release ${g4.gap} ms after the last move`, { timing: !g4.pre });
   const k = g4.after.sel === 1 ? 2 : 1;
   await items.nth(k).click(); await settle(p, 400);
   check(`${id}: a click still chooses`, (await st()).sel === k);

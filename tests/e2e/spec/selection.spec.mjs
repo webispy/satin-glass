@@ -60,7 +60,8 @@ test('checkbox', async ({ newPage }) => {
   const c = hook(p, 'checkbox', 'marketing');
   const tick = await frames(p, `() => document.querySelectorAll('.sg-check__input')[6].click()`, `() => parseFloat(getComputedStyle(document.querySelectorAll('.sg-check__tick')[6]).strokeDashoffset)`);
   const now = await c.isChecked();
-  check('checkbox: click toggles; the tick is drawn over several frames', !now && (reduced || between(tick, 0, 20) >= 2), `checked ${now}, drawing frames ${between(tick, 0, 20)}`);
+  check('checkbox: click toggles', !now, `checked ${now}`);
+  if (!reduced) check('checkbox: the tick is drawn over several frames', between(tick, 0, 20) >= 2, `drawing frames ${between(tick, 0, 20)}`, { timing: true });
   await c.focus(); await p.keyboard.press('Space');
   check('checkbox: Space toggles', await c.isChecked());
   const parent = hook(p, 'checkbox', 'all-amenities');
@@ -83,7 +84,8 @@ test('radio', async ({ newPage }) => {
   await go(p, 'selection');
   const mode = hook(p, 'group', 'travel-mode'), bike = hook(mode, 'radio', 'bike');   /* the choice list below has one too */
   const dot = await frames(p, `() => document.querySelectorAll('.sg-check--radio .sg-check__input')[1].click()`, `() => new DOMMatrix(getComputedStyle(document.querySelectorAll('.sg-check--radio .sg-check__dot')[1]).transform).a`);
-  check('radio: click selects; the dot grows over several frames', await bike.isChecked() && (reduced || between(dot, 0, 1) >= 2), `growing frames ${between(dot, 0, 1)}`);
+  check('radio: click selects', await bike.isChecked());
+  if (!reduced) check('radio: the dot grows over several frames', between(dot, 0, 1) >= 2, `growing frames ${between(dot, 0, 1)}`, { timing: true });
   await bike.focus(); await p.keyboard.press('ArrowDown');
   check('radio: ↓ moves to and selects the next (native radio group)', await hook(mode, 'radio', 'car').isChecked());
   await p.keyboard.press('ArrowDown');
@@ -183,7 +185,8 @@ test('select', async ({ newPage }) => {
   const lb = p.getByRole('listbox');
   const lr = await lb.boundingBox(), cr = await cb.boundingBox();
   const beside = lr.y >= cr.y + cr.height - 1 || lr.y + lr.height <= cr.y + 1;   /* below, or flipped above near the bottom */
-  check('select: click opens a listbox beside the field, at least as wide, blooming in', (await lb.count()) === 1 && beside && lr.width >= cr.width - 1 && (reduced || sc.some((x) => x > 0.05 && x < 0.95)), `width ${lr.width.toFixed(0)} vs ${cr.width.toFixed(0)}, bloom frames ${sc.filter((x) => x > 0.05 && x < 0.95).length}`);
+  check('select: click opens a listbox beside the field, at least as wide', (await lb.count()) === 1 && beside && lr.width >= cr.width - 1, `width ${lr.width.toFixed(0)} vs ${cr.width.toFixed(0)}`);
+  if (!reduced) check('select: the listbox blooms in', sc.some((x) => x > 0.05 && x < 0.95), `bloom frames ${sc.filter((x) => x > 0.05 && x < 0.95).length}`, { timing: true });
   await hook(await listOf(p, cb), 'option', 'walk').click(); await gone(p, lists);
   check('select: clicking an option chooses it, closes, focus stays on the field', (await cb.textContent()).includes(walk) && (await p.getByRole('listbox').count()) === 0 && await cb.evaluate((e) => e === document.activeElement), await cb.textContent());
   /* keyboard from a known state (Walk): ↓ opens on it, End → last enabled (Car; Train is disabled), Enter chooses */
@@ -288,7 +291,8 @@ test('date picker', async ({ newPage }) => {
   await p.keyboard.press('ArrowRight'); const f1 = await focusDay();
   const slide = await frames(p, `() => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true }))`, `() => new DOMMatrix(getComputedStyle(document.querySelector('.sg-datepicker-panel .sg-calendar__body')).transform).e`, 500);
   const f2 = await focusDay();
-  check('date picker: → moves a day; PageDown moves a month and the grid slides in', f1 > f0 && f2.slice(5, 7) !== f1.slice(5, 7) && (reduced || slide.some((x) => Math.abs(x) > 2)), `${f0} → ${f1} → ${f2}, max slide ${Math.max(...slide.map(Math.abs)).toFixed(1)}`);
+  check('date picker: → moves a day; PageDown moves a month', f1 > f0 && f2.slice(5, 7) !== f1.slice(5, 7), `${f0} → ${f1} → ${f2}`);
+  if (!reduced) check('date picker: PageDown slides the grid in', slide.some((x) => Math.abs(x) > 2), `max slide ${Math.max(...slide.map(Math.abs)).toFixed(1)}`, { timing: true });
   await p.keyboard.press('Enter'); await gone(p, dlg);
   check('date picker: Enter chooses, closes, and focus returns to the field', (await dlg.count()) === 0 && await dp.evaluate((e) => e === document.activeElement) && /\d/.test(await dp.textContent()), await dp.textContent());
   await dp.click(); await settle(p, 400); await p.keyboard.press('Escape'); await gone(p, dlg);

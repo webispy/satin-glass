@@ -73,10 +73,14 @@ jobs:
         run: node --test scripts/test-changed.test.mjs
       - name: Every workflow's run steps parse as bash, the release workflow's included (scripts/workflow-scripts.mjs)
         run: node scripts/workflow-scripts.mjs && node --test scripts/workflow-scripts.test.mjs
+      - name: A night that did not finish is told from one with a failed check (scripts/nightly-report.test.mjs)
+        run: node --test scripts/nightly-report.test.mjs
       - name: The e2e pick widens where it cannot trace a change (scripts/selection.test.mjs)
         run: node --test scripts/selection.test.mjs
       - name: The e2e suites count the docs' own console errors, not the requests they refuse (scripts/e2e-errors.test.mjs)
         run: node --test scripts/e2e-errors.test.mjs
+      - name: Which failed checks WebKit's CI job may report as warnings (scripts/webkit-report.test.mjs)
+        run: node --test scripts/webkit-report.test.mjs
       - name: Release notes come from one changelog section (scripts/release-notes.test.mjs)
         run: node --test scripts/release-notes.test.mjs
       - name: The commit-msg hook reads the message and the author as git keeps them (scripts/check-commits.test.mjs)
@@ -160,11 +164,11 @@ jobs:
       - run: pnpm build && pnpm --filter docs build
       - name: The site serves each A2UI catalog at its ID, the frozen copy byte for byte (scripts/a2ui-catalogs.mjs)
         run: node scripts/a2ui-catalogs.mjs
-      # WebKit on a shared runner misses one timing check or another in most runs (#113): its failed checks are
-      # reported as warnings on the run and in the job's summary, and neither the job nor the commit turns red; WebKit
-      # is checked on macOS in the nightly run (nightly.yml). Only the suites that measure motion as it happens
-      # (run.mjs's motion phase) are downgraded, and only when one ran to its end and failed by its own checks;
-      # anything else (a setup or build step, another suite, a crash, a page or console error) still turns the job red
+      # WebKit on a shared runner misses a timing check now and then (#113): a failed check marked as one
+      # (`{ timing: true }`, tests/e2e/fixtures.mjs), in a suite of run.mjs's motion phase that ran to its end, is a
+      # warning on the run and in the job's summary. Any other failure (a check of what a component did, another suite,
+      # a crash, a page or console error, a setup or build step) turns the job red (tests/e2e/webkit-report.mjs). The
+      # timing checks count in full in WebKit on macOS, in the nightly run (nightly.yml)
       - id: e2e
         run: |
           # the image's browsers run as root, and Firefox starts only when the home directory is root's too. Set here and
@@ -176,47 +180,9 @@ jobs:
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           node tests/e2e/run.mjs
         continue-on-error: ${{ matrix.engine == 'webkit' }}
-      - name: Report WebKit's failed checks as warnings (#113)
+      - name: Report WebKit's failed timing checks as warnings (#113)
         if: steps.e2e.outcome == 'failure' && matrix.engine == 'webkit'
-        run: |
-          node -e '
-            const fs = require("fs"), file = "tests/e2e/last-run.log";
-            const log = fs.existsSync(file) ? fs.readFileSync(file, "utf8").replace(/\r\n?/g, "\n") : "";
-            /* each failed suite: its phase and how it ended (run.mjs writes them under the heading), its failed checks
-               and its last line */
-            /* a suite that passed on its second run (run.mjs runs each failed suite once more) is no failure */
-            const passed = new Set(log.split(/^(?==== )/m).filter((b) => b.startsWith("=== PASS")).map((b) => b.split("\n")[0].slice(8).trim().replace(/\s+\(\d+s\)$/, "")));
-            const suites = log.split(/^(?==== )/m).filter((b) => b.startsWith("=== FAIL")).map((b) => {
-              const lines = b.split("\n"), how = /^--- phase (\w+), (exit|signal) (\S+)/.exec(lines[1] || "") || [];
-              return { name: lines[0].slice(8).trim().replace(/\s+\(\d+s\)$/, ""), phase: how[1], exit: how[2] === "exit" ? how[3] : `signal ${how[3]}`,
-                last: lines.slice(2).filter((l) => l.trim()).pop() || "",
-                checks: [...new Set(lines.filter((l) => /^FAIL [^ ]/.test(l)).map((l) => l.slice(5)))] };
-            }).filter((s) => !passed.has(s.name));
-            /* a warning only for a suite of the motion phase (it measures animation as it happens: #113) that ran to its
-               end and failed by its own checks: exit 1, its last line the count of failed checks, and none of them a
-               page or console error. The last line of a spec names the failures no check printed (`N FAILED, M not
-               by a check`, tests/e2e/line-reporter.mjs): those fail the job too. Anything else fails the job */
-            const why = (s) => s.phase !== "motion" ? "a failed check in a suite that does not measure motion"
-              : s.exit !== "1" ? `ended with ${s.exit}` : /^all passed$/i.test(s.last.trim()) ? "failed after all its checks passed"
-              : /^\d+ FAILED, (\d+) not by a check$/i.test(s.last.trim()) ? `${/(\d+) not by a check/i.exec(s.last)[1]} failure(s) no check printed (an error, a timeout, a test stopped or not run)`
-              : !/^\d+ (CHECKS )?FAILED$/i.test(s.last.trim()) ? "stopped before its end"
-              : !s.checks.length ? "failed without a failed check" : s.checks.some((c) => /page error|console error/i.test(c)) ? "a page error" : "";
-            const esc = (s) => s.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
-            const md = ["### WebKit on a CI runner: failed checks (#113)", "", "Motion suites only; reported, not failing the job: WebKit is checked on macOS in the nightly run (nightly.yml). Every failed check is listed here (the run shows at most 10 as warnings).", ""];
-            const errors = [];
-            for (const s of suites) {
-              const w = why(s);
-              if (w) { errors.push(`${s.name}: ${w}${s.checks.length ? ` (${s.checks.join("; ")})` : ""}`); continue; }
-              md.push(`- **${s.name}**`);
-              for (const c of s.checks) { console.log(`::warning title=WebKit on a CI runner (#113)::${esc(`${s.name}: ${c}`.slice(0, 900))}`); md.push(`  - ${c.replace(/\|/g, "\\|")}`); }
-            }
-            /* no failed suite at all: the run stopped before the suites, or wrote no log */
-            if (!suites.length) errors.push(`no failed suite in ${file} (the run stopped before the suites, or wrote no log)`);
-            if (errors.length) md.push("", "**Failing the job:**", "");
-            for (const e of errors) { console.log(`::error title=WebKit e2e::${esc(e.slice(0, 900))}`); md.push(`- ${e.replace(/\|/g, "\\|")}`); }
-            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md.join("\n") + "\n");
-            process.exitCode = errors.length ? 1 : 0;
-          '
+        run: node tests/e2e/webkit-report.mjs   # fails the job for anything but a failed timing check
       - name: Warn about suites that passed only on their second run
         if: always() && steps.e2e.outcome != 'skipped'
         run: node tests/e2e/flaky-report.mjs

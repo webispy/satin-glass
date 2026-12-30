@@ -11,19 +11,25 @@ name: Publish release
 #     publish: that approval takes the place of the web 2FA of a publish from a terminal. Provenance comes with it.
 #   - Jobs: `gate` checks the commit, what npm and GitHub already have, and that CI on the commit's push to main has
 #     passed (it waits for CI; it does not wait for the Nightly WebKit run on macOS, but one that failed on the commit
-#     blocks); `build` installs, builds, tests and packs, with no publishing rights; `publish` takes only the packed
-#     tarballs (no checkout, no workspace install, no package scripts) and is the one job that can ask for an OIDC
-#     token; `release` creates the annotated tag and the GitHub release, and is the one job that can write to the
-#     repository. Tick dry_run to check and pack only (also a version already out): nothing is published, tagged or
-#     released.
+#     blocks, and when none has finished it says so in the summary, to read before approving the publish: a release is
+#     not held back by one that has not finished, as a macOS runner often does not come (#724). That is a choice,
+#     and the owner can change it: `fail` in place of the warning at `wk = none`, below); `build` installs, builds,
+#     tests and packs, with no publishing rights; `publish` takes only the packed tarballs (no checkout, no
+#     workspace install, no package scripts) and is the one job that can ask for an OIDC token; `release` creates
+#     the annotated tag and the GitHub release, and is the one job that can write to the repository. Tick dry_run
+#     to check and pack only (also a version already out): nothing is published, tagged or released.
 #   - Re-runs: a stop part way is finished by running again. "Re-run failed jobs" on that run, while its artifacts are
 #     kept (30 days), sends the same tarballs; a new run of the same version on the same commit packs afresh. Either
-#     way, a version already on npm with the same contents is skipped, and one with other contents stops the run unless
-#     npm says it came from this very commit (an earlier attempt's own pack). Once all four are out from that commit,
-#     a new run goes straight to the tag and the release, and once those are there too, it reports the release done.
-#     a2ui goes last, so its `latest` never points past a set that is not all there. A tag already on another commit,
-#     a version on npm from another commit, or a `latest` newer than this version (checked again after the approval)
-#     stops the run.
+#     way, a version already on npm with the same tarball is skipped, and so is one an earlier attempt on this very
+#     commit packed: its integrity stands in that attempt's manifest, kept 30 days as an artifact. Any other must
+#     be the tarball this run packs, to the byte, or it stops the run before anything is published, whatever commit
+#     npm says it came from. Once all four are out as packed by such attempts, a new run goes straight to the tag
+#     and the release, and once those are there too, it reports the release done, unless a manifest still kept says
+#     a package on npm is another tarball. After those 30 days nothing recorded is left to compare with: a complete
+#     release is then reported done by the commit npm names and the tag alone, with a warning, and a partial one goes on
+#     only if this run packs the very same tarballs, else it stays blocked (a new patch version). a2ui goes last, so its `latest`
+#     never points past a set that is not all there. A tag already on another commit, a version on npm from another
+#     commit, or a `latest` newer than this version (checked again after the approval) stops the run.
 #   - Set up once (CONTRIBUTING.md, Releases): the environment `npm-release` (only main may deploy, the owner as
 #     required reviewer) and, on npmjs.com, a trusted publisher for this file in that environment on each package,
 #     right before the first release: npm drops a new one unless a publish through it succeeds within two days.
@@ -64,6 +70,8 @@ jobs:
       version: ${{ steps.c.outputs.version }}
       publish: ${{ steps.s.outputs.publish }}
       release: ${{ steps.s.outputs.release }}
+      earlier: ${{ steps.s.outputs.earlier }}
+      unsettled: ${{ steps.s.outputs.unsettled }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -135,13 +143,13 @@ jobs:
 
           # npm: each package has this version from this commit (an earlier run) or not at all; and `latest` is not
           # newer, which publishing would move back
-          out=0; stale=""
+          out=0; stale=""; on_npm=""
           for p in $PACKAGES; do
             id="@satin-glass/$p@$VERSION"
             m="$(meta "$id")"
             if [ "$m" != absent ]; then
               [ "${m#* }" = "$SHA" ] || fail "$id is already on npm, not from $short (gitHead: ${m#* })"
-              out=$((out + 1))
+              out=$((out + 1)); on_npm="$on_npm $p=${m%% *}"
             fi
             # a package not on npm yet has no `latest`
             err="$(mktemp)"
@@ -158,11 +166,61 @@ jobs:
           # all out from an earlier run: its `latest` check must have passed too, or this run would release with a
           # stale tag
           [ "$out" != "$n" ] || [ -z "$stale" ] || fail "$VERSION is on npm but latest is not:$stale (repair: npm dist-tag add @satin-glass/<p>@$VERSION latest)"
+          # a version already out must be one a run of this workflow packed and tested from this commit: npm's integrity
+          # for it stands in the manifest of one of those runs, kept 30 days (one for each attempt; a run from before
+          # that has it inside its `npm-release` artifact). Sets, each a list of <package id>=<integrity>:
+          #   earlier    known by such a manifest
+          #   unsettled  not known: only this run's own pack can still vouch for it, by having the very same integrity
+          #              (`build` compares; seldom so, as the names of the type declarations' shared files change from
+          #              build to build), and nothing is published until it does
+          #   other      the unsettled ones that a manifest still kept has with another integrity: said to be different, not
+          #              only not known to be the same
+          # and `lost`, how many of those manifests are past their 30 days: listed as expired, gone between the listing and
+          # the download, or (GitHub drops them from the list in time) of a run older than that which lists none
+          vouched() {   # <package>=<integrity> …
+            local runs_ arts id aged a name expired dir pi file; dir="$(mktemp -d)"; : > "$dir/seen"; earlier=""; unsettled=""; other=""; lost=0
+            runs_="$(api "$repo/actions/workflows/publish-release.yml/runs?branch=main&event=workflow_dispatch&head_sha=$SHA&per_page=100" '.workflow_runs[] | "\(.id) \((now - (.created_at | fromdateiso8601)) > 2592000)"')" || exit 1
+            while read -r id aged; do
+              [ -n "$id" ] || continue
+              arts="$(api "$repo/actions/runs/$id/artifacts?per_page=100" '[.artifacts[] | select(.name == "npm-release" or (.name | startswith("npm-release-manifest-")))] | (map(select(.name != "npm-release")) | if length > 0 then . else null end) // . | .[] | "\(.id) \(.expired)"')" || exit 1
+              [ -n "$arts" ] || [ "$aged" != true ] || lost=$((lost + 1))
+              while read -r a expired; do
+                [ -n "$a" ] || continue
+                [ "$expired" != true ] || { lost=$((lost + 1)); continue; }
+                if ! gh api "$repo/actions/artifacts/$a/zip" > "$dir/$a.zip" 2> "$dir/err"; then
+                  # expired since it was listed, by GitHub's own word (410, or the artifact read again): the others go on
+                  if grep -q 'HTTP 410' "$dir/err" || [[ "$(get "$repo/actions/artifacts/$a" .expired)" =~ ^(true|absent)$ ]]; then lost=$((lost + 1)); continue; fi
+                  cat "$dir/err" >&2; echo "::error::reading the manifest of run $id failed" >&2; exit 1
+                fi
+                unzip -p "$dir/$a.zip" manifest.txt >> "$dir/seen" || { echo "::error::reading the manifest of run $id failed" >&2; exit 1; }
+              done <<< "$arts"
+            done <<< "$runs_"
+            for pi in "$@"; do
+              name="@satin-glass/${pi%%=*}@$VERSION"; file="satin-glass-${pi%%=*}-$VERSION.tgz"
+              if grep -Fxq "$file ${pi#*=sha512-}" "$dir/seen"; then earlier="$earlier$name=${pi#*=} "; continue; fi
+              unsettled="$unsettled$name=${pi#*=} "
+              if awk -v f="$file" '$1 == f { hit = 1 } END { exit !hit }' "$dir/seen"; then other="$other$name=${pi#*=} "; fi
+            done
+          }
+          earlier=""; unsettled=""; other=""; lost=0
+          # shellcheck disable=SC2086
+          [ "$out" = 0 ] || vouched $on_npm
+          names() { local x o=""; for x in $1; do o="$o${o:+, }${x%%=*}"; done; echo "$o"; }
+
           if [ "$out" = "$n" ] && [ "$released" = 1 ] && [ "$DRY" != true ]; then
+            # nothing is left to publish, tag or release, whatever is found here; what it rests on is said
+            if [ -z "$unsettled" ]; then how="each tarball as a run of this workflow packed it"
+            elif [ -n "$other" ]; then fail "$VERSION is out and tagged, but the runs of this workflow on $short packed $(names "$other") with other contents than npm has: compare it by hand"
+            elif [ "$lost" -gt 0 ]; then
+              how="by the commit npm names and the tag only: the manifests to compare $(names "$unsettled") with are past their 30 days"
+              echo "::warning::$VERSION is out, $how"
+            else fail "$VERSION is out and tagged, but no run of this workflow on $short packed $(names "$unsettled") as npm has it: compare it by hand"; fi
             echo "publish=false" >> "$GITHUB_OUTPUT"; echo "release=false" >> "$GITHUB_OUTPUT"
-            echo "Already released: $VERSION is on npm from $short, tagged $tag, with its GitHub release." >> "$GITHUB_STEP_SUMMARY"
+            echo "Already released: $VERSION is on npm from $short, tagged $tag, with its GitHub release ($how)." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
+          echo "earlier=$earlier" >> "$GITHUB_OUTPUT"; echo "unsettled=$unsettled" >> "$GITHUB_OUTPUT"
+          [ -z "$unsettled" ] || echo "::warning::$(names "$unsettled") on npm from $short, but in no manifest kept for that commit: this run goes on only if it packs the very same tarball"
 
           # CI: the latest attempt of this commit's push to main has passed; waited for (up to 150 minutes)
           ci_state() {
@@ -205,8 +263,14 @@ jobs:
           echo "$VERSION from $short · CI on its push: $ci · WebKit on macOS: $wk (not waited for; only a failed run blocks)" >> "$GITHUB_STEP_SUMMARY"
           [ "$ci" = "completed success" ] || fail "CI on the push of $short has not passed ($ci)"
           [ "$wk" != failed ] || fail "the Nightly WebKit run on macOS failed on $short"
+          # none finished: said where the owner approves the publish, who then decides whether to go without
+          if [ "$wk" = none ]; then
+            echo "::warning title=No finished macOS WebKit run::No Nightly run has finished on $short. Run Nightly by hand on main and wait for it before approving the publish, or approve without it"
+            echo "**WebKit on macOS has not been checked on $short.** Run Nightly by hand on main and wait for it before approving the publish, or approve without it." >> "$GITHUB_STEP_SUMMARY"
+          fi
 
-          if [ "$out" = "$n" ]; then
+          # all out, one of them unsettled: `build` and `publish` run for the comparison, with nothing to publish
+          if [ "$out" = "$n" ] && [ -z "$unsettled" ]; then
             echo "publish=false" >> "$GITHUB_OUTPUT"
             echo "Already on npm from $short: going on to the tag and the GitHub release." >> "$GITHUB_STEP_SUMMARY"
           else
@@ -298,6 +362,33 @@ jobs:
           done
           rm m.json files.txt
           cat manifest.txt
+      # a version on npm that no earlier run is known to have packed (the gate's `unsettled`) must be this very pack: said
+      # here, before anything is approved or published
+      - env:
+          VERSION: ${{ needs.gate.outputs.version }}
+          UNSETTLED: ${{ needs.gate.outputs.unsettled }}
+          DRY: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail; shopt -s inherit_errexit   # a failing $(…) stops the script too
+          bad=""
+          for x in $UNSETTLED; do
+            id="${x%%=*}"; p="${id#@satin-glass/}"; p="${p%@*}"
+            want="$(awk -v t="satin-glass-$p-$VERSION.tgz" '$1 == t { print $2 }' "$RUNNER_TEMP/pack/manifest.txt")"
+            if [ -n "$want" ] && [ "${x#*=}" = "sha512-$want" ]; then echo "$id: on npm with the packed contents"; else bad="$bad $id"; fi
+          done
+          [ -n "$bad" ] || exit 0
+          what="on npm with other contents than this run packed, and in no manifest of an earlier run on this commit:$bad"
+          # a dry run publishes and tags nothing: said, and it goes on
+          if [ "$DRY" = true ]; then echo "::warning::$what"; exit 0; fi
+          echo "::error::$what (compare it by hand; the way on is a new patch version)"
+          echo "Not released: $what" >> "$GITHUB_STEP_SUMMARY"; exit 1
+      # what this attempt packed, kept beside the tarballs and never overwritten: a later run knows by it whether a
+      # version on npm is one that was tested here
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-release-manifest-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pack/manifest.txt
+          retention-days: 30
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: npm-release
@@ -335,6 +426,7 @@ jobs:
       - env:
           VERSION: ${{ needs.gate.outputs.version }}
           SHA: ${{ needs.gate.outputs.sha }}
+          EARLIER: ${{ needs.gate.outputs.earlier }}
         working-directory: pack
         run: |
           set -euo pipefail; shopt -s inherit_errexit   # a failing $(…) stops the script too
@@ -369,12 +461,16 @@ jobs:
             elif grep -q E404 "$err"; then echo absent
             else cat "$err" >&2; echo "::error::npm view $1 failed" >&2; exit 1; fi
           }
-          # npm's answer against the packed tarball: the same (skip), from this commit but packed by an earlier run (a
-          # published version cannot be replaced, so it stands), or other contents (stop)
+          # npm's answer against the packed tarball: the same (skip); one an earlier run of this workflow packed and
+          # tested from this commit, by the gate's list of them (skip: a published version cannot be replaced, so it
+          # stands); or other contents (stop). The commit npm names (gitHead) is only what the tarball's package.json
+          # says, so it does not vouch for the rest
           judge() {
-            if [ "${2%% *}" = "$3" ]; then echo "$1: on npm with the packed contents"
-            elif [ "${2#* }" = "$SHA" ]; then echo "::warning::$1 is on npm from this commit, packed by an earlier run; kept"
-            else echo "::error::$1 is on npm with other contents"; exit 1; fi
+            if [ "${2%% *}" = "$3" ]; then echo "$1: on npm with the packed contents"; return; fi
+            case " $EARLIER " in
+              *" $1=${2%% *} "*) echo "::notice::$1 is on npm as an earlier run on this commit packed it; kept" ;;
+              *) echo "::error::$1 is on npm with other contents than this run or an earlier one on this commit packed (gitHead: ${2#* })"; exit 1 ;;
+            esac
           }
           # npm's `latest` may have moved on while the run waited for approval: never move it back
           for p in $PACKAGES; do
@@ -385,6 +481,11 @@ jobs:
             [ -n "$latest" ] || continue
             older="$(node -e 'const [a, b] = process.argv.slice(1).map((v) => v.split(/[.-]/).slice(0, 3).map(Number)); console.log((a[0] - b[0] || a[1] - b[1] || a[2] - b[2]) < 0)' "$VERSION" "$latest")"
             [ "$older" = false ] || { echo "::error::@satin-glass/$p's latest is now $latest, newer than $VERSION"; exit 1; }
+          done
+          # what is already there is judged for every package before the first is published
+          for p in $PACKAGES; do
+            id="@satin-glass/$p@$VERSION"; got="$(meta "$id")"
+            [ "$got" = absent ] || judge "$id" "$got" "sha512-$(awk -v t="satin-glass-$p-$VERSION.tgz" '$1 == t { print $2 }' manifest.txt)"
           done
           for p in $PACKAGES; do
             t="satin-glass-$p-$VERSION.tgz"; id="@satin-glass/$p@$VERSION"

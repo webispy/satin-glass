@@ -6,9 +6,10 @@ name: Nightly axe
 # pages no sample opens. Through run.mjs, as CI runs the suites: a suite that fails runs once more, alone.
 # A workflow of its own, not a job of nightly.yml: the publish workflows read that one's result as WebKit's, and an
 # accessibility finding on a docs page does not hold back a package.
-# A night that fails or does not finish (a job out of its time ends as cancelled) opens an issue, or comments on the
-# one still open, with the commits since the last night that passed. The report is a job of the same run, so it
-# covers the endings that still let that job start, and not a run that is force-cancelled, which stops it as well.
+# A night with a failed check, and a night that did not finish (no runner came, or a job ran out of its time), each
+# opens an issue of its own, or comments on the one still open, with the commits since the last night that passed; the
+# third night in a row without a pass stops the line. The report is a workflow of its own, which starts once this one has
+# completed, however it ended (nightly-report.yml).
 # A run by hand (workflow_dispatch) reports only in its own result and is not a night to compare with.
 
 on:
@@ -28,25 +29,28 @@ jobs:
     name: Has main changed since the last night that passed?
     runs-on: ubuntu-latest
     permissions:
-      actions: read
+      actions: read   # the nights before this one, and their jobs
+      contents: read
     outputs:
       run: ${{ steps.p.outputs.run }}
-      since: ${{ steps.p.outputs.since }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - id: p
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
         run: |
-          # as in nightly.yml: the latest scheduled night that passed, among those started before this one
-          since="$(gh run list -R "$GITHUB_REPOSITORY" --workflow nightly-axe.yml --branch "$GITHUB_REF_NAME" --event schedule --limit 200 --json databaseId,headSha,conclusion \
-            -q "map(select(.conclusion == \"success\" and .databaseId < $GITHUB_RUN_ID))[0].headSha // \"\"")"
-          echo "since=$since" >> "$GITHUB_OUTPUT"
-          if [ "$EVENT" = schedule ] && [ "$since" = "$GITHUB_SHA" ]; then
-            echo "main is still at $GITHUB_SHA, which passed: nothing to run"; echo "run=" >> "$GITHUB_OUTPUT"
+          # the script judges the nights as the report does; when it knows of no pass, or fails, the suites run
+          if [ "$EVENT" = schedule ] && passed="$(node scripts/nightly-report.mjs --last-pass nightly-axe.yml)" && [ "$passed" = "$GITHUB_SHA" ]; then
+            echo "run=" >> "$GITHUB_OUTPUT"
           else
             echo "run=1" >> "$GITHUB_OUTPUT"
           fi
+      - name: "Main unchanged since a night that passed: nothing to run"   # the report knows such a night by this step
+        if: steps.p.outputs.run != '1'
+        run: echo "main is still at $GITHUB_SHA, which passed"
 
   axe:
     name: axe over the whole reference
@@ -74,7 +78,8 @@ jobs:
       - run: pnpm install --frozen-lockfile || pnpm install --frozen-lockfile   # a second try for a registry hiccup
       - run: pnpm build && pnpm --filter docs build
       # Korean and English side by side (run.mjs adds the English scan when E2E_FILES=spec/axe.spec.mjs runs with E2E_REFERENCE=all)
-      - run: |
+      - name: The suites   # the report knows a failed check by this step
+        run: |
           # the image's browsers run as root, and Firefox starts only when the home directory is root's too. Set here and
           # not in the job's `env`: there the runner's own `docker exec` reads it and warns, at every step, that it
           # cannot open /root/.docker/config.json
@@ -94,36 +99,3 @@ jobs:
           path: tests/e2e/failures/
           if-no-files-found: ignore
           retention-days: 30
-
-  report:
-    name: Report a failed night
-    needs: [plan, axe]
-    # a night that did not pass, not only one that failed: a job that runs out of its time (timeout-minutes) ends as
-    # cancelled, which failure() does not count, so a night that hung opened no issue. A night with nothing to run
-    # (main unchanged: the job skipped) has nothing to report. always() starts this job after a cancelled one, and
-    # after a run is cancelled in the usual way; nothing starts it in a run that is force-cancelled
-    if: >-
-      always() && github.event_name == 'schedule' &&
-      (needs.plan.result != 'success' || (needs.axe.result != 'success' && needs.axe.result != 'skipped'))
-    runs-on: ubuntu-latest
-    permissions:
-      issues: write
-    steps:
-      - env:
-          GH_TOKEN: ${{ github.token }}
-          SINCE: ${{ needs.plan.outputs.since }}
-          PLAN: ${{ needs.plan.result }}
-          ENDED: ${{ needs.axe.result }}
-        run: |
-          # how the night ended: a job out of its time ends as cancelled, as does one in a run cancelled by hand
-          case "$PLAN/$ENDED" in
-            success/failure) how="failed" ;;
-            success/*) how="did not finish ($ENDED: no runner came, out of time, or stopped)" ;;
-            *) how="did not run (the plan job: $PLAN)" ;;
-          esac
-          run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-          range="${SINCE:+$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/${SINCE}...${GITHUB_SHA}}"
-          body="The axe scan of every reference page $how on main at $GITHUB_SHA: $run"$'\n\n'"Commits since the last night that passed: ${range:-(no night has passed yet)}"$'\n\n'"Run it again after a build (pnpm build && pnpm --filter docs build, then E2E_ENGINES=chromium E2E_FILES=spec/axe.spec.mjs E2E_REFERENCE=all E2E_PAGES=reference node tests/e2e/run.mjs) before fixing; a scan that then passes goes into tests/e2e/FLAKES.md."
-          title="Nightly axe: reference pages failed"
-          open="$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number,title -q "map(select(.title == \"$title\"))[0].number // \"\"")"
-          if [ -n "$open" ]; then gh issue comment "$open" -R "$GITHUB_REPOSITORY" --body "$body"; else gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --body "$body"; fi

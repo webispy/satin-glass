@@ -83,6 +83,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 /* E2E_PAGES is read (and an unknown page refused) here once, before anything starts; the suites inherit it */
 import { PAGES, ALL_PAGES, NARROWED, SITE_PAGES, SPECIMENS, walkShare } from './pages.mjs';
+import { doneLine } from './webkit-report.mjs';
 
 /* each engine once: a label names one suite in one engine (shards and the second run go by it) */
 const ENGINES = [...new Set((process.env.E2E_ENGINES || 'chromium,webkit,firefox').split(',').map((s) => s.trim()).filter(Boolean))];
@@ -330,6 +331,7 @@ const plan = { checks: share(picked.checks), motion: share(picked.motion), timin
 
 const results = [], logs = [];
 const LOG = new URL('./last-run.log', import.meta.url);   /* every suite's whole output (git ignores *.log) */
+if (!process.env.E2E_LIST) rmSync(LOG, { force: true });   /* a run that stops part way leaves no older run's log */
 /* every failure is kept with what it ran under (engine and settings, how many suites ran at once, machine load, the
    commit), so a failure that passes on a rerun can still be traced: tests/e2e/FLAKES.md lists the ones under watch */
 const FAILS = new URL('./failures/', import.meta.url);
@@ -542,7 +544,8 @@ console.log(`\n=== summary (${secs(t0)})`);
 /* failures last, so the end of the output names them (a `| tail` keeps them) */
 for (const [l, okk] of [...results.filter(([, o]) => o), ...results.filter(([, o]) => !o)]) console.log(`${okk ? 'PASS' : 'FAIL'}  ${l}`);
 const bad = results.filter(([, okk]) => !okk).length;
-writeFileSync(LOG, logs.join('\n'));
+/* the run's own last line: a reader of the log knows by it that the run came to its end, and which run it was */
+writeFileSync(LOG, `${logs.join('\n')}\n${doneLine(results.length, bad, process.env)}`);
 /* suites that passed only on their second run, written for CI's warnings (git ignores flaky.json) */
 const FLAKY = new URL('./flaky.json', import.meta.url);
 writeFileSync(FLAKY, `${JSON.stringify({ commit: sha, engines: ENGINES, flaky }, null, 1)}\n`);

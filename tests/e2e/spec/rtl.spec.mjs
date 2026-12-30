@@ -25,7 +25,7 @@
 // 500 ms after a switch's drag and after its last press are a wait for the page to be still (3 s at most). The page
 // errors of every test are checked together at the end of the run (line-reporter.mjs), in place of the suite's own
 // "no page errors during the whole run" line.
-import { test as base, check, skip, withQ, engine, launch, watch, pw } from '../fixtures.mjs';
+import { test as base, check, skip, withQ, engine, launchDrawn, launch, watch, pw } from '../fixtures.mjs';
 
 const PAINT = ['mode', 'hc', 'rt'];
 /* Firefox allows the docs' port, whatever it is, as the suite's browsers did */
@@ -40,7 +40,7 @@ const test = base.extend({
      worker, as the suite launched a second one: `scrollbarPage(options)` is a page of its own in it, its errors
      collected as newPage's are, its context closed after the test */
   scrollbars: [async ({}, use) => {
-    const sb = await launch(engine === 'chromium' ? { ignoreDefaultArgs: ['--hide-scrollbars'] } : FIREFOX);
+    const sb = await launchDrawn(FIREFOX);
     await use(sb);
     await sb.close();
   }, { scope: 'worker', timeout: 0 }],

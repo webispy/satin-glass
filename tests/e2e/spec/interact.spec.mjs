@@ -82,7 +82,7 @@ test('tab bar', async ({ newPage }) => {
   const drop = await p.evaluate(() => window.__drop), widths = drop.w.length ? drop.w : [w0];
   await settle(p, 500);
   const end = await ind.boundingBox(), t2 = await tabs.nth(2).boundingBox();
-  check('tab tap: the drop stretches while travelling', drop.moved && Math.max(...widths) > w0 * 1.25, `rest ${w0.toFixed(0)}px, peak ${Math.max(...widths).toFixed(0)}px over ${drop.w.length} frames${drop.moved ? '' : ' (it never moved in 10 s after the tap)'}`);
+  check('tab tap: the drop stretches while travelling', drop.moved && Math.max(...widths) > w0 * 1.25, `rest ${w0.toFixed(0)}px, peak ${Math.max(...widths).toFixed(0)}px over ${drop.w.length} frames${drop.moved ? '' : ' (it never moved in 10 s after the tap)'}`, { timing: true });
   check('tab tap: settles on the tapped tab', Math.abs(end.x - t2.x) < 1.5 && Math.abs(end.width - t2.width) < 1.5 && (await tabs.nth(2).getAttribute('aria-selected')) === 'true');
   const [x0, y0] = await center(tabs.nth(2)), [x1] = await center(tabs.nth(0));
   /* fixed: the pace of the hand, 16 ms a step; the drop is read half way, on purpose */
@@ -371,8 +371,9 @@ test('switch', async ({ newPage }) => {
     return { minL: Math.min(...frames.map((f) => f[0])), minR: Math.min(...frames.map((f) => f[1])), maxW: Math.max(...frames.map((f) => f[2])), endW: frames[frames.length - 1][2] };
   };
   const tOn = await travel(), tOff = await travel();
-  check('switch: on and off travel alike — stretch toward travel, stay inside the rail (a lively bounce may use some of the 2 px gap)', tOn.minL >= 0.5 && tOn.minR >= 0.5 && tOff.minL >= 0.5 && tOff.minR >= 0.5 && Math.abs(tOn.minR - tOff.minL) < 0.3 && tOn.maxW > tOn.endW + 2 && tOff.maxW > tOff.endW + 2 && Math.abs((tOn.maxW - tOn.endW) - (tOff.maxW - tOff.endW)) < 1,
-    `on: gap L ${tOn.minL.toFixed(1)} R ${tOn.minR.toFixed(1)} stretch ${(tOn.maxW - tOn.endW).toFixed(1)} · off: gap L ${tOff.minL.toFixed(1)} R ${tOff.minR.toFixed(1)} stretch ${(tOff.maxW - tOff.endW).toFixed(1)}`);
+  const went = `on: gap L ${tOn.minL.toFixed(1)} R ${tOn.minR.toFixed(1)} stretch ${(tOn.maxW - tOn.endW).toFixed(1)} · off: gap L ${tOff.minL.toFixed(1)} R ${tOff.minR.toFixed(1)} stretch ${(tOff.maxW - tOff.endW).toFixed(1)}`;
+  check('switch: on and off, the thumb stays inside the rail (a lively bounce may use some of the 2 px gap)', tOn.minL >= 0.5 && tOn.minR >= 0.5 && tOff.minL >= 0.5 && tOff.minR >= 0.5, went);
+  check('switch: on and off travel alike — stretch toward travel, the same bounce', Math.abs(tOn.minR - tOff.minL) < 0.3 && tOn.maxW > tOn.endW + 2 && tOff.maxW > tOff.endW + 2 && Math.abs((tOn.maxW - tOn.endW) - (tOff.maxW - tOff.endW)) < 1, went, { timing: true });
 });
 
 /* ================================================================ slider: drag, End, and the focus ring after a mouse press */
@@ -593,7 +594,7 @@ test('menu', async ({ newPage }) => {
     requestAnimationFrame(f);
   }));
   const t90 = bloom.t90;
-  check('menu: blooms from the click on: running within two frames', bloom.onset <= 2, `frame ${bloom.onset}${bloom.error ? ` (${bloom.error})` : ''}`);
+  check('menu: blooms from the click on: running within two frames', bloom.onset <= 2, `frame ${bloom.onset}${bloom.error ? ` (${bloom.error})` : ''}`, { timing: true });
   check('menu: reaches 90 % size (and full opacity) within ~150 ms', t90 <= 170, `${t90.toFixed(0)} ms`);
   check('menu: focus moves into the menu', await p.evaluate(() => document.activeElement?.classList.contains('sg-menu__item')));
   await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter');
@@ -1097,7 +1098,8 @@ test('motion: a press on the slider\'s track', async ({ newPage }) => {
   await p.mouse.up(); await settle(p, 400);
   const after = await thumbX();
   const mids = xs.filter((x) => Math.abs(x - before) > 2 && Math.abs(x - after) > 2).length;
-  check('slider: a press on the track travels there with motion (not a jump)', mids >= 2 && Math.abs(after - before) > 40, `in-between frames ${mids}, ${before.toFixed(0)} → ${after.toFixed(0)}`);
+  check('slider: a press on the track takes the thumb there', Math.abs(after - before) > 40, `${before.toFixed(0)} → ${after.toFixed(0)}`);
+  check('slider: …and it travels there with motion (not a jump)', mids >= 2, `in-between frames ${mids}, ${before.toFixed(0)} → ${after.toFixed(0)}`, { timing: true });
 });
 
 test('motion: the stepper\'s odometer', async ({ newPage }) => {
@@ -1208,7 +1210,8 @@ test('motion personalities', async ({ newPage }) => {
     requestAnimationFrame(f);
   }));
   const sq = [await squash(0), await squash(1), await squash(2)];
-  check('personalities: the segmented drop squashes — none when calm, more when playful', sq[0] > 0.999 && sq[1] < 0.97 && sq[2] < sq[1] - 0.02, sq.map((v) => v.toFixed(3)).join(' / '));
+  check('personalities: calm, the segmented drop does not squash', sq[0] > 0.999, sq.map((v) => v.toFixed(3)).join(' / '));
+  check('personalities: lively, the segmented drop squashes, and more when playful', sq[1] < 0.97 && sq[2] < sq[1] - 0.02, sq.map((v) => v.toFixed(3)).join(' / '), { timing: true });
 
   const gel = async (i) => {
     const sl = cols.nth(i).locator('.sg-slider'), b = await sl.boundingBox();
@@ -1244,9 +1247,10 @@ test('motion personalities', async ({ newPage }) => {
     return [held, rest, pressed, peak, off];
   };
   const g = [await gel(0), await gel(1), await gel(2)];
-  check('personalities: a fast-dragged slider thumb stretches — not when calm (nor as it is pressed), more when playful, and relaxes after',
-    g[0][2] < 1.005 && g[0][3] < 1.005 && g[1][0] > 1.03 && g[2][0] > g[1][0] + 0.06 && g.every(([, r, at, , off]) => at >= 1 && off <= 1.5 && Math.abs(r - 1) < 0.01),
-    g.map(([a, r, at, all, off]) => `pressed ${at.toFixed(3)}, dragged ${a.toFixed(3)}, at most ${all.toFixed(3)}→${r.toFixed(3)}, ${off.toFixed(1)} px off`).join(' / '));
+  const gels = g.map(([a, r, at, all, off]) => `pressed ${at.toFixed(3)}, dragged ${a.toFixed(3)}, at most ${all.toFixed(3)}→${r.toFixed(3)}, ${off.toFixed(1)} px off`).join(' / ');
+  check('personalities: a fast-dragged slider thumb stays with the hand and relaxes after; calm, it does not stretch (nor as it is pressed)',
+    g[0][2] < 1.005 && g[0][3] < 1.005 && g.every(([, r, at, , off]) => at >= 1 && off <= 1.5 && Math.abs(r - 1) < 0.01), gels);
+  check('personalities: lively, a fast-dragged slider thumb stretches, and more when playful', g[1][0] > 1.03 && g[2][0] > g[1][0] + 0.06, gels, { timing: true });
 
   /* switch: the knob squashes against the end on arrival (calm: no squash) */
   const knob = async (i) => cols.nth(i).locator('.sg-switch').evaluate((sw) => new Promise((res) => {
@@ -1255,7 +1259,8 @@ test('motion personalities', async ({ newPage }) => {
     requestAnimationFrame(f);
   }));
   const kn = [await knob(0), await knob(1), await knob(2)];
-  check('personalities: the switch knob squashes against the end on arrival — none when calm, visible when lively', kn[0] > 0.999 && kn[1] < 0.9 && kn[2] < kn[1], kn.map((v) => v.toFixed(3)).join(' / '));
+  check('personalities: calm, the switch knob does not squash against the end', kn[0] > 0.999, kn.map((v) => v.toFixed(3)).join(' / '));
+  check('personalities: lively, the switch knob squashes against the end on arrival, and more when playful', kn[1] < 0.9 && kn[2] < kn[1], kn.map((v) => v.toFixed(3)).join(' / '), { timing: true });
 
   /* lively switch: as quick for its 20 px as the segmented drop is for its 90 — leading edge home ~100 ms after release.
      Timed by the first frame it is there, on a clock that follows loop()'s from the release: each gap between frames
@@ -1297,17 +1302,21 @@ test('motion personalities', async ({ newPage }) => {
       /* the largest gap between frames read from the release to 300 ms after it, on that clock */
       const at = [up, ...t.map((f) => f[0]).filter((x) => x > up && x < up + 300)], next = t.find((f) => f[0] >= up + 300)?.[0] ?? Infinity;
       const gap = Math.max(...[...at.slice(1), next].map((x, i) => x - at[i]));
-      res = { lead, whole, gap, full };
+      /* where it is once at rest, whatever was recorded on the way, and the state it was asked for */
+      await pw.quiet(p);
+      const end = await sw.evaluate((s) => { const q = s.querySelector('.sg-switch__thumb').getBoundingClientRect(), t = s.getBoundingClientRect(); return { arrived: t.right - q.right < 2.6 && q.left - t.left > t.right - q.right, changed: s.getAttribute('aria-checked') === 'true' }; });
+      res = { lead, whole, gap, full, ...end };
       const across = (b, lim) => b[0] <= lim && b[1] > lim;
       if (full && !across(lead, 130) && !across(whole, 220)) break;
       await settle(p, 300);
     }
+    check('switch (lively): the thumb arrives at the other end, and the switch is changed', res.arrived && res.changed, `at the end ${res.arrived}, checked ${res.changed}`);
     const { lead, whole, gap, full } = res, dense = gap <= 50;
     /* there by its limit on a frame drawn by then, on a recording that ran its length */
     const pass = full && lead[1] <= 130 && whole[1] <= 220, late = lead[0] > 130 || whole[0] > 220;
     const ms = (b) => (b[1] === Infinity ? `not by ${b[0].toFixed(0)} ms` : dense ? `${b[1].toFixed(0)} ms` : `${b[0].toFixed(0)}–${b[1].toFixed(0)} ms`);
     check('switch (lively): leading edge home ≤ 130 ms, whole thumb ≤ 220 ms after release', pass,
-      `lead ${ms(lead)}, whole ${ms(whole)}, frames up to ${Number.isFinite(gap) ? gap.toFixed(0) : '–'} ms apart${tries ? `, tried ${Math.min(tries + 1, 3)} times` : ''}${full ? '' : ', recording cut short'}${!pass && full && !late ? ': too sparse to tell' : ''}`);
+      `lead ${ms(lead)}, whole ${ms(whole)}, frames up to ${Number.isFinite(gap) ? gap.toFixed(0) : '–'} ms apart${tries ? `, tried ${Math.min(tries + 1, 3)} times` : ''}${full ? '' : ', recording cut short'}${!pass && full && !late ? ': too sparse to tell' : ''}`, { timing: true });
   }
 
   /* playful segmented: the drop never leaves the track, even with the bigger overshoot */
@@ -1546,7 +1555,9 @@ test('#610: an accordion unfolds from its first line, and swings', async ({ newP
     b.click(); requestAnimationFrame(f);
   }));
   check('its content stays at the heading\'s edge in every frame', seen.every(([top]) => Math.abs(top) < 0.6), JSON.stringify(seen.slice(0, 8)));
-  check('it opens from flat, past its height once, to rest', Math.min(...seen.map((x) => x[1])) < 0.9 && Math.max(...seen.map((x) => x[1])) > 1.01 && Math.abs(seen.at(-1)[1] - 1) < 0.005, JSON.stringify([Math.min(...seen.map((x) => x[1])), Math.max(...seen.map((x) => x[1])), seen.at(-1)[1]]));
+  const unfolds = JSON.stringify([Math.min(...seen.map((x) => x[1])), Math.max(...seen.map((x) => x[1])), seen.at(-1)[1]]);
+  check('it comes to rest at its height', Math.abs(seen.at(-1)[1] - 1) < 0.005, unfolds);
+  check('it opens from flat, past its height once', Math.min(...seen.map((x) => x[1])) < 0.9 && Math.max(...seen.map((x) => x[1])) > 1.01, unfolds, { timing: true });
 });
 test('#610: bars never pass their values, stay in their places, and swing in width', async ({ newPage }) => {
   const p = await newPage();
