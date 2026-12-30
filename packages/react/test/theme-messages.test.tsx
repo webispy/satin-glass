@@ -44,7 +44,7 @@ describe('the built-in tables', () => {
 describe('the TimePicker and DatePicker of #460 under ja-JP', () => {
   it('nothing set: the English words, as before', () => {
     render(<ThemeProvider theme={createTheme({ locale: 'ja-JP' })}><TimePicker aria-label="会議" /></ThemeProvider>);
-    expect(screen.getByRole('button', { name: /会議/ }).textContent).toContain('Select a time');
+    expect(screen.getByRole('button', { name: /会議/ }).textContent).toContain('Choose a time');
   });
   it('every word the theme supplies: the trigger, the wheels, the buttons and the required description', async () => {
     render(inJa(<TimePicker aria-label="会議" openTo="09:00" required />));
@@ -138,7 +138,7 @@ describe('precedence and inheritance', () => {
   });
   it('a blank word, or one of another kind than the built-in one, is left out: the outer word stays', () => {
     render(inJa(<TimePicker aria-label="x" />, { time: { placeholder: 3 as unknown as string } }));
-    expect(screen.getByRole('button', { name: /x/ }).textContent).toContain('Select a time');
+    expect(screen.getByRole('button', { name: /x/ }).textContent).toContain('Choose a time');
     render(
       <ThemeProvider theme={createTheme({ locale: 'ja-JP', messages: { time: { placeholder: '時刻を選択' } } })}>
         <ThemeProvider theme={createTheme({ messages: { time: { placeholder: '  ' } } })}><TimePicker aria-label="y" /></ThemeProvider>

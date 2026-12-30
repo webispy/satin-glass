@@ -66,8 +66,10 @@ const en = /* @__PURE__ */ freeze({
   numberInvalid: 'Enter a number',
   /** announced when a NumberField moves a typed number into its range as it is committed (leaving it, Enter, a form submit) */
   numberClamped: (value: string, bound: 'min' | 'max') => `Changed to ${value}, the ${bound === 'max' ? 'highest' : 'lowest'} allowed`,
-  /** a Select's text while nothing is chosen, unless the app gives a placeholder */
-  selectPlaceholder: 'Select…',
+  /* "Choose" is the word for giving a field its value (a Select, a date, a time): its placeholder, its panel's name
+     and its message say the same. "Select" is for marking what is already there: rows, cards, text (#811) */
+  /** a Select's text while nothing is chosen, unless the app gives a placeholder; also the name of one with no label */
+  selectPlaceholder: 'Choose…',
   /** a required choice field (Select, Combobox, ChipGroup) left empty when its form is submitted: under it and as the
       form's message */
   chooseRequired: 'Choose an option',
@@ -308,11 +310,11 @@ const en = /* @__PURE__ */ freeze({
   weekdays: { never: 'Never', every: 'Every day', weekdays: 'Weekdays', weekends: 'Weekends' },
   /** TimePicker and TimeWheel: the wheels' names, the panel's name, the field's text while empty, its done button and
       the form's message when a required one is left empty */
-  time: { hour: 'Hour', minute: 'Minute', period: 'AM/PM', choose: 'Choose a time', placeholder: 'Select a time', done: 'Done', required: 'Choose a time' },
+  time: { hour: 'Hour', minute: 'Minute', period: 'AM/PM', choose: 'Choose a time', placeholder: 'Choose a time', done: 'Done', required: 'Choose a time' },
   /** DateTimePicker: the name of the field, its panel and the panel's tabs when the app gives none, the field's text
       while empty, the form's message when a required one is left empty, and the labels of the date and time tabs in a
       narrow panel */
-  dateTime: { choose: 'Choose a date and time', placeholder: 'Select a date and time', required: 'Choose a date and time', date: 'Date', time: 'Time' },
+  dateTime: { choose: 'Choose a date and time', placeholder: 'Choose a date and time', required: 'Choose a date and time', date: 'Date', time: 'Time' },
   /** Calendar, RangeCalendar, DatePicker and DateRangePicker: the ends of a range, the length of a stay, moving by
       month and year, the field's text while empty and the form's messages when a required one is left empty */
   date: {
@@ -320,7 +322,7 @@ const en = /* @__PURE__ */ freeze({
     partial: (label: string, date: string) => `${label[0].toUpperCase()}${label.slice(1)}: ${date}`,
     days: (n: number) => plural(n, 'day', 'days'), nights: (n: number) => plural(n, 'night', 'nights'),
     chooseRange: 'Choose dates', prev: 'Previous month', next: 'Next month', prevYear: 'Previous year', nextYear: 'Next year',
-    prevYears: 'Earlier years', nextYears: 'Later years', today: 'Today', choose: 'Choose a date', placeholder: 'Select a date',
+    prevYears: 'Earlier years', nextYears: 'Later years', today: 'Today', choose: 'Choose a date', placeholder: 'Choose a date',
     required: 'Choose a date', requiredRange: 'Choose a start and end date',
     pick: 'Choose month and year', year: 'Year', month: 'Month', pickYear: 'Choose a year', pickMonth: 'Choose a month',
   },

@@ -52,7 +52,7 @@ describe('a time that is not one (R-327)', () => {
     return { shown: field().textContent, sent: new FormData(container.querySelector('form')!).get('t'), valid: container.querySelector('form')!.checkValidity() };
   };
   it.each(['25:99', '12:34junk', '24:00', '12:60', '9', '', ' 09:00', '09:00:61'])('%j is none: the placeholder, nothing sent, and not enough for a required field', (value) => {
-    expect(sent(value)).toEqual({ shown: 'Select a time', sent: '', valid: false });
+    expect(sent(value)).toEqual({ shown: 'Choose a time', sent: '', valid: false });
   });
   it.each([['09:05', '9:05', '09:05'], ['9:05', '9:05', '09:05'], ['23:59', '23:59', '23:59'], ['09:05:30', '9:05', '09:05'], ['09:05:30.250', '9:05', '09:05']])('%j shows %s and sends %s', (value, shown, time) => {
     expect(sent(value)).toEqual({ shown, sent: time, valid: true });

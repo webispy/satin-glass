@@ -32,7 +32,7 @@ describe('Select in a form', () => {
     fireEvent.click(screen.getByRole('option', { name: 'Apple' }));
     expect(sent()).toEqual(['a']);
     rerender(at(others));
-    expect(screen.getByRole('combobox').textContent).toBe('Select…');
+    expect(screen.getByRole('combobox').textContent).toBe('Choose…');
     expect(sent()).toEqual(['']);
     rerender(at(opts));
     expect(screen.getByRole('combobox').textContent).toBe('Apple');

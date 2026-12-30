@@ -38,6 +38,7 @@ const ITEMS: [string, Pair][] = [
 const DEV: Pair = { en: 'development', ko: '개발' }, EVERY: Pair = { en: 'every build', ko: '모든 빌드' };
 const SAID: [string, Pair, Pair][] = [
   ['IconButton, TabBarAction, DataTable, TreeView, charts', { en: 'no accessible name', ko: '접근성 이름이 없음' }, DEV],
+  ['Checkbox, Radio', { en: 'a description and no accessible name: the description is read as its name', ko: '설명만 있고 접근성 이름이 없어, 설명을 이름으로 읽음' }, DEV],
   ['SegmentedControl', { en: 'an option with no label, with iconOnly', ko: 'iconOnly에서 라벨이 없는 선택지' }, DEV],
   ['Select', { en: 'two options with the same value; a choice made that cannot show, as value is set and onChange is not', ko: '값이 같은 선택지가 둘. onChange 없이 value만 정해, 골라도 바뀌지 않음' }, DEV],
   ['DataTable', { en: 'two rows or two columns with the same key', ko: '키가 같은 행이나 열이 둘' }, DEV],

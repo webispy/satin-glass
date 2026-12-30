@@ -150,7 +150,7 @@ describe('DateTimePicker layout, words and form', () => {
   });
   it('names the field from its built-in words in English and Korean', () => {
     render(<><DateTimePicker locale="en-US" /><DateTimePicker locale="ko-KR" /></>);
-    expect(screen.getByRole('button', { name: 'Select a date and time' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Choose a date and time' })).toBeTruthy();
     expect(screen.getByRole('button', { name: '날짜와 시간 선택' })).toBeTruthy();
   });
   it('a form reset returns to the default value and fires nothing', async () => {

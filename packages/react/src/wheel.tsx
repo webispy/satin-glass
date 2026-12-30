@@ -695,7 +695,7 @@ export type TimePickerProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'chi
       the label's text is best at the start. It also names the open panel. Without `label` or `aria-label`, the name is
       "Choose a time" ("시간 선택" in Korean). The field's button is named by the name, then the time or the placeholder it
       shows; with neither `label` nor `aria-label`, nothing chosen and no `placeholder`, by the placeholder alone
-      ("Select a time") */
+      ("Choose a time") */
   'aria-label'?: string;
   /** the language of `label` and `aria-label` when they are not in the picker's language: words a user or an agent
       wrote, such as a label in Korean on a page in English. Set as `lang` on the label, on the name read from them and

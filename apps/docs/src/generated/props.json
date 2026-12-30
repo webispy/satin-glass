@@ -4093,14 +4093,14 @@
     "type": "ReactNode",
     "required": false,
     "default": null,
-    "description": "The text beside the box; a click on it toggles the box, and it names the checkbox."
+    "description": "The text beside the box; a click on it toggles the box, and it alone names the checkbox (an `aria-labelledby` or `aria-label` of the app's takes its place)."
    },
    {
     "name": "description",
     "type": "ReactNode",
     "required": false,
     "default": null,
-    "description": "A smaller line under the label, read as the checkbox's description."
+    "description": "A smaller line under the label, read as the checkbox's description, not as part of its name: a checkbox with a description and no `label` needs an `aria-label`."
    }
   ],
   "inherits": [
@@ -4218,14 +4218,14 @@
     "type": "ReactNode",
     "required": false,
     "default": null,
-    "description": "The text beside the circle; a click on it selects the radio, and it names the radio."
+    "description": "The text beside the circle; a click on it selects the radio, and it alone names the radio (an `aria-labelledby` or `aria-label` of the app's takes its place)."
    },
    {
     "name": "description",
     "type": "ReactNode",
     "required": false,
     "default": null,
-    "description": "A smaller line under the label, read as the radio's description."
+    "description": "A smaller line under the label, read as the radio's description, not as part of its name: a radio with a description and no `label` needs an `aria-label`."
    }
   ],
   "inherits": [
@@ -4342,7 +4342,7 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "The select's accessible name. With `label`, it takes the place of the name the label gives (the label stays visible) and must contain the label's text as a word (WCAG 2.5.3): label \"B\", aria-label \"Call to compare (B)\"; the label's text is best at the start. It also names the open list. Without either, the select is named \"Select…\" (\"선택…\" in Korean). The chosen option is the select's value, not part of its name."
+    "description": "The select's accessible name. With `label`, it takes the place of the name the label gives (the label stays visible) and must contain the label's text as a word (WCAG 2.5.3): label \"B\", aria-label \"Call to compare (B)\"; the label's text is best at the start. It also names the open list. Without either, the select is named \"Choose…\" (\"선택…\" in Korean). The chosen option is the select's value, not part of its name."
    },
    {
     "name": "disabled",
@@ -4387,7 +4387,7 @@
     "type": "ReactNode",
     "required": false,
     "default": null,
-    "description": "Shown while nothing is chosen (default \"Select…\")."
+    "description": "Shown while nothing is chosen (default \"Choose…\")."
    },
    {
     "name": "label",
@@ -4851,7 +4851,7 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "The field's accessible name. With `label`, it takes the place of the name the label gives (the label stays visible) and must contain the label's text as a word (WCAG 2.5.3): label \"B\", aria-label \"Call to compare (B)\"; the label's text is best at the start. It also names the open panel. Without `label` or `aria-label`, the name is \"Choose a date\" (\"날짜 선택\" in Korean). The field's button is named by the name, then the date or the placeholder it shows; with neither `label` nor `aria-label`, nothing chosen and no `placeholder`, by the placeholder alone (\"Select a date\")."
+    "description": "The field's accessible name. With `label`, it takes the place of the name the label gives (the label stays visible) and must contain the label's text as a word (WCAG 2.5.3): label \"B\", aria-label \"Call to compare (B)\"; the label's text is best at the start. It also names the open panel. Without `label` or `aria-label`, the name is \"Choose a date\" (\"날짜 선택\" in Korean). The field's button is named by the name, then the date or the placeholder it shows; with neither `label` nor `aria-label`, nothing chosen and no `placeholder`, by the placeholder alone (\"Choose a date\")."
    },
    {
     "name": "disabled",
@@ -5739,7 +5739,7 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "The field's accessible name. With `label`, it takes the place of the name the label gives (the label stays visible) and must contain the label's text as a word (WCAG 2.5.3): label \"B\", aria-label \"Call to compare (B)\"; the label's text is best at the start. It also names the open panel. Without `label` or `aria-label`, the name is \"Choose a time\" (\"시간 선택\" in Korean). The field's button is named by the name, then the time or the placeholder it shows; with neither `label` nor `aria-label`, nothing chosen and no `placeholder`, by the placeholder alone (\"Select a time\")."
+    "description": "The field's accessible name. With `label`, it takes the place of the name the label gives (the label stays visible) and must contain the label's text as a word (WCAG 2.5.3): label \"B\", aria-label \"Call to compare (B)\"; the label's text is best at the start. It also names the open panel. Without `label` or `aria-label`, the name is \"Choose a time\" (\"시간 선택\" in Korean). The field's button is named by the name, then the time or the placeholder it shows; with neither `label` nor `aria-label`, nothing chosen and no `placeholder`, by the placeholder alone (\"Choose a time\")."
    },
    {
     "name": "disabled",
@@ -5951,7 +5951,7 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "The field's accessible name. With `label`, it takes the place of the name the label gives (the label stays visible) and must contain the label's text as a word (WCAG 2.5.3). It also names the open panel. Without `label` or `aria-label`, the name is \"Choose a date and time\" (\"날짜와 시간 선택\" in Korean). The field's button is named by the name, then the date and time or the placeholder it shows; with neither `label` nor `aria-label`, nothing chosen and no `placeholder`, by the placeholder alone (\"Select a date and time\")."
+    "description": "The field's accessible name. With `label`, it takes the place of the name the label gives (the label stays visible) and must contain the label's text as a word (WCAG 2.5.3). It also names the open panel. Without `label` or `aria-label`, the name is \"Choose a date and time\" (\"날짜와 시간 선택\" in Korean). The field's button is named by the name, then the date and time or the placeholder it shows; with neither `label` nor `aria-label`, nothing chosen and no `placeholder`, by the placeholder alone (\"Choose a date and time\")."
    },
    {
     "name": "disabled",
@@ -12200,7 +12200,7 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "A Select's text while nothing is chosen, unless the app gives a placeholder."
+    "description": "A Select's text while nothing is chosen, unless the app gives a placeholder; also the name of one with no label."
    },
    {
     "name": "chooseRequired",

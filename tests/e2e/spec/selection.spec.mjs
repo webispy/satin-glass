@@ -448,7 +448,7 @@ test.describe('page scroll', () => {
 for (const lang of ['en', 'ko']) test(`names · ${lang}`, async ({ newPage }) => {
   const p = await newPage();
   const w = lang === 'en'
-    ? { own: 'Call to compare (B)', apple: 'Apple', banana: 'Banana', select: 'Select…', fruit: 'Fruit', date: 'Choose a date', dates: 'Choose dates', days: '3 days', time: 'Choose a time', toggle: 'Show suggestions' }
+    ? { own: 'Call to compare (B)', apple: 'Apple', banana: 'Banana', select: 'Choose…', fruit: 'Fruit', date: 'Choose a date', dates: 'Choose dates', days: '3 days', time: 'Choose a time', toggle: 'Show suggestions' }
     : { own: '비교할 호출 (B)', apple: '사과', banana: '바나나', select: '선택…', fruit: '과일', date: '날짜 선택', dates: '기간 선택', days: '3일', time: '시간 선택', toggle: '목록 보기' };
   await p.goto(`${pw.GALLERY}/${Q ? `${Q}&` : '?'}lang=${lang}#/lab`);
   const box = p.locator('[data-lab="names"]');
