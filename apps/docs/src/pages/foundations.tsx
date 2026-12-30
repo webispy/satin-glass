@@ -807,7 +807,7 @@ export function Material() {
         {/* the two controls of the demo in one row under it: the background on the left, the tint on the right */}
         <div className="material-controls">
           <SegmentedControl size="sm" aria-label={t({ en: 'Background scene', ko: '배경 장면' })} value={scene} onChange={setScene} options={[0, 1, 2, 3, 4, 5].map((i) => ({ value: String(i), label: t({ en: `Scene ${i + 1}`, ko: `장면 ${i + 1}` }) }))} />
-          <span className="material-controls__tint"><Text variant="subhead" tone="secondary">{`${tintLabel} (tint)`}</Text><Switch checked={tinted} onChange={setTinted} aria-label={tintLabel} /></span>
+          <Switch label={tintLabel} checked={tinted} onChange={setTinted} />
         </div>
       </Section>
       <DepthSection />

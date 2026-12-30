@@ -376,6 +376,118 @@ test('switch', async ({ newPage }) => {
   check('switch: on and off travel alike — stretch toward travel, the same bounce', Math.abs(tOn.minR - tOff.minL) < 0.3 && tOn.maxW > tOn.endW + 2 && tOff.maxW > tOff.endW + 2 && Math.abs((tOn.maxW - tOn.endW) - (tOff.maxW - tOff.endW)) < 1, went, { timing: true });
 });
 
+/* ================================================================ switch with words: one toggle for each press */
+test('switch with a label', async ({ newPage }) => {
+  const p = await newPage();
+  await go(p, 'inputs');
+  const sw = hook(p.locator('[data-demo="switch-label"]'), 'switch', 'alerts-sm');
+  await sw.scrollIntoViewIfNeeded(); await settle(p, 300);
+  await sw.evaluate((e) => { window.__flips = 0; new MutationObserver((m) => { window.__flips += m.length; }).observe(e, { attributes: true, attributeFilter: ['aria-checked'] }); });
+  const after = async (act) => { await p.evaluate(() => { window.__flips = 0; }); await act(); await settle(p, 350); return { on: await sw.getAttribute('aria-checked'), flips: await p.evaluate(() => window.__flips) }; };
+  const s = await sw.boundingBox(), y = s.y + s.height / 2, words = s.x + s.width + 24;
+  const box = await sw.evaluate((e) => { const r = e.closest('label').getBoundingClientRect(); return { w: r.width, h: r.height }; });
+  check('switch with a label: what a press toggles is at least 24 px high', box.h >= 24 && box.w > s.width, JSON.stringify(box));
+  /* the click that ends a drag let go over the words must not toggle it again, and the next one must */
+  const dragged = await after(async () => { await p.mouse.move(s.x + 8, y); await p.mouse.down(); await p.mouse.move(words, y, { steps: 8 }); await p.mouse.up(); });
+  check('switch with a label: a drag let go over the words turns it on, once', dragged.on === 'true' && dragged.flips === 1, JSON.stringify(dragged));
+  const clicked = await after(() => p.mouse.click(words, y));
+  check('switch with a label: the next click on the words toggles it once', clicked.on === 'false' && clicked.flips === 1, JSON.stringify(clicked));
+});
+
+test('switch with a label: keys, and a reset in the click on the words', async ({ newPage }) => {
+  const p = await newPage();
+  await go(p, 'inputs');
+  const sw = hook(p.locator('[data-demo="switch-label"]'), 'switch', 'alerts-sm');
+  await sw.scrollIntoViewIfNeeded(); await sw.focus();
+  const at = () => sw.getAttribute('aria-checked'), seen = [await at()];
+  for (const k of ['Space', 'Enter']) { await p.keyboard.press(k); await settle(p, 350); seen.push(await at()); }
+  check('switch with a label: Space and Enter toggle it once each', seen.join() === 'false,true,false', seen.join());
+  /* an app that resets the form from a handler further up, on the click on the words alone: the browser clicks the
+     switch after it, and that click is of the press the reset came in */
+  await sw.evaluate((e) => {
+    const f = document.body.appendChild(Object.assign(document.createElement('form'), { id: 'e2e-form' }));
+    e.setAttribute('form', f.id);
+    window.__reset = (c) => { if (!e.contains(c.target) && e.closest('label').contains(c.target)) f.reset(); };
+    document.body.addEventListener('click', window.__reset);
+  });
+  const r = await sw.boundingBox();
+  await p.mouse.click(r.x + r.width + 24, r.y + r.height / 2); await settle(p, 350);
+  const reset = await at();
+  await p.evaluate(() => { document.body.removeEventListener('click', window.__reset); });
+  await p.mouse.click(r.x + r.width + 24, r.y + r.height / 2); await settle(p, 350);
+  check('switch with a label: a form reset in the click on its words leaves it at its default; the next click toggles', reset === 'false' && (await at()) === 'true', `${reset} → ${await at()}`);
+  /* the handler also clicks the switch itself: that click acts, from the default (off), and the browser's own, of the
+     click the reset came in, does not; with the click on the words cancelled there is none of the browser's. Of
+     two on the words, one within the other, Firefox passes on the app's alone */
+  for (const [name, how, clicks] of [['a reset and a click of the app\'s', 'own', 'acts,refused'], ['a cancelled click, a reset and a click of the app\'s', 'cancelled', 'acts'], ['a reset and a click of the app\'s on the words', 'words', 'acts,refused']]) {
+    if ((await at()) === 'true') { await sw.focus(); await p.keyboard.press('Space'); await settle(p, 350); }
+    await sw.evaluate((e, kind) => {
+      window.__got = [];
+      window.addEventListener('click', window.__hear = (c) => { if (c.target === e) window.__got.push(c.defaultPrevented ? 'refused' : 'acts'); });
+      let once = true;
+      document.body.addEventListener('click', window.__app = (c) => {
+        if (!once || e.contains(c.target)) return;
+        once = false;
+        if (kind === 'cancelled') c.preventDefault();
+        e.form.reset(); (kind === 'words' ? e.closest('label') : e).click();
+      });
+    }, how);
+    await p.mouse.click(r.x + r.width + 24, r.y + r.height / 2); await settle(p, 350);
+    const got = await p.evaluate(() => { document.body.removeEventListener('click', window.__app); window.removeEventListener('click', window.__hear); return window.__got.join(); });
+    check(`switch with a label: ${name} in the click on its words: only the app's acts`, (got === clicks || (engine === 'firefox' && how === 'words' && got === 'acts')) && (await at()) === 'true', `${got} → ${await at()}`);
+  }
+});
+
+/* ================================================================ slider under a disabled fieldset, and enabled again */
+test('slider under a disabled fieldset', async ({ newPage }) => {
+  const p = await newPage();
+  await go(p, 'inputs');
+  const demo = p.locator('[data-demo="slider-fieldset"]'), sl = hook(demo, 'slider', 'fieldset-slider');
+  await sl.scrollIntoViewIfNeeded(); await settle(p, 300);
+  const read = () => sl.evaluate((e) => ({ off: e.getAttribute('aria-disabled'), tab: e.tabIndex, faded: ['track', 'thumb'].every((k) => +getComputedStyle(e.querySelector(`.sg-slider__${k}`)).opacity * +getComputedStyle(e).opacity < 1), bubble: +getComputedStyle(e.querySelector('.sg-slider__bubble')).opacity, value: e.getAttribute('aria-valuenow') }));
+  const press = async () => { const r = await sl.boundingBox(); await p.mouse.click(r.x + r.width * 0.8, r.y + r.height / 2); await settle(p, 300); return read(); };
+  const before = await read(), off = await press();
+  check('slider in a disabled fieldset: dimmed, no value shown over it, no tab stop, and a press sets nothing', off.bubble === 0 && off.off === 'true' && off.tab === -1 && off.faded && off.value === before.value, JSON.stringify(off));
+  await hook(demo, 'switch', 'fieldset-off').click(); await settle(p, 350);
+  const on = await press();
+  check('slider: works once the fieldset is enabled', on.off === null && on.tab === 0 && !on.faded && on.value !== before.value, JSON.stringify(on));
+  /* disabled while the keyboard is on it: the focus stays, in a ring no part of the dimming reaches, and Tab goes on. It
+     is reached by Tab: Firefox draws no ring on what a press focused, a key pressed after it or not */
+  const tab = engine === 'webkit' ? 'Alt+Tab' : 'Tab';
+  await hook(p.locator('[data-demo="slider-fieldset"]'), 'switch', 'fieldset-off').focus(); await p.keyboard.press(tab); await p.keyboard.press('ArrowRight'); await settle(p, 300);
+  await sl.evaluate((e) => { e.closest('fieldset').disabled = true; }); await settle(p, 300);
+  const held = await sl.evaluate((e) => {
+    const c = getComputedStyle(e, '::after'), th = e.querySelector('.sg-slider__thumb').getBoundingClientRect(), box = e.getBoundingClientRect();
+    return { focused: document.activeElement === e, ring: c.outlineStyle, width: parseFloat(c.outlineWidth), opacity: +c.opacity * +getComputedStyle(e).opacity,
+      off: +(box.left + parseFloat(c.left) + parseFloat(c.marginLeft) + parseFloat(c.translate) - th.left).toFixed(1), off2: +(box.top + parseFloat(c.top) - th.top).toFixed(1) };
+  });
+  check('slider disabled while focused by the keyboard: it keeps the focus, in an undimmed ring around the thumb', held.focused && held.ring !== 'none' && held.width >= 2 && held.opacity === 1 && Math.abs(held.off) <= 0.5 && Math.abs(held.off2) <= 0.5, JSON.stringify(held));
+  await p.keyboard.press(tab);
+  check('slider disabled while focused: Tab goes on from it', !(await sl.evaluate((e) => e === document.activeElement)));
+  /* disabled in the middle of a drag, by the fieldset or by its own option: let go of at once, and what is drawn for a
+     disabled one (the hole in the track, the ring) sits on the thumb at rest, at both ends and right to left */
+  for (const dir of ['ltr', 'rtl']) for (const end of [0, 1]) {
+    await p.evaluate((d) => { document.documentElement.dir = d; }, dir);
+    await sl.evaluate((e) => { e.closest('fieldset').disabled = false; }); await settle(p, 300); await sl.scrollIntoViewIfNeeded();
+    const r = await sl.boundingBox(), y = r.y + r.height / 2;
+    await p.mouse.move(r.x + r.width / 2, y); await p.mouse.down(); await p.mouse.move(r.x + r.width * 0.7, y); await p.mouse.move(r.x + (end ? r.width + 20 : -20), y); await settle(p, 100);
+    const drag = await sl.evaluate((e) => e.classList.contains('is-active'));
+    await sl.evaluate((e) => { e.closest('fieldset').disabled = true; }); await settle(p, 900);
+    const rest = await sl.evaluate((e) => {
+      const th = e.querySelector('.sg-slider__thumb').getBoundingClientRect(), box = e.getBoundingClientRect(), i = document.createElement('i');
+      i.style.cssText = 'position:absolute;top:4px;left:var(--_mid);width:24px;height:24px;margin-left:-12px;translate:var(--_go) 0'; e.append(i);
+      const s = i.getBoundingClientRect(); i.remove();
+      return { held: e.classList.contains('is-active'), size: [+th.width.toFixed(1), +th.height.toFixed(1)], off: [+(s.left - th.left).toFixed(1), +(s.top - th.top).toFixed(1)], at: +((th.left + th.width / 2 - box.left) / box.width).toFixed(2), bubble: +getComputedStyle(e.querySelector('.sg-slider__bubble')).opacity };
+    });
+    const was = await sl.getAttribute('aria-valuenow');
+    await sl.evaluate((e) => { e.closest('fieldset').disabled = false; }); await settle(p, 100);
+    await p.mouse.move(r.x + r.width / 2, y); await p.mouse.up(); await settle(p, 100);
+    check(`slider disabled in the middle of a drag, ${dir}, at the ${end ? 'right' : 'left'}: let go of, its thumb at rest where the ring goes; enabled again, the drag does not go on`,
+      drag && !rest.held && rest.bubble === 0 && rest.size.every((x) => x === 24) && rest.off.every((x) => Math.abs(x) <= 0.5) && rest.at === end && (await sl.getAttribute('aria-valuenow')) === was, JSON.stringify({ drag, ...rest, was, now: await sl.getAttribute('aria-valuenow') }));
+  }
+  await p.evaluate(() => { document.documentElement.dir = 'ltr'; });
+});
+
 /* ================================================================ slider: drag, End, and the focus ring after a mouse press */
 test('slider', async ({ newPage }) => {
   const p = await newPage();

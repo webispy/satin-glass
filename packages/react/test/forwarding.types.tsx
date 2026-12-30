@@ -3,7 +3,7 @@
    (aria-*, data-*) against the props, so owned ones of those are covered at run time (forwarding.test.tsx), not here. */
 import { createRef, forwardRef } from 'react';
 import {
-  BarChart, ChipGroup, Container, Grid, GridItem, ChoiceList, Combobox, DataTable, DatePicker, Dialog, Drawer, ErrorIcon, Menu, Popover, Select,
+  BarChart, Checkbox, ChipGroup, Container, Grid, GridItem, ChoiceList, Combobox, DataTable, DatePicker, Dialog, Drawer, ErrorIcon, Menu, NumberField, Popover, Select,
   SegmentedControl, Slider, Spinner, Stepper, Switch, Tabs, TimePicker, Tooltip, Wheel,
 } from '../src';
 
@@ -69,6 +69,16 @@ export function TypeFixtures() {
       {/* the four in a form */}
       <Switch ref={button} name="news" value="yes" form="f" />
       <Slider ref={div} name="volume" form="f" />
+      {/* the words beside a switch, and an error's */}
+      <Switch label="News" description={<b>Weekly</b>} fieldClassName="row" className="mine" />
+      <Checkbox label="Terms" error /><Checkbox label="Terms" error={<b>Accept them</b>} /><Checkbox label="Terms" error={undefined} />
+      <NumberField label="Guests" required requiredMessage="How many guests?" />
+      {/* @ts-expect-error a switch has no error: off is an answer */}
+      <Switch label="News" error="No" />
+      {/* @ts-expect-error a checkbox's className is its label's already */}
+      <Checkbox label="Terms" fieldClassName="row" />
+      {/* @ts-expect-error the browser's own message is a string */}
+      <NumberField label="Guests" requiredMessage={<b>How many?</b>} />
       <Stepper ref={div} name="guests" form="f" />
       <SegmentedControl ref={div} name="view" form="f" disabled options={[{ value: 'x', label: 'X' }]} />
       {/* @ts-expect-error a select's role is its own */}

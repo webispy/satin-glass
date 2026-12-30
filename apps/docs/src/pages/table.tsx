@@ -405,7 +405,7 @@ function States() {
       <Demo col data-demo="table-states">
         <Stack direction="row" gap={3} wrap align="center">
           <Button size="sm" variant="neutral" data-case="reload" onClick={() => setLoading(true)} disabled={loading}>{t({ en: 'Reload', ko: '다시 불러오기' })}</Button>
-          <Switch aria-label={t({ en: 'Show no results', ko: '빈 결과 보기' })} checked={emptyOn} onChange={setEmptyOn} /><Text variant="subhead" as="span">{t({ en: 'No results', ko: '결과 없음' })}</Text>
+          <Switch label={t({ en: 'Show no results', ko: '빈 결과 보기' })} checked={emptyOn} onChange={setEmptyOn} />
         </Stack>
         <DataTable<Product> aria-label={t({ en: 'Products loading', ko: '불러오는 상품 목록' })} rows={rows} rowKey={(p) => p.id} columns={[c.name, c.category, c.price, c.stock]} loading={loading} labels={labels}
           empty={<EmptyState size="sm" icon={<PackageSearch />} title={t({ en: 'No products match', ko: '조건에 맞는 상품이 없어요' })} description={t({ en: 'Use fewer filters or try another name.', ko: '필터를 줄이거나 다른 이름으로 찾아보세요.' })} actions={<Button size="sm" variant="neutral" onClick={() => setEmptyOn(false)}>{t({ en: 'Clear filters', ko: '필터 초기화' })}</Button>} />} />

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ActionSheet, AppBar, Avatar, AvatarGroup, Badge, Drawer, Select, BadgeAnchor, StatusDot, Button, ButtonGroup, Card, CardBody, CardMedia, Chip, ChipGroup, ContextMenu, Dialog, Glass,
-  ChoiceList, IconButton, List, ListItem, ListSection, Menu, MenuItem, MenuRadioGroup, MenuSeparator, NavigationPage, NavigationStack, PageControl, Pagination, Popover, Progress, SearchField,
+  Checkbox, ChoiceList, IconButton, List, ListItem, ListSection, Menu, MenuItem, MenuRadioGroup, MenuSeparator, NavigationPage, NavigationStack, PageControl, Pagination, Popover, Progress, SearchField,
   ScrollFade, SegmentedControl, Container, Grid, GridItem, Sheet, Sidebar, SidebarItem, SidebarSection, Slider, Spinner, Stack, Stepper, Switch, Tab, TabBar, TabBarAction,
   StatusBar, StatusItem, StatusButton, Tabs, Text, TextField, Timeline, TimelineItem, useNavigation, useToast, NumberField, KeyValueList, Tag, AttachmentCard, MediaViewer, Code,
 } from '@satin-glass/react';
@@ -136,6 +136,7 @@ export function Buttons() {
 export function Inputs() {
   const t = useT();
   const [wifi, setWifi] = useState(true);
+  const [custom, setCustom] = useState(false);
   const [vol, setVol] = useState(60);
   const [guests, setGuests] = useState(2);
   const [view, setView] = useState('map');
@@ -180,10 +181,28 @@ export function Inputs() {
         en="A switch turns on or off with a tap or by dragging its thumb. A slider shows its value in a glass bubble while it is held, and for a moment after a key changes it."
         ko="스위치는 탭하거나 손잡이를 끌어서 켜고 끕니다. 슬라이더는 누르고 있는 동안, 그리고 키로 값을 바꾼 뒤에는 잠깐 유리 말풍선에 값을 보여 줍니다." />}>
         <Demo col>
-          <div className="label-row"><Text>Wi‑Fi</Text><Switch checked={wifi} onChange={setWifi} aria-label="Wi‑Fi" /></div>
-          <div className="label-row"><Text>{t({ en: 'Offline maps', ko: '오프라인 지도' })}</Text><Switch defaultChecked={false} aria-label={t({ en: 'Offline maps', ko: '오프라인 지도' })} /></div>
+          <Switch label="Wi‑Fi" checked={wifi} onChange={setWifi} />
+          <Switch label={t({ en: 'Offline maps', ko: '오프라인 지도' })} />
           <div className="label-row" style={{ gap: 24 }}><Text style={{ flex: 'none' }}>{t({ en: 'Distance', ko: '거리' })}</Text><Slider value={vol} onChange={setVol} format={(v) => `${v} km`} aria-label={t({ en: 'Distance', ko: '거리' })} style={{ flex: 1, maxWidth: 360 }} /></div>
           <div className="label-row"><Text>{t({ en: 'Guests', ko: '인원' })}</Text><Stepper data-case="guests" value={guests} onChange={setGuests} min={1} max={12} label={t({ en: 'Guests', ko: '인원' })} format={(v) => t({ en: v === 1 ? '1 guest' : `${v} guests`, ko: `${v}명` })} /></div>
+        </Demo>
+        <Demo col data-demo="switch-label" caption={<L
+          en={<>With a <Code>label</Code> and a <Code>description</Code>, a click on either turns the switch on and off too. Their size and the gap are those of the checkbox at the end.</>}
+          ko={<><Code>label</Code>과 <Code>description</Code>을 지정하면 라벨이나 설명을 눌러도 켜지고 꺼집니다. 글자 크기와 간격은 맨 아래 체크박스와 같습니다.</>} />}>
+          <Switch data-case="alerts" defaultChecked label={t({ en: 'Trail alerts', ko: '산책로 알림' })} description={t({ en: 'Closures and weather warnings for the places you saved', ko: '저장한 장소의 통제와 기상 특보를 알려 줍니다' })} />
+          <Switch data-case="alerts-sm" size="sm" label={t({ en: 'Weekly summary', ko: '주간 요약' })} description={t({ en: 'Sent on Mondays', ko: '월요일마다 보냅니다' })} />
+          <Switch data-case="alerts-disabled" disabled label={t({ en: 'Text messages', ko: '문자 메시지' })} description={t({ en: 'Add a phone number first', ko: '전화번호를 먼저 등록하세요' })} />
+          <Checkbox data-case="alerts-check" defaultChecked label={t({ en: 'Share my visits', ko: '방문 기록 공유' })} description={t({ en: 'Only with the people you follow', ko: '팔로우하는 사람에게만 보입니다' })} />
+        </Demo>
+        <Demo data-demo="slider-fieldset" caption={<L
+          en={<>In a <Code>fieldset</Code> that is <Code>disabled</Code>, a slider is dimmed, takes no press or key and leaves the Tab order. If it has the focus when the <Code>fieldset</Code> is disabled, it keeps it until the user moves on.</>}
+          ko={<><Code>fieldset</Code>이 <Code>disabled</Code>이면 그 안의 슬라이더도 흐려지고, 누르기와 키 입력을 받지 않으며 Tab 순서에서 빠집니다. <Code>fieldset</Code>이 비활성화될 때 포커스가 슬라이더에 있었다면 다른 곳으로 옮길 때까지 그대로 남습니다.</>} />}>
+          <Stack gap={4} style={{ flex: 1 }}>
+            <Switch data-case="fieldset-off" label={t({ en: 'Custom distance', ko: '거리 직접 정하기' })} checked={custom} onChange={setCustom} />
+            <fieldset disabled={!custom} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
+              <Slider data-case="fieldset-slider" defaultValue={30} format={(v) => `${v} km`} aria-label={t({ en: 'Custom distance', ko: '직접 정한 거리' })} style={{ maxWidth: 360 }} />
+            </fieldset>
+          </Stack>
         </Demo>
         <Usage example={InputsControls} code={inputsControlsSrc} />
       </Section>
@@ -193,6 +212,11 @@ export function Inputs() {
         <Demo col>
           <SegmentedControl aria-label={t({ en: 'View', ko: '보기' })} value={view} onChange={setView} options={[{ value: 'map', label: t({ en: 'Map', ko: '지도' }) }, { value: 'list', label: t({ en: 'List', ko: '목록' }) }, { value: 'photo', label: t({ en: 'Photos', ko: '사진' }) }, { value: 'saved', label: t({ en: 'Saved', ko: '저장됨' }) }]} />
           <SegmentedControl size="sm" aria-label={t({ en: 'Travel mode', ko: '이동 수단' })} defaultValue="walk" options={[{ value: 'walk', label: t({ en: 'Walk', ko: '도보' }), icon: <Footprints /> }, { value: 'bike', label: t({ en: 'Cycle', ko: '자전거' }), icon: <Bike /> }, { value: 'car', label: t({ en: 'Drive', ko: '자동차' }), icon: <Car /> }]} style={{ maxWidth: 340 }} />
+        </Demo>
+        <Demo col data-demo="segmented-disabled" caption={<L
+          en={<>With <Code>disabled</Code>, the whole group keeps its choice and takes no press, drag, key or focus.</>}
+          ko={<><Code>disabled</Code>를 지정하면 선택한 값은 그대로 두고, 그룹 전체가 누르기, 드래그, 키 입력과 포커스를 받지 않습니다.</>} />}>
+          <SegmentedControl data-case="segmented-disabled" disabled aria-label={t({ en: 'Map style', ko: '지도 스타일' })} defaultValue="terrain" options={[{ value: 'plain', label: t({ en: 'Plain', ko: '기본' }) }, { value: 'terrain', label: t({ en: 'Terrain', ko: '지형' }) }, { value: 'satellite', label: t({ en: 'Satellite', ko: '위성' }) }]} />
         </Demo>
         <Usage example={InputsSegmented} code={inputsSegmentedSrc} />
       </Section>

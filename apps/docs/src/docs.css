@@ -113,7 +113,7 @@ body { background: var(--sg-bg); }
 .docs-chat__list { flex: 1; min-block-size: 0; }
 /* the long history fills its frame: the list meets the rounded corners, so it keeps off them (the frame's radius) */
 .docs-chat--fill { --sg-messagelist-frame-radius: var(--sg-radius-lg); }
-.docs-chat__follow { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--sg-separator); font-size: var(--sg-text-footnote-size); line-height: var(--sg-text-footnote-line); color: var(--sg-label-secondary); }
+.docs-chat__follow { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--sg-separator); }
 .docs-chat__composer { padding: 16px; border-top: 1px solid var(--sg-separator); }
 /* the floating composer's demo: a box of bounded height on the page's background, as a conversation */
 .docs-dock { display: flex; flex-direction: column; height: 460px; border-radius: var(--sg-radius-lg); background: var(--sg-bg); box-shadow: inset 0 0 0 1px var(--sg-separator); overflow: hidden; --sg-messagelist-frame-radius: var(--sg-radius-lg); }
@@ -405,7 +405,6 @@ body { background: var(--sg-bg); }
 
 /* foundations: the material demo's controls, one row under the photo (they wrap on a narrow screen) */
 .material-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-top: 14px; }
-.material-controls__tint { display: inline-flex; align-items: center; gap: 12px; }
 
 /* the conversation example: a switch for the simulated state, then the conversation (a box of bounded height, as
    MessageList needs) and, on a wide example, the usage panel beside it; narrower, the panel is in a sheet */
@@ -625,7 +624,7 @@ body { background: var(--sg-bg); }
 .a2ui-toolbar__find { display: flex; align-items: center; gap: 12px; flex: 1 1 260px; min-width: 0; }
 .a2ui-toolbar__search { width: min(320px, 100%); }
 .a2ui-toolbar__settings { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-inline-start: auto; }
-.a2ui-toolbar__switch { display: inline-flex; align-items: center; gap: 8px; }
+.a2ui-toolbar__switch { align-items: center; gap: 8px; }
 .a2ui-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
 /* two across on a phone, so 43 examples stay a short scroll */
 @media (max-width: 519.98px) { .a2ui-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } }
@@ -669,7 +668,7 @@ body { background: var(--sg-bg); }
 /* the header's switch: on a phone, only the switch and its short name fit beside the title */
 .a2ui-sheet .sg-sheet__header .a2ui-toolbar__switch { gap: 6px; }
 .a2ui-toolbar__media-icon { display: none; color: var(--sg-label-secondary); }
-@media (max-width: 599.98px) { .a2ui-sheet .sg-sheet__header .a2ui-toolbar__switch > .sg-text { display: none; } .a2ui-sheet .sg-sheet__header .a2ui-toolbar__media-icon { display: block; } }
+@media (max-width: 599.98px) { .a2ui-sheet .sg-sheet__header .a2ui-toolbar__switch .sg-text { display: none; } .a2ui-sheet .sg-sheet__header .a2ui-toolbar__media-icon { display: block; } }
 .a2ui-code { position: relative; display: flex; flex-direction: column; gap: 8px; }
 .a2ui-code__about { display: block; }
 .a2ui-code__box { position: relative; border: 1px solid var(--sg-separator-strong); border-radius: var(--sg-radius-md); overflow: hidden; background: var(--sg-surface); }
@@ -852,7 +851,6 @@ html[lang='ko'] .home, html[lang='ko'] .docs__content > header, html[lang='ko'] 
 /* from two columns up (two of 260 px, the gap and the card's padding), the chips sit at the middle of the field beside them */
 @container (width >= 572px) { .form-example__fields .sg-chip-group__chips { min-height: 48px; align-items: center; } }
 .form-example__checks { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 12px; }
-.form-example__switch { display: flex; align-items: center; gap: 12px; }
 .form-example__actions { display: flex; gap: 12px; }
 .form-example__sent { display: flex; flex-direction: column; gap: 12px; max-width: 760px; margin-top: 20px; }
 /* a field the browser scrolls to (Tab, or the first invalid one on submit) stops far enough below the header (the

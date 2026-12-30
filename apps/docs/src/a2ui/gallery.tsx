@@ -68,11 +68,11 @@ function useExample(example: Example, media: boolean, step = example.fixture.mes
 function MediaSwitch({ media, setMedia }: { media: boolean; setMedia: (on: boolean) => void }) {
   const t = useT();
   return (
-    <label className="a2ui-toolbar__switch">
-      <ImageIcon size={18} aria-hidden className="a2ui-toolbar__media-icon" />
-      <Text variant="subhead">{t({ en: 'Media from other sites', ko: '다른 사이트의 미디어' })}</Text>
-      <Switch size="sm" checked={media} onChange={setMedia} aria-label={t({ en: 'Load media from other sites', ko: '다른 사이트의 미디어 불러오기' })} />
-    </label>
+    <Switch size="sm" fieldClassName="a2ui-toolbar__switch" checked={media} onChange={setMedia} aria-label={t({ en: 'Load media from other sites', ko: '다른 사이트의 미디어 불러오기' })}
+      label={<>
+        <ImageIcon size={18} aria-hidden className="a2ui-toolbar__media-icon" />
+        <Text variant="subhead" as="span">{t({ en: 'Media from other sites', ko: '다른 사이트의 미디어' })}</Text>
+      </>} />
   );
 }
 

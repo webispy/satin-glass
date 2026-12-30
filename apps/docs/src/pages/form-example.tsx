@@ -69,7 +69,7 @@ export function FormExample() {
                 { value: 'none', label: t({ en: 'No lunch', ko: '먹지 않음' }) },
               ]} />
               <div className="form-example__checks">
-                <label className="form-example__switch"><Switch name="updates" /><Text as="span">{t({ en: 'Email me about upcoming workshops', ko: '다음 워크숍 소식을 이메일로 받기' })}</Text></label>
+                <Switch name="updates" label={t({ en: 'Email me about upcoming workshops', ko: '다음 워크숍 소식을 이메일로 받기' })} />
                 <Checkbox name="terms" required label={t({ en: 'I agree to the workshop rules', ko: '워크숍 규칙에 동의합니다' })} />
               </div>
             </CardBody>

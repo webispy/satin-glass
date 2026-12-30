@@ -519,10 +519,58 @@ export function Forms() {
 
       <Section title={t({ en: 'Required, form and reset', ko: 'required, form, 초기화' })}>
         <div className="guide">
-          <p><L en={<><Code>required</Code> stops submission while the field is empty. TextField and Checkbox leave the message to the browser; Select, Combobox, ChipGroup, DatePicker, DateRangePicker, TimePicker and DateTimePicker show it under the field (<Code>requiredMessage</Code> changes the words). A Switch, a Slider, a Stepper and a SegmentedControl have no <Code>required</Code>: use a Checkbox for something the user must agree to. <Code>form</Code> ties a field outside the form element to it by id; for a RadioGroup, give it to each Radio. A reset the app does not cancel puts each field back to its default (<Code>defaultValue</Code>, or <Code>defaultChecked</Code> for a Checkbox or a Switch), even without a <Code>name</Code>, and without calling <Code>onChange</Code>; a controlled field shows the app's value again, and the app resets its own state. ChoiceList and WeekdayPicker take no part in a reset. Fields that are not native inputs change just after the form's <Code>reset</Code> event, so the form data read in <Code>onReset</Code> still has their old values: read it in a <Code>setTimeout</Code>.</>}
-            ko={<><Code>required</Code>는 필드가 비어 있는 동안 제출을 막습니다. TextField와 Checkbox는 브라우저가 안내 문구를 보여 주고, Select, Combobox, ChipGroup, DatePicker, DateRangePicker, TimePicker, DateTimePicker는 필드 아래에 안내 문구를 보여 줍니다(<Code>requiredMessage</Code>로 문구를 바꿀 수 있습니다). Switch, Slider, Stepper, SegmentedControl에는 <Code>required</Code>가 없습니다. 꼭 동의를 받아야 하는 항목에는 Checkbox를 쓰세요. <Code>form</Code>은 form 요소 밖에 있는 필드를 id로 그 폼에 연결합니다. RadioGroup은 각 Radio에 지정합니다. 앱이 초기화를 취소하지 않으면, 각 필드는 <Code>onChange</Code> 호출 없이 기본값(<Code>defaultValue</Code>, Checkbox와 Switch는 <Code>defaultChecked</Code>)으로 돌아갑니다. <Code>name</Code>이 없어도 마찬가지입니다. 제어 컴포넌트로 쓰는 필드는 앱이 가진 값을 다시 보여 주고, 상태는 앱이 되돌립니다. ChoiceList와 WeekdayPicker는 초기화되지 않습니다. 네이티브 input이 아닌 필드는 폼의 <Code>reset</Code> 이벤트 직후에 바뀌므로, <Code>onReset</Code>에서 읽은 폼 데이터에는 이전 값이 남아 있습니다. 초기화된 값은 <Code>setTimeout</Code>에서 읽으세요.</>} /></p>
+          <p><L en={<><Code>required</Code> stops submission while the field is empty. For radios, put it on a <Code>Radio</Code>: one is enough for its group, and <Code>RadioGroup</Code> has no such option. TextField, Checkbox and Radio leave the message to the browser. NumberField puts its own words in the browser's bubble, and Select, Combobox, ChipGroup, DatePicker, DateRangePicker, TimePicker and DateTimePicker show theirs under the field; <Code>requiredMessage</Code> changes them. A Switch, a Slider, a Stepper and a SegmentedControl have no <Code>required</Code>: use a Checkbox for something the user must agree to. <Code>form</Code> ties a field outside the form element to that form by id; for a RadioGroup, set <Code>form</Code> on each Radio. A reset the app does not cancel puts each field back to its default (<Code>defaultValue</Code>, or <Code>defaultChecked</Code> for a Checkbox or a Switch), even without a <Code>name</Code>, and without calling <Code>onChange</Code>; a controlled field shows the app's value again, and the app resets its own state. ChoiceList and WeekdayPicker take no part in a reset. Fields that are not native inputs change just after the form's <Code>reset</Code> event, so the form data read in <Code>onReset</Code> still has their old values: read it in a <Code>setTimeout</Code>.</>}
+            ko={<><Code>required</Code>는 필드가 비어 있는 동안 제출을 막습니다. 라디오에서는 <Code>Radio</Code>에 지정합니다. 그룹에서 하나에만 지정해도 되며, <Code>RadioGroup</Code>에는 이 옵션이 없습니다. TextField, Checkbox, Radio는 안내 문구를 브라우저에 맡깁니다. NumberField는 자체 문구를 브라우저의 말풍선에 보여 주고, Select, Combobox, ChipGroup, DatePicker, DateRangePicker, TimePicker, DateTimePicker는 필드 아래에 보여 줍니다. 이 문구들은 <Code>requiredMessage</Code>로 바꿀 수 있습니다. Switch, Slider, Stepper, SegmentedControl에는 <Code>required</Code>가 없습니다. 꼭 동의를 받아야 하는 항목에는 Checkbox를 쓰세요. <Code>form</Code>은 form 요소 밖에 있는 필드를 id로 그 폼에 연결합니다. RadioGroup은 각 Radio에 <Code>form</Code>을 지정합니다. 앱이 폼 초기화를 취소하지 않으면, 각 필드는 <Code>onChange</Code> 호출 없이 기본값(<Code>defaultValue</Code>, Checkbox와 Switch는 <Code>defaultChecked</Code>)으로 돌아갑니다. <Code>name</Code>이 없어도 마찬가지입니다. 제어 컴포넌트로 쓰는 필드는 앱이 가진 값을 다시 보여 주고, 상태는 앱이 되돌립니다. ChoiceList와 WeekdayPicker는 초기화되지 않습니다. 네이티브 input이 아닌 필드는 폼의 <Code>reset</Code> 이벤트 직후에 바뀌므로, <Code>onReset</Code>에서 읽은 폼 데이터에는 이전 값이 남아 있습니다. 초기화된 값은 <Code>setTimeout</Code>에서 읽으세요.</>} /></p>
           <p><L en={<>A working example is on <a href={site('gallery', '#/form')}>the gallery's Form page</a>.</>}
             ko={<>동작하는 예제는 <a href={site('gallery', '#/form')}>갤러리의 폼 페이지</a>에서 볼 수 있습니다.</>} /></p>
+        </div>
+      </Section>
+
+      <Section title={t({ en: 'Messages in one language', ko: '안내 문구를 한 언어로' })}>
+        <div className="guide">
+          <p><L en={<>A native input's message is the browser's, in the browser's language: in an English browser, a Korean form shows an English bubble for an empty TextField and a Korean line under an empty Select. For one language in the whole form, put <Code>noValidate</Code> on it. The app then does what the browser did: it checks the values, stops the submission, shows each message in the field's <Code>error</Code>, and moves the focus to the first invalid control. Keep <Code>required</Code> on the fields: it no longer stops the submission, but screen readers still announce it.</>}
+            ko={<>네이티브 input의 안내 문구는 브라우저가 브라우저의 언어로 보여 줍니다. 그래서 영어 브라우저에서 한국어 폼을 쓰면, 비어 있는 TextField에는 영어 말풍선이, 비어 있는 Select 아래에는 한국어 문구가 나옵니다. 폼 전체를 한 언어로 맞추려면 폼에 <Code>noValidate</Code>를 지정하세요. 그러면 브라우저가 하던 일을 앱이 합니다. 값을 검사해 제출을 막고, 각 필드의 <Code>error</Code>에 문구를 보여 주고, 오류가 있는 첫 번째 컨트롤로 포커스를 옮깁니다. <Code>required</Code>는 그대로 두세요. 제출을 막지는 않지만 스크린 리더가 필수 항목이라고 알려 줍니다.</>} /></p>
+          <Snippet lang="tsx">{`import { useRef, useState, type FormEvent } from 'react';
+import { flushSync } from 'react-dom';
+import { Button, Checkbox, NumberField, Select, TextField } from '@satin-glass/react';
+
+const SIZES = [{ value: 's', label: 'Small' }, { value: 'l', label: 'Large' }];
+
+export function OrderForm() {
+  const [errors, setErrors] = useState<{ email?: string; size?: string; count?: string; terms?: string }>({});
+  const email = useRef<HTMLInputElement>(null), count = useRef<HTMLInputElement>(null);
+  const check = (e: FormEvent<HTMLFormElement>) => {
+    const form = e.currentTarget, data = new FormData(form);
+    const found = {
+      // the browser still checks the field, and says nothing
+      email: email.current?.validity.valid ? undefined : 'Enter an email address',
+      size: data.get('size') ? undefined : 'Choose a size',
+      // empty, or text that is not a number; for such text the form data has the last number
+      count: count.current?.validity.customError ? 'Enter a quantity, such as 2' : undefined,
+      terms: data.has('terms') ? undefined : 'Accept the terms to order',
+    };
+    // on the page before the focus moves, so that a screen reader reads the message with the field
+    flushSync(() => setErrors(found));
+    if (!Object.values(found).some(Boolean)) return;
+    e.preventDefault();
+    form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  };
+  return (
+    <form action="/orders" method="post" noValidate onSubmit={check}>
+      <TextField ref={email} label="Email" name="email" type="email" required error={errors.email} />
+      <Select label="Size" name="size" required options={SIZES} error={errors.size} />
+      <NumberField ref={count} label="Quantity" name="count" required min={1} error={errors.count} />
+      <Checkbox label="I accept the terms" name="terms" required error={errors.terms} />
+      <Button type="submit" variant="filled">Order</Button>
+    </form>
+  );
+}`}</Snippet>
+          <p><L en={<>With <Code>noValidate</Code>, only your own check stops the form, and no <Code>requiredMessage</Code> is shown. A NumberField that holds text that is not a number still says so under the field, but the form sends the last number it had. The form data cannot tell you that: read <Code>validity.customError</Code> of the input its <Code>ref</Code> gives, as above. By the time <Code>onSubmit</Code> runs, the field has read what was typed. For text that is not a number it also announces the error to screen readers, in the theme's words, so write your messages in the theme's language.</>}
+            ko={<><Code>noValidate</Code>를 지정하면 앱의 검사만 제출을 막고, <Code>requiredMessage</Code>는 나오지 않습니다. NumberField에 숫자가 아닌 텍스트가 있으면 여전히 필드 아래에 숫자를 입력하라는 문구가 나오지만, 폼은 마지막으로 갖고 있던 숫자를 보냅니다. 폼 데이터만으로는 이를 알 수 없으므로, 위 예제처럼 <Code>ref</Code>로 받은 input의 <Code>validity.customError</Code>를 확인하세요. <Code>onSubmit</Code>이 실행될 때는 필드가 입력된 텍스트를 이미 읽은 뒤입니다. 숫자가 아닌 텍스트라는 오류는 스크린 리더에도 테마의 문구로 알리므로, 앱의 문구도 테마와 같은 언어로 쓰세요.</>} /></p>
+          <p><L en={<>Some fields need the message beside them, with its id in their <Code>aria-describedby</Code>. Switch, Slider, Stepper, SegmentedControl, RadioGroup and ChipGroup have no <Code>error</Code>. A <Code>Select</Code> with <Code>variant="filter"</Code> takes one and is marked, but has no room for its text. For a RadioGroup or a ChipGroup, move the focus to its first enabled radio or chip.</>}
+            ko={<>문구를 옆에 쓰고 그 id를 <Code>aria-describedby</Code>에 넘겨야 하는 필드도 있습니다. Switch, Slider, Stepper, SegmentedControl, RadioGroup, ChipGroup에는 <Code>error</Code>가 없습니다. <Code>variant="filter"</Code>인 <Code>Select</Code>는 <Code>error</Code>를 받아 오류를 표시하지만, 문구를 보여 줄 자리가 없습니다. RadioGroup과 ChipGroup에서는 비활성 상태가 아닌 첫 번째 라디오나 칩으로 포커스를 옮기세요.</>} /></p>
+          <p><L en={<>Without <Code>noValidate</Code>, the browser's words remain wherever the browser does the checking: <Code>required</Code> on a TextField, a Checkbox or a Radio, and constraints such as <Code>type="email"</Code>, <Code>pattern</Code> and <Code>minLength</Code>. A NumberField's bubble has the theme's words, or its <Code>requiredMessage</Code> when it is empty, and Select, Combobox, ChipGroup and the pickers write theirs under the field.</>}
+            ko={<><Code>noValidate</Code>를 지정하지 않으면 브라우저가 검사하는 곳에는 브라우저의 문구가 그대로 나옵니다. TextField, Checkbox, Radio의 <Code>required</Code>와 <Code>type="email"</Code>, <Code>pattern</Code>, <Code>minLength</Code> 같은 제약 조건이 그렇습니다. NumberField의 말풍선에는 테마의 문구가 나오고, 비어 있을 때 <Code>requiredMessage</Code>가 있으면 그 문구가 나옵니다. Select, Combobox, ChipGroup과 선택기는 필드 아래에 문구를 보여 줍니다.</>} /></p>
         </div>
       </Section>
 
@@ -546,17 +594,17 @@ export function Forms() {
 
       <Section title={t({ en: 'With a form library', ko: '폼 라이브러리와 함께 쓰기' })}>
         <div className="guide">
-          <p><L en={<>With React Hook Form, <Code>register</Code> suits <Code>TextField</Code> and <Code>SearchField</Code>, which pass the change event. The other fields pass a value: wrap them in <Code>Controller</Code> and spread its <Code>field</Code>, except that <Code>Checkbox</Code> and <Code>Switch</Code> take the value as <Code>checked</Code> (their <Code>value</Code> is the text a form submits, not their state), and the groups below need their <Code>ref</Code> changed. Pass the error message to <Code>error</Code>. A <Code>Checkbox</Code>, a <Code>Switch</Code>, a <Code>Slider</Code>, a <Code>Stepper</Code> and the groups have no <Code>error</Code>: write the message beside them and point to it, as the last field here does.</>}
-            ko={<>React Hook Form에서 <Code>register</Code>는 change 이벤트를 넘기는 <Code>TextField</Code>와 <Code>SearchField</Code>에 맞습니다. 나머지 필드는 값을 넘기므로 <Code>Controller</Code>로 감쌉니다. <Code>field</Code>를 그대로 펼쳐 넣되, <Code>Checkbox</Code>와 <Code>Switch</Code>에는 값을 <Code>checked</Code>로 넘기고(<Code>value</Code>는 상태가 아니라 폼이 제출하는 텍스트입니다), 아래에 나오는 그룹에는 <Code>ref</Code>를 바꿔 넘깁니다. 오류 문구는 <Code>error</Code>에 넣습니다. <Code>Checkbox</Code>, <Code>Switch</Code>, <Code>Slider</Code>, <Code>Stepper</Code>, 그룹에는 <Code>error</Code>가 없으므로, 아래 예제의 마지막 필드처럼 문구를 옆에 쓰고 연결하세요.</>} /></p>
+          <p><L en={<>With React Hook Form, <Code>register</Code> suits <Code>TextField</Code> and <Code>SearchField</Code>, which pass the change event. The other fields pass a value: wrap them in <Code>Controller</Code> and spread its <Code>field</Code>, except that <Code>Checkbox</Code> and <Code>Switch</Code> take the value as <Code>checked</Code> (their <Code>value</Code> is the text a form submits, not their state), and the groups below need their <Code>ref</Code> changed. Pass the error message to <Code>error</Code>. A <Code>Switch</Code>, a <Code>Slider</Code>, a <Code>Stepper</Code>, a <Code>SegmentedControl</Code> and the groups below have no <Code>error</Code>: write the message beside them and point to it with <Code>aria-describedby</Code>.</>}
+            ko={<>React Hook Form에서 <Code>register</Code>는 change 이벤트를 넘기는 <Code>TextField</Code>와 <Code>SearchField</Code>에 맞습니다. 나머지 필드는 값을 넘기므로 <Code>Controller</Code>로 감쌉니다. <Code>field</Code>를 그대로 펼쳐 넣되, <Code>Checkbox</Code>와 <Code>Switch</Code>에는 값을 <Code>checked</Code>로 넘기고(<Code>value</Code>는 상태가 아니라 폼이 제출하는 텍스트입니다), 아래에 나오는 그룹에는 <Code>ref</Code>를 바꿔 넘깁니다. 오류 문구는 <Code>error</Code>에 넣습니다. <Code>Switch</Code>, <Code>Slider</Code>, <Code>Stepper</Code>, <Code>SegmentedControl</Code>과 아래에 나오는 그룹에는 <Code>error</Code>가 없으므로, 문구를 옆에 쓰고 <Code>aria-describedby</Code>로 연결하세요.</>} /></p>
           <Snippet lang="tsx">{`import { Controller, useForm } from 'react-hook-form';
-import { Button, Checkbox, NumberField, Select, Text, TextField } from '@satin-glass/react';
+import { Button, Checkbox, NumberField, Select, Switch, TextField } from '@satin-glass/react';
 
-type Order = { email: string; size: string | null; count: number | null; terms: boolean };
+type Order = { email: string; size: string | null; count: number | null; gift: boolean; terms: boolean };
 const SIZES = [{ value: 's', label: 'Small' }, { value: 'l', label: 'Large' }];
 
 export function OrderForm({ onOrder }: { onOrder: (order: Order) => void }) {
   const { register, control, handleSubmit, formState: { errors } } = useForm<Order>({
-    defaultValues: { email: '', size: null, count: null, terms: false },
+    defaultValues: { email: '', size: null, count: null, gift: false, terms: false },
   });
   return (
     <form onSubmit={handleSubmit(onOrder)}>
@@ -570,13 +618,13 @@ export function OrderForm({ onOrder }: { onOrder: (order: Order) => void }) {
         render={({ field, fieldState }) => (
           <NumberField label="Quantity" min={1} error={fieldState.error?.message} {...field} />
         )} />
+      <Controller name="gift" control={control}
+        render={({ field: { value, ...field } }) => (
+          <Switch label="It is a gift" description="Leaves the price off the packing slip" checked={value} {...field} />
+        )} />
       <Controller name="terms" control={control} rules={{ required: 'Accept the terms to order' }}
-        render={({ field: { value, ...field }, fieldState: { error } }) => (
-          <>
-            <Checkbox label="I accept the terms" checked={value} {...field}
-              aria-invalid={!!error} aria-describedby={error && 'terms-error'} />
-            {error && <Text id="terms-error" variant="footnote" tone="danger">{error.message}</Text>}
-          </>
+        render={({ field: { value, ...field }, fieldState }) => (
+          <Checkbox label="I accept the terms" checked={value} error={fieldState.error?.message} {...field} />
         )} />
       <Button type="submit" variant="filled">Order</Button>
     </form>

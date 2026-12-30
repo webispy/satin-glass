@@ -2,7 +2,7 @@
    rendering. The grammar itself is in number-format.test.ts; typing and the wheel in the browser in
    tests/e2e/spec/number.spec.mjs. */
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { cleanup, render, screen, fireEvent, act } from '@testing-library/react';
 import { createElement, useState } from 'react';
 import { renderToString } from 'react-dom/server';
 import { hydrateRoot } from 'react-dom/client';
@@ -293,6 +293,30 @@ describe('NumberField in a form', () => {
     box().focus(); type('   ');
     act(() => { container.querySelector('form')!.requestSubmit(); });
     expect(submit).not.toHaveBeenCalled();
+  });
+  it('says `requiredMessage` when it is empty, and the built-in message for text that is not a number, required or not', () => {
+    const { rerender } = render(<NumberField label="n" required requiredMessage="How many guests?" />);
+    const says = () => box().validationMessage;
+    expect(says()).toBe('How many guests?');
+    /* from empty to unreadable and back, without being valid between */
+    box().focus(); type('12a'); expect(says()).toBe('Enter a number');
+    type('  '); expect(says()).toBe('How many guests?');
+    type('12a'); leave(); expect(says()).toBe('Enter a number');
+    expect(document.querySelector('.sg-field__help')!.textContent).toBe('Enter a number');
+    box().focus(); type('3'); expect(says()).toBe('');
+    rerender(<NumberField label="n" requiredMessage="How many guests?" />);
+    type(''); expect(says()).toBe('');
+    type('12a'); expect(says()).toBe('Enter a number');
+    /* left out or blank: the built-in message */
+    for (const m of [undefined, ' ']) { cleanup(); render(<NumberField label="n" required requiredMessage={m} />); expect(says()).toBe('Enter a number'); }
+  });
+  it('in a form that is not checked, text that is not a number leaves the last one in the form data', () => {
+    const { container } = render(<form noValidate><NumberField label="n" name="n" defaultValue={4} /></form>);
+    box().focus(); type('12a');
+    let sent: unknown;
+    container.querySelector('form')!.addEventListener('submit', (e) => { e.preventDefault(); sent = new FormData(e.currentTarget as HTMLFormElement).get('n'); });
+    act(() => { container.querySelector('form')!.requestSubmit(); });
+    expect([sent, document.querySelector('.sg-field__help')!.textContent]).toEqual(['4', 'Enter a number']);
   });
   it('a form that owns the field from elsewhere (the form attribute) gets it too', () => {
     const { container } = render(<><form id="f" /><NumberField label="n" name="n" form="f" defaultValue={2} /></>);
