@@ -25,7 +25,8 @@ export const EXEMPT = [
    axe may name one by another selector once the page changes.
    `known` is a list of elements to look for, `{ rule, in: 'opener' or 'panel', el, i }`: the i-th (0 when left out) that
    `el` matches in the control marked data-e2e-opener="now" (':scope' for itself) or in the panel marked
-   data-e2e-panel="now"; each element's `known` is its places in that list */
+   data-e2e-panel="now"; each element's `known` is its places in that list, and `kin` its related elements, each by its
+   tag and classes: whether they are the ones known too is for the caller to say */
 export const scan = async (p, { rest = false, known = [] } = {}) => {
   await p.addScriptTag({ content: axe() });
   return p.evaluate(async ([exempt, rest, known]) => {
@@ -35,13 +36,14 @@ export const scan = async (p, { rest = false, known = [] } = {}) => {
     const passed = (id, n) => exempt.some((x) => x.rule === id && is(n.target, x.node) && related(n).every((m) => is(m.target, x.node)));
     if (rest) window.__axeRest = {};
     const at = window.__axeRest ?? {}, found = (m) => (m.target.length === 1 ? document.querySelector(m.target[0]) : null);
+    const named = (e) => (e ? `${e.tagName.toLowerCase()}${[...e.classList].map((c) => `.${c}`).join('')}${e.hasAttribute('data-sg-content') ? '[data-sg-content]' : ''}` : '?');
     const wanted = known.map((k) => { const root = document.querySelector(`[data-e2e-${k.in}="now"]`); return k.el === ':scope' ? root : root?.querySelectorAll(k.el)[k.i ?? 0]; });
     return r.violations.map((x) => ({ x, nodes: x.nodes.filter((n) => !passed(x.id, n)) })).filter((v) => v.nodes.length)
       .map(({ x, nodes }) => ({ id: x.id, impact: x.impact, n: nodes.length, ex: nodes[0].target.join(' '), nodes: nodes.map((n) => {
         const e = found(n), others = related(n).map(found);
         if (rest && e) (at[x.id] ??= new WeakMap()).set(e, new Set(others));
         const was = e && at[x.id]?.get(e);
-        return { at: n.target.join(' '), rest: !!was && others.every((o) => o && was.has(o)), known: known.flatMap((k, i) => (k.rule === x.id && e && wanted[i] === e ? [i] : [])), el: e ? `${e.tagName.toLowerCase()}${[...e.classList].map((c) => `.${c}`).join('')}${e.hasAttribute('data-sg-content') ? '[data-sg-content]' : ''}` : '?', related: related(n).map((m) => m.target.join(' ')) };
+        return { at: n.target.join(' '), rest: !!was && others.every((o) => o && was.has(o)), known: known.flatMap((k, i) => (k.rule === x.id && e && wanted[i] === e ? [i] : [])), el: named(e), kin: others.map(named), related: related(n).map((m) => m.target.join(' ')) };
       }) }));
   }, [EXEMPT.map(({ rule, node }) => ({ rule, node })), rest, known.map(({ rule, in: where, el, i }) => ({ rule, in: where, el, i }))]);
 };

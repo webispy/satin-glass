@@ -9,7 +9,7 @@
 // Each piece of text in a demo is measured (its glyphs' boxes) before and after the spacing is applied to the same
 // page, and each field's value and placeholder (which a page can only measure in a copy drawn with the field's own
 // type). What was already so before counts only when the spacing makes it worse: by more than 2 px, or in another way.
-// Four things fail:
+// Five things fail:
 //   cut          more than 2 px past the edge of an ancestor that clips (overflow hidden or clip) with no ellipsis to say so
 //   spilt        more than 2 px past the box it is drawn in, the nearest ancestor with a fill, an edge or a fixed place in
 //                a grid (a gutter's cell)
@@ -18,6 +18,7 @@
 //                whole. The browser puts the ellipsis in as soon as the text is wider than the inside of its box, by a
 //                hair too, and takes whole letters away for it (0.03 px over made "36,900" into "36,9…"), so here there is
 //                no allowance but the rounding of a layout unit
+//   gone         shown before, and not at all after: in a box that clips and has shrunk to nothing, or with no size left
 //   field        a placeholder, or the value of a field that cannot be moved through (disabled), longer than its box, or
 //                either taller than it. A longer value in a field that can be is reached with the caret, as any is
 // One engine is enough: this is arithmetic of sizes.
@@ -87,6 +88,8 @@ const KNOWN = [
     ['tool-call-record', 'span.sg-toolcall__summary', 'logs/build.log', 97.1, 87.0],
     ['tool-call-record', 'span.sg-toolcall__summary', 'useOverlayLifecycle', 154.1, 155.3],
     ['tool-call-record', 'span.sg-toolcall__summary', 'pnpm test', 48.0, 34.2], ['task-list', 'span.sg-toolcall__summary', 'README.md', 41.7, 30.5, 2],
+    /* no width at all on macOS, before the spacing too */
+    ['tool-call-record', 'span.sg-toolcall__summary', 'src/components', null, 0, 1, 'gone'],
     ['task-list', 'span.sg-toolcall__summary', 'package.json', 51.4, 42.5],
     ['task-list-wrap', 'span.sg-tasklist__name', '에이전트 라우팅에 관한 최근 조사 논문 세 편을 찾아 각각 일을 어떻게 나누는지 요약하기', 430.5, 437.1],
     ['task-list-wrap', 'span.sg-tasklist__name', 'reports/2026-q4/costs.xlsx의 비용을 지난 분기와 비교하기', 268.7, 277],
@@ -122,6 +125,8 @@ const KNOWN = [
     ['long-buttons', 'span.', LONG, 615.2, 639.8], ['long-buttons', 'span.', '아주 긴 이름을 가진', 79.4, 81],
     ['long-tabs', 'span.sg-tabbar__label', LONG, 513.4, 552.1, 2], ['long-seg', 'span.sg-segmented__label', LONG, 565.0, 591.9, 2],
     ['long-list', 'ul.sg-list', '아주 긴 이름을 가진 장소 — Ver', 7.5, 10.4, 1, 'cut'], ['long-list', 'span.sg-list-item__title', LONG, 615.1, 630.7],
+    /* a row whose trailing text takes all but 5 px of it already: the spacing takes the rest */
+    ['long-list', 'span.sg-list-item__title', LONG, 0, 0, 1, 'gone'], ['long-list', 'span.sg-list-item__subtitle', LONG, 0, 0, 1, 'gone'],
     ['long-choice', 'span.sg-list-item__title', `A · ${LONG}`, 709.7, 723.9], ['long-choice', 'span.sg-list-item__subtitle', LONG, 520.0, 520.4],
     ['long-choice', 'span.sg-list-item__title', `B · ${LONG}`, 708.5, 724.5], ['long-choice', 'span.sg-list-item__title', `C · ${LONG}`, 685.4, 701.1],
     ['long-chips', 'span.sg-chip__label', LONG, 449.2, 470.9], ['long-tags', 'span.sg-tag__label', 'run 20261125-052849-1ff2 · #3', 137.3, 147.5],
@@ -162,12 +167,16 @@ for (const id of PAGES.length ? PAGES : ALL_PAGES) for (const width of [1280, 39
         if (!rects.length) return null;
         const t = { l: Math.min(...rects.map((q) => q.left)), r: Math.max(...rects.map((q) => q.right)), t: Math.min(...rects.map((q) => q.top)), b: Math.max(...rects.map((q) => q.bottom)) };
         const past = (b, x = true, y = true) => Math.max(x ? b.left - t.l : 0, x ? t.r - b.right : 0, y ? b.top - t.t : 0, y ? t.b - b.bottom : 0);
+        const hides = (v) => v === 'hidden' || v === 'clip';
+        /* a panel folded shut, or words for a screen reader alone: not text anyone sees, whatever a box inside does to it */
+        for (let a = n.parentElement; a && a !== document.body; a = a.parentElement) {
+          const s = getComputedStyle(a), b = a.getBoundingClientRect();
+          if (!['contents', 'inline'].includes(s.display) && (hides(s.overflowX) || hides(s.overflowY)) && (b.width <= 1 || b.height <= 1)) return null;
+        }
         let boxed = false;
         for (let a = n.parentElement; a && a !== document.body; a = a.parentElement) {
-          const s = getComputedStyle(a), b = a.getBoundingClientRect(), hides = (v) => v === 'hidden' || v === 'clip', scrolls = (v) => v === 'auto' || v === 'scroll';
+          const s = getComputedStyle(a), b = a.getBoundingClientRect(), scrolls = (v) => v === 'auto' || v === 'scroll';
           if (s.display === 'contents' || s.display === 'inline') continue;
-          /* a panel folded shut, or words for a screen reader alone: not text anyone sees */
-          if ((hides(s.overflowX) || hides(s.overflowY)) && (b.width <= 1 || b.height <= 1)) return null;
           const more = hides(s.overflowX) && (s.textOverflow === 'ellipsis' || s.webkitLineClamp !== 'none');
           if (more && s.webkitLineClamp === 'none') {
             const px = (k) => parseFloat(s[k]), over = past({ left: b.left + px('borderLeftWidth') + px('paddingLeft'), right: b.right - px('borderRightWidth') - px('paddingRight') }, true, false);
@@ -205,7 +214,8 @@ for (const id of PAGES.length ? PAGES : ALL_PAGES) for (const width of [1280, 39
           const el = n.parentElement;
           /* a separator alone (the “·” clipped at the end of a wrapped line on purpose) says nothing */
           if (!/[\p{L}\p{N}]/u.test(n.data) || skip(el) || !el.closest('.demo, [data-demo], [data-lab]') || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
-          const now = this.clip(n);
+          /* text that was shown and is not any more, by the spacing alone */
+          const now = this.clip(n) ?? (this.seen.has(n) ? { state: 'gone', by: 0, box: el } : null);
           if (!now || !this.worse(n, now)) continue;
           now.box.setAttribute(`data-e2e-spaced-${out.length}`, ''); el.setAttribute(`data-e2e-text-${out.length}`, '');
           out.push({ state: now.state, i: out.length, by: +now.by.toFixed(2), text: this.said(n.data), at: `${now.box.tagName.toLowerCase()}.${[...now.box.classList].join('.')}`, demo: el.closest('[data-demo]')?.dataset.demo ?? el.closest('[data-lab]')?.dataset.lab ?? el.closest('section')?.id ?? '-' });
