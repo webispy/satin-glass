@@ -66,14 +66,17 @@ export const bundlers = {
   },
 };
 
-/* a page's worth, the heaviest of each kind, then every category (which has every component) and the lot */
-const names = ['ThemeProvider, Button', 'Select', 'DatePicker', 'Dialog', 'LineChart', 'DataTable', 'ThemeProvider, Button, DataTable', 'LogView', 'Composer'];
+/* the floor (a plain function, which a server component may call, and the smallest component), a page's worth, the
+   heaviest of each kind, then every category (which has every component) and the lot */
+const names = ['niceTicks', 'Spinner', 'ThemeProvider, Button', 'Select', 'DatePicker', 'Dialog', 'LineChart', 'DataTable', 'ThemeProvider, Button, DataTable', 'LogView', 'Composer'];
 /* the package's entry points other than the root: `@satin-glass/react/data` … */
 const categories = Object.keys(JSON.parse(readFileSync(`${ROOT}packages/react/package.json`, 'utf8')).exports).filter((e) => /^\.\/[\w-]+$/.test(e)).map((e) => e.slice(2)).sort();
 const imports = () => {
   const from = (entry) => JSON.stringify(`@satin-glass/react${entry}`);
   return Object.fromEntries([
     ...names.map((n) => [n, `export { ${n} } from ${from('')}`]),
+    /* the tokens' floor: motion only, without the palette and the themes (#819) */
+    ['springs from @satin-glass/tokens', `export { springs } from "@satin-glass/tokens"`],
     ...categories.map((c) => [`all of ${c}`, `export * from ${from(`/${c}`)}`]),
     ['everything', `export * from ${from('')}`],
   ]);
@@ -100,12 +103,12 @@ sizes are in the README at the tag, on the line that starts with "Size" (for exa
 
 ## Components
 
-What an import from \`@satin-glass/react\` adds to an app, bundled and minified, without React. An app that uses several
-components pays for what they share once, so the rows do not add up.
+What an import from \`@satin-glass/react\` (or the package a row names) adds to an app, bundled and minified, without
+React. An app that uses several components pays for what they share once, so the rows do not add up.
 
 | Import | esbuild | Vite (Rolldown) |
 |---|---:|---:|
-${js.map(([k, v]) => `| ${k.startsWith('all of ') ? `Everything in \`${k.slice(7)}\`` : k === 'everything' ? 'Every component' : k.split(', ').map((x) => `\`${x}\``).join(', ')} | ${n(v.esbuild)} | ${n(v.rolldown)} |`).join('\n')}
+${js.map(([k, v]) => `| ${k.startsWith('all of ') ? `Everything in \`${k.slice(7)}\`` : k === 'everything' ? 'Every component' : k.includes(' from ') ? k.split(' from ').map((x) => `\`${x}\``).join(' from ') : k.split(', ').map((x) => `\`${x}\``).join(', ')} | ${n(v.esbuild)} | ${n(v.rolldown)} |`).join('\n')}
 
 ## Stylesheets
 

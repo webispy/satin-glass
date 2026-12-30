@@ -987,11 +987,11 @@
   "description": "",
   "props": [
    {
-    "name": "rel",
-    "type": "string",
+    "name": "loading",
+    "type": "boolean",
     "required": false,
     "default": null,
-    "description": "With `href`: how the linked page relates to this one, e.g. 'noopener'."
+    "description": "Shows a spinner in place of the content and sets aria-busy; while loading it cannot be pressed. A `<button>` stays focusable, unless `disabled`, so a keyboard press that starts loading keeps the focus there: it has aria-disabled and ignores clicks, Enter and Space (it neither submits nor resets a form, and a React `onClick` around it does not see the click), and a server-rendered one is natively disabled until the page hydrates. A link and a component are as with `disabled`, on the server too, and a React `onClick` around them still sees the click."
    },
    {
     "name": "variant",
@@ -999,6 +999,13 @@
     "required": false,
     "default": "'plain'",
     "description": "The look, from most to least emphasis: filled, tinted, glass (on glass, over content), neutral, plain (no background). A button that turns something on and off (`aria-pressed`) is plain or neutral: only those two show the pressed state."
+   },
+   {
+    "name": "rel",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "With `href`: how the linked page relates to this one, e.g. 'noopener'."
    },
    {
     "name": "tone",
@@ -1062,13 +1069,6 @@
     "required": false,
     "default": null,
     "description": "Cannot be pressed. A `<button>` is natively disabled. A link loses its `href`, has aria-disabled, and its click does nothing. A component given as `component` has aria-disabled and its click's default prevented."
-   },
-   {
-    "name": "loading",
-    "type": "boolean",
-    "required": false,
-    "default": null,
-    "description": "Shows a spinner in place of the content and sets aria-busy; while loading it cannot be pressed. A `<button>` stays focusable, unless `disabled`, so a keyboard press that starts loading keeps the focus there: it has aria-disabled and ignores clicks, Enter and Space (it neither submits nor resets a form, and a React `onClick` around it does not see the click), and a server-rendered one is natively disabled until the page hydrates. A link and a component are as with `disabled`, on the server too, and a React `onClick` around them still sees the click."
    },
    {
     "name": "icon",
@@ -4855,6 +4855,14 @@
     "common": true
    },
    {
+    "name": "value",
+    "type": "Date | null",
+    "required": false,
+    "default": null,
+    "description": "The current value (controlled). Use with `onChange`.",
+    "common": true
+   },
+   {
     "name": "min",
     "type": "Date",
     "required": false,
@@ -4882,14 +4890,6 @@
     "required": false,
     "default": null,
     "description": "Called with the new value when the user changes it.",
-    "common": true
-   },
-   {
-    "name": "value",
-    "type": "Date | null",
-    "required": false,
-    "default": null,
-    "description": "The current value (controlled). Use with `onChange`.",
     "common": true
    },
    {
@@ -5286,6 +5286,14 @@
     "description": "How the month and year are picked: grids (default) or wheels."
    },
    {
+    "name": "value",
+    "type": "DateRange | null",
+    "required": false,
+    "default": null,
+    "description": "The current value (controlled). Use with `onChange`.",
+    "common": true
+   },
+   {
     "name": "defaultValue",
     "type": "DateRange | null",
     "required": false,
@@ -5306,14 +5314,6 @@
     "required": false,
     "default": null,
     "description": "What the two days are called (check-in / check-out); default \"start date\" / \"end date\" (시작일 / 종료일 in Korean), also for a blank one."
-   },
-   {
-    "name": "value",
-    "type": "DateRange | null",
-    "required": false,
-    "default": null,
-    "description": "The current value (controlled). Use with `onChange`.",
-    "common": true
    },
    {
     "name": "maxLength",
@@ -5742,6 +5742,13 @@
     "description": "Shown, but the time cannot be changed (an alarm that is off)."
    },
    {
+    "name": "value",
+    "type": "string | null",
+    "required": false,
+    "default": null,
+    "description": "The time as \"HH:mm\", 24-hour (controlled). Use with `onChange`. \"9:05\" and \"09:05:30\" are read as 09:05; a value that is not a time of day (\"25:99\") counts as none."
+   },
+   {
     "name": "defaultValue",
     "type": "string | null",
     "required": false,
@@ -5756,13 +5763,6 @@
     "default": null,
     "description": "Called with the new value when the user changes it.",
     "common": true
-   },
-   {
-    "name": "value",
-    "type": "string | null",
-    "required": false,
-    "default": null,
-    "description": "The time as \"HH:mm\", 24-hour (controlled). Use with `onChange`. \"9:05\" and \"09:05:30\" are read as 09:05; a value that is not a time of day (\"25:99\") counts as none."
    },
    {
     "name": "locale",
@@ -8940,7 +8940,7 @@
    },
    {
     "name": "axis",
-    "type": "\"time\" | \"value\"",
+    "type": "\"value\" | \"time\"",
     "required": false,
     "default": "'time'",
     "description": "What the axis measures: 'time' (default), `items` being SpanItems with `startedAt` and `endedAt`; 'value', `items` being SpanValueItems with a numeric `start` and `end`."
@@ -13115,11 +13115,11 @@
   "description": "An icon's button that is a link: an `<a>` with an `href`.",
   "props": [
    {
-    "name": "rel",
-    "type": "string",
+    "name": "loading",
+    "type": "boolean",
     "required": false,
     "default": null,
-    "description": "How the linked page relates to this one, e.g. 'noopener'."
+    "description": "Shows a spinner in place of the content and sets aria-busy; while loading it cannot be pressed. A `<button>` stays focusable, unless `disabled`, so a keyboard press that starts loading keeps the focus there: it has aria-disabled and ignores clicks, Enter and Space (it neither submits nor resets a form, and a React `onClick` around it does not see the click), and a server-rendered one is natively disabled until the page hydrates. A link and a component are as with `disabled`, on the server too, and a React `onClick` around them still sees the click."
    },
    {
     "name": "variant",
@@ -13127,6 +13127,13 @@
     "required": false,
     "default": null,
     "description": "The look, from most to least emphasis: filled, tinted, glass (on glass, over content), neutral, plain (no background). A button that turns something on and off (`aria-pressed`) is plain or neutral: only those two show the pressed state."
+   },
+   {
+    "name": "rel",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "How the linked page relates to this one, e.g. 'noopener'."
    },
    {
     "name": "tone",
@@ -13192,13 +13199,6 @@
     "description": "Cannot be pressed. A `<button>` is natively disabled. A link loses its `href`, has aria-disabled, and its click does nothing. A component given as `component` has aria-disabled and its click's default prevented."
    },
    {
-    "name": "loading",
-    "type": "boolean",
-    "required": false,
-    "default": null,
-    "description": "Shows a spinner in place of the content and sets aria-busy; while loading it cannot be pressed. A `<button>` stays focusable, unless `disabled`, so a keyboard press that starts loading keeps the focus there: it has aria-disabled and ignores clicks, Enter and Space (it neither submits nor resets a form, and a React `onClick` around it does not see the click), and a server-rendered one is natively disabled until the page hydrates. A link and a component are as with `disabled`, on the server too, and a React `onClick` around them still sees the click."
-   },
-   {
     "name": "icon",
     "type": "ReactNode",
     "required": true,
@@ -13246,6 +13246,13 @@
     "description": "The accessible name, also shown as the browser's tooltip (`title`) unless one is given. As a Tooltip's trigger it is left out, and the Tooltip shows instead."
    },
    {
+    "name": "loading",
+    "type": "boolean",
+    "required": false,
+    "default": null,
+    "description": "Shows a spinner in place of the content and sets aria-busy; while loading it cannot be pressed. A `<button>` stays focusable, unless `disabled`, so a keyboard press that starts loading keeps the focus there: it has aria-disabled and ignores clicks, Enter and Space (it neither submits nor resets a form, and a React `onClick` around it does not see the click), and a server-rendered one is natively disabled until the page hydrates. A link and a component are as with `disabled`, on the server too, and a React `onClick` around them still sees the click."
+   },
+   {
     "name": "variant",
     "type": "ButtonVariant",
     "required": false,
@@ -13286,13 +13293,6 @@
     "required": false,
     "default": null,
     "description": "Cannot be pressed. A `<button>` is natively disabled. A link loses its `href`, has aria-disabled, and its click does nothing. A component given as `component` has aria-disabled and its click's default prevented."
-   },
-   {
-    "name": "loading",
-    "type": "boolean",
-    "required": false,
-    "default": null,
-    "description": "Shows a spinner in place of the content and sets aria-busy; while loading it cannot be pressed. A `<button>` stays focusable, unless `disabled`, so a keyboard press that starts loading keeps the focus there: it has aria-disabled and ignores clicks, Enter and Space (it neither submits nor resets a form, and a React `onClick` around it does not see the click), and a server-rendered one is natively disabled until the page hydrates. A link and a component are as with `disabled`, on the server too, and a React `onClick` around them still sees the click."
    },
    {
     "name": "component",

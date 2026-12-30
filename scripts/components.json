@@ -139,6 +139,7 @@
     "waapi:play",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -346,6 +347,7 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -444,6 +446,7 @@
     "waapi:play",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
@@ -556,6 +559,7 @@
     "utils:cx",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
@@ -719,6 +723,7 @@
     "waapi:play",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -880,6 +885,7 @@
     "utils:useIsoLayoutEffect",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
@@ -1016,6 +1022,7 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -1273,6 +1280,7 @@
     "wheel-shared:WheelBesideCtx",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -1412,6 +1420,7 @@
     "utils:warnOnce",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
@@ -1499,6 +1508,7 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
@@ -1842,6 +1852,7 @@
     "utils:cx",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
@@ -1941,6 +1952,7 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -2096,6 +2108,7 @@
     "utils:cx",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -2279,6 +2292,7 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -2370,6 +2384,7 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -2517,6 +2532,7 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -2685,6 +2701,7 @@
     "waapi:play",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -2944,6 +2961,7 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -3291,6 +3309,7 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -3551,6 +3570,7 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -3800,6 +3820,7 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -4055,6 +4076,7 @@
     "wheel-shared:timeLocale",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -4316,6 +4338,7 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -4444,6 +4467,7 @@
     "utils:useIsoLayoutEffect",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
@@ -4576,6 +4600,7 @@
     "waapi:play",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -4743,6 +4768,7 @@
     "utils:refInProps",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
@@ -4943,6 +4969,7 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
@@ -5322,6 +5349,7 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -5467,6 +5495,7 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
@@ -5557,6 +5586,7 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -5789,6 +5819,7 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -5915,6 +5946,7 @@
     "waapi:play",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
@@ -6241,6 +6273,7 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -6429,6 +6462,7 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
@@ -6520,6 +6554,7 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
@@ -6613,6 +6648,7 @@
     "waapi:play",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
@@ -6700,6 +6736,7 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -6878,6 +6915,7 @@
     "waapi:animationsOf",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -6969,6 +7007,7 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
@@ -7052,6 +7091,7 @@
     "utils:useMergedRefs",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
@@ -7126,6 +7166,7 @@
     "utils:useMergedRefs",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -7479,6 +7520,7 @@
     "utils:useIsoLayoutEffect",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
@@ -7582,6 +7624,7 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -7783,6 +7826,7 @@
     "utils:useResettable",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
@@ -7876,6 +7920,7 @@
     "utils:warnOnce",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -8050,6 +8095,7 @@
     "utils:useIsoLayoutEffect",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
@@ -8191,6 +8237,7 @@
     "utils:cx",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -8477,6 +8524,7 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -8647,6 +8695,7 @@
     "utils:warnOnce",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -9167,6 +9216,7 @@
     "utils:cx",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -9334,6 +9384,7 @@
     "utils:warnOnce",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
@@ -9509,6 +9560,7 @@
     "utils:cx",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
@@ -9574,6 +9626,7 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
@@ -9671,6 +9724,7 @@
     "utils:useIsoLayoutEffect",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -9745,6 +9799,7 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -9923,6 +9978,7 @@
     "utils:useMergedRefs",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
@@ -9976,6 +10032,7 @@
     "utils:cx",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -10190,6 +10247,7 @@
     "utils:useLatest",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
@@ -10415,6 +10473,7 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -10492,6 +10551,7 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -10675,6 +10735,7 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -10848,6 +10909,7 @@
     "words:clean",
     "words:deepMerge",
     "words:en",
+    "words:freeze",
     "words:ko",
     "words:languageOf",
     "words:mergeMessages",
@@ -10944,6 +11006,7 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -11107,6 +11170,7 @@
     "wheel:TimeDraft",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -11254,6 +11318,7 @@
     "wheel:TimeDraft",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -11369,6 +11434,7 @@
     "utils:cx",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -11477,6 +11543,7 @@
     "waapi:play",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -11618,6 +11685,7 @@
     "utils:useStableId",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -11820,6 +11888,7 @@
     "utils:warnOnce",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -11963,6 +12032,7 @@
     "waapi:animationsOf",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:isSupplied",
     "words:ko",
     "words:languageOf",
@@ -12053,6 +12123,7 @@
     "utils:useIsoLayoutEffect",
     "words:cached",
     "words:en",
+    "words:freeze",
     "words:ko",
     "words:languageOf",
     "words:messagesFor",
@@ -12298,6 +12369,7 @@
     "words:cached",
     "words:clean",
     "words:en",
+    "words:freeze",
     "words:ko",
     "words:languageOf",
     "words:mergeMessages",
@@ -12519,7 +12591,7 @@
    "suites": []
   },
   "useControllable": {
-   "src": "utils.ts:137-151",
+   "src": "utils.ts:138-152",
    "category": "foundation",
    "uses": [],
    "usedBy": [
@@ -12603,7 +12675,7 @@
    "suites": []
   },
   "useImageTint": {
-   "src": "utils.ts:303-366",
+   "src": "utils.ts:304-367",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -22482,7 +22554,7 @@
    },
    {
     "name": "MessagesCtx",
-    "lines": "61-65",
+    "lines": "61-66",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -22559,7 +22631,7 @@
    },
    {
     "name": "focusLost",
-    "lines": "67-69",
+    "lines": "68-70",
     "owners": [
      "Accordion",
      "Tabs"
@@ -22567,7 +22639,7 @@
    },
    {
     "name": "drawnInside",
-    "lines": "71-72",
+    "lines": "72-73",
     "owners": [
      "Accordion",
      "SegmentedControl",
@@ -22577,7 +22649,7 @@
    },
    {
     "name": "useIsoLayoutEffect",
-    "lines": "74",
+    "lines": "75",
     "owners": [
      "Accordion",
      "ActionSheet",
@@ -22664,7 +22736,7 @@
    },
    {
     "name": "boxed",
-    "lines": "75-81",
+    "lines": "76-82",
     "owners": [
      "SplitView",
      "Wheel"
@@ -22672,7 +22744,7 @@
    },
    {
     "name": "plainTone",
-    "lines": "86-89",
+    "lines": "87-90",
     "owners": [
      "ListItem",
      "MenuItem",
@@ -22681,7 +22753,7 @@
    },
    {
     "name": "SPACE_STEPS",
-    "lines": "91-93",
+    "lines": "92-94",
     "owners": [
      "Container",
      "Grid",
@@ -22690,7 +22762,7 @@
    },
    {
     "name": "space",
-    "lines": "94-95",
+    "lines": "95-96",
     "owners": [
      "Container",
      "Grid",
@@ -22699,7 +22771,7 @@
    },
    {
     "name": "cx",
-    "lines": "97-99",
+    "lines": "98-100",
     "owners": [
      "Accordion",
      "ActionSheet",
@@ -22841,7 +22913,7 @@
    },
    {
     "name": "releaseSeed",
-    "lines": "101-110",
+    "lines": "102-111",
     "owners": [
      "Drawer",
      "NavigationStack",
@@ -22850,14 +22922,14 @@
    },
    {
     "name": "stackSeeds",
-    "lines": "111-131",
+    "lines": "112-132",
     "owners": [
      "NavigationStack"
     ]
    },
    {
     "name": "resisted",
-    "lines": "132-135",
+    "lines": "133-136",
     "owners": [
      "Drawer",
      "Sheet"
@@ -22865,14 +22937,14 @@
    },
    {
     "name": "useControllable",
-    "lines": "137-151",
+    "lines": "138-152",
     "owners": [
      "useControllable"
     ]
    },
    {
     "name": "useLatest",
-    "lines": "155-164",
+    "lines": "156-165",
     "owners": [
      "ActionSheet",
      "AttachmentCard",
@@ -22919,7 +22991,7 @@
    },
    {
     "name": "useResettable",
-    "lines": "165-185",
+    "lines": "166-186",
     "owners": [
      "Calendar",
      "Checkbox",
@@ -22936,7 +23008,7 @@
    },
    {
     "name": "InTooltip",
-    "lines": "187-189",
+    "lines": "188-190",
     "owners": [
      "IconButton",
      "TabBarAction",
@@ -22945,7 +23017,7 @@
    },
    {
     "name": "chain",
-    "lines": "191-197",
+    "lines": "192-198",
     "owners": [
      "ActionSheet",
      "ChoiceList",
@@ -22968,7 +23040,7 @@
    },
    {
     "name": "refInProps",
-    "lines": "199-201",
+    "lines": "200-202",
     "owners": [
      "Accordion",
      "ActionSheet",
@@ -23039,7 +23111,7 @@
    },
    {
     "name": "refOf",
-    "lines": "202-207",
+    "lines": "203-208",
     "owners": [
      "ContextMenu",
      "HoverCard",
@@ -23048,7 +23120,7 @@
    },
    {
     "name": "mergeRefs",
-    "lines": "209-237",
+    "lines": "210-238",
     "owners": [
      "Accordion",
      "ActionSheet",
@@ -23119,7 +23191,7 @@
    },
    {
     "name": "useMergedRefs",
-    "lines": "239-244",
+    "lines": "240-245",
     "owners": [
      "AppBar",
      "ApprovalRequest",
@@ -23145,7 +23217,7 @@
    },
    {
     "name": "relFor",
-    "lines": "246-257",
+    "lines": "247-258",
     "owners": [
      "Card",
      "Link",
@@ -23156,7 +23228,7 @@
    },
    {
     "name": "idSafe",
-    "lines": "259-265",
+    "lines": "260-266",
     "owners": [
      "Accordion",
      "ActionSheet",
@@ -23222,7 +23294,7 @@
    },
    {
     "name": "useStableId",
-    "lines": "266-268",
+    "lines": "267-269",
     "owners": [
      "Accordion",
      "ActionSheet",
@@ -23288,7 +23360,7 @@
    },
    {
     "name": "ProvidedCtx",
-    "lines": "270-271",
+    "lines": "271-272",
     "owners": [
      "MediaViewer",
      "Portal",
@@ -23297,7 +23369,7 @@
    },
    {
     "name": "themeAttrs",
-    "lines": "272-278",
+    "lines": "273-279",
     "owners": [
      "MediaViewer",
      "Portal",
@@ -23306,7 +23378,7 @@
    },
    {
     "name": "noSubscribe",
-    "lines": "280",
+    "lines": "281",
     "owners": [
      "ActionSheet",
      "Badge",
@@ -23334,7 +23406,7 @@
    },
    {
     "name": "useClient",
-    "lines": "281-287",
+    "lines": "282-288",
     "owners": [
      "ActionSheet",
      "Badge",
@@ -23362,7 +23434,7 @@
    },
    {
     "name": "usePresence",
-    "lines": "289-301",
+    "lines": "290-302",
     "owners": [
      "ActionSheet",
      "Combobox",
@@ -23384,14 +23456,14 @@
    },
    {
     "name": "useImageTint",
-    "lines": "303-366",
+    "lines": "304-367",
     "owners": [
      "useImageTint"
     ]
    },
    {
     "name": "tabStop",
-    "lines": "368-374",
+    "lines": "369-375",
     "owners": [
      "ChipGroup",
      "SegmentedControl",
@@ -23401,7 +23473,7 @@
    },
    {
     "name": "INITIALS",
-    "lines": "376-380",
+    "lines": "377-381",
     "owners": [
      "Menu",
      "Select",
@@ -23411,7 +23483,7 @@
    },
    {
     "name": "startsWithTyped",
-    "lines": "381-394",
+    "lines": "382-395",
     "owners": [
      "Menu",
      "Select",
@@ -23421,7 +23493,7 @@
    },
    {
     "name": "popupLabel",
-    "lines": "396-401",
+    "lines": "397-402",
     "owners": [
      "Combobox",
      "Select"
@@ -23429,7 +23501,7 @@
    },
    {
     "name": "pickerName",
-    "lines": "403-444",
+    "lines": "404-445",
     "owners": [
      "DatePicker",
      "DateRangePicker",
@@ -23439,7 +23511,7 @@
    },
    {
     "name": "spoken",
-    "lines": "446-456",
+    "lines": "447-457",
     "owners": [
      "DatePicker",
      "DateRangePicker",
@@ -23449,7 +23521,7 @@
    },
    {
     "name": "useLabelText",
-    "lines": "458-474",
+    "lines": "459-475",
     "owners": [
      "DatePicker",
      "DateRangePicker",
@@ -23459,7 +23531,7 @@
    },
    {
     "name": "WIDGETS",
-    "lines": "476-477",
+    "lines": "477-478",
     "owners": [
      "MediaViewer",
      "MessageList"
@@ -23467,7 +23539,7 @@
    },
    {
     "name": "DEV",
-    "lines": "479-482",
+    "lines": "480-483",
     "owners": [
      "ActionSheet",
      "BarChart",
@@ -23498,7 +23570,7 @@
    },
    {
     "name": "MAX_SAID",
-    "lines": "484-487",
+    "lines": "485-488",
     "owners": [
      "CalendarHeatmap",
      "RibbonChart",
@@ -23510,7 +23582,7 @@
    },
    {
     "name": "warnOnce",
-    "lines": "488-495",
+    "lines": "489-496",
     "owners": [
      "CalendarHeatmap",
      "RibbonChart",
@@ -24039,8 +24111,86 @@
     ]
    },
    {
+    "name": "freeze",
+    "lines": "10-12",
+    "owners": [
+     "ActionSheet",
+     "ApprovalRequest",
+     "AttachmentCard",
+     "AvatarGroup",
+     "Banner",
+     "BarChart",
+     "Breadcrumbs",
+     "Calendar",
+     "CalendarHeatmap",
+     "Card",
+     "Chip",
+     "ChipGroup",
+     "Citation",
+     "CodeBlock",
+     "ColumnChooser",
+     "Combobox",
+     "Composer",
+     "ComposerSuggestions",
+     "DataTable",
+     "DatePicker",
+     "DateRangePicker",
+     "DateTimePicker",
+     "DiffView",
+     "DonutChart",
+     "Drawer",
+     "FilterBar",
+     "Heatmap",
+     "KeyValueList",
+     "LineChart",
+     "Link",
+     "LogView",
+     "MediaViewer",
+     "MenuItem",
+     "Message",
+     "MessageCopyButton",
+     "MessageList",
+     "Meter",
+     "NavigationStack",
+     "NumberField",
+     "PageControl",
+     "Pagination",
+     "Progress",
+     "QuestionRequest",
+     "RangeCalendar",
+     "RibbonChart",
+     "ScatterChart",
+     "SearchField",
+     "Select",
+     "SequenceChart",
+     "SourceList",
+     "SpanChart",
+     "Spinner",
+     "SplitView",
+     "Stat",
+     "StatusBar",
+     "Stepper",
+     "StreamStatus",
+     "TabBar",
+     "Tag",
+     "TaskItem",
+     "TextField",
+     "ThemeProvider",
+     "Thinking",
+     "TimePicker",
+     "TimeWheel",
+     "TimelineItem",
+     "Toaster",
+     "ToolCall",
+     "TransitionGraph",
+     "TreeView",
+     "VariantPager",
+     "describeWeekdays"
+    ]
+   },
+   {
     "name": "en",
-    "lines": "10-323",
+    "lines": "14-327",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -24118,7 +24268,7 @@
    },
    {
     "name": "ko",
-    "lines": "328-484",
+    "lines": "332-488",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -24196,7 +24346,7 @@
    },
    {
     "name": "cached",
-    "lines": "486-498",
+    "lines": "490-502",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -24274,7 +24424,7 @@
    },
    {
     "name": "languageOf",
-    "lines": "499-503",
+    "lines": "503-507",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -24349,11 +24499,6 @@
      "VariantPager",
      "describeWeekdays"
     ]
-   },
-   {
-    "name": "freeze",
-    "lines": "505-506",
-    "owners": []
    },
    {
     "name": "messagesFor",
@@ -24643,11 +24788,6 @@
      "ThemeProvider",
      "describeWeekdays"
     ]
-   },
-   {
-    "name": "<module>",
-    "lines": "507,507",
-    "owners": []
    }
   ]
  }

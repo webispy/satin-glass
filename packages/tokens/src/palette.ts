@@ -35,6 +35,9 @@ export function shade(hue: Hue, step: Step): Oklch {
   return { l: L[step], c: c * C[step], h: h + drift(hue, step) };
 }
 
-export const palette: Record<Hue, Record<Step, string>> = Object.fromEntries(
+/* built inside a function whose call is marked pure, as are the themes built from it (index.ts), so an app that takes
+   only the springs or the sizes leaves them out (#819): marking Object.fromEntries alone would still leave its
+   argument evaluated */
+export const palette: Record<Hue, Record<Step, string>> = /* @__PURE__ */ (() => Object.fromEntries(
   (Object.keys(HUES) as Hue[]).map((hue) => [hue, Object.fromEntries(STEPS.map((s) => [s, toHex(shade(hue, s))]))]),
-) as Record<Hue, Record<Step, string>>;
+) as Record<Hue, Record<Step, string>>)();

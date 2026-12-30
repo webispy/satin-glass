@@ -7,29 +7,32 @@ sizes are in the README at the tag, on the line that starts with "Size" (for exa
 
 ## Components
 
-What an import from `@satin-glass/react` adds to an app, bundled and minified, without React. An app that uses several
-components pays for what they share once, so the rows do not add up.
+What an import from `@satin-glass/react` (or the package a row names) adds to an app, bundled and minified, without
+React. An app that uses several components pays for what they share once, so the rows do not add up.
 
 | Import | esbuild | Vite (Rolldown) |
 |---|---:|---:|
-| `ThemeProvider`, `Button` | 18.4 | 17.9 |
-| `Select` | 38.5 | 36.8 |
-| `DatePicker` | 54.0 | 51.5 |
-| `Dialog` | 28.9 | 27.9 |
-| `LineChart` | 25.4 | 23.6 |
-| `DataTable` | 69.2 | 64.5 |
-| `ThemeProvider`, `Button`, `DataTable` | 70.3 | 65.7 |
-| `LogView` | 32.2 | 30.2 |
-| `Composer` | 34.7 | 32.2 |
-| Everything in `controls` | 42.5 | 40.8 |
-| Everything in `data` | 221.6 | 204.8 |
-| Everything in `feedback` | 24.9 | 24.3 |
-| Everything in `foundation` | 22.9 | 22.5 |
-| Everything in `layout` | 54.3 | 50.8 |
-| Everything in `navigation` | 56.5 | 53.8 |
-| Everything in `overlays` | 62.6 | 59.0 |
-| Everything in `selection` | 76.7 | 72.7 |
-| Every component | 321.1 | 296.6 |
+| `niceTicks` | 0.5 | 0.5 |
+| `Spinner` | 8.9 | 8.9 |
+| `ThemeProvider`, `Button` | 15.6 | 15.4 |
+| `Select` | 35.7 | 34.3 |
+| `DatePicker` | 51.3 | 48.9 |
+| `Dialog` | 18.8 | 17.7 |
+| `LineChart` | 22.7 | 21.0 |
+| `DataTable` | 66.4 | 62.0 |
+| `ThemeProvider`, `Button`, `DataTable` | 67.5 | 63.1 |
+| `LogView` | 29.4 | 27.7 |
+| `Composer` | 31.9 | 29.7 |
+| `springs` from `@satin-glass/tokens` | 0.3 | 0.3 |
+| Everything in `controls` | 39.7 | 38.4 |
+| Everything in `data` | 218.8 | 202.2 |
+| Everything in `feedback` | 22.1 | 21.8 |
+| Everything in `foundation` | 20.1 | 20.0 |
+| Everything in `layout` | 51.3 | 48.3 |
+| Everything in `navigation` | 53.8 | 51.3 |
+| Everything in `overlays` | 59.7 | 56.5 |
+| Everything in `selection` | 73.8 | 69.9 |
+| Every component | 318.3 | 294.0 |
 
 ## Stylesheets
 
