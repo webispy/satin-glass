@@ -38,23 +38,25 @@ export const launch = (options) => pw[engine].launch(options);
    gutter, on a machine set to show them "when scrolling", or automatically with no mouse attached. There the feature
    behind them is turned off too. A second --disable-features replaces the first, so Playwright's own list is read from
    the command it starts a browser with and kept whole; on Linux, where scrollbars are always classic, nothing changes.
-   `options` is for other settings: a caller's own ignoreDefaultArgs or --disable-features would be replaced, not merged
-   (no caller passes either) */
+   A caller's own ignoreDefaultArgs and, on macOS, its --disable-features are kept beside these; with
+   ignoreDefaultArgs true, Playwright's own list stays out */
 let ownFeatures;   /* Playwright's --disable-features, read once a worker */
 export const launchDrawn = async (options = {}) => {
   if (engine !== 'chromium') return launch(options);
-  const args = [...(options.args ?? [])];
+  const flag = '--disable-features=', given = options.ignoreDefaultArgs;
+  let args = [...(options.args ?? [])];
   if (process.platform === 'darwin') {
     ownFeatures ??= (async () => {
-      const server = await pw.chromium.launchServer(), flag = '--disable-features=';
+      const server = await pw.chromium.launchServer();
       const list = server.process().spawnargs.findLast((a) => a.startsWith(flag))?.slice(flag.length);
       await server.close();
       if (!list) throw new Error("Playwright's own --disable-features is not in the command it starts Chromium with");
       return list;
     })();
-    args.push(`--disable-features=${await ownFeatures},OverlayScrollbar`);
+    const asked = args.filter((a) => a.startsWith(flag)).map((a) => a.slice(flag.length));
+    args = [...args.filter((a) => !a.startsWith(flag)), `${flag}${[...(given === true ? [] : [await ownFeatures]), ...asked, 'OverlayScrollbar'].join(',')}`];
   }
-  return launch({ ...options, args, ignoreDefaultArgs: ['--hide-scrollbars'] });
+  return launch({ ...options, args, ignoreDefaultArgs: given === true || [...(given || []), '--hide-scrollbars'] });
 };
 
 /* an error the docs' own code logs, not an engine's report of a request refused off this machine (pw.ownError, by

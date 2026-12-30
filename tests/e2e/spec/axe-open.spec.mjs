@@ -22,11 +22,12 @@ import { scan, still } from '../axe.mjs';
 const THEMES = [['light', ''], ['dark high contrast', 'mode=dark&hc=1']], BOTH = THEMES.map(([t]) => t);
 /* findings with an issue of their own, passed over until it is closed: remove the entry with the fix. Each is one
    element of one rule, with one opener of one page open: the one `el` matches in the opener (':scope' is the opener) or
-   in the panel it opened, the `i`-th there (from 0) where it matches several. One that is not seen is printed, so none
-   outlives its fix */
+   in the panel it opened, the `i`-th there (from 0) where it matches several. `kin`: the elements axe relates to it
+   (tag and classes, as scan gives them), none when left out; the same element with another beside it is a finding. One
+   that is not seen is printed, so none outlives its fix */
 const KNOWN = [
   /* an open Select's value text is 4.44:1 on its tint in the light theme, in a list row (inline) */
-  ...['distance-unit', 'map-downloads'].map((c) => ({ rule: 'color-contrast', page: 'selection', themes: ['light'], opener: `demo-select/${c}`, el: '.sg-select__value > span:not(.sg-select__placeholder)', in: 'opener', issue: '#789, R-481' })),
+  ...['distance-unit', 'map-downloads'].map((c) => ({ rule: 'color-contrast', page: 'selection', themes: ['light'], opener: `demo-select/${c}`, el: '.sg-select__value > span:not(.sg-select__placeholder)', in: 'opener', kin: ['button.sg-select.sg-select--inline', 'ul.sg-list'], issue: '#789, R-481' })),
   /* a Select's list long enough to scroll: the box that scrolls is inside the listbox, not the listbox its button controls,
      which axe would pass over. The arrow keys do bring every option into view */
   { rule: 'scrollable-region-focusable', page: 'selection', themes: BOTH, opener: 'demo-select/region', el: ':scope > [data-sg-content]', in: 'panel', issue: '#858' },
@@ -37,12 +38,12 @@ const KNOWN = [
   /* the deploy log in its drawer scrolls, and nothing in it takes the focus */
   { rule: 'scrollable-region-focusable', page: 'overlays', themes: BOTH, opener: '[data-case="open-logs"]', el: '.console__log', in: 'panel', issue: '#858' },
   /* a place's name in its popover is an h4 that skips a level */
-  { rule: 'heading-order', page: 'showcase', themes: BOTH, opener: '[data-case="about-0"]', el: 'h4', in: 'panel', issue: '#858' },
+  { rule: 'heading-order', page: 'showcase', themes: BOTH, opener: '[data-case="about-0"]', el: 'h4', in: 'panel', kin: ['h2.sg-list-section__header'], issue: '#858' },
   /* A2UI's own examples, drawn as an agent sent them: a surface that starts at h4 or h5 under the sheet's title, icon
      buttons and a slider with no name, a checkbox with an empty label */
   ...[['child-list-template', 'h4.sg-text.sg-text--title-3'], ['coffee-order', 'h5.sg-text.sg-text--headline'], ['live-invitation-builder', 'h4.sg-text.sg-text--title-3'], ['markdown-text', 'h4.sg-text.sg-text--title-3'],
-    ['shipping-status', 'h4.sg-text.sg-text--title-3'], ['software-purchase', 'h4.sg-text.sg-text--title-3'], ['step-counter', 'h5.sg-text.sg-text--headline'], ['workout-summary', 'h4.sg-text.sg-text--title-3']].map(([slug, el]) => ({ rule: 'heading-order', slug, el })),
-    ...Array.from({ length: 3 }, (_, i) => ({ rule: 'button-name', slug: 'music-player', el: 'button.sg-button--tinted', i })), { rule: 'aria-input-field-name', slug: 'music-player', el: 'div.sg-slider' }, { rule: 'label', slug: 'task-card', el: 'input.sg-check__input' },
+    ['shipping-status', 'h4.sg-text.sg-text--title-3'], ['software-purchase', 'h4.sg-text.sg-text--title-3'], ['step-counter', 'h5.sg-text.sg-text--headline'], ['workout-summary', 'h4.sg-text.sg-text--title-3']].map(([slug, el]) => ({ rule: 'heading-order', slug, el, kin: [slug === 'live-invitation-builder' ? 'h2.sg-text.sg-text--title-1' : 'h2.sg-sheet__title'] })),
+    ...Array.from({ length: 3 }, (_, i) => ({ rule: 'button-name', slug: 'music-player', el: 'button.sg-button--tinted', i })), { rule: 'aria-input-field-name', slug: 'music-player', el: 'div.sg-slider' }, { rule: 'label', slug: 'task-card', el: 'input.sg-check__input', kin: ['label.sg-check'] },
   ].map(({ slug, ...x }) => (slug ? { ...x, page: 'a2ui', themes: BOTH, opener: `.a2ui-thumb__open ${slug}`, in: 'panel', issue: '#858' } : x));
 /* openers that open nothing, on purpose: `page`, `opener` and why */
 const INERT = [
@@ -197,6 +198,12 @@ for (const id of WALKED) for (const view of ['', ...(VIEWS[id] ?? [])]) for (con
       return `${demo}/${e.dataset.case?.replace(/\s+/g, '_') ?? n}`; }); }, OPENERS);
   await load();
   const names = await mark(), plain = PLAIN.filter(here);
+  /* loaded afresh in the middle of the walk: '' when the openers are the ones it began with, in their order, or how not */
+  const again = async () => {
+    await load();
+    const got = await mark(), i = names.findIndex((n, k) => n !== got[k]);
+    return got.length === names.length && i < 0 ? '' : `${got.length} openers for ${names.length}${i < 0 ? '' : `; ${got[i] ?? 'none'} where ${names[i]} was`}; the rest not scanned`;
+  };
   const found = new Map(), used = new Set(), mine = KNOWN.filter((k) => here(k) && k.themes.includes(theme));
   const expected = Object.entries(EXPECTED[page] ?? {}).flatMap(([demo, list]) => list.split(' ').map((x) => `${demo}/${x}`)), had = names.map(() => 'nothing');
   /* each opener with its panel, against EXPECTED: what is missing, and what is there without a word of it */
@@ -229,8 +236,9 @@ for (const id of WALKED) for (const view of ['', ...(VIEWS[id] ?? [])]) for (con
     const left = mine.filter((k) => k.opener === name);
     for (const x of await scan(p, { known: left })) for (const n of x.nodes) {
       if (n.rest) continue;
-      if (n.known.length) { for (const k of n.known) used.add(left[k]); continue; }
-      found.set(`${x.id} [${x.impact}] with ${name} open: ${n.at}`, `${n.el}${n.related.length ? `, with ${n.related.join(', ')}` : ''}`);
+      const as = n.known.map((k) => left[k]).filter((k) => n.kin.every((e) => (k.kin ?? []).includes(e)));
+      if (as.length) { for (const k of as) used.add(k); continue; }
+      found.set(`${x.id} [${x.impact}] with ${name} open: ${n.at}`, `${n.el}${n.related.length ? `, with ${n.related.join(', ')} (${n.kin.join(', ')})` : ''}`);
     }
   };
   const now = (loc) => loc.evaluate((e, overlay) => { window.__overlays = new Set([...document.querySelectorAll(overlay)].filter((x) => x.checkVisibility({ opacityProperty: true, visibilityProperty: true }))); document.querySelector('[data-e2e-opener]')?.removeAttribute('data-e2e-opener'); e.setAttribute('data-e2e-opener', 'now'); }, OVERLAY);
@@ -238,7 +246,7 @@ for (const id of WALKED) for (const view of ['', ...(VIEWS[id] ?? [])]) for (con
   let opened = 0;
   for (let i = 0; i < names.length; i++) {
     const name = names[i], opener = p.locator(`[data-e2e-place="${i}"]`);
-    if (!(await opener.count())) { await load(); if ((await mark()).length !== names.length) { found.set(`${name}: the page's openers changed`, 'the rest not scanned'); break; } }
+    if (!(await opener.count())) { const not = await again(); if (not) { found.set(`${name}: the page's openers changed`, not); break; } }
     const was = await state(opener), inert = INERT.find((x) => here(x) && x.opener === name);
     await now(opener);
     await opener.scrollIntoViewIfNeeded().catch(() => {});
@@ -257,7 +265,7 @@ for (const id of WALKED) for (const view of ['', ...(VIEWS[id] ?? [])]) for (con
     const back = async () => { const s = await opener.count() ? await state(opener) : null; return !!s && s.expanded === was.expanded && s.overlays === was.overlays; };
     await p.keyboard.press('Escape'); await pw.quiet(p);
     if (!(await back())) { await (await opener.count() && await opener.evaluate((e) => e.matches('tr')) ? opener.locator('.sg-table__kids') : opener).click({ timeout: 2000 }).catch(() => {}); await pw.quiet(p); }
-    if (!(await back())) { await load(); if ((await mark()).length !== names.length) { found.set(`${name}: the page's openers changed after it`, 'the rest not scanned'); break; } }
+    if (!(await back())) { const not = await again(); if (not) { found.set(`${name}: the page's openers changed after it`, not); break; } }
   }
 
   let more = 0, all = 0;
