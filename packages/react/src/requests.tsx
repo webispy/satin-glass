@@ -19,7 +19,9 @@ import { animate, loop, prefersReducedMotion, Spring } from '@satin-glass/core';
 import { cx, useMergedRefs, useIsoLayoutEffect, useStableId } from './utils';
 import { ErrorIcon } from './icons';
 import { isSupplied, useLocaleOf, useMessages } from './messages';
-import { Button, StatusDot, TextField } from './controls';
+import { Button } from './button';
+import { StatusDot } from './statusdot';
+import { TextField } from './textfield';
 import { ElapsedClock, activeIn, usable, wordsLocale } from './elapsed';
 
 /** what the user decided: allow this once, allow it always (within the `alwaysScope` the app named), or deny it */

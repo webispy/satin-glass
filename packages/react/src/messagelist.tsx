@@ -18,7 +18,8 @@ import {
 import { flushSync } from 'react-dom';
 import { easing, timing, holdsFocus, isFocused, activeIn, focusables } from '@satin-glass/core';
 import { cx, useIsoLayoutEffect, WIDGETS } from './utils';
-import { Button, Spinner } from './controls';
+import { Button } from './button';
+import { Spinner } from './spinner';
 import { ErrorIcon } from './icons';
 import { useLocaleOf, useMessages } from './messages';
 import { anchorsPanelIn } from './overlay-hooks';

@@ -7,7 +7,7 @@ import { forwardRef, useContext, useEffect, useMemo, useRef, useState, type HTML
 import { Spring, animate, loop, prefersReducedMotion, pushLayer, trapFocus, timing, easing, isFocused, deepActive, containsDeep, closestDeep, eventOrigin, eventWithin, nativeDragWins } from '@satin-glass/core';
 import { chain, cx, mergeRefs, useControllable, useIsoLayoutEffect, useLatest, ProvidedCtx, themeAttrs, WIDGETS } from './utils';
 import { Portal, useTheme } from './foundation';
-import { IconButton } from './controls';
+import { IconButton } from './button';
 import { INERT } from './inert';
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from './icons';
 import { useOverlayLifecycle, useRelease, type CloseReason } from './overlay-hooks';

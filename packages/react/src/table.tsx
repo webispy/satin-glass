@@ -24,7 +24,7 @@ import { blank, repeated, useDevWarning } from './dev-warning';
 import { Tooltip } from './feedback';
 import { Skeleton } from './skeleton';
 import { Checkbox } from './selection';
-import { Button, IconButton, type ButtonVariant } from './controls';
+import { Button, IconButton, type ButtonVariant } from './button';
 import { activeIn, moveFold, moveRows, newFold, settleFold, type FoldRun } from './elapsed';
 import { INERT } from './inert';
 import { NumberField } from './number';

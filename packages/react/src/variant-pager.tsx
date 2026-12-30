@@ -1,7 +1,7 @@
 /* VariantPager (#24): moving between versions of an answer after a retry or an edit ("2 / 3"), for a Message's actions.
    Controlled: the app holds the versions and which one is shown; the pager asks for another and shows the one given. */
 import { forwardRef, useEffect, useMemo, useRef, useState, type HTMLAttributes, type MouseEvent } from 'react';
-import { IconButton } from './controls';
+import { IconButton } from './button';
 import { ChevronLeftIcon, ChevronRightIcon } from './icons';
 import { useMessages } from './messages';
 import { cx, mergeRefs, useIsoLayoutEffect } from './utils';

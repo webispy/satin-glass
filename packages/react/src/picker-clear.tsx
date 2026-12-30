@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useIsoLayoutEffect } from './utils';
 import { fallbackLang, isSupplied } from './messages';
 import type { Messages } from './words';
-import { Button } from './controls';
+import { Button } from './button';
 
 /** Whether the panel shows Clear: decided as it opens (the picker offers it and has a value) and kept until it opens
     again, so the button does not vanish from under the focus when the value goes, and the panel does not change its

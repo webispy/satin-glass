@@ -2,8 +2,8 @@
    from the springs. `tsx scripts/motion-doc.ts` rewrites the block between the markers; `--check` (run by the
    build) fails when the document is out of date. The formulas for the personality effects mirror the components:
      segmented / tab indicator   height  1 - squash                     (core/src/bridge.ts)
-     switch knob on arrival      width   1 - squash × 1.1               (react/src/controls.tsx)
-     slider knob, fast drag      width   1 + gel × 1.6                  (react/src/controls.tsx)
+     switch knob on arrival      width   1 - squash × 1.1               (react/src/switch.tsx)
+     slider knob, fast drag      width   1 + gel × 1.6                  (react/src/slider.tsx)
      menu bloom start            1 - (1 - f) × (0.45 + 0.55 × squash / 0.14), at least 0.15, f = 0.6 × 0.3
                                                                         (core/src/overlay.ts) */
 import { readFileSync, writeFileSync } from 'node:fs';

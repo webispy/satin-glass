@@ -10,7 +10,7 @@
 import { forwardRef, useDeferredValue, useRef, type HTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode, type Ref, type RefObject } from 'react';
 import { animate, fade, prefersReducedMotion, timing, activeIn } from '@satin-glass/core';
 import { cx, dataAttrs, focusLost, type DataAttributes, tabStop, useControllable, useIsoLayoutEffect, useStableId } from './utils';
-import { Badge } from './controls';
+import { Badge } from './badge';
 import { BadgeSlot } from './badge-slot';
 import { useBridge } from './use-bridge';
 import { play } from './waapi';

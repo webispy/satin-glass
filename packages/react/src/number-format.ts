@@ -217,3 +217,10 @@ export const formatBytes = (bytes: number | undefined, locale: string, digits = 
   if (i < UNITS.length - 1 && Number(v.toPrecision(digits)) >= 1000) { v /= 1000; i++; }
   return numberFormat(locale, { style: 'unit', unit: UNITS[i], unitDisplay: 'short', maximumSignificantDigits: digits }).format(v);
 };
+
+/* a number as a form sends it: plain digits, empty when it is not a finite one */
+export const entry = (v: number) => (Number.isFinite(v) ? plain(v) : '');
+
+/* a step that is not a positive finite number (0, negative, NaN, Infinity) is ignored, as a range input ignores it:
+   one step is 1. A step of 0 would make every value NaN (Slider) or a press do nothing (Stepper) */
+export const validStep = (step: number | undefined) => (step !== undefined && Number.isFinite(step) && step > 0 ? step : 1);

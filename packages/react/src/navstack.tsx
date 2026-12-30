@@ -11,7 +11,7 @@ import { animate, drag, fade, prefersReducedMotion, springTiming, timing, deepAc
 import { cx, mergeRefs, stackSeeds, useIsoLayoutEffect, useLatest } from './utils';
 import { AppBar, type AppBarProps } from './layout';
 import { emptySlot } from './badge-slot';
-import { Button } from './controls';
+import { Button } from './button';
 import { ChevronLeftIcon } from './icons';
 import { INERT } from './inert';
 import { useMessages, useWordLang } from './messages';

@@ -22,7 +22,7 @@ import { createContext } from './context';
 import { cx, mergeRefs, useStableId } from './utils';
 import { CheckIcon } from './icons';
 import { isSupplied, useLocaleOf, useMessages } from './messages';
-import { StatusDot } from './controls';
+import { StatusDot } from './statusdot';
 import { ElapsedClock, formatSpan, spanOf, usable, wordsLocale, timeLangOf } from './elapsed';
 import { useRows, type RowPhase } from './rows';
 

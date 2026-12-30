@@ -8,7 +8,7 @@
    and several controls. */
 import { forwardRef, useCallback, useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type MouseEvent, type ReactNode, type Ref } from 'react';
 import { cx, useMergedRefs, useIsoLayoutEffect, useLatest, useStableId } from './utils';
-import { IconButton } from './controls';
+import { IconButton } from './button';
 import { ChevronDownIcon, CloseIcon, ErrorIcon } from './icons';
 import { useLocaleOf, useMessages } from './messages';
 import { focusIn } from './copy';

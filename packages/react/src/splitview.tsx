@@ -9,7 +9,7 @@ import { animate, drag, holdsFocus, isFocused, motionFor, prefersReducedMotion }
 import { boxed, cx, DirCtx, mergeRefs, useIsoLayoutEffect, useStableId, useLatest } from './utils';
 import { Sheet } from './overlays';
 import { Drawer } from './drawer';
-import { IconButton } from './controls';
+import { IconButton } from './button';
 import { CloseIcon } from './icons';
 import { useMessages } from './messages';
 import { INERT } from './inert';
