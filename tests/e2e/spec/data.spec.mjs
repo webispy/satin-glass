@@ -156,11 +156,14 @@ test.describe('navigation', () => {
 
   /* (#733) the stylesheet alone, with no ThemeProvider around a control: its focus is still seen */
   test('a control outside any theme has its focus ring', async ({ newPage }) => {
-    const p = await newPage(); await go(p, 'buttons');
+    /* (the Buttons page has no [data-demo]: `go` would wait its whole 10 s for one; a page that failed to load has
+       buttons too, in an alert) */
+    const p = await newPage(); await p.goto(U('buttons'));
+    const came = await pw.until(p, () => !!document.querySelector('.docs__page:not([role=alert]) .sg-button'), null, { max: 10000 }); await settle(p, 900);
     await p.evaluate(() => { const d = document.createElement('div'); d.id = 'bare'; d.style.cssText = 'position:fixed;top:0;left:0;z-index:99'; d.innerHTML = '<input><button class="sg-button">x</button>'; document.body.prepend(d); d.firstElementChild.focus(); });
     await p.keyboard.press(p.context().browser().browserType().name() === 'webkit' ? 'Alt+Tab' : 'Tab');
     const o = await p.evaluate(() => { const e = document.querySelector('#bare button'), c = getComputedStyle(e); return { on: document.activeElement === e, themed: !!e.closest('.sg-root'), style: c.outlineStyle, w: c.outlineWidth }; });
-    check('a 2 px outline', o.on && !o.themed && o.style === 'solid' && o.w === '2px', JSON.stringify(o));
+    check('a 2 px outline', came && o.on && !o.themed && o.style === 'solid' && o.w === '2px', JSON.stringify(o));
   });
 });
 
