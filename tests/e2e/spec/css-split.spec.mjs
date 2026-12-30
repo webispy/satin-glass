@@ -20,8 +20,11 @@
 //
 // Playwright Test (#60), split as edge.spec.mjs is (its header gives the rules): each theme and page the suite
 // compared the builds on is a test (the reversed sheets, the layered build in light, the minified build), and
-// each sheet on each page is a test, each snapshot on a page of its own as before; with BASELINE, each theme and
-// page is one more. The checks are the suite's own lines, with the same names. The stylesheets are read in the tests,
+// each sheet on each page is a test, each variant on a page of its own as before; with BASELINE, each theme and
+// page is one more. The reference in light (styles.css) is loaded once for each page and read once for every sheet, for
+// all the tests that compare with it (#862: the sheets' tests loaded it again each time, 288 times, 148 of them only to
+// find that the page shows nothing of the sheet). A test run alone loads its own. The checks are the suite's own
+// lines, with the same names. The stylesheets are read in the tests,
 // not as the file is collected, so a missing build fails the tests that need it, saying so. One fixed wait went: the
 // 300 ms after the lazy parts were brought into view and the page scrolled back to its top is now a wait for the page
 // to be still (pw.quiet, 3 s at most), before the snapshot checks again that it is settled. The page errors of every
@@ -68,8 +71,10 @@ const noon = () => {
   });
 };
 
-/* computed style of every element, keyed by its path; `only` limits it to elements a category draws */
-async function snapshot(newPage, css, page, qs, only, foreign) {
+/* computed style of every element, keyed by its path; `only` limits it to elements a category draws. One load of the
+   page, read once for each of `reads` ({ only, foreign }, or {} for every element), all in one task: `snaps` in their
+   order, and whether the page had settled in every way it is waited for */
+async function snapshots(newPage, css, page, qs, reads) {
   const p = await newPage({ viewport: { width: 1280, height: 900 } });
   await p.addInitScript(noon);
   await p.route(/\/assets\/.*\.css$/, (r) => r.fulfill({ contentType: 'text/css', body: css + '\n' + load().docsCss }));
@@ -112,20 +117,22 @@ async function snapshot(newPage, css, page, qs, only, foreign) {
   /* parts drawn only once they come near the screen ([data-lazy]: the A2UI gallery's cards) are each brought into
      view, then the page goes back to its top: otherwise which of them are drawn follows the layout, which differs
      between the variants. A drawn part stays drawn */
-  await p.evaluate(async () => {
+  const undrawn = await p.evaluate(async () => {
     const lazy = [...document.querySelectorAll('[data-lazy]')];
-    if (!lazy.length) return;
+    if (!lazy.length) return 0;
     const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     /* each drawn before the next (its replay's first parts in its frame), 2 s at most: two frames alone could pass a
        frame still empty in both variants, which would then compare equal */
-    const drawn = async (e) => { const t0 = performance.now(); while (!(e.firstElementChild?.childElementCount > 0) && performance.now() - t0 < 2000) await frame(); };
+    const empty = (e) => !(e.firstElementChild?.childElementCount > 0);
+    const drawn = async (e) => { const t0 = performance.now(); while (empty(e) && performance.now() - t0 < 2000) await frame(); };
     for (const e of lazy) { e.scrollIntoView({ block: 'center', behavior: 'instant' }); await frame(); await drawn(e); }
     scrollTo({ top: 0, behavior: 'instant' });
     await frame();
+    return lazy.filter(empty).length;
   });
   /* still after the scroll back (scroll-linked parts, lazy parts drawing), where the suite waited 300 ms: 3 s at most */
-  await pw.quiet(p, { max: 3000 });
-  const { why, snap } = await p.evaluate(({ only, foreign }) => {
+  const still = await pw.quiet(p, { max: 3000 });
+  const { why, snaps } = await p.evaluate((reads) => {
     /* in the same task as the style read, so nothing can commit between the two */
     const why = window.__sgUnsettled();
     /* in the per-category check an element's size follows its contents, which may belong to a category that is
@@ -137,34 +144,38 @@ async function snapshot(newPage, css, page, qs, only, foreign) {
     const animated = new Set();
     for (const a of document.getAnimations()) { try { a.pause(); a.currentTime = 0; } catch {} if (a.effect?.target) animated.add(a.effect.target); }
     const rx = (l) => new RegExp(`(^|\\s)sg-(${l.join('|')})(__|--|$|\\s)`);
-    const re = only ? rx(only) : null, fre = foreign?.length ? rx(foreign) : null;
-    const out = {};
     const path = (e) => { const s = []; for (; e && e !== document.body; e = e.parentElement) s.unshift(`${e.tagName}${[...e.parentElement?.children ?? []].indexOf(e)}`); return s.join('>'); };
-    for (const e of document.body.querySelectorAll('*')) {
-      /* a category's own elements, outside any component of a category that is not loaded (whose contextual rules
-         would be missing for a reason that is not a dependency of this one) */
-      if (re) {
-        if (!re.test(e.getAttribute('class') ?? '')) continue;
-        let x = e, inForeign = false; for (; x && !inForeign; x = x.parentElement) inForeign = fre?.test(x.getAttribute('class') ?? '') ?? false;
-        if (inForeign) continue;
+    const read = ({ only, foreign }) => {
+      const re = only ? rx(only) : null, fre = foreign?.length ? rx(foreign) : null;
+      const out = {};
+      for (const e of document.body.querySelectorAll('*')) {
+        /* a category's own elements, outside any component of a category that is not loaded (whose contextual rules
+           would be missing for a reason that is not a dependency of this one) */
+        if (re) {
+          if (!re.test(e.getAttribute('class') ?? '')) continue;
+          let x = e, inForeign = false; for (; x && !inForeign; x = x.parentElement) inForeign = fre?.test(x.getAttribute('class') ?? '') ?? false;
+          if (inForeign) continue;
+        }
+        const cs = getComputedStyle(e), v = [];
+        /* animation-delay is set from a shared clock (skeleton sweep); an animated element's opacity and transform
+           depend on when it started */
+        const skip = new Set(['animation-delay', ...(only ? GEOMETRY : []),
+          /* the docs column is centred with auto margins: they follow whether the page scrollbar is showing yet */
+          ...(e.classList.contains('docs__page') ? ['margin-left', 'margin-right', 'margin-inline-start', 'margin-inline-end'] : [])]);
+        for (let i = 0; i < cs.length; i++) { const k = cs[i]; if (k.startsWith('--') || skip.has(k)) continue; v.push(k + ':' + cs.getPropertyValue(k)); }
+        if (animated.has(e)) v.push('@animated');
+        for (const pe of ['::before', '::after']) { const ps = getComputedStyle(e, pe); if (ps.content && ps.content !== 'none' && ps.content !== 'normal') v.push(pe + ps.background + ps.borderRadius + ps.boxShadow + (only ? '' : ps.transform + ps.inset + ps.width + ps.height)); }
+        out[path(e)] = v.join(';');
       }
-      const cs = getComputedStyle(e), v = [];
-      /* animation-delay is set from a shared clock (skeleton sweep); an animated element's opacity and transform
-         depend on when it started */
-      const skip = new Set(['animation-delay', ...(only ? GEOMETRY : []),
-        /* the docs column is centred with auto margins: they follow whether the page scrollbar is showing yet */
-        ...(e.classList.contains('docs__page') ? ['margin-left', 'margin-right', 'margin-inline-start', 'margin-inline-end'] : [])]);
-      for (let i = 0; i < cs.length; i++) { const k = cs[i]; if (k.startsWith('--') || skip.has(k)) continue; v.push(k + ':' + cs.getPropertyValue(k)); }
-      if (animated.has(e)) v.push('@animated');
-      for (const pe of ['::before', '::after']) { const ps = getComputedStyle(e, pe); if (ps.content && ps.content !== 'none' && ps.content !== 'normal') v.push(pe + ps.background + ps.borderRadius + ps.boxShadow + (only ? '' : ps.transform + ps.inset + ps.width + ps.height)); }
-      out[path(e)] = v.join(';');
-    }
-    return { why, snap: out };
-  }, { only: only ?? null, foreign: foreign ?? null });
+      return out;
+    };
+    return { why, snaps: reads.map(read) };
+  }, reads);
   if (why) check(`still settled when the styles are read · ${page} ${qs}`, false, why);
   await p.context().close();
-  return snap;
+  return { snaps, settled: !timedOut && !why && !undrawn && still };
 }
+const snapshot = async (...args) => (await snapshots(...args)).snaps[0];
 const diff = (a, bb) => {
   const keys = Object.keys(a), bad = [];
   /* an element animating in either snapshot (an entrance still running on one side, finished on the other) has its
@@ -181,35 +192,56 @@ const diff = (a, bb) => {
   return { n: keys.length, bad };
 };
 
+/* what is compared for each sheet, and for css/data.css (`data`: its five sheets in one file, with the categories data
+   needs): the stylesheet under test and the elements read */
+const PARTS_OF = [...SHEETS.slice(1), 'data'];
+const partOf = (c) => {
+  const { cat, owned, data } = load();
+  const whole = c === 'data', deps = whole ? DEPS.data.flatMap(sheetsOf) : SHEET_DEPS[c], own = whole ? sheetsOf('data') : [c];
+  const loaded = ['foundation', ...deps, ...own], css = [...['foundation', ...deps].map((x) => cat[x]), whole ? data : cat[c]].join('\n');
+  return { css, named: whole ? DEPS.data : deps, read: { only: own.flatMap(owned), foreign: SHEETS.filter((x) => !loaded.includes(x)).flatMap(owned) } };
+};
+/* the reference of a page in light, read for every sheet at once and kept for the tests after it (they run in one
+   worker; one started again after a failure loads it again, as a test run alone does). Every element's styles are many
+   MB a page: `whole` reads them too, for the caller alone, and first, as every variant it is compared with is read (read
+   after the sheets' parts, the `inset` of 10 list items' ::before and ::after came out in px for `auto`). One that had
+   not settled is not kept, and the next test loads its own: a test fails for one still building itself, but not for a
+   lazy part still empty or a page still busy at the end of its wait, and what that load lacks would go unchecked for
+   every sheet */
+const references = new Map();
+const reference = async (newPage, page, whole = false) => {
+  const kept = references.get(page);
+  if (kept && !whole) return { parts: kept };
+  const { snaps, settled } = await snapshots(newPage, load().full, page, QS[0], [...(whole ? [{}] : []), ...PARTS_OF.map((c) => partOf(c).read)]);
+  const all = whole ? snaps.shift() : null, parts = Object.fromEntries(PARTS_OF.map((c, i) => [c, snaps[i]]));
+  if (settled) references.set(page, parts);
+  return { parts, all };
+};
+
 for (const qs of QS) for (const page of PAGES) test(`builds · ${page} ${qs}`, async ({ newPage }) => {
   const { full, reversed, layered, minified } = load();
-  const base = await snapshot(newPage, full, page, qs);
-  const r = diff(base, await snapshot(newPage, reversed, page, qs));
+  const base = qs === QS[0] ? (await reference(newPage, page, true)).all : await snapshot(newPage, full, page, qs, [{}]);
+  const r = diff(base, await snapshot(newPage, reversed, page, qs, [{}]));
   check(`reverse sheet order · ${page} ${qs}`, r.bad.length === 0, r.bad.length ? `${r.bad.length}/${r.n}: ${r.bad.slice(0, 4).join(' ;; ')}` : `${r.n} elements`);
   if (qs === QS[0]) {
-    const l = diff(base, await snapshot(newPage, layered, page, qs));
+    const l = diff(base, await snapshot(newPage, layered, page, qs, [{}]));
     check(`layered build · ${page}`, l.bad.length === 0, l.bad.length ? `${l.bad.length}/${l.n}: ${l.bad.slice(0, 4).join(' ;; ')}` : '');
   }
-  const m = diff(base, await snapshot(newPage, minified, page, qs));
+  const m = diff(base, await snapshot(newPage, minified, page, qs, [{}]));
   check(`minified build · ${page} ${qs}`, m.bad.length === 0, m.bad.length ? `${m.bad.length}/${m.n}: ${m.bad.slice(0, 4).join(' ;; ')}` : '');
 });
-/* a sheet, or css/data.css (`data`: its five sheets in one file) with the categories data needs */
-for (const c of [...SHEETS.slice(1), 'data']) for (const page of PAGES) test(`${c} · ${page}`, async ({ newPage }) => {
-  const { cat, owned, full, data } = load();
-  const whole = c === 'data', deps = whole ? DEPS.data.flatMap(sheetsOf) : SHEET_DEPS[c], own = whole ? sheetsOf('data') : [c];
-  const loaded = ['foundation', ...deps, ...own], css = [...['foundation', ...deps].map((x) => cat[x]), whole ? data : cat[c]].join('\n'), only = own.flatMap(owned);
-  const foreign = SHEETS.filter((x) => !loaded.includes(x)).flatMap(owned);
-  const a = await snapshot(newPage, full, page, QS[0], only, foreign);
+for (const c of PARTS_OF) for (const page of PAGES) test(`${c} · ${page}`, async ({ newPage }) => {
+  const a = (await reference(newPage, page)).parts[c];
   if (!Object.keys(a).length) return;
-  const r = diff(a, await snapshot(newPage, css, page, QS[0], only, foreign));
-  const named = whole ? DEPS.data : deps;
+  const { css, named, read } = partOf(c);
+  const r = diff(a, await snapshot(newPage, css, page, QS[0], [read]));
   check(`${c} with foundation${named.length ? ' + ' + named.join(' + ') : ''} · ${page}`, r.bad.length === 0, r.bad.length ? `${r.bad.length}/${r.n}: ${r.bad.slice(0, 4).join(' ;; ')}` : `${r.n} elements`);
 });
 if (process.env.BASELINE) {
   /* one-off: the regrouped bundle against the bundle from before the regrouping */
   for (const qs of QS) for (const page of PAGES) test(`same as before regrouping · ${page} ${qs}`, async ({ newPage }) => {
     const old = readFileSync(process.env.BASELINE, 'utf8');
-    const r = diff(await snapshot(newPage, old, page, qs), await snapshot(newPage, load().full, page, qs));
+    const r = diff(await snapshot(newPage, old, page, qs, [{}]), await snapshot(newPage, load().full, page, qs, [{}]));
     check(`same as before regrouping · ${page} ${qs}`, r.bad.length === 0, r.bad.length ? `${r.bad.length}/${r.n}: ${r.bad.slice(0, 4).join(' ;; ')}` : '');
   });
 }
