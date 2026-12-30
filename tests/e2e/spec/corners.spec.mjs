@@ -55,6 +55,34 @@ for (const mode of ['light', 'dark']) for (const [w, h] of [[1280, 900], [390, 8
 /* the counts each walk leaves for the last test: in the run's output folder (one per run, emptied as it starts) */
 const tally = () => join(test.info().project.outputDir, 'corners-tally');
 
+/* whether a control lies under something else for certain (a closed accordion's panel, a tab panel not shown), so that
+   a hover of it could only run out its time (2 s each; 182 of them took 371 s of the suite's 486): on the settled page,
+   the middle of what shows of each of its boxes (one a line, for a control in running text: Playwright's own hover goes
+   to the first that shows) hits another part of the docs page, where it stands and at each place that hover would
+   scroll it to (its bottom, middle and top; then it tries them again). Anything less certain is left to a real hover:
+   no box on the screen, one box in reach, or something drawn over the page (a tooltip still open, the header) */
+const buried = async (p, el) => {
+  const under = async (x, places) => {
+    const covered = () => {
+      const shown = [...x.getClientRects()].map((r) => {
+        const l = Math.max(0, r.left), t = Math.max(0, r.top);
+        return { l, t, w: Math.max(0, Math.min(innerWidth, r.right) - l), h: Math.max(0, Math.min(innerHeight, r.bottom) - t) };
+      }).filter((r) => r.w * r.h > 0.99);   /* as Playwright counts a box as showing */
+      return shown.length > 0 && !x.matches(':hover') && shown.every((r) => {
+        const at = document.elementFromPoint(r.l + r.w / 2, r.t + r.h / 2);
+        return !!at?.closest('.docs__page') && !x.contains(at);
+      });
+    };
+    for (const block of places) {
+      if (block) { x.scrollIntoView({ block, inline: block, behavior: 'instant' }); await new Promise((r) => requestAnimationFrame(r)); }
+      if (!covered()) return false;
+    }
+    return true;
+  };
+  if (!(await el.evaluate(under, [null]))) return false;
+  await settle(p);
+  return el.evaluate(under, [null, 'end', 'center', 'start']);
+};
 /* the controls unpainted at rest in a corner (marked by the scan), each hovered and checked alone: it must take the
    pointer (:hover) and compare its corner, or the check proved nothing */
 const underPointer = async (p, root) => {
@@ -65,11 +93,13 @@ const underPointer = async (p, root) => {
     const sel = `[data-corners-hover="${i}"]`, el = p.locator(sel);
     if (!(await el.isVisible())) continue;
     await el.scrollIntoViewIfNeeded();
+    /* under something else: out of reach, so no hover to check */
+    if (await buried(p, el)) { covered++; continue; }
     const err = await el.hover({ timeout: 2000 }).then(() => '', (e) => e.message.split('\n').find((l) => /intercepts|not visible|not stable|outside/.test(l)) || e.message.split('\n')[0]);
     /* its hover drawn: the transitions it starts on the control itself ended (3 s at most), where the suite waited 120 ms */
     await el.evaluate((x) => new Promise((r) => requestAnimationFrame(r)).then(() => Promise.race([Promise.all(x.getAnimations().filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime)).map((a) => a.finished.catch(() => {}))), new Promise((r) => setTimeout(r, 3000))])));
     const [over, paint] = await el.evaluate((x, paints) => [x.matches(':hover'), new Function(`return (${paints})`)()(getComputedStyle(x))], paints.toString());
-    /* under something else (a closed accordion's panel, a tab panel not shown): out of reach, so no hover to check */
+    /* the same, found by the hover itself */
     if (!over && /intercepts pointer events/.test(err)) { covered++; continue; }
     if (!over) { bad.push(`${sel} (${await el.getAttribute('class')}) did not take the pointer${err ? ': ' + err.trim().slice(0, 120) : ''}`); continue; }
     if (!paint) continue;   /* no background under the pointer either (a segment, a tab): no box in the corner */
@@ -112,6 +142,27 @@ test('fixtures', async ({ newPage }) => {
     await p.evaluate(() => document.querySelector('.fx-host').remove());
     check(`fixture: a control painted only under the pointer (${paint.split(':')[0]}), r ${r} in 22 with a 6 px gap, is ${want ? 'accepted' : 'caught'}`, want ? u.pairs > 0 && u.bad.length === 0 : u.bad.some((x) => /^fx-hb .*want 16/.test(x)), JSON.stringify(u));
   }
+  /* one under another part of the page is out of reach; one only under a stuck row, which a scroll brings clear of it, is hovered */
+  await p.evaluate(() => {
+    const host = document.createElement('div'); host.className = 'fx-host';
+    const box = (r, more = '') => `<div style="position:relative;width:200px;height:120px;border-radius:22px;background:#ddd"><button class="fx-hb" style="border-radius:${r}px">x</button>${more}</div>`;
+    host.innerHTML = `<style>.fx-hb { all: unset; position: absolute; top: 6px; right: 6px; width: 40px; height: 40px } .fx-hb:hover { background: #888 }</style>${box(22, '<div style="position:absolute;inset:0"></div>')}
+      <div class="fx-scroll" style="height:200px;overflow:auto"><div style="position:sticky;top:0;height:60px;z-index:1;background:#fff"></div>${box(22)}<div style="height:600px"></div></div>`;
+    document.querySelector('.docs__page').prepend(host); host.querySelector('.fx-scroll').scrollTop = 60;
+  });
+  const u = await underPointer(p, '.fx-host');
+  await p.evaluate(() => document.querySelector('.fx-host').remove());
+  check('fixture: a control under another part is out of reach, one under a stuck row is scrolled clear and caught', u.marked === 2 && u.covered === 1 && u.pairs === 1 && u.bad.length === 1 && /^fx-hb .*want 16/.test(u.bad[0]), JSON.stringify(u));
+  /* one in running text, over two lines, its second line and the middle of its box covered: the first is in reach */
+  await p.evaluate(() => {
+    const host = document.createElement('div'); host.className = 'fx-host';
+    host.innerHTML = `<style>.fx-hb:hover { background: #888 }</style><div style="position:relative;box-sizing:border-box;width:212px;padding:6px;border-radius:22px;background:#ddd;font:16px/18px monospace">
+      <span style="display:inline-block;width:120px"></span><span class="fx-hb" role="button" style="border-radius:4px">first second</span><div style="position:absolute;inset:0 auto 0 0;width:122px"></div></div>`;
+    document.querySelector('.docs__page').prepend(host);
+  });
+  const lines = await p.evaluate(() => document.querySelector('.fx-hb').getClientRects().length), l = await underPointer(p, '.fx-host');
+  await p.evaluate(() => document.querySelector('.fx-host').remove());
+  check('fixture: a control over two lines, only the first of them clear, is hovered there and caught', lines === 2 && l.marked === 1 && l.covered === 0 && l.pairs > 0 && l.bad.length > 0 && l.bad.every((x) => /^fx-hb .*want 1[5-7]/.test(x)), JSON.stringify({ lines, ...l }));
 });
 
 /* ---------------------------------------------------------------- every page, two themes, two widths */
