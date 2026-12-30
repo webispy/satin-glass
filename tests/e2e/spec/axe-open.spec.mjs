@@ -161,6 +161,8 @@ const EXPECTED = {
   lab: {
     '-': 'long:sg-listbox refused:sg-listbox this-month:sg-datepicker-panel 3:sg-listbox 4:sg-listbox 5:sg-listbox 6:sg-listbox 7:sg-listbox 8:sg-datepicker-panel 9:sg-datepicker-panel 10:sg-datepicker-panel 11:sg-timepicker-panel 12:listbox 13:listbox toggle-menu:sg-menu',
     'mixed-scripts': '0:sg-popover',
+    'fixed-form': '0:sg-listbox',
+    'fixed-datetime': 'filled:sg-datetimepicker-panel',
   },
   a2ui: {
     'a2ui': '0:sg-datepicker-panel 1:sg-timepicker-panel',
