@@ -1,7 +1,8 @@
 // Wheels, time and weekday pickers, the calendar's month / year wheels, and the navigation stack.
 // usage: node tests/e2e/run.mjs with E2E_FILES=spec/pickers.spec.mjs; or by hand against a served docs build, one case:
 //   BROWSER=webkit npx playwright test --config tests/e2e/playwright.config.mjs spec/pickers -g 'time picker' --trace on
-//   (Q for settings, as run.mjs sets it for the variants: Q='?rm=1')
+//   (Q for settings, as run.mjs sets it for the variants: Q='?rm=1'; a test that takes none of some settings says so,
+//   with `pins`, and is left out where the run sets no other)
 // components: Button, Calendar, ChoiceList, DatePicker, ListItem, NavigationPage, Switch, TimePicker, TimeWheel, WeekdayPicker   (for `pnpm e2e:affected`: exports this suite finds by role or text, not by a class of theirs)
 // covers: selection, navigation   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
 //
@@ -13,17 +14,16 @@
 // of a drag's steps and its pause before the release (no fling). The times, the days and the words are the page's
 // locale's (Intl, in the page) or the demos' own (L), so the suite reads the docs in either language (#39). The page
 // errors of every test are checked together at the end of the run (line-reporter.mjs).
-import { test, check, engine, withQ, pw, hook, L } from '../fixtures.mjs';
+import { test, check, engine, pins, withQ, Q, MOTION, pw, hook, L } from '../fixtures.mjs';
 import { words } from '../words.mjs';
 
 test.use({ pageOptions: { viewport: { width: 1280, height: 900 } } });
 
-const Q = process.env.Q || '';
-const reduced = /rm=1/.test(Q);
+const reduced = () => /rm=1/.test(Q());
 /* until the page has answered (pw.quiet); the time given is now only how long a stalled runner may take, three times it, 3 s at least */
 const settle = (p, ms = 600) => pw.quiet(p, { max: Math.max(3000, ms * 3) });
 const go = async (p, id) => {
-  await p.goto(`${pw.GALLERY}/${Q}#/${id}`);
+  await p.goto(`${pw.GALLERY}/${Q()}#/${id}`);
   await pw.until(p, () => !!document.querySelector('.docs__page [data-demo]'), null, { max: 10000 });
   await settle(p, 900);
 };
@@ -142,8 +142,8 @@ test('wheels', async ({ newPage }) => {
    top and the bottom of each column; a high-contrast theme draws no mask, so its outer rows keep the opacity their
    distance from the band leaves them (the mask on top of that left them at about a third of it). Read on the alarm's
    wheels in the page and on a time picker's in its panel, which a portal draws outside the page. Each of the four
-   themes on a page of its own, whatever theme Q names */
-for (const [name, q] of [['light', 'mode=light'], ['dark', 'mode=dark'], ['light-hc', 'mode=light&hc=1'], ['dark-hc', 'mode=dark&hc=1']]) test(`wheels: the drum's ends, ${name}`, async ({ newPage }) => {
+   themes on a page of its own, whatever theme Q names (reduced transparency is taken from it) */
+for (const [name, q] of [['light', 'mode=light'], ['dark', 'mode=dark'], ['light-hc', 'mode=light&hc=1'], ['dark-hc', 'mode=dark&hc=1']]) test(`wheels: the drum's ends, ${name}`, pins('mode', 'hc', ...MOTION), async ({ newPage }) => {
   const p = await newPage();
   await p.goto(`${pw.GALLERY}/${withQ(q, ['mode', 'hc'])}#/selection`);
   await pw.until(p, () => !!document.querySelector('.docs__page [data-demo="alarm"] .sg-wheel__scroller'), null, { max: 10000 });
@@ -208,7 +208,7 @@ test('weekdays', async ({ newPage }) => {
   const grows = sc.length > 0 && sc[0] < 0.45 && Math.abs(sc.at(-1) - 1) < 0.01 && sc.filter((x) => x > 0.45 && x < 0.97).length >= 3 && pw.t90(sc, fill.held.ms) >= 80
     && op[0] < 0.02 && op.filter((o) => o > 0.02 && o < 0.98).length >= 2 && op.at(-1) === 1 && op.slice(Math.ceil(op.length / 2)).every((o) => o === 1);
   const fades = op.length > 0 && op[0] < 0.02 && op.at(-1) === 1 && op.filter((o) => o > 0.02 && o < 0.98).length >= 3 && pw.t90(op, fill.held.ms) >= 50 && sc.every((x) => Math.abs(x - 1) < 0.001);
-  check('weekdays: a chosen day is pressed and its fill grows in (reduced motion: fades)', (await sat.getAttribute('aria-pressed')) === 'true' && (reduced ? fades : grows),
+  check('weekdays: a chosen day is pressed and its fill grows in (reduced motion: fades)', (await sat.getAttribute('aria-pressed')) === 'true' && (reduced() ? fades : grows),
     `held: scale ${sc.map((x) => x.toFixed(2)).join(' ')}; opacity ${op.map((x) => x.toFixed(2)).join(' ')}; ${JSON.stringify(fill.held?.anims.map((a) => [Object.keys(a.props).join(), a.duration, a.delay]))}`);
   check('weekdays: describeWeekdays names the days', (await foot()) === says(await shortNames([1, 2, 3, 4, 5, 6])), await foot());
   await sun.click(); await settle(p, 100);
@@ -458,8 +458,8 @@ test('navigation stack', async ({ newPage }) => {
   const slid = xs.length > 2 && Math.abs(xs[0] - path.width) <= 2 && xs.at(-1) === 0 && Math.min(...xs) >= -0.06 * way && new Set(xs.filter((x) => x > 0 && x < xs[0])).size >= 8
     && Math.max(...xs.slice(1).map((x, i) => Math.abs(xs[i] - x) / way)) <= 0.35 && t90 >= 80;
   const faded = path.none && path.faded && xs.length >= 6 && xs.every((x) => x === 0);
-  check('navigation stack: push slides the page in from the trailing edge (reduced motion: fades in place)', (await top()) === 'profile-page' && settled && restsAt === 0 && (reduced ? faded : slid),
-    `${xs.filter((_, i) => i % 4 === 0).join(' ')} (width ${path.width}, 90 % in ${Math.round(t90)} ms, at rest ${restsAt}${reduced ? `, faded ${!!path.faded}` : ''})`);
+  check('navigation stack: push slides the page in from the trailing edge (reduced motion: fades in place)', (await top()) === 'profile-page' && settled && restsAt === 0 && (reduced() ? faded : slid),
+    `${xs.filter((_, i) => i % 4 === 0).join(' ')} (width ${path.width}, 90 % in ${Math.round(t90)} ms, at rest ${restsAt}${reduced() ? `, faded ${!!path.faded}` : ''})`);
   await settle(p, 300);
   /* its accessible name as the demo builds it: the stack's back label (labels.back), then the title of the page below */
   const backName = `${L('Back', '뒤로')}: ${L('Settings', '설정')}`;
@@ -505,7 +505,7 @@ test('navigation stack', async ({ newPage }) => {
   /* a push passes its place before it settles (lively, playful): held where the page is furthest past it, the strip
      it leaves at the stack's end edge is the page's own background, not what is behind it (the stack, painted magenta
      here so that it cannot pass for the page, and the edge shadow) */
-  if (!reduced) {
+  if (!reduced()) {
     const ready = await push(backButton());
     const peak = await p.evaluate(async () => {
       const box = document.querySelector('[data-demo="nav-stack"] .sg-nav');
@@ -528,7 +528,7 @@ test('navigation stack', async ({ newPage }) => {
     await n.evaluate((e) => { e.getAnimations({ subtree: true }).forEach((a) => a.finish()); e.querySelector('.sg-nav').style.background = ''; }); await moved();
     const want = peak.bg.match(/\d+/g).slice(0, 3).map(Number), off = Math.max(...px.map((v, i) => Math.abs(v - want[i])));
     /* (calm has no overshoot: no strip to see; the others must have one, or the check saw nothing) */
-    const calm = /motion=calm/.test(Q);
+    const calm = /motion=calm/.test(Q());
     check('navigation stack: past its place, the pushed page leaves no strip of what is behind it at its end edge', ready && (calm ? peak.x > -4 : peak.x <= -4 && off <= 3), `overshoot ${peak.x} px, end edge rgb(${px.join(',')}) vs page ${peak.bg}`);
   }
 });
