@@ -24684,7 +24684,7 @@
    },
    {
     "name": "ko",
-    "lines": "334-490",
+    "lines": "338-494",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -24762,7 +24762,7 @@
    },
    {
     "name": "cached",
-    "lines": "492-504",
+    "lines": "496-508",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -24840,7 +24840,7 @@
    },
    {
     "name": "languageOf",
-    "lines": "505-509",
+    "lines": "509-513",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -24918,7 +24918,7 @@
    },
    {
     "name": "messagesFor",
-    "lines": "511-512",
+    "lines": "515-516",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -24996,7 +24996,7 @@
    },
    {
     "name": "wordsScope",
-    "lines": "514-518",
+    "lines": "518-522",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -25073,7 +25073,7 @@
    },
    {
     "name": "clean",
-    "lines": "528-543",
+    "lines": "532-547",
     "owners": [
      "ThemeProvider",
      "describeWeekdays"
@@ -25081,21 +25081,21 @@
    },
    {
     "name": "deepMerge",
-    "lines": "544-548",
+    "lines": "548-552",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "addMessages",
-    "lines": "549-555",
+    "lines": "553-559",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "supplied",
-    "lines": "557-558",
+    "lines": "561-562",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -25148,7 +25148,7 @@
    },
    {
     "name": "isSupplied",
-    "lines": "559-560",
+    "lines": "563-564",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -25199,7 +25199,7 @@
    },
    {
     "name": "mergeMessages",
-    "lines": "562-583",
+    "lines": "566-587",
     "owners": [
      "ThemeProvider",
      "describeWeekdays"
