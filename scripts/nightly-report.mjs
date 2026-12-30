@@ -12,6 +12,9 @@
 // attempt that ended alone: after Re-run failed jobs GitHub lists the ones carried over there too, not marked as such, so
 // one that is not listed did not run, whatever it did in an attempt before.
 //
+// A night that passed is not reported, but it may end the count: one run again that then passes takes
+// `Stop the line: ` off the open issues when fewer than three nights are left without a pass.
+//
 // Two different things end a night without a pass, and each has its own issue (#817):
 //   - a check failed: the step that runs the suites failed in a job. The product or a test is wrong;
 //   - the run did not finish: no runner came, a job ran out of its time or was stopped, or another step (an install, a
@@ -99,15 +102,15 @@ export function outcome(jobs, { plan, unchanged, job, jobs: names, step, stepWas
 /** the scheduled runs, newest first, each green one with the conclusion its own jobs give it: `success` only for a night
     that passed, `unchanged`, `incomplete`, or `unknown` when they cannot be read or do not say. `jobsOf(run)` reads a run's
     jobs, or gives null; it is asked from the newest back to the first pass before the run `run`, and no further. `run`
-    ({ id, attempt, sha, conclusion }) is an attempt known not to have passed: that is how its night stands, unless a later
-    attempt has ended */
+    ({ id, attempt, sha, conclusion, passed }) is the attempt that ended, `passed` when its jobs say so: that is how its
+    night stands, unless a later attempt has ended */
 export function judged(runs, run, jobsOf, night) {
   const listed = runs.find((r) => r.databaseId === run.id), later = listed?.conclusion && listed.attempt > run.attempt;
-  const own = { databaseId: run.id, headSha: run.sha, attempt: run.attempt, conclusion: run.conclusion === 'success' ? 'incomplete' : run.conclusion };
+  const own = { databaseId: run.id, headSha: run.sha, attempt: run.attempt, conclusion: run.passed ? 'success' : run.conclusion === 'success' ? 'incomplete' : run.conclusion };
   const all = later ? runs : [...runs.filter((r) => r !== listed), own].sort((a, b) => b.databaseId - a.databaseId);
   let found = false;
   return all.map((r) => {
-    if (found || r.conclusion !== 'success') return r;
+    if (found || r.conclusion !== 'success' || (r === own && run.passed)) return r;
     const jobs = jobsOf(r), state = jobs ? outcome(jobs, night).state : 'unknown';
     found = state === 'passed' && r.databaseId < run.id;
     return { ...r, conclusion: { passed: 'success', not: 'incomplete' }[state] ?? state };
@@ -182,23 +185,36 @@ if (asCommand()) {
   /* a green run whose jobs cannot be read says nothing either way: this job's own red run says that */
   if (run.conclusion === 'success' && !jobs) { console.log(`::error::run ${run.id} ended green and its jobs could not be read: not checked`); process.exit(1); }
   const state = jobs && outcome(jobs, night).state;
-  if (state === 'passed' || (state === 'unchanged' && run.conclusion === 'success')) { console.log(`run ${run.id}, attempt ${run.attempt}: ${state === 'passed' ? 'every job passed' : 'main unchanged, nothing to run'}`); process.exit(0); }
-  const nights = nightsOn(env.RUN_BRANCH), runs = nights && judged(nights, run, jobsOf, night);
+  if (state === 'unchanged' && run.conclusion === 'success') { console.log(`run ${run.id}, attempt ${run.attempt}: main unchanged, nothing to run`); process.exit(0); }
+  const pick = '.[] | select(.pull_request | not) | {number, title, body, by: .user.id, labels: [.labels[].name]}';
+  /* the open issues of both kinds, read whole */
+  const openOf = ({ titles, labels }) => all('issues?state=open&per_page=100', pick).filter((i) => i.labels.some((l) => labels.includes(l)) || titles.includes(i.title));
+  /* the title of each says whether the line is stopped now */
+  const retitle = (issues, stop) => {
+    for (const i of issues) {
+      const bare = i.title.replace(/^Stop the line: /, ''), now = `${stop ? 'Stop the line: ' : ''}${bare === night.was ? `${night.title} failed` : bare}`;
+      if (now !== i.title) gh('issue', 'edit', String(i.number), '-R', repo, '--title', now);
+    }
+  };
+  const nights = nightsOn(env.RUN_BRANCH), runs = nights && judged(nights, { ...run, passed: state === 'passed' }, jobsOf, night);
+  if (state === 'passed') {
+    console.log(`run ${run.id}, attempt ${run.attempt}: every job passed`);
+    /* how many are left is known only from a list that has come and is new enough to have this run; else the titles
+       stay. A title that cannot be put right is said, and does not turn the report of a good night red */
+    if (nights?.some((r) => r.databaseId === run.id) && !process.argv.includes('--dry')) tried(() => retitle(openOf(report({ jobs, runs, night, run }).either), streak(runs) >= STOP_AT));
+    process.exit(0);
+  }
   const { title, titles, label, either, body, stop, nights: count, past } = report({ jobs, runs, night, run });
   if (process.argv.includes('--dry')) console.log(`${title} [${label}]\n\n${body}`);
   else {
     if (stop) console.log(`::error title=Stop the line::${count} scheduled nights in a row without a pass`);
     /* the issues are read whole, or nothing is posted: a list that fails must not read as "none open" */
-    const mark = marker(run.id, run.attempt), pick = '.[] | select(.pull_request | not) | {number, title, body, by: .user.id, labels: [.labels[].name]}';
+    const mark = marker(run.id, run.attempt);
     const ours = (i) => i.labels.some((l) => either.labels.includes(l)) || either.titles.includes(i.title);
-    /* the title of each open issue of both kinds says whether the line is stopped now, also when this attempt is already
-       reported; with the nights not read that is not known, and the titles stay */
-    const opened = all('issues?state=open&per_page=100', pick).filter(ours);
+    /* the titles follow also when this attempt is already reported; with the nights not read they stay */
+    const opened = openOf(either);
     const open = opened.filter((i) => i.labels.includes(label) || titles.includes(i.title)).sort((a, b) => b.labels.includes(label) - a.labels.includes(label) || a.number - b.number)[0];
-    if (runs) for (const i of opened) {
-      const bare = i.title.replace(/^Stop the line: /, ''), now = `${stop ? 'Stop the line: ' : ''}${bare === night.was ? `${night.title} failed` : bare}`;
-      if (now !== i.title) gh('issue', 'edit', String(i.number), '-R', repo, '--title', now);
-    }
+    if (runs) retitle(opened, stop);
     /* of either kind: the same attempt read again may turn out to be the other one (its jobs unread the first time) */
     const touched = all(`issues?state=all&since=${env.RUN_STARTED}&per_page=100`, pick).filter(ours);
     const has = (x) => x.by === REPORTER && (x.body ?? '').includes(mark);

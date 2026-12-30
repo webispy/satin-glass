@@ -304,3 +304,23 @@ test('the planners: a commit is passed over only when a night on it truly passed
     assert.equal(of({ 49: jobs, 48: jobs }, { GITHUB_RUN_ID: '48' }), 'run=1', 'an older night run again does not go by a later one');
   }
 });
+
+test('the command: a night run again that passes takes "Stop the line" off both titles when fewer than three are left, and posts nothing', needsJq, (t) => {
+  const failure = (...ids) => ids.map((id) => ({ databaseId: id, headSha: `sha${id}`, attempt: 1, conclusion: 'failure' }));
+  const off = [FAILED, UNFINISHED], on = off.map((x) => `Stop the line: ${x}`);
+  const at = (from, nights, more = {}) => {
+    const issues = from.map((title, i) => ({ number: 8 + i, title, body: 'x', labels: [{ name: `nightly-webkit: ${i ? 'unfinished' : 'failed'}` }] }));
+    const g = github(t, { jobs: [...others, ...green], nights, issues }), r = g.go({ RUN_ATTEMPT: '2', RUN_CONCLUSION: 'success', ...more });
+    assert.equal(r.status, 0, r.stderr); assert.match(r.stdout, /every job passed/); assert.deepEqual(g.state().comments, {}); assert.equal(g.state().issues.length, 2);
+    assert.equal(g.state().asked.filter((x) => x.startsWith('actions/runs/50/')).length, 1, 'its jobs are read once, and taken at that');
+    return g.state().issues.map((i) => i.title);
+  };
+  const again = { databaseId: 50, headSha: 'sha50', attempt: 2, conclusion: 'success' };
+  assert.deepEqual(at(on, [again, ...failure(49, 48)]), off, 'the latest of the three');
+  assert.deepEqual(at(on, [...failure(52, 51), again]), off, 'the first of the three: two are left');
+  assert.deepEqual(at(on, [...failure(52, 51), { ...again, attempt: 1, conclusion: 'failure' }]), off, 'the list still has the attempt before');
+  assert.deepEqual(at(off, [...failure(53, 52, 51), again]), on, 'three later nights are left');
+  assert.deepEqual(at(off, [...failure(52, 51), { ...again, attempt: 3, conclusion: 'failure' }]), on, 'a later attempt of it has failed since');
+  assert.deepEqual(at(on, null), on, 'the nights not read'); assert.deepEqual(at(on, failure(49)), on, 'a list from before this run');
+  assert.deepEqual(at(on, [again], { FAIL: 'issues' }), on, 'the issues not read: said, and no failure of a good night');
+});
