@@ -11,8 +11,8 @@ import type { TextStyle } from '@satin-glass/tokens';
 import { glassClass } from './glass-class';
 import { cx, DirCtx, LangCtx, MessagesCtx, ProvidedCtx, mergeRefs, useMergedRefs, plainTone, themeAttrs, useClient, space } from './utils';
 import { createTheme } from './theme';
-import { addMessages, mergeMessages, messagesFor, wordsScope, type MessagesOverride } from './words';
-export { createTheme, type MessagesOverride };
+import { addMessages, mergeMessages, messagesFor, wordsScope, type Messages, type MessagesOverride } from './words';
+export { createTheme, type Messages, type MessagesOverride };
 
 /* ================================================================================================ Theme */
 /** light or dark colours, or 'system' to follow the device (prefers-color-scheme) */
@@ -58,9 +58,9 @@ export type Theme = {
   /** the words components write themselves (visible text, accessible names, announcements), for a language the
       built-in English and Korean do not cover, or to reword some: any part of the table, word by word. Put over the
       outer theme's messages while the language and script stay the same, else over the built-in words of the
-      theme's language; a word that is blank or of the wrong kind is left out (a function that returns a blank word
-      gives the built-in word). A built-in word left in English under another language is marked as English with
-      `lang`. A component's own `labels` win; one whose own `locale` is in another language or script uses that
+      theme's language; a word that is blank or of the wrong kind is left out. A built-in word left in English under
+      another language is marked as English with `lang`; one shown because a function returned a blank word is not.
+      Use the type Messages to check that a translation has every word. A component's own `labels` win; one whose own `locale` is in another language or script uses that
       language's built-in words. Words that are functions
       (built from a number or a name) cannot come from a server component: make such a theme in a client module */
   messages?: MessagesOverride;

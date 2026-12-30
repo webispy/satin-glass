@@ -276,8 +276,22 @@ function App({ dark }: { dark: boolean }) {
             <li><L en={<>the <Code>messages</Code> of the providers outside that one, going outwards until the language or script changes;</>} ko={<>그 바깥 <Code>ThemeProvider</Code>들의 <Code>messages</Code>. 언어나 문자 체계가 달라지는 곳까지만 찾습니다.</>} /></li>
             <li><L en="the built-in words." ko="내장 문구" /></li>
           </ol>
-          <p><L en={<>A blank string counts as left out, and when a function returns a blank word, the built-in word is used. A component whose own <Code>locale</Code> has another language or script uses the built-in words for it, not the theme's. Built-in English shown under another language is marked with <Code>lang</Code>, so that a screen reader reads it as English.</>}
-            ko={<>빈 문자열은 넣지 않은 것으로 봅니다. 함수가 빈 문자열을 돌려주면 내장 문구를 씁니다. 컴포넌트에 직접 준 <Code>locale</Code>의 언어나 문자 체계가 테마와 다르면 테마의 문구 대신 그 로케일의 내장 문구를 씁니다. 다른 언어의 화면에 내장 영어 문구가 나올 때는 스크린 리더가 영어로 읽도록 <Code>lang</Code> 속성을 붙입니다.</>} /></p>
+          <p><L en={<>A blank string counts as left out, and when a function returns a blank word, the built-in word is used. A component whose own <Code>locale</Code> has another language or script uses the built-in words for it, not the theme's. Built-in English shown under another language is marked with <Code>lang</Code>, so that a screen reader reads it as English. A built-in word shown because a function returned a blank one is not marked.</>}
+            ko={<>빈 문자열은 넣지 않은 것으로 봅니다. 함수가 빈 문자열을 돌려주면 내장 문구를 씁니다. 컴포넌트에 직접 준 <Code>locale</Code>의 언어나 문자 체계가 테마와 다르면 테마의 문구 대신 그 로케일의 내장 문구를 씁니다. 다른 언어의 화면에 내장 영어 문구가 나올 때는 스크린 리더가 영어로 읽도록 <Code>lang</Code> 속성을 붙입니다. 함수가 빈 문자열을 돌려줘서 대신 나온 문구에는 붙지 않습니다.</>} /></p>
+          <p><L en={<>To translate every word, check the object against the type <Link href="#/Messages"><Code>Messages</Code></Link>. TypeScript then reports a word that is missing or of the wrong type. This example does not compile until every word is there:</>}
+            ko={<>문구를 모두 번역한다면 객체를 <Link href="#/Messages"><Code>Messages</Code></Link> 타입으로 검사하세요. 빠졌거나 타입이 맞지 않는 문구가 있으면 TypeScript가 오류로 알려 줍니다. 아래 예제는 나머지 문구를 모두 채워야 컴파일됩니다.</>} /></p>
+          <Snippet lang="tsx">{`import { createTheme, type Messages } from '@satin-glass/react';
+
+const ja = {
+  clear: '消去',
+  close: '閉じる',
+  remove: (name) => (name ? \`\${name}を削除\` : '削除'),
+  // … and every other word
+} satisfies Messages;
+
+export const theme = createTheme({ locale: 'ja-JP', messages: ja });`}</Snippet>
+          <p><L en={<>A new version of the library, a minor one too, may add words. This check then fails until you translate them; the app still runs, with the built-in words for the new ones. For a few sections, use <Code>{"Pick<Messages, 'time' | 'date'>"}</Code>, but a component can also use words outside its section: the Cancel button of a TimePicker is <Code>cancel</Code>. The check does not find blank strings.</>}
+            ko={<>라이브러리의 새 버전에는 문구가 추가될 수 있습니다. 마이너 버전도 마찬가지입니다. 그러면 번역을 채울 때까지 이 검사가 실패합니다. 앱은 그대로 동작하고, 새 문구는 내장 문구로 나옵니다. 일부 묶음만 검사하려면 <Code>{"Pick<Messages, 'time' | 'date'>"}</Code>를 쓰세요. 다만 컴포넌트는 다른 곳의 문구도 씁니다. 예를 들어 TimePicker의 취소 버튼은 <Code>cancel</Code>을 씁니다. 빈 문자열은 이 검사로 찾지 못합니다.</>} /></p>
         </div>
       </Section>
 

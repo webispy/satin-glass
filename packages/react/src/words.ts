@@ -327,8 +327,12 @@ const en = /* @__PURE__ */ freeze({
     pick: 'Choose month and year', year: 'Year', month: 'Month', pickYear: 'Choose a year', pickMonth: 'Choose a month',
   },
 });
-/** Every built-in word, in sections as the components use them: a string, or a function that builds the words from a
-    number or a name. The keys are part of the public contract; the English and Korean wording is not. */
+/** Every word components write themselves, with none left out: MessagesOverride with every key required. To translate
+    them all and have TypeScript say what is missing, write `const ja = { … } satisfies Messages` and pass it to a theme's
+    `messages`. A release may add words, in a minor version too: the check then fails until they are translated, while
+    the app itself runs on, with the built-in words for the new ones. `Pick<Messages, 'time' | 'date'>` checks those
+    sections alone; a component may read words outside its section (a TimePicker's Cancel is `cancel`). A blank word is
+    not caught. A key no longer in use is caught when written directly in the object literal, not when spread into it. */
 export type Messages = typeof en;
 
 const ko: Messages = /* @__PURE__ */ freeze({
