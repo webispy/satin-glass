@@ -215,6 +215,13 @@
     "required": false,
     "default": null,
     "description": "The settings, made with createTheme; 'system' ones follow the user's OS preferences, and one left out inherits from the provider outside (`messages` add to its, `tokens` are this element's own). It may be written in place: a new object with the same settings as the last (`tokens` and `messages` compared as given, not their contents) is the same theme: what the provider hands down does not change, so a memoised component under it does not render again for it. Left out, every setting inherits."
+   },
+   {
+    "name": "linkComponent",
+    "type": "LinkComponent",
+    "required": false,
+    "default": null,
+    "description": "Draws the app's own links, so that a client-side router follows them without a full page load: every link the library makes from an `href` that is a path (it starts with one `/`), in Link, Button, IconButton, Card, Tag, ListItem, SidebarItem, MenuItem and the levels of Breadcrumbs, those in portals too. Give a router's link that takes an `href` (`next/link`), or a component of your own that passes the `href` on as the router's `to`. It is given the ref, `className`, children, events and attributes of an `<a>` (LinkComponentAttributes) and must forward them all, so that it renders an `<a>` with an `href` (use `forwardRef` for React 18). Write paths as the router expects, without any base path. Define the component outside any other: a new one at each render is a new element. Any other link is a native `<a>`: another site, `mailto:`, \"#part\", \"?q=1\", \"./x\", one with a `target` other than \"_self\" or a `download`, or one without an address while its button is disabled or loading. So are the files of AttachmentCard and the sources of SourceList and Citation. A component's own `component` comes first ('a' there keeps one link native). Left out, the outer provider's is used; 'a' (the default) goes back to native links."
    }
   ],
   "inherits": [
@@ -786,7 +793,7 @@
     "type": "\"a\"",
     "required": false,
     "default": null,
-    "description": "A router's link component to render in place of the `<a>`; Link then takes that component's options (`to`, …) instead of `href`, and the component must render an `<a href>` (default: 'a')."
+    "description": "A router's link component to render in place of the `<a>`; Link then takes that component's options (`to`, …) instead of `href`, and the component must render an `<a href>`. Left out, a path is drawn by the ThemeProvider's `linkComponent` when there is one, and anything else is an `<a>`; 'a' is always an `<a>`."
    }
   ],
   "inherits": [
@@ -1008,11 +1015,18 @@
     "description": "With `href`: how the linked page relates to this one, e.g. 'noopener'."
    },
    {
-    "name": "tone",
-    "type": "\"neutral\" | \"accent\" | \"danger\"",
+    "name": "href",
+    "type": "string",
     "required": false,
     "default": null,
-    "description": "The colour: accent, danger for destructive actions, or neutral."
+    "description": "Where the link goes: with it the button is an `<a>`; left out, a `<button>` (unless `component` names a tag)."
+   },
+   {
+    "name": "download",
+    "type": "string | boolean",
+    "required": false,
+    "default": null,
+    "description": "With `href`: download the linked file instead of opening it, optionally under this name."
    },
    {
     "name": "target",
@@ -1022,11 +1036,11 @@
     "description": "With `href`: where the link opens, e.g. '_blank' (add `rel=\"noopener\"` for another site)."
    },
    {
-    "name": "href",
-    "type": "string",
+    "name": "tone",
+    "type": "\"neutral\" | \"accent\" | \"danger\"",
     "required": false,
     "default": null,
-    "description": "Where the link goes: with it the button is an `<a>`; left out, a `<button>` (unless `component` names a tag)."
+    "description": "The colour: accent, danger for destructive actions, or neutral."
    },
    {
     "name": "component",
@@ -1034,13 +1048,6 @@
     "required": false,
     "default": null,
     "description": "The tag to render: it decides, whatever `href` says (default: 'a' with an `href`, else 'button'). Button itself also takes a router's link component here, with that component's own options (`to`, …): that form is ButtonComponentProps, not this type."
-   },
-   {
-    "name": "download",
-    "type": "string | boolean",
-    "required": false,
-    "default": null,
-    "description": "With `href`: download the linked file instead of opening it, optionally under this name."
    },
    {
     "name": "size",
@@ -2350,7 +2357,7 @@
     "type": "\"a\"",
     "required": false,
     "default": null,
-    "description": "A router's link component to render in place of the `<a>` (default 'a' with `href`); Card then takes that component's options (`to`, …), and the component must render an `<a href>`."
+    "description": "A router's link component to render in place of the `<a>` (left out, the ThemeProvider's `linkComponent` draws a path; 'a' is always an `<a>`); Card then takes that component's options (`to`, …), and the component must render an `<a href>`."
    },
    {
     "name": "disabled",
@@ -2608,7 +2615,7 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "Makes the whole row a link to this URL (a link even with `onClick`, which then runs on a click unless the row is `disabled`); attributes go to the link as described under `onClick`."
+    "description": "Makes the whole row a link to this URL, a path through the ThemeProvider's `linkComponent` (a link even with `onClick`, which then runs on a click unless the row is `disabled`); attributes go to the link as described under `onClick`."
    },
    {
     "name": "target",
@@ -3591,7 +3598,7 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "Makes the item a link to this URL instead of a button."
+    "description": "Makes the item a link to this URL instead of a button; a path goes through the ThemeProvider's `linkComponent`."
    }
   ],
   "inherits": [
@@ -6573,7 +6580,7 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "Left out, the item is a button. With `href`, the item is a link: an `<a>` with the menu item's role. Choosing it (a click, Enter or Space) asks the menu to close and lets the browser follow the link, a modifier key's new tab included (with Space, as the browser allows a scripted click: Safari follows it in the same tab); a middle click or the link's context menu leaves the menu open. It is used as given: an address from a model, a tool or a user should be checked first (React 18 renders a `javascript:` href). Inside a `MenuRadioGroup` the link options are ignored: a choice there is a radio."
+    "description": "Left out, the item is a button. With `href`, the item is a link: an `<a>` with the menu item's role, a path's drawn by the ThemeProvider's `linkComponent`. Choosing it (a click, Enter or Space) asks the menu to close and lets the browser follow the link, a modifier key's new tab included (with Space, as the browser allows a scripted click: Safari follows it in the same tab); a middle click or the link's context menu leaves the menu open. It is used as given: an address from a model, a tool or a user should be checked first (React 18 renders a `javascript:` href). Inside a `MenuRadioGroup` the link options are ignored: a choice there is a radio."
    },
    {
     "name": "target",
@@ -12706,6 +12713,32 @@
   "category": "foundation",
   "of": "MotionScope"
  },
+ "LinkComponent": {
+  "kind": "alias",
+  "category": "foundation",
+  "description": "What draws the app's own links (a ThemeProvider's `linkComponent`): a router's link that takes an `href`, an adapter around one that does not, or 'a' for native links.",
+  "definition": "type LinkComponent = 'a' | ComponentType<LinkComponentAttributes & RefAttributes<HTMLAnchorElement>>"
+ },
+ "LinkComponentAttributes": {
+  "kind": "type",
+  "category": "foundation",
+  "description": "What a ThemeProvider's `linkComponent` is given: the attributes of the `<a>` it takes the place of, with the `href` as the app wrote it. Its ref is the anchor's.",
+  "props": [
+   {
+    "name": "href",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "The path to go to, as the app wrote it: it starts with one `/`."
+   }
+  ],
+  "inherits": [
+   "AnchorHTMLAttributes",
+   "AriaAttributes",
+   "DOMAttributes",
+   "HTMLAttributes"
+  ]
+ },
  "ThemeProviderProps": {
   "kind": "props",
   "category": "foundation",
@@ -12968,7 +13001,7 @@
     "type": "\"a\"",
     "required": false,
     "default": null,
-    "description": "The native `<a>` (the default)."
+    "description": "The native `<a>`. Left out, a path is drawn by the ThemeProvider's `linkComponent` when there is one."
    },
    {
     "name": "href",
@@ -13136,11 +13169,18 @@
     "description": "How the linked page relates to this one, e.g. 'noopener'."
    },
    {
-    "name": "tone",
-    "type": "\"neutral\" | \"accent\" | \"danger\"",
+    "name": "href",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "Where the link goes."
+   },
+   {
+    "name": "download",
+    "type": "string | boolean",
     "required": false,
     "default": null,
-    "description": "The colour: accent, danger for destructive actions, or neutral."
+    "description": "Download the linked file instead of opening it, optionally under this name."
    },
    {
     "name": "target",
@@ -13150,25 +13190,18 @@
     "description": "Where the link opens, e.g. '_blank' (add `rel=\"noopener\"` for another site)."
    },
    {
-    "name": "href",
-    "type": "string",
-    "required": true,
+    "name": "tone",
+    "type": "\"neutral\" | \"accent\" | \"danger\"",
+    "required": false,
     "default": null,
-    "description": "Where the link goes."
+    "description": "The colour: accent, danger for destructive actions, or neutral."
    },
    {
     "name": "component",
     "type": "\"a\"",
     "required": false,
     "default": null,
-    "description": "The native `<a>` (the default)."
-   },
-   {
-    "name": "download",
-    "type": "string | boolean",
-    "required": false,
-    "default": null,
-    "description": "Download the linked file instead of opening it, optionally under this name."
+    "description": "The native `<a>`. Left out, a path is drawn by the ThemeProvider's `linkComponent` when there is one."
    },
    {
     "name": "size",
@@ -13883,7 +13916,7 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "Where the level links to; without it the level is a button (give it `onClick`). The last level is the current page, never a link. In the \"…\" menu when folded, the level is a link item, with a link's own actions (a modifier key's new tab, a middle click, the link's context menu), and a `<base target>` applies to it. A `javascript:` URL is not a link here, in the trail or the menu, even under React 18, which would render it: the level is then a button."
+    "description": "Where the level links to (a path through the ThemeProvider's `linkComponent`); without it the level is a button (give it `onClick`). The last level is the current page, never a link. In the \"…\" menu when folded, the level is a link item, with a link's own actions (a modifier key's new tab, a middle click, the link's context menu), and a `<base target>` applies to it (where the browser follows it, not a router). A `javascript:` URL is not a link here, in the trail or the menu, even under React 18, which would render it: the level is then a button."
    },
    {
     "name": "onClick",
@@ -14467,7 +14500,7 @@
     "type": "string",
     "required": true,
     "default": null,
-    "description": "With `href`, the item is a link: an `<a>` with the menu item's role. Choosing it (a click, Enter or Space) asks the menu to close and lets the browser follow the link, a modifier key's new tab included (with Space, as the browser allows a scripted click: Safari follows it in the same tab); a middle click or the link's context menu leaves the menu open. It is used as given: an address from a model, a tool or a user should be checked first (React 18 renders a `javascript:` href). Inside a `MenuRadioGroup` the link options are ignored: a choice there is a radio."
+    "description": "With `href`, the item is a link: an `<a>` with the menu item's role, a path's drawn by the ThemeProvider's `linkComponent`. Choosing it (a click, Enter or Space) asks the menu to close and lets the browser follow the link, a modifier key's new tab included (with Space, as the browser allows a scripted click: Safari follows it in the same tab); a middle click or the link's context menu leaves the menu open. It is used as given: an address from a model, a tool or a user should be checked first (React 18 renders a `javascript:` href). Inside a `MenuRadioGroup` the link options are ignored: a choice there is a radio."
    },
    {
     "name": "target",
@@ -14733,7 +14766,7 @@
     "type": "\"a\"",
     "required": false,
     "default": null,
-    "description": "The native `<a>` (default: 'a'); a router's link component goes in the same option, with that component's own options in place of `href` (TagComponentProps)."
+    "description": "The native `<a>`. Left out, a path is drawn by the ThemeProvider's `linkComponent` when there is one; a router's link component goes in the same option, with that component's own options in place of `href` (TagComponentProps)."
    }
   ],
   "inherits": [

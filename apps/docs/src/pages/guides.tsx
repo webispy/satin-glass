@@ -637,6 +637,32 @@ export function Providers({ children }) {
         </div>
       </Section>
 
+      <Section title={t({ en: 'Links with a router', ko: '라우터와 링크' })}>
+        <div className="guide">
+          <p><L en={<>Give <Code>ThemeProvider</Code> your router's link once, as <Code>linkComponent</Code>. Links from Button, Card, ListItem, SidebarItem, MenuItem, Breadcrumbs and the others then navigate without a full page load. Next.js's link takes an <Code>href</Code> and goes in as it is. For a router whose link takes <Code>to</Code>, write a small component:</>}
+            ko={<><Code>ThemeProvider</Code>의 <Code>linkComponent</Code>에 라우터의 링크를 한 번만 지정하면 Button, Card, ListItem, SidebarItem, MenuItem, Breadcrumbs 등의 링크가 페이지를 새로 불러오지 않고 이동합니다. Next.js의 링크는 <Code>href</Code>를 받으므로 그대로 넘깁니다. 링크가 <Code>to</Code>를 받는 라우터라면 작은 컴포넌트를 만드세요.</>} /></p>
+          <Snippet lang="tsx">{`import { forwardRef } from 'react';
+import { Link as RouterLink } from 'react-router';   // or '@tanstack/react-router'
+import { SidebarItem, ThemeProvider, type LinkComponentAttributes } from '@satin-glass/react';
+
+const AppLink = forwardRef<HTMLAnchorElement, LinkComponentAttributes>(function AppLink({ href, ...rest }, ref) {
+  return <RouterLink ref={ref} to={href} {...rest} />;
+});
+
+<ThemeProvider linkComponent={AppLink}>
+  <SidebarItem href="/inbox">Inbox</SidebarItem>
+</ThemeProvider>`}</Snippet>
+          <ul>
+            <li><L en={<>Define the component outside any other, and pass on everything it is given.</>} ko={<>이 컴포넌트는 다른 컴포넌트 바깥에서 정의하고, 받은 <Code>ref</Code>와 속성은 모두 라우터의 링크에 넘기세요.</>} /></li>
+            <li><L en={<>Only an address that starts with a single <Code>/</Code> goes through it. Write it as the router expects, without the base path. Other sites, <Code>#part</Code>, <Code>?q=1</Code>, <Code>./x</Code>, downloads and links that open in another window stay ordinary links.</>}
+              ko={<><Code>/</Code> 하나로 시작하는 주소만 이 컴포넌트를 거칩니다. 기본 경로(base path)는 빼고 라우터가 받는 대로 쓰세요. 다른 사이트, <Code>#part</Code>, <Code>?q=1</Code>, <Code>./x</Code>, 다운로드, 다른 창에서 여는 링크는 일반 링크로 렌더링됩니다.</>} /></li>
+            <li><L en={<>The library cannot tell a page of the app from a file at a path such as <Code>/files/report.pdf</Code>. Where the app links to such files, have the component return a plain <Code>{'<a>'}</Code> for them. AttachmentCard, SourceList and Citation always use one.</>}
+              ko={<>라이브러리는 앱의 페이지와 <Code>/files/report.pdf</Code> 같은 파일의 경로를 구분하지 못합니다. 앱에 이런 파일 링크가 있다면 이 컴포넌트가 해당 경로에는 일반 <Code>{'<a>'}</Code>를 반환하게 하세요. AttachmentCard, SourceList, Citation은 늘 일반 링크를 씁니다.</>} /></li>
+            <li><L en={<>For the router's own options (a typed <Code>to</Code>, an active state), Link, Button, IconButton, Card and Tag take its link as <Code>component</Code>, which comes before <Code>linkComponent</Code>.</>}
+              ko={<>라우터 링크의 옵션(타입이 있는 <Code>to</Code>, 활성 상태 등)이 필요하면 Link, Button, IconButton, Card, Tag의 <Code>component</Code>에 그 링크를 넘기세요. <Code>component</Code>가 <Code>linkComponent</Code>보다 우선합니다.</>} /></li>
+          </ul>
+        </div>
+      </Section>
       <Section title={t({ en: 'A Next.js app', ko: 'Next.js 앱' })}>
         <div className="guide">
           <p><L en={<>In the App Router, import the stylesheet in the root layout, so that every page has it. The layout stays a server component and puts everything in a client component that holds the theme and the <Code>Toaster</Code>.</>}
@@ -659,13 +685,14 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <Snippet lang="tsx">{`// app/providers.tsx
 'use client';
 import type { ReactNode } from 'react';
+import NextLink from 'next/link';
 import { ThemeProvider, Toaster, createTheme } from '@satin-glass/react';
 
 const theme = createTheme({ locale: 'en-US' });
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
-    <ThemeProvider theme={theme} className="app">
+    <ThemeProvider theme={theme} linkComponent={NextLink} className="app">
       <Toaster>{children}</Toaster>
     </ThemeProvider>
   );
@@ -676,16 +703,10 @@ export function Providers({ children }: { children: ReactNode }) {
 html, body { height: 100%; }
 body { margin: 0; }
 .app { min-height: 100%; }`}</Snippet>
-          <p><L en={<>A page can stay a server component and use the library directly. A button or a link becomes a client-side link when you pass the router's link as <Code>component</Code>, but in a server component that is an ordinary function, which cannot be passed on. Exported again from a client module of your own, <Code>next/link</Code> can be:</>}
-            ko={<>페이지는 서버 컴포넌트로 두고 라이브러리를 바로 쓸 수 있습니다. 버튼이나 링크의 <Code>component</Code>에 라우터의 링크를 넘기면 페이지를 새로 불러오지 않고 이동합니다. 하지만 서버 컴포넌트에서 불러온 라우터의 링크는 일반 함수라서 넘길 수 없습니다. 앱의 클라이언트 모듈에서 <Code>next/link</Code>를 다시 내보내면 넘길 수 있습니다.</>} /></p>
-          <Snippet lang="tsx">{`// app/link.tsx
-'use client';
-import NextLink from 'next/link';
-
-export default NextLink;`}</Snippet>
+          <p><L en={<>A page can stay a server component and use the library directly. With <Code>linkComponent</Code> above, a link whose <Code>href</Code> is a path navigates without a full page load:</>}
+            ko={<>페이지는 서버 컴포넌트로 두고 라이브러리를 바로 쓸 수 있습니다. 위에서 <Code>linkComponent</Code>를 지정했으므로, <Code>href</Code>가 경로인 링크는 페이지를 새로 불러오지 않고 이동합니다.</>} /></p>
           <Snippet lang="tsx">{`// app/page.tsx
 import { Button, Container, DataTable, Text } from '@satin-glass/react';
-import NextLink from './link';
 
 const orders = [{ id: 21, item: 'Chair', total: 120 }, { id: 22, item: 'Lamp', total: 45 }];
 
@@ -695,12 +716,12 @@ export default function Page() {
       <Text variant="title-1">Latest orders</Text>
       <DataTable aria-label="Latest orders" rowKey="id" rows={orders}
         columns={[{ key: 'item', header: 'Item' }, { key: 'total', header: 'Total', align: 'end' }]} />
-      <Button component={NextLink} href="/orders">All orders</Button>
+      <Button href="/orders">All orders</Button>
     </Container>
   );
 }`}</Snippet>
-          <p><L en={<><Code>Link</Code>, <Code>Button</Code>, <Code>IconButton</Code>, <Code>Card</Code> and <Code>Tag</Code> take <Code>component</Code>. The table above works from the server because its columns are data and <Code>rowKey</Code> is a field's name. A column with a function, such as <Code>render</Code> or <Code>value</Code>, or a handler such as <Code>onRowClick</Code>, fails there with "Functions cannot be passed directly to Client Components". Define the columns in a client component, and pass it the rows:</>}
-            ko={<><Code>component</Code>는 <Code>Link</Code>, <Code>Button</Code>, <Code>IconButton</Code>, <Code>Card</Code>, <Code>Tag</Code>에 있습니다. 위의 표는 열이 데이터뿐이고 <Code>rowKey</Code>가 필드 이름이라 서버 컴포넌트에서 쓸 수 있습니다. 열에 <Code>render</Code>나 <Code>value</Code> 같은 함수가 있거나 <Code>onRowClick</Code> 같은 핸들러를 넘기면 "Functions cannot be passed directly to Client Components" 오류가 납니다. 이때는 클라이언트 컴포넌트에서 열을 정의하고, 그 컴포넌트에 행을 넘기세요.</>} /></p>
+          <p><L en={<>The table above works from the server because its columns are data and <Code>rowKey</Code> is a field's name. A column with a function, such as <Code>render</Code> or <Code>value</Code>, or a handler such as <Code>onRowClick</Code>, fails there with "Functions cannot be passed directly to Client Components". Define the columns in a client component, and pass it the rows:</>}
+            ko={<>위의 표는 열이 데이터뿐이고 <Code>rowKey</Code>가 필드 이름이라 서버 컴포넌트에서 쓸 수 있습니다. 열에 <Code>render</Code>나 <Code>value</Code> 같은 함수가 있거나 <Code>onRowClick</Code> 같은 핸들러를 넘기면 "Functions cannot be passed directly to Client Components" 오류가 납니다. 이때는 클라이언트 컴포넌트에서 열을 정의하고, 그 컴포넌트에 행을 넘기세요.</>} /></p>
           <Snippet lang="tsx">{`// app/orders/orders-table.tsx
 'use client';
 import { DataTable, type Column } from '@satin-glass/react';

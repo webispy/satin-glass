@@ -27,10 +27,11 @@
    there, and levels without floors shrink rather than overflow, down to what cannot shrink (the "…" button, its
    separator and the current page's padding: about 62 px). A server-rendered trail that is too narrow is therefore
    painted unfolded until the page hydrates. */
-import { Component, forwardRef, useRef, useState, type HTMLAttributes, type MouseEvent, type ReactNode } from 'react';
+import { Component, forwardRef, useContext, useRef, useState, type ElementType, type HTMLAttributes, type MouseEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { activeIn, containsDeep, deepActive } from '@satin-glass/core';
 import { cx, useIsoLayoutEffect, useLatest, useStableId } from './utils';
+import { LinkComponentCtx, useLinkFor, type LinkComponent } from './link-component';
 import { INERT } from './inert';
 import { ChevronRightIcon } from './icons';
 import { Menu, MenuItem } from './overlays';
@@ -43,9 +44,10 @@ export type Crumb = {
       renders a portal out of it. A narrow trail is measured with the stylesheet's own padding and spacing around
       the label: what an app's styles add to the trail's parts is not counted */
   label: ReactNode;
-  /** where the level links to; without it the level is a button (give it `onClick`). The last level is the current
+  /** where the level links to (a path through the ThemeProvider's `linkComponent`); without it the level is a button (give it `onClick`). The last level is the current
       page, never a link. In the "…" menu when folded, the level is a link item, with a link's own actions (a modifier
-      key's new tab, a middle click, the link's context menu), and a `<base target>` applies to it. A `javascript:`
+      key's new tab, a middle click, the link's context menu), and a `<base target>` applies to it
+      (where the browser follows it, not a router). A `javascript:`
       URL is not a link here, in the trail or the menu, even under React 18, which would render it: the level is then
       a button */
   href?: string;
@@ -128,7 +130,7 @@ const UNREAD: Fit = { cut: 0, ok: false, whole: '' };
    left out */
 /* `kinds`: each level a link (a) or a button (b), which are different elements: a level that changes one for the
    other is a new element, which the focus does not follow */
-type Drawn = { n: number; before: number; after: number; kinds: string };
+type Drawn = { n: number; before: number; after: number; kinds: string; via: LinkComponent };
 /* An address that runs as script when followed, which no level links to. React 19 refuses one in an `href`; React 18,
    which this package supports, renders it. Its scheme is read as the browser reads it (" JaVa\tScript:" is one too):
    without tabs and line breaks, or the spaces and control characters before it. The same on the server and the
@@ -160,7 +162,10 @@ export const Breadcrumbs = /* @__PURE__ */ forwardRef<HTMLElement, BreadcrumbsPr
   const more = useRef<HTMLButtonElement>(null), list = useRef<HTMLOListElement>(null), ruler = useRef<HTMLDivElement>(null), menu = useRef<HTMLDivElement>(null);
   /* an icon is anything React draws (not false, null, undefined or ''): `icon={cond && <Icon />}` may give false */
   const drawn = (n: ReactNode) => n !== undefined && n !== null && typeof n !== 'boolean' && n !== '';
-  const n = items.length, last = n - 1, kinds = items.map((c) => (linkOf(c) !== undefined ? 'a' : 'b')).join('');
+  const n = items.length, last = n - 1, linkFor = useLinkFor(), via = useContext(LinkComponentCtx);
+  /* what draws each level: a button, a link, or the app's link component */
+  const drawnBy = (c: Crumb): ElementType => (linkOf(c) === undefined ? 'button' : linkFor(linkOf(c)));
+  const kinds = items.map((c) => { const by = drawnBy(c); return by === 'button' ? 'b' : by === 'a' ? 'a' : 'r'; }).join('');
   /* by count alone (what the ruler holds), and with the levels folded for want of width, of which there can be
      `most`: none where the app asked for no folding at all (maxItems 0) */
   const byCount = counted(n, maxItems, itemsBeforeCollapse, itemsAfterCollapse);
@@ -230,9 +235,9 @@ export const Breadcrumbs = /* @__PURE__ */ forwardRef<HTMLElement, BreadcrumbsPr
   /* Before a commit whose trail is not the one on the page (`drew`: the last one committed), whatever changed it
      (the room, the options or the path), where the focus is, is read: a focused level that goes is removed with no
      blur to hear, and afterwards the focus is nowhere. Read then, and used by the layout effect of that commit. */
-  const drew = useRef<Drawn>({ n, before, after, kinds });
+  const drew = useRef<Drawn>({ n, before, after, kinds, via });
   const held = useRef<ReturnType<typeof focused>>(null);
-  const take = () => { const d = drew.current; held.current = d.n !== n || d.before !== before || d.after !== after || d.kinds !== kinds ? focused(d) : null; };
+  const take = () => { const d = drew.current; held.current = d.n !== n || d.before !== before || d.after !== after || d.kinds !== kinds || d.via !== via ? focused(d) : null; };
   /* `now`: rendered here and now, for a report from the observer (it comes after layout, before the frame is
      painted: left to React's own time, the fold would show a frame late); in a layout effect React does that itself */
   const apply = (f: Fit | null, now: boolean) => {
@@ -278,29 +283,29 @@ export const Breadcrumbs = /* @__PURE__ */ forwardRef<HTMLElement, BreadcrumbsPr
      something by now (the app's doing) is left. */
   useIsoLayoutEffect(() => {
     const was = drew.current, ol = list.current, h = held.current;
-    drew.current = { n, before, after, kinds };
+    drew.current = { n, before, after, kinds, via };
     held.current = null;
     if (open && (!folded || n !== was.n || before > was.before || n - after < was.n - was.after)) setOpen(false);
     if (!h || !ol) return;
     const now = deepActive(ol.ownerDocument);
     if (now && now !== now.ownerDocument.body && now !== now.ownerDocument.documentElement) return;
-    const item = (i: number) => ol.children[i < before ? i : i - (n - after) + before + (folded ? 1 : 0)]?.lastElementChild as HTMLElement | null | undefined;
+    const item = (i: number) => ol.children[i < before ? i : i - (n - after) + before + (folded ? 1 : 0)]?.querySelector<HTMLElement>(':scope > .sg-crumb__item');   /* (a router's link may put a <link> for its prefetch beside it) */
     /* a level that is shown and is a control (the current page is not one) */
     const control = (i: number) => (i >= 0 && i < n - 1 && (i < before || i >= n - after) ? item(i) : null);
     const to = h.at < 0 ? (folded ? more.current : control(Math.min(h.first, n - 2))) : control(h.at) ?? (folded ? more.current : control(n - 2));
     to?.focus({ preventScroll: true });
-  }, [n, before, after, kinds]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [n, before, after, kinds, via]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* other rules, or the menu closed (it kept its levels): decided again from what was last reported; nothing is read */
   useIsoLayoutEffect(() => { apply(decide(), false); }, [n, maxItems, itemsBeforeCollapse, itemsAfterCollapse, open]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const crumb = (c: Crumb, i: number) => {
-    const current = i === last;
+    const current = i === last, By = drawnBy(c);
     const body = <>{c.icon}<span className="sg-crumb__label">{c.label}</span></>;
     return (
       <li key={i} className="sg-crumb" data-sg-icon={drawn(c.icon) ? '' : undefined} data-sg-whole={fit.whole[i] === '1' ? '' : undefined}>
         {i > 0 && <ChevronRightIcon className="sg-crumb__sep" />}
         {current ? <span className="sg-crumb__item" aria-current="page" title={c.title}>{body}</span>
-          : linkOf(c) !== undefined ? <a className="sg-crumb__item" href={linkOf(c)} onClick={c.onClick} title={c.title}>{body}</a>
+          : linkOf(c) !== undefined ? <By className="sg-crumb__item" href={linkOf(c)} onClick={c.onClick} title={c.title}>{body}</By>
           : <button type="button" className="sg-crumb__item" onClick={c.onClick} title={c.title}>{body}</button>}
       </li>
     );

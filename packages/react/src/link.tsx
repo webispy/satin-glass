@@ -1,6 +1,7 @@
 /* Link: a text link in prose and table cells (#6). */
 import { forwardRef, type AnchorHTMLAttributes, type ComponentPropsWithRef, type ComponentType, type ElementType, type ReactElement, type ReactNode, type Ref } from 'react';
 import { cx } from './utils';
+import { useLinkFor } from './link-component';
 import { mapState, NewTabArrow, useNewTab } from './new-tab';
 
 type LinkOwnProps = {
@@ -30,7 +31,8 @@ export type LinkProps = LinkOwnProps & NoInnerHtml & Omit<AnchorHTMLAttributes<H
       AttachmentCard check theirs */
   href: string;
   /** a router's link component to render in place of the `<a>`; Link then takes that component's options (`to`, …)
-      instead of `href`, and the component must render an `<a href>` (default: 'a') */
+      instead of `href`, and the component must render an `<a href>`. Left out, a path is drawn by the ThemeProvider's
+      `linkComponent` when there is one, and anything else is an `<a>`; 'a' is always an `<a>` */
   component?: 'a';
 };
 
@@ -67,7 +69,8 @@ export const Link = /* @__PURE__ */ forwardRef<HTMLAnchorElement, AnyLinkProps>(
   const { href, target, rel, download, 'aria-describedby': describedBy } = rest;
   /* called before the placeholder below returns, so the hooks run in the same order on every render */
   const { blank, notice, attrs } = useNewTab('sg-link', { target, rel, download, describedBy, labels });
-  const Comp = (component ?? 'a') as 'a';
+  const linkFor = useLinkFor();
+  const Comp = (component ?? linkFor(href, target, download)) as 'a';
   const cls = (extra: string | undefined) => cx('sg-link', tone === 'inherit' && 'sg-link--inherit', extra);
   /* an <a> with no href is a placeholder, not a link: no role, no tab stop. It shows as plain text and keeps no
      handlers (an empty href="" is still a URL) */
