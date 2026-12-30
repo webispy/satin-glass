@@ -135,7 +135,7 @@ jobs:
     if: needs.plan.outputs.run == '1'
     name: e2e ${{ matrix.engine }} ${{ matrix.shard }}/${{ matrix.of }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40   # WebKit's longest share took 28, and once more than 30, until the shares are dealt again (#862)
     # browsers and their system libraries come with the image (installing them took from 20 s to over 4 min);
     # keep the tag in step with the playwright version in package.json
     container:
