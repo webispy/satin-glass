@@ -1,0 +1,363 @@
+/* ============================================================================================
+   Code: code block, log view, diff view, key-value list. Monospaced text in calm panels, copied with a press.
+   One of the five files data.css is made of (#819); css-needs.json says what each needs besides foundation.
+   ============================================================================================ */
+/* ---------------------------------------------------------------- KeyValueList (#9)
+   A description list on the grouped background, as List. The dl is the grid: label, value and (when some row can
+   be copied) a 32 px action track; each row and its dd are subgrids, so every label shares one column. Browsers
+   without subgrid (Chrome and Edge before 117) give every row the same template, the auto label track fixed at 30%.
+   The rows' text sits --sg-kv-inset (default 16 px) inside the list's sides; set on the list or on any element around
+   it (a panel whose own padding already insets its content sets 0, so a plain list lines up with the rest), it is read
+   here and never declared, so it inherits. Below 288 px between those insets (320 px of a list at the default 16 px)
+   a label sits above its value: the list is its own query container, named sg-kv, and the query reads the content
+   box. Registered as a length so a bare 0 works in the hairline's calc() too (Firefox before 128 reads it unregistered:
+   write 0px there). It takes a length of zero or more in px or rem: padding refuses a negative one, which the hairline
+   would still apply. Not em: where the property is not registered (Firefox before 128) var() substitutes the text, so
+   an em set on a panel resolves against the list's own font size (15 or 13 px), not the panel's. Nor a container
+   unit, which would then resolve against different containers in the padding and in the hairline. */
+@property --sg-kv-inset { syntax: "<length>"; inherits: true; initial-value: 16px; }
+.sg-kv {
+  --_label: fit-content(40%); --_label-fb: minmax(0, 30%); --_cols: var(--_label) minmax(0, 1fr); --_cols-fb: var(--_label-fb) minmax(0, 1fr);
+  --_pad: 12px; --_text: 15px; --_line: 20px; --_kv-inset: var(--sg-kv-inset, 16px);
+  container: sg-kv / inline-size;
+  display: grid; grid-template-columns: var(--_cols); column-gap: 12px; margin: 0; padding: 0 var(--_kv-inset);
+  border-radius: var(--sg-radius-lg); background: var(--sg-surface); box-shadow: var(--sg-surface-outline), var(--sg-lit-edge);
+  font-size: var(--_text); line-height: var(--_line);
+}
+.sg-kv--compact { --_pad: 9px; --_text: 13px; --_line: 18px; }
+.sg-kv--actions { --_cols: var(--_label) minmax(0, 1fr) var(--sg-size-control-sm); --_cols-fb: var(--_label-fb) minmax(0, 1fr) var(--sg-size-control-sm); }
+.sg-kv--plain, .sg-kv--empty { background: none; border-radius: 0; box-shadow: none; }
+.sg-kv--empty { padding: 0; }
+.sg-kv__row { position: relative; grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; padding: var(--_pad) 0; }
+/* hairlines between rows, from the text's start to the list's edge, as List */
+.sg-kv__row + .sg-kv__row::before { content: ""; position: absolute; top: 0; inset-inline: 0 calc(-1 * var(--_kv-inset)); height: 1px; transform: scaleY(0.5); transform-origin: top; background: var(--sg-separator-strong); pointer-events: none; }
+.sg-kv__label { min-width: 0; margin: 0; color: var(--sg-label-secondary); overflow-wrap: anywhere; }
+.sg-kv__desc { grid-column: 2 / -1; display: grid; grid-template-columns: subgrid; min-width: 0; margin: 0; color: var(--sg-label); font-variant-numeric: tabular-nums; }
+.sg-kv__desc[data-mono] { font-family: var(--sg-font-mono); }
+.sg-kv__main { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.sg-kv__value { min-width: 0; overflow-wrap: anywhere; }
+/* one Tag in a value, alone or beside text: centred on its line and taking no more than the line's height, so the row
+   is as high as the others (#609 R-237). Several tags keep their own height, or wrapped lines of them would touch */
+.sg-kv__value > .sg-tag:only-child { --_tag-h: 22px; vertical-align: top; margin-block: calc((var(--_line) - var(--_tag-h)) / 2); }
+.sg-kv__value > .sg-tag--link:only-child { --_tag-h: 24px; }
+.sg-kv__value--empty { color: var(--sg-label-tertiary); }
+/* an image or icon in a value sits on the first line's centre */
+.sg-kv__value > svg, .sg-kv__value > img { width: 1.1em; height: 1.1em; vertical-align: -0.2em; margin-inline-end: 6px; }
+/* one line with an ellipsis; once measured as cut, the value is a button that opens it in place */
+.sg-kv__value--truncate { position: relative; display: flex; overflow: hidden; }   /* holds the probe below: hidden text still scrolls a page */
+/* the same text on one line, out of sight: its width says whether the value is cut, open or not */
+.sg-kv__probe { position: absolute; top: 0; inset-inline-start: 0; visibility: hidden; white-space: nowrap; pointer-events: none; }
+.sg-kv__clip { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-kv__more { appearance: none; margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: start; cursor: pointer; border-radius: var(--sg-radius-mark); }
+.sg-kv__more:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
+.sg-kv__more[data-open] .sg-kv__clip { white-space: normal; overflow-wrap: anywhere; }
+/* the copy button: always there (copying is the list's main action), quiet; centred on the first line. Two classes,
+   so the button's own rules (controls.css, loaded in either order) do not take its colour or margins */
+.sg-button.sg-kv__copy { align-self: start; margin-block: calc((var(--_line) - var(--sg-size-control-sm)) / 2); color: var(--sg-label-secondary); }
+.sg-kv__field { display: block; width: 100%; resize: none; min-width: 0; box-sizing: border-box; padding: 4px 8px; border: 0; border-radius: var(--sg-radius-xs); font: inherit; color: var(--sg-label); background: var(--sg-fill); box-shadow: inset 0 0 0 1px var(--sg-separator-strong); }
+.sg-kv__field:focus-visible { outline: var(--sg-focus-outline); outline-offset: 0; }
+/* without subgrid (Chrome and Edge 113–116): each row and its dd lay out the same tracks themselves, gaps included;
+   the auto label column is a fixed 30% there, as rows cannot agree on the longest label */
+@supports not (grid-template-columns: subgrid) {
+  .sg-kv__row { grid-template-columns: var(--_cols-fb); column-gap: 12px; }
+  .sg-kv__desc { grid-template-columns: minmax(0, 1fr); column-gap: 12px; }
+  .sg-kv--actions > .sg-kv__row > .sg-kv__desc { grid-template-columns: minmax(0, 1fr) var(--sg-size-control-sm); }
+}
+@container sg-kv (width < 288px) {
+  .sg-kv__row { grid-template-columns: minmax(0, 1fr); row-gap: 2px; }
+  .sg-kv--actions > .sg-kv__row { grid-template-columns: minmax(0, 1fr) var(--sg-size-control-sm); }
+  .sg-kv__label { grid-column: 1 / -1; }
+  .sg-kv__desc { grid-column: 1 / -1; }
+}
+/* forced colours drop the surface's shadow outline and the hairlines' fill: draw both in the system's text colour */
+@media (forced-colors: active) {
+  /* an outline, not a border: the container query reads the content box, so a border would move its threshold */
+  .sg-kv:not(.sg-kv--plain, .sg-kv--empty) { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .sg-kv__row + .sg-kv__row::before { background: CanvasText; }
+}
+
+/* ---------------------------------------------------------------- CodeBlock (#10)
+   Code to read and copy is grouped read-only content, as a table or a key-value list: a surface (1) with a hairline,
+   not a groove (values go into grooves). With a label (figcaption), the label and the buttons share the head; with
+   none, there is no head and the buttons stand beside the code, level with its first line (the code area narrows by
+   their width). Either way no button sits on the code; the code area is the scroller, padded inside so a scrollbar
+   never covers the last line. The figure is in plain flow: the buttons are placed in the head's end (the label keeps
+   their room, --_actions buttons), or float at the end with the code area beside them (a scroller is a block
+   formatting context, so it narrows for the float along its whole height). As a grid, with the code area spanning
+   both columns, hovering over 2 MB of code took twice as long to hit-test, and scrolling it dropped to 30 fps at CPU
+   x4. Wrapping changes at once (the text reflows; design language §5). */
+.sg-codeblock { --_head: max(36px, calc(var(--sg-size-control-sm) + 4px)); --_radius: var(--sg-radius-lg); --_nest: calc((var(--_head) - var(--sg-size-control-sm)) / 2); position: relative; display: flow-root; margin: 0; min-width: 0; border-radius: var(--_radius); background: var(--sg-surface); box-shadow: inset 0 0 0 1px var(--_hc, var(--sg-separator))var(--_std, var(--sg-separator-strong)), var(--sg-lit-edge); overflow: hidden; }
+.sg-codeblock__label { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: var(--_head); margin: 0; padding-block: 0; padding-inline: 16px calc(8px + var(--_actions, 0) * (var(--sg-size-control-sm) + 2px) + min(var(--_actions, 0), 1) * 6px); color: var(--sg-label-secondary); font-size: 13px; line-height: 18px; font-weight: 560; overflow-wrap: anywhere; }
+.sg-codeblock__icon { display: flex; flex: none; }
+.sg-codeblock__icon svg { width: 14px; height: 14px; }
+/* no label: at the end beside the code (the page's end: --_sg-end, foundation.css; float: inline-end needs Chrome
+   118), each button's middle level with the first line's (the code area's 12 px padding and 20 px line) */
+.sg-codeblock__actions { float: var(--_sg-end, right); display: flex; gap: 2px; padding: max(4px, calc(22px - var(--sg-size-control-sm) / 2)) 4px 4px; }
+/* the code area's rim on the buttons' side is theirs (a scroller beside a float starts at the float's edge, its margin
+   under the float), so the code stays as far from them as before the rim */
+.sg-codeblock:not(.sg-codeblock--head) > .sg-codeblock__actions { margin-inline-start: var(--_rim); }
+.sg-codeblock--head > .sg-codeblock__actions { float: none; position: absolute; top: 0; inset-inline-end: 0; align-items: center; height: var(--_head); padding: 0 var(--_nest); }
+/* the head's buttons sit as far from the end as from the top (--_nest), so the corner one shares the block's curve
+   (R − gap, design-language.md 9.2); its neighbour takes the same shape */
+.sg-codeblock--head .sg-button.sg-codeblock__button { border-radius: calc(var(--_radius) - var(--_nest)); }
+.sg-button.sg-codeblock__button:not([aria-pressed="true"]) { color: var(--sg-label-secondary); }
+/* the focus ring inside the button: the head leaves 2 px above it, and the figure clips */
+.sg-button.sg-codeblock__button:focus-visible { outline-offset: calc(-1 * var(--sg-focus-width)); }
+/* pressed (the wrap toggle): the Button's own pressed look (controls.css, 8.2) */
+/* the code area stops short of the figure's rounded corners (the rim, design-language.md §9, as the panels'): 4 px
+   in from the sides and 6 px up from the bottom (and down from the top with no head, where the top corners are
+   rounded too), so its square corners lie inside the curve, (16 − 4)² + (16 − 6)² ≤ 16², and the curve never cuts a
+   scrollbar's thumb (it took 5 px of a classic one's middle at each end). The paddings give the rim back, so the code
+   stays where it was. Constants beside --_radius (radius-lg): packages/core/test/codeblock-rim-css.test.ts checks
+   them against the token. The head's line is the label's, so it still spans the whole figure */
+.sg-codeblock { --_rim: 4px; --_rim-b: 6px; }
+/* a phone's browser enlarges the text of a block wider than the screen, so lines grew when they stopped wrapping. Only
+   where lines run past the screen: an app's own text-size-adjust stays in force everywhere else */
+.sg-codeblock__scroll, .sg-logview__scroll, .sg-diffview__scroll { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.sg-codeblock__scroll { display: block; box-sizing: border-box; min-width: 0; margin: var(--_rim-b) var(--_rim); padding: calc(12px - var(--_rim-b)) calc(16px - var(--_rim)) calc(14px - var(--_rim-b)); overflow: auto; font-family: var(--sg-font-mono); font-size: 13px; line-height: 20px; color: var(--sg-label); tab-size: 2; white-space: pre; }
+.sg-codeblock--head .sg-codeblock__scroll { margin-block-start: 0; padding-block-start: 12px; }
+/* maxHeight (--_max-h, written by CodeBlock for a length; a keyword is written as max-height itself) is the code
+   area's, the rims and the head's line included, as before them: the figure is as tall as it was (no value: invalid,
+   so none). The area is a border box (as the library's .sg-root makes every box), so its padding is inside the cap
+   outside a .sg-root too */
+.sg-codeblock__scroll { max-height: calc(var(--_max-h) - 2 * var(--_rim-b)); }
+.sg-codeblock--head .sg-codeblock__scroll { max-height: calc(var(--_max-h) - var(--_rim-b) - 1px); }
+.sg-codeblock--head > .sg-codeblock__label { box-sizing: content-box; border-bottom: 1px solid var(--_hc, var(--sg-separator))var(--_std, var(--sg-separator-strong)); }
+.sg-codeblock[data-wrap] .sg-codeblock__scroll { white-space: pre-wrap; overflow-wrap: anywhere; }
+.sg-codeblock__scroll:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }
+/* the ring follows the figure's lower corners, inside them by the rim (with no head, all four are rounded, the two
+   beside the buttons as well, so the ring keeps one shape) */
+.sg-codeblock__scroll { border-radius: calc(var(--_radius) - var(--_rim)); }
+.sg-codeblock--head .sg-codeblock__scroll { border-start-start-radius: 0; border-start-end-radius: 0; }
+.sg-codeblock__scroll > code { font: inherit; }
+/* high contrast: the edge and the head's line in the strong separator, as a table's lines */
+@media (forced-colors: active) {
+  .sg-codeblock { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .sg-codeblock--head > .sg-codeblock__label { border-bottom-color: CanvasText; }
+  /* pressed (the Button's own Highlight): the focus ring is inside the button, so over the Highlight */
+  .sg-button.sg-codeblock__button[aria-pressed="true"]:focus-visible { outline-color: HighlightText; }
+}
+
+/* ---------------------------------------------------------------- LogView (#25)
+   Long, streaming monospace output on CodeBlock's surface: a header (the title, then Search, Wrap and Copy), the
+   search row while it is open, and the scroller. Rows are one line each (20 px, not wrapped), so the component places
+   them by arithmetic; the numbers' gutter keeps to the start as the lines scroll sideways, and is neither selected
+   nor read. The scroller keeps its own position (no scroll anchoring: the component puts the first line in view back
+   itself, and an anchoring browser would move it a second time). Lines run left to right in a right-to-left page */
+.sg-logview { --_radius: var(--sg-radius-lg); --_jump-room: calc(var(--sg-size-control-sm) + 16px); --_head: max(36px, calc(var(--sg-size-control-sm) + 4px)); --_nest: calc((var(--_head) - var(--sg-size-control-sm)) / 2); position: relative; display: flex; flex-direction: column; min-width: 0; border-radius: var(--_radius); background: var(--sg-surface); box-shadow: inset 0 0 0 1px var(--_hc, var(--sg-separator))var(--_std, var(--sg-separator-strong)), var(--sg-lit-edge); overflow: hidden; }
+.sg-logview__head { display: flex; align-items: center; gap: 6px; min-height: var(--_head); padding-inline: 16px var(--_nest); border-bottom: 1px solid var(--_hc, var(--sg-separator))var(--_std, var(--sg-separator-strong)); }
+.sg-logview__title { flex: 1; min-width: 0; color: var(--sg-label-secondary); font-size: 13px; line-height: 18px; font-weight: 560; overflow-wrap: anywhere; }
+.sg-logview__actions { display: flex; flex: none; gap: 2px; }
+.sg-button.sg-logview__button { border-radius: calc(var(--_radius) - var(--_nest)); }
+.sg-button.sg-logview__button:not([aria-pressed="true"]) { color: var(--sg-label-secondary); }
+.sg-button.sg-logview__button:focus-visible { outline-offset: calc(-1 * var(--sg-focus-width)); }
+/* Wrap (pressed) takes the Button's own pressed look (controls.css, 8.2); Search, open, keeps its search row's fill */
+.sg-button.sg-logview__button[aria-expanded="true"] { --_sg-pressed: var(--sg-fill-strong); color: var(--sg-label); background: var(--sg-fill-strong); box-shadow: var(--sg-selection-outline); }
+.sg-logview__up { transform: rotate(180deg); }
+.sg-logview__search { display: flex; align-items: center; gap: 2px; padding-block: 6px; padding-inline: 12px var(--_nest); border-bottom: 1px solid var(--_hc, var(--sg-separator))var(--_std, var(--sg-separator-strong)); }
+.sg-logview__search > .sg-search { flex: 1; min-width: 0; margin-inline-end: 6px; }
+.sg-logview__count { flex: none; min-width: 4ch; margin-inline-end: 4px; text-align: end; font-size: var(--sg-text-footnote-size); line-height: var(--sg-text-footnote-line); font-variant-numeric: tabular-nums; color: var(--sg-label-secondary); white-space: nowrap; }
+.sg-logview__manual { display: block; box-sizing: border-box; width: calc(100% - 16px); margin: 8px 8px 0; resize: none; padding: 4px 8px; border: 0; border-radius: var(--sg-radius-xs); font-family: var(--sg-font-mono); font-size: 12px; line-height: 18px; color: var(--sg-label); background: var(--sg-fill); box-shadow: inset 0 0 0 1px var(--sg-separator-strong); }
+.sg-logview__manual:focus-visible { outline: var(--sg-focus-outline); outline-offset: 0; }
+/* the scroller stops short of the rounded corners (CodeBlock's rim, §9): 4 px in from the sides, 6 px up from the bottom */
+.sg-logview__scroll { position: relative; box-sizing: border-box; min-width: 0; margin: 0 4px 6px; padding-block: 8px; overflow: auto; overflow-anchor: none; overscroll-behavior-x: contain; overscroll-behavior-y: contain; border-radius: 0 0 calc(var(--_radius) - 4px) calc(var(--_radius) - 4px); font-family: var(--sg-font-mono); font-size: 13px; line-height: 20px; color: var(--sg-label); tab-size: 8; }
+.sg-logview__scroll:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }
+.sg-logview__lines { position: relative; display: flex; align-items: flex-start; box-sizing: border-box; min-width: 100%; width: max-content; --_gutter-w: 0px; }
+.sg-logview__rows { flex: 1 1 auto; min-width: 0; }
+.sg-logview__lines--numbered { --_gutter-w: calc(var(--_digits, 1) * 1ch + 20px); }
+.sg-logview[data-wrap] .sg-logview__lines { width: auto; }
+.sg-logview__probe { position: absolute; top: 0; left: 0; visibility: hidden; white-space: pre; pointer-events: none; }
+/* the room the jump button covers at the end, there while it shows: past the lines and the padding under them, out of
+   the flow, so there is more to scroll and the box is no taller (a taller one could show the last line, and so hide
+   the button that made it taller) */
+.sg-logview__room { position: absolute; top: calc(100% + 8px); left: 0; width: 1px; height: var(--_jump-room); visibility: hidden; pointer-events: none; }
+.sg-logview__spacer { display: block; }
+.sg-logview__line { display: flex; min-height: 20px; }
+.sg-logview:not([data-wrap]) .sg-logview__line { height: 20px; overflow-y: clip; }
+/* the numbers: not wrapped, one column that keeps to the start (one sticky box for the log, not one per row: #253),
+   its numbers a row's height each, laid over the rows' start, which it leaves to them for the pointer: a drag that
+   ends over a number selects to its row's start, as over a number in the row; wrapped, in each row */
+.sg-logview__gutter { position: sticky; left: 0; z-index: 1; flex: none; width: var(--_gutter-w); margin-inline-end: calc(-1 * var(--_gutter-w)); background: var(--sg-surface); pointer-events: none; -webkit-user-select: none; user-select: none; }
+.sg-logview:not([data-wrap]) .sg-logview__lines--numbered .sg-logview__line { padding-inline-start: var(--_gutter-w); }
+.sg-logview__gutter .sg-logview__num { display: block; height: 20px; overflow: hidden; white-space: nowrap; }
+.sg-logview__num { flex: none; box-sizing: border-box; width: var(--_gutter-w); padding-inline: 8px 12px; text-align: end; font-variant-numeric: tabular-nums; color: var(--sg-label-secondary); -webkit-user-select: none; user-select: none; }
+.sg-logview__text { flex: 1; min-width: 0; padding-inline: 12px 12px; white-space: pre; }
+.sg-logview__lines--numbered .sg-logview__text { padding-inline-start: 0; }
+.sg-logview[data-wrap] .sg-logview__text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.sg-logview__hit { border-radius: var(--sg-radius-xs); color: inherit; background: color-mix(in oklab, var(--sg-accent) 22%, transparent); }
+.sg-logview__hit--active { background: var(--_accent-tint); color: var(--sg-accent-on-soft, var(--sg-label)); box-shadow: 0 0 0 1.5px var(--sg-accent); }
+.sg-logview__all { display: flex; justify-content: center; padding: 0 12px 8px; font-family: var(--sg-font-sans, inherit); }
+.sg-logview__jump { position: absolute; inset-inline: 0; inset-block-end: 14px; display: flex; justify-content: center; pointer-events: none; }
+.sg-logview__jump-button.sg-button { pointer-events: auto; --_shadow: var(--sg-shadow-md); max-inline-size: calc(100% - 24px); animation: sg-fade-in-plain var(--sg-duration-fast) ease-out backwards; }
+/* in a glass pane: over the lines moving under it, so solid, as MessageList's jump button is (#192, below) */
+.sg-glass .sg-logview__jump > .sg-logview__jump-button.sg-glass {
+  --_fill: var(--sg-bg-elevated); --_solid: var(--sg-bg-elevated); --_shadow: var(--sg-shadow-md); color: var(--sg-glass-ink);
+  --_glass-hover: color-mix(in oklab, var(--sg-bg-elevated), currentColor 6%);
+}
+@media (forced-colors: none) { .sg-glass .sg-logview__jump > .sg-logview__jump-button.sg-glass::before { display: block; } }
+.sg-logview__new { font-weight: 560; font-variant-numeric: tabular-nums; }
+@media (forced-colors: active) {
+  .sg-logview { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .sg-logview__head, .sg-logview__search { border-bottom-color: CanvasText; }
+  .sg-logview__hit { forced-color-adjust: none; background: Mark; color: MarkText; }
+  .sg-logview__hit--active { background: Highlight; color: HighlightText; box-shadow: none; outline: 2px solid CanvasText; }
+  .sg-logview__jump-button.sg-button { border: 1px solid ButtonText; }
+  .sg-button.sg-logview__button[aria-expanded="true"] { --_sg-pressed: Highlight; forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  /* the focus ring is inside the button, so over the Highlight */
+  .sg-button.sg-logview__button:is([aria-pressed="true"], [aria-expanded="true"]):focus-visible { outline-color: HighlightText; }
+}
+
+/* ---------------------------------------------------------------- DiffView (#29)
+   Paired rows marked by their change, on CodeBlock's surface: a header (the label, the summary "+12 −3 ~2" and the
+   wrap toggle) over a scroller that holds a native table. The table is a grid; its row groups and rows are subgrids,
+   so every row shares one set of columns and the two text columns are as wide as each other (1fr tracks; not wrapped,
+   in a max-content grid, each is as wide as the longest line of either side). Side by side (split): each side's
+   number and text, a 1 px line between the sides. In one column (inline): both numbers, then the text, a changed
+   row's before above its after. In both, a changed side's − or + is beside its text (#609 R-245). 'auto' is split from 640 px of the view's width
+   (a container query: nothing is measured, the server's markup is the first paint); 'split' and 'inline' force one.
+   Lines wrap by default, each running on at its own indent (#609 R-245). Not wrapped, the table scrolls sideways and the gutter at
+   the start stays put (sticky, on opaque fills: the tint laid over the surface): the before numbers and −
+   side by side, both numbers and the − or + in one column. Side by side, the after numbers travel with their text: a
+   column in the middle could only stay by covering the before side; while more lies past the end, that edge fades.
+   The column headers stay at the top. Each line is
+   at least 20 px, an empty one too. A side that is removed (a removed row, a changed row's before) is a danger tint,
+   one that is added a success tint; an unchanged row and an absent side have none. No cell is taken out of the table
+   in either layout: one column clips the cells it does not show (an absent side, an unchanged row's repeated text, the
+   kind's word), so every cell keeps its column and its header. High contrast, by the nearest theme boundary (or the
+   system's setting with no theme, as Message's bubble): the surface's outline, the strong separator for the header's
+   lines, and a 2 px bar at each tinted side's start; forced colours drop the fills and draw the bar in CanvasText.
+   Lines run left to right in a right-to-left page */
+:where(:root, [data-sg-theme]) { --_diff-bar: var(--_hc, 0px)var(--_std, 2px); --_diff-rule: var(--_hc, var(--sg-separator))var(--_std, var(--sg-separator-strong)); }
+.sg-diffview { --_diff-bar-color: transparent; --_radius: var(--sg-radius-lg); --_head: max(36px, calc(var(--sg-size-control-sm) + 4px)); --_nest: calc((var(--_head) - var(--sg-size-control-sm)) / 2); container: sg-diffview / inline-size; position: relative; display: flow-root; min-width: 0; border-radius: var(--_radius); background: var(--sg-surface); box-shadow: var(--sg-surface-outline), inset 0 0 0 1px var(--sg-separator), var(--sg-lit-edge); overflow: hidden; }
+.sg-diffview__head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; box-sizing: border-box; min-height: calc(var(--_head) + 1px); padding: 6px 16px; border-bottom: 1px solid var(--_diff-rule); }
+.sg-diffview__title { flex: 1 1 auto; min-width: 0; color: var(--sg-label-secondary); font-size: 13px; line-height: 18px; font-weight: 560; overflow-wrap: anywhere; }
+.sg-diffview__summary { flex: none; font-size: 13px; line-height: 18px; font-variant-numeric: tabular-nums; color: var(--sg-label-secondary); white-space: nowrap; }
+.sg-diffview__counts { display: inline-flex; gap: 8px; font-weight: 560; }
+.sg-diffview__counts > [data-kind="added"] { color: var(--sg-success-text); }
+.sg-diffview__counts > [data-kind="removed"] { color: var(--sg-danger-text); }
+/* the buttons keep to the end; in the header, as far from it as from the top (--_nest), sharing the corner's curve */
+.sg-diffview__actions { display: flex; flex: none; gap: 2px; margin-block: calc(var(--_nest) - 6px); margin-inline: auto calc(var(--_nest) - 16px); }
+.sg-diffview:not(.sg-diffview--head) > .sg-diffview__actions { float: var(--_sg-end, right); margin: 0; margin-inline-start: 4px; padding-block: 4px; padding-inline: 0 4px; }
+.sg-diffview--head .sg-button.sg-diffview__button { border-radius: calc(var(--_radius) - var(--_nest)); }
+.sg-button.sg-diffview__button:not([aria-pressed="true"]) { color: var(--sg-label-secondary); }
+.sg-button.sg-diffview__button:focus-visible { outline-offset: calc(-1 * var(--sg-focus-width)); }
+/* the frame stops short of the rounded corners (CodeBlock's rim, §9): 4 px in from the sides, 6 px up from the bottom,
+   and down from the top with no header. It holds the scroller and draws its focus ring over it: the scroller's own
+   outline would lie under the sticky headers, the numbers and the rows' opaque fills */
+.sg-diffview__frame { position: relative; display: flow-root; min-width: 0; margin: 0 4px 6px; border-radius: 0 0 calc(var(--_radius) - 4px) calc(var(--_radius) - 4px); }
+.sg-diffview:not(.sg-diffview--head) .sg-diffview__frame { margin-block-start: 6px; border-radius: calc(var(--_radius) - 4px); }
+.sg-diffview__scroll { position: relative; box-sizing: border-box; min-width: 0; padding-block-end: 4px; overflow: auto; overscroll-behavior-x: contain; border-radius: inherit; font-family: var(--sg-font-mono); font-size: 13px; line-height: 20px; color: var(--sg-label); tab-size: 4; }
+.sg-diffview__scroll:focus-visible { outline: none; }
+.sg-diffview__frame:has(> .sg-diffview__scroll:focus-visible)::after { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); pointer-events: none; }
+/* more of the rows past the end (not wrapped): that edge fades over 24 px, as a table's does (#303). The fade ends at
+   the vertical scrollbar's gutter and leaves the horizontal one whole (--_sb-w, --_sb-h: measured by DiffView). Off
+   while the keyboard is in the scroller (on it or on a fold button), so nothing focused is faded, and in forced
+   colours */
+@media (forced-colors: none) {
+  .sg-diffview__scroll[data-sg-more-end]:not(:focus-visible, :has(:focus-visible)) {
+    --_fade-end: calc(100% - var(--_sb-w, 0px));
+    -webkit-mask-image: linear-gradient(to right, #000 calc(var(--_fade-end) - 24px), transparent var(--_fade-end), #000 var(--_fade-end)), linear-gradient(#000, #000);
+            mask-image: linear-gradient(to right, #000 calc(var(--_fade-end) - 24px), transparent var(--_fade-end), #000 var(--_fade-end)), linear-gradient(#000, #000);
+    -webkit-mask-size: 100% 100%, 100% var(--_sb-h, 0px); mask-size: 100% 100%, 100% var(--_sb-h, 0px);
+    -webkit-mask-position: 0 0, 0 100%; mask-position: 0 0, 0 100%;
+    -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  }
+}
+/* The layout in force, for one set of rules: of --_inl and --_spl, the one that is `initial` (invalid, so a var()
+   takes its fallback) names it, the other is empty. `var(--_inl, A) var(--_spl, B)` is A in one column and B side by
+   side; `var(--_inl, A)` alone is A in one column and the property's initial value side by side. Set on the table, by
+   `layout` and, for 'auto', by the container query, so forced inline and narrow auto share every rule below */
+.sg-diffview__table { --_inl: ; --_spl: initial; }
+.sg-diffview[data-layout="inline"] .sg-diffview__table { --_inl: initial; --_spl: ; }
+@container sg-diffview (width < 640px) { .sg-diffview[data-layout="auto"] .sg-diffview__table { --_inl: initial; --_spl: ; } }
+/* the columns (--_tpl), from the numbers' width (--_n: the longest number's digits, which
+   DiffView writes as --_digits, and 8 px either side), and the − or +'s (--_g); wrapped, the text columns may shrink below their longest line */
+.sg-diffview__table { --_g: var(--_inl, calc(1ch + 12px)) var(--_spl, calc(1ch + 8px)); --_n: calc(var(--_digits, 1) * 1ch + 16px); --_fr: 1fr; --_tpl: var(--_inl, [num-b] var(--_n) [num-a] var(--_n) [text] var(--_fr)) var(--_spl, [num-b] var(--_n) [text-b] var(--_fr) [num-a] var(--_n) [text-a] var(--_fr)); display: grid; grid-template-columns: var(--_tpl); box-sizing: border-box; width: max-content; min-width: 100%; margin: 0; border-spacing: 0; }
+.sg-diffview--plain .sg-diffview__table { --_n: 0px; }
+.sg-diffview[data-wrap] .sg-diffview__table { --_fr: minmax(0, 1fr); width: auto; }
+.sg-diffview__thead, .sg-diffview__tbody, .sg-diffview__columns, .sg-diffview__row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+.sg-diffview__table :where(td, th) { box-sizing: border-box; padding: 0; font-weight: inherit; text-align: start; }
+/* the column headers keep to the top: the side names shown (in one column, a legend: "− Before + After";
+   side by side, in line with the text: the − or + keeps its room unseen), the numbers' read only */
+.sg-diffview__thead { position: sticky; top: 0; z-index: 2; }
+.sg-diffview__columns { display: var(--_inl, flex) var(--_spl, grid); gap: var(--_inl, 4px 16px); padding-inline-start: var(--_inl, calc(2 * var(--_n) + 4px)); background: var(--sg-surface); border-bottom: 1px solid var(--_diff-rule); font-family: var(--sg-font-sans, inherit); font-size: 12px; line-height: 20px; font-weight: 560; color: var(--sg-label-secondary); }
+.sg-diffview__columns > * { padding-block: 4px; white-space: nowrap; }
+.sg-diffview__columns > .sg-diffview__side { display: var(--_inl, flex) var(--_spl, block); gap: 6px; min-width: 0; padding-inline: var(--_inl, 0px) var(--_spl, 8px 12px); overflow: hidden; text-overflow: ellipsis; }
+.sg-diffview__columns .sg-diffview__mark { display: var(--_inl, block) var(--_spl, inline-block); visibility: var(--_spl, hidden); vertical-align: top; width: var(--_spl, var(--_g)); font-family: var(--_spl, var(--sg-font-mono)); font-size: var(--_spl, 13px); }
+.sg-diffview__row { position: relative; }
+/* every cell on the row's first line (its place in the columns is set below, out of the DOM's order) */
+.sg-diffview__columns > *, .sg-diffview__row > * { grid-row: 1; }
+/* the kind's word, read and not shown: clipped in both layouts */
+.sg-diffview__kind { position: absolute; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); -webkit-user-select: none; user-select: none; }
+.sg-diffview__num { z-index: 1; padding-inline: 8px; font-variant-numeric: tabular-nums; color: var(--sg-label-secondary); background: var(--sg-surface); white-space: nowrap; -webkit-user-select: none; user-select: none; }
+.sg-diffview__row > .sg-diffview__num { text-align: end; }
+.sg-diffview__num[data-side="before"] { grid-column: num-b; position: sticky; left: 0; }
+.sg-diffview__num[data-side="after"] { z-index: var(--_inl, 1) var(--_spl, 0); grid-column: num-a; position: var(--_inl, sticky) var(--_spl, static); left: var(--_inl, var(--_n)) var(--_spl, auto); }
+/* in one column a changed, added or removed line's number spans both number columns, so its fill runs unbroken; the
+   number stays in its own column */
+.sg-diffview__row:not([data-kind="same"]) > .sg-diffview__num[data-side="before"] { grid-column: var(--_inl, num-b / text) var(--_spl, num-b); padding-inline-end: var(--_inl, calc(var(--_n) + 8px)) var(--_spl, 8px); }
+.sg-diffview__row:not([data-kind="same"]) > .sg-diffview__num[data-side="after"] { grid-column: var(--_inl, num-b / text) var(--_spl, num-a); padding-inline-start: var(--_inl, calc(var(--_n) + 8px)) var(--_spl, 8px); left: var(--_inl, 0px) var(--_spl, auto); }
+.sg-diffview__side[data-side="before"] { grid-column: var(--_inl, text) var(--_spl, text-b); }
+.sg-diffview__side[data-side="after"] { grid-column: var(--_inl, text) var(--_spl, text-a); }
+.sg-diffview__row[data-kind="changed"] > [data-side="after"] { grid-row: var(--_inl, 2) var(--_spl, 1); }
+/* clipped in one column, kept in the table: the column headers but the side names, an absent side,
+   and an unchanged row's after cell (its text is the before cell's) */
+.sg-diffview__columns > .sg-diffview__num,
+.sg-diffview__row[data-kind="same"] > .sg-diffview__side[data-side="after"],
+.sg-diffview__row[data-kind="removed"] > [data-side="after"],
+.sg-diffview__row[data-kind="added"] > [data-side="before"] { width: var(--_inl, 1px); height: var(--_inl, 1px); overflow: var(--_inl, hidden); clip-path: var(--_inl, inset(50%)); }
+.sg-diffview__columns > .sg-diffview__num { position: var(--_inl, absolute) var(--_spl, static); }
+.sg-diffview__columns > .sg-diffview__num[data-side="before"] { position: var(--_inl, absolute) var(--_spl, sticky); }
+.sg-diffview__row[data-kind="same"] > .sg-diffview__side[data-side="after"],
+.sg-diffview__row[data-kind="removed"] > .sg-diffview__side[data-side="after"],
+.sg-diffview__row[data-kind="added"] > .sg-diffview__side[data-side="before"] { position: var(--_inl, absolute); }
+.sg-diffview__row[data-kind="removed"] > .sg-diffview__num[data-side="after"] { position: var(--_inl, absolute) var(--_spl, static); }
+.sg-diffview__row[data-kind="added"] > .sg-diffview__num[data-side="before"] { position: var(--_inl, absolute) var(--_spl, sticky); }
+.sg-diffview__row > .sg-diffview__side { background: var(--sg-surface); }
+.sg-diffview__line { display: flex; min-height: 20px; background: inherit; }
+/* in one column, an unchanged row's after text is the before text again: gone, so Find and a copy meet it once (its cell
+   still reads "Same as before") */
+.sg-diffview__row[data-kind="same"] > .sg-diffview__side[data-side="after"] > .sg-diffview__line { display: var(--_inl, none) var(--_spl, flex); }
+/* the − or + beside its text, keeping to the start beside the numbers (side by side, the after side's travels with its
+   text, as its number does) */
+.sg-diffview__row .sg-diffview__mark { position: sticky; left: var(--_inl, calc(2 * var(--_n))) var(--_spl, var(--_n)); z-index: 1; flex: none; width: var(--_g); text-align: var(--_inl, center) var(--_spl, end); color: var(--sg-label-secondary); background: inherit; -webkit-user-select: none; user-select: none; }
+.sg-diffview__row [data-side="after"] .sg-diffview__mark { position: var(--_inl, sticky) var(--_spl, static); z-index: var(--_inl, 1) var(--_spl, auto); }
+.sg-diffview__text { flex: 1 1 auto; padding-inline: 8px 12px; white-space: pre; }
+.sg-diffview[data-wrap] .sg-diffview__side { min-width: 0; }
+.sg-diffview[data-wrap] .sg-diffview__text { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* an indented line hangs at its own indent (--_in columns: DiffView), at most two fifths of its column in a narrow view,
+   so that text always has room. A box of its own only while lines wrap: the line
+   ends stay text between the boxes, so a selection copies the lines as given */
+.sg-diffview[data-wrap] .sg-diffview__hang { display: inline-block; box-sizing: border-box; width: 100%; vertical-align: top; --_hang: min(var(--_in) * 1ch, var(--_inl, 40cqi) var(--_spl, 20cqi)); padding-inline-start: var(--_hang); text-indent: calc(-1 * var(--_hang)); }
+/* two changed items in a row, one of several lines: a rule over the second's sides; in one column, over its first */
+.sg-diffview__row[data-sg-apart] > [data-tint] { border-block-start: 1px solid var(--sg-separator-strong); }
+.sg-diffview__row[data-sg-apart][data-kind="changed"] > [data-side="after"] { border-block-start-width: var(--_inl, 0px) var(--_spl, 1px); }
+/* the words read and not shown (a kind, a side's name, the word before a number): left out of a text selection */
+.sg-diffview__sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; -webkit-user-select: none; user-select: none; }
+/* a side's tint over the surface, opaque, so a sticky number or mark covers the text that scrolls under it */
+.sg-diffview [data-tint] { background: linear-gradient(var(--_tint), var(--_tint)), var(--sg-surface); }
+.sg-diffview [data-tint="removed"] { --_tint: var(--sg-danger-soft); --_diff-bar-color: var(--sg-danger-text); }
+.sg-diffview [data-tint="added"] { --_tint: var(--sg-success-soft); --_diff-bar-color: var(--sg-success-text); }
+/* a side's start (its number, or its text without numbers): the high-contrast bar of a tinted side (--_diff-bar, 0
+   otherwise; its colour --_diff-bar-color, transparent but on a tint); side by side, the after side's start also draws
+   the 1 px line between the sides. Without numbers the line's opaque fill would cover the cell's, so the line draws them
+   too, and the − or + that lies over it */
+.sg-diffview__num, .sg-diffview--plain .sg-diffview__side, .sg-diffview--plain .sg-diffview__row :is(.sg-diffview__line, .sg-diffview__mark) { box-shadow: inset var(--_diff-bar) 0 0 var(--_diff-bar-color); }
+.sg-diffview__num[data-side="after"], .sg-diffview--plain .sg-diffview__side[data-side="after"], .sg-diffview--plain .sg-diffview__row [data-side="after"] :is(.sg-diffview__line, .sg-diffview__mark) { box-shadow: inset var(--_diff-bar) 0 0 var(--_diff-bar-color), inset var(--_spl, 1px) 0 0 var(--sg-separator); }
+/* a folded run: its button, at the start however far the rows scroll; open, the chevron turns (at once: §5) */
+.sg-diffview__fold { display: block; grid-column: 1 / -1; padding-block: 2px; background: var(--sg-fill); font-family: var(--sg-font-sans, inherit); }
+.sg-diffview__fold-cell { display: block; }
+.sg-button.sg-diffview__fold-button { position: sticky; left: 4px; color: var(--sg-label-secondary); }   /* secondary text: the accent on the fold's fill is 4.43:1 in light */
+.sg-diffview__fold[data-open] .sg-diffview__chevron { transform: rotate(180deg); }
+/* no subgrid (Chrome and Edge before 117): each row lays out the same columns itself, at the table's width */
+@supports not (grid-template-columns: subgrid) {
+  .sg-diffview__thead, .sg-diffview__tbody { display: block; }
+  .sg-diffview__row, .sg-diffview__columns { grid-template-columns: var(--_tpl); }
+}
+@media (forced-colors: active) {
+  .sg-diffview { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .sg-diffview__head, .sg-diffview__columns { border-bottom-color: CanvasText; }
+  .sg-diffview [data-tint] { background: Canvas; }
+  .sg-diffview__num[data-tint], .sg-diffview--plain .sg-diffview__side[data-tint] { border-inline-start: 2px solid CanvasText; }
+  .sg-button.sg-diffview__button[aria-pressed="true"]:focus-visible { outline-color: HighlightText; }
+}

@@ -159,7 +159,7 @@ describe('Message: the turn shown in detail, and the app’s line', () => {
   /* jsdom lays nothing out, but it applies the stylesheet's selectors: the check's place is read from it */
   const withStyles = async () => {
     const { readFileSync } = await vi.importActual<{ readFileSync: (path: string, encoding: string) => string }>('node:fs');
-    const css = readFileSync(decodeURIComponent(new URL('../../core/styles/data.css', import.meta.url).pathname.replace(/^\/@fs/, '')), 'utf8');
+    const css = readFileSync(decodeURIComponent(new URL('../../core/styles/conversation.css', import.meta.url).pathname.replace(/^\/@fs/, '')), 'utf8');
     const start = css.indexOf('/* ---------------------------------------------------------------- Message (#13)');
     const style = document.createElement('style');
     style.textContent = css.slice(start, css.indexOf('@media (forced-colors: active)', start));

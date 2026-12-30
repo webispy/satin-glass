@@ -81,7 +81,18 @@ const imports = () => {
     ['everything', `export * from ${from('')}`],
   ]);
 };
-const STYLES = ['styles.css', 'styles.min.css', ...categories.map((c) => `css/${c}.css`)];
+/* the stylesheets: the full bundle, each sheet in css-needs.json (a category's, or one of data's five), and the
+   combined data.css */
+const NEEDS = JSON.parse(readFileSync(`${ROOT}packages/core/css-needs.json`, 'utf8'));
+const SHEETS = Object.keys(NEEDS);
+const STYLES = ['styles.css', 'styles.min.css', ...[...SHEETS, 'data'].map((c) => `css/${c}.css`)];
+/* what an app that loads files one by one loads for each: foundation, what the sheet needs, and the sheet (for data,
+   what its five need together). Joined, minified and gzipped as a bundler would, keyed 'with its needs: <sheet>' */
+const loadsFor = (c) => {
+  const own = c === 'data' ? SHEETS.filter((s) => NEEDS[s].in === 'data') : [c];
+  const needs = [...new Set(own.flatMap((s) => NEEDS[s].needs))].filter((n) => !own.includes(n) && n !== 'foundation');
+  return ['foundation', ...needs, ...(c === 'foundation' ? [] : [c])];
+};
 
 const kB = (bytes) => Math.round(bytes / 100) / 10;
 
@@ -90,9 +101,10 @@ export const moved = (was, is) => [...new Set([...Object.keys(was), ...Object.ke
   .filter((k) => was[k] === undefined || is[k] === undefined || Math.abs(is[k] - was[k]) > Math.max(0.5, was[k] * 0.02) + 1e-9)
   .map((k) => [k, was[k], is[k]]);
 
-/** docs/bundle-sizes.md: the JSON's figures as two tables. */
+/** docs/bundle-sizes.md: the JSON's figures as three tables. */
 export const page = (sizes) => {
-  const js = Object.entries(sizes).filter(([, v]) => typeof v !== 'number'), css = Object.entries(sizes).filter(([, v]) => typeof v === 'number');
+  const js = Object.entries(sizes).filter(([, v]) => typeof v !== 'number'), css = Object.entries(sizes).filter(([k, v]) => typeof v === 'number' && !k.startsWith('with its needs: '));
+  const loads = Object.entries(sizes).filter(([k]) => k.startsWith('with its needs: ')).map(([k, v]) => [k.slice(16), v]);
   const n = (v) => v.toFixed(1);
   return `# Bundle sizes
 
@@ -112,12 +124,23 @@ ${js.map(([k, v]) => `| ${k.startsWith('all of ') ? `Everything in \`${k.slice(7
 
 ## Stylesheets
 
-The files as they are published. \`styles.min.css\` is \`styles.css\` minified; the others are not minified, which a
-bundler does for you. A category file comes on top of \`css/foundation.css\`.
+The files as they are published. \`styles.min.css\` is \`styles.css\` minified; the others are not minified, since a
+bundler minifies them for you. Each \`css/\` file but \`css/foundation.css\` comes on top of \`css/foundation.css\`, and
+of the files \`css/needs.json\` lists for it.
 
 | File | Size |
 |---|---:|
 ${css.map(([k, v]) => `| \`${k}\` | ${n(v)} |`).join('\n')}
+
+## Stylesheets with what they need
+
+What an app loads when it imports the stylesheets one by one: \`css/foundation.css\`, the files
+[\`css/needs.json\`](../packages/core/css-needs.json) lists for the stylesheet, and the stylesheet itself (for
+\`data\`, what its five sheets need, combined), joined and minified as a bundler would.
+
+| File | With what it needs |
+|---|---:|
+${loads.map(([k, v]) => `| \`css/${k}.css\` | ${n(v)} |`).join('\n')}
 `;
 };
 
@@ -134,7 +157,9 @@ if (process.argv[1] && import.meta.filename === process.argv[1]) {
       if (size.later) later.push(`${name} (${b}): ${kB(size.later)} kB more on demand`);
     }
   }
-  for (const f of STYLES) is[f] = kB(gzip(readFileSync(createRequire(`${APP}/package.json`).resolve(`@satin-glass/react/${f}`))));
+  const sheet = (f) => readFileSync(createRequire(`${APP}/package.json`).resolve(`@satin-glass/react/${f}`), 'utf8');
+  for (const f of STYLES) is[f] = kB(gzip(sheet(f)));
+  for (const c of [...SHEETS, 'data']) is[`with its needs: ${c}`] = kB(gzip(esbuild.transformSync(loadsFor(c).map((x) => sheet(`css/${x}.css`)).join('\n'), { loader: 'css', minify: true }).code));
 
   if (!process.argv.includes('--check')) {
     writeFileSync(`${ROOT}${OUT}`, `{\n${Object.entries(is).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v).replace(/([:,{])(?=.)/g, '$1 ').replace(/}$/, ' }')}`).join(',\n')}\n}\n`);

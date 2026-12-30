@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
 
-const css = readFileSync(join(import.meta.dirname, '../styles/data.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const css = readFileSync(join(import.meta.dirname, '../styles/code.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 
 describe('text-size-adjust', () => {
   for (const part of ['.sg-codeblock__scroll', '.sg-logview__scroll', '.sg-diffview__scroll']) {

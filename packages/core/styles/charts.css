@@ -1,0 +1,455 @@
+/* ============================================================================================
+   Charts: line, bar, area, scatter, donut, interval and span charts, sparkline, heatmaps, ribbon chart,
+   stat, meters. Thin marks, tabular figures, colour only where it means something.
+   One of the five files data.css is made of (#819); css-needs.json says what each needs besides foundation.
+   ============================================================================================ */
+/* ---------------------------------------------------------------- Stat */
+.sg-stat { position: relative; display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 18px 20px; border-radius: var(--sg-radius-lg); background: var(--sg-surface); box-shadow: var(--sg-shadow-sm), var(--sg-surface-outline); overflow: hidden; }
+.sg-stat__head { display: flex; align-items: center; gap: 8px; color: var(--sg-label-secondary); font-size: 14px; line-height: 20px; font-weight: 560; }
+.sg-stat__icon { display: grid; place-items: center; width: 22px; height: 22px; color: var(--sg-accent-text); }
+.sg-stat__icon svg { width: 18px; height: 18px; }
+.sg-stat__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-stat__value { margin-top: 2px; font-size: 30px; line-height: 38px; font-weight: 720; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-stat__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 13px; line-height: 18px; color: var(--sg-label-secondary); }
+.sg-stat__delta { display: inline-flex; align-items: center; gap: 2px; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--sg-label-secondary); }
+.sg-stat__delta[data-good="good"] { color: var(--sg-success-text); }
+.sg-stat__delta[data-good="bad"] { color: var(--sg-danger-text); }
+.sg-stat__arrow { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* the line runs from the text's start to the content's end: the svg keeps 3 px each side for the line and its dot, so
+   the box starts 2 px early and takes what is left (over .sg-sparkline's width, #609 R-227) */
+.sg-stat .sg-stat__spark { width: auto; margin-block: 8px -6px; margin-inline: -2px 0; }
+.sg-stat__foot--loading { position: relative; }
+.sg-stat__foot--loading { visibility: hidden; }   /* laid out, unseen: the skeleton stands over it */
+.sg-stat__foot--loading > .sg-stat__foot-skeleton { position: absolute; top: 3px; inset-inline-start: 0; visibility: visible; }   /* over .sg-skeleton's position, whichever sheet loads last */
+
+/* ---------------------------------------------------------------- Charts */
+.sg-chart { margin: 0; min-width: 0; color: var(--sg-label); }
+.sg-chart__legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 8px; }
+.sg-chart__key { appearance: none; border: 0; margin: 0; padding: 4px 2px; background: none; font: inherit; font-size: 13px; font-weight: 560; color: var(--sg-label-secondary); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; border-radius: var(--sg-radius-xs); }
+.sg-chart__key[aria-pressed="false"] { color: var(--sg-label-tertiary); text-decoration: line-through; }
+.sg-chart__key[aria-pressed="false"] .sg-chart__swatch { opacity: 0.3; }
+.sg-chart__key:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
+.sg-chart__swatch { flex: none; width: 10px; height: 10px; border-radius: var(--sg-radius-mark); display: inline-block; }
+.sg-chart__plot { position: relative; outline: none; border-radius: var(--sg-radius-sm); touch-action: pan-y; }
+.sg-chart__plot:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
+/* the drawings place their text themselves, from the left whatever way the page is written: `start` is its left end. The
+   words keep their own direction */
+.sg-chart__plot svg { display: block; overflow: visible; direction: ltr; }
+.sg-chart__plot svg text { unicode-bidi: plaintext; }
+.sg-chart__grid { stroke: var(--sg-chart-grid); stroke-width: 1; shape-rendering: crispEdges; }
+.sg-chart__axis { stroke: var(--sg-separator-strong); stroke-width: 1; shape-rendering: crispEdges; }
+.sg-chart__tick { fill: var(--sg-label-tertiary); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.sg-chart__value { fill: var(--sg-label-secondary); font-size: 12px; font-variant-numeric: tabular-nums; pointer-events: none; }   /* a bar's value past its end (BarChart valueLabels, #381): read before the ticks */
+@media (forced-colors: active) { .sg-chart__value { fill: CanvasText; } }
+.sg-chart__line { fill: none; stroke: currentColor; stroke-width: var(--_hc, 2)var(--_std, 2.75); stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 0; }
+.sg-chart__line[data-draw] { stroke-dasharray: 1 1; stroke-dashoffset: 0; }
+.sg-chart__bar { transform-box: fill-box; transform-origin: 50% 50%; }   /* its entrance's swing in width is about its own middle (#610 R-122) */
+.sg-chart__col { transform-box: view-box; transform-origin: 0 var(--sg-chart-zero, 100%); }   /* a category's bar grows out of the zero line, which the chart keeps in the variable (#156) */
+.sg-chart__band { fill: var(--sg-fill); }
+.sg-chart__cross line { stroke: var(--sg-label-tertiary); stroke-width: 1; stroke-dasharray: 3 3; }
+.sg-chart__cross circle { stroke: var(--sg-surface); stroke-width: 2; }
+.sg-chart__tip { position: absolute; z-index: 2; pointer-events: none; min-width: 140px; padding: 8px 10px; white-space: nowrap; }
+/* beside its point: as wide as its words, and in a chart narrower than them it wraps within the plot */
+.sg-chart__tip--beside { box-sizing: border-box; width: max-content; min-width: min(140px, 100%); max-width: 100%; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
+.sg-chart__tip--beside .sg-chart__tip-row b { flex: none; box-sizing: border-box; max-width: 70%; text-align: end; }   /* a number stays whole beside a wrapping name; one too long for that wraps too */
+.sg-chart__tip-title { font-weight: 650; margin-bottom: 4px; }
+.sg-chart__tip-row { display: flex; align-items: center; gap: 6px; color: var(--sg-label-secondary); }
+.sg-chart__tip-row b { margin-inline-start: auto; padding-inline-start: 12px; color: var(--sg-label); font-weight: 650; font-variant-numeric: tabular-nums; }
+.sg-chart__caption { margin-top: 8px; font-size: 13px; color: var(--sg-label-secondary); }
+.sg-chart__axis-title { fill: var(--sg-label-secondary); font-size: 12px; font-weight: 560; }
+/* horizontal bars (#129): the category names in a column at the inline start, as wide as the longest up to
+   min(40%, 14rem), each wrapping (inside a long id too) to two lines and then cut short; the plot takes the rest. A
+   row's name and bars share its height, which charts.tsx sets; the bars grow sideways out of the zero line */
+.sg-chart__plot[data-orientation="horizontal"] { display: grid; grid-template-columns: fit-content(min(40%, 14rem)) minmax(0, 1fr); column-gap: 12px; align-items: start; }
+.sg-chart__cat { display: flex; align-items: center; min-width: 0; color: var(--sg-label-secondary); font-size: var(--sg-text-footnote-size); line-height: var(--sg-text-footnote-line); letter-spacing: var(--sg-text-footnote-tracking); }
+.sg-chart__cat > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; word-break: keep-all; overflow-wrap: anywhere; }   /* Korean breaks between words, as it is written; a long id anywhere */
+.sg-chart__cat[data-lines="1"] > span { -webkit-line-clamp: 1; }
+.sg-chart__cat > span[data-skip] { visibility: hidden; max-height: 0; }   /* a name not drawn in rows too low for each: it still sizes the column */   /* rows a given height makes too low for two lines */
+.sg-chart__cat[data-active] { color: var(--sg-label); }
+.sg-chart__cats, .sg-chart__area { position: relative; min-width: 0; }   /* over the active row's band */
+.sg-chart__rowband { position: absolute; inset-inline: 0; border-radius: var(--sg-radius-xs); background: var(--sg-fill); pointer-events: none; }
+@media (forced-colors: active) { .sg-chart__rowband { outline: 2px solid Highlight; outline-offset: -2px; } }   /* fills are dropped there */
+.sg-chart__plot[data-orientation="horizontal"] .sg-chart__col { transform-origin: var(--sg-chart-zero, 0) 0; }
+/* the tooltip under or over its row wraps within the plot's width, the full name included */
+.sg-chart__plot[data-orientation="horizontal"] .sg-chart__tip { white-space: normal; min-width: min(140px, 100%); max-width: 100%; }
+.sg-chart__plot[data-orientation="horizontal"] :is(.sg-chart__tip-title, .sg-chart__tip-row) { word-break: keep-all; overflow-wrap: anywhere; }
+.sg-chart__plot[data-orientation="horizontal"] .sg-chart__tip-row b { min-width: 0; }
+/* scatter (0.6): points ringed in the card colour so they stay apart where they crowd; picked points larger and
+   named, the rest recede; the active point (pointer or keys) gets a ring. In high contrast the rest are not faded,
+   which lost their series (#608, R-104): they are hollow, in their own colour, and only the picked ones are solid.
+   An active point that is not picked stays hollow, so it does not read as picked */
+.sg-scatter__point { fill: var(--_c); stroke: var(--_hc, var(--sg-surface))var(--_std, var(--sg-label)); stroke-width: 1.5; transform-box: fill-box; transform-origin: center; transition: opacity var(--sg-duration-fast) ease; }
+:where([data-picking]) > .sg-scatter__point:where(:not([data-picked])) {
+  opacity: var(--_hc, 0.55)var(--_std, 1); r: var(--_hc, 5px)var(--_std, 4.5px);
+  fill: var(--_hc, var(--_c))var(--_std, var(--sg-surface)); stroke: var(--_hc, var(--sg-surface))var(--_std, var(--_c)); stroke-width: var(--_hc, 1.5)var(--_std, 2);
+}
+.sg-scatter__point[data-active] { stroke: var(--sg-label); stroke-width: var(--_hc, 2)var(--_std, 3.5); opacity: 1; }
+@media (forced-colors: active) {
+  :where([data-picking]) > .sg-scatter__point:where(:not([data-picked])) { opacity: 1; r: 4.5px; fill: Canvas; stroke: var(--_c); stroke-width: 2; }
+  .sg-scatter__point[data-active] { stroke: CanvasText; stroke-width: 3.5; }
+}
+.sg-scatter__label { fill: var(--sg-label); font-size: 12px; font-weight: 620; paint-order: stroke; stroke: var(--sg-surface); stroke-width: 3px; stroke-linejoin: round; }
+.sg-donut { display: flex; flex-wrap: wrap; align-items: center; gap: 20px 28px; }
+.sg-donut__ring { position: relative; flex: none; outline: none; border-radius: 50%; }
+.sg-donut__ring:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
+.sg-donut__track { stroke: var(--_hc, var(--sg-groove))var(--_std, var(--sg-separator-strong)); }   /* nothing to share out: the ring's empty track is a groove, as an empty rail is */
+/* the groove is a translucent shade: on dark high contrast's black ground it would vanish, so there the track is the
+   strong separator; in forced colours, the system's grey text colour */
+@media (forced-colors: active) { .sg-donut__track { stroke: GrayText; } }
+.sg-donut__slice { transition: opacity var(--sg-duration-fast) ease, transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy); }
+/* the active slice lifts outward along its middle (charts.tsx writes --_lift); not under reduced motion */
+.sg-donut__slice[data-active] { transform: var(--_rm-none, var(--_lift, none)); }
+.sg-donut__legend li { cursor: default; -webkit-tap-highlight-color: transparent; }
+.sg-donut__ring { -webkit-tap-highlight-color: transparent; }
+.sg-donut__center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; }
+.sg-donut__value { font-size: 24px; line-height: 30px; font-weight: 720; font-variant-numeric: tabular-nums; }
+.sg-donut__value:not(.sg-donut__value--custom) { justify-self: center; width: max-content; white-space: nowrap; }   /* one line, measured to fit the hole */
+.sg-donut__label { font-size: 12px; line-height: 16px; color: var(--sg-label-secondary); justify-self: center; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-donut__legend { flex: 1; min-width: 180px; margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.sg-donut__legend li { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: var(--sg-radius-xs); font-size: 14px; }
+.sg-donut__legend li[data-active] { background: var(--sg-fill); }
+.sg-donut__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-donut__num { font-variant-numeric: tabular-nums; font-weight: 600; }
+.sg-donut__pct { width: 52px; text-align: end; font-variant-numeric: tabular-nums; color: var(--sg-label-secondary); }
+.sg-sparkline { width: 100%; min-width: 40px; }
+.sg-sparkline svg { display: block; overflow: visible; }
+.sg-sparkline__line { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1; }
+/* in-cell marks */
+.sg-barmeter { position: relative; display: inline-block; height: 4px; border-radius: var(--sg-radius-full); background: var(--sg-groove); box-shadow: var(--sg-depth-inset); overflow: hidden; vertical-align: middle; flex: none; --_c: var(--sg-label-secondary); }
+.sg-barmeter[data-tone="accent"] { --_c: var(--_hc, var(--sg-accent))var(--_std, var(--sg-accent-text)); }   /* the accent is about 2:1 on dark high contrast's groove; Meter too */
+.sg-barmeter[data-tone="success"] { --_c: var(--sg-success); }
+.sg-barmeter[data-tone="warning"] { --_c: var(--sg-warning); }
+.sg-barmeter[data-tone="danger"] { --_c: var(--sg-danger); }
+.sg-barmeter[data-tone="info"] { --_c: var(--sg-info, var(--sg-accent)); }
+.sg-barmeter__fill { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: inherit; background: var(--_c); }   /* from the inline start, as wide as its share (a width, not a scale, which would squash the round end) */
+/* Meter (0.5): a value within a known range. The track is a groove (the path the value runs along), the fill flat,
+   from the inline start; it changes at once (data, not a hand). Label and value above, the status line below */
+.sg-meter { display: grid; gap: 6px; min-width: 120px; --_c: var(--_hc, var(--sg-accent))var(--_std, var(--sg-accent-text)); }
+.sg-meter[data-tone="neutral"] { --_c: var(--sg-label-secondary); }
+.sg-meter[data-tone="success"] { --_c: var(--sg-success); }
+.sg-meter[data-tone="warning"] { --_c: var(--sg-warning); }
+.sg-meter[data-tone="danger"] { --_c: var(--sg-danger); }
+.sg-meter[data-tone="info"] { --_c: var(--sg-info, var(--sg-accent)); }
+.sg-meter__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-width: 0; }
+.sg-meter__label { min-width: 0; color: var(--sg-label); font-size: var(--sg-text-label-size); line-height: var(--sg-text-label-line); font-weight: var(--sg-text-label-weight); letter-spacing: var(--sg-text-label-tracking); }
+.sg-meter__value { flex: none; color: var(--sg-label-secondary); font-size: var(--sg-text-footnote-size); line-height: var(--sg-text-footnote-line); font-weight: 560; font-variant-numeric: tabular-nums; }
+.sg-meter__track { position: relative; height: 8px; border-radius: var(--sg-radius-full); background: var(--sg-groove); box-shadow: var(--sg-depth-inset); overflow: hidden; }
+.sg-meter--sm .sg-meter__track { height: 4px; }
+.sg-meter__fill { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: inherit; background: var(--_c); }   /* as wide as its share: a scale would squash the round end */
+.sg-meter__status { color: var(--sg-label-secondary); font-size: var(--sg-text-caption-size); line-height: var(--sg-text-caption-line); font-weight: var(--sg-text-caption-weight); }
+@media (forced-colors: active) {
+  .sg-meter__track { border: 1px solid CanvasText; }
+  .sg-meter__fill { background: Highlight; forced-color-adjust: none; }
+}
+.sg-interval { position: relative; display: inline-block; height: 14px; vertical-align: middle; flex: none; --_c: var(--sg-label-secondary); }
+.sg-interval[data-tone="accent"] { --_c: var(--_hc, var(--sg-accent))var(--_std, var(--sg-accent-text)); }
+.sg-interval__track { position: absolute; left: 0; right: 0; top: 6.5px; height: 1px; background: var(--sg-separator-strong); }
+.sg-interval__ref { position: absolute; top: -2px; width: 1.5px; height: 18px; margin-left: -0.75px; background: var(--sg-label-tertiary); border-radius: var(--sg-radius-full); }
+.sg-interval__range { position: absolute; top: 4px; height: 6px; border-radius: var(--sg-radius-full); background: var(--_hc, color-mix(in srgb, var(--_c) 35%, transparent))var(--_std, var(--sg-surface)); box-shadow: var(--_hc, none)var(--_std, inset 0 0 0 1px var(--_c)); }
+.sg-interval__dot { position: absolute; top: 2px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--_c); box-shadow: 0 0 0 2px var(--sg-surface); }
+/* high contrast: the range is a hollow bar, its edge in the point's colour (a 35 % tint was under 3:1), and the accent
+   is its text colour (2:1 on dark high contrast's surface otherwise) */
+/* forced colours drop the fills and shadows these marks are made of: told apart by shape, in the text colour (a line,
+   a tick, a hollow bar, a point); BarMeter as Meter, its amount in the selection colour */
+@media (forced-colors: active) {
+  .sg-interval > * { forced-color-adjust: none; background: CanvasText; }
+  .sg-interval__range { background: Canvas; box-shadow: inset 0 0 0 1px CanvasText; }
+  .sg-interval__dot { box-shadow: 0 0 0 2px Canvas; }
+  .sg-barmeter { outline: 1px solid CanvasText; }
+  .sg-barmeter__fill { forced-color-adjust: none; background: Highlight; }
+}
+/* SpanChart (#416): spans of time on lanes. The lane names in a column at the inline start (as wide as the longest, up
+   to 30%, then an ellipsis; laneWidth sets it), the ticks over the plot and "Now" under it, all in one grid so the
+   columns line up; past maxHeight the lanes scroll under the axis and over "Now", which stay. Marks take their kind's
+   colour from --_c (spanchart.tsx); the sizes are the study's (#416): 14 px bars in 24 px levels, unseen 24 px hit
+   areas, a keyboard ring round the mark, a 16 px caption line over a level holding a running bar */
+.sg-spanchart__frame { display: grid; grid-template-columns: fit-content(30%) minmax(0, 1fr); column-gap: 12px; min-width: 0; }
+.sg-spanchart__frame[data-scroll] { overflow-y: auto; overscroll-behavior-y: contain; scroll-padding-top: 22px; scroll-padding-bottom: 20px; scrollbar-width: thin; scrollbar-color: var(--_sg-thumb) transparent; }
+.sg-spanchart__frame[data-scroll] > * { scrollbar-color: auto; }
+.sg-spanchart__frame[data-scroll] > :is(.sg-spanchart__corner, .sg-spanchart__axis) { position: sticky; top: 0; z-index: 3; background: var(--sg-surface); }
+.sg-spanchart__frame[data-scroll] > :is(.sg-spanchart__corner--foot, .sg-spanchart__foot) { position: sticky; top: auto; bottom: 0; z-index: 3; background: var(--sg-surface); }
+.sg-spanchart__axis { height: 22px; min-width: 0; }
+.sg-spanchart__foot { min-width: 0; }
+.sg-spanchart svg { display: block; overflow: visible; direction: ltr; }   /* placed by the script on either side; the words keep their own direction */
+.sg-spanchart__lanes { position: relative; min-width: 0; }
+.sg-spanchart__sizer, .sg-spanchart__lane { font-size: var(--sg-text-footnote-size); line-height: var(--sg-text-footnote-line); letter-spacing: var(--sg-text-footnote-tracking); white-space: nowrap; }
+.sg-spanchart__sizer { height: 0; overflow: hidden; visibility: hidden; }   /* the names in the flow, unseen: they size the column */
+.sg-spanchart__lane { position: absolute; top: 0; inset-inline: 0; overflow: hidden; text-overflow: ellipsis; color: var(--sg-label-secondary); }   /* centred on its lane's first bar (a transform the script writes) */
+.sg-spanchart__plot { position: relative; min-width: 0; outline: none; border-radius: var(--sg-radius-sm); touch-action: pan-y; }
+.sg-spanchart__plot[role="img"]:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
+.sg-spanchart__mark { transform-box: fill-box; transform-origin: 0 50%; }   /* a bar grows from its start (right to left, the marks' group is mirrored) */
+.sg-spanchart__body { fill: var(--_c); }
+/* a bar with parts (#527): its fill drawn by segments, each in its part's or its item's colour (--_c on the segment),
+   2 px apart, inside the bar's own outline (a clip); the body keeps only the outline its state draws. The chosen bar's
+   lift is on the segments */
+.sg-spanchart__seg { fill: var(--_c); }
+.sg-spanchart__mark[data-split] .sg-spanchart__body { fill: none; }
+.sg-spanchart__mark[data-split][data-status="unknown"] .sg-spanchart__seg { fill-opacity: 0.2; }
+.sg-spanchart__mark[data-chosen] .sg-spanchart__segs { filter: drop-shadow(0 2px 3px rgba(var(--sg-shadow-color), calc(0.28 * var(--sg-shadow-strength)))); }
+.sg-spanchart__mark[data-form="skip"] .sg-spanchart__body { fill: var(--sg-surface); stroke: var(--_c); stroke-width: 2; }   /* never ran: hollow */
+.sg-spanchart__mark[data-form="unknown"] .sg-spanchart__body { stroke: var(--_c); stroke-width: 1.5; stroke-linejoin: round; }   /* its end not known: a diamond at its start */
+.sg-spanchart__mark[data-form="span"][data-status="unknown"] .sg-spanchart__body { fill-opacity: 0.2; stroke: var(--_c); stroke-width: 1.5; stroke-dasharray: 0 3; stroke-linecap: round; }   /* its state not known: a dotted outline */
+/* failed: the failure glyph (#252) on a 16 px disc at the end, ringed in the surface so it stands off the bar */
+.sg-spanchart__fail-disc { fill: var(--sg-danger-text); stroke: var(--sg-surface); stroke-width: 1.5; }
+.sg-spanchart__fail-mark { fill: none; stroke: var(--sg-surface); stroke-width: 1.8; stroke-linecap: round; }
+.sg-spanchart__fail-dot { fill: var(--sg-surface); }
+/* chosen: the accent outline 1.5 px clear of the mark (the accent as checked for text: the fill accent is too dark on
+   dark high contrast) and a lifted fill, its sheen from above; the keyboard ring stays apart, on the hit area */
+.sg-spanchart__chosen { fill: none; stroke: var(--sg-accent-text); stroke-width: 2; }
+.sg-spanchart__mark[data-chosen] .sg-spanchart__body { filter: drop-shadow(0 2px 3px rgba(var(--sg-shadow-color), calc(0.28 * var(--sg-shadow-strength)))); }
+.sg-spanchart__sheen { display: var(--_hc, inline)var(--_std, none); }
+/* "Running" over a running bar: the caption text, still, with a halo of the surface over the gridlines */
+.sg-spanchart__caption { fill: var(--sg-label-secondary); font-size: var(--sg-text-caption-size); font-weight: var(--sg-text-caption-weight); letter-spacing: var(--sg-text-caption-tracking); paint-order: stroke; stroke: var(--sg-surface); stroke-width: 3px; stroke-linejoin: round; }
+.sg-spanchart__now { stroke: var(--sg-label-tertiary); stroke-width: 1; shape-rendering: crispEdges; }   /* neutral: the accent is kept for actions and the choice */
+.sg-spanchart__now-text { fill: var(--sg-label-secondary); font-size: 11.5px; font-weight: 560; }
+/* each bar's button: its hit area, unseen, placed by a transform (spanchart.tsx); its keyboard ring is drawn round the
+   mark instead (below), so it is even on every side and stays clear of the caption line */
+.sg-spanchart__hit { appearance: none; position: absolute; top: 0; left: 0; height: 24px; transform-origin: 0 0; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.sg-spanchart__hit:focus { outline: none; }
+/* the keyboard ring: the focus ring's colour and width, 2 px clear of the mark, concentric with it */
+.sg-spanchart__focus { fill: none; stroke: var(--sg-focus-ring); stroke-width: var(--sg-focus-width); pointer-events: none; }
+/* the tooltip wraps a long name and stays inside the plot (its place is clamped by its width: max-content, so that the
+   room left at the far edge never wraps one more line) */
+.sg-spanchart__tip { white-space: normal; width: max-content; min-width: min(140px, 100%); max-width: min(18rem, 100%); }
+.sg-spanchart__tip :is(.sg-chart__tip-title, .sg-chart__tip-row) { word-break: keep-all; overflow-wrap: anywhere; }
+.sg-spanchart__tip .sg-chart__tip-row b { min-width: 0; }
+.sg-spanchart__none, .sg-spanchart__empty { display: grid; place-items: center; height: 100%; min-height: 64px; color: var(--sg-label-secondary); font-size: var(--sg-text-footnote-size); }
+/* the table for screen readers, unseen: laid out by its first row, so a running item's cell changing each tick does not
+   lay out every row again (at CPU ×4, 2,000 rows: 30 ms a tick with automatic widths, 10 ms with fixed ones) */
+.sg-spanchart__table { table-layout: fixed; width: 40rem; }
+/* forced colours: every mark in the system's text colour on its background (kinds are named in the tooltip and table) */
+@media (forced-colors: active) {
+  .sg-spanchart__body, .sg-spanchart__mark[data-form="unknown"] .sg-spanchart__body { fill: CanvasText; stroke: CanvasText; }
+  .sg-spanchart__mark[data-form="skip"] .sg-spanchart__body, .sg-spanchart__mark[data-form="span"][data-status="unknown"] .sg-spanchart__body { fill: Canvas; stroke: CanvasText; }
+  .sg-spanchart__fail-disc { fill: CanvasText; stroke: Canvas; }
+  .sg-spanchart__fail-mark { stroke: Canvas; }
+  .sg-spanchart__fail-dot { fill: Canvas; }
+  .sg-spanchart__chosen { stroke: Highlight; }
+  .sg-spanchart__focus { stroke: CanvasText; }
+  .sg-spanchart__mark[data-chosen] .sg-spanchart__body { filter: none; }
+  .sg-spanchart__seg { fill: CanvasText; }   /* the parts read by their 2 px gaps, the kinds in the text */
+  .sg-spanchart__mark[data-split][data-status="unknown"] .sg-spanchart__seg { fill-opacity: 1; }
+  .sg-spanchart__mark[data-split] .sg-spanchart__body { fill: none; stroke: none; }
+  .sg-spanchart__mark[data-split][data-status="unknown"] .sg-spanchart__body { fill: none; stroke: Canvas; }   /* its dotted outline in the canvas colour, over the segments (after the rule above it for any unknown state) */
+  .sg-spanchart__mark[data-chosen] .sg-spanchart__segs { filter: none; }
+  .sg-spanchart__sheen { display: none; }
+  .sg-spanchart__caption { fill: CanvasText; stroke: Canvas; }
+  .sg-spanchart__now { stroke: CanvasText; }
+  .sg-spanchart__now-text { fill: CanvasText; }
+  .sg-spanchart__frame[data-scroll] { scrollbar-color: auto; }
+  .sg-spanchart__frame[data-scroll] > :is(.sg-spanchart__corner, .sg-spanchart__axis, .sg-spanchart__corner--foot, .sg-spanchart__foot) { background: Canvas; }
+}
+
+/* ---------------------------------------------------------------- Heatmap (#34)
+   Rows of cells in a CSS grid: the row names' column (as wide as the longest name, up to 30% of the plot's visible width, or `labelWidth`), then
+   the columns sharing the rest, each at least 24 px; below that the plot scrolls sideways and the names stay at the
+   inline start, their box covering the 2 px gap so cells pass under it. A cell is a class's fill with that class's
+   ink (tokens --sg-chart-seq-N / --sg-chart-div-N and -ink, tested 4.5:1, 7:1 in high contrast); a gap is the groove
+   with a dash. The active cell (pointer, keys or a tap) gets an inset ring with a band of the card inside it, so the
+   ring meets the card on both sides whatever the fill; its row and column names turn to the label colour. */
+.sg-heatmap__frame { position: relative; }
+.sg-heatmap__plot { container-type: inline-size; overflow-x: auto; overscroll-behavior-x: contain; outline: none; border-radius: var(--sg-radius-xs); }
+/* the plot's ring while no cell is active, or while the active one is scrolled out of view; the active cell's own ring
+   takes over (over the root's rule for any [tabindex]). A key the plot handled since it took the focus shows it
+   too (data-keys): Firefox keeps :focus-visible off after a click, even once the keys are in use */
+.sg-heatmap__plot[role="img"]:focus-visible { outline: none; }
+.sg-heatmap__plot[role="img"]:is(:focus-visible, :focus[data-keys]):is(:not([data-active]), [data-out]) { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
+/* at least as wide as its tracks need (max-content), so when they overflow the sticky names have a box as long as the
+   scroll; cells and column names add nothing to that width (contain: inline-size), so a long value or name is cut or
+   hidden rather than widening its column, and only the row names and the 24 px floor count */
+.sg-heatmap__grid { display: grid; min-width: max-content; grid-template-columns: var(--_sg-heat-label) repeat(var(--_sg-heat-cols), minmax(24px, 1fr)); gap: 2px; font-size: 12px; line-height: 16px; }
+.sg-heatmap__corner, .sg-heatmap__row { position: sticky; inset-inline-start: 0; z-index: 1; background: var(--sg-surface); margin-inline-end: -2px; padding-inline-end: 10px; min-width: 0; }
+.sg-heatmap__row { display: flex; align-items: center; color: var(--sg-label-secondary); }
+.sg-heatmap__row > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* a column's name: two lines at most, then cut short (the full name is in the tooltip and the table) */
+.sg-heatmap__col { align-self: end; min-width: 0; contain: inline-size; padding-block-end: 4px; text-align: center; color: var(--sg-label-secondary); }
+.sg-heatmap__col > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; word-break: keep-all; overflow-wrap: anywhere; }
+:is(.sg-heatmap__row, .sg-heatmap__col)[data-on] { color: var(--sg-label); }
+.sg-heatmap__cell { display: grid; place-items: center; min-width: 0; contain: inline-size; height: var(--_sg-heat-h); padding-inline: 4px; border-radius: var(--sg-radius-mark); font-variant-numeric: tabular-nums; }
+.sg-heatmap__value { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-heatmap__cell[data-bare] > .sg-heatmap__value { visibility: hidden; }
+.sg-heatmap__cell[data-gap], .sg-heatmap__swatch[data-gap] { background: var(--sg-groove); color: var(--sg-label-secondary); }
+.sg-heatmap__cell[data-active] { box-shadow: inset 0 0 0 2px var(--sg-focus-ring), inset 0 0 0 4px var(--sg-surface); }
+.sg-heatmap[data-scale="sequential"] :is(.sg-heatmap__cell, .sg-heatmap__swatch)[data-step="1"] { background: var(--sg-chart-seq-1); color: var(--sg-chart-seq-1-ink); }
+.sg-heatmap[data-scale="sequential"] :is(.sg-heatmap__cell, .sg-heatmap__swatch)[data-step="2"] { background: var(--sg-chart-seq-2); color: var(--sg-chart-seq-2-ink); }
+.sg-heatmap[data-scale="sequential"] :is(.sg-heatmap__cell, .sg-heatmap__swatch)[data-step="3"] { background: var(--sg-chart-seq-3); color: var(--sg-chart-seq-3-ink); }
+.sg-heatmap[data-scale="sequential"] :is(.sg-heatmap__cell, .sg-heatmap__swatch)[data-step="4"] { background: var(--sg-chart-seq-4); color: var(--sg-chart-seq-4-ink); }
+.sg-heatmap[data-scale="sequential"] :is(.sg-heatmap__cell, .sg-heatmap__swatch)[data-step="5"] { background: var(--sg-chart-seq-5); color: var(--sg-chart-seq-5-ink); }
+.sg-heatmap[data-scale="diverging"] :is(.sg-heatmap__cell, .sg-heatmap__swatch)[data-step="1"] { background: var(--sg-chart-div-1); color: var(--sg-chart-div-1-ink); }
+.sg-heatmap[data-scale="diverging"] :is(.sg-heatmap__cell, .sg-heatmap__swatch)[data-step="2"] { background: var(--sg-chart-div-2); color: var(--sg-chart-div-2-ink); }
+.sg-heatmap[data-scale="diverging"] :is(.sg-heatmap__cell, .sg-heatmap__swatch)[data-step="3"] { background: var(--sg-chart-div-3); color: var(--sg-chart-div-3-ink); }
+.sg-heatmap[data-scale="diverging"] :is(.sg-heatmap__cell, .sg-heatmap__swatch)[data-step="4"] { background: var(--sg-chart-div-4); color: var(--sg-chart-div-4-ink); }
+.sg-heatmap[data-scale="diverging"] :is(.sg-heatmap__cell, .sg-heatmap__swatch)[data-step="5"] { background: var(--sg-chart-div-5); color: var(--sg-chart-div-5-ink); }
+.sg-heatmap__none { display: grid; place-items: center; min-height: 64px; color: var(--sg-label-secondary); font-size: var(--sg-text-footnote-size); }
+.sg-heatmap__tip { pointer-events: auto; white-space: normal; min-width: min(140px, 100%); max-width: min(18rem, 100%); }
+/* the tooltip can be reached and rested on (WCAG 1.4.13): a clear strip over the 6 px between it and its cell keeps
+   the pointer on it while crossing */
+.sg-heatmap__tip::before { content: ""; position: absolute; inset-inline: 0; block-size: 8px; }
+.sg-heatmap__tip[data-sg-touch]::before { pointer-events: none; }   /* a second tap on the cell's edge is the cell's */
+.sg-heatmap__tip[data-side="above"]::before { inset-block-start: 100%; }
+.sg-heatmap__tip[data-side="below"]::before { inset-block-end: 100%; }
+.sg-heatmap__tip :is(.sg-chart__tip-title, .sg-chart__tip-row) { word-break: keep-all; overflow-wrap: anywhere; }
+.sg-heatmap__tip .sg-chart__tip-row b { min-width: 0; }
+/* the legend: five swatches with the six class bounds under their edges (or "Low" and "High" at the ends when each
+   column has its own scale); a diverging scale's centre over the middle swatch */
+.sg-heatmap__legend { width: min(100%, 360px); margin-block-start: 10px; font-size: 11.5px; color: var(--sg-label-secondary); font-variant-numeric: tabular-nums; }
+.sg-heatmap__legend[data-constant] { width: auto; display: flex; align-items: center; gap: 6px; }
+.sg-heatmap__swatches { display: flex; gap: 2px; }
+.sg-heatmap__swatches > .sg-heatmap__swatch { flex: 1; }
+.sg-heatmap__swatch { height: 10px; border-radius: var(--sg-radius-mark); }
+.sg-heatmap__legend[data-constant] .sg-heatmap__swatch { width: 24px; }
+.sg-heatmap__bounds { display: flex; justify-content: space-between; gap: 4px; margin-block-start: 4px; }
+.sg-heatmap__center { display: flex; justify-content: center; margin-block-end: 2px; }
+.sg-heatmap__note { margin-block-start: 2px; }
+@media (forced-colors: active) {
+  .sg-heatmap__cell, .sg-heatmap__swatch { border: 1px solid CanvasText; }
+  .sg-heatmap__cell[data-bare] > .sg-heatmap__value { visibility: visible; }
+  .sg-heatmap__cell[data-active] { outline: 2px solid Highlight; outline-offset: -4px; }
+  .sg-heatmap__corner, .sg-heatmap__row { background: Canvas; }
+}
+
+/* ---- CalendarHeatmap (#591): a row per weekday, a column per week. A day (--_d) is 12 to 16 px as the whole range fits
+   the plot; where it does not fit at 12, it is 16 px and the plot scrolls: --_w is the day the width allows, --_fit
+   either 0 (under 12) or far more than the 4 px it can take away. The plot is a reversed row, whose scroll starts at the
+   end: the latest week shows first with no script, in either direction of writing */
+.sg-heatmap--calendar .sg-heatmap__plot { display: flex; flex-direction: row-reverse; }
+.sg-heatmap--calendar .sg-heatmap__none { flex: 1; }
+.sg-heatmap--calendar .sg-heatmap__grid {
+  --_w: calc((100cqi - var(--_sg-cal-names) - var(--_sg-cal-pad) - 16px) / var(--_sg-cal-weeks) - 2px);
+  --_fit: clamp(0px, (var(--_w) - 11.999px) * 1000000, 99px);
+  --_d: calc(16px - min(max(0px, 16px - var(--_w)), var(--_fit)));
+  flex: none; min-width: 0; margin-inline-end: auto; padding-block: 4px 6px; padding-inline: 0 calc(4px + var(--_sg-cal-pad));   /* 6: clear of the plot's corners, whose edge lets a day under the names show */
+  grid-template-columns: calc(var(--_sg-cal-names) + 12px) repeat(var(--_sg-cal-weeks), var(--_d));
+  grid-template-rows: auto repeat(7, var(--_d)); font-size: 11px; line-height: 14px;
+}
+.sg-heatmap--calendar .sg-heatmap__cell { position: relative; height: auto; padding: 0; }
+.sg-heatmap__month { grid-row: 1; min-width: 0; contain: inline-size; padding-block-end: 2px; white-space: nowrap; color: var(--sg-label-secondary); }
+/* a name keeps to its own weeks, the last also to the space after them, in a font wider than the estimate too */
+.sg-heatmap__month { overflow: hidden; text-overflow: ellipsis; }
+.sg-heatmap__month[data-sg-end] { margin-inline-end: calc(var(--_sg-cal-pad) * -1); }
+/* the names' box covers the gaps above and below it too; beside it, while earlier weeks are out of view, the days fade */
+.sg-heatmap--calendar :is(.sg-heatmap__corner, .sg-heatmap__row) { grid-column: 1; z-index: 2; margin-block: -2px; margin-inline: 0 2px; padding-block: 2px; padding-inline-end: 8px; white-space: nowrap; }
+.sg-heatmap--calendar .sg-heatmap__corner { grid-row: 1; }
+.sg-heatmap__plot[data-sg-more] :is(.sg-heatmap__corner, .sg-heatmap__row)::after { content: ""; position: absolute; inset-block: 0; inset-inline-start: 100%; width: 16px; background: linear-gradient(to var(--_sg-end, right), var(--sg-surface), transparent); pointer-events: none; }
+/* a day with no value: a dot, so it is not told from the lowest class by colour alone */
+.sg-heatmap--calendar :is(.sg-heatmap__cell, .sg-heatmap__swatch)[data-gap]::after { content: ""; position: absolute; inset: 0; margin: auto; width: 3px; height: 3px; border-radius: 50%; background: var(--sg-label-secondary); }
+/* the active day's ring is outside it, between two bands of the card, over its neighbours */
+.sg-heatmap--calendar .sg-heatmap__cell[data-active] { z-index: 1; box-shadow: 0 0 0 1px var(--sg-surface), 0 0 0 3px var(--sg-focus-ring), 0 0 0 4px var(--sg-surface); }
+.sg-heatmap__legends { display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: 20px; }
+.sg-heatmap__legends > .sg-heatmap__legend { width: min(100%, 280px); }
+.sg-heatmap__legends > .sg-heatmap__legend[data-constant] { width: auto; }
+.sg-heatmap__key { display: flex; align-items: center; gap: 6px; margin-block-start: 10px; font-size: 11.5px; line-height: 10px; color: var(--sg-label-secondary); }
+.sg-heatmap--calendar .sg-heatmap__swatch { position: relative; }
+.sg-heatmap__key > .sg-heatmap__swatch { width: 10px; }
+/* the colours are gone: a class is a mark's size, from none to the whole day; on a diverging scale hollow below the
+   centre and filled above it. No border on a day without a value, only its dot */
+@media (forced-colors: active) {
+  .sg-heatmap--calendar .sg-heatmap__cell[data-gap], .sg-heatmap--calendar .sg-heatmap__swatch[data-gap] { border: 0; background: none; }
+  .sg-heatmap--calendar :is(.sg-heatmap__cell, .sg-heatmap__swatch)[data-gap]::after { forced-color-adjust: none; background: CanvasText; }
+  .sg-heatmap--calendar :is(.sg-heatmap__cell, .sg-heatmap__swatch)[data-step]::before { content: ""; position: absolute; inset: 0; margin: auto; width: var(--_m, 0); height: var(--_m, 0); box-sizing: border-box; forced-color-adjust: none; background: CanvasText; }
+  .sg-heatmap--calendar[data-scale="sequential"] [data-step="2"] { --_m: 3px; }
+  .sg-heatmap--calendar[data-scale="sequential"] [data-step="3"] { --_m: 5px; }
+  .sg-heatmap--calendar[data-scale="sequential"] [data-step="4"] { --_m: 7px; }
+  .sg-heatmap--calendar[data-scale="sequential"] [data-step="5"] { --_m: 100%; }
+  .sg-heatmap--calendar[data-scale="diverging"] :is([data-step="1"], [data-step="5"]) { --_m: 100%; }
+  .sg-heatmap--calendar[data-scale="diverging"] :is([data-step="2"], [data-step="4"]) { --_m: 5px; }
+  .sg-heatmap--calendar[data-scale="diverging"] :is([data-step="1"], [data-step="2"])::before { background: none; border: 1.5px solid CanvasText; }
+  .sg-heatmap--calendar .sg-heatmap__cell[data-active] { outline: 2px solid Highlight; outline-offset: 1px; }
+  .sg-heatmap__plot[data-sg-more] :is(.sg-heatmap__corner, .sg-heatmap__row)::after { content: none; }
+}
+
+/* ---------------------------------------------------------------- RibbonChart */
+/* (#575) cards on lanes and columns, joined by ribbons. A row and its ribbon have one opaque colour, mixed into the
+   card's surface, so that the band reads as one on the card and off it. --sg-ribbonchart-ground is what the chart
+   lies on: the lanes' names, which cards go under, and the line round a ribbon where it crosses another are painted in
+   it */
+/* the ribbons' colours: at the theme, for an app's legend outside the chart to read, and at the chart, mixed into the surface it has */
+:where(:root, [data-sg-theme], .sg-ribbonchart) {
+  --sg-ribbonchart-carried: color-mix(in oklab, color-mix(in oklab, var(--sg-iris-500), var(--sg-orchid-500)) 22%, var(--sg-surface));
+  --sg-ribbonchart-returned: color-mix(in oklab, var(--sg-success) 12%, var(--sg-surface)); --sg-ribbonchart-returned-hatch: color-mix(in oklab, var(--sg-success) 26%, var(--sg-surface));
+}
+.sg-ribbonchart {
+  --sg-ribbonchart-ground: var(--sg-bg); --_violet: color-mix(in oklab, var(--sg-iris-500), var(--sg-orchid-500)); --_gutter: var(--sg-ribbonchart-lane-width, 112px);
+  --_carried: var(--sg-ribbonchart-carried); --_carried-ink: color-mix(in oklab, var(--_violet) 45%, var(--sg-label)); --_carried-line: var(--_violet);
+  --_returned: color-mix(in oklab, var(--sg-success) 8%, var(--sg-surface)); --_returned-ground: var(--sg-ribbonchart-returned); --_returned-hatch: var(--sg-ribbonchart-returned-hatch); --_returned-line: var(--sg-success);
+  --_added: color-mix(in oklab, var(--sg-accent) 12%, var(--sg-surface)); --_changed: color-mix(in oklab, var(--sg-warning) 16%, var(--sg-surface));
+  container-type: inline-size; color: var(--sg-label); font-size: 13px; line-height: 18px;
+}
+.sg-ribbonchart__scroller { overflow: auto hidden; scroll-behavior: auto; overscroll-behavior-x: contain; scroll-padding-inline: calc(var(--_gutter) + 16px) 20px; border-radius: var(--sg-radius-md); background: var(--sg-ribbonchart-ground); }
+.sg-ribbonchart__plot { position: relative; isolation: isolate; display: grid; width: max-content; min-width: 100%; box-sizing: border-box; padding-bottom: 22px; }
+/* its scrollbar: at the bottom of the view while the chart goes on below it (--sg-ribbonchart-bottom-inset above it, for an
+   app's own bar fixed there), then at the chart's own bottom. A strip of its own height also where the system draws its
+   scrollbars over the content, so that none is drawn over a card. What takes the focus is scrolled clear of it */
+.sg-ribbonchart.is-wide > .sg-ribbonchart__scroller { scrollbar-width: none; }
+.sg-ribbonchart.is-wide > .sg-ribbonchart__scroller::-webkit-scrollbar { display: none; }   /* Safari before 18.2 */
+.sg-ribbonchart__card, .sg-ribbonchart__card :is(a, button, input, select, textarea, summary, [tabindex]) { scroll-margin-bottom: calc(var(--sg-ribbonchart-bottom-inset, 0px) + 24px); }
+.sg-ribbonchart__bar { position: sticky; bottom: var(--sg-ribbonchart-bottom-inset, 0px); box-sizing: border-box; min-height: 14px; z-index: 1; overflow: auto hidden; scroll-behavior: auto; overscroll-behavior-x: contain; background: var(--sg-ribbonchart-ground); }
+.sg-ribbonchart__bar > div { width: var(--_w); height: 1px; }
+@media print { .sg-ribbonchart__bar { display: none; } }
+/* the lanes' names stay at the start; cards and ribbons go under them. Their column is one width whatever they say, so that
+   charts one above another line up */
+.sg-ribbonchart__gutter { grid-column: 1; grid-row: 1 / -1; position: sticky; inset-inline-start: 0; z-index: 8; margin-inline-end: 12px; margin-bottom: -22px; background: var(--sg-ribbonchart-ground); border-inline-end: 1px solid var(--sg-separator); transition: var(--_rm-none, box-shadow var(--sg-duration-fast) ease); }
+.sg-ribbonchart__gutter.is-moved { box-shadow: var(--sg-shadow-md); clip-path: inset(0 -16px); }
+.sg-ribbonchart__lane { grid-column: 1; position: sticky; inset-inline-start: 0; z-index: 9; align-self: start; margin-inline-end: 12px; padding-block: 13px 0; padding-inline: 14px 8px; font-weight: 600; color: var(--sg-label-secondary); word-break: keep-all; overflow-wrap: anywhere; }
+.sg-ribbonchart__rule { grid-column: 1 / -1; height: 0; margin: 22px 0 11px; border-top: 1px dashed var(--sg-separator); }
+.sg-ribbonchart__rule.is-first { margin: 0; border: 0; }
+.sg-ribbonchart__rule > span { display: none; }
+.sg-ribbonchart__tick { grid-row: 1; z-index: 7; padding: 6px 2px 6px; color: var(--sg-label-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sg-ribbonchart__cell { display: grid; align-content: start; gap: 12px; min-width: 0; }
+.sg-ribbonchart__card { position: relative; z-index: 1; box-sizing: border-box; min-width: 0; padding-bottom: 12px; overflow: clip; border-radius: var(--sg-radius-md); background: var(--sg-surface); box-shadow: var(--sg-shadow-sm), var(--sg-surface-outline); word-break: keep-all; overflow-wrap: anywhere; transition: var(--_rm-none, box-shadow var(--sg-duration-fast) ease); }
+.sg-ribbonchart__card.is-selectable { cursor: pointer; }
+@media (hover: hover) { .sg-ribbonchart__card.is-selectable:hover { z-index: 4; box-shadow: var(--sg-shadow-md), var(--sg-surface-outline); } }
+.sg-ribbonchart__card.is-selected { z-index: 5; box-shadow: var(--sg-shadow-lg), var(--_hc, var(--sg-surface-outline))var(--_std, var(--sg-selection-outline)); }
+.sg-ribbonchart__card:focus-visible { z-index: 7; outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }   /* its ring over the ribbons */
+.sg-ribbonchart__header { padding: 10px 14px 9px; border-bottom: 1px solid var(--sg-separator); }
+.sg-ribbonchart__header + .sg-ribbonchart__row { margin-top: 6px; }
+.sg-ribbonchart__name { display: block; font-weight: 650; } .sg-ribbonchart__note { display: block; color: var(--sg-label-secondary); }
+.sg-ribbonchart__row { appearance: none; display: block; box-sizing: border-box; width: 100%; margin: 0; padding: 6px 14px 6px 11px; padding-inline: 11px 14px; border: 0; border-inline-start: 3px solid transparent; font: inherit; color: inherit; text-align: start; background: none; }
+.sg-ribbonchart__row[hidden] { display: none; }
+button.sg-ribbonchart__row { min-height: 24px; cursor: pointer; } button.sg-ribbonchart__row:disabled { cursor: default; }
+.sg-ribbonchart__row[data-tone="carried"] { margin-block: 4px; background: var(--_carried); color: var(--_carried-ink); }
+.sg-ribbonchart__row[data-tone="returned"] { margin-top: 6px; background: var(--_returned); border-color: var(--sg-success); color: var(--sg-success-text); }
+.sg-ribbonchart__row[data-tone="added"] { margin-block: 2px; background: var(--_added); border-color: var(--sg-accent); }
+.sg-ribbonchart__row[data-tone="changed"] { margin-block: 2px; background: var(--_changed); border-color: var(--sg-warning); }
+/* pressed or pointed at, an inner line: another fill would part the row from its ribbon */
+@media (hover: hover) { button.sg-ribbonchart__row:hover:not(:disabled, [aria-expanded="true"]) { box-shadow: inset 0 0 0 1px var(--sg-separator-strong); } }
+button.sg-ribbonchart__row:active:not(:disabled) { box-shadow: inset 0 0 0 1.5px var(--sg-label-secondary); }
+.sg-ribbonchart__row:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }
+.sg-ribbonchart__row[aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--sg-accent); }
+/* narrow cards: the rows' colours alone, as bars */
+.sg-ribbonchart__header.is-compact { padding: 7px 10px 6px; border: 0; }
+.sg-ribbonchart__header + .sg-ribbonchart__row.is-compact { margin-top: 0; }
+.sg-ribbonchart__row.is-compact { padding: 5px 6px 5px 7px; padding-inline: 7px 6px; font-size: 12px; line-height: 15px; }
+.sg-ribbonchart__row.is-mark.is-compact { width: auto; height: 4px; margin: 0 8px 2px; padding: 0; border: 0; border-radius: var(--sg-radius-full); background: var(--sg-separator-strong); }
+.sg-ribbonchart__row.is-mark.is-compact[data-tone="carried"] { height: 10px; margin: 0 0 4px; border-radius: 0; background: var(--_carried); }
+.sg-ribbonchart__row.is-mark.is-compact[data-tone="added"] { background: var(--sg-accent); }
+.sg-ribbonchart__row.is-mark.is-compact[data-tone="changed"] { background: var(--sg-warning); }
+.sg-ribbonchart__row.is-compact[data-tone="returned"] { margin-top: 4px; }
+.sg-ribbonchart__svg { position: absolute; top: 0; inset-inline-start: 0; z-index: 6; transform: scaleX(var(--_sg-flip, 1)); pointer-events: none; }   /* drawn in the reading direction */
+.sg-ribbonchart__band { fill: var(--_carried); }
+.sg-ribbonchart__hatch-ground { fill: var(--_returned-ground); } .sg-ribbonchart__hatch { fill: var(--_returned-hatch); }
+.sg-ribbonchart__halo { fill: none; stroke: var(--sg-ribbonchart-ground); stroke-width: 4; }
+.sg-ribbonchart__edge { fill: none; stroke: var(--_carried-line); stroke-width: 1.5; opacity: var(--_hc, 0)var(--_std, 1); transition: var(--_rm-none, opacity var(--sg-duration-fast) ease); }
+.sg-ribbonchart__ribbon.is-returned > .sg-ribbonchart__edge { stroke: var(--_returned-line); }
+.sg-ribbonchart__ribbon.is-lit > .sg-ribbonchart__edge { opacity: 1; stroke-width: var(--_hc, 1.5)var(--_std, 3); }
+.sg-ribbonchart__badge { position: absolute; z-index: 7; transform: translate(calc(-50% * var(--_sg-flip, 1)), -50%); padding: 4px 9px; border: 1px solid var(--sg-success); border-radius: var(--sg-radius-sm); background: var(--sg-surface); box-shadow: var(--sg-shadow-sm); color: var(--sg-label-secondary); font-size: 12px; line-height: 16px; box-sizing: border-box; width: max-content; max-width: 220px; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.sg-ribbonchart__badge > * { display: block; } .sg-ribbonchart__badge > b { font-weight: 600; color: var(--sg-success-text); }
+.sg-ribbonchart__badge.is-compact { max-width: none; padding: 0 5px; white-space: nowrap; border-radius: var(--sg-radius-xs); }
+.sg-ribbonchart__empty { padding: 24px 0; text-align: center; color: var(--sg-label-secondary); font-size: 13px; }
+/* a narrow chart: the lanes' names above their lanes, not beside them */
+@container (max-width: 639.98px) {
+  .sg-ribbonchart__scroller { scroll-padding-inline: 14px; }
+  .sg-ribbonchart__plot { --_gutter: 14px; }
+  .sg-ribbonchart__gutter, .sg-ribbonchart__lane { visibility: hidden; height: 0; overflow: hidden; padding: 0; }
+  .sg-ribbonchart__rule { height: auto; margin-bottom: 6px; padding-top: 8px; } .sg-ribbonchart__rule.is-first { margin-bottom: 6px; padding: 0; }
+  .sg-ribbonchart__rule > span { display: inline-block; position: sticky; inset-inline-start: 14px; z-index: 8; background: var(--sg-ribbonchart-ground); box-shadow: 0 0 0 3px var(--sg-ribbonchart-ground); font-weight: 600; color: var(--sg-label-secondary); }
+}
+@media (forced-colors: active) {
+  :where(:root, [data-sg-theme], .sg-ribbonchart) { --sg-ribbonchart-carried: Canvas; --sg-ribbonchart-returned: Canvas; --sg-ribbonchart-returned-hatch: CanvasText; }
+  .sg-ribbonchart { --sg-ribbonchart-ground: Canvas; --_carried-line: CanvasText; --_returned-line: CanvasText; }
+  .sg-ribbonchart__svg { forced-color-adjust: none; }
+  .sg-ribbonchart__edge { opacity: 1; stroke-width: 1; } .sg-ribbonchart__ribbon.is-lit > .sg-ribbonchart__edge { stroke: Highlight; stroke-width: 3; }
+  .sg-ribbonchart__card { border: 1px solid CanvasText; } .sg-ribbonchart__card.is-selected { border-color: Highlight; box-shadow: inset 0 0 0 1px Highlight; forced-color-adjust: preserve-parent-color; }
+  .sg-ribbonchart__row[data-tone="carried"] { border-block: 1px solid CanvasText; } .sg-ribbonchart__row:is([data-tone="added"], [data-tone="returned"]) { border-inline-start-color: Highlight; } .sg-ribbonchart__row[data-tone="changed"] { border-inline-start: 3px double CanvasText; }
+  .sg-ribbonchart__row.is-mark.is-mark { forced-color-adjust: none; } .sg-ribbonchart__row.is-mark.is-mark:not([data-tone="carried"]) { background: GrayText; } .sg-ribbonchart__row.is-mark.is-mark[data-tone="added"] { background: Highlight; }
+}

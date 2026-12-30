@@ -1,0 +1,1132 @@
+/* ============================================================================================
+   Conversation: message, message list, citation and source list, attachment card, composer, composer dock,
+   tool call, task list, approval and question requests, variant pager.
+   One of the five files data.css is made of (#819); css-needs.json says what each needs besides foundation.
+   ============================================================================================ */
+/* ---------------------------------------------------------------- Message (#13)
+   One turn in a conversation. The person's own message is a bubble at the inline end, on the neutral fill (accent is
+   for choices and actions, §8.2), 16 px corners like a card, at most 80% of the column or 35rem; an answer is open text
+   across the column; a notice is a centred footnote. Who spoke and when sit in a quiet line above (or, with no author,
+   below with the delivery state); the actions follow the content, always shown. High contrast (by the nearest theme
+   boundary, or the system's setting with no theme) and reduced transparency make the bubble an opaque surface with a
+   strong hairline (light high contrast's links fall under 7:1 on the fill); forced colours give it a border. The
+   layout and the delivery state do not move. */
+:where(:root, [data-sg-theme]) { --_msg-bubble: var(--_hc, var(--sg-fill))var(--_std, var(--sg-surface)); --_msg-bubble-edge: var(--_hc, none)var(--_std, inset 0 0 0 1px var(--sg-separator-strong)); }
+.sg-message { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
+.sg-message--user { align-items: flex-end; }
+.sg-message--system { align-items: center; }
+.sg-message__head, .sg-message__meta { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 2px; min-width: 0; max-inline-size: 100%; font-size: var(--sg-text-footnote-size); line-height: var(--sg-text-footnote-line); color: var(--sg-label-secondary); }
+/* the avatar slot is 24 px whatever size the avatar was given */
+.sg-message__avatar { display: flex; flex: none; inline-size: 24px; block-size: 24px; }
+.sg-message__avatar > .sg-avatar { --_s: 24px !important; }
+.sg-message__author { min-width: 0; font-weight: 600; color: var(--sg-label); overflow-wrap: anywhere; }
+.sg-message__time { font-variant-numeric: tabular-nums; unicode-bidi: isolate; }
+.sg-message__body { min-width: 0; max-inline-size: 100%; }
+.sg-message--assistant > .sg-message__body { align-self: stretch; }
+.sg-message__text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.sg-message__bubble {
+  font-size: var(--sg-text-callout-size); line-height: var(--sg-text-callout-line);   /* callout, as the type table gives chat bubbles (#302) */
+  --_bubble-rt: var(--_rt) var(--sg-surface); --_bubble-rt-edge: var(--_rt) inset 0 0 0 1px var(--sg-separator-strong);
+  max-inline-size: min(80%, 35rem); box-sizing: border-box; padding: 10px 14px; border-radius: var(--sg-radius-lg);
+  background: var(--_bubble-rt, var(--_msg-bubble)); box-shadow: var(--_bubble-rt-edge, var(--_msg-bubble-edge)); color: var(--sg-label);
+}
+.sg-message__status { display: inline-flex; align-items: center; gap: 4px; }
+/* the app's metadata (calls, time, a stop-reason Tag) wraps with the rest of the line */
+.sg-message__extra { display: inline-flex; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 2px; min-width: 0; }
+/* the turn shown in detail: a check, as a chosen item in a list is shown (8.2), at the line's end so nothing moves;
+   with no author or meta line, beside the actions (below) */
+.sg-message__check { flex: none; inline-size: 14px; block-size: 14px; color: var(--sg-accent-text); }
+.sg-message__status > svg { flex: none; inline-size: 14px; block-size: 14px; }
+/* not sent: the words in the text colour (danger text falls to 4:1 on the page in light), the glyph in danger */
+.sg-message[data-status="failed"] .sg-message__status { color: var(--sg-label); }
+.sg-message__alert { color: var(--sg-danger); }
+.sg-message__actions-row { position: relative; display: flex; min-width: 0; max-inline-size: 100%; box-sizing: border-box; }
+.sg-message__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; min-width: 0; }
+/* a copy button with nothing to copy leaves the group empty: no group then, nor a row */
+.sg-message__actions:empty { display: none; }
+.sg-message__actions-row:has(> .sg-message__actions:empty):not(:has(> .sg-message__check)) { display: none; }
+/* the check beside the actions (no author or meta line; #197): the row keeps 16 px (a 2 px gap and the 14 px check)
+   as padding on the side away from its aligned edge, selected or not, and the check sits in it out of the flow, level
+   with the first line of buttons, so selecting never wraps the row, moves a button or changes the height. When the
+   actions render nothing, the check takes a line of its own under the content, as the line under the content would
+   hold it; by the stylesheet alone, so it is right in the server's HTML and when an action comes or goes by itself */
+.sg-message--assistant > .sg-message__actions-row--mark { padding-inline-end: 16px; }
+.sg-message--user > .sg-message__actions-row--mark { padding-inline-start: 16px; }
+/* level with a line of small buttons (the size Message's actions use: copy, retry, feedback). Known limits: an action
+   wider than the message less the reserved 16 px overlaps the check, and an action that renders only an invisible node
+   (a streamed <template>, an element with hidden) keeps the group from being :empty, so the check stays beside it */
+.sg-message__actions-row > .sg-message__check { position: absolute; inset-block-start: calc((var(--sg-size-control-sm) - 14px) / 2); }
+.sg-message--assistant > .sg-message__actions-row > .sg-message__check { inset-inline-end: 0; }
+.sg-message--user > .sg-message__actions-row > .sg-message__check { inset-inline-start: 0; }
+/* wrapped, a user message's actions and its time line keep to its end, as its bubble does: the last button of every line under the bubble's edge */
+.sg-message--user > .sg-message__actions-row > .sg-message__actions { justify-content: flex-end; }
+.sg-message--user > .sg-message__meta { justify-content: flex-end; }
+.sg-message__actions-row:has(> .sg-message__actions:empty) { align-items: center; min-block-size: var(--sg-text-footnote-line); padding: 0; }
+.sg-message__actions-row:has(> .sg-message__actions:empty) > .sg-message__check { position: static; }
+/* an icon button first in an answer's actions has its 16 px glyph in line with the text's edge. Under a person's bubble
+   everything ends at the bubble's own edge, as the time does: a last button's glyph, or a plain one's words. A button
+   with words has 8 px of padding here, so it hangs past the edge by what an icon button does, and its focus ring stays
+   inside a list in a rounded frame. One that toggles (aria-pressed) does not hang, pressed or not: its box shows while
+   it is pressed, and lies within the edge (#611) */
+.sg-message--assistant > .sg-message__actions-row > .sg-message__actions:has(> .sg-button--icon:first-child:not([aria-pressed]), > .sg-message-copy:first-child, > .sg-variant-pager:first-child) { margin-inline-start: calc((16px - var(--sg-size-control-sm)) / 2); }
+.sg-message--user > .sg-message__actions-row > .sg-message__actions:has(> .sg-button--icon:last-child:not([aria-pressed]), > .sg-message-copy:last-child, > .sg-variant-pager:last-child) { margin-inline-end: calc((16px - var(--sg-size-control-sm)) / 2); }
+.sg-message--user > .sg-message__actions-row > .sg-message__actions > .sg-button--plain:not(.sg-button--icon):last-child,
+.sg-message--user > .sg-message__meta > .sg-message__retry { padding-inline: 8px; }
+.sg-message--user > .sg-message__actions-row > .sg-message__actions:has(> .sg-button--plain:not(.sg-button--icon, [aria-pressed]):last-child),
+.sg-message--user > .sg-message__meta > .sg-message__retry:last-child { margin-inline-end: -8px; }
+/* in a list, which cuts off what passes its sides, a plain button's ring is drawn inside it: it may hang 8 px past its
+   message's edge, where a list in a rounded frame has 16 px less 3/8 of the radius. Whole up to a radius of 21 px;
+   beyond, the side past the edge is cut off and the other three stay. A filled button does not hang, and its fill
+   would hide the ring */
+.sg-messagelist .sg-message__actions-row .sg-button--plain:focus-visible, .sg-messagelist .sg-message__retry:focus-visible { outline-offset: calc(-1 * var(--sg-focus-width)); }
+/* plain icon buttons in the secondary colour; a pressed button (feedback, or a text action) takes the Button's own
+   pressed look (controls.css, 8.2) */
+.sg-message__actions .sg-button--plain.sg-button--icon:not([aria-pressed="true"]) { color: var(--sg-label-secondary); }
+.sg-message__notice { display: flex; flex-direction: column; align-items: center; max-inline-size: 100%; text-align: center; font-size: var(--sg-text-footnote-size); line-height: var(--sg-text-footnote-line); color: var(--sg-label-secondary); overflow-wrap: anywhere; }
+.sg-message__notice-text { max-inline-size: 100%; }
+.sg-message__notice-time { font-size: var(--sg-text-caption-size); line-height: var(--sg-text-caption-line); }
+/* the copy button's parts join the actions row; a refused copy's field takes a line of its own */
+.sg-message-copy { display: contents; }
+.sg-message-copy__field { flex-basis: 100%; display: block; width: 100%; resize: none; min-width: 0; box-sizing: border-box; margin-block-start: 4px; padding: 4px 8px; border: 0; border-radius: var(--sg-radius-xs); font: inherit; font-size: var(--sg-text-footnote-size); line-height: var(--sg-text-footnote-line); color: var(--sg-label); background: var(--sg-fill); box-shadow: inset 0 0 0 1px var(--sg-separator-strong); }
+.sg-message-copy__field:focus-visible { outline: var(--sg-focus-outline); outline-offset: 0; }
+
+/* VariantPager (#24): previous, "2 / 3", next, in a Message's actions. The position takes the room of "count / count"
+   (tabular numerals: the widest), so the buttons do not move as it changes; the chevrons point to the start and the
+   end in either direction */
+.sg-variant-pager { display: inline-flex; align-items: center; }
+.sg-variant-pager__step svg { transform: scaleX(var(--_sg-flip, 1)); }
+.sg-variant-pager__room, .sg-variant-pager__shown { grid-area: 1 / 1; }
+.sg-variant-pager__room { visibility: hidden; }
+.sg-variant-pager__position { display: inline-grid; justify-items: center; padding-inline: 4px; font-size: var(--sg-text-footnote-size); line-height: var(--sg-text-footnote-line); font-variant-numeric: tabular-nums; color: var(--sg-label-secondary); white-space: nowrap; unicode-bidi: isolate; }
+@media (forced-colors: active) {
+  .sg-message__bubble, .sg-message-copy__field { border: 1px solid CanvasText; }
+  .sg-message__alert { color: CanvasText; }
+}
+
+/* ---------------------------------------------------------------- Citation and SourceList (#22)
+   A citation is a numbered pill raised in the answer's line, like a superscript, without changing the line's height:
+   the button is a line tall (vertical-align: top keeps it inside the line box) and at least 24 px wide, so two side by
+   side never share a hit area (WCAG 2.5.8; the inline exception covers the height in a sentence). The pill sits at
+   the top of it, centred across. Its card is a HoverCard; the list is plain rows after the answer's text. */
+.sg-citation {
+  appearance: none; border: 0; margin: 0; padding: 0; font: inherit; color: var(--sg-label-secondary); background: none;
+  display: inline-flex; justify-content: center; align-items: flex-start; vertical-align: top;
+  min-inline-size: 24px; block-size: 1lh; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent;
+}
+.sg-citation__pill {
+  display: inline-flex; align-items: center; justify-content: center; margin-block-start: calc((1lh - 1em) / 2 - 1px);
+  min-inline-size: 16px; block-size: 16px; padding: 0 4px; box-sizing: border-box; border-radius: var(--sg-radius-full);
+  background: var(--sg-fill); box-shadow: var(--_hc, none)var(--_std, inset 0 0 0 1px var(--sg-separator-strong)); font-size: 11px; line-height: 16px; font-weight: 600; font-variant-numeric: tabular-nums;
+  transition: background-color var(--sg-duration-instant) ease, color var(--sg-duration-instant) ease;
+}
+@media (hover: hover) { .sg-citation:hover > .sg-citation__pill { background: var(--sg-fill-strong); color: var(--sg-label); } }
+.sg-citation:active > .sg-citation__pill, .sg-citation[aria-expanded="true"] > .sg-citation__pill { background: var(--sg-fill-strong); color: var(--sg-label); }
+.sg-citation.sg-citation:focus-visible { outline: none; }   /* over the ring every button gets (in any order of the stylesheets): the pill's own is the one */
+.sg-citation:focus-visible > .sg-citation__pill { outline: var(--sg-focus-width) solid var(--sg-focus-ring); outline-offset: 1px; }
+/* higher contrast (#600): the pill has only a pale fill, so it takes the surface's 1 px edge */
+@media (forced-colors: active) {
+  .sg-citation__pill { border: 1px solid ButtonText; color: ButtonText; }
+  .sg-citation[aria-expanded="true"] > .sg-citation__pill { border-color: Highlight; }
+}
+
+/* the card: the site line, the title (a link), the passage. Korean breaks between words, as it is written; a long
+   address anywhere */
+.sg-source-card { display: flex; flex-direction: column; gap: 4px; min-width: 0; word-break: keep-all; }
+.sg-source-card__site { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13px; line-height: 18px; color: var(--sg-label-secondary); }
+.sg-source-card__site-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-source-card__date { flex: none; color: var(--sg-label-tertiary); }
+.sg-source-card__site-name + .sg-source-card__date::before { content: "·"; margin-inline-end: 6px; }
+.sg-source-card > .sg-source__title { font-size: 15px; line-height: 20px; font-weight: 600; overflow-wrap: anywhere; }
+.sg-source-card__snippet {
+  font-size: 13px; line-height: 18px; color: var(--sg-label-secondary); overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden;
+}
+.sg-source__icon { flex: none; display: inline-flex; width: 16px; height: 16px; color: var(--sg-label-tertiary); }
+.sg-source__icon > :is(svg, img) { width: 16px; height: 16px; }
+
+/* the list: the heading, then one line per source. The numbers start at the heading's edge, in a slot two digits wide */
+.sg-sources { min-width: 0; margin-block-start: 6px; }
+.sg-sources__title { margin: 0 0 4px; font-size: 13px; line-height: 18px; font-weight: 650; color: var(--sg-label-secondary); }
+.sg-sources__list { margin: 0; padding: 0; list-style: none; }
+.sg-sources__row { display: flex; align-items: center; gap: 8px; min-height: 28px; min-width: 0; font-size: 14px; line-height: 20px; }
+.sg-sources__number { flex: none; min-inline-size: 16px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--sg-label-tertiary); text-align: start; }
+.sg-sources__text { display: flex; align-items: baseline; gap: 8px; flex: 1; min-width: 0; }
+.sg-sources__text > .sg-source__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-sources__site { flex: none; max-inline-size: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--sg-label-tertiary); }
+
+/* ---------------------------------------------------------------- AttachmentCard (#17)
+   A file, as a two-line card on a surface (1) with a hairline, as KeyValueList and CodeBlock: a card, not a capsule
+   (capsules are for chips, toggles and badges). The primary action (a link, a button, or a static box) fills the card
+   and shares its curve, so its hover fill and its focus ring (inset, clear of the card's clip) follow the corners; the
+   buttons come after it in the same flex line, drawn over its end, in the room it keeps for them (--_room, from
+   --_actions buttons: its end margin gives that room back to the line), level with the first two lines' middle.
+   When the card is narrower than the tile, 96 px of text and the buttons need (--_stack: a narrow slot, or larger
+   small controls), the buttons wrap to a row of their own under the text, at the end, so the name keeps its room.
+   No container query (which would make the card's own width ignore its content): each switch is a clamp of the
+   card's width (100% in a flex item's margin, padding and basis) against --_stack, multiplied far past its range
+   (half a pixel to either side, so that at --_stack exactly every switch agrees).
+   The tile sits 8 px in from the card's edges, so its corners are 16 − 8 (design language §9). An upload runs along
+   a 3 px track under the text, inside the card; its fill grows from the inline start by transform,
+   along the smooth spring (Progress's, in JS). The track is out of the flow, so the bar leaving takes no room with it. */
+.sg-attachment {
+  --_radius: var(--sg-radius-lg); --_nest: 8px; --_row: 52px;
+  --_room: calc(var(--_actions, 0) * (var(--sg-size-control-sm) + 2px) + min(var(--_actions, 0), 1) * 4px);
+  --_stack: calc(var(--_nest) + 36px + 10px + 96px + 8px + var(--_room));
+  position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; box-sizing: border-box; min-width: 0; max-inline-size: min(100%, 280px);
+  border-radius: var(--_radius); background: var(--sg-surface); color: var(--sg-label);
+  box-shadow: inset 0 0 0 1px var(--_hc, var(--sg-separator))var(--_std, var(--sg-separator-strong)), var(--sg-lit-edge); overflow: hidden;
+}
+.sg-attachment[data-status="error"] { box-shadow: inset 0 0 0 1px var(--sg-danger), var(--sg-lit-edge); }
+.sg-attachment__main {
+  flex: 1 1 clamp(0px, (var(--_stack) - 0.5px - 100%) * 999, 100%); min-width: 0; display: flex; align-items: flex-start; gap: 10px; box-sizing: border-box;
+  min-block-size: max(var(--_row), calc(var(--sg-size-control-sm) + 2 * var(--_nest)));
+  margin: 0; margin-inline-end: clamp(calc(-1 * var(--_room)), (var(--_stack) - 0.5px - 100%) * 999, 0px);
+  padding-block: calc(var(--_nest) - 1px); padding-inline: var(--_nest) calc(8px + clamp(0px, (100% - var(--_stack) + 0.5px) * 999, var(--_room)));
+  border: 0; border-radius: inherit; background: none; color: inherit; font: inherit; text-align: start; text-decoration: none;
+}
+.sg-attachment__main--action { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color var(--sg-duration-instant) ease; }
+@media (hover: hover) { .sg-attachment__main--action:hover { background: var(--sg-fill); } }
+.sg-attachment__main--action:active { background: var(--sg-fill-strong); }
+/* inset, so the card's clip does not cut it; above the upload track (and under the buttons, which stay on top) */
+.sg-attachment__main--action:focus-visible { z-index: 1; outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }
+.sg-attachment__tile {
+  flex: none; display: grid; place-items: center; inline-size: 36px; block-size: 36px; margin-block-start: 1px;
+  border-radius: calc(var(--_radius) - var(--_nest)); background: var(--sg-fill); box-shadow: var(--_hc, none)var(--_std, inset 0 0 0 1px var(--sg-separator-strong)); color: var(--sg-label-secondary); overflow: hidden;
+}
+.sg-attachment__tile > svg { inline-size: 20px; block-size: 20px; }
+.sg-attachment__tile > img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.sg-attachment__text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+/* a short name does not make a card sized to its content narrow enough to stack (#16): the text asks for the 96 px
+   the name needs beside the buttons, so the card's own width is at least its one-row layout. Only what the card asks
+   for: it is capped by the room the text has, so a narrower container, or a width the app sets, still stacks it */
+.sg-attachment__text::after { content: ""; display: block; inline-size: 96px; max-inline-size: 100%; block-size: 0; }
+/* the name on one line: the stem cut with an ellipsis, the extension kept (capped at 100% - 1.25em, about a letter
+   and an ellipsis for the stem, and never below 50%: a long extension cannot push the stem out and is cut too; a
+   short one stays whole on a narrow line in a wide font). The shown name takes the whole line, so the cap is a share
+   of the line and not of a short name (a.md would lose its extension though it fits). The line's direction is the
+   name's own, and the extension's its own (dir="auto": ".xlsx" after a right-to-left stem) */
+.sg-attachment__name { display: flex; min-width: 0; font-size: 15px; line-height: 20px; font-weight: 560; }
+.sg-attachment__shown { display: flex; flex: 1 1 auto; min-width: 0; max-inline-size: 100%; }
+.sg-attachment__stem { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* a long stem's last letters stay beside the extension (#609 R-248): the stem before them gives way first, down to a
+   letter and an ellipsis, then they do, from their start. `pre`: a space where the two parts meet is kept */
+.sg-attachment__stem--long { flex-shrink: 9999; min-width: 1.25em; white-space: pre; }
+.sg-attachment__tail { display: flex; justify-content: flex-end; min-width: 0; overflow: hidden; white-space: pre; }
+.sg-attachment__ext { flex: none; max-inline-size: max(50%, 100% - 1.25em); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-attachment__meta { display: flex; align-items: flex-start; gap: 4px; min-width: 0; font-size: 13px; line-height: 18px; color: var(--sg-label-secondary); font-variant-numeric: tabular-nums; }
+.sg-attachment__meta > svg { flex: none; inline-size: 14px; block-size: 14px; margin-block: 2px; }
+.sg-attachment__meta-text { min-width: 0; overflow-wrap: anywhere; }
+/* a queued file's state and size: the size goes to the next line whole, without the dot (and breaks only where a line is too short for it). The dot sits in the 1em each
+   part keeps before it, and what comes first on a line has that 1em outside the text's edge, where it is cut off */
+.sg-attachment__meta-text:has(> .sg-attachment__parts) { overflow-x: clip; }
+.sg-attachment__parts { display: flex; flex-wrap: wrap; margin-inline-start: -1em; }
+.sg-attachment__part { position: relative; min-width: 0; padding-inline-start: 1em; }
+.sg-attachment__dot { position: absolute; inset-inline-start: 0; inline-size: 1em; text-align: center; }   /* out of the flow, so the space after it takes no room */
+/* a disclosure's chevron at the end of the text, turning to point up while the preview is shown. Centred where an action
+   button's glyph is (a small control 6 px in from the end, centred on the first row), so the cards' end glyphs line up
+   in a column (#302) */
+.sg-attachment__chevron { flex: none; inline-size: 16px; block-size: 16px;
+  margin-block-start: calc(max(4px, (var(--_row) - var(--sg-size-control-sm)) / 2) + var(--sg-size-control-sm) / 2 - 8px - var(--_nest) + 1px);   /* the actions' top margin and half a control, less half the glyph and the main part's top padding */
+  /* only as the card's end glyph (no actions after it) on a card wide enough for one row: a narrow card stacks its
+     actions in a row below, with no column to line up with, and its name keeps the room (the percentage is the main
+     part's content, the card less its start and end padding) */
+  margin-inline-end: calc(clamp(0px, (100% + var(--_nest) + 8px - var(--_stack) + 0.5px) * 999, 6px + (var(--sg-size-control-sm) - 16px) / 2 - 8px) * (1 - min(var(--_actions, 0), 1))); color: var(--sg-label-secondary); transition: transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy); }   /* turns as the other chevrons (Combobox, the calendar chip) */
+[aria-expanded="true"] > .sg-attachment__chevron { transform: rotate(180deg); }
+.sg-attachment[data-status="error"] .sg-attachment__meta { color: var(--sg-danger-text); }
+.sg-attachment__actions {
+  position: relative; z-index: 2; flex: none; display: flex; gap: 2px;
+  margin-inline: auto 6px;
+  margin-block: clamp(0px, (100% - var(--_stack) + 0.5px) * 999, max(4px, calc((var(--_row) - var(--sg-size-control-sm)) / 2))) clamp(0px, (var(--_stack) - 0.5px - 100%) * 999, 6px);
+}
+.sg-button.sg-attachment__button { color: var(--sg-label-secondary); }
+/* under the text, inside the card: from the text's start (past the 36 px tile and its gap), stopping clear of
+   the end's corner. At the card's edge the corners cut it, and in high contrast its outline doubled the card's (#609 R-223). 2 px lower where the buttons have a row of their own,
+   which ends 6 px above the card's edge */
+.sg-attachment__track { position: absolute; inset-inline: calc(var(--_nest) + 36px + 10px) calc(2 * var(--_nest)); inset-block-end: 4px; margin-block-end: clamp(-2px, (100% - var(--_stack) + 0.5px) * 999, 0px); block-size: 3px; border-radius: var(--sg-radius-full); background: var(--_hc, var(--sg-groove))var(--_std, var(--sg-surface)); box-shadow: var(--_hc, none)var(--_std, inset 0 0 0 1px var(--sg-separator-strong)); overflow: hidden; pointer-events: none; }
+/* --_p, the amount drawn, is driven by a JS spring (Progress's: it keeps its speed when the amount ticks, §7) */
+.sg-attachment__fill {
+  position: absolute; inset: 0; background: var(--_hc, var(--sg-accent))var(--_std, var(--sg-accent-text));   /* the accent itself is too dark on dark high contrast's surface */
+  transform: scaleX(var(--_p, 0)); transform-origin: var(--_sg-start, left) center;
+}
+/* no amount: a part of the bar travels from the start to the end (reduced motion: the whole bar pulses in place) */
+.sg-attachment__track[data-indeterminate] .sg-attachment__fill {
+  inset-inline-end: auto; inline-size: var(--_rm-full, 40%);
+  transform: var(--_rm-none, translateX(calc(-100% * var(--_sg-flip, 1))));
+  animation: var(--_rm-pulse, sg-attachment-travel 1.6s cubic-bezier(0.45, 0, 0.2, 1) infinite);
+}
+/* the upload over: a travelling segment stops where it is and fades there, as a bar with an amount does */
+.sg-attachment__track[data-leaving] .sg-attachment__fill { animation-play-state: paused; }
+@keyframes sg-attachment-travel { to { transform: translateX(calc(250% * var(--_sg-flip, 1))); } }
+/* high contrast: the edge in the strong separator (the danger colour stays for a failure), the tile outlined, since
+   its tint is faint; the track is the surface in a strong outline, and the fill the accent text colour (checked at 7:1
+   on the surface), so it stands apart from what is left */
+@media (forced-colors: active) {
+  .sg-attachment { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .sg-attachment__tile { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .sg-attachment__track { inset-block-end: 3px; block-size: 5px; border: 1px solid CanvasText; box-sizing: border-box; }   /* 3 px inside its border */
+  .sg-attachment__fill { forced-color-adjust: none; background: Highlight; }
+}
+
+/* ---------------------------------------------------------------- Composer (#16)
+   The message input: an in-flow card on a surface (1) with a hairline, as CodeBlock and KeyValueList (the conversation
+   places it under its list; it never scrolls the list). Inside, 6 px in (as a menu or an action sheet): the app's attachments in a tray (one row of
+   240 px cards that scrolls sideways, with the faded ends and the wheel of core/overflow.ts, so the composer grows by
+   only one card however many files there are), the multi-line TextField with no groove of its
+   own (the text is set directly on the card, and the card takes the field's focus ring), and a row under it: Attach
+   at the start, the app's controls in one line that scrolls sideways as the tray does (or wraps), and one button at
+   the inline end. On one line (data-sg-layout="inline"), the field sits between the start controls and the end ones,
+   its padding above and below a line half of what the buttons' height leaves of it, so the buttons stay centred on
+   its last line. The notice area (why the app cannot send, its note on the attachments, their limit) is a ledge
+   above the card: a layer below it with the card's hairline and a 16 px top corner, the card's top edge 26 px (30 px) over it, so its corners sit on it; the card keeps its
+   room as its top margin. The composer's buttons and any Chip or Button placed directly in the slots share one height
+   (40 px; 48 px where the pointer is coarse). The card's corner is half of that plus the 6 px inset, 26 px (30 px), so
+   the round buttons and capsule chips nest in its corners, and everything 6 px in takes its curve less the gap (design
+   language §9): attachment cards in the tray are 26 − 6 = 20 px (24 px), and their tiles follow (12 px, 16 px). A
+   wrapping row wraps in its own order at a narrow width; the button never shrinks and stays at the end of the last
+   line. Send and
+   Stop are the filled accent icon button; its glyph and name change at once, with no travelling icon (design language
+   §5), and Sending shows the button's loading look. A file drag over the composer draws an outline inside its edge, a
+   real outline, so forced colours keep it. An unavailable button is dimmed by its colours, not by opacity, so its
+   focus ring (it stays focusable) is drawn at full strength. A tray that scrolls is a stop in the Tab order with an
+   inset ring. High contrast (by the nearest theme boundary, or the system's setting with no theme): the strong
+   hairline, the reason in the text colour, the attachment limit's fill in the accent text colour (the accent is
+   2:1 on dark high contrast's groove, #302) and an edge in it on a Send that cannot be used; forced colours: system outlines on the card and the button, and the
+   system's focus colour around the card while the field has the focus. */
+:where(:root, [data-sg-theme]) { --_composer-edge: var(--_hc, var(--sg-separator))var(--_std, var(--sg-separator-strong)); --_composer-reason: var(--_hc, var(--sg-label-secondary))var(--_std, var(--sg-label)); --_composer-limit: var(--_hc, var(--sg-accent))var(--_std, var(--sg-accent-text)); --_composer-send-edge: var(--_hc, transparent)var(--_std, var(--sg-accent-text)); }
+/* the ledge, a layer behind the card (below it, above the page): in light the fill's tint over the surface, a shade
+   darker than the card; in dark, where height is told by light, between the page and the card, darker than the card
+   (the fill over the surface would be lighter: a layer above it) */
+:where(:root, [data-sg-theme]) { --_composer-ledge-bg: var(--_light, linear-gradient(var(--sg-fill), var(--sg-fill)) var(--sg-surface))var(--_dark, linear-gradient(color-mix(in srgb, var(--sg-surface) 45%, var(--sg-bg)), color-mix(in srgb, var(--sg-surface) 45%, var(--sg-bg)))); }
+.sg-composer {
+  --_sg-composer-h: var(--sg-size-control-md); --_nest: 6px;
+  --_radius: calc(var(--_sg-composer-h) / 2 + var(--_nest));
+  --_sg-composer-inner: calc(var(--_radius) - var(--_nest));
+  position: relative; display: flex; flex-direction: column; gap: var(--_nest); box-sizing: border-box; min-width: 0; padding: var(--_nest);
+  border-radius: var(--_radius); background: var(--sg-surface); color: var(--sg-label);
+  box-shadow: inset 0 0 0 1px var(--_composer-edge, var(--sg-separator)), var(--sg-lit-edge);
+}
+/* the field's focus ring on the card, in the theme's focus colour (the accent is too faint on the dark high-contrast
+   surface); a file drag over it keeps its dashed outline */
+.sg-composer:not([data-dropping]):has(.sg-composer__field .sg-field__control:focus-within) { box-shadow: inset 0 0 0 1.5px var(--sg-focus-ring), 0 0 0 4px var(--sg-accent-soft); }
+@media (pointer: coarse) { .sg-composer { --_sg-composer-h: var(--sg-size-control-lg); } }
+/* a press on an empty part of the card goes to the field (composer.tsx), so the pointer over it is the field's. It is
+   inherited, so what stands in the card has the browser's back; a control's own cursor, or an app's, is over both */
+:where(.sg-composer:not(:has(> .sg-composer__body > .sg-composer__field textarea:disabled))) { cursor: text; }
+:where(.sg-composer__ledge, .sg-composer__tray-list > *, .sg-composer__controls-list > *, .sg-composer__bar > :not(.sg-composer__controls), .sg-composer__send) { cursor: auto; }
+.sg-composer[data-dropping] { outline: 2px dashed var(--sg-accent); outline-offset: -2px; }
+.sg-composer__tray { --_fade-s: 0px; --_fade-e: 0px; min-width: 0; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; border-radius: var(--_sg-composer-inner); }
+.sg-composer__tray::-webkit-scrollbar { display: none; }
+.sg-composer__tray:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }
+/* the ends fade where more cards wait, but not while the keyboard is in the tray: the fade would dim its focus ring
+   and a card's (the focused card is brought into view) */
+.sg-composer__tray:is([data-sg-more-start], [data-sg-more-end]):not(:focus-visible, :has(:focus-visible)) {
+  -webkit-mask-image: linear-gradient(var(--_fade-to, to right), transparent, #000 var(--_fade-s), #000 calc(100% - var(--_fade-e)), transparent);
+  mask-image: linear-gradient(var(--_fade-to, to right), transparent, #000 var(--_fade-s), #000 calc(100% - var(--_fade-e)), transparent);
+}
+.sg-composer__tray[data-sg-more-start] { --_fade-s: 24px; }
+.sg-composer__tray[data-sg-more-end] { --_fade-e: 24px; }
+.sg-composer__tray[data-sg-rtl] { --_fade-to: to left; }
+/* as wide as its cards, so a card added or removed is a size change the tray observes */
+.sg-composer__tray-list { display: flex; align-items: flex-start; gap: var(--_nest); inline-size: max-content; min-inline-size: 100%; }
+.sg-composer__tray .sg-attachment { --_radius: var(--_sg-composer-inner); flex: none; inline-size: 240px; }
+.sg-composer__field .sg-field__control { border-radius: var(--_sg-composer-inner); }
+.sg-composer__field .sg-field__control, .sg-composer__field .sg-field__control:focus-within { background: none; box-shadow: none; outline: none; }
+@media (hover: hover) { :where(.sg-field:not([data-disabled="true"])).sg-composer__field .sg-field__control:hover { background: none; } }
+/* the field over the row of controls, Send at the end of the row's last line */
+.sg-composer__body { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--_nest); min-width: 0; }
+.sg-composer__body > .sg-composer__field { grid-column: 1 / -1; }
+/* ComposerSuggestions (#23): the marks of picked items, on a copy of the field's text behind it (its glyphs are the
+   field's, so a mark cannot take room of its own: it spreads 1 px to the sides and 1.5 px up and down, into the space
+   there is, and the copy is 2 px wider each side for it (ComposerSuggestions). No edge, which crowds the letters: the
+   fill is stronger than --sg-accent-soft instead; high contrast has the soft fill and an edge. A token over two lines
+   is cut, not closed, at the line's end. Two that touch each give up their spread and half a pixel, whichever is on
+   the left; with an edge, both edges show inside */
+:where(:root, [data-sg-theme]) { --_sg-token: var(--_light, 22%)var(--_dark, 48%); }
+.sg-composer__field--marked textarea.sg-field__input { position: relative; z-index: 1; background: none; }
+.sg-composer__marks { position: absolute; z-index: 0; box-sizing: border-box; overflow: hidden; white-space: pre-wrap; overflow-wrap: break-word; color: transparent; pointer-events: none; user-select: none; }
+.sg-composer__token {
+  --_fill: var(--_hc, color-mix(in srgb, var(--sg-accent) var(--_sg-token), transparent))var(--_std, var(--sg-accent-soft));
+  color: inherit; padding-block: 1.5px; border-radius: var(--sg-radius-mark); background: var(--_fill);
+  box-shadow: var(--_hc, 1px 0 0 var(--_fill), -1px 0 0 var(--_fill))var(--_std, 0 0 0 1px var(--sg-label));
+}
+.sg-composer__token[data-sg-touches] { clip-path: var(--_hc, inset(-2px 0.5px round var(--sg-radius-mark)))var(--_std, none); box-shadow: var(--_hc, none)var(--_std, inset 0 0 0 1px var(--sg-label)); }
+.sg-composer__at { position: absolute; top: 0; bottom: 0; visibility: hidden; pointer-events: none; }
+@media (forced-colors: active) {
+  .sg-composer__field--marked textarea.sg-field__input { forced-color-adjust: none; color: CanvasText; caret-color: CanvasText; }
+  .sg-composer__field--marked textarea.sg-field__input::selection { background: Highlight; color: HighlightText; }
+  .sg-composer__field--marked textarea.sg-field__input::placeholder { color: GrayText; }
+  .sg-composer__marks { forced-color-adjust: none; }
+  .sg-composer__token { background: none; box-shadow: 0 0 0 1px CanvasText; }
+  .sg-composer__token[data-sg-touches] { clip-path: none; box-shadow: inset 0 0 0 1px CanvasText; }
+}
+.sg-composer__body > .sg-composer__bar { grid-column: 1; }
+.sg-composer__body > .sg-composer__send { grid-column: 2; align-self: end; }
+.sg-composer__bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--_nest); min-width: 0; }
+.sg-composer__bar:empty { display: none; }
+/* 'wrap': the controls and Send wrap together in their order, Send at the end of the last line (its auto margin) */
+.sg-composer[data-sg-controls="wrap"] .sg-composer__body { display: flex; flex-wrap: wrap; align-items: center; }
+.sg-composer[data-sg-controls="wrap"] .sg-composer__body > .sg-composer__field { flex: 1 0 100%; }
+.sg-composer[data-sg-controls="wrap"] .sg-composer__body > .sg-composer__bar { display: contents; }
+/* any Chip or Button placed directly in the slots takes the row's height, as the composer's own buttons do */
+:is(.sg-composer__bar, .sg-composer__controls-list) > .sg-chip { height: var(--_sg-composer-h); }
+:is(.sg-composer__bar, .sg-composer__controls-list) > .sg-button { --_h: var(--_sg-composer-h); }
+:is(.sg-composer__bar, .sg-composer__controls-list) > .sg-button--icon { border-radius: var(--_sg-composer-inner); }
+/* the attachments limit, in the ledge: the amount in its footnote type, then a short 4 px track drawn as Meter's (the
+   groove and its depth inset, so high contrast outlines it) centred on the text line, filled to the share used;
+   neutral (the accent's fill) up to the limit, the danger colour's past it, where (with no reason of the app's) the
+   words say so before the amount */
+.sg-composer__limit, .sg-composer__limit-meter { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 6px; min-inline-size: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* an amount too long for the line (a narrow card, whole bytes): it wraps between the sizes, the track after it */
+.sg-composer__limit-text { min-inline-size: 0; white-space: normal; }
+.sg-composer__limit-text bdi, .sg-composer__limit-text[data-unit="files"] { white-space: nowrap; }   /* a size and its unit together; a file count is short, whole */
+.sg-composer__limit-words { white-space: normal; }
+.sg-composer__limit-words::after { content: "·"; margin-inline-start: 6px; }
+.sg-composer__limit-track { position: relative; display: block; flex: none; block-size: 4px; inline-size: 40px; margin-inline-start: 2px; border-radius: var(--sg-radius-full); background: var(--sg-groove); box-shadow: var(--sg-depth-inset); overflow: hidden; }
+.sg-composer__limit-fill { display: block; block-size: 100%; border-radius: inherit; background: var(--_composer-limit, var(--sg-accent)); }
+.sg-composer__limit[data-state="over"] { color: var(--sg-danger-text); }
+.sg-composer__limit[data-state="over"] .sg-composer__limit-fill { background: var(--sg-danger); }
+/* 'scroll': Attach at the start; the app's controls in one line that scrolls sideways (core's overflow strip: the
+   wheel, faded ends where more wait, as the tray), with 4 px of room inside for the focus rings (the outline's 2 px
+   offset and 2 px width), given back by a negative margin so the controls sit where they would; the fades are off
+   while the keyboard is in the row */
+.sg-composer[data-sg-controls="scroll"] .sg-composer__bar { flex-wrap: nowrap; }
+.sg-composer__controls {
+  --_fade-s: 0px; --_fade-e: 0px; flex: 1 1 0; min-width: 0; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
+  scrollbar-width: none; padding: 4px; margin: -4px;
+}
+.sg-composer__controls::-webkit-scrollbar { display: none; }
+/* holding a control: room for one at least (with its ring's 4 px each side) */
+.sg-composer__controls:has(> .sg-composer__controls-list > :not(.sg-composer__split)) { min-width: min(100%, calc(var(--_sg-composer-h) + 8px)); }
+.sg-composer__controls-list { display: flex; align-items: center; gap: var(--_nest); inline-size: max-content; min-inline-size: 100%; }
+.sg-composer__controls-list > * { flex: none; }
+.sg-composer__controls:is([data-sg-more-start], [data-sg-more-end]):not(:focus-visible, :has(:focus-visible)) {
+  -webkit-mask-image: linear-gradient(var(--_fade-to, to right), transparent, #000 var(--_fade-s), #000 calc(100% - var(--_fade-e)), transparent);
+  mask-image: linear-gradient(var(--_fade-to, to right), transparent, #000 var(--_fade-s), #000 calc(100% - var(--_fade-e)), transparent);
+}
+.sg-composer__controls[data-sg-more-start] { --_fade-s: 24px; }
+.sg-composer__controls[data-sg-more-end] { --_fade-e: 24px; }
+.sg-composer__controls[data-sg-rtl] { --_fade-to: to left; }
+.sg-composer__controls:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }
+/* one line: the start controls, the field, the end ones and Send, aligned to the row's end. The field's padding above
+   and below a line is half of what the buttons' height leaves of it ((40 − 24) / 2 = 8, 12 where the pointer is
+   coarse), so one line is as tall as the buttons and, as the field grows, the buttons stay centred on its last line.
+   The text starts 12 px from Attach's 18 px glyph (the room inside its 40 px box counts: 1 px past the box; where
+   coarse, 15 px, at the box's edge), 12 px from a chip's edge, and ends 12 px before the end controls */
+/* (until the script has measured whether one line leaves the field ten of its characters: the end controls wrap
+   under a field that would be narrower, Send at the end) */
+.sg-composer[data-sg-layout="inline"] .sg-composer__body { display: flex; flex-wrap: wrap; align-items: flex-end; }
+.sg-composer[data-sg-layout="inline"] .sg-composer__body > .sg-composer__field { flex: 1 1 0; min-width: min(10em, 100%); --_area-pad: calc((var(--_sg-composer-h) - 1lh) / 2); }
+.sg-composer[data-sg-layout="inline"] .sg-composer__body > .sg-composer__bar { flex: none; max-inline-size: 100%; }
+.sg-composer[data-sg-layout="inline"] .sg-composer__field .sg-field__control { padding-inline-end: 6px; }
+.sg-composer[data-sg-layout="inline"] .sg-composer__bar--start:not(:empty) + .sg-composer__field .sg-field__control { padding-inline-start: 6px; }
+.sg-composer[data-sg-layout="inline"] .sg-composer__bar--start[data-sg-attach] + .sg-composer__field { margin-inline-start: calc(-1 * var(--_nest)); }
+.sg-composer[data-sg-layout="inline"] .sg-composer__bar--start[data-sg-attach] + .sg-composer__field .sg-field__control {
+  padding-inline-start: max(0px, 12px - (var(--_sg-composer-h) - 18px) / 2);
+}
+.sg-button.sg-composer__send, .sg-button.sg-composer__attach { --_h: var(--_sg-composer-h); flex: none; border-radius: var(--_sg-composer-inner); }
+.sg-button.sg-composer__send { margin-inline-start: auto; }
+.sg-button.sg-composer__attach { color: var(--sg-label-secondary); }
+.sg-button.sg-composer__send svg { width: 20px; height: 20px; }
+/* unavailable: the accent's tint and its text colour, so the arrow reads in every theme and the button is not taken for
+   the solid one that sends; in colours, not opacity, so the focus ring keeps its strength. In high contrast, an edge */
+.sg-button.sg-composer__send:is([aria-disabled="true"], :disabled) {
+  opacity: 1; background: var(--sg-accent-soft); color: var(--sg-accent-text); box-shadow: inset 0 0 0 1px var(--_composer-send-edge, transparent);
+}
+.sg-button.sg-composer__send:where([aria-disabled="true"]) > * { opacity: 1; }   /* the colours above dim it, focused too */
+/* the notice area: a ledge above the card, outside its box (the card keeps the room as its top margin, as tall as
+   the ledge shows, measured: data-sg-fit). Its text 8 px above and below, 18 px in (the field's text start);
+   its fill and hairline reach 26 px (30 px) down behind the card, painted only outside the card's rounded corners,
+   so the card's corners sit on it and nothing of the card is covered (and the part behind the card takes no pointer).
+   It holds the reason, then the facts (the app's note, the limit) at the line's end, wrapping to a line of their own
+   where they do not fit beside it */
+.sg-composer:has(> .sg-composer__ledge[data-sg-fit]) { margin-block-start: var(--_sg-composer-ledge, calc(var(--sg-text-footnote-line) + 16px)); }
+/* how much of the ledge shows above the card, for the floating shadow's layer (below), on that layer alone: the
+   ledge's height at rest (an app's own top margin aside, the ledge sits on the card's edge), animated there with the
+   card's margin as it comes out and goes back: the ledge's height less how far down behind the card it is, below 0
+   while it is wholly behind (a reason back mid-exit) and read as 0 then; registered, so it moves frame by frame
+   (without @property it steps, and only the shadow's top does) */
+@property --_sg-composer-room { syntax: "<length>"; inherits: false; initial-value: 0px; }
+.sg-composer__ledge {
+  position: absolute; z-index: 0; inset-inline: 0; inset-block-end: 100%; box-sizing: border-box; margin: 0; padding: 8px 18px;
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: 16px; row-gap: 2px;
+  font-size: var(--sg-text-footnote-size); line-height: var(--sg-text-footnote-line); color: var(--_composer-reason, var(--sg-label-secondary)); overflow-wrap: anywhere;
+}
+/* until it is measured (the server's markup, before hydration; no script at all): in the card's flow, its first item,
+   pulled up and out over the card's padding, so it takes the room it will take outside the card: the card's content
+   and what follows are where they will be, however many lines the ledge has, and nothing moves when it is measured.
+   Only the card's top edge is drawn above it meanwhile; its fill stops at its own box */
+.sg-composer__ledge:not([data-sg-fit]) { position: relative; inset: auto; flex: none; margin: calc(-1 * var(--_nest)) calc(-1 * var(--_nest)) 0; }
+.sg-composer__ledge:not([data-sg-fit])::before, .sg-composer__ledge:not([data-sg-fit])::after { inset: 0; -webkit-mask: none; mask: none; }
+.sg-composer__ledge:not([data-sg-fit])::before { --_ledge-shade: linear-gradient(transparent, transparent); }   /* the card's shade is drawn below the ledge's box */
+/* after a reason, the facts sit at the line's end where both fit; on a line of their own (wrapped), at the text start
+   (the ledge's space-between leaves a line's one item at its start) */
+.sg-composer__reason { flex: 0 1 auto; min-inline-size: 0; margin: 0; text-wrap: balance; }   /* a short notice: no word left alone on its last line */
+.sg-composer__facts { flex: 0 1 auto; display: inline-flex; flex-wrap: wrap; align-items: center; column-gap: 6px; min-inline-size: 0; }
+/* the app's note (its parts with " · " between them; a long one wraps at spaces), then the limit, a middle dot after
+   the note (so a limit wrapped to a line of its own does not start with one) */
+.sg-composer__summary { min-inline-size: 0; }
+.sg-composer__summary-sep { white-space: pre; }
+.sg-composer__summary:has(+ .sg-composer__limit)::after { content: "·"; margin-inline-start: 6px; }
+.sg-composer__ledge::before, .sg-composer__ledge::after {
+  content: ""; position: absolute; z-index: -1; inset: 0 0 calc(-1 * var(--_radius)); pointer-events: none;
+  border-radius: var(--sg-radius-lg) var(--sg-radius-lg) 0 0;
+  -webkit-mask: linear-gradient(#000, #000) top / 100% calc(100% - var(--_radius)) no-repeat,
+    radial-gradient(circle at 100% 100%, transparent calc(var(--_radius) - 0.5px), #000 var(--_radius)) left bottom / var(--_radius) var(--_radius) no-repeat,
+    radial-gradient(circle at 0 100%, transparent calc(var(--_radius) - 0.5px), #000 var(--_radius)) right bottom / var(--_radius) var(--_radius) no-repeat;
+  mask: linear-gradient(#000, #000) top / 100% calc(100% - var(--_radius)) no-repeat,
+    radial-gradient(circle at 100% 100%, transparent calc(var(--_radius) - 0.5px), #000 var(--_radius)) left bottom / var(--_radius) var(--_radius) no-repeat,
+    radial-gradient(circle at 0 100%, transparent calc(var(--_radius) - 0.5px), #000 var(--_radius)) right bottom / var(--_radius) var(--_radius) no-repeat;
+}
+/* the card, a surface (level 1) over the ledge, shades it as its ambient shadow would (--sg-shadow-sm's 8 px
+   blur): along its top edge and around its top corners, fading out 8 px from the edge. The ledge paints over the
+   card's own shadow, so the shade is drawn on the ledge */
+.sg-composer__ledge::before {
+  --_shade: rgba(var(--sg-shadow-color), calc(0.1 * var(--sg-shadow-strength)));
+  --_shade-0: rgba(var(--sg-shadow-color), 0);
+  --_ledge-shade:
+    linear-gradient(to top, var(--_shade), var(--_shade-0)) 50% calc(100% - var(--_radius)) / calc(100% - 2 * var(--_radius)) 8px no-repeat,
+    radial-gradient(circle at 100% 100%, var(--_shade) var(--_radius), var(--_shade-0) calc(var(--_radius) + 8px)) left bottom / var(--_radius) calc(var(--_radius) + 8px) no-repeat,
+    radial-gradient(circle at 0 100%, var(--_shade) var(--_radius), var(--_shade-0) calc(var(--_radius) + 8px)) right bottom / var(--_radius) calc(var(--_radius) + 8px) no-repeat;
+  background: var(--_ledge-shade), var(--_composer-ledge-bg, linear-gradient(var(--sg-fill), var(--sg-fill)) var(--sg-surface));
+}
+/* the card's focus halo (4 px of the accent's soft tint outside its edge) drawn over the ledge too, where the ledge
+   covers it: along the card's straight top edge and around its top corners */
+.sg-composer:not([data-dropping]):has(.sg-composer__field .sg-field__control:focus-within) > .sg-composer__ledge::before {
+  background:
+    linear-gradient(var(--sg-accent-soft), var(--sg-accent-soft)) 50% calc(100% - var(--_radius)) / calc(100% - 2 * var(--_radius)) 4px no-repeat,
+    radial-gradient(circle at 100% 100%, transparent var(--_radius), var(--sg-accent-soft) var(--_radius), var(--sg-accent-soft) calc(var(--_radius) + 4px), transparent calc(var(--_radius) + 4px)) left bottom / var(--_radius) calc(var(--_radius) + 4px) no-repeat,
+    radial-gradient(circle at 0 100%, transparent var(--_radius), var(--sg-accent-soft) var(--_radius), var(--sg-accent-soft) calc(var(--_radius) + 4px), transparent calc(var(--_radius) + 4px)) right bottom / var(--_radius) calc(var(--_radius) + 4px) no-repeat,
+    var(--_ledge-shade), var(--_composer-ledge-bg, linear-gradient(var(--sg-fill), var(--sg-fill)) var(--sg-surface));
+}
+/* the hairline on its top and sides (down to where the card's sides meet them), none across the card */
+.sg-composer__ledge::after {
+  box-shadow: inset 1px 0 var(--_composer-edge, var(--sg-separator)), inset -1px 0 var(--_composer-edge, var(--sg-separator)), inset 0 1px var(--_composer-edge, var(--sg-separator));
+}
+@media (forced-colors: active) {
+  .sg-composer { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .sg-composer[data-dropping] { outline: 2px dashed Highlight; outline-offset: -2px; }
+  .sg-composer:not([data-dropping]):has(.sg-composer__field .sg-field__control:focus-within) { outline: 2px solid Highlight; outline-offset: -2px; }
+  .sg-button.sg-composer__send:not(:focus-visible) { outline: 1px solid ButtonText; outline-offset: -1px; }
+  /* unavailable: a grey glyph and edge; the focus ring keeps the system's focus colour */
+  .sg-button.sg-composer__send:is([aria-disabled="true"], :disabled) { color: GrayText; }
+  .sg-button.sg-composer__send:is([aria-disabled="true"], :disabled):not(:focus-visible) { outline-color: GrayText; }
+  /* the ledge's edge in the system's text colour; the tray and the row of controls unfaded, with the system's
+     scrollbar to say that more wait (a fade would erase cards and controls there) */
+  .sg-composer__ledge::after { border: 1px solid CanvasText; border-block-end: 0; }
+  .sg-composer__tray, .sg-composer__controls { -webkit-mask-image: none !important; mask-image: none !important; scrollbar-width: auto; }
+  :is(.sg-composer__tray, .sg-composer__controls)::-webkit-scrollbar { display: block; }
+  /* the limit: the track's edge in the text colour, its fill the system's highlight (Mark past the limit) */
+  .sg-composer__limit-track { border: 1px solid CanvasText; box-sizing: border-box; block-size: 6px; }
+  .sg-composer__limit-fill { forced-color-adjust: none; background: Highlight; }
+  .sg-composer__limit[data-state="over"] .sg-composer__limit-fill { background: Mark; }
+  /* a scrollbar that takes room makes the row taller under its controls: Attach, the controls and Send line up at
+     the top, so their centres stay together */
+  .sg-composer[data-sg-controls="scroll"] .sg-composer__bar, .sg-composer[data-sg-controls="scroll"] .sg-composer__controls-list { align-items: flex-start; }
+  .sg-composer[data-sg-controls="scroll"] .sg-composer__body > .sg-composer__send { align-self: start; }
+}
+
+/* ---------------------------------------------------------------- MessageList (#12)
+   A conversation's messages in a focusable, named scroller. The list owns the scroll position (the browser's own
+   scroll anchoring is off: one writer), so following the end and keeping older messages in place never fight it, and
+   its writes are instant (no smooth scroll per token). Rows carry their own spacing (padding, not gaps or margins),
+   so a row's measured height is all the room it takes; a day's first message has the date above it, quiet and
+   centred. The history controls sit above the list. Jump to latest is floating glass (level 3, as a glass button over
+   content) at the bottom centre of the view, 12 px in, on a sticky line of no height at the end of the content, so
+   showing it never moves a message; while it is shown, room as tall as it (and its 12 px) is kept at the end, and
+   focus scrolled into view keeps clear of it, so the last message's actions can always be seen beside it. It
+   appears with an opacity change only. Glass gives it its high contrast rim, its opaque fill under reduced
+   transparency and its border in forced colours.
+   --sg-messagelist-end-inset (default 0) is room kept at the end, under the last message, for something floating over
+   the scroller's bottom (ComposerDock sets it): added to the list's end padding, so the last message scrolls clear of
+   it; the scroll padding at the end keeps focus scrolled into view clear of it, and Jump to latest sits 12 px above it.
+   Read and never declared here, so it inherits; registered as a length (px or rem, zero or more). Write 0px, not a bare
+   0: Firefox before 128 reads it unregistered, and a bare 0 there breaks the calc()s that use it. The list is observed
+   by its border box, so a change of it is followed like a row that grew. */
+@property --sg-messagelist-end-inset { syntax: "<length>"; inherits: true; initial-value: 0px; }
+.sg-messagelist { display: block; box-sizing: border-box; min-block-size: 0; min-inline-size: 0; overflow-x: hidden; overflow-y: auto; overflow-anchor: none; overscroll-behavior-y: contain; scroll-behavior: auto; outline: none; color: var(--sg-label); }
+/* the containing block of what its messages place absolutely (#255): the text they hide for screen readers (a
+   speaker's name, the copy button's status). Placed against an ancestor outside the scroller, that text sat where its
+   row is in the scroller's content but outside its clip, so it made the page itself as tall as the history (about
+   1.1 million px with 10 000 messages, a scrollbar thumb a few px tall). No z-index: no stacking context, so Jump to
+   latest and the glow stack as before */
+.sg-messagelist { position: relative; }
+/* the room at the end is counted from the frame's bottom: in a rounded frame, less the list's bottom rim (below) */
+:where(.sg-messagelist) { scroll-padding-block-end: max(0px, var(--sg-messagelist-end-inset, 0px) - var(--_ml-rim-be, 0px)); }
+/* in an app's rounded frame (#250): --sg-messagelist-frame-radius (default 0) is the radius of the frame's corners the
+   list meets, which the app sets on its frame (the library cannot read it). The list then stops short of them (the
+   rim, design-language.md §9): 3R/8 in from the sides and R/4 from the top and bottom, so its square corners lie inside
+   the curve whatever R, (5/8)² + (3/4)² < 1 (a ratio, as R is the app's; at 16 px: 6 and 4, the Menu's corner room),
+   and the curve never cuts its scrollbar's thumb. It is the list's margin, of specificity 0 (an app's own margin on
+   the list wins, and the paddings, which assume the rim, then misplace the content by it: layout margins go on the
+   frame), and the paddings give it back: the messages stay where they were up to R = 32 px (the 8 px at the top and
+   bottom then gone), the history controls up to R = 16 (beyond, they move down, keeping 4 px above them for a focus
+   ring).
+   The list must fill the frame by flex or grid: a height of 100% plus the margins runs past the frame's bottom.
+   Inherited: a list inside the frame that does not meet its corners sets 0px on itself. --_ml-rim-be is the rim at
+   the bottom (a ComposerDock's list keeps 1 px at least there, below). Registered (write 0px, not a bare 0, for a browser without @property) */
+@property --sg-messagelist-frame-radius { syntax: "<length>"; inherits: true; initial-value: 0px; }
+.sg-messagelist {
+  --_ml-rim: calc(var(--sg-messagelist-frame-radius, 0px) * 3 / 8); --_ml-rim-b: calc(var(--sg-messagelist-frame-radius, 0px) / 4);
+  --_ml-rim-be: var(--_ml-rim-b);
+}
+:where(.sg-messagelist) { margin: var(--_ml-rim-b) var(--_ml-rim) var(--_ml-rim-be); }
+.sg-messagelist:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }
+/* while Jump to latest shows, focus scrolled into view keeps clear of it (its height and 12 px on either side) by a
+   scroll margin on what can take the focus in the list (the messages, their rows, the history controls), not by the
+   scroller's padding: the button sits in the scroller's own end, and Chromium and WebKit scroll a button that takes
+   the focus into view by that padding (Tab to Jump to latest moved the list towards its end, perhaps all the way, and
+   the button went with the focus). The padding stops at the button's edge (--_sg-ml-jump-at, the room under it: the
+   end inset, or what a ComposerDock sets), so the button itself is in view. The margin is published on the list as
+   --sg-messagelist-focus-clearance (0 while the button is hidden): an app that gives its own actions a scroll margin
+   adds it (calc(4px + var(--sg-messagelist-focus-clearance, 0px))), since its rule replaces this one (specificity 0).
+   A scroll margin counts in every scroller the focus is brought into view in: inside a vertical scroller in a
+   message (a table with a maxHeight), that scroller keeps the same room too, so the list's reveal keeps the focus
+   clear of the button */
+/* registered: read in script as a length (MessageList pages by the part of the view it leaves) */
+@property --sg-messagelist-focus-clearance { syntax: "<length>"; inherits: true; initial-value: 0px; }
+.sg-messagelist { --sg-messagelist-focus-clearance: 0px; }
+.sg-messagelist[data-jump] {
+  --sg-messagelist-focus-clearance: calc(var(--sg-size-control-md) + 24px);
+  scroll-padding-block-end: max(0px, var(--_sg-ml-jump-at, var(--sg-messagelist-end-inset, 0px)) - var(--_ml-rim-be, 0px));
+}
+:where(.sg-messagelist__list *, .sg-messagelist__head *) {
+  scroll-margin-block-end: var(--sg-messagelist-focus-clearance, 0px);
+}
+/* its controls' focus ring (4 px) whole above them: the rim taken from the 8 px only down to 4 (R = 16; beyond, they move down) */
+.sg-messagelist__head { display: flex; flex-direction: column; align-items: center; padding: max(4px, 8px - var(--_ml-rim-b, 0px)) calc(16px - var(--_ml-rim, 0px)) 0; text-align: center; }
+.sg-messagelist__controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; }
+/* loading: the words say so, in the secondary colour (not a disabled button's faded look: it is not out of use) */
+.sg-messagelist__load[aria-disabled="true"] { opacity: 1; color: var(--sg-label-secondary); }
+.sg-messagelist__load[aria-disabled="true"] > * { opacity: 1; }
+.sg-messagelist__spinner { display: inline-flex; }
+.sg-messagelist__status { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: var(--sg-text-footnote-size); line-height: var(--sg-text-footnote-line); color: var(--sg-label); }
+.sg-messagelist__status:not(:empty) { margin-block-start: 4px; }
+.sg-messagelist__status > svg { flex: none; inline-size: 14px; block-size: 14px; }
+.sg-messagelist__alert { color: var(--sg-danger); }
+.sg-messagelist__list {
+  list-style: none; margin: 0;
+  padding: 8px calc(16px - var(--_ml-rim, 0px)) calc(max(0px, 8px - var(--_ml-rim-be, 0px)) + var(--sg-messagelist-end-inset, 0px));
+}
+/* the rim taken from the first box's top: the history controls', or the messages' when there are none */
+.sg-messagelist > .sg-messagelist__list:first-child { padding-block-start: max(0px, 8px - var(--_ml-rim-b, 0px)); }
+.sg-messagelist__row { display: block; padding-block: 8px; min-width: 0; }
+.sg-messagelist__spacer { display: block; padding: 0; }
+.sg-messagelist__day { display: block; margin-block-end: 12px; text-align: center; font-size: var(--sg-text-footnote-size); line-height: var(--sg-text-footnote-line); font-weight: 600; color: var(--sg-label-secondary); font-variant-numeric: tabular-nums; }
+.sg-messagelist__item { min-width: 0; }
+.sg-messagelist__jump { position: sticky; inset-block-end: 0; z-index: 2; display: block; block-size: 0; pointer-events: none; }
+.sg-messagelist__jump-button.sg-button {
+  /* where it was, the bottom rim taken off; never closer to the list's bottom than its focus ring's reach (4 px) */
+  position: absolute; inset-block-end: max(4px, 12px - var(--_ml-rim-be, 0px) + var(--_sg-ml-jump-at, var(--sg-messagelist-end-inset, 0px)));
+  inset-inline: 12px;
+  margin-inline: auto; inline-size: fit-content; max-inline-size: calc(100% - 24px);
+  pointer-events: auto; --_shadow: var(--sg-shadow-md);
+  /* fades in; in a dock, where it takes the content above's place, the dock gives it another entrance that first
+     waits for that to go, hidden: not pressed, not a Tab stop. Its own names, so a change of place starts it again */
+  animation: var(--_sg-ml-jump-in, sg-fade-in-plain var(--sg-duration-fast) ease-out backwards);
+}
+@keyframes sg-ml-jump-in { from { opacity: 0; } }
+@keyframes sg-ml-jump-wait { from, to { visibility: hidden; } }
+/* in a glass pane (#192): glass inside glass draws flat (foundation.css), but this button floats over the messages
+   moving under it, not on the pane, and drawn flat its label sat on their text. It stays one layer (no blur of its
+   own) and draws as under reduced transparency: the solid elevated fill, hovered with 6 % of its ink (not the glass
+   hover, which is translucent), the glass ink (not a clear pane's white), its rim and its floating shadow. Specific
+   enough to win over the flat rule in whatever order the sheets load; forced colours keep their own border, no rim */
+.sg-glass .sg-messagelist__jump > .sg-messagelist__jump-button.sg-glass {
+  --_fill: var(--sg-bg-elevated); --_solid: var(--sg-bg-elevated); --_shadow: var(--sg-shadow-md); color: var(--sg-glass-ink);
+  --_glass-hover: color-mix(in oklab, var(--sg-bg-elevated), currentColor 6%);
+}
+@media (forced-colors: none) {
+  .sg-glass .sg-messagelist__jump > .sg-messagelist__jump-button.sg-glass::before { display: block; }
+}
+.sg-messagelist__arrow { flex: none; inline-size: 16px; block-size: 16px; }
+.sg-messagelist__count { font-weight: 560; font-variant-numeric: tabular-nums; }   /* after a dot, a hidden span: the name reads "Jump to latest 3 new messages" */
+/* no room for it above the view's top (a floating composer taller than the room left): hidden, out of the Tab order */
+.sg-messagelist__jump[data-cramped] > .sg-messagelist__jump-button { visibility: hidden; }
+/* fading out: no longer pressed by a pointer either */
+.sg-messagelist__jump[data-leaving] > .sg-messagelist__jump-button { pointer-events: none; }
+/* a message that took the focus at the end of a long run without actions (Tab goes on from it) */
+.sg-messagelist__row:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); border-radius: var(--sg-radius-xs); }
+/* forced colours: a button's border of its own over the messages (a button has none there) */
+@media (forced-colors: active) {
+  .sg-messagelist__alert { color: CanvasText; }
+  .sg-messagelist__jump-button.sg-button { border: 1px solid ButtonText; }
+}
+
+/* ---------------------------------------------------------------- ComposerDock (#16)
+   An opt-in layout for a conversation: the content (a MessageList) fills the area, and the composer floats over its
+   bottom as the composer's own opaque card (its surface, hairline and radius) lifted with the floating shadow, no blur,
+   12 px inside the list's view (the floating bars' inset, design language §1; clear of the list's scrollbar gutter
+   and, in a rounded frame, its rim, measured), --sg-composer-dock-bottom-inset (default 12 px)
+   from the bottom and at most --sg-composer-dock-max-width (default 768 px) wide, centred. The app's content above the
+   card (follow-up chips) is 12 px over it and the app's line under it (a notice) 8 px below it. One grid cell holds the
+   content, which takes the whole area (a list's scrollbar ends as far from the bottom as it starts from the top), and
+   the column. The floating shadow is the card's (with a ledge above it, a layer under the card casts one shadow around both). Behind the card the list fades the messages near it
+   into the background, by a glow (the column's box under the card, casting a wide shadow of the background colour;
+   a solid band to the card's top under reduced transparency and in forced colours, where a see-through edge would
+   wash over the text): a box drawn by the list's scroller (below), so it is under the list's scrollbar, never over
+   it, and clipped 12 px in from the sides. The glow, Jump to latest (the list's own) and the column are z 1, 2 and 3; the
+   list's rows are isolated, so a sticky header inside a message stays under the glow. The CSS variables
+   --sg-composer-dock-bottom-inset, --sg-composer-dock-max-width and --sg-composer-dock-fade (the glow's colour,
+   default --sg-bg) are read and never declared, so they inherit; the React options write the first two on the dock.
+   The first two are registered (a length; a length or percentage), so a bare 0 works where @property does. The dock
+   measures the column (its height, from its bottom to the card's top, and its place in the list) into private
+   variables, and the
+   room the list keeps at its end is that height and the bottom inset, added in CSS, so a change of the inset alone (a
+   safe area) needs no measuring. The column lets the pointer through between its
+   controls (a wheel there scrolls the list). The content above the card hides while the list shows Jump to latest (it belongs to the latest answer; the
+   button takes its place, 12 px above the card), unless it is held: the focus is in it, or a menu it opened is open
+   (read here; the dock adds data-sg-above-held only for a press that starts while it is held and would end that, so
+   Jump to latest does not move under the pointer pressing it, and marks Jump data-sg-kept when the focus moves to it
+   from the content above, held until it loses the focus; held, Jump to latest sits above the whole column). Hidden, it
+   fades and leaves the Tab order once faded, and takes no pointer from the start; its room stays, so the end does not
+   move as it goes. Chips in the content above float over moving text as Jump to latest does (§3.2): an opaque fill, the
+   composer's hairline and the small shadow; chosen, their tint over that fill; unavailable, dimmed by colour, not
+   opacity; chosen, in forced colours, a Highlight outline. A column taller than the area grows the area's row (the
+   grid's automatic minimum): as a flex child, the dock keeps its default min-block-size and grows rather than cutting
+   the composer off. Without :has() (Firefox before 121) the content above stays visible and Jump to latest sits 12 px
+   above the whole column. */
+@property --sg-composer-dock-bottom-inset { syntax: "<length>"; inherits: true; initial-value: 12px; }
+@property --sg-composer-dock-max-width { syntax: "<length-percentage>"; inherits: true; initial-value: 768px; }
+.sg-composer-dock {
+  /* measured on each dock (ComposerDock): a dock inside another's message does not take the outer one's */
+  --_dock-side: initial;
+  /* and where its Jump to latest sits and how it comes in are its own: a dock in another's message does not take the
+     outer one's (a kept dock inside a yielding one would place its button by the outer card) */
+  --_sg-ml-jump-at: initial; --_sg-ml-jump-in: initial;
+  --sg-messagelist-end-inset: calc(var(--_dock-h, 0px) + var(--sg-composer-dock-bottom-inset, 12px));
+  position: relative; isolation: isolate; display: grid; grid-template: 1fr / minmax(0, 1fr); min-inline-size: 0;
+}
+/* the content takes the area and gives it no size of its own (size containment): the dock's height is the app's, or
+   the floating column's at least, never the content's, which the room written on the dock feeds (an empty state
+   padded by it); without it the dock's measure changed the dock's own height in the same frame (WebKit reported a
+   ResizeObserver loop) */
+.sg-composer-dock__content {
+  grid-area: 1 / 1; display: flex; flex-direction: column; min-block-size: 0; min-inline-size: 0; contain: size;
+  box-sizing: border-box;
+}
+.sg-composer-dock__content > .sg-messagelist { flex: 1 1 0; }
+/* the list runs down to the area's bottom, under the column, as it starts at its top: its bottom rim is its top one
+   (in a rounded frame, --sg-messagelist-frame-radius), so its scrollbar ends as far from the frame's bottom as it
+   starts from its top; 1 px at least, a hairline's width, so the glow leaves a frame's bottom edge whole. The dock's
+   own list, placed directly or in an app's wrapper; a list inside a message keeps its own. What the list keeps at its
+   end and the glow are measured from the list's bottom: the column's, plus the bottom inset, less this rim
+   (--_dock-lift, from the list's own rim, whatever radius it reads) */
+.sg-composer-dock__content .sg-messagelist, .sg-composer-dock__content .sg-messagelist .sg-composer-dock__content .sg-messagelist {
+  --_ml-rim-be: max(1px, var(--_ml-rim-b));
+  --_dock-lift: calc(var(--sg-composer-dock-bottom-inset, 12px) - var(--_ml-rim-be));
+  /* the glow's sides, its own dock's (measured on it), again in a dock inside a message (reset below) */
+  --_dock-gx: inherit; --_dock-ge: inherit; --_dock-gw: inherit;
+}
+/* a list inside a message keeps its own rim (and the lift of none), and the glow's sides are not the column's there
+   (its own fallback, 12 px in); a dock inside a message, its own again (above) */
+.sg-composer-dock__content .sg-messagelist .sg-messagelist {
+  --_ml-rim-be: var(--_ml-rim-b); --_dock-lift: 0px; --_dock-gx: initial; --_dock-ge: initial; --_dock-gw: initial;
+}
+.sg-composer-dock__content .sg-messagelist .sg-composer-dock__content .sg-messagelist .sg-messagelist {
+  --_ml-rim-be: var(--_ml-rim-b); --_dock-lift: 0px; --_dock-gx: initial; --_dock-ge: initial; --_dock-gw: initial;
+}
+.sg-composer-dock .sg-messagelist__list { isolation: isolate; }
+/* focus scrolled into view keeps clear of the column and 28 px above it (the glow is off while Jump to latest is
+   hidden; shown, the room kept clear of the button is larger), measured from the list's bottom: its end room less its
+   bottom rim */
+.sg-composer-dock .sg-messagelist:not([data-jump]) {
+  scroll-padding-block-end: calc(var(--sg-messagelist-end-inset, 0px) + 28px - var(--_ml-rim-be, 0px));
+}
+/* the glow behind the column (design-language.md §8.6, Composer): the list's own, last in its scroller, sticky to the view's
+   bottom from both sides (a short list's too), taking no room (its negative margin is its height). A box of the
+   background colour under the card and its ledge (the composer's own, not the content above it: chips have their own
+   fill), from the list's bottom to their top, as wide as the column and where it is (measured by ComposerDock, from
+   the list's content box: --_dock-gx and --_dock-ge, the space to its left and right, and --_dock-gw, its width;
+   until then, and on the server, 12 px in from the frame's sides), casting a wide shadow of the same colour: 64 px
+   blur, 40 px spread, so the messages are mostly hidden near the card (about 84 % at 4 px, 70 % at 20 px) and fade
+   out gradually (about a tenth at 80 px, nothing past 104 px), with no flat band and rounded corners. In the scroller, it stays off its scrollbar: a classic one's
+   gutter is outside the scroller's padding box, which clips it, and an overlay one is drawn over the scroller's
+   content. Its shadow is clipped 12 px in from the list's own sides (less its rim: inside the messages' 16 px
+   padding), so it never reaches an overlay bar nor the frame around the dock (a hairline drawn as an inset shadow, a
+   card's 16 px corner). It shows while the reader is away from the end (Jump to latest shown), when messages pass
+   behind the card, and fades out at the end: there the latest message rests just above the column, and the glow's
+   dense part would hide it. Reduced transparency and forced colours keep a solid band to the same height instead (the top of the card and
+   its ledge), 12 px in from the frame's sides, with no shadow: no see-through edge over the text */
+.sg-composer-dock > .sg-composer-dock__content .sg-messagelist::after {
+  --_dock-c: var(--sg-composer-dock-fade, var(--sg-bg));
+  --_dock-glow-h: calc(var(--_dock-card, var(--_dock-h, 0px)) + var(--_dock-lift, 0px));
+  --_dock-g12: calc(12px - var(--_ml-rim, 0px));
+  /* reduced transparency: a band 12 px in from the list's sides, square, with no shadow (as in forced colours, below):
+     the column's box alone left slivers of text cut off beside it */
+  --_dock-rt-glow: var(--_rt) none; --_dock-rt-w: var(--_rt) auto; --_dock-rt-m: var(--_rt) var(--_dock-g12);
+  --_dock-rt-r: var(--_rt) 0px;
+  content: ""; display: block; position: sticky; z-index: 1; inset-block: calc(100% - var(--_dock-glow-h)) 0;
+  block-size: var(--_dock-glow-h); inline-size: var(--_dock-rt-w, var(--_dock-gw, auto)); pointer-events: none;
+  margin: calc(-1 * var(--_dock-glow-h)) var(--_dock-rt-m, var(--_dock-ge, var(--_dock-g12))) 0 var(--_dock-rt-m, var(--_dock-gx, var(--_dock-g12)));
+  /* the composer's corner (its own formula: the list cannot read the card's) */
+  --_dock-r: var(--_dock-rt-r, calc(var(--sg-size-control-md) / 2 + 6px));
+  border-start-start-radius: var(--_dock-r); border-start-end-radius: var(--_dock-r);
+  background: var(--_dock-c);
+  box-shadow: var(--_dock-rt-glow, 0 0 64px 40px var(--_dock-c));
+  clip-path: inset(-104px calc(-1 * max(0px, var(--_dock-ge, var(--_dock-g12)) - var(--_dock-g12))) 0 calc(-1 * max(0px, var(--_dock-gx, var(--_dock-g12)) - var(--_dock-g12))));
+  opacity: 0; transition: opacity var(--sg-duration-fast) ease;
+}
+.sg-composer-dock > .sg-composer-dock__content .sg-messagelist[data-jump]::after { opacity: 1; }
+.sg-composer-dock__float {
+  grid-area: 1 / 1; z-index: 3; align-self: end; justify-self: center; display: flex; flex-direction: column;
+  /* 12 px in from the list's view (--_dock-side: its rim and scrollbar, measured; the rim alone until then) */
+  box-sizing: border-box; inline-size: min(var(--sg-composer-dock-max-width, 768px), 100% - 2 * (12px + var(--_dock-side, var(--sg-messagelist-frame-radius, 0px) * 3 / 8))); min-inline-size: 0;
+  margin-block-end: var(--sg-composer-dock-bottom-inset, 12px); pointer-events: none;
+}
+.sg-composer-dock__main { pointer-events: auto; }
+/* the floating shadow (--sg-shadow-md): the card's own. With a ledge, a layer of the card's casts it instead, under
+   it: the card's box and corners, grown up over the room the ledge shows (--_sg-composer-room, moving with it frame by
+   frame), so the ledge and the card cast one shape and the shadow runs down their sides unbroken (two shadows met at
+   the card's top edge: the ledge's, clipped there, and the card's, which falls 8 px and starts faint). Its top corners
+   are the ledge's once the room is past the difference, the card's below it, so they meet at no step as the room opens
+   (the library's corner: an app's own on the card is taken at rest, and in the frames as the ledge comes and goes the
+   library's stands for it). Only the layer's outside is drawn (a shadow), so nothing covers the card. Without a ledge
+   the card keeps its own, so an app's overflow on the card cannot clip it (a ledge outside its box would be clipped
+   with it anyway) */
+.sg-composer-dock__main > .sg-composer {
+  box-shadow: inset 0 0 0 1px var(--_composer-edge, var(--sg-separator)), var(--sg-lit-edge), var(--sg-shadow-md);
+}
+.sg-composer-dock__main > .sg-composer:not([data-dropping]):has(.sg-composer__field .sg-field__control:focus-within) {
+  box-shadow: inset 0 0 0 1.5px var(--sg-focus-ring), 0 0 0 4px var(--sg-accent-soft), var(--sg-shadow-md);
+}
+.sg-composer-dock__main > .sg-composer:has(> .sg-composer__ledge[data-sg-fit]) {
+  box-shadow: inset 0 0 0 1px var(--_composer-edge, var(--sg-separator)), var(--sg-lit-edge);
+}
+.sg-composer-dock__main > .sg-composer:has(> .sg-composer__ledge[data-sg-fit]):not([data-dropping]):has(.sg-composer__field .sg-field__control:focus-within) {
+  box-shadow: inset 0 0 0 1.5px var(--sg-focus-ring), 0 0 0 4px var(--sg-accent-soft);
+}
+.sg-composer-dock__main > .sg-composer:has(> .sg-composer__ledge[data-sg-fit])::before {
+  --_sg-composer-room: var(--_sg-composer-ledge, calc(var(--sg-text-footnote-line) + 16px));
+  content: ""; position: absolute; z-index: -1; inset: calc(-1 * max(0px, var(--_sg-composer-room, 0px))) 0 0; pointer-events: none;
+  border-radius: inherit; box-shadow: var(--sg-shadow-md);
+  border-start-start-radius: max(var(--sg-radius-lg), var(--_radius) - max(0px, var(--_sg-composer-room, 0px)));
+  border-start-end-radius: max(var(--sg-radius-lg), var(--_radius) - max(0px, var(--_sg-composer-room, 0px)));
+}
+/* back once Jump to latest has gone from its place (it leaves in timing.leave, 110 ms, within the fast duration), so the
+   two never draw over each other (#302) */
+.sg-composer-dock__above { margin-block-end: 12px; transition: opacity var(--sg-duration-fast) ease var(--sg-duration-fast), visibility 0s var(--sg-duration-fast); }
+/* kept (keepAbove, #375): an alert that appears while Jump to latest is shown is there at once, in the accessibility tree
+   too (no delayed visibility); the button moves up over the column rather than leaving the place first */
+.sg-composer-dock[data-sg-above-kept]:not([data-sg-above-yield]) > .sg-composer-dock__float > .sg-composer-dock__above { transition: opacity var(--sg-duration-fast) ease; }
+/* put in kept (nothing above before it): fades in the same way, from nothing */
+@starting-style {
+  .sg-composer-dock[data-sg-above-kept]:not([data-sg-above-yield]) > .sg-composer-dock__float > .sg-composer-dock__above { opacity: 0; }
+}
+.sg-composer-dock__below { margin-block-start: 8px; }
+:is(.sg-composer-dock__above, .sg-composer-dock__below)
+  :is(a[href], button, input, select, textarea, label, summary, [tabindex], [contenteditable="true"]) {
+  pointer-events: auto;
+}
+.sg-composer-dock:not([data-sg-above-held], [data-sg-above-kept]:not([data-sg-above-yield]), :has(.sg-messagelist__jump-button[data-sg-kept])):has(> .sg-composer-dock__content .sg-messagelist[data-jump])
+  > .sg-composer-dock__float > .sg-composer-dock__above:not(:focus-within, :has([aria-expanded="true"])) {
+  visibility: hidden; opacity: 0;
+  transition: opacity var(--sg-duration-fast) ease, visibility 0s var(--sg-duration-fast);
+}
+.sg-composer-dock:not([data-sg-above-held], [data-sg-above-kept]:not([data-sg-above-yield]), :has(.sg-messagelist__jump-button[data-sg-kept])):has(> .sg-composer-dock__content .sg-messagelist[data-jump])
+  > .sg-composer-dock__float > .sg-composer-dock__above:not(:focus-within, :has([aria-expanded="true"])) * {
+  pointer-events: none;
+}
+/* Jump to latest 12 px above the card, where the content above it hides (above the whole column while that is
+   held, and by default): the room under the button, which MessageList reads (--_sg-ml-jump-at) */
+.sg-composer-dock:not([data-sg-above-held], [data-sg-above-kept]:not([data-sg-above-yield]), :has(.sg-messagelist__jump-button[data-sg-kept]), :has(> .sg-composer-dock__float > .sg-composer-dock__above:focus-within),
+  :has(> .sg-composer-dock__float > .sg-composer-dock__above [aria-expanded="true"])) {
+  --_sg-ml-jump-at: calc(var(--_dock-card, var(--_dock-h, 0px)) + var(--sg-composer-dock-bottom-inset, 12px));
+}
+/* there, in the place of the content above it: it fades in once that has faded out. Also when it was showing above
+   the column and the content above lets go (the focus leaves it): the new names start the entrance again, so it waits
+   for the content to fade out rather than drawing over it in its new place */
+.sg-composer-dock:not([data-sg-above-held], [data-sg-above-kept]:not([data-sg-above-yield]), :has(.sg-messagelist__jump-button[data-sg-kept]), :has(> .sg-composer-dock__float > .sg-composer-dock__above:focus-within),
+  :has(> .sg-composer-dock__float > .sg-composer-dock__above [aria-expanded="true"])):has(> .sg-composer-dock__float > .sg-composer-dock__above) {
+  --_sg-ml-jump-in: sg-ml-jump-in var(--sg-duration-fast) ease-out var(--sg-duration-fast) backwards, sg-ml-jump-wait var(--sg-duration-fast) step-end;
+}
+/* a Banner there floats over the messages too (a notice kept while the list is scrolled up, #375): its tint over an
+   opaque surface, so no message shows through it, with the floating chips' shadow */
+.sg-composer-dock__above .sg-banner {
+  background: linear-gradient(var(--_bg), var(--_bg)) var(--sg-bg-elevated);
+  box-shadow: var(--_hc, var(--sg-surface-outline))var(--_std, inset 0 0 0 1.5px var(--_fg)), var(--sg-shadow-sm);   /* the small shadow has the top light in dark */
+}
+.sg-composer-dock__above .sg-chip {
+  background: var(--sg-bg-elevated);
+  box-shadow: inset 0 0 0 1px var(--_composer-edge, var(--sg-separator)), var(--sg-shadow-sm);
+}
+@media (hover: hover) {
+  .sg-composer-dock__above .sg-chip:hover:where(:not(:disabled, [aria-disabled="true"], [data-disabled="true"])) {
+    background: color-mix(in oklab, var(--sg-bg-elevated), currentColor 6%);
+  }
+}
+.sg-composer-dock__above .sg-chip:is([aria-pressed="true"], [aria-checked="true"]) {
+  background: linear-gradient(var(--_accent-tint), var(--_accent-tint)) var(--sg-bg-elevated); box-shadow: var(--_hc, inset 0 0 0 1px var(--_composer-edge, var(--sg-separator)), var(--sg-shadow-sm))var(--_std, var(--sg-selection-outline));
+}
+.sg-composer-dock__above
+  :is(.sg-chip:is(:disabled, [aria-disabled="true"]), .sg-chip--removable[data-disabled="true"]) {
+  opacity: 1; color: color-mix(in srgb, var(--sg-label) 42%, var(--sg-bg-elevated));
+}
+/* in high contrast, the look of any chip that is not available (controls.css), over the dock's opaque fill */
+@media (forced-colors: none) {
+  .sg-composer-dock__above
+    :is(.sg-chip:is(:disabled, [aria-disabled="true"]), .sg-chip--removable[data-disabled="true"]) {
+    color: var(--_hc, color-mix(in srgb, var(--sg-label) 42%, var(--sg-bg-elevated)))var(--_std, var(--sg-label-secondary)); box-shadow: var(--_hc, inset 0 0 0 1px var(--_composer-edge, var(--sg-separator)), var(--sg-shadow-sm))var(--_std, var(--sg-shadow-sm));
+  }
+  .sg-composer-dock__above .sg-chip:is([aria-pressed="true"], [aria-checked="true"]):is(:disabled, [aria-disabled="true"]) { background: var(--_hc, linear-gradient(var(--_accent-tint), var(--_accent-tint)) var(--sg-bg-elevated))var(--_std, var(--sg-bg-elevated)); }
+  .sg-composer-dock__above .sg-chip[aria-disabled="true"]:focus-visible { box-shadow: var(--_hc, inset 0 0 0 1px var(--_composer-edge, var(--sg-separator)), var(--sg-shadow-sm))var(--_std, inset 0 0 0 1px var(--sg-label-disabled), var(--sg-shadow-sm)); }
+  .sg-composer-dock__above .sg-chip:is([aria-pressed="true"], [aria-checked="true"])[aria-disabled="true"]:focus-visible { box-shadow: var(--_hc, inset 0 0 0 1px var(--_composer-edge, var(--sg-separator)), var(--sg-shadow-sm))var(--_std, inset 0 0 0 2px var(--sg-label-disabled), var(--sg-shadow-sm)); }
+}
+@media (forced-colors: active) {
+  .sg-composer-dock > .sg-composer-dock__content .sg-messagelist::after {
+    forced-color-adjust: none; background: Canvas; box-shadow: none; border-radius: 0;
+    inline-size: auto; margin-inline: var(--_dock-g12);
+  }
+  .sg-composer-dock__above .sg-chip:not(:focus-visible) { outline: 1px solid ButtonText; outline-offset: -1px; }
+  .sg-composer-dock__above
+    :is(.sg-chip:is(:disabled, [aria-disabled="true"]), .sg-chip--removable[data-disabled="true"]) {
+    color: GrayText;
+  }
+  /* chosen: filled like any chip (controls.css), over the dock's own fill; disabled: GrayText, edge included */
+  .sg-composer-dock__above .sg-chip:is([aria-pressed="true"], [aria-checked="true"]) { background: Highlight; box-shadow: none; }
+  .sg-composer-dock__above .sg-chip:is([aria-pressed="true"], [aria-checked="true"]):is(:disabled, [aria-disabled="true"]) { background: Canvas; }
+  .sg-composer-dock__above .sg-chip:is(:disabled, [aria-disabled="true"]):not(:focus-visible) { outline-color: GrayText; }
+}
+
+/* ---------------------------------------------------------------- ToolCall (#19)
+   A row in an agent's turn: the status mark, the tool's name in the monospace font (×n for repeated calls), its main
+   argument in the secondary colour, then the clock or the time taken, and a chevron when it has details. 36 px rows
+   (many calls stack in one turn), no separators, the control radius on its hover fill. The time taken sits in the
+   row's middle column (hidden from screen readers); the running clock is outside the button (its name stays the same
+   as the call runs), laid over that column through subgrid, as Thinking's clock, with room for 10:00. The details
+   are indented to the name (8 + 12 + 8 px) and fold with Thinking's motion (script). An error is a line under the
+   row, in the body colour (the mark is the danger sign). */
+.sg-toolcall { color: var(--sg-label); }
+.sg-toolcall__head { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 8px; }
+.sg-toolcall__line {
+  grid-row: 1; grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; box-sizing: border-box; min-height: 36px; padding: 6px 8px;
+  font-size: 14px; line-height: 20px; color: var(--sg-label); text-align: start;
+}
+/* a row with nothing to open keeps the chevron's room, so its time stands where the others' do */
+.sg-toolcall__line:not(button)::after { content: ''; grid-column: 3; width: 16px; }
+.sg-toolcall__trigger {
+  appearance: none; border: 0; margin: 0; width: 100%; background: none; font-family: inherit; cursor: pointer;
+  border-radius: var(--sg-radius-md);
+  transition: background-color var(--sg-duration-instant) ease;
+}
+@media (hover: hover) { .sg-toolcall__trigger:hover { background: var(--sg-fill); } }
+.sg-toolcall__trigger:active { background: var(--sg-fill-strong); }
+.sg-toolcall__trigger:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }   /* inside: rows stack 0 px apart */
+/* clipped across (not down: the line's glyphs keep their height) so that, where the parts' least widths do not fit,
+   they are cut at the column's end rather than run under the time */
+.sg-toolcall__title { grid-column: 1; display: flex; align-items: center; gap: 8px; min-width: 0; overflow-x: clip; }
+.sg-toolcall__title > .sg-statusdot { vertical-align: 0; }
+.sg-toolcall__name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--sg-font-mono); font-size: 13px; }
+/* a title (#377): the reader's words first, the tool's own name after it in the secondary colour. As the row narrows
+   the summary goes first (it grows from a 0 basis), then the name (it shrinks a thousand times faster) down to its
+   first four characters and an ellipsis (a hidden copy of them shares the name's grid cell and sets its least width),
+   then the title */
+.sg-toolcall__icon { flex: none; display: inline-flex; width: 16px; height: 16px; color: var(--sg-label-secondary); }
+.sg-toolcall__icon > svg, .sg-toolcall__icon > :only-child > svg { width: 16px; height: 16px; }
+.sg-toolcall__label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-toolcall[data-titled] > .sg-toolcall__head .sg-toolcall__name { display: inline-grid; flex-shrink: 1000; min-width: auto; overflow: visible; color: var(--sg-label-secondary); }
+.sg-toolcall__name-text { grid-area: 1 / 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sg-toolcall__name-least { grid-area: 1 / 1; visibility: hidden; }
+/* the details and the error start under the first text: after the mark, and after the icon when the call has one */
+.sg-toolcall[data-icon] > .sg-toolcall__error, .sg-toolcall[data-icon] > .sg-toolcall__panel > .sg-toolcall__content { padding-inline-start: 52px; }
+.sg-toolcall__count { flex: none; margin-inline-start: -4px; color: var(--sg-label-secondary); font-variant-numeric: tabular-nums; }
+.sg-toolcall__summary { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--sg-label-secondary); }
+.sg-toolcall__chevron { grid-column: 3; flex: none; width: 16px; height: 16px; color: var(--sg-label-tertiary); }
+/* how many of a group's calls failed (#417): words after ×n in the danger text colour (the words carry it; the
+   colour backs them up), hidden from screen readers (the description says it) */
+.sg-toolcall__failed { flex: none; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--sg-danger-text); }
+/* short words after the title, the name and ×n (#414): its own width, kept while the title, the name and the
+   summary give way, up to half the row's; text and a Tag in it end in an ellipsis past that */
+.sg-toolcall__trailing { flex: none; min-width: 0; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-toolcall__trailing > * { max-width: 100%; vertical-align: middle; }
+.sg-toolcall__text { display: contents; }
+/* wrap (#415): the text is one flow beside the mark and the icon, its lines starting where the first one does; long
+   words and paths break anywhere, a long failure count too. The mark, the icon, the time and the chevron stay centred on the first 20 px line
+   (the time's 18 px line 1 px down, the clock outside the button 6 + 1 px) */
+.sg-toolcall[data-wrap] > .sg-toolcall__head { align-items: start; }
+.sg-toolcall[data-wrap] > .sg-toolcall__head > .sg-toolcall__line { align-items: start; }
+.sg-toolcall[data-wrap] > .sg-toolcall__head .sg-toolcall__title { align-items: flex-start; overflow-x: visible; }
+.sg-toolcall[data-wrap] > .sg-toolcall__head .sg-toolcall__title > .sg-statusdot { margin-top: 4px; }
+.sg-toolcall[data-wrap] > .sg-toolcall__head .sg-toolcall__icon { margin-top: 2px; }
+.sg-toolcall[data-wrap] > .sg-toolcall__head .sg-toolcall__text { display: block; flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.sg-toolcall[data-wrap] > .sg-toolcall__head .sg-toolcall__text > * { display: inline; white-space: normal; overflow: visible; max-width: none; margin-inline-start: 0; unicode-bidi: isolate; }   /* each part keeps its place in a right-to-left row */
+/* the spaces between the parts 4 px wider, not a margin: a part may run the other way than its row (a tool's name in a
+   right-to-left one), and a space at a line's end takes no room */
+.sg-toolcall[data-wrap] > .sg-toolcall__head .sg-toolcall__text { word-spacing: 4px; }
+.sg-toolcall[data-wrap] > .sg-toolcall__head .sg-toolcall__text > * { word-spacing: normal; }
+.sg-toolcall[data-wrap] > .sg-toolcall__head .sg-toolcall__name-text { display: inline; }
+.sg-toolcall[data-wrap] > .sg-toolcall__head .sg-toolcall__name-least { display: none; }
+.sg-toolcall[data-wrap] > .sg-toolcall__head .sg-toolcall__trailing > * { vertical-align: top; }
+.sg-toolcall[data-wrap] > .sg-toolcall__head .sg-toolcall__line > .sg-toolcall__time { margin-top: 1px; }
+.sg-toolcall[data-wrap] > .sg-toolcall__head .sg-toolcall__chevron { margin-top: 2px; }
+.sg-toolcall[data-wrap] > .sg-toolcall__head > .sg-toolcall__time { margin-top: 7px; }
+.sg-toolcall[data-open] > .sg-toolcall__head .sg-toolcall__chevron { transform: rotate(180deg); }
+.sg-toolcall__time {
+  grid-row: 1; grid-column: 2; pointer-events: none; text-align: end; white-space: nowrap; unicode-bidi: isolate;
+  font-size: 13px; line-height: 18px; font-variant-numeric: tabular-nums; color: var(--sg-label-secondary);
+}
+.sg-toolcall[data-status="running"] > .sg-toolcall__head > .sg-toolcall__time { min-width: 5ch; }
+.sg-toolcall__error { margin: 0; padding-block: 0 6px; padding-inline: 28px 8px; font-size: 13px; line-height: 18px; color: var(--sg-label); overflow-wrap: anywhere; }
+.sg-toolcall__panel { height: 0; overflow: hidden; }
+.sg-toolcall[data-open] > .sg-toolcall__panel { height: auto; }
+.sg-toolcall__content { display: flow-root; padding-block: 2px 12px; padding-inline: 28px 8px; }
+.sg-toolcall__content > * + * { margin-block-start: 10px; }
+.sg-toolcall[data-open] > .sg-toolcall__panel > .sg-toolcall__content { --_rm-fade-in: var(--_rm) sg-fade-in-plain var(--sg-duration-fast) ease backwards; animation: var(--_rm-fade-in, none); }
+/* nested calls (a group's) start 20 px in, their own 28 px indent under the group's name, and reach the row's end:
+   their times end where the group's does */
+.sg-toolcall__content > .sg-toolcall { margin-inline: -8px; }
+.sg-toolcall__content > .sg-toolcall + .sg-toolcall { margin-block-start: 0; }
+.sg-toolcall__heading { display: flex; gap: 6px; margin-block-end: 6px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--sg-label-secondary); }
+.sg-toolcall__took { font-weight: 450; font-variant-numeric: tabular-nums; }
+/* no subgrid (Chrome and Edge before 117): the row is a flex line of the title, the time taken (its own width) and
+   the chevron's room; a running row keeps a room as wide as the clock's (its font, 5ch) and the clock is placed over
+   it, 32 px from the row's end (the padding, the chevron and the gap), as Thinking's. Child combinators: the calls of
+   a group keep their own */
+@supports not (grid-template-columns: subgrid) {
+  .sg-toolcall > .sg-toolcall__head > .sg-toolcall__line { display: flex; gap: 8px; }
+  .sg-toolcall > .sg-toolcall__head > .sg-toolcall__line > .sg-toolcall__title { flex: 1; }
+  .sg-toolcall > .sg-toolcall__head > .sg-toolcall__line > .sg-toolcall__time { order: 1; flex: none; }
+  .sg-toolcall > .sg-toolcall__head > .sg-toolcall__line > .sg-toolcall__chevron, .sg-toolcall > .sg-toolcall__head > .sg-toolcall__line::after { order: 2; flex: none; }
+  .sg-toolcall[data-status="running"] > .sg-toolcall__head > .sg-toolcall__line::before { content: ''; order: 1; flex: none; width: 5ch; font-size: 13px; }
+  .sg-toolcall > .sg-toolcall__head > .sg-toolcall__time { position: absolute; inset-inline-end: 32px; inset-block: 0; display: flex; align-items: center; justify-content: flex-end; }
+  .sg-toolcall[data-wrap] > .sg-toolcall__head > .sg-toolcall__line { align-items: flex-start; }
+  .sg-toolcall[data-wrap] > .sg-toolcall__head > .sg-toolcall__time { inset-block: 0 auto; margin-top: 7px; align-items: flex-start; }
+}
+@media (forced-colors: active) {
+  .sg-toolcall__chevron { color: CanvasText; }
+}
+
+/* ---------------------------------------------------------------- TaskList (#21)
+   An agent's plan: a step a row, as a ToolCall's (36 px, no separators, the control radius on a button's hover fill):
+   its status mark, its title (the callout size, semibold; secondary while not started or skipped), then the clock or
+   the time taken, and ListItem's check room when steps can be selected. The title wraps (#380), 20 px lines with 8 px
+   above and below, so a two-line row is 56 px; the mark, the time, the clock and the check are centred on its first
+   line, 18 px down, as they are on a one-line row (data-truncate: one line, ending in an ellipsis). A neutral line joins the marks, from under one
+   to over the next (3 px clear of each), down the gutter past a step's description and what it did. What it did sits
+   20 px in, so a ToolCall's mark there stands under the step's title (8 + 12 + 8 px). The time column is laid out
+   through subgrid, so the running clock (outside the button) stands over it, as ToolCall's. */
+.sg-tasklist { list-style: none; margin: 0; padding: 0; color: var(--sg-label); }
+.sg-tasklist__item { position: relative; padding-bottom: 4px; }
+/* a step opening or folding away (useRows): its height and the gap under it as they move, over its own (#387) */
+.sg-tasklist__item[data-sg-moving] { height: var(--_row-h) !important; padding-bottom: var(--_row-pad) !important; overflow: hidden !important; align-content: start !important; }
+.sg-tasklist__item::before { content: ''; position: absolute; inset-inline-start: 13.25px; top: 27px; bottom: -9px; border-inline-start: 1.5px solid var(--_hc, var(--sg-separator))var(--_std, var(--sg-separator-strong)); pointer-events: none; }
+.sg-tasklist__item:last-child::before { display: none; }
+.sg-tasklist__head { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; }
+.sg-tasklist__item[data-selectable] > .sg-tasklist__head { grid-template-columns: minmax(0, 1fr) auto auto; }
+.sg-tasklist__line {
+  grid-row: 1; grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: start; box-sizing: border-box; min-height: 36px; padding: 8px;
+  font-size: var(--sg-text-callout-size); line-height: 20px; color: var(--sg-label); text-align: start;
+}
+.sg-tasklist__trigger {
+  appearance: none; border: 0; margin: 0; width: 100%; background: none; font-family: inherit; cursor: pointer;
+  border-radius: var(--sg-radius-md);
+  transition: background-color var(--sg-duration-instant) ease;
+}
+@media (hover: hover) { .sg-tasklist__trigger:hover { background: var(--sg-fill); } }
+.sg-tasklist__trigger:active { background: var(--sg-fill-strong); }
+.sg-tasklist__trigger:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }   /* inside: rows stack 4 px apart */
+.sg-tasklist__title { grid-column: 1; display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+.sg-tasklist__title > .sg-statusdot { margin-top: 4px; }   /* 12 px, centred on the first 20 px line */
+.sg-tasklist__name { flex: 0 1 auto; min-width: 0; white-space: normal; overflow-wrap: anywhere; font-weight: 600; }   /* in a nowrap table cell too; a long path breaks anywhere */
+.sg-tasklist__item[data-truncate] > .sg-tasklist__head .sg-tasklist__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-tasklist__item:is([data-status="pending"], [data-status="skipped"]) > .sg-tasklist__head .sg-tasklist__name { color: var(--sg-label-secondary); }
+/* how a step changed since the version before (#412): an outline mark ("Added", its words in the accent text
+   colour; the others secondary) and "Previous: Running" after the title. The mark is drawn here, not with Tag, so
+   this stylesheet alone draws it; 20 px, the line's own height. While the title wraps they run on after its last
+   word, as one flow of text (a narrow column beside a wrapping title would squeeze it), each whole on the next line when it
+   does not fit (the status before breaks inside only when it is wider than the line); on one line (wrap false) they follow the title and keep their width, up to half the title's column, while a long
+   title ends in an ellipsis. Hidden from screen readers: the description says them. A removed step stays, its
+   title struck through and secondary, its mark dimmed and still (a removed step does not run) */
+.sg-tasklist__text { flex: 0 1 auto; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.sg-tasklist__meta { font-weight: 400; line-height: 1; }   /* its smaller words do not stretch the 20 px line */
+.sg-tasklist__change {
+  display: inline-block; box-sizing: border-box; height: 20px; padding: 0 6px; vertical-align: top; white-space: nowrap;
+  border-radius: var(--sg-radius-xs); box-shadow: inset 0 0 0 1px var(--sg-separator-strong);
+  font-size: 12px; line-height: 20px; font-weight: 600; color: var(--sg-label-secondary);
+}
+.sg-tasklist__item[data-change="added"] > .sg-tasklist__head .sg-tasklist__change { color: var(--sg-accent-text); }
+.sg-tasklist__was { display: inline-block; max-width: 100%; vertical-align: top; font-size: 13px; line-height: 20px; color: var(--sg-label-secondary); }
+/* set off from the title, which it would read on from; at the title's end, so on a line of its own it starts at the edge */
+.sg-tasklist__item:not([data-truncate]) > .sg-tasklist__head .sg-tasklist__name:has(+ .sg-tasklist__meta > .sg-tasklist__was:first-child) { margin-inline-end: 6px; }
+.sg-tasklist__item[data-truncate] > .sg-tasklist__head .sg-tasklist__text { display: contents; }
+.sg-tasklist__item[data-truncate] > .sg-tasklist__head .sg-tasklist__meta { display: flex; flex: none; align-items: center; gap: 6px; max-width: 50%; min-width: 0; overflow: hidden; white-space: nowrap; height: 20px; }
+.sg-tasklist__item[data-truncate] > .sg-tasklist__head .sg-tasklist__was { min-width: 0; overflow: hidden; text-overflow: ellipsis; }   /* the mark stays whole; the words give way */
+.sg-tasklist__item[data-change="removed"] > .sg-tasklist__head .sg-tasklist__name { color: var(--sg-label-secondary); text-decoration: line-through; text-decoration-thickness: 1px; }
+.sg-tasklist__item[data-change="removed"] > .sg-tasklist__head .sg-tasklist__title > .sg-statusdot { opacity: var(--_hc, 0.5)var(--_std, 1); }
+.sg-tasklist__item[data-change="removed"] > .sg-tasklist__head .sg-tasklist__title > .sg-statusdot * { animation: none; }
+/* its status dot in full where it must keep 3:1; the struck-through title and the "Removed" mark say it is gone */
+@media (forced-colors: active) { .sg-tasklist__item[data-change="removed"] > .sg-tasklist__head .sg-tasklist__title > .sg-statusdot { opacity: 1; } }
+.sg-tasklist__time {
+  grid-row: 1; grid-column: 2; align-self: start; margin-top: 1px; pointer-events: none; text-align: end; white-space: nowrap; unicode-bidi: isolate;
+  font-size: 13px; line-height: 18px; font-weight: 400; font-variant-numeric: tabular-nums; color: var(--sg-label-secondary);
+}
+.sg-tasklist__head > .sg-tasklist__time { margin-top: 9px; }   /* the clock, outside the button: on the first line too */
+.sg-tasklist__item[data-clock] > .sg-tasklist__head > .sg-tasklist__time { min-width: 5ch; }
+/* the clock is in the head's last column when there is no check: it ends where the line's padding does */
+.sg-tasklist__item:not([data-selectable]) > .sg-tasklist__head > .sg-tasklist__time { margin-inline-end: 8px; }
+.sg-tasklist__check { grid-column: 3; flex: none; margin-top: 2px; width: 16px; height: 16px; color: var(--sg-accent-text); opacity: 0; transform: var(--_rm-none, scale(0.5)); transition: var(--_rm-none, opacity var(--sg-duration-fast) ease, transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy)); }
+.sg-tasklist__check[data-on] { opacity: 1; transform: none; }
+.sg-tasklist__desc { margin: 0; padding-block: 0 4px; padding-inline: 28px 8px; font-size: 13px; line-height: 18px; color: var(--sg-label-secondary); overflow-wrap: anywhere; }
+.sg-tasklist__children { padding-inline-start: 20px; }
+/* no subgrid (Chrome and Edge before 117): the row is a flex line, as ToolCall's; a row with a clock keeps a room as
+   wide as the clock's up to 999:59 (6ch: a step can run past 100 minutes) and the clock is placed over it, on the
+   first line, 8 px from the row's end (32 px past the check's room) */
+@supports not (grid-template-columns: subgrid) {
+  .sg-tasklist__line { display: flex; gap: 8px; }
+  .sg-tasklist__title { flex: 1; }
+  .sg-tasklist__line > .sg-tasklist__time { order: 1; flex: none; }
+  .sg-tasklist__check { order: 2; }
+  .sg-tasklist__item[data-clock] > .sg-tasklist__head > .sg-tasklist__line::before { content: ''; order: 1; flex: none; width: 6ch; font-size: 13px; }
+  .sg-tasklist__head > .sg-tasklist__time { position: absolute; inset-inline-end: 8px; top: 0; margin-top: 9px; }
+  .sg-tasklist__item:not([data-selectable]) > .sg-tasklist__head > .sg-tasklist__time { margin-inline-end: 0; }   /* placed by its inset here */
+  .sg-tasklist__item[data-selectable] > .sg-tasklist__head > .sg-tasklist__time { inset-inline-end: 32px; }
+}
+@media (forced-colors: active) {
+  .sg-tasklist__item::before { border-color: GrayText; }
+  .sg-tasklist__check { color: CanvasText; }
+  .sg-tasklist__change { outline: 1px solid CanvasText; outline-offset: -1px; }   /* box-shadow is dropped there */
+}
+
+/* ---- ApprovalRequest and QuestionRequest (#20): an outlined card while it asks (the surface, a 1 px separator, the
+   card radius 16), its head a row of the waiting mark, the title (callout, semibold) and how long it has waited
+   (13 px, secondary, at the end); then the description, what it is about, the suggestions, the answer field and the
+   buttons, 12 px apart. Its buttons' words wrap (an "always" grant shows all it covers). Answered, it is a record as
+   a ToolCall row (36 px at least, 8 px in): the mark, the verdict (semibold) and its subject (secondary), parted by a
+   middle dot, or the question (secondary), an arrow and the answer (its lines kept). The dot and the arrow are not
+   read (a pause is heard there) ---- */
+.sg-request {
+  display: grid; gap: 12px; min-width: 0; padding: 14px 16px 16px; border-radius: var(--sg-radius-lg);
+  background: var(--sg-surface); box-shadow: inset 0 0 0 1px var(--sg-separator); color: var(--sg-label);
+  /* answered, its outline and surface fade as it folds to the record (requests.tsx) */
+  transition: var(--_rm-none, background-color var(--sg-duration-base) ease, box-shadow var(--sg-duration-base) ease);
+}
+.sg-request__head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.sg-request__head > .sg-statusdot { flex: none; }
+.sg-request__title {
+  flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere;
+  font-size: var(--sg-text-callout-size); line-height: var(--sg-text-callout-line); letter-spacing: var(--sg-text-callout-tracking); font-weight: 600;
+}
+.sg-request__time { flex: none; min-width: 5ch; text-align: end; white-space: nowrap; unicode-bidi: isolate; font-size: 13px; line-height: 18px; font-variant-numeric: tabular-nums; color: var(--sg-label-secondary); }
+.sg-request__desc { margin: -6px 0 0; font-size: 13px; line-height: 18px; color: var(--sg-label-secondary); overflow-wrap: anywhere; }
+.sg-request__body { min-width: 0; }
+.sg-request__suggestions, .sg-request__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.sg-request__suggestions > .sg-button, .sg-request__actions > .sg-button { height: auto; min-height: var(--_h); padding-block: 10px; white-space: normal; text-align: start; }
+.sg-request__suggestions > .sg-button { padding-block: 6px; }
+.sg-request__suggestions > .sg-button > span:not(.sg-button__spinner), .sg-request__actions > .sg-button > span:not(.sg-button__spinner) { overflow: visible; overflow-wrap: anywhere; }
+.sg-request__error { display: flex; gap: 6px; margin: -4px 0 0; font-size: 13px; line-height: 18px; color: var(--sg-label); overflow-wrap: anywhere; }
+.sg-request__alert { flex: none; width: 16px; height: 16px; margin-block-start: 1px; color: var(--sg-danger); }
+.sg-request--record {
+  display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 8px; min-height: 36px; padding: 9px 8px;
+  border-radius: var(--sg-radius-md); background-color: transparent; box-shadow: inset 0 0 0 1px transparent;
+  font-size: 14px; line-height: 18px; color: var(--sg-label-secondary);
+}
+.sg-request--record > .sg-statusdot { flex: none; align-self: center; }
+.sg-request__verdict { color: var(--sg-label); font-weight: 600; overflow-wrap: anywhere; }
+.sg-request__subject, .sg-request__question { min-width: 0; overflow-wrap: anywhere; }
+.sg-request__answer { min-width: 0; color: var(--sg-label); font-weight: 600; overflow-wrap: anywhere; white-space: pre-wrap; }
+.sg-request__sep { display: inline-block; margin-inline-end: 8px; font-weight: 400; color: var(--sg-label-tertiary); white-space: normal; }
+/* the arrow points the reading way: turned under dir="rtl" (foundation.css, writing direction) */
+.sg-request__answer > .sg-request__sep { transform: scaleX(var(--_sg-flip, 1)); }
+@media (forced-colors: active) {
+  .sg-request:not(.sg-request--record) { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .sg-request__alert { color: CanvasText; }
+}

@@ -1,9 +1,11 @@
-// The stylesheets are shipped whole (styles.css) and per category (css/<category>.css). This checks, on every docs
-// page, that every element computes to exactly the same styles:
-//   1. foundation first, then the other categories in reverse order  vs  styles.css   (categories do not depend
-//      on each other's load order; foundation always comes first)
-//   2. for each category: foundation + its declared dependencies + the category  vs  styles.css, comparing only
-//      the elements that category styles (the dependencies listed in the README are enough)
+// The stylesheets are shipped whole (styles.css) and per sheet (css/<sheet>.css: a category's, or one of the five
+// the data category is made of, which css/data.css holds together). This checks, on every docs page, that every
+// element computes to exactly the same styles:
+//   1. foundation first, then the other sheets in reverse order  vs  styles.css   (sheets do not depend on each
+//      other's load order; foundation always comes first)
+//   2. for each sheet: foundation + its declared dependencies + the sheet  vs  styles.css, comparing only the
+//      elements that sheet styles (the dependencies packages/core/css-needs.json lists are enough); and the same for
+//      css/data.css with the categories data needs
 //   3. styles.layer.css  vs  styles.css (the layered build draws the same)
 //   4. styles.min.css  vs  styles.css (minifying changes nothing that is drawn), in both modes
 // The docs app bundles the library CSS into its own asset, so the asset is replaced here by the variant under
@@ -17,8 +19,8 @@
 // covers: css   (categories, for `pnpm e2e:changed`; * = any, css = any stylesheet)
 //
 // Playwright Test (#60), split as edge.spec.mjs is (its header gives the rules): each theme and page the suite
-// compared the builds on is a test (the reversed categories, the layered build in light, the minified build), and
-// each category on each page is a test, each snapshot on a page of its own as before; with BASELINE, each theme and
+// compared the builds on is a test (the reversed sheets, the layered build in light, the minified build), and
+// each sheet on each page is a test, each snapshot on a page of its own as before; with BASELINE, each theme and
 // page is one more. The checks are the suite's own lines, with the same names. The stylesheets are read in the tests,
 // not as the file is collected, so a missing build fails the tests that need it, saying so. One fixed wait went: the
 // 300 ms after the lazy parts were brought into view and the page scrolled back to its top is now a wait for the page
@@ -27,8 +29,8 @@
 import { test, check, withQ, pw } from '../fixtures.mjs';
 import { readFileSync } from 'node:fs';
 import { PAGES as WALK, NARROWED } from '../pages.mjs';
-/* the categories, and what each needs besides foundation (the README's table) */
-import { CATS, DEPS } from '../categories.mjs';
+/* the sheets and categories, and what each needs besides foundation (css-needs.json) */
+import { DEPS, SHEETS, SHEET_DEPS, sheetsOf } from '../categories.mjs';
 
 const PAINT = ['mode', 'hc', 'rt'];
 /* the stylesheets, read once, when a test first needs them */
@@ -37,13 +39,13 @@ const load = () => {
   if (sheets) return sheets;
   const dist = (p) => readFileSync(new URL(`../../../packages/react/dist/${p}`, import.meta.url), 'utf8');
   const docsCss = readFileSync(new URL('../../../apps/docs/src/docs.css', import.meta.url), 'utf8');
-  const cat = Object.fromEntries(CATS.map((c) => [c, dist(`css/${c}.css`)]));
-  /* the blocks a category owns: those whose rules first start a line in it (foundation first) */
+  const cat = Object.fromEntries(SHEETS.map((c) => [c, dist(`css/${c}.css`)]));
+  /* the blocks a sheet owns: those whose rules first start a line in it (foundation first) */
   const owner = new Map();
-  for (const c of CATS) for (const m of cat[c].matchAll(/^\.sg-([a-z][a-z0-9-]*?)(?=__|--|[\s.:,{\[>)])/gm)) if (!owner.has(m[1])) owner.set(m[1], c);
+  for (const c of SHEETS) for (const m of cat[c].matchAll(/^\.sg-([a-z][a-z0-9-]*?)(?=__|--|[\s.:,{\[>)])/gm)) if (!owner.has(m[1])) owner.set(m[1], c);
   const owned = (c) => [...owner].filter(([, o]) => o === c).map(([k]) => k);
-  const reversed = [cat.foundation, ...CATS.slice(1).reverse().map((c) => cat[c])].join('\n');
-  sheets = { docsCss, cat, owned, reversed, full: dist('styles.css'), layered: dist('styles.layer.css'), minified: dist('styles.min.css') };
+  const reversed = [cat.foundation, ...SHEETS.slice(1).reverse().map((c) => cat[c])].join('\n');
+  sheets = { docsCss, cat, owned, reversed, data: dist('css/data.css'), full: dist('styles.css'), layered: dist('styles.layer.css'), minified: dist('styles.min.css') };
   return sheets;
 };
 /* E2E_PART=i/n: every n-th page from the i-th (the runner splits this, the longest suite, into parts). With fewer
@@ -183,7 +185,7 @@ for (const qs of QS) for (const page of PAGES) test(`builds · ${page} ${qs}`, a
   const { full, reversed, layered, minified } = load();
   const base = await snapshot(newPage, full, page, qs);
   const r = diff(base, await snapshot(newPage, reversed, page, qs));
-  check(`reverse category order · ${page} ${qs}`, r.bad.length === 0, r.bad.length ? `${r.bad.length}/${r.n}: ${r.bad.slice(0, 4).join(' ;; ')}` : `${r.n} elements`);
+  check(`reverse sheet order · ${page} ${qs}`, r.bad.length === 0, r.bad.length ? `${r.bad.length}/${r.n}: ${r.bad.slice(0, 4).join(' ;; ')}` : `${r.n} elements`);
   if (qs === QS[0]) {
     const l = diff(base, await snapshot(newPage, layered, page, qs));
     check(`layered build · ${page}`, l.bad.length === 0, l.bad.length ? `${l.bad.length}/${l.n}: ${l.bad.slice(0, 4).join(' ;; ')}` : '');
@@ -191,14 +193,17 @@ for (const qs of QS) for (const page of PAGES) test(`builds · ${page} ${qs}`, a
   const m = diff(base, await snapshot(newPage, minified, page, qs));
   check(`minified build · ${page} ${qs}`, m.bad.length === 0, m.bad.length ? `${m.bad.length}/${m.n}: ${m.bad.slice(0, 4).join(' ;; ')}` : '');
 });
-for (const c of CATS.slice(1)) for (const page of PAGES) test(`${c} · ${page}`, async ({ newPage }) => {
-  const { cat, owned, full } = load();
-  const loaded = ['foundation', ...DEPS[c], c], css = loaded.map((x) => cat[x]).join('\n'), only = owned(c);
-  const foreign = CATS.filter((x) => !loaded.includes(x)).flatMap(owned);
+/* a sheet, or css/data.css (`data`: its five sheets in one file) with the categories data needs */
+for (const c of [...SHEETS.slice(1), 'data']) for (const page of PAGES) test(`${c} · ${page}`, async ({ newPage }) => {
+  const { cat, owned, full, data } = load();
+  const whole = c === 'data', deps = whole ? DEPS.data.flatMap(sheetsOf) : SHEET_DEPS[c], own = whole ? sheetsOf('data') : [c];
+  const loaded = ['foundation', ...deps, ...own], css = [...['foundation', ...deps].map((x) => cat[x]), whole ? data : cat[c]].join('\n'), only = own.flatMap(owned);
+  const foreign = SHEETS.filter((x) => !loaded.includes(x)).flatMap(owned);
   const a = await snapshot(newPage, full, page, QS[0], only, foreign);
   if (!Object.keys(a).length) return;
   const r = diff(a, await snapshot(newPage, css, page, QS[0], only, foreign));
-  check(`${c} with foundation${DEPS[c].length ? ' + ' + DEPS[c].join(' + ') : ''} · ${page}`, r.bad.length === 0, r.bad.length ? `${r.bad.length}/${r.n}: ${r.bad.slice(0, 4).join(' ;; ')}` : `${r.n} elements`);
+  const named = whole ? DEPS.data : deps;
+  check(`${c} with foundation${named.length ? ' + ' + named.join(' + ') : ''} · ${page}`, r.bad.length === 0, r.bad.length ? `${r.bad.length}/${r.n}: ${r.bad.slice(0, 4).join(' ;; ')}` : `${r.n} elements`);
 });
 if (process.env.BASELINE) {
   /* one-off: the regrouped bundle against the bundle from before the regrouping */

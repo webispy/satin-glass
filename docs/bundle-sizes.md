@@ -36,18 +36,46 @@ React. An app that uses several components pays for what they share once, so the
 
 ## Stylesheets
 
-The files as they are published. `styles.min.css` is `styles.css` minified; the others are not minified, which a
-bundler does for you. A category file comes on top of `css/foundation.css`.
+The files as they are published. `styles.min.css` is `styles.css` minified; the others are not minified, since a
+bundler minifies them for you. Each `css/` file but `css/foundation.css` comes on top of `css/foundation.css`, and
+of the files `css/needs.json` lists for it.
 
 | File | Size |
 |---|---:|
-| `styles.css` | 150.4 |
+| `styles.css` | 151.1 |
 | `styles.min.css` | 64.9 |
-| `css/controls.css` | 15.7 |
-| `css/data.css` | 63.8 |
-| `css/feedback.css` | 6.5 |
-| `css/foundation.css` | 24.6 |
+| `css/foundation.css` | 24.8 |
+| `css/controls.css` | 15.9 |
 | `css/layout.css` | 11.7 |
 | `css/navigation.css` | 15.5 |
-| `css/overlays.css` | 8.0 |
 | `css/selection.css` | 12.8 |
+| `css/overlays.css` | 7.9 |
+| `css/feedback.css` | 6.5 |
+| `css/charts.css` | 11.7 |
+| `css/graphs.css` | 4.6 |
+| `css/table.css` | 14.2 |
+| `css/code.css` | 10.6 |
+| `css/conversation.css` | 27.1 |
+| `css/data.css` | 63.9 |
+
+## Stylesheets with what they need
+
+What an app loads when it imports the stylesheets one by one: `css/foundation.css`, the files
+[`css/needs.json`](../packages/core/css-needs.json) lists for the stylesheet, and the stylesheet itself (for
+`data`, what its five sheets need, combined), joined and minified as a bundler would.
+
+| File | With what it needs |
+|---|---:|
+| `css/foundation.css` | 14.0 |
+| `css/controls.css` | 20.4 |
+| `css/layout.css` | 27.5 |
+| `css/navigation.css` | 28.6 |
+| `css/selection.css` | 37.8 |
+| `css/overlays.css` | 23.3 |
+| `css/feedback.css` | 22.2 |
+| `css/charts.css` | 24.3 |
+| `css/graphs.css` | 31.3 |
+| `css/table.css` | 37.4 |
+| `css/code.css` | 24.3 |
+| `css/conversation.css` | 32.1 |
+| `css/data.css` | 57.9 |

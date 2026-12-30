@@ -37,7 +37,7 @@ describe('Tag: a linked tag\'s target', () => {
     /* in the table's own stylesheet (a category's file styles only what it draws: e2e css-split) */
     expect(rule('.sg-table--virtual tbody :is(td, th) > a.sg-tag--link')).toBe('');
     expect(rule('.sg-table [data-r] a.sg-tag--link:focus-visible')).toBe('');
-    const data = readFileSync(join(import.meta.dirname, '../styles/data.css'), 'utf8');
+    const data = readFileSync(join(import.meta.dirname, '../styles/table.css'), 'utf8');
     expect(data).toContain('.sg-table--virtual tbody :is(td, th) > a.sg-tag--link { overflow: visible; }');
     expect(data).toContain('.sg-table [data-r] a.sg-tag--link:focus-visible { outline: none; }');
   });

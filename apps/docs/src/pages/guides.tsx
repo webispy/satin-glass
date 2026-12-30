@@ -4,25 +4,31 @@ import { Demo, Snippet, Page, Section } from '../shared';
 import { L, useT } from '../i18n';
 import { useSite } from '../frame';
 import { ALL } from '../api';
-import CSS_NEEDS from '../css-needs.json';
+import CSS_NEEDS from '../../../../packages/core/css-needs.json';
 
 const REPO = 'https://github.com/webispy/satin-glass/blob/main';
+const NEEDS: Record<string, { in?: string; needs: string[]; components?: string[] }> = CSS_NEEDS;
+/* what data.css, the five sheets in one file, needs: theirs taken together. Each sheet's list is whole, so it is not
+   followed further (graphs needs charts, not what charts needs) */
+const DATA_SHEETS = Object.keys(NEEDS).filter((s) => NEEDS[s].in === 'data');
+const DATA_NEEDS = [...new Set(DATA_SHEETS.flatMap((s) => NEEDS[s].needs))].filter((n) => !DATA_SHEETS.includes(n));
 
-/* every category, what it holds (the reference's own inventory) and the stylesheets it needs besides foundation's
-   (css-needs.json, which the e2e suites read too: css-split checks it) */
+/* every stylesheet, what it styles (a category's inventory from the reference, or for one of data's five sheets the
+   components it lists) and the stylesheets it needs besides foundation's (packages/core/css-needs.json, which the
+   package ships as css/needs.json and the checks read too: css-split checks it) */
 function Categories() {
   const t = useT();
-  const inside = (c: string) => Object.keys(ALL).filter((n) => ALL[n].category === c && ['component', 'hook', 'function'].includes(ALL[n].kind) && !/Icon$/.test(n)).sort((a, b) => a.localeCompare(b, 'en'));
+  const inside = (c: string) => NEEDS[c].components ?? Object.keys(ALL).filter((n) => ALL[n].category === c && ['component', 'hook', 'function'].includes(ALL[n].kind) && !/Icon$/.test(n)).sort((a, b) => a.localeCompare(b, 'en'));
   const css = (names: readonly string[]) => names.map((n) => <Code key={n}>{n}</Code>).flatMap((x, i) => (i ? [' ', x] : [x]));
   return (
-    <div className="api__scroll" tabIndex={0} role="region" aria-label={t({ en: 'Categories and their stylesheets', ko: '카테고리와 스타일시트' })}>
+    <div className="api__scroll" tabIndex={0} role="region" aria-label={t({ en: 'Stylesheets', ko: '스타일시트' })}>
       <table className="api__table guide__categories">
         <thead><tr>
-          <th scope="col">{t({ en: 'Category', ko: '카테고리' })}</th><th scope="col">{t({ en: 'CSS to load as well', ko: '함께 불러올 CSS' })}</th>
+          <th scope="col">{t({ en: 'Stylesheet', ko: '스타일시트' })}</th><th scope="col">{t({ en: 'CSS to load as well', ko: '함께 불러올 CSS' })}</th>
           <th scope="col">{t({ en: 'What it holds', ko: '들어 있는 것' })}</th>
         </tr></thead>
-        <tbody>{Object.entries(CSS_NEEDS).map(([c, needs]) => (
-          <tr key={c} data-category={c}><th scope="row"><code>{c}</code></th>
+        <tbody>{Object.entries(NEEDS).map(([c, { in: of, needs }]) => (
+          <tr key={c} data-sheet={c} data-category={of ?? c}><th scope="row"><code>{c}</code>{of && <> ({t({ en: <>in <Code>{of}</Code></>, ko: <><Code>{of}</Code>에 포함</> })})</>}</th>
             <td>{c === 'foundation' ? t({ en: <>none (<Code>overlays</Code> for <Code>Portal</Code>)</>, ko: <>없음(<Code>Portal</Code>을 쓰면 <Code>overlays</Code>)</> }) : needs.length ? css(needs) : t({ en: 'none', ko: '없음' })}</td>
             <td>{inside(c).flatMap((n, i) => [i ? ', ' : '', <a key={n} className="api__ref" href={`#/${n}`}>{n}</a>])}{c === 'foundation' && t({ en: ', and the icons', ko: ', 아이콘' })}</td></tr>
         ))}</tbody>
@@ -64,6 +70,15 @@ import { ThemeProvider } from '@satin-glass/react/foundation';
 import { Button } from '@satin-glass/react/controls';
 import { TabBar } from '@satin-glass/react/navigation';`}</Snippet>
           <Categories />
+          <p><L en={<>The data category's stylesheet is the largest, so it also comes as the five files it is made of: <Code>charts</Code>, <Code>graphs</Code>, <Code>table</Code>, <Code>code</Code> and <Code>conversation</Code>. Load <Code>data.css</Code> (with {DATA_NEEDS.map((n, i) => <span key={n}>{i ? (i === DATA_NEEDS.length - 1 ? ' and ' : ', ') : ''}<Code>{n}</Code></span>)}) for all of them, or load only the files that hold your components, with the stylesheets the table lists for each. For a line chart:</>}
+            ko={<>data 카테고리의 CSS는 가장 커서, <Code>data.css</Code>를 나눈 다섯 파일(<Code>charts</Code>, <Code>graphs</Code>, <Code>table</Code>, <Code>code</Code>, <Code>conversation</Code>)로도 제공합니다. 모두 쓰려면 <Code>data.css</Code>를 불러오고 {DATA_NEEDS.map((n, i) => <span key={n}>{i ? ', ' : ''}<Code>{n}</Code></span>)}도 함께 불러오세요. 일부만 쓰려면 필요한 컴포넌트가 든 파일과, 표의 '함께 불러올 CSS'에 적힌 파일만 불러오세요. 꺾은선 차트라면 다음과 같습니다.</>} /></p>
+          <Snippet lang="tsx">{`import '@satin-glass/react/css/foundation.css';   // always first
+import '@satin-glass/react/css/layout.css';       // needed by charts
+import '@satin-glass/react/css/charts.css';
+
+import { LineChart } from '@satin-glass/react/data';`}</Snippet>
+          <p><L en={<>The package carries the same table as <Code>@satin-glass/react/css/needs.json</Code>, for a build step that works out what to load. Each file's list is complete, so you do not need to follow its entries further. There is no entry for <Code>data.css</Code>: it needs what its five files need, together.</>}
+            ko={<>같은 표가 패키지에 <Code>@satin-glass/react/css/needs.json</Code>으로 들어 있어서, 불러올 CSS를 빌드 단계에서 정할 때 쓸 수 있습니다. 파일마다 함께 불러올 CSS가 모두 적혀 있으니, 그 CSS의 목록까지 따라갈 필요는 없습니다. <Code>data.css</Code> 항목은 따로 없으며, 다섯 파일에 필요한 CSS를 모두 함께 불러오면 됩니다.</>} /></p>
           <p><L en={<>You can import components from the package root or from a category path; bundlers drop what you do not use either way. The category paths make it easier to match components with their stylesheets. <Link href={`${REPO}/docs/bundle-sizes.md`}>Bundle sizes</Link> lists what common imports and each stylesheet weigh.</>}
             ko={<>컴포넌트는 패키지 루트에서 가져와도 되고 카테고리 경로에서 가져와도 됩니다. 어느 쪽이든 번들러가 쓰지 않는 코드를 뺍니다. 카테고리 경로로 가져오면 어떤 CSS를 함께 불러와야 하는지 알기 쉽습니다. 자주 쓰는 컴포넌트와 CSS 파일의 크기는 <Link href={`${REPO}/docs/bundle-sizes.md`}>번들 크기</Link>(영어)에 있습니다.</>} /></p>
           <p><L en={<>If your app orders its own CSS layers, for example with a utility framework, use <Code>styles.layer.css</Code>. All its rules are in <Code>@layer satin-glass</Code>, so unlayered styles of your own win whatever their specificity.</>}

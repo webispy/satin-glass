@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { resolve } from './hc';
 
 const read = (f: string) => readFileSync(join(import.meta.dirname, '../styles', f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-const controls = read('controls.css'), data = read('data.css');
+const controls = read('controls.css'), data = ['charts', 'graphs', 'table', 'code', 'conversation'].map((f) => read(`${f}.css`)).join('\n');
 const rules = (css: string) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selector: m[1].trim().replace(/\s+/g, ' '), body: m[2].trim().replace(/\s+/g, ' ') }));
 const PRESSED = ':where(.sg-button--plain, .sg-button--neutral):where(button, [role="button"])[aria-pressed="true"]';
 
