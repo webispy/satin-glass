@@ -1082,13 +1082,16 @@ test('many open/close cycles', async ({ newPage }) => {
   const p = await newPage();
   await p.goto(U('overlays')); await settle(p, 600);
   const base = await portals(p);
-  await test.step('48 cycles', async () => {
-    for (let i = 0; i < 12; i++) { await opener(p, 'directions').click(); await p.waitForTimeout(60); await p.keyboard.press('Escape'); await p.waitForTimeout(60); }
-    for (let i = 0; i < 6; i++) { await opener(p, 'edit-place').click(); await p.waitForTimeout(120); await p.keyboard.press('Escape'); await p.waitForTimeout(120); }
-    for (let i = 0; i < 6; i++) { await opener(p, 'delete-place').click(); await p.waitForTimeout(80); await p.keyboard.press('Escape'); await p.waitForTimeout(80); }
+  /* few enough for every run: it checks that a close takes everything with it. What only many rounds show, a heap that
+     grows, is the soak test's (tests/e2e/soak.mjs) */
+  const MENU = 12, SHEET = 6, DIALOG = 6, cycles = MENU + SHEET + DIALOG;
+  await test.step(`${cycles} cycles`, async () => {
+    for (let i = 0; i < MENU; i++) { await opener(p, 'directions').click(); await p.waitForTimeout(60); await p.keyboard.press('Escape'); await p.waitForTimeout(60); }
+    for (let i = 0; i < SHEET; i++) { await opener(p, 'edit-place').click(); await p.waitForTimeout(120); await p.keyboard.press('Escape'); await p.waitForTimeout(120); }
+    for (let i = 0; i < DIALOG; i++) { await opener(p, 'delete-place').click(); await p.waitForTimeout(80); await p.keyboard.press('Escape'); await p.waitForTimeout(80); }
     await settle(p, 900);
     const after = { portals: await portals(p), locked: await bodyLocked(p), menus: await p.locator('.sg-menu, .sg-sheet, [role=alertdialog]').count() };
-    check('48 open/close cycles (menu, sheet, dialog) leave no overlay, portal or scroll lock behind', after.portals === base && !after.locked && after.menus === 0, JSON.stringify({ ...after, base }));
+    check(`${cycles} open/close cycles (menu, sheet, dialog) leave no overlay, portal or scroll lock behind`, after.portals === base && !after.locked && after.menus === 0, JSON.stringify({ ...after, base }));
   });
   await test.step('afterwards', async () => {
     const btn = opener(p, 'directions'); await btn.click(); await settle(p, 500);

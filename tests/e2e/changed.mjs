@@ -151,10 +151,13 @@ for (const f of files) {
     if (!specs.length) everything(f, 'a baseline no spec compares');
     else { specs.forEach((s) => suites.add(s)); why.push(`${f}: a baseline of ${specs.join(', ')}`); }
   } else if ((m = f.match(/^tests\/e2e\/((?:spec\/)?[\w.-]+\.mjs)$/)) && !['run.mjs', 'changed.mjs', 'categories.mjs', 'affected.mjs', 'flaky-report.mjs', 'pw.mjs', 'pages.mjs'].includes(m[1]) && existsSync(new URL(f, ROOT))) {
-    /* Playwright Test's harness runs every spec; a shared helper (no `covers:` line) the suites that import it */
-    const helper = !/^\/\/ covers: /m.test(read(`tests/e2e/${m[1]}`));
-    const users = HARNESS.includes(m[1]) ? E2E.filter((s) => s.startsWith('spec/')) : helper ? E2E.filter((s) => importsOf(s).includes(m[1])) : [m[1]];
-    users.forEach((s) => suites.add(s)); why.push(`${f}: ${HARNESS.includes(m[1]) ? `Playwright Test's harness, ${users.join(', ') || 'no spec'}` : helper ? `imported by ${users.join(', ') || 'no suite'}` : 'that suite'}`);
+    /* a suite is that suite. A shared helper (no `covers:` line) picks the suites that import it, directly or through
+       another helper, and Playwright Test's harness every spec. A spec that runs only when asked for by name has no
+       `covers:` line either (spec/axe-open.spec.mjs, for the nightly run) and is never picked */
+    const suite = (s) => /^\/\/ covers: /m.test(read(`tests/e2e/${s}`)), seen = new Set([m[1]]);
+    if (!suite(m[1])) for (const h of seen) for (const s of E2E) if (importsOf(s).includes(h)) seen.add(s);
+    const harness = HARNESS.some((h) => seen.has(h)), users = E2E.filter((s) => suite(s) && (seen.has(s) || (harness && s.startsWith('spec/'))));
+    users.forEach((s) => suites.add(s)); why.push(`${f}: ${harness ? `Playwright Test's harness, ${users.join(', ') || 'no spec'}` : suite(m[1]) ? 'that suite' : `imported by ${users.join(', ') || 'no suite'}`}`);
   } else if (/^packages\/tokens\//.test(f)) { css = true; everything(f, 'design tokens'); }
   else everything(f, /^packages\/core\/src\//.test(f) ? 'core behaviour shared by every category' : /^apps\/docs\//.test(f) ? 'the docs app frame' : 'not mapped to a category');
 }

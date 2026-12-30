@@ -1,11 +1,12 @@
 // An axe accessibility scan of every docs page but the foundation specimens (the gallery's, the introduction and the
 // reference's kinds of page), in light and in dark high contrast, and of the overlays opened (menus, dialogs, sheets,
 // pickers, a lifted context menu item; OPEN below) on the pages that show them: no violation of any impact, except
-// the rules EXEMPT names, each with its reason. Reads the docs in Korean unless E2E_LANG=en (pw.mjs); the full run does both.
+// the rules axe.mjs's EXEMPT names, each with its reason. Reads the docs in Korean unless E2E_LANG=en (pw.mjs); the full run does both.
 // E2E_REFERENCE=all walks every entry and guide the reference's rail lists (some 200 pages: components, types,
 // hooks, functions and the guides) in place of the few samples pages.mjs names, as the nightly axe run does
 // (nightly-axe.yml, #460): a change to the generator that breaks a spec table on a page no sample shows is caught
-// there. With E2E_PAGES=reference it walks the reference alone.
+// there. With E2E_PAGES=reference it walks the reference alone. Every popup and expander of every gallery page is
+// opened and scanned by spec/axe-open.spec.mjs, in the nightly axe run too.
 // usage: node tests/e2e/run.mjs with E2E_FILES=spec/axe.spec.mjs (E2E_REFERENCE=all, E2E_PAGES as for the run); or by
 //   hand against a served docs build, one case:
 //   E2E_LANG=en npx playwright test --config tests/e2e/playwright.config.mjs spec/axe -g 'overlays open, light'
@@ -22,8 +23,8 @@
 // most). The page errors of every test are checked together at the end of the run (line-reporter.mjs), in place of
 // the suite's own "no page errors during the scan" line.
 import { test, check, withQ, pw } from '../fixtures.mjs';
-import { readFileSync } from 'node:fs';
 import { PAGES, NARROWED, WALK, SPECIMENS } from '../pages.mjs';
+import { scan, still } from '../axe.mjs';
 
 const PAINT = ['mode', 'hc', 'rt'];
 /* a theme's query for a walk's URLs (WALK's url takes it whole): the theme the test names, Q's other settings */
@@ -40,37 +41,6 @@ const newTab = (newPage) => newPage({ viewport: { width: 1280, height: 900 } });
 /* until the page has answered (pw.quiet); the time given is now only how long a stalled runner may take, three times it, 3 s at least */
 const settle = (p, ms = 900) => pw.quiet(p, { max: Math.max(3000, ms * 3) });
 
-/* read on first use, inside a test: a missing axe-core fails the scan, not the collection */
-let axeSource;
-const axe = () => (axeSource ??= readFileSync(new URL('../../../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8'));
-/* Rules passed over, each with where (`node`: a selector the node axe reports, and every node it relates to the
-   finding, must match) and why; anything else axe finds, of any impact (minor and moderate too), fails the scan */
-const EXEMPT = [
-  /* an open menu or listbox is portalled to the end of <body>, outside the page's landmarks, so that no clip or
-     stacking context of the page cuts it; it is reached from the control that opened it (the focus moves into it,
-     or aria-activedescendant points there), which is inside a landmark. Axe reports the portal, or the listbox
-     inside a combobox's panel. These only: other content outside a landmark still fails */
-  { rule: 'region', node: '.sg-portal:has(> [role="menu"], > [role="listbox"]), .sg-portal .sg-combobox__panel [role="listbox"]', why: 'an open menu or listbox is portalled outside the landmarks' },
-  /* a combobox's list scrolls without taking the focus, which stays in the field: the arrow keys move the active
-     option (aria-activedescendant) and scroll it into view. A tab stop on the list would take the focus out of the
-     field the keys are typed in */
-  { rule: 'scrollable-region-focusable', node: '.sg-combobox__panel > [data-sg-content]', why: 'the combobox field scrolls its list with the arrow keys' },
-];
-/* every violation axe finds in the page, except the exempt nodes: `{ id, impact, n, ex }` */
-const scan = async (p) => {
-  await p.addScriptTag({ content: axe() });
-  return p.evaluate(async (exempt) => {
-    const r = await window.axe.run(document, { resultTypes: ['violations'], rules: { 'color-contrast': { enabled: true } } });
-    const is = (target, sel) => target.length === 1 && !!document.querySelector(target[0])?.matches(sel);
-    const related = (n) => [...n.any, ...n.all, ...n.none].flatMap((c) => c.relatedNodes ?? []);
-    const passed = (id, n) => exempt.some((x) => x.rule === id && is(n.target, x.node) && related(n).every((m) => is(m.target, x.node)));
-    return r.violations.map((x) => ({ x, nodes: x.nodes.filter((n) => !passed(x.id, n)) })).filter((v) => v.nodes.length)
-      .map(({ x, nodes }) => ({ id: x.id, impact: x.impact, n: nodes.length, ex: nodes[0].target.join(' ') }));
-  }, EXEMPT.map(({ rule, node }) => ({ rule, node })));
-};
-/* let entrance animations (fades) finish first — half-faded text would read as low contrast; endless ones
-   (spinners, shimmer) are left running */
-const still = (p) => p.evaluate(() => Promise.race([Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))), new Promise((r) => setTimeout(r, 3000))]));
 const report = (found) => [...found].slice(0, 8).map(([k, v]) => `${k}: ${v}`).join(' | ');
 
 /* every page but the foundation specimens (pages.mjs) */

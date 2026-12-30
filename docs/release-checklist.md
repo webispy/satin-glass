@@ -10,6 +10,7 @@ Replace `X.Y.Z` with the version.
 - [ ] Run the full `pnpm e2e` on the code to be released and check that it passes; note the number of suites, the
       time it took and every suite that passed only on its second run
 - [ ] Run `pnpm perf` on the reference machine (an M1 MacBook Air), and file an issue for each case that fails
+- [ ] Run `pnpm soak` there too, and file an issue for each case that leaves something behind
 
 ## The release commit, `release: X.Y.Z`
 
@@ -25,7 +26,7 @@ Replace `X.Y.Z` with the version.
 
 - [ ] Summarise what is in the release: the number of commits since the last tag, and anything an app has to change
 - [ ] Record the checks: the full run, CI on `main`, and the checks on the release commit
-- [ ] Paste the summary of `pnpm perf`
+- [ ] Paste the summary of `pnpm perf` and the result of `pnpm soak`
 - [ ] List the sizes against the last release, with the reason for each one that grew
 
 ## After the merge

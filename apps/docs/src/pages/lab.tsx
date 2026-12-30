@@ -10,6 +10,7 @@ import {
   Breadcrumbs, Button, ButtonGroup, Checkbox, Chip, ChoiceList, Code, Combobox, DataTable, DatePicker, DateRangePicker, Dialog, Radio, RadioGroup, TimePicker, Divider, Select, IconButton, List, ListItem, ListSection, Menu, MenuItem,
   PageControl, Progress, SearchField, SegmentedControl, Slider, Stack, Stepper, Switch, Tab, TabBar, TabBarAction, Tag, Text, TextField, Badge, BadgeAnchor, Avatar,
   BarChart, LineChart, Message, MessageCopyButton, NumberField, SpanChart, Tabs, ThemeProvider, Timeline, TimelineItem, useTheme, type SpanItem,
+  AttachmentCard, Citation, CodeBlock, Prose, SourceList,
   AppBar, Sidebar, SidebarItem, SidebarSection, SplitView, NavigationPage, NavigationStack, useNavigation, Drawer, useSplitView,
 } from '@satin-glass/react';
 import { Home, Map, Bookmark, User, Settings, Bell, Heart, Share, Trash2, Search, Image as ImageIcon, Film, FileText, Music, Download, SquareCheck, Star } from 'lucide-react';
@@ -287,6 +288,54 @@ function OtherWay() {
   );
 }
 function OpenSide({ name }: { name: string }) { const { setOpen } = useSplitView(); return <Button data-case={name} onClick={() => setOpen(true)}>{name}</Button>; }
+
+/* Arabic as an app meets it (#817): with URLs, file names, order numbers, negative amounts and code between the words,
+   in a message, its sources, attachments, a table and a field. The words are the content, the same in both languages of
+   the docs; spec/rtl-mixed.spec.mjs reads their order on screen, what is cut, what is copied and where the caret goes.
+   Each number and code word is written as an app would write it: a number through Intl, a command in Code, a URL bare */
+const AR = {
+  ask: 'افتح https://example.com/docs/setup?v=2 ثم أخبرني لماذا فشل الطلب ORD-2048 اليوم.',
+  answer: 'فشل الطلب ORD-2048 لأن الرصيد \u200e-12.50 USD. شغّل `pnpm run build --force` ثم افتح https://example.com/logs.',
+  command: 'pnpm run build --force\n# التحقق من الرصيد\ncurl -s https://example.com/api/orders/2048 | jq .balance',
+  files: ['تقرير المبيعات للربع الرابع من السنة المالية 2026 النهائي.xlsx', 'quarterly-sales-report-2026-final-v2.xlsx'],
+  field: 'الطلب ORD-2048 متأخر',
+};
+const AR_SOURCES = [
+  { title: 'دليل الإعداد: الإصدار 2.4', url: 'https://example.com/docs/setup?v=2', site: 'example.com' },
+  { title: 'Billing API: negative balances', url: 'https://example.com/api/billing', snippet: 'الرصيد السالب يوقف الطلب حتى يُسدَّد.' },
+];
+const AR_ORDERS = [
+  { id: 'ORD-2048', item: 'لوحة مفاتيح K380', change: -12.5, url: 'https://example.com/orders/2048?from=email&lang=ar' },
+  { id: 'ORD-2049', item: 'شاشة 27 بوصة', change: 1240, url: 'https://example.com/orders/2049' },
+];
+function MixedScripts({ t }: { t: T }) {
+  const theme = useTheme(), change = (n: number) => new Intl.NumberFormat('ar-u-nu-latn', { minimumFractionDigits: 2 }).format(n);
+  const [text, setText] = useState(AR.field);
+  return (
+    <ThemeProvider dir="rtl" lang="ar" theme={theme} style={{ width: '100%', minWidth: 0 }}>
+      <Stack gap={4}>
+        <Message speaker="user" data-case="ask">{AR.ask}</Message>
+        <Message speaker="assistant" data-case="answer" actions={<MessageCopyButton copyText={AR.answer} data-case="copy" />}>
+          <Prose size="sm">
+            <p>فشل الطلب <bdi>ORD-2048</bdi> لأن الرصيد <bdi dir="ltr">-12.50 USD</bdi>{'\u2060'}<Citation index={1} source={AR_SOURCES[1]} />. شغّل <Code>pnpm run build --force</Code> ثم افتح <a href="https://example.com/logs">https://example.com/logs</a>.</p>
+          </Prose>
+          <CodeBlock code={AR.command} label="Terminal" />
+          <SourceList sources={AR_SOURCES} />
+        </Message>
+        <Stack gap={2} style={{ maxWidth: 280 }}>
+          {AR.files.map((name) => <AttachmentCard key={name} name={name} bytes={1_240_000} onRemove={() => {}} />)}
+        </Stack>
+        <DataTable aria-label={t({ en: 'Orders in Arabic', ko: '아랍어 주문 목록' })} rows={AR_ORDERS} rowKey="id" columns={[
+          { key: 'id', header: 'الطلب', width: 110 },
+          { key: 'item', header: 'المنتج', width: 170 },
+          { key: 'change', header: 'التغيير', align: 'end', width: 110, render: (r) => change(r.change), textValue: (r) => change(r.change) },
+          { key: 'url', header: 'الرابط', width: 190 },
+        ]} />
+        <TextField label={t({ en: 'Note in Arabic', ko: '아랍어 메모' })} value={text} onChange={(e) => setText(e.target.value)} />
+      </Stack>
+    </ThemeProvider>
+  );
+}
 
 export function Lab() {
   const t = useT(), locale = useLocale(), MANY_SEG = manySeg(t), LONG = t(LONG_TEXT);
@@ -566,6 +615,11 @@ export function Lab() {
         {/* a column: the demo takes the panel's width, not its contents' (a chart in it that measured its box before the
             root's stylesheet loaded kept the width it saw, a different one on each load) */}
         <Demo col><ShadowLab /></Demo>
+      </Section>
+      <Section title={t({ en: 'Arabic with URLs, numbers and code (#817)', ko: 'URL, 숫자, 코드가 섞인 아랍어 (#817)' })} intro={<L
+        en="A right-to-left conversation, its sources, two attachments, a table and a text field. URLs, order numbers, negative amounts and commands each read left to right within the Arabic, a name that does not fit is cut at its end, and copying gives the text in the order it is read."
+        ko="오른쪽에서 왼쪽으로 쓰는 대화와 출처, 첨부 파일 두 개, 표, 텍스트 필드입니다. URL, 주문 번호, 음수 금액, 명령은 아랍어 문장 안에서도 각각 왼쪽에서 오른쪽으로 읽히고, 다 들어가지 않는 이름은 끝이 잘리며, 텍스트는 읽는 순서대로 복사됩니다." />}>
+        <Demo col data-demo="mixed-scripts"><MixedScripts t={t} /></Demo>
       </Section>
       {DIRS && <OtherWay />}
       <ListSection level={3} header={t({ en: 'End', ko: '끝' })}><Stack><Text tone="tertiary">—</Text></Stack></ListSection>

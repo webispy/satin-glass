@@ -187,7 +187,7 @@ export function Display() {
         <Demo data-demo="media">
           <div className="grid grid--3" style={{ width: '100%', gap: 8 }}>
             {PHOTOS.map((ph, i) => (
-              <button key={i} ref={(el) => { thumbs.current[i] = el; }} type="button" aria-label={t({ en: `View larger: ${ph.caption}`, ko: `${ph.caption} 크게 보기` })} className="thumb"
+              <button key={i} ref={(el) => { thumbs.current[i] = el; }} type="button" aria-label={t({ en: `View larger: ${ph.caption}`, ko: `${ph.caption} 크게 보기` })} className="thumb" data-case={`photo-${i}`}
                 style={{ border: 0, padding: 0, borderRadius: 12, overflow: 'hidden', aspectRatio: '1', cursor: 'zoom-in', position: 'relative' }}
                 onClick={() => { setAt(i); setViewer(i); }}>
                 {/* a real thumbnail is the photo cropped to the square (object-fit: cover): draw the photo at its own

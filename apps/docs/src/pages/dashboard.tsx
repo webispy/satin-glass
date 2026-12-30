@@ -54,7 +54,7 @@ export function Dashboard() {
         </header>
         <Tabs aria-label={t({ en: 'Store management', ko: '스토어 관리' })} value={section} onChange={setSection} panelClassName="dash__panel" items={[
           { value: 'overview', label: t({ en: 'Overview', ko: '개요' }), content: <Overview period={period} onShowLow={showLow} onShowOrders={() => setSection('orders')} /> },
-          { value: 'orders', label: t({ en: 'Orders', ko: '주문' }), badge: d.ORDERS.filter((o) => o.status === 'paid').length, content: <Orders /> },
+          { value: 'orders', label: t({ en: 'Orders', ko: '주문' }), dataAttributes: { 'data-case': 'orders-tab' }, badge: d.ORDERS.filter((o) => o.status === 'paid').length, content: <Orders /> },
           { value: 'products', label: t({ en: 'Products', ko: '상품' }), dataAttributes: { 'data-case': 'products-tab' }, content: <Products lowOnly={lowOnly} setLowOnly={setLowOnly} /> },
         ]} />
       </div>
@@ -234,7 +234,7 @@ function Products({ lowOnly, setLowOnly }: { lowOnly: boolean; setLowOnly: (v: b
   const totals = { id: 'sum', name: t({ en: 'Total', ko: '합계' }), category: 'wear', price: NaN, stock: live.reduce((a, p) => a + p.stock, 0), sold: live.reduce((a, p) => a + p.sold, 0), revenue: live.reduce((a, p) => a + p.revenue, 0), rating: NaN, reviews: 0, returnRate: NaN, daysLeft: null, trend: [], paused: false } as Product;
   const sales = t({ en: 'Sales', ko: '판매' }), stock = t({ en: 'Stock', ko: '재고' }), days30 = t({ en: '30 days', ko: '30일' });
   const cols: Column<Product>[] = [
-    { key: 'name', header: t({ en: 'Product', ko: '상품' }), width: 190, sticky: true, sortable: true, render: (p, { pinned }) => (pinned ? <b>{p.name}</b> : <button type="button" className="dash__link" onClick={() => setOpen(p)}>{p.name}</button>) },
+    { key: 'name', header: t({ en: 'Product', ko: '상품' }), width: 190, sticky: true, sortable: true, render: (p, { pinned }) => (pinned ? <b>{p.name}</b> : <button type="button" className="dash__link" data-case="product" onClick={() => setOpen(p)}>{p.name}</button>) },
     { key: 'category', header: t({ en: 'Category', ko: '분류' }), width: t({ en: 104, ko: 80 }), sortable: true, value: (p) => d.categoryLabel(p.category), render: (p, { pinned }) => (pinned ? '' : d.categoryLabel(p.category)) },
     { key: 'price', header: t({ en: 'Price', ko: '가격' }), align: 'end', width: 96, sortable: true, render: (p) => (Number.isNaN(p.price) ? '' : d.won(p.price)) },
     { key: 'sold', header: t({ en: 'Units sold', ko: '판매량' }), subheader: days30, group: sales, align: 'end', width: 136, sortable: true, firstSort: 'desc',
