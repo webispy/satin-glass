@@ -140,7 +140,7 @@ export function Index({ only, from }: { only?: string[]; from?: { id: string; la
           ko={<>에이전트의 A2UI 메시지를 받아 세션을 관리하는 <Code>useA2ui</Code>와 그 화면을 그리는 <Code>A2uiSurfaces</Code>는 실험 단계의 별도 패키지 <Code>@satin-glass/a2ui</Code>에 있습니다. 옵션은 <Link href={A2UI_README}>README</Link>(영어)에 정리되어 있고, 동작은 갤러리의 <Link href={site('gallery', '#/a2ui')}>A2UI</Link> 페이지에서 볼 수 있습니다.</>} /></Text>
       )}
       <div className="specs__tools">
-        <SearchField aria-label={t({ en: 'Find a component, type, hook or function', ko: '컴포넌트, 타입, 훅, 함수 찾기' })} placeholder="Button, useToast…" value={q} onChange={(e) => setQ(e.target.value)} clearable onClear={() => setQ('')} />
+        <SearchField aria-label={t({ en: 'Find a component, type, hook or function', ko: '컴포넌트, 타입, 훅, 함수 찾기' })} placeholder="Button, useToast…" value={q} onChange={(e) => setQ(e.target.value)} clearable />
         <Select aria-label={t({ en: 'Category', ko: '카테고리' })} value={cat} onChange={(v) => setCat(v)}
           options={[{ value: 'all', label: t({ en: 'All', ko: '전체' }) }, ...Object.entries(CATEGORY).map(([k, v]) => ({ value: k, label: t(v) }))]} />
       </div>

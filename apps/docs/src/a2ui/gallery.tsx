@@ -100,7 +100,7 @@ function Toolbar({ q, setQ, version, setVersion, media, setMedia, count }: {
     <div className="a2ui-toolbar">
       <div className="a2ui-toolbar__find">
         <SearchField aria-label={t({ en: 'Find an example: name or component', ko: '예제 찾기: 이름이나 컴포넌트' })} placeholder={t({ en: 'Name or component', ko: '이름이나 컴포넌트' })}
-          value={q} onChange={(e) => setQ(e.target.value)} clearable onClear={() => setQ('')} fieldClassName="a2ui-toolbar__search" />
+          value={q} onChange={(e) => setQ(e.target.value)} clearable fieldClassName="a2ui-toolbar__search" />
         <Text variant="footnote" tone="secondary" aria-live="polite" tabular>{t({ en: `${count.shown} of ${count.all}`, ko: `${count.all}개 중 ${count.shown}개` })}</Text>
       </div>
       <div className="a2ui-toolbar__settings">

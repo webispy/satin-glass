@@ -1398,9 +1398,11 @@ type FieldBase = {
   startAdornment?: ReactNode;
   /** inside the field, after the text: a unit, a button */
   endAdornment?: ReactNode;
-  /** a clear button while the field has text; it empties an uncontrolled field (a controlled one: clear it in `onClear`) */
+  /** a clear button while the field has text. Pressing it is an edit like any other: `onChange` is called with the field
+      empty, so clear a controlled field there */
   clearable?: boolean;
-  /** called when the clear button is pressed, before focus returns to the field */
+  /** called when the clear button is pressed, after focus has returned to the field and `onChange` has been called: for
+      what belongs to the button alone, not for updating the text */
   onClear?: () => void;
   /** class names for the outer wrapper (label, control and help text); `className` goes on the control */
   fieldClassName?: string;
@@ -1550,12 +1552,25 @@ export const TextField = /* @__PURE__ */ forwardRef<HTMLInputElement | HTMLTextA
     at.forEach((r) => r.addEventListener('reset', reset, true));
     return () => { at.forEach((r) => r.removeEventListener('reset', reset, true)); clearTimeout(timer); };
   }, [remeasure]);
+  /* an edit by the reader, as the browser's own clear button in a search field is: the text goes and an input event
+     says so, so that onInput, onChange and a form library's `register` hear of it (#824) */
   const clear = () => {
-    const el = inputRef.current;
+    /* first, so that a handler below may move the focus on, or take the field away */
+    inputRef.current?.focus();
+    const el = inputRef.current;   /* read now: none when the app's onFocus took the field away */
     if (!el) return;
-    if (rest.value === undefined) { el.value = ''; setFilled(false); remeasure(); }
+    const file = el.type === 'file';
+    if (file) el.value = '';
+    else {
+      /* React calls onChange only for a value it has not seen, and does not see the text a form reset puts back: the
+         first write shows it the present one. The second goes past React, by the setter of the element's own realm */
+      el.value = el.value;
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value')!.set!.call(el, '');
+    }
+    el.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true, inputType: 'deleteContentBackward' }));
+    if (file) el.dispatchEvent(new Event('change', { bubbles: true }));   /* for a file input React listens to this one */
+    if (rest.value === undefined) { setFilled(Boolean(el.value)); remeasure(); }
     onClear?.();
-    el.focus();
   };
   const forwarded = useMergedRefs(ref as React.Ref<HTMLTextAreaElement>, inputRef as React.Ref<HTMLTextAreaElement>);
   const forwarded2 = useMergedRefs(ref as React.Ref<HTMLInputElement>, inputRef as React.Ref<HTMLInputElement>);

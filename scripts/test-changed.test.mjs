@@ -101,7 +101,7 @@ test('outside packages/: the root configuration, the scripts, the workflows, a f
   /* (in core's folder: core, and every package after it, runs whole) */
   const needs = plan(['packages/core/css-needs.json'], tests);
   assert.equal(needs.scripts, true); assert.deepEqual(needs.packages.map((j) => [j.pkg, j.mode]), [['core', 'all'], ['react', 'all'], ['a2ui', 'all']]);
-  assert.deepEqual(of('react', 'apps/docs/src/pages/guides.tsx').extra, ['test/category-css.test.tsx']);
+  assert.deepEqual(of('react', 'apps/docs/src/pages/guides.tsx').extra, ['test/category-css.test.tsx', 'test/form-library.test.tsx']);
   assert.equal(plan(['packages/react/src/entries/data.ts'], tests).scripts, true);   /* (the selection's test lists the entries) */
   for (const f of ['docs/glossary.json', '.githooks/commit-msg']) assert.deepEqual(plan([f], tests), { packages: [], scripts: true, workflows: false }, f);
   /* the built-in words are react's source too: its tests, a2ui's, and the glossary check's */

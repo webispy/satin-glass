@@ -10,7 +10,7 @@ export default function Example() {
   return (
     <FilterBar aria-label="Product filters" count={count}
       onClear={() => { setQ(''); setKind('all'); setInStock(false); }}>
-      <SearchField aria-label="Find a product" placeholder="Name" value={q} onChange={(e) => setQ(e.currentTarget.value)} onClear={() => setQ('')} />
+      <SearchField aria-label="Find a product" placeholder="Name" value={q} onChange={(e) => setQ(e.currentTarget.value)} />
       <Select variant="filter" label="Category" value={kind} onChange={setKind}
         options={[{ value: 'all', label: 'All' }, { value: 'wear', label: 'Clothing' }, { value: 'home', label: 'Home' }]} />
       <Chip selected={inStock} onSelectedChange={setInStock}>In stock</Chip>

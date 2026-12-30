@@ -1558,14 +1558,14 @@
     "type": "boolean",
     "required": false,
     "default": null,
-    "description": "A clear button while the field has text; it empties an uncontrolled field (a controlled one: clear it in `onClear`)."
+    "description": "A clear button while the field has text. Pressing it is an edit like any other: `onChange` is called with the field empty, so clear a controlled field there."
    },
    {
     "name": "onClear",
     "type": "(() => void)",
     "required": false,
     "default": null,
-    "description": "Called when the clear button is pressed, before focus returns to the field."
+    "description": "Called when the clear button is pressed, after focus has returned to the field and `onChange` has been called: for what belongs to the button alone, not for updating the text."
    },
    {
     "name": "fieldClassName",
@@ -1644,14 +1644,14 @@
     "type": "boolean",
     "required": false,
     "default": null,
-    "description": "A clear button while the field has text; it empties an uncontrolled field (a controlled one: clear it in `onClear`)."
+    "description": "A clear button while the field has text. Pressing it is an edit like any other: `onChange` is called with the field empty, so clear a controlled field there."
    },
    {
     "name": "onClear",
     "type": "(() => void)",
     "required": false,
     "default": null,
-    "description": "Called when the clear button is pressed, before focus returns to the field."
+    "description": "Called when the clear button is pressed, after focus has returned to the field and `onChange` has been called: for what belongs to the button alone, not for updating the text."
    },
    {
     "name": "multiline",
