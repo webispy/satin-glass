@@ -4,9 +4,10 @@
 // taps, keys and drags (also from a scrolled track), and the selected item is scrolled into view. Disabled items
 // are skipped, a refused (controlled) value stays put, and reduced motion (?rm=1) lands just the same. What is hidden
 // can be browsed without choosing: the wheel scrolls the strip sideways, a mouse drag off the selection pans it.
+// Also, on every page: no sideways scroll at widths between the breakpoints (#817).
 // usage: node tests/e2e/run.mjs with E2E_FILES=spec/overflow.spec.mjs (run.mjs runs it twice per engine:
 //   OVF_PART=checks with the checks, OVF_PART=browse, which depends on real time between events, in the motion
-//   phase); or by hand
+//   phase; and once more, in Chromium, OVF_PART=widths, the widths between the breakpoints); or by hand
 //   against a served docs build, one case:
 //   BROWSER=firefox npx playwright test --config tests/e2e/playwright.config.mjs spec/overflow -g '@390' --trace on
 //   (OVF_WIDTHS=1280 OVF_ONLY=many-tabs-300-action: only these, while investigating one case; DIST=1 serves
@@ -28,6 +29,7 @@
 // "no console errors" line (under DIST=1 the served build's console errors are added to them here).
 import { readFile } from 'node:fs/promises';
 import { test as base, check, skip, withQ, engine, launch, docsError, pw } from '../fixtures.mjs';
+import { WALK } from '../pages.mjs';
 
 /* Firefox refuses a few "bad" ports (4190 is one); the override is harmless for any other port */
 const test = base.extend({
@@ -230,12 +232,12 @@ async function checkCase(p, id, k, opt = {}, vw, quick = false) {
 /* OVF_PART=checks: everything but browsing; OVF_PART=browse: only browsing — the runner puts browsing, which depends
    on real time between events, in its less crowded motion phase. OVF_WIDTHS=1280 OVF_ONLY=many-tabs-300-action:
    only these (while investigating one case). */
-const PART = process.env.OVF_PART;
+const PART = process.env.OVF_PART, runs = (part) => !PART || PART === part;
 const WIDTHS = process.env.OVF_WIDTHS ? process.env.OVF_WIDTHS.split(',').map(Number) : [1280, 390, 320];
 if (process.env.OVF_ONLY) CASES.splice(0, CASES.length, ...CASES.filter(([id]) => id === process.env.OVF_ONLY));
 
 /* each width in a page of its own: the pages share nothing, and every wait is "until it rests" */
-if (PART !== 'browse') for (const vw of WIDTHS) test(`lab @${vw}: every case`, async ({ newPage, pageErrors }) => {
+if (runs('checks')) for (const vw of WIDTHS) test(`lab @${vw}: every case`, async ({ newPage, pageErrors }) => {
   const p = await open(newPage, { width: vw, height: vw > 800 ? 900 : 760 }, pageErrors);
   await p.goto(U('lab')); await settle(p, 900);
   const o = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
@@ -258,7 +260,7 @@ if (PART !== 'browse') for (const vw of WIDTHS) test(`lab @${vw}: every case`, a
 });
 
 /* reduced motion: no animation, same landing */
-if (PART !== 'browse' && !process.env.OVF_ONLY) test('reduced motion @390: four cases', async ({ newPage, pageErrors }) => {
+if (runs('checks') && !process.env.OVF_ONLY) test('reduced motion @390: four cases', async ({ newPage, pageErrors }) => {
   const p = await open(newPage, { width: 390, height: 760 }, pageErrors);
   await p.goto(U('lab', 'lang=ko&rm=1')); await settle(p, 900);
   for (const [id, k, opt] of CASES.filter(([id]) => ['many-seg-360', 'many-seg-disabled', 'many-tabs-360-action', 'many-tabs-300-compact'].includes(id))) await checkCase(p, id, k, opt, 390, true);
@@ -275,7 +277,7 @@ if (PART !== 'browse' && !process.env.OVF_ONLY) test('reduced motion @390: four 
    the check reports how many tries it took. A real fault fails all three; three tries whose events never came close
    enough together say nothing of the component, and fail as a timing check (fixtures.mjs). */
 const GAP_WHEEL = 250, GAP_FLING = 70;
-if (PART !== 'checks' && !process.env.OVF_ONLY) for (const id of ['many-seg-360', 'many-tabs-360']) test(`browsing ${id}: wheel, pan, fling`, async ({ newPage, pageErrors }) => {
+if (runs('browse') && !process.env.OVF_ONLY) for (const id of ['many-seg-360', 'many-tabs-360']) test(`browsing ${id}: wheel, pan, fling`, async ({ newPage, pageErrors }) => {
   const p = await open(newPage, { width: 1280, height: 900 }, pageErrors);
   await p.goto(U('lab')); await settle(p, 900);
   await p.evaluate(() => {
@@ -361,4 +363,61 @@ if (PART !== 'checks' && !process.env.OVF_ONLY) for (const id of ['many-seg-360'
 });
 
 /* a selection that leaves no test (OVF_PART=browse with OVF_ONLY): the suite ran nothing and passed; so does this */
-if (PART === 'browse' && process.env.OVF_ONLY) test('nothing selected', () => skip('overflow', 'OVF_PART=browse with OVF_ONLY selects no case'));
+if (['browse', 'widths'].includes(PART) && process.env.OVF_ONLY) test('nothing selected', () => skip('overflow', `OVF_PART=${PART} with OVF_ONLY selects no case`));
+
+/* ---------------------------------------------------------------- between the breakpoints */
+/* Every page at widths that lie between the breakpoints of the library and the docs (359, 480, 520, 560, 600, 640, 720,
+   760, 900, 960, 1240 px) and at 600, 640 and 700 px, where Charts was found to scroll sideways though it fitted at
+   each width other suites use (R-559, #814, since fixed). One page is narrowed from width to width, as a window dragged by its edge; in
+   English, whose words run longer: that finding was far smaller in Korean */
+const BETWEEN = [1400, 1100, 930, 830, 740, 700, 680, 640, 620, 600, 580, 540, 500, 420, 340];
+/* what reaches past the window with an issue of its own, passed over until it is closed: remove the entry with the fix.
+   Each names one cell, by its demo, its row, its place in the row (both from 1) and the element, and how far it reaches
+   at each width today; farther, at another width, another row's or another place's fails, as does anything else past
+   the window beside it. An entry that matches nothing is printed, so none outlives its fix. None today: Charts' own
+   is fixed (#814). One would read { page: 'charts', node: 'span.mini-list__num in small-interval, row 3, place 3',
+   by: { 930: 35, 700: 12 }, issue: '#814' } */
+const KNOWN_WIDE = [];
+const SLACK = 2;   /* px, for another machine's fonts and rounding */
+if (runs('widths') && !process.env.OVF_ONLY) for (const { id, url, ready } of WALK) test(`between the breakpoints, ${id}`, async ({ newPage, pageErrors }) => {
+  const p = await open(newPage, { width: BETWEEN[0], height: 900 }, pageErrors);
+  await p.goto(url(ORIGIN, withQ('lang=en')));
+  for (const sel of [ready].flat()) await p.locator(sel).first().waitFor();
+  const wide = [], passed = [], used = new Set();
+  for (const w of BETWEEN) {
+    await p.setViewportSize({ width: w, height: 900 });
+    await settle(p);
+    /* a chart measures its box and draws again a frame or more later: only what stays too wide counts */
+    await pw.until(p, () => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1, null, { max: 1000 });
+    /* every element that reaches past the window with nothing inside it that does (its boxes then follow from it), each
+       by its demo, the row it is in and its place there; not one inside a box that scrolls or clips it */
+    const o = await p.evaluate(() => {
+      const d = document.documentElement, over = d.scrollWidth - d.clientWidth;
+      if (over <= 1) return null;
+      const cut = (e) => { for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) if (getComputedStyle(a).overflowX !== 'visible') return true; return false; };
+      const past = new Set([...document.querySelectorAll('body *')].filter((e) => e.checkVisibility() && e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().right > d.clientWidth + 1 && !cut(e)));
+      const by = {};
+      for (const e of past) {
+        if ([...past].some((x) => x !== e && e.contains(x))) continue;
+        const nth = (x) => [...x.parentElement.children].indexOf(x) + 1, row = e.parentElement.closest('li, tr'), demo = e.closest('[data-demo]')?.dataset.demo ?? e.closest('section')?.id ?? '-';
+        const k = `${e.tagName.toLowerCase()}${[...e.classList].map((c) => `.${c}`).join('')} in ${demo}${row ? `, row ${nth(row)}, place ${nth([...row.children].find((x) => x.contains(e)))}` : ''}`;
+        /* two that read alike are two all the same */
+        let one = k; for (let n = 2; one in by; n++) one = `${k} (${n})`;
+        by[one] = Math.round(e.getBoundingClientRect().right - d.clientWidth);
+      }
+      return { over, by };
+    });
+    if (!o) continue;
+    const all = Object.entries(o.by), most = Math.max(0, ...all.map(([, px]) => px));
+    /* the page is wider than anything found: a source this cannot name */
+    if (most < o.over - 1) wide.push(`${w} px: ${o.over} px too wide, ${most} of them accounted for`);
+    for (const [what, px] of all) {
+      const known = KNOWN_WIDE.find((k) => k.page === id && k.node === what), said = `${w} px: ${what} ${px} px past the window`;
+      if (known && px <= (known.by[w] ?? -Infinity) + SLACK) { used.add(known); passed.push(`${said}, ${known.issue}`); }
+      else wide.push(known ? `${said} (${known.issue}: ${known.by[w] ?? 0} known)` : said);
+    }
+  }
+  if (passed.length) console.log(`  known: ${passed.join('; ')}`);
+  for (const k of KNOWN_WIDE.filter((k) => k.page === id && !used.has(k))) console.log(`  known (${k.issue}, ${k.node}) but not seen: remove its entry`);
+  check(`${id}: no sideways scroll at ${BETWEEN.length} widths from ${BETWEEN.at(-1)} to ${BETWEEN[0]} px`, wide.length === 0, wide.join('; '));
+});

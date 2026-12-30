@@ -67,7 +67,10 @@ jobs:
       - run: pnpm test
       - name: The unit tests in React 18, the lowest React the package supports
         run: pnpm --filter @satin-glass/react test:react18
-      - name: Server components in a Next.js app call the plain functions (tests/rsc/run.mjs, #460)
+      # this job runs outside Playwright's image; only the headless shell, which is what a test launches
+      - name: A browser for the next step
+        run: pnpm exec playwright install --with-deps --only-shell chromium
+      - name: Server components in a Next.js app call the plain functions, and a page hydrates in a browser (tests/rsc/run.mjs, #460)
         run: node tests/rsc/run.mjs
       - name: test:changed counts a change outside packages/ and a build older than its sources (scripts/test-changed.test.mjs)
         run: node --test scripts/test-changed.test.mjs

@@ -4,6 +4,8 @@ name: Nightly axe
 # in English, each night main has changed since the last night that passed. A push to main scans the reference's
 # index and a few of its entries and guides; the spec tables are generated, so a change to the generator can break
 # pages no sample opens. Through run.mjs, as CI runs the suites: a suite that fails runs once more, alone.
+# With it, every gallery page scanned with each of its popups and expanders open in turn (spec/axe-open.spec.mjs, #817): too
+# long for a push, which opens one overlay of each kind (spec/axe.spec.mjs). Findings it knows of are named there, each with its issue.
 # A workflow of its own, not a job of nightly.yml: the publish workflows read that one's result as WebKit's, and an
 # accessibility finding on a docs page does not hold back a package.
 # A night with a failed check, and a night that did not finish (no runner came, or a job ran out of its time), each
@@ -64,9 +66,9 @@ jobs:
       options: --ipc=host
     env:
       E2E_ENGINES: chromium
-      E2E_FILES: spec/axe.spec.mjs
+      E2E_FILES: spec/axe.spec.mjs,spec/axe-open.spec.mjs
       E2E_REFERENCE: all
-      E2E_PAGES: reference
+      E2E_PAGES: reference   # what axe.spec.mjs walks; axe-open.spec.mjs, asked for no gallery page, walks them all
       E2E_TIMING: '0'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -77,7 +79,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile || pnpm install --frozen-lockfile   # a second try for a registry hiccup
       - run: pnpm build && pnpm --filter docs build
-      # Korean and English side by side (run.mjs adds the English scan when E2E_FILES=spec/axe.spec.mjs runs with E2E_REFERENCE=all)
+      # Korean and English side by side (run.mjs adds the English scan when E2E_FILES names spec/axe.spec.mjs with E2E_REFERENCE=all)
       - name: The suites   # the report knows a failed check by this step
         run: |
           # the image's browsers run as root, and Firefox starts only when the home directory is root's too. Set here and

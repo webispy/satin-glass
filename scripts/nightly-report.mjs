@@ -60,7 +60,7 @@ export const NIGHTS = {
   },
   'nightly-axe.yml': {
     plan: 'Has main changed since the last night that passed?', unchanged: UNCHANGED, job: 'axe over the whole reference', jobs: ['axe over the whole reference'], step: 'The suites', stepWas: "Run # the image's browsers run as root, and Firefox starts only when the home directory is root's too. Set here and", subject: 'The nightly axe scan', title: 'Nightly axe: the scan', label: 'nightly-axe', was: 'Nightly axe: reference pages failed',
-    rerun: 'Run it again after a build (pnpm build && pnpm --filter docs build, then E2E_ENGINES=chromium E2E_FILES=spec/axe.spec.mjs E2E_REFERENCE=all E2E_PAGES=reference node tests/e2e/run.mjs) before fixing; a scan that then passes goes into tests/e2e/FLAKES.md.',
+    rerun: 'Run it again after a build (pnpm build && pnpm --filter docs build, then E2E_ENGINES=chromium E2E_FILES=spec/axe.spec.mjs,spec/axe-open.spec.mjs E2E_REFERENCE=all E2E_PAGES=reference node tests/e2e/run.mjs) before fixing; a scan that then passes goes into tests/e2e/FLAKES.md.',
   },
 };
 

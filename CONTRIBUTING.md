@@ -30,6 +30,7 @@ pnpm e2e:changed     # the e2e suites of the changed categories, in three engine
 pnpm e2e:changed:quick   # the same in Chromium only, without the setting variants
 pnpm e2e             # build, then every e2e suite; before a release
 pnpm perf            # build, then frame pacing with the CPU slowed 4×; before a release
+pnpm soak            # build, then many rounds of use, and what they leave in memory (about 6 min); before a release
 ```
 
 `--dry` on the `changed` and `affected` commands lists what would run, and `--base <ref>` compares with something other
@@ -334,11 +335,12 @@ sees, not how it was built; the docs site's changes briefly; tests, CI and tooli
 Before the release commit is pushed, `pnpm typecheck`, `pnpm test`, `node scripts/docs-props.mjs --check` and the
 full `pnpm e2e` pass: every suite in all three engines, plus the Chromium runs (each theme, motion personality and
 reduced setting; the render matrix and the axe scan with the docs in English). `pnpm perf` (frame pacing with the CPU
-slowed 4×) is run then too, on the reference machine (an M1 MacBook Air), and its summary goes in the release pull
-request. It does not hold back the release: a case that fails there is filed as an issue with its numbers (#253).
+slowed 4×) and `pnpm soak` (what many rounds of use leave in memory) are run then too, on the reference machine (an M1
+MacBook Air), and their results go in the release pull request. Neither holds back the release: a case that fails there
+is filed as an issue with its numbers (#253).
 A suite that passed only on its second run in the full run gets a row in `tests/e2e/FLAKES.md` in the release commit.
 The release pull request's description is the [release checklist](docs/release-checklist.md), copied and ticked,
-together with what is in the release, the checks, the `pnpm perf` summary and the sizes against the last release.
+together with what is in the release, the checks, the `pnpm perf` summary, the `pnpm soak` result and the sizes against the last release.
 Every pull request merged and issue closed since the last tag carries the release's milestone, which is closed once the
 release is out.
 The release workflow itself runs only at a release, so CI checks its scripts beforehand: on every pull request and

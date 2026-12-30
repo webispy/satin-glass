@@ -1,14 +1,16 @@
 /* Server components (#460): packs the built packages, installs them in a Next.js app (the App Router, whose
    components are server components unless marked otherwise), builds it with Turbopack and with webpack, and checks
    the page a server component wrote with the package's plain functions and a theme's messages. Then type-checks an
-   import of every stylesheet the packages export, with no bundler's ambient types (#813). Run after `pnpm build`:
-   node tests/rsc/run.mjs. Needs the npm registry. */
+   import of every stylesheet the packages export, with no bundler's ambient types (#813), and hydrates a page in
+   Chromium with its scripts held back (browser.mjs). Run after `pnpm build`: node tests/rsc/run.mjs. Needs the npm
+   registry and Playwright's Chromium (`pnpm exec playwright install chromium`). */
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deepStrictEqual } from 'node:assert';
+import { hydrates } from './browser.mjs';
 
 const NEXT = '16.5.1';   // pinned: a new Next.js is a change made on purpose
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -40,6 +42,7 @@ for (const bundler of ['--turbopack', '--webpack']) {
   /* a theme's words: strings from the server layout's theme, functions from a theme made in a client module */
   if (!/class="sg-meter__value"[^>]*>측정 안 됨</.test(html) || !html.includes('aria-label="2 페이지로"')) throw new Error(`next build ${bundler}: the theme's messages are missing from the page`);
   console.log(`next ${NEXT} build ${bundler}: the plain functions ran in server components, and the components rendered`);
+  await hydrates(app, `next ${NEXT} build ${bundler}`);
 }
 
 /* after the builds: Next.js would set up TypeScript for the app if it found the file */

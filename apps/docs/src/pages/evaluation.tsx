@@ -112,8 +112,8 @@ export function Evaluation() {
         </header>
         <Tabs aria-label={t({ en: 'Evaluation views', ko: '평가 보기' })} value={section} onChange={setSection} panelClassName="dash__panel" items={[
           { value: 'board', label: t({ en: 'Leaderboard', ko: '순위표' }), content: <Board models={models} filters={filters} onClear={clear} picked={picked} setPicked={setPicked} onCompare={() => setSection('compare')} onOpen={setOpen} /> },
-          { value: 'compare', label: t({ en: 'Compare', ko: '비교' }), badge: picked.length || undefined, content: <Compare models={models} picked={picked} setPicked={setPicked} onBack={() => setSection('board')} onOpen={setOpen} /> },
-          { value: 'models', label: t({ en: 'Models', ko: '모델' }), content: <Cards models={models} filters={filters} onClear={clear} picked={picked} toggle={toggle} onOpen={setOpen} /> },
+          { value: 'compare', label: t({ en: 'Compare', ko: '비교' }), dataAttributes: { 'data-case': 'compare-tab' }, badge: picked.length || undefined, content: <Compare models={models} picked={picked} setPicked={setPicked} onBack={() => setSection('board')} onOpen={setOpen} /> },
+          { value: 'models', label: t({ en: 'Models', ko: '모델' }), dataAttributes: { 'data-case': 'models-tab' }, content: <Cards models={models} filters={filters} onClear={clear} picked={picked} toggle={toggle} onOpen={setOpen} /> },
         ]} />
       </div>
       <Drawer open={open !== null} onClose={() => setOpen(null)} title={open?.name ?? ''} width={440}>
@@ -148,7 +148,7 @@ function Board({ models, filters, onClear, picked, setPicked, onCompare, onOpen 
   const costSpeed = t({ en: 'Cost · speed', ko: '비용 · 속도' });
   const cols: Column<Row>[] = [
     { key: 'name', header: t({ en: 'Model', ko: '모델' }), width: phone ? 132 : 160, sticky: true, sortable: true,
-      render: (r, { pinned }) => (pinned || !r.model ? <b>{r.name}</b> : <button type="button" className="dash__link" onClick={() => onOpen(r.model!)}>{r.name}</button>) },
+      render: (r, { pinned }) => (pinned || !r.model ? <b>{r.name}</b> : <button type="button" className="dash__link" data-case="model" onClick={() => onOpen(r.model!)}>{r.name}</button>) },
     { key: 'vendor', header: t({ en: 'Vendor', ko: '공급사' }), width: 112, sortable: true, value: (r) => (r.model ? e.vendorLabel(r.model.vendor) : ''), render: (r) => (r.model ? <Vendor k={r.model.vendor} /> : null) },
     { key: 'effort', header: t({ en: 'Effort', ko: '추론 설정' }), width: t({ en: 76, ko: 92 }), sortable: true, value: (r) => r.values.effort,
       description: t({ en: 'The reasoning setting used for the evaluation. It is a run setting, not a measure of quality: higher settings are slower and cost more.', ko: '평가할 때 쓴 추론 설정이에요. 품질 지표가 아니라 실행 조건이에요. 높을수록 느리고 비싸져요.' }),

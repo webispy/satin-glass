@@ -629,7 +629,7 @@ function Drawers() {
         ko="메뉴는 시작 쪽, 콘솔은 위, 로그는 아래에서 열리고 나머지는 끝 쪽에서 열립니다. 콘솔은 백틱 키로도 열립니다. 콘솔과 로그는 크기를 조절할 수 있습니다." />}>
         <Button variant="filled" data-case="open-filters" onClick={() => setFilters(true)}>{t({ en: 'Open filters', ko: '필터 열기' })}</Button>
         <Button variant="tinted" data-case="open-menu" onClick={() => setNav(true)}>{t({ en: 'Menu', ko: '메뉴' })}</Button>
-        <Button variant="neutral" onClick={() => setDetail(true)}>{t({ en: 'Order details', ko: '주문 상세' })}</Button>
+        <Button variant="neutral" data-case="open-detail" onClick={() => setDetail(true)}>{t({ en: 'Order details', ko: '주문 상세' })}</Button>
         <Button variant="neutral" data-case="open-console" onClick={() => setConsoleOpen(true)}>{t({ en: 'Console', ko: '콘솔' })}</Button>
         <Button variant="neutral" data-case="open-logs" onClick={() => setLogs(true)}>{t({ en: 'Logs', ko: '로그 보기' })}</Button>
       </Demo>
@@ -894,7 +894,7 @@ function AvatarGroups() {
             <Text variant="subhead" tone="secondary">{t({ en: '8 people · 4 shown, then +4', ko: '8명 · 4명까지 보이고 +4' })}</Text>
           </Stack>
           <Stack direction="row" gap={4} align="center" wrap>
-            <AvatarGroup labels={groupLabels} max={3} total={128} onMoreClick={(e) => { anchor.current = e.currentTarget; setOpen(true); }}>
+            <AvatarGroup data-case="more-people" labels={groupLabels} max={3} total={128} onMoreClick={(e) => { anchor.current = e.currentTarget; setOpen(true); }}>
               {TEAM.slice(0, 5).map((n) => <Avatar key={n} name={n} />)}
             </AvatarGroup>
             <Text variant="subhead" tone="secondary">{t({ en: '128 people, as the server reports · +N opens the list', ko: '서버가 알려 준 128명 · +N을 누르면 목록' })}</Text>

@@ -119,9 +119,10 @@ defects these checks would have found.
   listed in the summary and shown as a warning in CI. Such a suite, when it repeats, goes into
   [`tests/e2e/FLAKES.md`](tests/e2e/FLAKES.md) (its output and conditions are kept in `tests/e2e/failures/`) and
   is fixed at its cause.
-- Before a release, the full `pnpm e2e` passes, and `pnpm perf` is run with its summary kept in the release pull
-  request. The performance suite is in no other run: a case that fails there does not hold back the release and
-  is filed as an issue with its numbers, not chased in the middle of other work (#253).
+- Before a release, the full `pnpm e2e` passes, and `pnpm perf` (frame pacing) and `pnpm soak` (the heap, nodes
+  and listeners that many rounds of use leave) are each run with their result kept in the release pull request. The two
+  are in no other run: a case that fails there does not hold back the release and is filed as an issue with its numbers,
+  not chased in the middle of other work (#253).
 
 ## Commits and pushing
 

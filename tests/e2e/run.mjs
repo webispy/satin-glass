@@ -14,6 +14,8 @@
 //   stylesheets split by category: every page computes the same with the per-category files in any order, with
 //     each category's listed dependencies only, and with the layered build (Chromium)
 //   concentric corners: boxes nested near a corner follow inner = outer − gap (Chromium)
+//   no sideways scroll on any page at widths between the breakpoints; text spacing (WCAG 1.4.12) cuts no text (Chromium)
+//   Arabic with URLs, numbers and code in it: the order drawn, truncation, copying, the caret
 //   target size: pointer targets are 24 px, or spaced so a 24 px circle meets no other (Chromium)
 //   focus visible: Tab through each page; the focused area must change, in all themes and forced colours (Chromium)
 //   visual baselines: the header, the display settings and the overlays against PNGs made in CI's image (Chromium,
@@ -22,7 +24,8 @@
 //   the 0.6 parts: column chooser, multiple combobox, filter bar, pill tabs, scatter chart
 //   settings at the nearest boundary: nested themes, high contrast, reduced motion, reduce transparency in portals
 //   message list frames (CPU ×4), momentum across updates, arrival timing (informational); performance (CPU ×4)
-//   only when asked for: `pnpm perf`
+//   only when asked for: `pnpm perf`; the soak test (heap, detached nodes and listeners after many rounds), `pnpm soak`;
+//   the axe scan with each popup of every page open (spec/axe-open.spec.mjs), in the nightly axe run
 // Everything runs in all three engines (Chromium, WebKit, Firefox); the variants (motion personalities, dark / high
 // contrast / reduced transparency, reduced motion) in Chromium. The suites read the docs in Korean; the full run
 // (every engine) also runs the render matrix and the axe scan in English, in Chromium, where labels run longest.
@@ -35,7 +38,7 @@
 //               selection slides): fewer at once (E2E_MOTION_JOBS, default 8), still all engines side by side.
 //   3. timing   timing suites: one at a time, after a pause for the machine to go quiet. A timing suite that fails
 //               runs once more — a real regression fails twice, a one-off stall does not; the summary says when a
-//               pass needed the second run. `pnpm perf` runs the performance suite here, alone, without a second
+//               pass needed the second run. `pnpm perf` and `pnpm soak` run their suites here, alone, without a second
 //               run: the suite measures a case over its limit again itself.
 //   A suite of the first two phases that fails runs once more too, alone, after they end. It
 //   fails the run only when it fails again: a check thrown by a loaded machine (a click that found its target still
@@ -51,7 +54,7 @@
 //   E2E_ONLY=overflow                 only suites whose label contains this text (the timing phase is skipped then)
 //   E2E_FILES=a.mjs,b.mjs             only these suites, every engine and variant; E2E_BROAD=c.mjs: these only once,
 //                                     in Chromium. Set by `pnpm e2e:changed` (tests/e2e/changed.mjs); timing skipped
-//                                     (E2E_FILES=perf.mjs, as `pnpm perf` sets it, runs only the performance suite)
+//                                     (E2E_FILES=perf.mjs, as `pnpm perf` sets it, or soak.mjs, `pnpm soak`, runs only that)
 //   E2E_VERBOSE=1                     print every suite's full output
 //   E2E_TIMING=0                      skip the timing phase (message list frames, momentum, arrival timing, performance): CI
 //   E2E_SHARD=2/4                     run only the 2nd of 4 shares of the suites (CI: one share per runner; the timing
@@ -112,9 +115,13 @@ const sharded = (to, label, file, shardsFor) => { for (const b of ENGINES) { con
 
 /* the strips' browsing (wheel latching, pan, fling) depends on real time between events: its own run, in the motion phase */
 for (const b of ENGINES) checks.push([`many items (overflowing segmented / tab bar) · ${b}`, 'spec/overflow.spec.mjs', { BROWSER: b, OVF_PART: 'checks' }]);
+/* every page at widths between the breakpoints (#817): arithmetic of layout, once, in Chromium */
+if (ENGINES.includes('chromium')) checks.push(['no sideways scroll between the breakpoints · chromium', 'spec/overflow.spec.mjs', { OVF_PART: 'widths' }]);
 for (const b of ENGINES) motion.push([`strip browsing (wheel, pan, fling) · ${b}`, 'spec/overflow.spec.mjs', { BROWSER: b, OVF_PART: 'browse' }]);
 perEngine(checks, 'edge cases', 'spec/edge.spec.mjs');
 perEngine(checks, 'right to left by the nearest dir', 'spec/rtl.spec.mjs');
+/* Arabic with URLs, numbers and code in it: the order drawn, what is cut, what is copied, the caret */
+perEngine(checks, 'right to left with other scripts in it', 'spec/rtl-mixed.spec.mjs');
 perEngine(checks, 'sidebar: sections, attached, header and footer', 'spec/sidebar.spec.mjs');
 perEngine(checks, 'status bar: groups, dividers, narrow widths, keys, menu', 'spec/statusbar.spec.mjs');
 perEngine(checks, 'split view: looks, placements, handle, breakpoint, nesting', 'spec/splitview.spec.mjs');
@@ -160,6 +167,8 @@ if (ENGINES.includes('chromium')) for (let i = 1, n = sharesOf(3); i <= n; i++) 
 if (ENGINES.includes('chromium')) checks.push(['concentric corners · chromium', 'spec/corners.spec.mjs', {}]);
 /* pointer targets are 24 px or spaced (design-language.md 4, WCAG 2.5.8): a static layout check, once, in Chromium */
 if (ENGINES.includes('chromium')) for (const w of ['1280', '390']) checks.push([`target size · chromium ${w} px`, 'spec/target-size.spec.mjs', { WIDTH: w }]);
+/* text further apart, as a reader's style sheet may set it (WCAG 1.4.12): nothing cut, on every page, at 1280 and 390 px */
+if (ENGINES.includes('chromium')) for (const w of ['1280', '390']) checks.push([`text spacing · chromium ${w} px`, 'spec/text-spacing.spec.mjs', { WIDTH: w }]);
 /* the visual baselines (#38): the header, the display settings and the overlays, against PNGs made in CI's image;
    once, in Chromium, and compared only where E2E_VISUAL=1 says it is that image (elsewhere one SKIP) */
 if (ENGINES.includes('chromium')) checks.push(['visual baselines · chromium', 'spec/visual.spec.mjs', {}]);
@@ -269,8 +278,13 @@ const timing = ONLY || PICKED || process.env.E2E_TIMING === '0' || !ENGINES.incl
 ];
 /* the performance suite is in no run of its own accord (#253): `pnpm perf` asks for it by name, in Chromium, and it
    measures a case over its limit again itself, so it is not run a second time here */
-const PERF = 'perf.mjs';
+const PERF = 'perf.mjs', SOAK = 'soak.mjs', AXE_OPEN = 'spec/axe-open.spec.mjs';
 if (FILES?.includes(PERF) && ENGINES.includes('chromium') && process.env.E2E_TIMING !== '0') timing.push(['performance (Chromium, CPU ×4)', PERF, {}]);
+/* and so with the soak test, which takes minutes (#817): `pnpm soak` */
+if (FILES?.includes(SOAK) && ENGINES.includes('chromium') && process.env.E2E_TIMING !== '0') timing.push(['soak: heap, nodes and listeners after many rounds (Chromium)', SOAK, {}]);
+/* and the axe scan with each popup open, which the nightly axe run asks for by name: in a share per theme */
+if (FILES?.includes(AXE_OPEN) && ENGINES.includes('chromium')) for (const i of [1, 2]) checks.push([`axe with each popup open · chromium ${i}/2`, AXE_OPEN, { SHARD: `${i}/2` }]);
+const NAMED = [PERF, SOAK, AXE_OPEN];   /* known though no run holds them unasked */
 const only = (l) => l.filter(([label, file, env]) => {
   if (ONLY && !label.includes(ONLY)) return false;
   if (SKIP?.includes(file)) return false;
@@ -281,7 +295,7 @@ const only = (l) => l.filter(([label, file, env]) => {
 /* E2E_SHARD=k/n: this machine runs the k-th of n shares (CI runs the shares on separate runners). Suites go,
    longest first, to the share with the least so far, by the time each took on a CI runner (Chromium; other
    engines a third longer); every runner computes the same split */
-const EST = { 'spec/css-split.spec.mjs': 126, 'spec/focus.spec.mjs': 40, 'spec/edge.spec.mjs': 75, 'spec/axe.spec.mjs': 45, 'spec/overflow.spec.mjs': 95, 'spec/overflow.spec.mjs#browse': 15, 'spec/matrix.spec.mjs': 52, 'spec/interact.spec.mjs': 59, 'spec/data.spec.mjs': 78,
+const EST = { 'spec/css-split.spec.mjs': 126, 'spec/focus.spec.mjs': 40, 'spec/edge.spec.mjs': 75, 'spec/axe.spec.mjs': 45, 'spec/overflow.spec.mjs': 95, 'spec/overflow.spec.mjs#browse': 15, 'spec/overflow.spec.mjs#widths': 110, 'spec/text-spacing.spec.mjs': 160, 'spec/rtl-mixed.spec.mjs': 8, 'spec/axe-open.spec.mjs': 540, 'soak.mjs': 330, 'spec/matrix.spec.mjs': 52, 'spec/interact.spec.mjs': 59, 'spec/data.spec.mjs': 78,
   'spec/corners.spec.mjs': 51, 'spec/target-size.spec.mjs': 75, 'spec/forced-colours.spec.mjs': 60, 'spec/reduce-motion.spec.mjs': 49, 'spec/pickers.spec.mjs': 37, 'spec/wheel-motion.spec.mjs': 33, 'spec/display.spec.mjs': 32, 'spec/selection.spec.mjs': 28,
   'spec/blur-budget.spec.mjs': 23, 'spec/composer-suggestions.spec.mjs': 12, 'spec/touch.spec.mjs': 23, 'spec/release-velocity.spec.mjs': 30, 'spec/range.spec.mjs': 15, 'spec/datetime.spec.mjs': 12, 'spec/v05.spec.mjs': 45, 'spec/toast-clear.spec.mjs': 12, 'spec/toast-pile.spec.mjs': 15, 'spec/sweep.spec.mjs': 48, 'spec/settings.spec.mjs': 4, 'spec/a2ui.spec.mjs': 20, 'spec/a2ui-satin.spec.mjs': 20, 'spec/a2ui-agent.spec.mjs': 25, 'spec/v06.spec.mjs': 20, 'spec/link.spec.mjs': 8, 'spec/textarea.spec.mjs': 12, 'spec/number.spec.mjs': 10, 'spec/keyvalue.spec.mjs': 8, 'spec/grid.spec.mjs': 6, 'spec/splitview.spec.mjs': 20, 'spec/statusbar.spec.mjs': 14, 'spec/shadow-root.spec.mjs': 24, 'spec/spanchart.spec.mjs': 12, 'spec/heatmap.spec.mjs': 10, 'spec/calendar-heatmap.spec.mjs': 12, 'spec/transitiongraph.spec.mjs': 8, 'spec/sequencechart.spec.mjs': 8, 'spec/parts.spec.mjs': 8, 'spec/code.spec.mjs': 8, 'spec/logview.spec.mjs': 21, 'spec/prose.spec.mjs': 6, 'spec/message.spec.mjs': 6, 'spec/versions.spec.mjs': 8, 'spec/sources.spec.mjs': 12, 'spec/attachment.spec.mjs': 8, 'spec/stream.spec.mjs': 16, 'spec/toolcall.spec.mjs': 14, 'spec/tasklist.spec.mjs': 16, 'spec/requests.spec.mjs': 14, 'spec/composer.spec.mjs': 13, 'spec/composer-motion.spec.mjs': 5, 'spec/composer-dock.spec.mjs': 20, 'spec/messagelist.spec.mjs': 40, 'spec/conversation-example.spec.mjs': 20, 'spec/workspace.spec.mjs': 45, 'spec/diffview.spec.mjs': 12, 'spec/treeview.spec.mjs': 13, 'spec/table-widths.spec.mjs': 15, 'spec/table-details.spec.mjs': 15, 'spec/table-children.spec.mjs': 25, 'spec/table-groups.spec.mjs': 20, 'spec/scroll-area.spec.mjs': 8, 'spec/charts-review.spec.mjs': 12, 'spec/ribbonchart.spec.mjs': 14, 'spec/look-review.spec.mjs': 8, 'spec/visual.spec.mjs': 100 };
 /* E2E_SHARD, read once, as whole numbers: k/n with k from 1 to n, or unset. A share there is not (5/4, 0/4) would
@@ -296,7 +310,7 @@ const SHARD = (() => {
 /* with E2E_PAGES, the suites that walk every page take the share of their time spent walking (WALK, estimated)
    in proportion to the pages asked for; a sharded one is also split into fewer shares (FULL_SHARES), each of which
    then holds more of the walk. Never under 5 s: a browser still starts */
-const WALK = { 'spec/matrix.spec.mjs': 1, 'spec/axe.spec.mjs': 1, 'spec/sweep.spec.mjs': 1, 'spec/css-split.spec.mjs': 1, 'spec/blur-budget.spec.mjs': 0.8, 'spec/i18n.spec.mjs': 0.9, 'spec/corners.spec.mjs': 0.7, 'spec/target-size.spec.mjs': 0.8, 'spec/forced-colours.spec.mjs': 0.8, 'spec/edge.spec.mjs': 0.1 };
+const WALK = { 'spec/matrix.spec.mjs': 1, 'spec/axe.spec.mjs': 1, 'spec/sweep.spec.mjs': 1, 'spec/css-split.spec.mjs': 1, 'spec/blur-budget.spec.mjs': 0.8, 'spec/i18n.spec.mjs': 0.9, 'spec/text-spacing.spec.mjs': 0.9, 'spec/corners.spec.mjs': 0.7, 'spec/target-size.spec.mjs': 0.8, 'spec/forced-colours.spec.mjs': 0.8, 'spec/edge.spec.mjs': 0.1 };
 const FOCUS = JSON.parse((/within\((\[[^\]]*\])\)/.exec(readFileSync(new URL('./spec/focus.spec.mjs', import.meta.url), 'utf8'))?.[1] ?? '[]').replaceAll("'", '"'));
 const FULL_SHARES = { 'spec/sweep.spec.mjs': (env) => (env.WIDTH ? 4 : 6), 'spec/css-split.spec.mjs': () => 3 };
 const scale = (file, env) => {
@@ -311,7 +325,7 @@ const scale = (file, env) => {
   const part = file === 'spec/matrix.spec.mjs' ? walkShare() : file === 'spec/axe.spec.mjs' ? walkShare(SPECIMENS) : PAGES.length / ALL_PAGES.length;
   return 1 - WALK[file] + WALK[file] * part * shares;
 };
-const est = ([, file, env]) => Math.max(5, (EST[env.OVF_PART === 'browse' ? 'spec/overflow.spec.mjs#browse' : file] ?? 60) * scale(file, env)) * ((env.BROWSER ?? 'chromium') === 'chromium' ? 1 : 1.3);
+const est = ([, file, env]) => Math.max(5, (EST[`${file}#${env.OVF_PART}`] ?? EST[file] ?? 60) * scale(file, env)) * ((env.BROWSER ?? 'chromium') === 'chromium' ? 1 : 1.3);
 /* What this run holds, decided once, for the checks below, the list (E2E_LIST) and the run itself: `picked` is what
    the settings leave of every phase, the timing suites too (E2E_SKIP leaves one of them out like any other), and
    `plan` this machine's share of it. The timing suites go with the first share */
@@ -414,9 +428,10 @@ const phase = async (name, list, n) => {
 /* a suite asked for by name (E2E_FILES, E2E_BROAD) must be one this runner knows: one it does not (deleted, renamed,
    never registered) would run nothing and pass */
 {
-  /* the performance suite, asked for in E2E_FILES (the only way it runs), is known whether or not this run's settings
-     keep it (E2E_TIMING=0 drops the timing phase, and with it the suite; the check below then says nothing is left) */
-  const known = new Set([...checks, ...motion, ...timing].map(([, file]) => file).concat(FILES?.includes(PERF) ? [PERF] : [])), asked = [...(FILES ?? []), ...(BROAD ?? [])];
+  /* a suite that runs only when asked for in E2E_FILES (performance, the soak test, axe with each popup open) is known
+     whether or not this run's settings keep it (E2E_TIMING=0 drops the timing phase, and with it the first two; the
+     check below then says nothing is left) */
+  const known = new Set([...checks, ...motion, ...timing].map(([, file]) => file).concat(NAMED.filter((f) => FILES?.includes(f)))), asked = [...(FILES ?? []), ...(BROAD ?? [])];
   const unknown = asked.filter((f) => !known.has(f));
   if (unknown.length) { console.error(`E2E_FILES/E2E_BROAD name suites this runner does not run: ${unknown.join(', ')} (register them in tests/e2e/run.mjs)`); process.exit(1); }
 }
@@ -532,7 +547,7 @@ try {
     for (const s of plan.timing) {
       phaseJobs = 1; phaseName = 'timing';
       if (await run(s, false)) { results.push([s[0], true]); continue; }
-      if (process.env.E2E_RETRY === '0' || s[1] === PERF) { results.push([s[0], false]); continue; }
+      if (process.env.E2E_RETRY === '0' || s[1] === PERF || s[1] === SOAK) { results.push([s[0], false]); continue; }
       console.log(`    … running "${s[0]}" once more (a timing suite can be thrown by a one-off stall)`);
       const again = await run(s, false);
       results.push([`${s[0]}${again ? ' (passed on the second run)' : ''}`, again]);

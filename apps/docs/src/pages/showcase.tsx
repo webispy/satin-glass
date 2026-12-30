@@ -53,8 +53,8 @@ export function Showcase() {
               <AppBar scrollTarget={scroller} attached title={t({ en: 'Explore', ko: '둘러보기' })}
                 leading={<IconButton variant="plain" data-case="settings" icon={<Settings2 />} label={t({ en: 'Settings', ko: '설정' })} onClick={() => setSettings(true)} />}
                 trailing={<span style={{ display: 'inline-flex', gap: 8 }}>
-                  <IconButton variant="plain" icon={<Search />} label={t({ en: 'Search', ko: '검색' })} onClick={() => setSearch(true)} />
-                  <IconButton ref={moreBtn} variant="plain" icon={<MoreHorizontal />} label={t({ en: 'More', ko: '더 보기' })} onClick={() => setMenu((v) => !v)} />
+                  <IconButton variant="plain" data-case="search" icon={<Search />} label={t({ en: 'Search', ko: '검색' })} onClick={() => setSearch(true)} />
+                  <IconButton ref={moreBtn} variant="plain" data-case="more" icon={<MoreHorizontal />} label={t({ en: 'More', ko: '더 보기' })} onClick={() => setMenu((v) => !v)} />
                 </span>} />
               <Photo scene={PLACES[hero].scene} className="places__hero">
                 <div className="places__hero-cap"><Text variant="title-1" style={{ color: '#fff' }}>{PLACES[hero].name}</Text><Text variant="subhead" style={{ color: '#fff', opacity: 0.9 }}>{t({ en: `Today’s pick · ${PLACES[hero].dist}`, ko: `오늘의 추천 · ${PLACES[hero].dist}` })}</Text></div>
