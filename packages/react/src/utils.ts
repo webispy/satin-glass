@@ -61,8 +61,9 @@ export const DirCtx = /* @__PURE__ */ createContext<'ltr' | 'rtl' | undefined>(u
 /* the words in effect: the nearest ThemeProvider's `messages` over its outer providers' (while the language and
    script stay the same: `scope`, wordsScope), put over the built-in table of its language (`table`); `over` is the
    app's words alone. A component whose own locale is in another scope reads the built-in table of that one
-   instead (messages.ts) */
-export const MessagesCtx = /* @__PURE__ */ createContext<{ scope: string; over: MessagesOverride | undefined; table: Messages }>({ scope: wordsScope('en-US'), over: undefined, table: messagesFor('en-US') });
+   instead (messages.ts). Made inside a function whose call is marked pure: marking createContext alone would still
+   leave its argument evaluated, and both tables in every bundle that imports this file (#819) */
+export const MessagesCtx = /* @__PURE__ */ (() => createContext<{ scope: string; over: MessagesOverride | undefined; table: Messages }>({ scope: wordsScope('en-US'), over: undefined, table: messagesFor('en-US') }))();
 
 /** Whether the focus is nowhere: on the page's body, or on nothing, as after what had it was removed. `el`'s own root
     alone cannot say: a focus outside its shadow root is nothing in it */

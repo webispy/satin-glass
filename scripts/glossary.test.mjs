@@ -45,6 +45,9 @@ test(`a ruled-out word in the table fails, naming its line: written out, in two 
   /* what the file's own helper returns */
   const helper = check(`const word = () => '${BAD}';\nconst ko = {\n  bad: (n) => \`\${n} \${word()}\`,\n};\n`);
   assert.equal(helper.status, 1); assert.match(helper.said, new RegExp(`"${BAD}"`));
+  /* the table handed to one of the file's own helpers is read as the table (words.ts freezes it so: #819) */
+  const frozen = check(`const freeze = (o) => o;\nconst ko = /* @__PURE__ */ freeze({\n  bad: '${BAD}',\n});\n`);
+  assert.equal(frozen.status, 1); assert.match(frozen.said, new RegExp(`words-\\d+\\.ts:3: "${BAD}"`));
   /* two parts a separator keeps apart are not the word */
   assert.deepEqual(check(table(`fine: ['${a}', '라벨'].join(' ') + '${b}'`)), { status: 0, said: '' });
   /* a type is not text */

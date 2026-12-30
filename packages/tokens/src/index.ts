@@ -28,7 +28,9 @@ function scale<N extends 'seq' | 'div'>(name: N, fills: Five, inks: Five): Scale
    ------------------------------------------------------------------------------------------------ */
 export type ThemeName = 'light' | 'dark' | 'light-hc' | 'dark-hc';
 
-const light = {
+/* each theme is built inside a function whose call is marked pure, so a bundle that uses no theme leaves them out
+   (#819) */
+const light = /* @__PURE__ */ (() => ({
   'bg': p.slate[50],
   'bg-elevated': '#ffffff',
   'bg-grouped': p.slate[100],
@@ -100,10 +102,10 @@ const light = {
   'chart-grid': rgba(p.slate[900], 0.08),
   ...scale('seq', [p.teal[200], p.teal[400], p.teal[600], p.teal[800], p.teal[950]], [p.slate[950], p.slate[950], '#000000', p.slate[50], p.slate[50]]),
   ...scale('div', [p.coral[700], p.coral[400], p.slate[100], p.azure[400], p.azure[700]], [p.slate[50], p.slate[950], p.slate[950], p.slate[950], p.slate[50]]),
-};
+}))();
 type Semantic = typeof light;
 
-const dark: Semantic = {
+const dark: Semantic = /* @__PURE__ */ (() => ({
   'bg': ink(0.165),
   /* a surface stands a clear step above the page: shadows hardly show on a dark page, so height is told by light */
   'bg-elevated': ink(0.245),
@@ -159,9 +161,9 @@ const dark: Semantic = {
   'chart-grid': 'rgba(255, 255, 255, 0.08)',
   ...scale('seq', [p.teal[900], p.teal[700], p.teal[500], p.teal[300], p.teal[100]], [p.slate[50], p.slate[50], p.slate[950], p.slate[950], p.slate[950]]),
   ...scale('div', [p.coral[200], p.coral[500], p.slate[800], p.azure[500], p.azure[200]], [p.slate[950], '#000000', p.slate[50], p.slate[950], p.slate[950]]),
-};
+}))();
 
-const lightHc: Semantic = {
+const lightHc: Semantic = /* @__PURE__ */ (() => ({
   ...light,
   'label': '#000000',
   'label-secondary': p.slate[900],   /* 7:1 even inside a field's fill */
@@ -185,9 +187,9 @@ const lightHc: Semantic = {
   'chart-grid': rgba(p.slate[900], 0.22),
   ...scale('seq', [p.teal[200], p.teal[300], p.teal[400], p.teal[800], p.teal[950]], ['#000000', '#000000', '#000000', '#ffffff', '#ffffff']),
   ...scale('div', [p.coral[800], p.coral[400], p.slate[50], p.azure[400], p.azure[800]], ['#ffffff', '#000000', '#000000', '#000000', '#ffffff']),
-};
+}))();
 
-const darkHc: Semantic = {
+const darkHc: Semantic = /* @__PURE__ */ (() => ({
   ...dark,
   'bg': '#000000', 'bg-grouped': '#000000', 'bg-elevated': ink(0.2), 'surface': ink(0.2),
   'label': '#ffffff',
@@ -209,7 +211,7 @@ const darkHc: Semantic = {
   'chart-grid': 'rgba(255, 255, 255, 0.24)',
   ...scale('seq', [p.teal[900], p.teal[800], p.teal[400], p.teal[200], p.teal[50]], ['#ffffff', '#ffffff', '#000000', '#000000', '#000000']),
   ...scale('div', [p.coral[100], p.coral[400], p.slate[900], p.azure[400], p.azure[100]], ['#000000', '#000000', '#ffffff', '#000000', '#000000']),
-};
+}))();
 
 export const themes: Record<ThemeName, Semantic> = { light, dark, 'light-hc': lightHc, 'dark-hc': darkHc };
 export type SemanticToken = keyof Semantic;

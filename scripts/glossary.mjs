@@ -86,12 +86,13 @@ function scanTsx(path) {
   };
   visit(sf);
 }
-/* The built-in words: the table declared as `const ko = { … }` at the top of the file, each value as it can read.
-   Unlike a docs string, a word here is often put together: `'a' + 'b'` reads joined, a condition reads once for each
-   branch (inside a template too), a list item by item, a helper declared at the top of the same file as each string
-   it can return, and what the caller gives (a parameter, a number) reads as a letter. What the scan cannot read is
-   not passed over: a spread, a reference to something outside the table, a call to something from elsewhere. Each
-   is a problem, returned with the number of pieces the table gave. */
+/* The built-in words: the table declared at the top of the file as `const ko = { … }`, or passed to one of the
+   file's own helpers (`const ko = freeze({ … })`), each value as it can read. Unlike a docs string, a word here is
+   often put together: `'a' + 'b'` reads joined, a condition reads once for each branch (inside a template too), a
+   list item by item, a helper declared at the top of the same file as each string it can return, and what the caller
+   gives (a parameter, a number) reads as a letter. What the scan cannot read is not passed over: a spread, a
+   reference to something outside the table, a call to something from elsewhere. Each is a problem, returned with the
+   number of pieces the table gave. */
 const GIVEN = new Set(['Boolean', 'String', 'Number', 'Math', 'Intl', 'undefined']);
 function scanWords(path) {
   const text = readFileSync(path, 'utf8'), file = relative(root, path), before = pieces.length, problems = [];
@@ -183,7 +184,10 @@ function scanWords(path) {
   };
   for (const s of sf.statements) if (ts.isVariableStatement(s))
     for (const d of s.declarationList.declarations) if (d.name.getText(sf) === 'ko' && d.initializer) {
-      if (ts.isObjectLiteralExpression(bare(d.initializer))) table(bare(d.initializer), new Set());
+      /* the table, or the table handed to one of the file's own helpers (`freeze({ … })`, words.ts) */
+      const init = bare(d.initializer), call = ts.isCallExpression(init) && ts.isIdentifier(init.expression) && helpers.has(init.expression.text) && init.arguments.length === 1 ? bare(init.arguments[0]) : undefined;
+      if (ts.isObjectLiteralExpression(init)) table(init, new Set());
+      else if (call && ts.isObjectLiteralExpression(call)) table(call, new Set());
       else cannot(d.initializer, 'a table the check cannot follow');
     }
   return { count: pieces.length - before, problems };

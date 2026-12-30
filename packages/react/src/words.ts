@@ -7,7 +7,11 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 /* 을 after a final consonant, 를 after a vowel ("체크인을", "날짜를"); 을 for anything that is not Hangul */
 const objectParticle = (w: string) => { const c = w.trim().charCodeAt(w.trim().length - 1) - 0xac00; return c >= 0 && c < 11172 && c % 28 === 0 ? '를' : '을'; };
 
-const en = {
+/* the tables are shared by every component: frozen, so nothing can change them. Each call to freeze is marked pure,
+   so a bundle that uses none of the words (a server component calling niceTicks) leaves both tables out (#819) */
+const freeze = <T extends object>(o: T): T => { for (const v of Object.values(o)) if (v && typeof v === 'object') freeze(v); return Object.freeze(o); };
+
+const en = /* @__PURE__ */ freeze({
   /** the button that empties a field (TextField, SearchField, Combobox) */
   clear: 'Clear',
   /** the button that closes a panel (Drawer, the media viewer) */
@@ -320,12 +324,12 @@ const en = {
     required: 'Choose a date', requiredRange: 'Choose a start and end date',
     pick: 'Choose month and year', year: 'Year', month: 'Month', pickYear: 'Choose a year', pickMonth: 'Choose a month',
   },
-};
+});
 /** Every built-in word, in sections as the components use them: a string, or a function that builds the words from a
     number or a name. The keys are part of the public contract; the English and Korean wording is not. */
 export type Messages = typeof en;
 
-const ko: Messages = {
+const ko: Messages = /* @__PURE__ */ freeze({
   clear: '지우기', close: '닫기', cancel: '취소', back: '뒤로', dismiss: '닫기', loading: '불러오는 중',
   previous: '이전', next: '다음', search: '검색', tabs: '탭', statusBar: '상태 표시줄', progress: '진행률', resize: '크기 조절', resizePane: (label: string) => `${label} 크기 조절`,
   remove: (name) => (name ? `${name} 제거` : '제거'),
@@ -481,7 +485,7 @@ const ko: Messages = {
     required: '날짜를 선택하세요', requiredRange: '시작일과 종료일을 선택하세요',
     pick: '연도와 월 선택', year: '연도', month: '월', pickYear: '연도 선택', pickMonth: '월 선택',
   },
-};
+});
 
 /* a cache of what a locale tag works out to, kept small: tags can come from requests, and a server lives long */
 const cached = (work: (locale: string) => string) => {
@@ -501,10 +505,6 @@ const cached = (work: (locale: string) => string) => {
 export const languageOf = /* @__PURE__ */ cached((locale) => {
   try { return new Intl.Locale(locale.replace(/_/g, '-')).language.toLowerCase(); } catch { return locale.split(/[-_]/)[0].toLowerCase(); }
 });
-
-/* the tables are shared by every component: frozen, so nothing can change them */
-const freeze = <T extends object>(o: T): T => { for (const v of Object.values(o)) if (v && typeof v === 'object') freeze(v); return Object.freeze(o); };
-freeze(en); freeze(ko);
 
 /** the built-in words for a BCP 47 locale: Korean for 'ko', English for anything else */
 export const messagesFor = (locale: string): Messages => (languageOf(locale) === 'ko' ? ko : en);
