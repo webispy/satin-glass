@@ -1,16 +1,25 @@
 // node --test scripts/selection.test.mjs — what tests/e2e/affected.mjs picks for a pull request's CI (scripts/ci-plan.mjs),
 // for the cases that once picked nothing or too little: a change no suite could be traced to must widen, never pass
 // as empty. Path-level cases (--files with --base HEAD: no line of a source changes).
+// The cases ask the selection itself (`select`), over one component manifest: each used to start the command, which
+// builds the manifest anew, and the 41 of them took 200 s of CI's build job (#862). The command is started where it is
+// what is checked: its arguments and what it prints, `--broad`, the environment it hands to git.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { parse } from './components.mjs';
+import { manifest, parse } from './components.mjs';
+import { select } from '../tests/e2e/affected.mjs';
 
-const pick = (...files) => {
-  const r = spawnSync('node', ['tests/e2e/affected.mjs', '--json', '--base', 'HEAD', '--files', files.join(',')], { encoding: 'utf8' });
+/* the manifest of the working tree, frozen: a case that wrote to it would change what the next one reads */
+const frozen = (x) => { if (x && typeof x === 'object') { Object.values(x).forEach(frozen); Object.freeze(x); } return x; };
+const known = frozen(manifest());
+const pick = (...files) => select({ base: 'HEAD', files, known });
+/* the same through the command, `pnpm e2e:affected --json` as CI's plan runs it */
+const command = (args, env = {}) => {
+  const r = spawnSync('node', ['tests/e2e/affected.mjs', '--json', ...args], { encoding: 'utf8', env: { ...process.env, ...env } });
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout);
 };
@@ -71,6 +80,7 @@ test('a file traced by component and one by category: both picks, joined', () =>
   assert.equal(p.all, false);
   assert.ok(p.files.includes('spec/link.spec.mjs'), 'the suite changed');
   assert.ok(p.files.includes('spec/number.spec.mjs'), 'a controls suite');
+  assert.deepEqual(command(['--base', 'HEAD', '--files', 'tests/e2e/spec/link.spec.mjs,packages/core/styles/controls.css']), p, 'the command says the same');
 });
 test('a docs page: the suites that open it, and both languages', () => {
   const p = pick('apps/docs/src/pages/charts.tsx');
@@ -144,8 +154,7 @@ test('every page: the docs frame, a stylesheet, a fallback, a suite that walks p
     const p = pick(f, 'apps/docs/src/pages/charts.tsx');
     assert.equal(p.pages, null, `${f}: ${p.pages}`);
   }
-  const r = spawnSync('node', ['tests/e2e/affected.mjs', '--json', '--broad', '--base', 'HEAD', '--files', 'apps/docs/src/pages/charts.tsx'], { encoding: 'utf8' });
-  assert.equal(JSON.parse(r.stdout).pages, null, '--broad');
+  assert.equal(command(['--broad', '--base', 'HEAD', '--files', 'apps/docs/src/pages/charts.tsx']).pages, null, '--broad');
 });
 test('the runner refuses a page it does not know, and deals the sharded suites by the pages', () => {
   const list = (pages) => spawnSync('node', ['tests/e2e/run.mjs'], { encoding: 'utf8', env: { ...process.env, E2E_LIST: '1', E2E_ENGINES: 'chromium', E2E_FILES: 'spec/sweep.spec.mjs,spec/matrix.spec.mjs', E2E_PAGES: pages } });
@@ -259,8 +268,7 @@ test('Playwright Test\'s settings, fixtures or reporter changed: every spec, not
 test('a spec that covers every page (`covers: *`): once, every page, for a change by category; with --broad', () => {
   const p = pick('packages/core/styles/controls.css');
   assert.ok(p.broad.includes(SPEC), `${SPEC} in ${p.broad}`);
-  const r = spawnSync('node', ['tests/e2e/affected.mjs', '--json', '--broad', '--base', 'HEAD', '--files', 'apps/docs/src/pages/charts.tsx'], { encoding: 'utf8' });
-  assert.ok(JSON.parse(r.stdout).files.includes(SPEC), '--broad');
+  assert.ok(select({ base: 'HEAD', files: ['apps/docs/src/pages/charts.tsx'], wantBroad: true, known }).files.includes(SPEC), '--broad');
   const c = JSON.parse(spawnSync('node', ['tests/e2e/changed.mjs', '--json', '--files', 'packages/core/styles/controls.css'], { encoding: 'utf8' }).stdout);
   assert.ok(c.broad.includes(SPEC), `e2e:changed: ${c.broad}`);
 });
@@ -317,7 +325,7 @@ test('the docs frame (frame.tsx, docs.css): the visual baselines run, with every
 test('the overlays: their stylesheet, their components and the pages that show them pick the visual baselines', () => {
   assert.ok(pick('packages/core/styles/overlays.css').files.includes(VISUAL), 'overlays.css');
   for (const f of ['apps/docs/src/pages/components.tsx', 'apps/docs/src/pages/showcase.tsx']) assert.ok(pick(f).files.includes(VISUAL), f);
-  const m = JSON.parse(spawnSync('node', ['--input-type=module', '-e', "const { manifest } = await import('./scripts/components.mjs'); const m = manifest(); console.log(JSON.stringify({ routes: m.suiteRoutes['spec/visual.spec.mjs'], of: Object.keys(m.exports).filter((n) => m.exports[n].suites.includes('spec/visual.spec.mjs')) }))"], { encoding: 'utf8' }).stdout);
+  const m = { routes: known.suiteRoutes[VISUAL], of: Object.keys(known.exports).filter((n) => known.exports[n].suites.includes(VISUAL)) };
   for (const n of ['Dialog', 'Sheet', 'ActionSheet', 'Drawer', 'Menu', 'Popover', 'Toaster', 'useToast', 'Glass']) assert.ok(m.of.includes(n), `${n} in ${m.of}`);
   assert.deepEqual(m.routes, ['charts', 'conversation', 'lab', 'overlays', 'showcase', 'table'], 'the routes it opens, not every page');
 });
@@ -331,7 +339,7 @@ test('ALL_PAGES alone is not a walk: the visual spec picked does not widen the p
 });
 /* a real line of an export changed: a base made for the test (HEAD with that one line edited, written as git objects
    through an index of its own; the working tree and the repository's index are left alone), against the working tree */
-const lineChanged = (file, from, to, more = {}) => {
+const lineChanged = (file, from, to, more) => {
   /* an index of its own, and an author for the commit object (a CI runner has no git identity) */
   const env = { ...process.env, GIT_INDEX_FILE: join(mkdtempSync(join(tmpdir(), 'selection-')), 'index'), GIT_AUTHOR_NAME: 'selection.test', GIT_AUTHOR_EMAIL: 'selection.test@localhost', GIT_COMMITTER_NAME: 'selection.test', GIT_COMMITTER_EMAIL: 'selection.test@localhost' };
   const git = (args, input) => { const r = spawnSync('git', args, { encoding: 'utf8', env, input }); assert.equal(r.status, 0, r.stderr); return r.stdout.trim(); };
@@ -340,9 +348,8 @@ const lineChanged = (file, from, to, more = {}) => {
   const blob = git(['hash-object', '-w', '--stdin'], text.replace(from, to));
   git(['read-tree', 'HEAD']); git(['update-index', '--cacheinfo', `100644,${blob},${file}`]);
   const base = git(['commit-tree', git(['write-tree']), '-p', 'HEAD', '-m', 'selection.test: one line changed']);
-  const r = spawnSync('node', ['tests/e2e/affected.mjs', '--json', '--base', base, '--files', file], { encoding: 'utf8', env: { ...process.env, ...more } });
-  assert.equal(r.status, 0, r.stderr);
-  return JSON.parse(r.stdout);
+  /* with settings for git in the environment, the command is started with them */
+  return more ? command(['--base', base, '--files', file], more) : select({ base, files: [file], known });
 };
 test('an export its pictures show, changed by a line: the visual baselines run (MenuSeparator, Select)', () => {
   const sep = lineChanged('packages/react/src/overlays.tsx', `className={cx('sg-menu__sep', className)} role="separator" />`, `className={cx('sg-menu__sep', className)} role="separator" hidden />`);
