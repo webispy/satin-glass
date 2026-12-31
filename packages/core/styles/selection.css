@@ -4,7 +4,9 @@
    ============================================================================================ */
 /* ---- Checkbox & radio: a real <input> (forms, keyboard, screen readers) drawn as our own box ---- */
 .sg-check { position: relative; display: inline-flex; align-items: flex-start; gap: 10px; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
-.sg-check[data-disabled="true"] { cursor: default; opacity: 0.42; }
+/* disabled by its own option (data-disabled) or by a fieldset around it (#889): the input, its only child that can be,
+   is :disabled in both */
+.sg-check:is([data-disabled="true"], :has(> :disabled)) { cursor: default; opacity: 0.42; }
 .sg-check__input { position: absolute; z-index: 1; top: 1px; inset-inline-start: 0; opacity: 0; width: 22px; height: 22px; margin: 0; cursor: inherit; }   /* on top of the drawn box (at the start of the line, also right to left): the real input takes the click */
 .sg-check__box {
   --_error-line: 0px;   /* how far in an error's second line goes: none in an empty box (below) */
@@ -13,7 +15,7 @@
   transition: background-color var(--sg-duration-fast) ease, box-shadow var(--sg-duration-fast) ease, transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy);
 }
 .sg-check--radio .sg-check__box { border-radius: 50%; }
-.sg-check:active:not([data-disabled="true"]) .sg-check__box { transform: var(--_rm-none, scale(0.9)); transition-duration: var(--sg-duration-instant); }
+.sg-check:active:not([data-disabled="true"], :has(> :disabled)) .sg-check__box { transform: var(--_rm-none, scale(0.9)); transition-duration: var(--sg-duration-instant); }
 .sg-check__input:focus-visible + .sg-check__box { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
 /* under the pointer (over the box or its label) an empty box's ring darkens, as a button's surface does; a chosen
    box keeps its fill, which already says it is chosen (#303). Not on touch, not when disabled (by the control or a
@@ -59,7 +61,7 @@
 .sg-check-field--error { display: inline-flex; flex-direction: column; gap: 4px; min-width: 0; }
 .sg-check-field__error { padding-inline-start: 32px; font-size: var(--sg-text-caption-size); line-height: var(--sg-text-caption-line); color: var(--sg-danger-text); }
 .sg-check:not(:has(> .sg-check__text)) + .sg-check-field__error { padding-inline-start: 0; }
-.sg-check[data-disabled="true"] + .sg-check-field__error { opacity: 0.42; }
+.sg-check:is([data-disabled="true"], :has(> :disabled)) + .sg-check-field__error { opacity: 0.42; }
 .sg-radio-group { display: flex; flex-direction: column; gap: 12px; border: 0; margin: 0; padding: 0; min-width: 0; }
 .sg-radio-group--row { flex-direction: row; flex-wrap: wrap; gap: 12px 20px; }
 .sg-radio-group__legend { padding: 0; margin: 0 0 4px; font-size: 13px; line-height: 18px; font-weight: 620; color: var(--sg-label-secondary); }
@@ -94,15 +96,16 @@
 @media (forced-colors: active) {
   .sg-list.sg-choice-list.sg-choice-list--cells { outline: none; }
   .sg-choice-list--cells > .sg-list-row { outline: 1px solid CanvasText; outline-offset: -1px; }
-  .sg-choice-list--cells > .sg-list-row:has(> .sg-choice[aria-disabled="true"]) { outline-color: GrayText; }
+  .sg-choice-list--cells > .sg-list-row:has(> .sg-choice:is([aria-disabled="true"], :disabled)) { outline-color: GrayText; }
   .sg-choice-list--cells > .sg-list-row:has(> .sg-choice:focus-visible) { outline: none; }
   .sg-choice-list--columns:not(.sg-choice-list--cells) > .sg-list-row::before, .sg-choice-list--columns:not(.sg-choice-list--cells) > .sg-list-row:nth-child(1 of .sg-list-row:not([hidden]))::before,
   .sg-choice-list--columns:not(.sg-choice-list--cells) > .sg-list-row::after { background: CanvasText; }
 }
 .sg-choice__check { flex: none; width: 20px; height: 20px; color: var(--sg-accent-text); opacity: 0; transform: var(--_rm-none, scale(0.5)); transition: var(--_rm-fade-t, opacity var(--sg-duration-fast) ease, transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy)); }
 .sg-choice[aria-checked="true"] .sg-choice__check { opacity: 1; transform: none; }
-.sg-choice[aria-disabled="true"] { opacity: 0.42; cursor: default; }
-@media (hover: hover) { .sg-choice[aria-disabled="true"]:hover { background: none; } }
+/* an option's own `disabled` is aria-disabled; a fieldset around the list disables the buttons themselves (#889) */
+.sg-choice:is([aria-disabled="true"], :disabled) { opacity: 0.42; cursor: default; }
+@media (hover: hover) { .sg-choice:is([aria-disabled="true"], :disabled):hover { background: none; } }
 
 /* ---- Select: a field-like button (or an inline one, for list rows) and a listbox panel. The trigger holds a form
    field's value, so it is a groove like a text field beside it (8.1: a value typed or chosen goes into a groove); the
@@ -122,7 +125,7 @@
 .sg-field[data-invalid="true"] .sg-select { box-shadow: inset 0 0 0 1.5px var(--sg-danger); }
 .sg-field[data-invalid="true"] .sg-select:focus-visible, .sg-field[data-invalid="true"] .sg-select[aria-expanded="true"] { box-shadow: inset 0 0 0 1.5px var(--sg-danger), 0 0 0 4px var(--sg-danger-soft); }   /* as a field: focus keeps its halo in the error colour */
 .sg-select:disabled { opacity: 0.42; cursor: default; }
-.sg-field[data-disabled="true"] .sg-select:disabled { opacity: 1; }   /* the field is dimmed once already (0.42, as a text field), not twice */
+.sg-field:is([data-disabled="true"], :where(:has(> .sg-field__control > .sg-field__input:disabled, > .sg-field__control > .sg-combobox__values > .sg-field__input:disabled, > .sg-select:disabled))) .sg-select:disabled { opacity: 1; }   /* the field is dimmed once already (0.42, as a text field), not twice */
 .sg-select__value { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; overflow: hidden; }
 .sg-select__value > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sg-select__value svg { width: 18px; height: 18px; flex: none; }
@@ -199,6 +202,7 @@
 .sg-combobox__count { flex: none; display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: var(--sg-radius-full); background: var(--_accent-tint); box-shadow: var(--sg-selection-outline); color: var(--sg-accent-on-soft); font-size: 14px; font-weight: 560; font-variant-numeric: tabular-nums; }
 .sg-combobox__chip-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sg-combobox__chip-remove { appearance: none; border: 0; margin: 0; padding: 0; flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--sg-radius-full); background: none; color: inherit; cursor: pointer; }
+.sg-combobox__chip-remove:disabled { display: none; }   /* under a disabled fieldset, as with the field's own `disabled` (#889) */
 .sg-combobox__chip-remove svg { width: 14px; height: 14px; }
 @media (hover: hover) { .sg-combobox__chip-remove:hover { background: color-mix(in oklab, currentColor 14%, transparent); } }
 

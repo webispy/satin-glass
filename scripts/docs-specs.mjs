@@ -269,7 +269,13 @@ function stateOf(q) {
      [data-sg-prose-ignore])) has no condition: that is where it applies */
   if (/^:not\(/.test(q) && splitTop(q.slice(5, -1), /,/).every((a) => /\[class[\^*]=|\[data-sg-[a-z-]*ignore\]/.test(a))) return '';
   for (const [re, s] of STATES) if (re.test(q)) return /="?false"?\]$/.test(q) ? `not ${s}` : s;
+  /* disabled by a fieldset around it, which the control inside shows: .sg-check:has(> :disabled) (#889) */
+  /* …and nothing else asked of it: the selected tab disabled (:has(> .sg-tabs__tab[aria-selected="true"]:disabled))
+     stays as written */
+  if (/^:has\(/.test(q) && splitTop(q.slice(5, -1), /,/).every((a) => /:disabled$/.test(a.trim()) && !/[[:]/.test(a.trim().slice(0, -9).replace(/:(where|is)\(([^()]*)\)/g, '$2')))) return 'disabled';
   const not = /^:not\((.*)\)$/.exec(q);
+  /* not disabled in either way (:not([data-disabled="true"], :has(> :disabled))): the enabled default */
+  if (not && splitTop(not[1], /,/).every((a) => stateOf(a.trim()) === 'disabled')) return '';
   if (not && !/[\s,>+~]/.test(not[1]) && !/\.sg-/.test(not[1])) {
     const s = stateOf(not[1]);
     if (s === 'disabled' || s === 'not disabled') return '';   /* :not(:disabled): the enabled default */

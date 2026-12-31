@@ -1018,7 +1018,8 @@ describe('disabled pickers are dimmed once', () => {
     const { readFileSync } = await vi.importActual<{ readFileSync: (path: string, encoding: string) => string }>('node:fs');
     /* vite serves the file under /@fs */
     const css = readFileSync(new URL('../../core/styles/selection.css', import.meta.url).pathname.replace(/^\/@fs/, ''), 'utf8');
-    expect(css).toMatch(/\.sg-field\[data-disabled="true"\] \.sg-select:disabled \{ opacity: 1; \}/);
+    /* the field marked by its own option, or one whose control a fieldset around it disables (#889) */
+    expect(css).toMatch(/\.sg-field:is\(\[data-disabled="true"\], :where\(:has\([^{}]*> \.sg-select:disabled\)\)\) \.sg-select:disabled \{ opacity: 1; \}/);
     expect(css).not.toMatch(/\.sg-combobox__toggle:disabled \{[^}]*opacity/);
     /* …and every disabled picker sits in a field marked disabled, so the field's own dim applies */
     render(<>
