@@ -125,7 +125,7 @@ export function Showcase() {
       </Menu>
       <Popover open={!!info} onClose={() => setInfo(null)} anchor={info?.el} placement="left" aria-label={t({ en: 'Place details', ko: '장소 정보' })}>
         <Stack gap={2} style={{ width: 230 }}>
-          <Text variant="headline">{info?.name}</Text>
+          <Text as="h3" variant="headline">{info?.name}</Text>
           <Text variant="subhead" tone="secondary">{t({ en: 'Sunset today 6:42 PM · Parking · Pets welcome', ko: '오늘 일몰 18:42 · 주차 가능 · 반려동물 동반 가능' })}</Text>
           <Button size="sm" variant="filled" onClick={() => setInfo(null)} style={{ marginTop: 6 }}>{t({ en: 'Directions', ko: '길찾기' })}</Button>
         </Stack>
