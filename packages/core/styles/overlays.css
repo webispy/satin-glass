@@ -291,3 +291,9 @@ a.sg-menu__item { text-decoration: none; }
    window; a menu or popover already open follows its anchor. */
 @property --sg-scroll-lock-gap { syntax: "<length>"; inherits: true; initial-value: 0px; }
 .sg-toaster, .sg-toaster--bottom { right: var(--sg-scroll-lock-gap, 0px); }
+
+/* ---------------------------------------------------------------- print (R-492): the page, not what floats over it for a moment. The library's own layers
+   only: what an app puts in a Portal of its own is the app's to decide */
+@media print {
+  .sg-scrim, .sg-dialog-wrap, .sg-sheet-wrap, .sg-actionsheet-wrap, .sg-drawer-wrap, .sg-lift, .sg-portal--anchored, .sg-portal--toasts { display: none; }
+}

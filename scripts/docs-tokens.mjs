@@ -32,11 +32,12 @@ if (!existsSync(`${ROOT}${CSS}`)) stop(`${CSS} is not there; run \`pnpm build\` 
 const manifest = JSON.parse(read('scripts/components.json')).exports;
 const { palette, themes, defaultMotion } = await tsImport(`${ROOT}packages/tokens/src/index.ts`, import.meta.url);
 
-/* ---- the declarations of each selector, media queries (the system's settings) left out ---- */
+/* ---- the declarations of each selector, media queries (the system's settings, print) left out; the dark
+   themes' own are under `@media screen` alone, which every page on a screen is ---- */
 const rules = [], conditional = new Map();
 postcss.parse(read(CSS), { from: CSS }).walkRules((rule) => {
   if (rule.parent.type === 'rule') stop(`${CSS}: \`${rule.selector}\` is nested in \`${rule.parent.selector}\`, which this script does not read`);
-  if (rule.parent.type !== 'root') { rule.walkDecls(/^--sg-/, (d) => { conditional.set(d.prop, `@${rule.parent.name} ${rule.parent.params}`); }); return; }
+  if (rule.parent.type !== 'root' && !(rule.parent.name === 'media' && rule.parent.params === 'screen')) { rule.walkDecls(/^--sg-/, (d) => { conditional.set(d.prop, `@${rule.parent.name} ${rule.parent.params}`); }); return; }
   const decls = rule.nodes.filter((n) => n.type === 'decl');
   /* the private flags that say which theme is drawn (--_hc, --_light …) and a token left unset hold no value to list */
   if (rule.selector.startsWith(':where(') && decls.every((d) => d.prop.startsWith('--_') || d.value === 'initial')) return;

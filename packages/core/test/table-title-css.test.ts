@@ -9,7 +9,8 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const css = readFileSync(join(import.meta.dirname, '../styles/table.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+/* the screen's rules; print's, at the end of the sheet, apart */
+const [css, print = ''] = readFileSync(join(import.meta.dirname, '../styles/table.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').split(/^@media print \{/m);
 const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selector: m[1].trim().replace(/\s+/g, ' '), body: m[2] }));
 /* a rule written once: two with one selector would leave which of them wins to their order */
 const rule = (selector: string) => { const found = rules.filter((r) => r.selector === selector); expect(found.map((r) => r.selector)).toEqual([selector]); return found[0]?.body ?? ''; };
@@ -49,5 +50,8 @@ describe('DataTable: a column title', () => {
     const others = rules.filter((r) => /\.sg-table__title(?![a-z])/.test(r.selector) && !['.sg-table__title', '.sg-table__title:has(:focus-visible)'].includes(r.selector));
     expect(others.map((r) => r.selector)).toContain('.sg-table__title--term');
     expect(others.flatMap((r) => BREAKS.filter((p) => decl(r.body, p) !== undefined).map((p) => `${r.selector} { ${p} }`))).toEqual([]);
+  });
+  it('on paper is whole: nothing to point at says what an ellipsis hides (R-492)', () => {
+    expect(print).toMatch(/\.sg-table__title \{ overflow-wrap: break-word; overflow: visible; \}/);
   });
 });

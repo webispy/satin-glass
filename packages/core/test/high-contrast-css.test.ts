@@ -54,7 +54,7 @@ describe('high contrast is decided at the nearest boundary (#608, R-098)', () =>
     expect(bodies(tokens, more)).toEqual(['--_hc: ; --_std: initial;']);
     expect(tokens).toContain(`@media (prefers-contrast: more) { ${sysMore} { --_hc: ; --_std: initial; } }`);
     expect(bodies(tokens, dark)).toEqual(['--_light: ; --_dark: initial;']);
-    expect(tokens).toContain(`@media (prefers-color-scheme: dark) { ${sysDark} { --_light: ; --_dark: initial; } }`);
+    expect(tokens).toContain(`@media screen and (prefers-color-scheme: dark) { ${sysDark} { --_light: ; --_dark: initial; } }`);
   });
 });
 

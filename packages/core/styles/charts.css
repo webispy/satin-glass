@@ -453,3 +453,20 @@ button.sg-ribbonchart__row:active:not(:disabled) { box-shadow: inset 0 0 0 1.5px
   .sg-ribbonchart__row[data-tone="carried"] { border-block: 1px solid CanvasText; } .sg-ribbonchart__row:is([data-tone="added"], [data-tone="returned"]) { border-inline-start-color: Highlight; } .sg-ribbonchart__row[data-tone="changed"] { border-inline-start: 3px double CanvasText; }
   .sg-ribbonchart__row.is-mark.is-mark { forced-color-adjust: none; } .sg-ribbonchart__row.is-mark.is-mark:not([data-tone="carried"]) { background: GrayText; } .sg-ribbonchart__row.is-mark.is-mark[data-tone="added"] { background: Highlight; }
 }
+
+/* ---------------------------------------------------------------- print (R-492): the colours that name a series or draw a value outside the SVG; a figure on one
+   sheet, and a chart measured for the screen scaled to a narrower column */
+@media print {
+  .sg-chart__swatch, .sg-barmeter, .sg-barmeter__fill, .sg-meter__track, .sg-meter__fill, .sg-interval > *, .sg-heatmap__swatch, .sg-heatmap__cell, .sg-donut__legend li > * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .sg-stat { outline: 1px solid var(--sg-separator); outline-offset: -1px; }
+  .sg-stat, .sg-chart, .sg-donut { break-inside: avoid; }
+  .sg-chart__plot > svg[viewBox] { max-width: 100%; height: auto; }
+  .sg-sparkline > svg { max-width: 100%; }
+  .sg-chart__tip { display: none; }
+  /* a chart printed as soon as it is mounted has its whole data: !important, which an animation does not override, ends its entrance */
+  .sg-chart [data-draw], .sg-sparkline [data-draw] { stroke-dashoffset: 0 !important; }
+  .sg-chart :is([data-sg-fadein], [data-fade], g[data-vi]), .sg-sparkline :is([data-sg-fadein], [data-fade]) { opacity: 1 !important; }
+  .sg-spanchart__frame, .sg-spanchart__caption:not([opacity]), .sg-spanchart__now, .sg-spanchart__now-text { opacity: 1 !important; }   /* (a caption with an opacity of its own is on its way out) */
+  .sg-chart__col, .sg-chart__bar, .sg-chart [data-pop], .sg-spanchart g[data-sid] { transform: none !important; }
+  .sg-donut [data-rings] { opacity: 1 !important; transform: none !important; }
+}

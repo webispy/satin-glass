@@ -71,6 +71,7 @@
     { "en": "script", "ko": "문자 체계", "avoid": ["스크립트"], "note": "a writing system (Latin, Han) in a language tag; 스크립트 stays right for code" },
     { "en": "minify", "ko": "minify", "avoid": ["축소", "압축"], "note": "shrinking a stylesheet or script by its spelling; 압축 is gzip or Brotli on the wire" },
     { "en": "grid", "ko": "그리드", "avoid": ["격자"], "note": "the Grid layout; 격자 stays right for a chart's gridlines or a pixel grid" },
+    { "en": "printing", "ko": "인쇄", "avoid": ["프린트"] },
     { "en": "container", "ko": "컨테이너", "note": "the Container layout, and the box a container query measures" }
   ],
   "names": [

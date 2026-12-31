@@ -3,7 +3,7 @@
    request in each state of the system, read from the built tokens.css as the cascade would. The browser's own answer, with
    every token compared, is measured outside the unit tests. */
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { themes, type ThemeName } from '@satin-glass/tokens';
 
@@ -11,8 +11,8 @@ const css = readFileSync(createRequire(import.meta.url).resolve('@satin-glass/to
 /* every rule in order, with the query it is under */
 const rules: { media: string; selectors: string[]; body: string }[] = [];
 for (const m of css.matchAll(/@media ([^{]+?) \{\s*([^{}]+?) \{([^{}]*)\}\s*\}|([^{}]+?) \{([^{}]*)\}/g)) rules.push({ media: m[1] ?? '', selectors: (m[2] ?? m[4]).trim().split(/,\s*/), body: m[3] ?? m[5] });
-type System = { dark: boolean; more: boolean };
-const applies = (media: string, s: System) => media.split(' and ').filter(Boolean).every((q) => (q === '(prefers-color-scheme: dark)' ? s.dark : q === '(prefers-contrast: more)' ? s.more : false));
+type System = { dark: boolean; more: boolean; print?: boolean };
+const applies = (media: string, s: System) => media.split(' and ').filter(Boolean).every((q) => (q === 'screen' ? !s.print : q === 'print' ? !!s.print : q === '(prefers-color-scheme: dark)' ? s.dark : q === '(prefers-contrast: more)' ? s.more : false));
 /* what the last matching rule of the highest weight says of a token */
 const token = (attrs: Record<string, string> | null, s: System, name: string) => {
   const el = document(attrs); let best = -1, value: string | undefined;
@@ -58,7 +58,25 @@ describe('a theme left to the system takes the tokens of the theme the system se
       }
     });
   }
+  it('prints the light themes, high contrast kept, whatever was asked and wherever the element is (R-492)', () => {
+    for (const s of STATES.map((x) => ({ ...x, print: true }))) for (const mode of ['light', 'dark', 'system']) for (const contrast of ['standard', 'more', 'system']) {
+      const more = contrast === 'more' || (contrast === 'system' && s.more), on = more ? 'light-hc' : 'light';
+      /* a theme forced in both is written by its name */
+      const attrs = mode !== 'system' && contrast !== 'system' ? forced(`${mode}${contrast === 'more' ? '-hc' : ''}` as ThemeName) : { 'data-sg-theme': 'system', 'data-sg-mode': mode, 'data-sg-contrast': contrast };
+      for (const a of mode === 'system' && contrast === 'system' ? [attrs, null] : [attrs]) {
+        for (const [k, v] of Object.entries(themes[on])) if (!DEPTH.includes(k)) expect(token(a, s, k), `${mode}, ${contrast}: ${k}`).toBe(String(v));
+        /* no shadows: high contrast's outlines stay, and otherwise what is raised has a line */
+        for (const k of DEPTH) expect(token(a, s, k), `${mode}, ${contrast}: ${k}`).toBe(token(forced(on), { dark: false, more: false, print: true }, k));
+        expect(token(a, s, 'shadow-md')).toBe('0 0 0 0 transparent');
+        expect([token(a, s, 'depth-inset'), token(a, s, 'depth-raised')]).toEqual(more ? ['inset 0 0 0 1px var(--sg-separator-strong)', 'inset 0 0 0 1.5px var(--sg-label)'] : ['0 0 0 0 transparent', 'inset 0 0 0 1px var(--sg-separator-strong)']);
+      }
+    }
+  });
   it('weighs what a forced theme does, so an app\'s rule on the provider\'s class wins over both', () => {
     for (const r of rules) if (!/^\s*--_(hc|light):/.test(r.body)) for (const s of r.selectors) if (s.includes('"system"') && !/grooves|motion/.test(s)) expect(s, s).toMatch(/^\[data-sg-theme="system"\](:where\([^)]*\))?$/);
+  });
+  it('has every rule for the system\'s dark for the screen alone, in the component sheets too (R-492)', () => {
+    const dir = new URL('../styles/', import.meta.url), sheets = readdirSync(dir).filter((f) => f.endsWith('.css')).map((f) => readFileSync(new URL(f, dir), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''));
+    for (const m of [css, ...sheets].flatMap((x) => [...x.matchAll(/@media ([^{]*prefers-color-scheme: dark[^{]*)/g)])) expect(m[1]).toMatch(/^screen and /);
   });
 });

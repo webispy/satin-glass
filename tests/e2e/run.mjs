@@ -153,6 +153,8 @@ if (!QUICK && !PICKED && !ONLY && !process.env.E2E_CHANGED && ENGINES.includes('
 perEngine(checks, 'data components & dashboard', 'spec/data.spec.mjs');
 perEngine(checks, 'focus ring contrast: stepper, loading table', 'spec/ring-contrast.spec.mjs');
 perEngine(checks, 'settings decide at the nearest boundary', 'spec/settings.spec.mjs');
+/* on paper (#890): the styles in every engine, the sheets themselves in Chromium, which alone writes a PDF */
+perEngine(checks, 'print', 'spec/print.spec.mjs');
 perEngine(checks, 'A2UI gallery', 'spec/a2ui.spec.mjs');
 perEngine(checks, 'A2UI Satin catalog', 'spec/a2ui-satin.spec.mjs');
 perEngine(checks, 'A2UI agent components', 'spec/a2ui-agent.spec.mjs');

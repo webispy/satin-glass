@@ -134,7 +134,7 @@
 /* the band's light, set where a theme starts, so the nearest theme decides; with none, the system's:
    a light page sets nothing, and the band above has its own light */
 :where([data-sg-theme]) { --sg-skeleton-light: var(--_light, rgba(255, 255, 255, 0.55))var(--_dark, rgba(255, 255, 255, 0.09)); }
-@media (prefers-color-scheme: dark) { :where(:root:not([data-sg-theme])) { --sg-skeleton-light: rgba(255, 255, 255, 0.09); } }
+@media screen and (prefers-color-scheme: dark) { :where(:root:not([data-sg-theme])) { --sg-skeleton-light: rgba(255, 255, 255, 0.09); } }
 /* high contrast: a visible outline so the placeholder reads as a shape */
 @keyframes sg-skeleton-sweep { 0% { transform: translateX(-100%); } 70%, 100% { transform: translateX(100%); } }
 @keyframes sg-skeleton-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
@@ -410,3 +410,15 @@
 .sg-card:not(.sg-card--interactive, [hidden]):has(> .sg-scroll--fill:not([hidden])) { display: flex; flex-direction: column; }
 .sg-card > .sg-scroll--fill { --_sr: var(--sg-radius-lg); }
 .sg-card > :not(.sg-scroll--fill):is(:has(~ .sg-scroll--fill), .sg-scroll--fill ~ *) { flex: none; }
+
+/* ---------------------------------------------------------------- print (R-492): a surface keeps an edge and cuts nothing off: a browser narrows a page
+   to what stands out of it. A card starts on the next sheet rather than being cut, but for one with a table, which goes
+   on over the sheets */
+@media print {
+  .sg-card, .sg-list { outline: 1px solid var(--sg-separator); outline-offset: -1px; }
+  .sg-card { overflow: visible; }
+  .sg-card:not(:has(.sg-table)) { break-inside: avoid; }
+  .sg-list > * { break-inside: avoid; }
+  .sg-media { display: none; }
+  .sg-timeline__marker, .sg-timeline__marker::before, .sg-timeline__marker::after { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

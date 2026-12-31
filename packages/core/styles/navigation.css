@@ -413,17 +413,21 @@ a.sg-crumb__item:active, button.sg-crumb__item:active { background: var(--sg-fil
 .sg-appbar__title:has(:focus-visible:not([data-sg-nav-title])) { padding: 4px; margin: -4px; }
 /* and while it has a visible focus the two titles change over at once, where they are equally visible: faded, the ring
    was about 15 % opaque there */
-.sg-appbar[data-large="true"]:has(.sg-appbar__title :focus-visible:not([data-sg-nav-title])) > .sg-appbar__bar > .sg-appbar__title { opacity: 1; }
-.sg-appbar[data-large="true"][data-large-shown]:has(.sg-appbar__title :focus-visible:not([data-sg-nav-title])) > .sg-appbar__bar > .sg-appbar__title { opacity: 0; }
-.sg-appbar[data-large="true"]:has(.sg-appbar__title :focus-visible:not([data-sg-nav-title])) + .sg-appbar__large { opacity: 0; }
-.sg-appbar[data-large="true"][data-large-shown]:has(.sg-appbar__title :focus-visible:not([data-sg-nav-title])) + .sg-appbar__large { opacity: 1; }
+@media screen {   /* (paper has its large title whole, whatever is focused) */
+  .sg-appbar[data-large="true"]:has(.sg-appbar__title :focus-visible:not([data-sg-nav-title])) > .sg-appbar__bar > .sg-appbar__title { opacity: 1; }
+  .sg-appbar[data-large="true"][data-large-shown]:has(.sg-appbar__title :focus-visible:not([data-sg-nav-title])) > .sg-appbar__bar > .sg-appbar__title { opacity: 0; }
+  .sg-appbar[data-large="true"]:has(.sg-appbar__title :focus-visible:not([data-sg-nav-title])) + .sg-appbar__large { opacity: 0; }
+  .sg-appbar[data-large="true"][data-large-shown]:has(.sg-appbar__title :focus-visible:not([data-sg-nav-title])) + .sg-appbar__large { opacity: 1; }
+}
 .sg-appbar[data-large-shown] + .sg-appbar__large [data-sg-ring] { outline: var(--sg-focus-outline); outline-offset: 1px; border-radius: var(--sg-radius-xs); }
 /* while the title holds a visible focus, the hand-over fades what the titles hold (the span inside), not the box the
    ring is drawn round: at the crossover both titles are about 15 % opaque, and the ring was too (#605 R-297) */
-.sg-appbar[data-large="true"] > .sg-appbar__bar > .sg-appbar__title:has(> [data-sg-nav-title]:focus-visible),
-.sg-appbar:has(> .sg-appbar__bar > .sg-appbar__title > [data-sg-nav-title]:focus-visible) + .sg-appbar__large { opacity: 1; }
-.sg-appbar[data-large="true"] [data-sg-nav-title]:focus-visible > span { opacity: clamp(0, calc((var(--_p, 0) - 0.45) / 0.55), 1); }
-.sg-appbar:has(> .sg-appbar__bar > .sg-appbar__title > [data-sg-nav-title]:focus-visible) + .sg-appbar__large > [data-sg-nav-copy] > span { opacity: clamp(0, calc(1 - var(--_p, 0) * 1.6), 1); }
+@media screen {
+  .sg-appbar[data-large="true"] > .sg-appbar__bar > .sg-appbar__title:has(> [data-sg-nav-title]:focus-visible),
+  .sg-appbar:has(> .sg-appbar__bar > .sg-appbar__title > [data-sg-nav-title]:focus-visible) + .sg-appbar__large { opacity: 1; }
+  .sg-appbar[data-large="true"] [data-sg-nav-title]:focus-visible > span { opacity: clamp(0, calc((var(--_p, 0) - 0.45) / 0.55), 1); }
+  .sg-appbar:has(> .sg-appbar__bar > .sg-appbar__title > [data-sg-nav-title]:focus-visible) + .sg-appbar__large > [data-sg-nav-copy] > span { opacity: clamp(0, calc(1 - var(--_p, 0) * 1.6), 1); }
+}
 /* a title too long for its room ends in its own ellipsis, drawn by the span that fades, so its box, and the ring, are
    as wide as what shows */
 .sg-appbar__title > [data-sg-nav-title], .sg-appbar__large > [data-sg-nav-copy] { display: inline-block; max-width: 100%; vertical-align: top; }
@@ -602,4 +606,14 @@ a.sg-crumb__item:active, button.sg-crumb__item:active { background: var(--sg-fil
   /* the held drop's tint and the high-contrast themes' transparent one are overridden: :is() matches their weight */
   :is(.sg-tabbar__track, [data-sg-theme] .sg-tabbar__track[data-sg-pressing]) .sg-tabbar__indicator { background: none; box-shadow: none; outline: 2px solid Highlight; outline-offset: -2px; }
   .sg-tabbar__track:is([data-sg-more-start], [data-sg-more-end]) { -webkit-mask-image: none; mask-image: none; }
+}
+
+/* ---------------------------------------------------------------- print (R-492): the bar once, at its place, with its large title whole; no fades, and the
+   current tab's line in its colour */
+@media print {
+  .sg-appbar { position: static; }
+  .sg-appbar.sg-appbar.sg-appbar + .sg-appbar__large { opacity: 1; overflow: visible; white-space: normal; }
+  .sg-appbar[data-large="true"] .sg-appbar__title { opacity: 0; }
+  .sg-scroll-fade { display: none; }
+  .sg-tabs__indicator, .sg-pagination__page[aria-current="page"] { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

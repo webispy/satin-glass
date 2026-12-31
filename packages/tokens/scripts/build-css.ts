@@ -83,7 +83,9 @@ out.push(':root, [data-sg-theme] {', ...depth, '}');
    the page with no theme on its root, which follows the system in both */
 const NONE = ':root:not([data-sg-theme])';
 const asked = (a: { mode?: string; contrast?: string }) => `[data-sg-theme="system"]:where(${Object.entries(a).map(([k, v]) => `[data-sg-${k}="${v}"]`).join('')})`;
-const DARK = '(prefers-color-scheme: dark)', MORE = '(prefers-contrast: more)';
+/* Paper is white, and a browser prints no backgrounds unless asked to: print takes the light themes whatever is on screen
+   (R-492), so every dark rule is for the screen, and the light ones, which come first, are for every theme element */
+const DARK = 'screen and (prefers-color-scheme: dark)', MORE = '(prefers-contrast: more)';
 /* dark: what stands up is lit on its top edge, and a groove is shaded deep inside its top, with a lit lip at the bottom
    and a faint rim (the light inset shadow alone vanished, and the groove's lighter tint read as raised) */
 const darkDepth = [
@@ -93,8 +95,11 @@ const darkDepth = [
   /* the rim keeps a groove's edge where it cannot be darker than what it is cut into (straight into the page) */
   decl('depth-inset', 'inset 0 0 0 1px rgba(255, 255, 255, 0.1), inset 0 -1px 0 rgba(255, 255, 255, 0.08), inset 0 1px 2px rgba(0, 0, 0, 0.55), inset 0 2px 6px rgba(0, 0, 0, 0.28)'),
 ];
-out.push(`[data-sg-theme="dark"], ${asked({ mode: 'dark' })} {`, ...darkDepth, '}');
-out.push('[data-sg-theme="dark-hc"] {', decl('depth-raised-bg', 'var(--sg-fill-strong)'), '}');
+out.push('@media screen {', `  [data-sg-theme="dark"], ${asked({ mode: 'dark' })} {`, ...darkDepth.map((d) => '  ' + d), '  }', '}');
+out.push('@media screen {', '  [data-sg-theme="dark-hc"] {', '  ' + decl('depth-raised-bg', 'var(--sg-fill-strong)'), '  }', '}');
+/* print: no shadows, which come out as grey boxes. What is raised has a line; a surface has one in core's print rules */
+out.push('@media print {', '  :root, [data-sg-theme] {', ...['shadow-sm', 'shadow-md', 'shadow-lg', 'depth-inset', 'depth-raised-accent', 'depth-raised-edge'].map((k) => '  ' + decl(k, '0 0 0 0 transparent')),
+  ...['depth-raised', 'depth-thumb'].map((k) => '  ' + decl(k, 'inset 0 0 0 1px var(--sg-separator-strong)')), '  }', '}');
 out.push(`@media ${DARK} {`, `  ${NONE}, ${asked({ mode: 'system' })} {`, ...darkDepth.map((d) => '  ' + d), '  }', '}');
 /* high contrast: depth turns into outlines, so every groove, knob and chosen thing keeps a visible edge (3:1 for
    non-text) through the same tokens — no component needs its own high-contrast rule */
@@ -145,8 +150,8 @@ out.push(
   ':where(:root, [data-sg-theme]) { --_hc: initial; --_std: ; --_light: initial; --_dark: ; }',
   ':where([data-sg-theme$="-hc"], [data-sg-theme="system"][data-sg-contrast="more"]) { --_hc: ; --_std: initial; }',
   '@media (prefers-contrast: more) { :where(:root:not([data-sg-theme]), [data-sg-theme="system"][data-sg-contrast="system"]) { --_hc: ; --_std: initial; } }',
-  ':where([data-sg-theme^="dark"], [data-sg-theme="system"][data-sg-mode="dark"]) { --_light: ; --_dark: initial; }',
-  '@media (prefers-color-scheme: dark) { :where(:root:not([data-sg-theme]), [data-sg-theme="system"][data-sg-mode="system"]) { --_light: ; --_dark: initial; } }',
+  '@media screen { :where([data-sg-theme^="dark"], [data-sg-theme="system"][data-sg-mode="dark"]) { --_light: ; --_dark: initial; } }',
+  '@media screen and (prefers-color-scheme: dark) { :where(:root:not([data-sg-theme]), [data-sg-theme="system"][data-sg-mode="system"]) { --_light: ; --_dark: initial; } }',
 );
 
 /* --sg-accent-mark is the accent of what shows a state or a line with no text on it to say so (a switch, a tick, a chosen
@@ -160,18 +165,18 @@ const block = (sel: string, t: ThemeName, scheme: 'light' | 'dark') =>
 
 /* the four themes. Every block sets the same tokens and, on any one element, weighs the same, so of the blocks an
    element matches the last decides: light first, then dark, then the high contrasts */
-out.push(block(':root, [data-sg-theme="light"], [data-sg-theme="system"]', 'light', 'light'));
-out.push(block(`[data-sg-theme="dark"], ${asked({ mode: 'dark' })}`, 'dark', 'dark'));
-out.push(block(`[data-sg-theme="light-hc"], ${asked({ contrast: 'more' })}`, 'light-hc', 'light'));
-out.push(block('[data-sg-theme="dark-hc"]', 'dark-hc', 'dark'));
 /* what follows the system. Dark high contrast is reached in three ways, each under its own query, so its block is there
    three times: together, where a compressor writes the second and third as references to the first */
 const sys = (q: string, sel: string, t: ThemeName, scheme: 'light' | 'dark') =>
   `@media ${q} {\n${block(sel, t, scheme).replace(/^/gm, '  ')}\n}`;
+out.push(block(':root, [data-sg-theme]', 'light', 'light'));
+out.push(sys('screen', `[data-sg-theme="dark"], ${asked({ mode: 'dark' })}`, 'dark', 'dark'));
+out.push(block(`[data-sg-theme$="-hc"], ${asked({ contrast: 'more' })}`, 'light-hc', 'light'));
+out.push(sys('screen', '[data-sg-theme="dark-hc"]', 'dark-hc', 'dark'));
 out.push(sys(DARK, `${NONE}, ${asked({ mode: 'system' })}`, 'dark', 'dark'));
-out.push(sys(MORE, `${NONE}, ${asked({ mode: 'system', contrast: 'system' })}, ${asked({ mode: 'light' })}`, 'light-hc', 'light'));
-out.push(sys(`${MORE} and ${DARK}`, `${NONE}, ${asked({ mode: 'system', contrast: 'system' })}`, 'dark-hc', 'dark'));
-out.push(sys(MORE, asked({ mode: 'dark' }), 'dark-hc', 'dark'));
+out.push(sys(MORE, `${NONE}, ${asked({ mode: 'system', contrast: 'system' })}, ${asked({ mode: 'light' })}, ${asked({ mode: 'dark' })}`, 'light-hc', 'light'));
+out.push(sys(`${DARK} and ${MORE}`, `${NONE}, ${asked({ mode: 'system', contrast: 'system' })}`, 'dark-hc', 'dark'));
+out.push(sys(`screen and ${MORE}`, asked({ mode: 'dark' }), 'dark-hc', 'dark'));
 out.push(sys(DARK, asked({ mode: 'system', contrast: 'more' }), 'dark-hc', 'dark'));
 
 mkdirSync(new URL('../dist/', import.meta.url), { recursive: true });
