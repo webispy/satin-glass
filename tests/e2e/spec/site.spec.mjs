@@ -13,6 +13,8 @@
 //     beside it without moving it
 //   · the reference's rail: its search narrows the entries, says when nothing matches, the open entry is marked and
 //     brought into view as entries open; a former API tab's list starts whole
+//   · the gallery's sidebar: the open page's row comes into the list's view as a page opens, and a row in view that is
+//     pressed leaves the list where it was
 //   · the reference's index: components, types, hooks and functions, each a section; its search and category narrow
 //     them all; Back from an entry puts the focus on its row; a hook, a type alias and a declarative child (Tab) open
 //     directly with what their kind has; on a phone a long signature or definition wraps inside its block
@@ -409,6 +411,36 @@ test('reference rail: search, the open entry, a former API tab', async ({ newPag
 
 /* ---- the reference's index: the components, the types, the hooks and the functions, each a section; its search and
    its category narrow them all; Back from an entry of any kind puts the focus on its row ---- */
+/* the gallery's list is taller than a 720 px window: the open page's row comes into its view (#892, R-553) */
+test('gallery sidebar: the open page\'s row is in the list\'s view', async ({ newPage }) => {
+  const p = await open(newPage, `${pw.GALLERY}/${withQ('lang=ko')}#/dashboard`, { width: 1280, height: 720 });
+  const SEL = '.docs__nav .sg-sidebar__item[aria-current="page"]';
+  const row = () => p.evaluate((sel) => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(), n = e.closest('nav'), b = n.getBoundingClientRect(); return { href: e.getAttribute('href'), inView: r.top >= b.top && r.bottom <= b.bottom, top: Math.round(n.scrollTop), more: n.scrollHeight > n.clientHeight }; }, SEL);
+  await pw.until(p, (sel) => document.querySelector(sel)?.getAttribute('href')?.endsWith('/dashboard'), SEL); await pw.quiet(p);
+  const v0 = await row();
+  check('gallery sidebar: opened on a page far down a list that scrolls, its row is in view', v0?.href === '#/dashboard' && v0.more && v0.inView && v0.top > 0, JSON.stringify(v0));
+  /* another page opened by its address, as a link in a page, Back and Forward do: the first, then the last */
+  for (const id of ['material', 'a2ui']) {
+    await p.evaluate((h) => { location.hash = h; }, `#/${id}`);
+    await pw.until(p, ([sel, id]) => document.querySelector(sel)?.getAttribute('href')?.endsWith(`/${id}`), [SEL, id]); await pw.quiet(p);
+    const v = await row();
+    check(`gallery sidebar: opening ${id} brings its row into view`, v?.href === `#/${id}` && v.inView, JSON.stringify(v));
+  }
+  /* a row in view, pressed: the list stays where the reader had it */
+  const at = await p.evaluate(() => { const n = document.querySelector('.docs__nav nav'), b = n.getBoundingClientRect(); const e = [...n.querySelectorAll('.sg-sidebar__item:not([aria-current])')].find((x) => { const r = x.getBoundingClientRect(); return r.top >= b.top + 40 && r.bottom <= b.bottom - 40; }); e?.setAttribute('data-fx-row', ''); return e ? { href: e.getAttribute('href'), top: Math.round(n.scrollTop) } : null; });
+  check('gallery sidebar: a row in view, other than the open page\'s, to press', at !== null, JSON.stringify(at));
+  await p.locator('[data-fx-row]').click();
+  await pw.until(p, ([sel, href]) => document.querySelector(sel)?.getAttribute('href') === href, [SEL, at?.href]); await pw.quiet(p);
+  const v1 = await row();
+  check('gallery sidebar: pressing a row in view does not move the list', at && v1?.href === at.href && v1.top === at.top && v1.inView, JSON.stringify({ at, v1 }));
+  /* the window made shorter: the row is still in view */
+  await p.evaluate((h) => { location.hash = h; }, '#/a2ui');
+  await pw.until(p, (sel) => document.querySelector(sel)?.getAttribute('href') === '#/a2ui', SEL); await pw.quiet(p);
+  await p.setViewportSize({ width: 1280, height: 560 }); await pw.quiet(p);
+  const v2 = await row();
+  check('gallery sidebar: in a window made shorter the row is still in view', v2?.href === '#/a2ui' && v2.inView, JSON.stringify(v2));
+});
+
 test('reference index: sections, search, category, Back to the row', async ({ newPage }) => {
   const p = await open(newPage, `${pw.REFERENCE}/${withQ('lang=ko')}#/`);
   const index = () => p.evaluate(() => ({
