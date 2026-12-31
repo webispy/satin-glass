@@ -9,7 +9,8 @@
 // when it cannot narrow). The suites picked are split into one to eight jobs by their estimated time, which counts
 // the pages.
 // On main, and when run by hand, the full run split by engine as before: Chromium with the setting variants and
-// English in six jobs, WebKit and Firefox in five each, one suite at a time.
+// English in six jobs, WebKit and Firefox in five each: Firefox two suites of checks at a time and its motion
+// suites one, WebKit one suite at a time.
 //
 // `--inert`, first and without the workspace installed: on a pull request whose every changed file is prose the suites
 // never read (Markdown, docs/, LICENSE, the issue and pull request templates), writes `inert=1`, so CI skips the
@@ -33,8 +34,13 @@ if (process.argv.includes('--inert')) {
   process.exit(0);
 }
 const of = { chromium: 6, webkit: 5, firefox: 5 };
-/* WebKit and Firefox draw slower on a shared runner: one suite at a time there, in more jobs */
-const jobs = { webkit: '1', firefox: '1' };
+/* WebKit and Firefox draw slower on a shared runner: their motion suites run one at a time there, in more jobs.
+   The suites of checks (those that count frames are with the motion suites: run.mjs): two at a time in Firefox,
+   whose five jobs then took 3,747 s for 5,868 s (run 52870504903 against 52864473366, one commit apart), no suite
+   failing first. Not in WebKit: two of the suites that walk every page took more than twice as long each side by
+   side, and one ran out of its time (#862) */
+const jobs = { webkit: '1', firefox: '2' };
+const motion = { webkit: '1', firefox: '1' };
 /* Left out permanently, not while waiting for a fix: WebKit on the Linux runner stops drawing for 60-200 ms as each
    wheel turn starts and draws frames far apart after it (Chromium and Firefox on the same runner draw every 16.7 ms).
    The wheel lens's squeeze is a spring that advances at most 1/30 s a frame (wheel.tsx), while its hold ends on the
@@ -73,13 +79,13 @@ if (pr) {
   const secs = +count[2];
   const n = Math.max(1, Math.min(8, Math.ceil(secs / 300)));
   console.log(`~${secs}s of suite time: ${n} job(s)`);
-  include = Array.from({ length: n }, (_, i) => ({ engine: 'chromium', shard: i + 1, of: n, full: '', jobs: '', skip: '', files, broad, pages }));
+  include = Array.from({ length: n }, (_, i) => ({ engine: 'chromium', shard: i + 1, of: n, full: '', jobs: '', motion: '', skip: '', files, broad, pages }));
 } else {
   /* the input by hand: each engine once, and only ones there are */
   const asked = [...new Set((process.env.ENGINES || 'chromium,webkit,firefox').split(',').map((s) => s.trim()).filter(Boolean))];
   const unknown = asked.filter((e) => !(e in of));
   if (unknown.length || !asked.length) { console.error(`engines: ${unknown.join(', ') || 'none given'}; choose from ${Object.keys(of).join(', ')}`); process.exit(1); }
-  include = asked.flatMap((engine) => Array.from({ length: of[engine] }, (_, i) => ({ engine, shard: i + 1, of: of[engine], full: '1', jobs: jobs[engine] ?? '', skip: skip[engine] ?? '', files: '', broad: '', pages: '' })));
+  include = asked.flatMap((engine) => Array.from({ length: of[engine] }, (_, i) => ({ engine, shard: i + 1, of: of[engine], full: '1', jobs: jobs[engine] ?? '', motion: motion[engine] ?? '', skip: skip[engine] ?? '', files: '', broad: '', pages: '' })));
 }
 out('matrix', JSON.stringify({ include })); out('run', '1');
 console.log(include.map((j) => `${j.engine} ${j.shard}/${j.of}`).join('\n'));

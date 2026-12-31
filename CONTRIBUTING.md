@@ -292,8 +292,8 @@ workflows that run no suite) runs no e2e jobs; the others run in one to eight jo
 for `main` unless the pull request's changes pick them; when what it changes reaches only some pages (a docs page,
 an export not in the docs frame), they walk only those (`E2E_PAGES`, set from the plan's `pages`), and the estimate
 that sizes the jobs counts the pages. On `main` it runs the full run, split by engine into jobs that run side by side: Chromium
-with the setting variants and English in six, WebKit and Firefox in five each, one suite at a time (they draw
-slower on a shared runner). WebKit's jobs leave out the wheel lens's frame-by-frame suite (`wheel-motion`): on the
+with the setting variants and English in six, WebKit and Firefox in five each (they draw slower on a shared runner:
+WebKit runs one suite at a time, Firefox two suites of checks at a time and its motion suites one). WebKit's jobs leave out the wheel lens's frame-by-frame suite (`wheel-motion`): on the
 runner WebKit stops drawing for 60–200 ms as each turn starts, so it runs in WebKit on macOS only (#113). On the
 runner, WebKit still misses a timing check now and then. A check whose verdict depends on how soon or how often the
 machine draws says so (`check(…, { timing: true })`, `tests/e2e/fixtures.mjs`), and when nothing else failed in a
