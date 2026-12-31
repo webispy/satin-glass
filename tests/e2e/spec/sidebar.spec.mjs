@@ -39,7 +39,7 @@ const test = base.extend({
 /* a test that reads the panel's surface (blur, shadow, lines), colours or pixels: Q's theme and transparency left out */
 const PAINT = ['mode', 'hc', 'rt'];
 const U = (id, q = '', drop = []) => `${pw.GALLERY}/${withQ(q, drop)}#/${id}`;
-/* the docs' sidebar with a head and no footer: the reference's (its search above the list; the gallery's has no head) */
+/* the docs' sidebar with a head and no footer: the reference's (its search above the list, as the gallery's has) */
 const DOCS_HEAD = (drop = []) => `${pw.REFERENCE}/${withQ('lang=ko', drop)}#/`;
 const open = async (newPage, url, opts = {}) => {
   const p = await newPage({ viewport: { width: 1280, height: 900 }, ...opts });
@@ -170,11 +170,11 @@ for (const [doc, h] of [['gallery', 900], ['gallery', 220], ['reference', 220]])
       const last = [...n.querySelectorAll('.sg-sidebar__item')].at(-1).getBoundingClientRect();
       /* the list's box and what of its 10 px paddings the rim took at its ends (#244): the room it keeps */
       const ncs = getComputedStyle(n), rim = 20 - parseFloat(ncs.paddingTop) - parseFloat(ncs.paddingBottom);
-      return { groups, scrolls, nav: n.getBoundingClientRect().height + rim, lastIn: last.bottom <= innerHeight + 1 && last.top >= 0, header: !s.querySelector('.sg-sidebar__header') && !!document.querySelector('.site-head .site-head__brand') && !!document.querySelector('.site-head .docs__lang') };
+      return { groups, scrolls, nav: n.getBoundingClientRect().height + rim, lastIn: last.bottom <= innerHeight + 1 && last.top >= 0, header: !!s.querySelector('.sg-sidebar__header .ref__search') && !s.querySelector('.sg-sidebar__header a') && !!document.querySelector('.site-head .site-head__brand') && !!document.querySelector('.site-head .docs__lang') };
     });
     if (h === 900) {
       check('docs frame: every group is named (Korean)', m.groups.length >= 4 && m.groups.every(Boolean) && m.groups[0] === '갤러리', JSON.stringify(m.groups));
-      check('docs frame: the brand and language switch sit in the site header; the gallery\'s sidebar holds only its pages', m.header);
+      check('docs frame: the brand and language switch sit in the site header; the gallery\'s sidebar holds only its search and its pages', m.header);
       check('docs frame: a tall window scrolls only the list', !m.scrolls, JSON.stringify(m));
     } else {
       if (doc === 'reference') check('docs frame: a short window scrolls the whole panel (the search above the list), keeping the list at least 120 px (with the rim at its end)', m.scrolls && m.nav >= 119, JSON.stringify(m));

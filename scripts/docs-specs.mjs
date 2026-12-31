@@ -41,6 +41,7 @@ import { tsImport } from 'tsx/esm/api';
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const read = (p) => readFileSync(`${ROOT}${p}`, 'utf8');
 const OUT = 'apps/docs/src/generated/specs.json';
+const PLACES = 'apps/docs/src/generated/places.json';
 const STYLES = 'packages/core/styles/';
 const SRC = 'packages/react/src/';
 /* plain code-point order: the output must not depend on the machine's locale */
@@ -640,6 +641,8 @@ for (const m of ROUTES_SRC.matchAll(/id: '([\w-]+)', label: \{ en: '([^']*)', ko
   routeOf[`${m[5] ?? modules[m[4]]}:${m[6]}`] = m[1];
   pageLabel[m[1]] = { en: m[2], ko: m[3] };
 }
+/* the example pages: whole screens that use many components, so never a component's main demo */
+const EXAMPLES = new Set([...ROUTES_SRC.matchAll(/id: '([\w-]+)'[^\n]*?group: 'examples'/g)].map((m) => m[1]));
 /* an opening <Section …> tag whole: its attributes hold JSX and strings with '>' in them, so the end is the first '>'
    outside braces and quotes */
 function openTags(src, tag) {
@@ -686,6 +689,10 @@ for (const f of readdirSync(`${ROOT}apps/docs/src/pages`).filter((x) => x.endsWi
   }
 }
 
+/* a component's main demo is its own section on a component's page; a screen of an example page that also shows it
+   comes after (the page files are read A to Z, and form-example comes before selection) */
+for (const n of Object.keys(demos)) demos[n] = [...demos[n].filter((d) => !EXAMPLES.has(d.page)), ...demos[n].filter((d) => EXAMPLES.has(d.page))];
+
 /* ---- every exported component (props.json lists them with their options), and the reference's other entries: the
    types (object types and aliases, together), the hooks and the functions ---- */
 const names = Object.keys(PROPS).filter((n) => PROPS[n].kind === 'component' && manifest.exports[n]).sort(byText);
@@ -700,4 +707,7 @@ const shown = process.argv.indexOf('--show');
 if (shown > 0) { for (const n of process.argv[shown + 1].split(',')) console.log(JSON.stringify(components[n] ?? types[n] ?? hooks[n] ?? functions[n], null, 1)); process.exit(0); }
 mkdirSync(`${ROOT}apps/docs/src/generated`, { recursive: true });
 writeFileSync(`${ROOT}${OUT}`, JSON.stringify(out, null, 1) + '\n');
+/* the gallery's search: each component's main demo, [page, section or null], or null for one no section names. A file
+   of its own, so that the gallery does not load the specs for a list of names */
+writeFileSync(`${ROOT}${PLACES}`, JSON.stringify(Object.fromEntries(names.map((n) => [n, demos[n]?.[0] ? [demos[n][0].page, demos[n][0].section] : null]))) + '\n');
 console.log(`wrote ${names.length} spec sheets, and ${Object.keys(types).length} types, ${Object.keys(hooks).length} hooks and ${Object.keys(functions).length} functions`);

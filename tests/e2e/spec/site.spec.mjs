@@ -24,6 +24,8 @@
 //     writes it; the introduction is drawn before the app's code, and with JavaScript off
 //   · the first Tab stop skips to the page; the window's title names the page; a contents link is the section's own
 //     address; on a phone a reference entry's options are a list and its other tables stay
+//   · the gallery's search: components by name with the page that shows each, pages by name, nothing found, Escape,
+//     a row chosen (wide and in the drawer); its text is not kept
 //   · narrow screens: the header's menu opens the document's pages in a drawer that starts with the documents, modal
 //     (Tab stays in it), which says whose pages they are and closes with Escape, focus back on the menu button; one
 //     left open while the window widens stays closed when it narrows again. The introduction has no menu: it keeps
@@ -439,6 +441,85 @@ test('gallery sidebar: the open page\'s row is in the list\'s view', async ({ ne
   await p.setViewportSize({ width: 1280, height: 560 }); await pw.quiet(p);
   const v2 = await row();
   check('gallery sidebar: in a window made shorter the row is still in view', v2?.href === '#/a2ui' && v2.inView, JSON.stringify(v2));
+});
+
+/* the gallery's search (#892, R-551): a component by its name, with the page that shows it working; the pages by
+   their names in the language shown. Its text is not kept; a row chosen clears it */
+test('gallery search: components and pages by name, nothing found, Escape, a row chosen', async ({ newPage }) => {
+  const p = await open(newPage, `${pw.GALLERY}/${withQ('lang=ko')}#/inputs`, { width: 1280, height: 720 });
+  const field = p.locator('.docs__nav .sg-sidebar__header .ref__search input');
+  const LIST = '.docs__nav .sg-sidebar__scroll';
+  const rows = () => p.$$eval(`${LIST} .sg-sidebar__item`, (as) => as.map((a) => `${a.querySelector('.ref__name')?.textContent ?? a.textContent} ${a.getAttribute('href').replace(/^.*(?=#)/, (u) => (u.includes('/reference/') ? 'reference' : u))}`));
+  /* the rows once a search has settled on `first` as its first row (none: no row at all) */
+  const search = async (text, first) => {
+    await field.fill(text);
+    await pw.until(p, ([sel, first]) => { const a = document.querySelector(`${sel} .sg-sidebar__item`); return first === null ? !a : (a?.querySelector('.ref__name')?.textContent ?? a?.textContent) === first; }, [LIST, first]);
+    return rows();
+  };
+  const pages = await rows();
+  check('gallery search: a field named for what it finds, in the sidebar\'s head, with the pages below as they were', (await field.getAttribute('aria-label')) === '컴포넌트나 페이지 찾기' && pages.some((r) => r.endsWith(' #/inputs')) && pages.length >= 20, JSON.stringify(pages.slice(0, 3)));
+  const too = await search('too', 'ToolCall');
+  check('gallery search: "too" finds ToolCall and Tooltip, each to the section that shows it', too.length === 2 && too[1] === 'Tooltip #/feedback/tooltip' && too[0].startsWith('ToolCall #/conversation'), JSON.stringify(too));
+  const sub = await p.$eval(`${LIST} .sg-sidebar__item[href="#/feedback/tooltip"]`, (a) => a.textContent);
+  check('gallery search: a component\'s row names its page', sub === 'Tooltip상태와 피드백', sub);
+  const chk = await search('check', 'Checkbox');
+  check('gallery search: a component\'s own section comes before an example page\'s, and those with no demo last, to the reference', chk[0] === 'Checkbox #/selection/checkbox' && chk.at(-1) === 'CheckIcon reference#/CheckIcon' && chk.length === 2, JSON.stringify(chk));
+  const table = await search(' TA ble ', 'DataTable');
+  check('gallery search: case and spaces are ignored', table[0].startsWith('DataTable #/table'), JSON.stringify(table));
+  const pyo = await search('표', '목록과 표시');
+  check('gallery search: pages by their names in the language shown', pyo.join() === '목록과 표시 #/lists,표 #/table,차트와 지표 #/charts', JSON.stringify(pyo));
+  const own = await search('입력', '입력');
+  check('gallery search: the open page among the matches is marked', own.join() === '입력 #/inputs' && (await p.locator(`${LIST} [aria-current="page"]`).getAttribute('href')) === '#/inputs', JSON.stringify(own));
+  const time = await search('time', 'DateTimePicker');
+  check('gallery search: A to Z whatever the case', time.map((r) => r.split(' ')[0]).join() === 'DateTimePicker,Timeline,TimelineItem,TimePicker,TimeWheel', JSON.stringify(time));
+  const none = await search('zzz', null);
+  const said = await poll(p, () => /^맞는 항목이 없습니다\./.test(document.querySelector('.docs__nav [role="status"]')?.textContent ?? ''));
+  const link = await p.locator('.docs__nav [role="status"] a').getAttribute('href').catch(() => null);
+  check('gallery search: nothing found is said in a status region, with a link to the reference', none.length === 0 && said && /\/reference\/.*#\/$/.test(link ?? ''), JSON.stringify({ none, said, link }));
+  /* from a match as from the field */
+  await search('too', 'ToolCall');
+  await p.locator(`${LIST} .sg-sidebar__item`).first().focus();
+  await p.keyboard.press('Escape');
+  await pw.until(p, (sel) => document.querySelectorAll(`${sel} .sg-sidebar__item`).length > 5, LIST);
+  const back = await rows(), status = await p.$eval('.docs__nav [role="status"]', (e) => e.textContent);
+  check('gallery search: Escape on a match clears it; the pages are back, the focus is in the field', (await field.inputValue()) === '' && back.join() === pages.join() && status === '' && (await field.evaluate((e) => e === document.activeElement)), JSON.stringify({ n: back.length, status }));
+  /* a row chosen from the keyboard: there, the field cleared, the focus on the open page's row */
+  /* a page whose row is far down the list, out of its view from the top */
+  await search('datatable', 'DataTable');
+  await field.press('Enter');
+  check('gallery search: Enter in the field goes nowhere', (await p.evaluate(() => location.hash)) === '#/inputs');
+  await p.locator(`${LIST} .sg-sidebar__item`).first().focus();
+  await p.keyboard.press('Enter');
+  await pw.until(p, () => location.hash === '#/table/sorting' && document.querySelector('.docs__nav .sg-sidebar__item[aria-current="page"]')?.getAttribute('href') === '#/table');
+  const there = await poll(p, () => { const d = document.getElementById('demo-sorting')?.getBoundingClientRect(); return !!d && d.top >= 0 && d.top < innerHeight / 2; });
+  await pw.quiet(p);
+  const after = await p.evaluate((sel) => { const row = document.querySelector(`${sel} [aria-current="page"]`), r = row.getBoundingClientRect(), b = row.closest('nav').getBoundingClientRect(); return { q: document.querySelector('.docs__nav .ref__search input').value, focus: document.activeElement === row, inView: r.top >= b.top && r.bottom <= b.bottom, top: row.closest('nav').scrollTop, n: document.querySelectorAll(`${sel} .sg-sidebar__item`).length }; }, LIST);
+  check('gallery search: a row chosen opens its section and clears the search; the open page\'s row is in view and has the focus', there && after.q === '' && after.focus && after.inView && after.top > 0 && after.n === pages.length, JSON.stringify({ there, after }));
+  /* not kept: a reload starts empty */
+  await field.fill('step'); await p.reload(); await mounted(p);
+  check('gallery search: its text is not in the address and a reload starts empty', (await field.inputValue()) === '' && !/step/.test(p.url()), p.url());
+});
+
+test('gallery search at 390 px: in the drawer; Escape clears first; a row chosen closes it', async ({ newPage }) => {
+  const p = await open(newPage, `${pw.GALLERY}/${withQ('lang=ko')}#/inputs`, { width: 390, height: 844 });
+  const field = p.locator('#docs-nav .ref__search input'), isOpen = (v) => poll(p, (v) => document.querySelector('.docs')?.dataset.navOpen === v, v);
+  await p.locator('.site-head__menu').click();
+  const opened = await isOpen('true');
+  await field.fill('stepper');
+  await pw.until(p, () => document.querySelector('#docs-nav .sg-sidebar__scroll .sg-sidebar__item .ref__name')?.textContent === 'Stepper');
+  await p.locator('#docs-nav .sg-sidebar__scroll .sg-sidebar__item').first().focus();
+  await p.keyboard.press('Escape');
+  const cleared = (await field.inputValue()) === '' && (await p.evaluate(() => document.querySelector('.docs')?.dataset.navOpen)) === 'true';
+  check('gallery search in the drawer: Escape on a match clears the search and leaves the drawer open', opened && cleared, JSON.stringify({ opened, cleared }));
+  await field.fill('stepper');
+  await pw.until(p, () => document.querySelector('#docs-nav .sg-sidebar__scroll .sg-sidebar__item .ref__name')?.textContent === 'Stepper');
+  /* from the keyboard: WebKit gives a link pressed with the pointer no focus, in this drawer as in any */
+  await p.locator('#docs-nav .sg-sidebar__scroll .sg-sidebar__item').first().focus();
+  await p.keyboard.press('Enter');
+  const closed = await isOpen('false');
+  const there = await poll(p, () => { const d = document.getElementById('demo-switch-slider-stepper')?.getBoundingClientRect(); return location.hash === '#/inputs/switch-slider-stepper' && !!d && d.top >= 0 && d.top < innerHeight / 2; });
+  const menu = await poll(p, () => document.activeElement?.classList.contains('site-head__menu'));
+  check('gallery search in the drawer: a row chosen closes the drawer, opens the section and clears the search; the focus is on the menu button', closed && there && menu && (await field.inputValue()) === '', JSON.stringify({ closed, there, hash: await p.evaluate(() => location.hash) }));
 });
 
 test('reference index: sections, search, category, Back to the row', async ({ newPage }) => {

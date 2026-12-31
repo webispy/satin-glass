@@ -14,6 +14,7 @@ import { Page, Section } from '../shared';
 import { useSite } from '../frame';
 import { L, useLang, useT, type Pair } from '../i18n';
 import { returning } from '../scroll';
+import { A2UI_README, NoMatch, matches, searchKey } from '../search';
 
 type Props = Record<string, string>;
 type Part = { cls: string; shape?: Props; vars?: Props; space?: Props; type?: Props; material?: Props };
@@ -80,18 +81,6 @@ const joined = (map: Record<string, Pair>, k: string, t: (p: Pair) => string) =>
 export const kept = { q: '', cat: 'all', from: '', moved: false };
 export const own = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
 
-/* @satin-glass/a2ui has no entries here (they are generated from @satin-glass/react): what a search may ask for by
-   name is pointed to its README instead */
-const A2UI = ['@satin-glass/a2ui', 'useA2ui', 'A2uiSurfaces', 'A2uiSurface', 'A2uiProvider', 'satinCatalogs', 'satinCatalogV1'].map((n) => n.toLowerCase());
-const A2UI_README = 'https://github.com/webispy/satin-glass/blob/main/packages/a2ui/README.md';
-/** What the index and the rail say when a search (lower case, without spaces) finds no entry. It goes in a
-    `role="status"` element that stays mounted, so that a screen reader hears it arrive. */
-export function NoMatch({ k }: { k: string }) {
-  if (!A2UI.some((n) => n.includes(k))) return <L en="Nothing matches." ko="맞는 항목이 없습니다." />;
-  return <L en={<>No entry here. See the <Link href={A2UI_README}>README</Link> of <Code>@satin-glass/a2ui</Code>, a separate package.</>}
-    ko={<>여기에는 항목이 없습니다. 별도 패키지인 <Code>@satin-glass/a2ui</Code>의 <Link href={A2UI_README}>README</Link>(영어)를 보세요.</>} />;
-}
-
 /** Every entry, A to Z, with a search and a category; `only` narrows it to a former API tab's entries (an old link to
     #/page/api), the gallery page `from`. */
 export function Index({ only, from }: { only?: string[]; from?: { id: string; label: Pair } }) {
@@ -112,7 +101,7 @@ export function Index({ only, from }: { only?: string[]; from?: { id: string; la
     return () => cancelAnimationFrame(f);
   }, []);
   useEffect(() => { if (!only) { kept.q = q; kept.cat = cat; } }, [q, cat]);
-  const match = (n: string) => (!only || only.includes(n)) && (cat === 'all' || categoryOf(n) === cat) && (!q.trim() || n.toLowerCase().includes(q.trim().toLowerCase().replace(/\s+/g, '')));
+  const match = (n: string) => (!only || only.includes(n)) && (cat === 'all' || categoryOf(n) === cat) && matches(n, searchKey(q));
   const groups = GROUPS.map((g) => ({ ...g, names: g.names.filter(match) }));
   const en = lang === 'ko' ? 'en' : undefined;
   const row = (n: string) => {
@@ -163,7 +152,7 @@ export function Index({ only, from }: { only?: string[]; from?: { id: string; la
         </Section>
       ))}
       </div>
-      <div role="status">{groups.every((g) => !g.names.length) && <Text tone="secondary"><NoMatch k={q.trim().toLowerCase().replace(/\s+/g, '')} /></Text>}</div>
+      <div role="status">{groups.every((g) => !g.names.length) && <Text tone="secondary"><NoMatch k={searchKey(q)} /></Text>}</div>
     </Page>
   );
 }
