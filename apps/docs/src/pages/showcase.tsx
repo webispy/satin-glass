@@ -4,7 +4,7 @@ import {
   Popover, ScrollFade, SearchField, SegmentedControl, Sheet, Slider, Stack, Switch, Tab, TabBar, Text, useToast,
 } from '@satin-glass/react';
 import { Bookmark, Compass, Heart, Home, Info, Map, MoreHorizontal, Plus, Search, Settings2, Share, Trash2, User, Mountain, Waves, Tent, Building2 } from 'lucide-react';
-import { Photo, sceneTint } from '../shared';
+import { PageSource, Photo, sceneTint } from '../shared';
 import { DisplaySettingsList } from '../settings';
 import { L, useLang, useT, type Pair } from '../i18n';
 
@@ -148,6 +148,7 @@ export function Showcase() {
           {!found.length && <Text tone="secondary" style={{ textAlign: 'center', padding: 24 }}>{t({ en: 'No results', ko: '결과가 없어요' })}</Text>}
         </Stack>
       </Sheet>
+      <PageSource file="pages/showcase.tsx" />
     </article>
   );
 }

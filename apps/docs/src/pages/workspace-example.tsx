@@ -12,7 +12,7 @@ import {
   useSplitView, useToast,
 } from '@satin-glass/react';
 import { Bot, Cpu, ListChecks, Maximize2, Menu as MenuIcon, Minimize2, PanelRightClose, PanelRightOpen, Plus, SquarePen } from 'lucide-react';
-import { Page, useFullScreen } from '../shared';
+import { Page, PageSource, useFullScreen } from '../shared';
 import { L, useLang, useT, type Lang, type Pair } from '../i18n';
 
 /* ---------------------------------------------------------------- the made-up run */
@@ -97,6 +97,7 @@ export function WorkspaceExample() {
         </div>
       </div>
       <Workspace floating={layout === 'float'} panes={panes} />
+      <PageSource file="pages/workspace-example.tsx" />
     </Page>
   );
 }

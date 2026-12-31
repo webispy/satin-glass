@@ -2326,7 +2326,9 @@
     "colors",
     "conversation",
     "conversation-example",
+    "dashboard",
     "display",
+    "evaluation",
     "feedback",
     "form",
     "inputs",
@@ -2339,7 +2341,8 @@
     "selection",
     "showcase",
     "table",
-    "type"
+    "type",
+    "workspace"
    ],
    "suites": [
     "spec/code.spec.mjs",

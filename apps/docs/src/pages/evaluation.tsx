@@ -13,7 +13,7 @@ import {
   type Column,
 } from '@satin-glass/react';
 import { Columns3, Scale, SearchX } from 'lucide-react';
-import { Page } from '../shared';
+import { Page, PageSource } from '../shared';
 import { L, useLocale, useT } from '../i18n';
 import {
   BENCHMARK_KEYS, measured, minSample, overall, usd, useEvalData, vendorColor,
@@ -119,6 +119,7 @@ export function Evaluation() {
       <Drawer open={open !== null} onClose={() => setOpen(null)} title={open?.name ?? ''} width={440}>
         {open && <Detail m={e.MODELS.find((x) => x.id === open.id) ?? open} picked={picked.includes(open.id)} onPick={(on) => toggle(open.id, on)} />}
       </Drawer>
+      <PageSource file="pages/evaluation.tsx" />
     </Page>
   );
 }

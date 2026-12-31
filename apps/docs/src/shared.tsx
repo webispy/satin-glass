@@ -204,6 +204,25 @@ export function Demo({ children, col, center, media, style, caption, ...rest }: 
   );
 }
 
+/** The end of an example page: a link to its file on GitHub. The file is not shown on the page as an example module is
+    (Usage): it is written for this site, in two languages and with hooks for its tests, so it does not run in an app as
+    it stands. `file`: its path under apps/docs/src. */
+export function PageSource({ file }: { file: string }) {
+  const path = `apps/docs/src/${file}`;
+  return (
+    <div className="page-source">
+      <p className="section__refs">
+        <FileCode2 aria-hidden="true" />
+        <span><L en="This page’s source on GitHub:" ko="이 페이지 소스(GitHub):" /></span>
+        <a href={`https://github.com/webispy/satin-glass/blob/main/${path}`}><code>{path}</code></a>
+      </p>
+      <Text variant="footnote" tone="secondary" as="p"><L
+        en={<>The file also holds code that only this site needs: <Code>t()</Code> and <Code>{'<L>'}</Code>, which give the English or the Korean text, and imports from the site’s other files. Replace or remove them when you copy from it.</>}
+        ko={<>이 파일에는 영어와 한국어 문구를 골라 주는 <Code>t()</Code>와 <Code>{'<L>'}</Code>, 사이트 내부 파일의 import처럼 문서 사이트에만 필요한 코드도 들어 있습니다. 복사해 쓸 때는 이런 부분을 앱에 맞게 바꾸거나 지우세요.</>} /></Text>
+    </div>
+  );
+}
+
 /* what a code block holds, in words and an icon: a command for the terminal, or a file's kind */
 const CODE_KINDS = {
   shell: { icon: SquareTerminal, en: 'Terminal', ko: '터미널' },

@@ -12,7 +12,7 @@ import {
   MessageList, Meter, Popover, Prose, SegmentedControl, Sheet, Slider, StreamingCaret, StreamStatus, Text, Thinking, useToast, type StreamState,
 } from '@satin-glass/react';
 import { Cpu, Gauge, Link2, Maximize2, Minimize2, RotateCcw, SlidersHorizontal, SquarePen, Sprout } from 'lucide-react';
-import { Page, useFullScreen } from '../shared';
+import { Page, PageSource, useFullScreen } from '../shared';
 import { L, useLang, useLocale, useT, type Lang, type Pair } from '../i18n';
 
 /* ---------------------------------------------------------------- the made-up assistant */
@@ -157,6 +157,7 @@ export function ConversationExample() {
         <li><L en={<><b>Size</b> — drag the grips on the conversation’s side and bottom edges, or focus one and use the arrow keys. Where the usage panel no longer fits beside the conversation, the panel folds into a button.</>}
           ko={<><b>크기</b> — 대화 옆과 아래 가장자리의 손잡이를 끌거나, 손잡이에 포커스를 두고 방향키를 누르세요. 사용량 패널이 옆에 들어갈 자리가 없으면 버튼으로 접힙니다.</>} /></li>
       </ul>
+      <PageSource file="pages/conversation-example.tsx" />
     </Page>
   );
 }

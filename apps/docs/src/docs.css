@@ -743,6 +743,10 @@ button.a2ui-code__head:focus-visible { outline: var(--sg-focus-outline); outline
 .section__refs a { color: var(--sg-link-text); text-underline-offset: 3px; }
 .section__refs code { font-family: var(--sg-font-mono); font-size: 12.5px; }
 header .section__refs { margin-top: 12px; }
+/* the end of an example page: its file on GitHub, whose path breaks where a phone has no room for it */
+.page-source { margin-top: 40px; }
+.page-source a { min-width: 0; overflow-wrap: anywhere; }
+.page-source > .sg-text { margin-top: 6px; }
 
 /* the reference: the rail's search, its names in the code face; an entry's demo links and the values' basis */
 .ref__search { margin: 0; }   /* on the rows' edges: as far in from the sidebar's sides as they are */
