@@ -4565,7 +4565,7 @@
    ]
   },
   "Divider": {
-   "src": "foundation.tsx:454-456",
+   "src": "foundation.tsx:456-458",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -4987,7 +4987,7 @@
    ]
   },
   "Glass": {
-   "src": "foundation.tsx:380-400",
+   "src": "foundation.tsx:382-402",
    "category": "foundation",
    "uses": [
     "useGlassLight"
@@ -10103,7 +10103,7 @@
    ]
   },
   "Stack": {
-   "src": "foundation.tsx:444-447",
+   "src": "foundation.tsx:446-449",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -11210,7 +11210,7 @@
    ]
   },
   "Text": {
-   "src": "foundation.tsx:420-425",
+   "src": "foundation.tsx:422-427",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -12772,7 +12772,7 @@
    ]
   },
   "VisuallyHidden": {
-   "src": "foundation.tsx:459-462",
+   "src": "foundation.tsx:461-464",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -13269,7 +13269,7 @@
    "suites": []
   },
   "useGlassLight": {
-   "src": "foundation.tsx:359-371",
+   "src": "foundation.tsx:361-373",
    "category": "foundation",
    "uses": [
     "useTheme"
@@ -18027,49 +18027,49 @@
    },
    {
     "name": "useGlassLight",
-    "lines": "359-371",
+    "lines": "361-373",
     "owners": [
      "useGlassLight"
     ]
    },
    {
     "name": "Glass",
-    "lines": "380-400",
+    "lines": "382-402",
     "owners": [
      "Glass"
     ]
    },
    {
     "name": "defaultTag",
-    "lines": "418",
+    "lines": "420",
     "owners": [
      "Text"
     ]
    },
    {
     "name": "Text",
-    "lines": "420-425",
+    "lines": "422-427",
     "owners": [
      "Text"
     ]
    },
    {
     "name": "Stack",
-    "lines": "444-447",
+    "lines": "446-449",
     "owners": [
      "Stack"
     ]
    },
    {
     "name": "Divider",
-    "lines": "454-456",
+    "lines": "456-458",
     "owners": [
      "Divider"
     ]
    },
    {
     "name": "VisuallyHidden",
-    "lines": "459-462",
+    "lines": "461-464",
     "owners": [
      "VisuallyHidden"
     ]
