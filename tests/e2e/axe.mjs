@@ -11,8 +11,8 @@ export const EXEMPT = [
   /* an open menu or listbox is portalled to the end of <body>, outside the page's landmarks, so that no clip or
      stacking context of the page cuts it; it is reached from the control that opened it (the focus moves into it,
      or aria-activedescendant points there), which is inside a landmark. Axe reports the portal, or the listbox
-     inside a combobox's panel. These only: other content outside a landmark still fails */
-  { rule: 'region', node: '.sg-portal:has(> [role="menu"], > [role="listbox"]), .sg-portal .sg-combobox__panel [role="listbox"]', why: 'an open menu or listbox is portalled outside the landmarks' },
+     inside the panel of a Select or a Combobox. These only: other content outside a landmark still fails */
+  { rule: 'region', node: '.sg-portal:has(> [role="menu"], > .sg-listbox > [role="listbox"]), .sg-portal .sg-listbox [role="listbox"]', why: 'an open menu or listbox is portalled outside the landmarks' },
   /* a combobox's list scrolls without taking the focus, which stays in the field: the arrow keys move the active
      option (aria-activedescendant) and scroll it into view. A tab stop on the list would take the focus out of the
      field the keys are typed in */

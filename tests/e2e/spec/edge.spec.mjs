@@ -593,7 +593,7 @@ test('selection by touch', async ({ newPage }) => {
     /* the list open and done moving in, then the tap; then until it has closed (each can outlast a fixed wait on a
        busy CI runner, #113) */
     await p.getByRole('listbox').waitFor();
-    await p.waitForFunction(() => { const l = document.querySelector('[role="listbox"]'); return !!l && [l, ...l.querySelectorAll('*')].every((e) => e.getAnimations().every((a) => a.playState !== 'running')); }, null, { timeout: 5000 }).catch(() => {});
+    await p.waitForFunction(() => { const l = document.querySelector('.sg-listbox'); return !!l && [l, ...l.querySelectorAll('*')].every((e) => e.getAnimations().every((a) => a.playState !== 'running')); }, null, { timeout: 5000 }).catch(() => {});
     await hook(await listOf(p, cb), 'option', 'bike').tap();
     await p.waitForFunction(() => !document.querySelector('[role="listbox"]'), null, { timeout: 5000 }).catch(() => {});
     check('touch: tap a select, tap an option', (await cb.textContent()).includes(L('Bike', '자전거')) && (await p.getByRole('listbox').count()) === 0);
