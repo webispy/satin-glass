@@ -785,8 +785,8 @@ export function Material() {
       en="Satin glass scatters light evenly instead of bending it, so what is behind shows through softly, the same in every browser. A fixed light from above gives the edge a bright top and a shaded bottom, and a faint sheen spreads where a mouse or pen is. Touch shows no sheen: a finger would cover the spot, and a glow switching on and off under it reads as a flash."
       ko="새틴 유리는 빛을 굴절시키지 않고 고르게 흩뜨려서 뒤가 부드럽게 비치며, 모든 브라우저에서 같은 모습입니다. 위에서 오는 고정된 빛이 테두리의 밝은 윗변과 그늘진 아랫변을 만들고, 마우스·펜 포인터가 있는 곳에 옅은 광택이 번집니다. 터치에는 광택이 없습니다. 손가락이 닿은 자리를 가리고, 그 아래에서 켜졌다 꺼지는 빛은 번쩍임으로 보이기 때문입니다." />}>
       <Section id="variants" refs={['Glass']} title={t({ en: 'Variants', ko: '변형' })} intro={<L
-        en="regular · strong (panels) · subtle (secondary surfaces) · clear (over photos). Move the pointer over the cards."
-        ko="regular · strong(패널) · subtle(보조 표면) · clear(사진 위). 포인터를 카드 위로 움직여 보세요." />}>
+        en="regular · strong (panels) · subtle (secondary surfaces) · clear (over photos). Small text on subtle is hard to read over a bright photo in the dark theme, or a dark one in the light theme: use another variant there. Move the pointer over the cards."
+        ko="regular · strong(패널) · subtle(보조 표면) · clear(사진 위). 다크 테마에서 밝은 사진 위나 라이트 테마에서 어두운 사진 위에서는 subtle의 작은 글자가 잘 읽히지 않으니, 그런 곳에는 다른 변형을 쓰세요. 포인터를 카드 위로 움직여 보세요." />}>
         <div ref={box}>
           <Photo scene={s} style={{ borderRadius: 'var(--sg-radius-xl)', padding: 28, minHeight: 320 }}>
             <div style={{ position: 'relative', zIndex: 1, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 16 }}>

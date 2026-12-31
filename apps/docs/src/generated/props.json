@@ -264,7 +264,7 @@
     "type": "GlassVariant",
     "required": false,
     "default": "'regular'",
-    "description": "How dense the glass is: regular, strong (panels to read from), subtle, clear (over photos)."
+    "description": "How dense the glass is: regular, strong (panels to read from), subtle (shows the most of what is behind: not for small text over photos), clear (over photos)."
    },
    {
     "name": "level",
@@ -13347,7 +13347,7 @@
  "GlassVariant": {
   "kind": "alias",
   "category": "foundation",
-  "description": "How dense glass is: regular, strong (panels to read from), subtle, clear (over photos).",
+  "description": "How dense glass is: regular, strong (panels to read from), subtle (shows the most of what is behind: not for small text over photos), clear (over photos).",
   "definition": "type GlassVariant = 'regular' | 'strong' | 'subtle' | 'clear'"
  },
  "GlassLevel": {

@@ -332,13 +332,15 @@ export const Portal = /* @__PURE__ */ forwardRef<HTMLDivElement, PortalProps>(fu
 /* P (which declares `as`, each component in its own words) and the props of the element or component rendered */
 type PolyProps<E extends ElementType, P> = P & Omit<ComponentPropsWithoutRef<E>, keyof P | 'as'>;
 
-/** how dense glass is: regular, strong (panels to read from), subtle, clear (over photos) */
+/** how dense glass is: regular, strong (panels to read from), subtle (shows the most of what is behind: not for small
+    text over photos), clear (over photos) */
 export type GlassVariant = 'regular' | 'strong' | 'subtle' | 'clear';
 /** how high the glass sits: floating (level 3: bars, menus, panels, toasts) or an overlay over a scrim (level 4:
     sheets, dialogs). Density is set separately by GlassVariant */
 export type GlassLevel = 'float' | 'overlay';
 export type GlassOwnProps = {
-  /** how dense the glass is: regular, strong (panels to read from), subtle, clear (over photos) */
+  /** how dense the glass is: regular, strong (panels to read from), subtle (shows the most of what is behind: not for small
+      text over photos), clear (over photos) */
   variant?: GlassVariant;
   /** how high it sits: 'float' (default: bars, menus, panels) or 'overlay' over a scrim (sheets, dialogs), with a deeper shadow */
   level?: GlassLevel;

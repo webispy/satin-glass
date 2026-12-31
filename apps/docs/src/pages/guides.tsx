@@ -411,8 +411,8 @@ export function Accessibility() {
 
       <Section title={t({ en: 'Contrast of shapes', ko: '모양의 대비' })}>
         <div className="guide">
-          <p><L en={<>Text meets WCAG contrast in every built-in theme, and the focus ring reaches 3:1 on every opaque surface. The shapes of some controls do not reach the 3:1 that WCAG 1.4.11 asks of them, on purpose: the default themes keep their look where the two conflict. The <Link href={`${REPO}/docs/design-language.md#4-접근성`}>design language</Link> (in Korean), section 4, records these:</>}
-            ko={<>모든 내장 테마의 텍스트는 WCAG 대비를 지키고, 포커스 링은 모든 불투명한 표면에서 3:1 이상입니다. 하지만 일부 컨트롤의 모양은 WCAG 1.4.11의 3:1에 못 미칩니다. 기본 테마에서는 이 기준과 모습이 충돌할 때 모습을 우선했기 때문입니다. <Link href={`${REPO}/docs/design-language.md#4-접근성`}>디자인 언어</Link> 4장에 정리된 항목은 다음과 같습니다.</>} /></p>
+          <p><L en={<>On opaque surfaces, text meets WCAG contrast in every built-in theme, and the focus ring reaches 3:1. On glass, contrast depends on what is behind: over a bright photo in the dark theme, or a dark one in the light theme, small text such as a selected tab's label can fall below 4.5:1. High contrast and reduced transparency make the glass opaque. The shapes of some controls do not reach the 3:1 that WCAG 1.4.11 asks of them, on purpose: the default themes keep their look where the two conflict. The <Link href={`${REPO}/docs/design-language.md#4-접근성`}>design language</Link> (in Korean), section 4, records these:</>}
+            ko={<>불투명한 표면에서는 모든 내장 테마의 텍스트가 WCAG 대비를 지키고, 포커스 링은 3:1 이상입니다. 유리 위에서는 뒤에 무엇이 있는지에 따라 대비가 달라집니다. 다크 테마에서 밝은 사진 위에, 또는 라이트 테마에서 어두운 사진 위에 있으면 선택한 탭의 라벨 같은 작은 글자는 4.5:1에 못 미칠 수 있습니다. 고대비와 투명도 줄이기에서는 유리가 불투명해집니다. 일부 컨트롤의 모양은 WCAG 1.4.11의 3:1에 못 미칩니다. 기본 테마에서는 이 기준과 모습이 충돌할 때 모습을 우선했기 때문입니다. <Link href={`${REPO}/docs/design-language.md#4-접근성`}>디자인 언어</Link> 4장에 정리된 항목은 다음과 같습니다.</>} /></p>
           <ul>
             <li><L en="An off switch, and the empty rail of a slider, a progress bar or a meter: 1.1 to 1.2:1 against the background, light and dark."
               ko="꺼진 스위치, 슬라이더·진행 막대·미터의 빈 레일: 라이트와 다크 모두 배경과 1.1~1.2:1" /></li>

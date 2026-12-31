@@ -140,10 +140,12 @@ const dark: Semantic = /* @__PURE__ */ (() => ({
   'info': p.azure[500], 'info-soft': rgba(p.azure[400], 0.18), 'info-text': p.azure[300],
   'focus-ring': p.iris[400],
   'scrim': 'rgba(0, 0, 0, 0.5)',
-  /* glass sits higher than surfaces, so it is lighter than them too (dark glass on a dimmed page did not lift) */
-  'glass-fill': 'rgba(44, 47, 64, 0.56)',
+  /* glass sits higher than surfaces, so it is lighter than them too (dark glass on a dimmed page did not lift). The
+     regular fill alone, without the pointer's sheen, keeps a bar's title at 4.5:1 over a white photo; subtle shows more
+     of what is behind and does not (R-493) */
+  'glass-fill': 'rgba(44, 47, 64, 0.7)',
   'glass-fill-strong': 'rgba(48, 51, 68, 0.8)',
-  'glass-fill-subtle': 'rgba(40, 42, 58, 0.36)',
+  'glass-fill-subtle': 'rgba(40, 42, 58, 0.54)',
   'glass-fill-clear': 'rgba(24, 26, 44, 0.6)',   /* over media: white text keeps 4.5:1 even on a white photo */
   'glass-rim-lit': 'rgba(255, 255, 255, 0.24)',
   'glass-rim-shade': 'rgba(0, 0, 0, 0.36)',
