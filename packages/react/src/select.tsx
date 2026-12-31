@@ -17,7 +17,8 @@ export type SelectOption<T extends string = string> = {
   /** `data-*` attributes for the option's row in the open list (role option), such as a test's hook; not for the
       field when it is the chosen one */
   dataAttributes?: DataAttributes;
-  /** the value this option stands for: what `value` and `onChange` carry when it is chosen */
+  /** the value this option stands for: what `value` and `onChange` carry when it is chosen. A string, as form data is;
+      give a number (a database ID) as `String(id)` */
   value: T;
   /** the option's text, also shown in the field once chosen */
   label: ReactNode;

@@ -4,7 +4,7 @@ import { createElement, createRef, forwardRef, type AnchorHTMLAttributes, type C
 import {
   Accordion, ActionSheet, BarChart, Breadcrumbs, Button, CalendarHeatmap, ChipGroup, ChoiceList, ColumnChooser, Combobox, ComposerSuggestions, CopyIcon,
   DataTable, describeWeekdays, DonutChart, Heatmap, IconButton, KeyValueList, LineChart, MediaViewer, ScatterChart, SegmentedControl, Select,
-  SequenceChart, SpanChart, Sparkline, Stat, Tab, TabBar, Tabs, TransitionGraph, TreeView, WeekdayPicker, Wheel,
+  SequenceChart, SpanChart, Sparkline, Stat, Tab, TabBar, Tabs, TransitionGraph, TreeView, WeekdayPicker, Wheel, type Column,
 } from '../src';
 /* every component's options by name, from the package's entry (scripts/components.mjs --check finds one that is missing) */
 import type {
@@ -118,6 +118,21 @@ const ids = ['a', 'b'] as const, numbers = [1, 2, 3] as const, domain = [0, 10] 
 const series = [{ key: 'v', label: 'V' }] as const;
 const rows = [{ id: 'r1', n: 1 }, { id: 'r2', n: 2 }] as const;
 const columns = [{ key: 'id', header: 'Id' }, { key: 'n', header: 'N' }] as const;
+/* a column's key names the row's fields for the editor to offer, and takes a computed column's own name (R-515). Alike
+   only if they are the same type: a plain `string`, which offers nothing, is told from the union */
+type Alike<A, B> = (<G>() => G extends A ? 1 : 2) extends (<G>() => G extends B ? 1 : 2) ? true : false;
+type Row = { id: string; n: number };
+exactly<true>()(null! as Alike<Column<Row>['key'], 'id' | 'n' | (string & {})>);
+exactly<false>()(null! as Alike<Column<Row>['key'], string>);
+const own: Column<Row>[] = [{ key: 'id', header: 'Id' }, { key: 'double', header: 'Double', render: (r) => r.n * 2 }];
+const byName = (key: string): Column<Row> => ({ key, header: key });
+/* columns written for a wider row still serve a narrower one */
+const wider: Column<{ id: string }>[] = [{ key: 'id', header: 'Id' }], narrower: Column<Row>[] = wider;
+/* a key alone says nothing about the row: columns made on their own still go with any rows, and their row is unknown */
+const columnsOf = <T,>(cols: Column<T>[]) => cols;
+const alone = columnsOf([{ key: 'total', header: 'Total', render: () => '–' }]), alsoRows: Column<Row>[] = alone;
+exactly<Column<unknown>[]>()(alone);
+void [own, byName, narrower, alsoRows, <ColumnChooser columns={[{ key: 'x', header: 'X', render: (r) => (typeof r === 'string' ? r.toUpperCase() : '') }]} hidden={[]} onHiddenChange={() => {}} />];
 const turns = [{ value: 1, label: '1' }, { value: 2, label: '2' }] as const;
 const sections = [{ value: 'a', title: 'A', content: 'x' }] as const;
 const actions = [{ label: 'A', onSelect: () => {} }] as const;

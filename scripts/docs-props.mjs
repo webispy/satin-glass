@@ -125,7 +125,8 @@ const typeOf = (p, at, optional) => {
   let parts = [...new Set(unionParts(checker.typeToString(checker.getTypeOfSymbolAtLocation(p, at), at, FLAGS)))];
   /* number literals in ascending order (1 | 2), whatever order the checker happened to create them in */
   if (parts.every((x) => /^-?\d+(\.\d+)?$/.test(x) || x === 'undefined')) parts = [...parts.filter((x) => x !== 'undefined').sort((a, b) => a - b), ...parts.filter((x) => x === 'undefined')];
-  const t = parts.join(' | ');
+  /* a row type as an app writes it: Uninferred (table.tsx) only keeps a place out of inference */
+  const t = parts.join(' | ').replace(/\bUninferred<(\w+)>/g, '$1');
   return writeOut(optional ? t.replace(/ \| undefined$/, '').replace(/^undefined \| /, '') : t, p.valueDeclaration ?? p.declarations?.[0]);
 };
 /* the string or boolean values a property takes in one member of a union, or null when it is not such a tag */

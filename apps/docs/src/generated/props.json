@@ -14759,7 +14759,7 @@
     "type": "T",
     "required": true,
     "default": null,
-    "description": "The value this option stands for: what `value` and `onChange` carry when it is chosen."
+    "description": "The value this option stands for: what `value` and `onChange` carry when it is chosen. A string, as form data is; give a number (a database ID) as `String(id)`."
    },
    {
     "name": "label",
@@ -15592,10 +15592,10 @@
   "props": [
    {
     "name": "key",
-    "type": "string",
+    "type": "(string & {}) | (keyof T & string)",
     "required": true,
     "default": null,
-    "description": "Identifies the column (sorting, hiding, React keys); also the row field shown when there is no `render`."
+    "description": "Identifies the column (sorting, hiding, React keys); also the row field shown when there is no `render`. The editor offers the row's own fields. Any other name is accepted too, for a column whose cells are computed, so a misspelt field is not a type error: its cells show no value."
    },
    {
     "name": "header",

@@ -47,10 +47,16 @@ export type SortDir = 'asc' | 'desc';
 /** how a DataTable is sorted: the column's `key` and the direction, or null for the rows' own order */
 export type SortState = { key: string; dir: SortDir } | null;
 
+/* T, but never inferred from this place (TypeScript's own NoInfer needs 5.4 of an app): a key names no field for a row type
+   to be made of. Without it, columns on their own ([{ key: 'total', … }]) would make rows of { total: any } */
+type Uninferred<T> = [T][T extends unknown ? 0 : never];
+
 /** one column of a DataTable (its `columns`), for rows of type T */
 export type Column<T> = {
-  /** identifies the column (sorting, hiding, React keys); also the row field shown when there is no `render` */
-  key: string;
+  /** identifies the column (sorting, hiding, React keys); also the row field shown when there is no `render`. The editor
+      offers the row's own fields. Any other name is accepted too, for a column whose cells are computed, so a misspelt field
+      is not a type error: its cells show no value */
+  key: (keyof Uninferred<T> & string) | (string & {});
   /** the column's title in the header */
   header: ReactNode;
   /** second header line: units, sample size… */
