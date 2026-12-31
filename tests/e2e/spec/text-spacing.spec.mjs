@@ -85,13 +85,7 @@ const KNOWN = [
   ]],
   ['conversation', 390, [
     ['sources', 'span.sg-sources__site', 'en.wikipedia.org', 19.4, 20.4], ['tool-call-record', 'span.sg-toolcall__label', '폴더 목록 보기', 0.1, 0.03],
-    ['tool-call-record', 'span.sg-toolcall__name-text', 'list_files', 46.9, 32.3],
-    ['tool-call-record', 'span.sg-toolcall__summary', 'logs/build.log', 97.1, 87.0],
-    ['tool-call-record', 'span.sg-toolcall__summary', 'useOverlayLifecycle', 154.1, 155.3],
-    ['tool-call-record', 'span.sg-toolcall__summary', 'pnpm test', 48.0, 34.2], ['task-list', 'span.sg-toolcall__summary', 'README.md', 41.7, 30.5, 2],
-    /* no width at all on macOS, before the spacing too */
-    ['tool-call-record', 'span.sg-toolcall__summary', 'src/components', null, 0, 1, 'gone'],
-    ['task-list', 'span.sg-toolcall__summary', 'package.json', 51.4, 42.5],
+    ['tool-call-record', 'span.sg-toolcall__name-text', 'list_files', 38.9, 32.3],
     ['task-list-wrap', 'span.sg-tasklist__name', '에이전트 라우팅에 관한 최근 조사 논문 세 편을 찾아 각각 일을 어떻게 나누는지 요약하기', 430.5, 437.1],
     ['task-list-wrap', 'span.sg-tasklist__name', 'reports/2026-q4/costs.xlsx의 비용을 지난 분기와 비교하기', 268.7, 277],
   ]],

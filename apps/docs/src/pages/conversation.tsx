@@ -1,6 +1,6 @@
 /* Conversation parts: messages, the list that holds them, and the composer they are written in. */
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
-import { ApprovalRequest, AttachmentCard, Avatar, Banner, Button, Chip, Citation, Code, CodeBlock, Composer, ComposerDock, ComposerSuggestions, IconButton, Link, Menu, MenuItem, MenuRadioGroup, Message, MessageCopyButton, MessageList, VariantPager, Popover, Prose, QuestionRequest, SourceList, Stack, Switch, Tag, TaskItem, TaskList, Text, ToolCall, summarizeToolCallStatuses, type ApprovalDecision, type ComposerToken, type ComposerTrigger, type TaskChange, type TaskStatus, type ToolCallStatus, type QuestionResponse, type Source } from '@satin-glass/react';
+import { ApprovalRequest, AttachmentCard, Avatar, Banner, Button, Chip, Citation, Code, CodeBlock, Composer, ComposerDock, ComposerSuggestions, IconButton, Link, Menu, MenuItem, MenuRadioGroup, Message, MessageCopyButton, MessageList, VariantPager, Popover, Prose, QuestionRequest, SegmentedControl, SourceList, Stack, Switch, Tag, TaskItem, TaskList, Text, ToolCall, summarizeToolCallStatuses, type ApprovalDecision, type ComposerToken, type ComposerTrigger, type TaskChange, type TaskStatus, type ToolCallStatus, type QuestionResponse, type Source } from '@satin-glass/react';
 import { Cpu, FileText, FolderOpen, ListChecks, ListTree, Pencil, RotateCcw, Search, MousePointerClick, Terminal, ThumbsDown, ThumbsUp, Wrench } from 'lucide-react';
 import { Demo, Page, Section, Usage } from '../shared';
 import { L, useLocale, useT } from '../i18n';
@@ -135,7 +135,8 @@ function Versions() {
    starts it over */
 function ToolCalls() {
   const t = useT();
-  const [wrap, setWrap] = useState(true);
+  const [lines, setLines] = useState('all');
+  const wrap = lines === 'auto' ? 'auto' : lines === 'all';
   /* a group's runs: its status and failure count worked out from theirs */
   const searches: { q: string; status: ToolCallStatus }[] = [
     { q: t({ en: 'agent handoff patterns', ko: '에이전트 인계 패턴' }), status: 'done' },
@@ -177,9 +178,13 @@ function ToolCalls() {
         </div>
       </Demo>
       <Demo col data-demo="tool-call-narrow" caption={<L
-        en={<>Toggle <Code>wrap</Code> in a narrow panel. "Set by code" is set with <Code>trailing</Code>. The searches' status and failure count come from <Code>summarizeToolCallStatuses</Code>.</>}
-        ko={<>좁은 패널에서 <Code>wrap</Code>을 켜고 꺼 볼 수 있습니다. "코드가 정함"은 <Code>trailing</Code>으로 넣었습니다. 검색 묶음의 상태와 실패 수는 <Code>summarizeToolCallStatuses</Code>로 구합니다.</>} />}>
-        <Switch label={t({ en: 'Wrap', ko: '줄바꿈' })} checked={wrap} onChange={setWrap} />
+        en={<>Compare the values of <Code>wrap</Code> in a narrow panel. <Code>'auto'</Code>, the default, moves the summary to a second line when the first has no room for it; <Code>false</Code> keeps one line, and <Code>true</Code> wraps all the text. "Set by code" is set with <Code>trailing</Code>. The searches' status and failure count come from <Code>summarizeToolCallStatuses</Code>.</>}
+        ko={<>좁은 패널에서 <Code>wrap</Code> 값을 비교해 볼 수 있습니다. 기본값 <Code>'auto'</Code>는 첫 줄에 자리가 모자라면 주요 인수(<Code>summary</Code>)를 둘째 줄로 내립니다. <Code>false</Code>는 한 줄을 유지하고, <Code>true</Code>는 글 전체를 줄바꿈합니다. "코드가 정함"은 <Code>trailing</Code>으로 넣었습니다. 검색 묶음의 상태와 실패 수는 <Code>summarizeToolCallStatuses</Code>로 구합니다.</>} />}>
+        <SegmentedControl size="sm" aria-label={t({ en: 'Wrap', ko: '줄바꿈' })} value={lines} onChange={setLines} options={[
+          { value: 'auto', label: t({ en: 'Auto', ko: '자동' }), dataAttributes: { 'data-case': 'auto' } },
+          { value: 'one', label: t({ en: 'One line', ko: '한 줄' }), dataAttributes: { 'data-case': 'one' } },
+          { value: 'all', label: t({ en: 'All text', ko: '글 전체' }), dataAttributes: { 'data-case': 'all' } },
+        ]} />
         <div style={{ width: '100%', maxWidth: 320 }}>
           <ToolCall wrap={wrap} name="transfer_to_research_agent" title={t({ en: '#1 triage_agent: Hand off to research_agent', ko: '#1 triage_agent: research_agent에게 인계' })} status="done" startedAt={0} endedAt={840}
             trailing={<Tag>{t({ en: 'Set by code', ko: '코드가 정함' })}</Tag>} input={{ content: json({ reason: 'needs sources' }) }} />

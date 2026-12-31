@@ -7,8 +7,9 @@
    (a timer, not announced), as Thinking's; the time taken is inside it, hidden from screen readers. The status is the app's: a group's status, count and times are given, not worked
    out from the calls inside it (a status derived from them could hide a failure, and a span from the first start to
    the last end counts the gaps); summarizeToolCallStatuses() works a status and a failure count out for an app that
-   wants a shared rule. The row is one line by default, the parts that do not fit ending in an ellipsis; `wrap` lets
-   its text run onto more lines (#415), the mark, icon, time and chevron staying on the first. `trailing` (#414) and the failure count
+   wants a shared rule. The row is one line where its parts fit; by default the summary goes to a second line when there is no
+   room for it beside the rest (#858), `wrap={false}` keeps one line and `wrap` lets all the text run onto more (#415),
+   the mark, icon, time and chevron staying on the first. `trailing` (#414) and the failure count
    (#417) describe the row: they are hidden from the button's name and read in its description, as ChoiceList's
    trailing slot is, so the name stays the same as the call runs. */
 import { Children, Fragment, forwardRef, useRef, type HTMLAttributes, type ReactNode } from 'react';
@@ -55,17 +56,19 @@ export type ToolCallProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 't
   /** 2 or more: a group of repeated calls of this tool ("read_file ×2"), with the calls nested as children; its
       `status` and times are the group's, given by the app. Left out (or under 2), one call */
   count?: number;
-  /** the main argument, on the row after the name (an ellipsis when it does not fit, unless `wrap`); none when left
-      out */
+  /** the main argument, after the name, or on a line of its own where the first has no room for it (see `wrap`); none
+      when left out */
   summary?: string;
-  /** whether the row's text runs onto more lines when it does not fit (default false: one line, the parts that do
-      not fit ending in an ellipsis). Set it where the full title or summary must be readable, as in a narrow panel;
-      the mark, the icon, the time and the chevron stay on the first line. A group's calls do not inherit it */
-  wrap?: boolean;
-  /** short words after the title, the name and the counts (×n and the failure count), before the summary (after it with `wrap`): a `<Tag>`
+  /** what the row does when its text does not fit. `'auto'` (default): the summary goes to a second line when less than
+      72 px, or its own width if that is less, is left for it on the first; text that still does not fit ends in an ellipsis.
+      `false`: always one line, the summary giving way first. `true`: all the text runs onto as many lines as it
+      needs; set it where the full title or summary must be readable, as in a narrow panel. The mark, the icon, the
+      time and the chevron stay on the first line. A group's calls do not inherit it */
+  wrap?: boolean | 'auto';
+  /** short words after the title, the name and the counts (×n and the failure count), before the summary (after it when `wrap` is true): a `<Tag>`
       such as "Set by code", or text. It describes the call: on a row with details it is read in the button's
-      description, after the state and the time (before an error), not in its name; on a row without details it is read where it stands. On one line it keeps its width, up to half the row's,
-      and ends in an ellipsis past that; with `wrap` it runs with the text. Text only: it must not hold anything that
+      description, after the state and the time (before an error), not in its name; on a row without details it is read where it stands. It keeps its width, up to 160 px (half the line's
+      when `wrap` is false), and ends in an ellipsis past that; when `wrap` is true it runs with the text. Text only: it must not hold anything that
       takes focus. None when left out (or empty, or a boolean) */
   trailing?: ReactNode;
   /** for a group (`count` 2 or more): how many of its calls failed, shown after ×n ("1 failed", in the danger colour)
@@ -109,7 +112,7 @@ export type ToolCallProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 't
 /** A call an agent made to a tool: a row with its state, name, main argument and time, folding out its arguments,
     result and other details. Repeated calls of one tool are a ToolCall with `count`, the calls inside it. */
 export const ToolCall = /* @__PURE__ */ forwardRef<HTMLDivElement, ToolCallProps>(function ToolCall(
-  { name, title, icon, status, count, summary, wrap = false, trailing, failedCount, error, startedAt, endedAt, clockOffset, input, output, children, open: openProp, defaultOpen = false, onOpenChange, labels = {}, locale, className, ...rest }, ref,
+  { name, title, icon, status, count, summary, wrap = 'auto', trailing, failedCount, error, startedAt, endedAt, clockOffset, input, output, children, open: openProp, defaultOpen = false, onOpenChange, labels = {}, locale, className, ...rest }, ref,
 ) {
   const loc = useLocaleOf(locale);
   const words = useMessages(loc).agent;
@@ -141,9 +144,10 @@ export const ToolCall = /* @__PURE__ */ forwardRef<HTMLDivElement, ToolCallProps
   /* after a title, the name keeps its first four characters and an ellipsis (or all of a short name), whatever the
      count and the gaps around it take (#377): a hidden copy of them, in the same grid cell as the name, is the name's
      least width. The name itself stays one piece of text, so it is read and found as one word */
-  /* not with wrap: the name is not cut there, and the copy has no use */
-  const chars = titled && !wrap ? graphemes(name) : [];
-  const nameText = titled && !wrap ? <>
+  /* not when all the text wraps: the name is not cut there, and the copy has no use */
+  const flow = wrap === true;
+  const chars = titled && !flow ? graphemes(name) : [];
+  const nameText = titled && !flow ? <>
     <span className="sg-toolcall__name-text">{name}</span>
     {/* hidden and sizing only, so either cut serves: React 18 puts the browser's in place while hydrating, React 19
         keeps the server's until the copy's text changes, and neither warns */}
@@ -166,23 +170,25 @@ export const ToolCall = /* @__PURE__ */ forwardRef<HTMLDivElement, ToolCallProps
   /* the words are spaced in the markup, so a name worked out without the stylesheet keeps them apart (the spaces
      between the flex items take no room). The time taken is inside the row, hidden from screen readers (the
      description says it in words), so the button's name stays what it was while the call ran */
+  const summaryNode = summary && <>{' '}<span className="sg-toolcall__summary">{summary}</span></>;
   const head = (
     <>
       <span className="sg-toolcall__title">
         <StatusDot status={status} />{' '}
         {hasIcon && <span className="sg-toolcall__icon" aria-hidden="true">{icon}</span>}
-        {/* the text: the title's flex items as they are (display: contents), one flow of text when it wraps */}
-        <span className="sg-toolcall__text">
+        {/* the lines: the text, then the summary, on a line of its own where the first has no room. When all the text
+            wraps, the summary is in it: one flow */}
+        <span className="sg-toolcall__lines"><span className="sg-toolcall__text">
         {titled && <><span className="sg-toolcall__label">{title}</span>{' '}</>}
         <bdi className="sg-toolcall__name">{nameText}</bdi>
         {many > 0 && <>{' '}<span className="sg-toolcall__count">×{many}</span></>}
         {/* said in the description (hidden here): the count changes as the group runs, the name does not */}
         {failedN > 0 && <>{' '}<span className="sg-toolcall__failed" aria-hidden="true" lang={lang(labels.failed, 'failed')}>{failedWords}</span></>}
         {/* wrapped, after the summary: between the name and its argument it would split them */}
-        {!wrap && trailingNode}
-        {summary && <>{' '}<span className="sg-toolcall__summary">{summary}</span></>}
-        {wrap && trailingNode}
-        </span>
+        {!flow && trailingNode}
+        {flow && summaryNode}
+        {flow && trailingNode}
+        </span>{!flow && summaryNode}</span>
       </span>
       {span !== null && <span className="sg-toolcall__time" aria-hidden="true" lang={timeLang(statusLang)}>{formatSpan(span, timeIn(statusLang))}</span>}
       {hasDetails && <ChevronDownIcon className="sg-toolcall__chevron" />}
@@ -204,7 +210,7 @@ export const ToolCall = /* @__PURE__ */ forwardRef<HTMLDivElement, ToolCallProps
 
   const forwarded = useMergedRefs(root, ref);
   return (
-    <div ref={forwarded} className={cx('sg-toolcall', className)} data-status={status} data-wrap={wrap || undefined} data-titled={titled || undefined} data-icon={hasIcon || undefined} data-open={(hasDetails && open) || undefined} {...rest}>
+    <div ref={forwarded} className={cx('sg-toolcall', className)} data-status={status} data-wrap={flow || undefined} data-nowrap={wrap === false || undefined} data-titled={titled || undefined} data-icon={hasIcon || undefined} data-open={(hasDetails && open) || undefined} {...rest}>
       <div className="sg-toolcall__head">
         {hasDetails ? (
           <button ref={trigger} type="button" className="sg-toolcall__line sg-toolcall__trigger" aria-expanded={open} aria-controls={`${id}-p`}

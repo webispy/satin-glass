@@ -12172,7 +12172,7 @@
    ]
   },
   "ToolCall": {
-   "src": "toolcall.tsx:109-231",
+   "src": "toolcall.tsx:112-237",
    "category": "data",
    "uses": [
     "ChevronDownIcon",
@@ -12248,6 +12248,7 @@
     "sg-toolcall__icon",
     "sg-toolcall__label",
     "sg-toolcall__line",
+    "sg-toolcall__lines",
     "sg-toolcall__name",
     "sg-toolcall__name-least",
     "sg-toolcall__name-text",
@@ -23366,14 +23367,14 @@
   "toolcall.tsx": [
    {
     "name": "graphemes",
-    "lines": "23-27",
+    "lines": "24-28",
     "owners": [
      "ToolCall"
     ]
    },
    {
     "name": "ToolCall",
-    "lines": "109-231",
+    "lines": "112-237",
     "owners": [
      "ToolCall"
     ]
