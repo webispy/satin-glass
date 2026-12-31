@@ -2286,7 +2286,7 @@
     "type": "((value: number | null) => void)",
     "required": false,
     "default": null,
-    "description": "Called with the number when it is committed — on leaving the field, Enter, each step and a form submit — and only when it changed; null when emptied. Not on every keystroke: \"1.\" or \"-\" on the way never reach it."
+    "description": "Called with the number when it is committed — on leaving the field, Enter, each step and a form submit — and only when it changed; null when emptied. Not on every keystroke: \"1.\" or \"-\" on the way never reach it. A typed number is rounded to the fraction digits the format shows (see `formatOptions`)."
    },
    {
     "name": "min",
@@ -2391,7 +2391,7 @@
     "type": "NumberFormatOptions",
     "required": false,
     "default": null,
-    "description": "How the number is written: the Intl options NumberField can also read back — `style` ('decimal', 'percent', 'currency' with `currency` and `currencyDisplay`, 'unit' with an Intl `unit` and `unitDisplay`), `minimumFractionDigits`, `maximumFractionDigits`, `useGrouping`, `signDisplay`. A percent's value is the fraction: 0.15 shows as 15%. Default: the locale's plain number at the value's own precision, up to 20 fraction digits (the most Intl writes); focused, the field shows it in full. A change while the field has the focus takes effect once the field is left."
+    "description": "How the number is written: the Intl options NumberField can also read back — `style` ('decimal', 'percent', 'currency' with `currency` and `currencyDisplay`, 'unit' with an Intl `unit` and `unitDisplay`), `minimumFractionDigits`, `maximumFractionDigits`, `useGrouping`, `signDisplay`. A percent's value is the fraction: 0.15 shows as 15%. Default: the locale's plain number at the value's own precision, up to 20 fraction digits (the most Intl writes); focused, the field shows it in full. A number the user types is rounded to the digits the format shows: with US dollars 1.239 becomes 1.24, for `onChange` and the form too. A currency has its own default digits; any other style uses those set here (with none set, nothing is rounded). A value the app gives is kept as it is, even when it is typed again; `min`, `max` and a step's result are not rounded either. A change while the field has the focus takes effect once the field is left."
    },
    {
     "name": "unit",
