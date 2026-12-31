@@ -271,7 +271,7 @@ test('select', async ({ newPage }) => {
   await cb.click(); await settle(p, 650);
   const sc = await p.evaluate(() => { window.__rec = false; return window.__sc; });
   const lb = p.getByRole('listbox');
-  const lr = await lb.boundingBox(), cr = await cb.boundingBox();
+  const lr = await p.locator('.sg-listbox').boundingBox(), cr = await cb.boundingBox();
   const beside = lr.y >= cr.y + cr.height - 1 || lr.y + lr.height <= cr.y + 1;   /* below, or flipped above near the bottom */
   check('select: click opens a listbox beside the field, at least as wide', (await lb.count()) === 1 && beside && lr.width >= cr.width - 1, `width ${lr.width.toFixed(0)} vs ${cr.width.toFixed(0)}`);
   if (!reduced) check('select: the listbox blooms in', sc.some((x) => x > 0.05 && x < 0.95), `bloom frames ${sc.filter((x) => x > 0.05 && x < 0.95).length}`, { timing: true });
@@ -300,7 +300,7 @@ test('select', async ({ newPage }) => {
 
   const inl = hook(p, 'combobox', 'sound');
   await inl.click(); await settle(p, 400);
-  const ir = await inl.boundingBox(), il = await p.getByRole('listbox').boundingBox();
+  const ir = await inl.boundingBox(), il = await p.locator('.sg-listbox').boundingBox();
   check('select (inline, bottom-end): the panel aligns to the field\'s right edge', Math.abs(il.x + il.width - (ir.x + ir.width)) < 2, `${(il.x + il.width).toFixed(0)} vs ${(ir.x + ir.width).toFixed(0)}`);
   await p.keyboard.press('Escape'); await gone(p, lists);
 });
@@ -650,7 +650,7 @@ test('a resize that takes the anchor out of the view', async ({ newPage }) => {
   const p = await newPage();
   await go(p, 'selection');
   for (const [name, open, sel] of [
-    ['select', () => p.locator('.sg-select').nth(1), '.sg-portal [role=listbox]'],
+    ['select', () => p.locator('.sg-select').nth(1), '.sg-portal .sg-listbox'],
     ['date picker', () => hook(p, 'button', 'visit'), '.sg-portal .sg-datepicker-panel'],
   ]) {
     await p.setViewportSize({ width: 1280, height: 900 }); await settle(p, 300);

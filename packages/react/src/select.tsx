@@ -319,9 +319,9 @@ export const Select = /* @__PURE__ */ forwardRef(function Select<T extends strin
       {formNodes}
       {mounted && (
         <Portal className="sg-portal--passthrough sg-portal--anchored">
-          <div ref={mergeRefs(panel, lightRef)} id={listId} role="listbox" {...listNaming} tabIndex={-1}
-            className={cx('sg-listbox', glassClass('strong'))}>
-            <div data-sg-content>
+          <div ref={mergeRefs(panel, lightRef)} className={cx('sg-listbox', glassClass('strong'))}>
+            {/* the box that scrolls is the listbox itself: the one the button controls, whose options its keys bring into view */}
+            <div data-sg-content id={listId} role="listbox" {...listNaming} tabIndex={-1}>
               {options.map((x, gi) => (isGroup(x) ? (
                 <div {...dataAttrs(x.dataAttributes)} key={`g${gi}`} role="group" aria-labelledby={`${fid}-g${gi}`}>
                   <div id={`${fid}-g${gi}`} className="sg-listbox__group" role="presentation">{x.label}</div>

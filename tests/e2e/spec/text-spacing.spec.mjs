@@ -32,8 +32,9 @@ const SPACING = '*, *::before, *::after { line-height: 1.5 !important; letter-sp
    (null: not there on that one), how many times (1), and the kind (unreachable). It may go SLACK over the larger of the
    two. Any other text, in the next row of the same list too, fails. SPACING_LIST=1 prints what each page has, as the entries hold it.
    What they are: a one-line title, label or cell that ends in an ellipsis with no title, tooltip or button that gives the
-   rest; the numbers of a table's meter column, a last digit or two of them gone; the top of a long title that wraps, under
-   the list's rounded edge (`cut`). The lab's are texts made too long on purpose, cut before the spacing and more so by it */
+   rest; the numbers of a table's meter column, a last digit or two of them gone. The lab's are texts made too long on purpose,
+   cut before the spacing and more so by it, and stay: among them a row's trailing text, which keeps its width and so
+   runs past the list's side on a phone (`cut`) */
 const SLACK = 2, LONG = '아주 긴 이름을 가진 장소 — Very long place name that keeps going past any sensible width';
 const KNOWN = [
   ['navigation', 1280, [

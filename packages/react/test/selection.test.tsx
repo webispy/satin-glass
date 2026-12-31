@@ -291,6 +291,8 @@ describe('Select', () => {
     const lb = await screen.findByRole('listbox');
     expect(cb.getAttribute('aria-expanded')).toBe('true');
     expect(cb.getAttribute('aria-controls')).toBe(lb.id);
+    /* the box that scrolls is the list the button controls (#858) */
+    expect(lb.matches('.sg-listbox > [data-sg-content]')).toBe(true);
     expect(document.getElementById(cb.getAttribute('aria-activedescendant')!)!.textContent).toContain('Apple');
     fireEvent.keyDown(cb, { key: 'ArrowDown' });
     expect(document.getElementById(cb.getAttribute('aria-activedescendant')!)!.textContent).toContain('Cherry');

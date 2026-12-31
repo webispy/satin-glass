@@ -20,7 +20,8 @@ import { ALL_PAGES, PAGES } from '../pages.mjs';
 import { scan, still } from '../axe.mjs';
 
 const THEMES = [['light', ''], ['dark high contrast', 'mode=dark&hc=1']], BOTH = THEMES.map(([t]) => t);
-/* findings with an issue of their own, passed over until it is closed: remove the entry with the fix. Each is one
+/* findings passed over: with an `issue` of their own until it is closed (remove the entry with the fix), or for good,
+   with `why`. Each is one
    element of one rule, with one opener of one page open: the one `el` matches in the opener (':scope' is the opener) or
    in the panel it opened, the `i`-th there (from 0) where it matches several. `kin`: the elements axe relates to it
    (tag and classes, as scan gives them), none when left out; the same element with another beside it is a finding. One
@@ -28,23 +29,16 @@ const THEMES = [['light', ''], ['dark high contrast', 'mode=dark&hc=1']], BOTH =
 const KNOWN = [
   /* an open Select's value text is 4.44:1 on its tint in the light theme, in a list row (inline) */
   ...['distance-unit', 'map-downloads'].map((c) => ({ rule: 'color-contrast', page: 'selection', themes: ['light'], opener: `demo-select/${c}`, el: '.sg-select__value > span:not(.sg-select__placeholder)', in: 'opener', kin: ['button.sg-select.sg-select--inline', 'ul.sg-list'], issue: '#789, R-481' })),
-  /* a Select's list long enough to scroll: the box that scrolls is inside the listbox, not the listbox its button controls,
-     which axe would pass over. The arrow keys do bring every option into view */
-  { rule: 'scrollable-region-focusable', page: 'selection', themes: BOTH, opener: 'demo-select/region', el: ':scope > [data-sg-content]', in: 'panel', issue: '#858' },
-  { rule: 'scrollable-region-focusable', page: 'lab', themes: BOTH, opener: '-/long', el: ':scope > [data-sg-content]', in: 'panel', issue: '#858' },
-  /* a tree's open branch is named by its own row, and axe compares the name with the rows nested in it as well; the
-     branches open at rest have it too */
-  { rule: 'label-content-name-mismatch', page: 'type', themes: BOTH, opener: 'treeview/generated', el: ':scope', in: 'opener', issue: '#858' },
-  /* the deploy log in its drawer scrolls, and nothing in it takes the focus */
-  { rule: 'scrollable-region-focusable', page: 'overlays', themes: BOTH, opener: '[data-case="open-logs"]', el: '.console__log', in: 'panel', issue: '#858' },
-  /* a place's name in its popover is an h4 that skips a level */
-  { rule: 'heading-order', page: 'showcase', themes: BOTH, opener: '[data-case="about-0"]', el: 'h4', in: 'panel', kin: ['h2.sg-list-section__header'], issue: '#858' },
+  /* a tree's open branch is named by its own row, and axe compares the name with the rows nested in it as well (the
+     nesting is the APG's: a branch holds its group). The name is the row's visible words; the branches open at rest have it too */
+  { rule: 'label-content-name-mismatch', page: 'type', themes: BOTH, opener: 'treeview/generated', el: ':scope', in: 'opener', why: 'named by its own row, not by the rows nested in it' },
   /* A2UI's own examples, drawn as an agent sent them: a surface that starts at h4 or h5 under the sheet's title, icon
-     buttons and a slider with no name, a checkbox with an empty label */
+     buttons and a slider with no name, a checkbox with an empty label. The renderer makes up neither a name nor a level: it
+     reports a control with no name to the app (`unnamed-control`) */
   ...[['child-list-template', 'h4.sg-text.sg-text--title-3'], ['coffee-order', 'h5.sg-text.sg-text--headline'], ['live-invitation-builder', 'h4.sg-text.sg-text--title-3'], ['markdown-text', 'h4.sg-text.sg-text--title-3'],
     ['shipping-status', 'h4.sg-text.sg-text--title-3'], ['software-purchase', 'h4.sg-text.sg-text--title-3'], ['step-counter', 'h5.sg-text.sg-text--headline'], ['workout-summary', 'h4.sg-text.sg-text--title-3']].map(([slug, el]) => ({ rule: 'heading-order', slug, el, kin: [slug === 'live-invitation-builder' ? 'h2.sg-text.sg-text--title-1' : 'h2.sg-sheet__title'] })),
     ...Array.from({ length: 3 }, (_, i) => ({ rule: 'button-name', slug: 'music-player', el: 'button.sg-button--tinted', i })), { rule: 'aria-input-field-name', slug: 'music-player', el: 'div.sg-slider' }, { rule: 'label', slug: 'task-card', el: 'input.sg-check__input', kin: ['label.sg-check'] },
-  ].map(({ slug, ...x }) => (slug ? { ...x, page: 'a2ui', themes: BOTH, opener: `.a2ui-thumb__open ${slug}`, in: 'panel', issue: '#858' } : x));
+  ].map(({ slug, ...x }) => (slug ? { ...x, page: 'a2ui', themes: BOTH, opener: `.a2ui-thumb__open ${slug}`, in: 'panel', why: 'the example as its agent sent it' } : x));
 /* openers that open nothing, on purpose: `page`, `opener` and why */
 const INERT = [
 ];
@@ -90,8 +84,8 @@ const EXPECTED = {
     'treeview': 'generated:itself',
   },
   selection: {
-    'demo-select': 'travel-mode-select:sg-listbox region:sg-listbox 2:sg-listbox distance-unit:sg-listbox map-downloads:sg-listbox sound:sg-listbox',
-    'filter-select': 'category:sg-listbox 1:sg-listbox sort:sg-listbox',
+    'demo-select': 'travel-mode-select:listbox region:listbox 2:listbox distance-unit:listbox map-downloads:listbox sound:listbox',
+    'filter-select': 'category:listbox 1:listbox sort:listbox',
     'date': 'birth:sg-calendar__cells birth-wheels:sg-datepicker-panel visit:sg-datepicker-panel weekends:sg-datepicker-panel date-other-locale:sg-datepicker-panel',
     'calendar': '0:sg-calendar__cells 1:sg-calendar__cells',
     'combobox': 'city:listbox 1:listbox owner:listbox 3:listbox',
@@ -131,7 +125,7 @@ const EXPECTED = {
     'accordion-single': '0:sg-accordion__region 1:sg-accordion__region 2:sg-accordion__region',
   },
   table: {
-    'filterbar': 'category:sg-listbox',
+    'filterbar': 'category:listbox',
     'table-groups': '0:sg-popover',
     'table-widths': '0:sg-popover 1:sg-popover 2:sg-popover 3:sg-popover 4:sg-popover',
     'table-details': '0:sg-table__detail-cell 1:sg-table__detail-cell 2:sg-table__detail-cell 3:sg-table__detail-cell 4:sg-table__detail-cell 5:sg-table__detail-cell 6:sg-table__detail-cell 7:sg-table__detail-cell',
@@ -142,7 +136,7 @@ const EXPECTED = {
     'ribbon-lanes': 'k1_1:sg-popover k1_2:sg-popover t2_1:sg-popover',
   },
   'dashboard orders-tab': {
-    'dashboard': 'status:sg-listbox 1:sg-listbox',
+    'dashboard': 'status:listbox 1:listbox',
   },
   evaluation: {
     'evaluation': '0:listbox 1:listbox 2:sg-popover',
@@ -151,7 +145,7 @@ const EXPECTED = {
     'evaluation': '0:listbox 1:listbox',
   },
   form: {
-    'demo-sign-up': '0:sg-listbox 1:sg-datepicker-panel 2:sg-timepicker-panel 3:listbox 4:listbox',
+    'demo-sign-up': '0:listbox 1:sg-datepicker-panel 2:sg-timepicker-panel 3:listbox 4:listbox',
   },
   'conversation-example': {
     'conversation-example': '0:sg-menu',
@@ -160,9 +154,9 @@ const EXPECTED = {
     'workspace': '0:sg-toolcall__panel 1:sg-menu',
   },
   lab: {
-    '-': 'long:sg-listbox refused:sg-listbox this-month:sg-datepicker-panel 3:sg-listbox 4:sg-listbox 5:sg-listbox 6:sg-listbox 7:sg-listbox 8:sg-datepicker-panel 9:sg-datepicker-panel 10:sg-datepicker-panel 11:sg-timepicker-panel 12:listbox 13:listbox toggle-menu:sg-menu',
+    '-': 'long:listbox refused:listbox this-month:sg-datepicker-panel 3:listbox 4:listbox 5:listbox 6:listbox 7:listbox 8:sg-datepicker-panel 9:sg-datepicker-panel 10:sg-datepicker-panel 11:sg-timepicker-panel 12:listbox 13:listbox toggle-menu:sg-menu',
     'mixed-scripts': '0:sg-popover',
-    'fixed-form': '0:sg-listbox',
+    'fixed-form': '0:listbox',
     'fixed-datetime': 'filled:sg-datetimepicker-panel',
   },
   a2ui: {
@@ -287,7 +281,7 @@ for (const id of WALKED) for (const view of ['', ...(VIEWS[id] ?? [])]) for (con
       if (!(await panel.waitFor({ state: 'hidden', timeout: 3000 }).then(() => true, () => false))) await load(width);
     }
   }
-  for (const k of mine) if (!used.has(k)) console.log(`  known (${k.issue}: ${k.rule} on ${k.el} with ${k.opener}) but not seen: remove its entry`);
+  for (const k of mine) if (!used.has(k)) console.log(`  known (${k.issue ?? k.why}: ${k.rule} on ${k.el} with ${k.opener}) but not seen: remove its entry`);
   const inert = INERT.filter(here).length;
   same();
   check(`axe, ${page}, ${theme}: no violation with any popup or expander open (${opened} of ${names.length} openers${inert ? `, ${inert} inert on purpose` : ''}, ${more} of ${all} plain buttons)`,
