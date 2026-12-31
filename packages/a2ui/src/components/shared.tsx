@@ -12,9 +12,10 @@ import type { AllowUrl } from '../urls';
     `rows-cut`: a Satin Table drew only its first 5,000 rows;
     `refused-catalog`: an additional catalog was left out (its `create()` threw, or made a catalog of another ID or
     protocol version than it declares); `unknown-ref`: a Satin CitedText cites a source ID its sources do not hold (the
-    marker is drawn as "[?]"); `surface-removed`: a surface that would draw too much, or whose drawing threw,
+    marker is drawn as "[?]"); `unnamed-control`: a control has had neither visible text nor an accessibility
+    label for two seconds, so it has no accessible name for a screen reader (none is invented); `surface-removed`: a surface that would draw too much, or whose drawing threw,
     was removed from the session */
-export type Diagnostic = { code: 'label-conflict' | 'missing-icon' | 'untitled-modal' | 'refused-url' | 'refused-pattern' | 'invalid-data' | 'rows-cut' | 'refused-catalog' | 'unknown-ref' | 'surface-removed'; surfaceId?: string; componentId: string; message: string };
+export type Diagnostic = { code: 'label-conflict' | 'missing-icon' | 'untitled-modal' | 'refused-url' | 'refused-pattern' | 'invalid-data' | 'rows-cut' | 'refused-catalog' | 'unknown-ref' | 'unnamed-control' | 'surface-removed'; surfaceId?: string; componentId: string; message: string };
 export type Env = {
   /** the session's language: the built-in words, and the pickers' formats */
   locale: string;
@@ -166,6 +167,15 @@ export function agentA11y(r: Rendered<unknown>): A11y {
   return { label: text(own?.label), description: text(own?.description) };
 }
 
+/* the text in `el`, without what is hidden from assistive technology inside it (an SVG's <title> in an icon left unnamed).
+   `words`: with the words of an image or a labelled icon too, those of an image that failed to load included */
+const textInside = (el: Element, words = false): string => [...el.childNodes].map((n) => {
+  if (n.nodeType === 3) return n.textContent ?? '';
+  const e = n as Element;
+  if (n.nodeType !== 1 || e.getAttribute('aria-hidden') === 'true') return '';
+  return (words && (e.getAttribute('aria-label')?.trim() || e.getAttribute('alt')?.trim())) || textInside(e, words);
+}).join('');
+
 /* words of a name, for the containment test: case-insensitive, split on spaces and punctuation */
 const words = (s: string) => s.toLocaleLowerCase().split(/[\s\p{P}]+/u).filter(Boolean);
 /** whether `label` contains `visible` as whole words, in order (WCAG 2.5.3: "3 페이지" holds "3", "3페이지" does not) */
@@ -197,8 +207,9 @@ export function useHostSink(r: Rendered<unknown>) {
  *   host's own binding, pointed back at itself), and a diagnostic names the surface and the component.
  * `visible` is the control's visible text when it is known while rendering; otherwise it is read from the element,
  * and read again whenever its text changes (a bound child Text updates on its own).
+ * `control`: what the agent calls the control ("Slider"), for one that needs a name: left without any, it is reported.
  */
-export function useAgentName<E extends HTMLElement>(r: Rendered<unknown>, visible?: string) {
+export function useAgentName<E extends HTMLElement>(r: Rendered<unknown>, visible?: string, control?: string) {
   const env = useEnv();
   const surfaceId = useContext(SurfaceIdContext);
   const { label, description } = agentA11y(r);
@@ -207,7 +218,7 @@ export function useAgentName<E extends HTMLElement>(r: Rendered<unknown>, visibl
   useLayoutEffect(() => {
     if (visible !== undefined) { setShown(visible); return; }
     if (!el) return;
-    const read = () => setShown(el.textContent?.trim() ?? '');
+    const read = () => setShown(textInside(el).trim());
     read();
     if (typeof MutationObserver === 'undefined') return;
     const mo = new MutationObserver(read);
@@ -225,6 +236,25 @@ export function useAgentName<E extends HTMLElement>(r: Rendered<unknown>, visibl
     warned.current = `${label}|${shown}`;
     env.warn({ code: 'label-conflict', surfaceId, componentId: id, message: `The agent's label "${label}" does not contain the visible text "${shown}" as words; the visible text stays the control's name and the label names its group.` });
   });
+  /* reported once it has stood so for a while: a name bound to data, or a Button's child, may come in a later message,
+     and one it had may go (a Button is named by its text, or by the words of an image or icon in it) */
+  const told = useRef(false), warn = useRef(env.warn), inside = visible === undefined, blank = !visible?.trim();
+  useLayoutEffect(() => { warn.current = env.warn; });
+  useEffect(() => {
+    if (!control || label || !blank || told.current) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const report = () => {
+      told.current = true;
+      warn.current({ code: 'unnamed-control', surfaceId, componentId: id, message: `The ${control} '${id}' has no accessible name: the agent gave it neither visible text nor an accessibility label.` });
+    };
+    const check = () => {
+      if (inside && el && textInside(el, true).trim()) { clearTimeout(timer); timer = undefined; } else if (!told.current) timer ??= setTimeout(report, 2000);
+    };
+    check();
+    const mo = inside && el && typeof MutationObserver !== 'undefined' ? new MutationObserver(check) : undefined;
+    mo?.observe(el!, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['alt', 'aria-label', 'aria-hidden'] });
+    return () => { clearTimeout(timer); mo?.disconnect(); };
+  }, [control, label, blank, inside, el, surfaceId, id]);
   /* the agent's description, read with the control: a visually hidden element it points to (aria-describedby is read
      by every screen reader; aria-description is not) */
   const descId = useId();

@@ -14,7 +14,7 @@ const BUTTON = { primary: 'filled', default: 'tinted', borderless: 'plain' } as 
 export function A2uiButton(r: Rendered<{ child?: string; variant?: keyof typeof BUTTON; action?: () => Promise<void> }>) {
   const { props, buildChild } = r;
   const env = useEnv(), why = useId();
-  const { ref, aria, described, describe } = useAgentName<HTMLButtonElement>(r);
+  const { ref, aria, described, describe } = useAgentName<HTMLButtonElement>(r, undefined, 'Button');
   const blocked = props.isValid === false;
   const checks = blocked ? uniqueParts((props.validationErrors ?? []).filter(Boolean).map((m) => checkPart(asText(m) ?? '', env.words))) : [];
   const reasonParts: MessagePart[] | undefined = !blocked ? undefined : checks.length ? checks : env.words.fix ? [{ text: env.words.fix, word: 'fix' }] : undefined;
@@ -83,8 +83,9 @@ const FOCUSABLE = 'input:not([type="hidden"]), textarea, select, button, [tabind
 export function A2uiTextField(r: Rendered<{ label?: unknown; value?: unknown; setValue?: (v: string) => void; placeholder?: unknown; variant?: string; validationRegexp?: string }>) {
   const { props } = r;
   const env = useEnv(), say = useSaid(r);
-  const label = say('label', props.label);
-  const { ref, aria, described, describe } = useAgentName<HTMLInputElement & HTMLTextAreaElement>(r, label ?? '');
+  const label = say('label', props.label), placeholder = say('placeholder', props.placeholder);
+  /* with no label at all, the browser names a field by its placeholder */
+  const { ref, aria, described, describe } = useAgentName<HTMLInputElement & HTMLTextAreaElement>(r, label ?? '', placeholder?.trim() ? undefined : 'TextField');
   const value = say('value', props.value) ?? '';
   const source = props.validationRegexp;
   const safe = useMemo(() => (source ? safePattern(source) : undefined), [source]);
@@ -99,7 +100,7 @@ export function A2uiTextField(r: Rendered<{ label?: unknown; value?: unknown; se
   /* Satin's field writes its error with the id `<id>-help`; the agent's description is added to it, not put over it */
   const fieldId = useId();
   const common = {
-    id: fieldId, label, value, error: fe.error, placeholder: say('placeholder', props.placeholder), ...aria,
+    id: fieldId, label, value, error: fe.error, placeholder, ...aria,
     onFocus: fe.onFocus, onBlur: fe.onBlur, 'aria-describedby': ids(described, fe.error ? `${fieldId}-help` : undefined),
   };
   /* the field's weight and width go on one box around it and its description (Satin's TextField puts `style` on the
@@ -119,7 +120,7 @@ export function A2uiTextField(r: Rendered<{ label?: unknown; value?: unknown; se
 export function A2uiCheckBox(r: Rendered<{ label?: unknown; value?: unknown; setValue?: (v: boolean) => void }>) {
   const { props } = r;
   const label = useSaid(r)('label', props.label) ?? '';
-  const { ref, aria, described, describe } = useAgentName<HTMLInputElement>(r, label);
+  const { ref, aria, described, describe } = useAgentName<HTMLInputElement>(r, label, 'CheckBox');
   const fe = useFieldErrors(r);
   return (
     <Stack ref={fe.host} gap={1} style={grow(props.weight)} onFocus={fe.onFocus} onBlur={fe.onBlur}>
@@ -150,7 +151,7 @@ export function A2uiSlider(r: Rendered<{ label?: unknown; min?: number; max?: nu
   const { props } = r;
   const id = useId(), min = finite(props.min, 0), max = finite(props.max, 100);
   const label = useSaid(r)('label', props.label) ?? '';
-  const { ref, aria, described, describe } = useAgentName<HTMLDivElement>(r, label);
+  const { ref, aria, described, describe } = useAgentName<HTMLDivElement>(r, label, 'Slider');
   const fe = useFieldErrors(r);
   /* bounds too far apart to subtract (their difference overflows) are a range of no width: it has no positions */
   const apart = max - min, width = Number.isFinite(apart) ? apart : 0;
@@ -197,7 +198,7 @@ export function A2uiChoicePicker(r: Rendered<{ label?: unknown; variant?: string
   const { props } = r;
   const env = useEnv(), labelId = useId(), say = useSaid(r);
   const label = say('label', props.label) ?? '';
-  const { aria, described, describe } = useAgentName<HTMLElement>(r, label);
+  const { aria, described, describe } = useAgentName<HTMLElement>(r, label, props.options?.length ? 'ChoicePicker' : undefined);
   const fe = useFieldErrors(r);
   const one = props.variant !== 'multipleSelection';
   const chosen = (Array.isArray(props.value) ? props.value : props.value === '' ? [] : [props.value]).map((v) => say('value', v)).filter((v) => v !== undefined);
