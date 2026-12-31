@@ -190,6 +190,8 @@ perEngine(checks, 'text areas that grow', 'spec/textarea.spec.mjs');
 perEngine(checks, 'number fields', 'spec/number.spec.mjs');
 /* key-value lists: aligned labels, row heights, copying (and a refused copy), a cut value, stacking under 320 px */
 perEngine(checks, 'key-value lists', 'spec/keyvalue.spec.mjs');
+/* density: one screen at both densities, the heights the guide gives, 390 px */
+perEngine(checks, 'density', 'spec/density.spec.mjs');
 perEngine(checks, 'grid and container', 'spec/grid.spec.mjs');
 perEngine(checks, 'small parts: card media, scroll fade, badge anchor, card header, interval plot, menu label, motion scope', 'spec/parts.spec.mjs');
 /* code: inline size and colour, the block's head, scrolling, wrapping, copying (and a refused copy) */

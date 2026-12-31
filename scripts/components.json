@@ -1599,6 +1599,7 @@
    "pages": [
     "a2ui",
     "dashboard",
+    "density",
     "display",
     "evaluation",
     "form",
@@ -1642,6 +1643,7 @@
    "pages": [
     "a2ui",
     "dashboard",
+    "density",
     "evaluation",
     "form",
     "lab",
@@ -1675,6 +1677,7 @@
    ],
    "pages": [
     "dashboard",
+    "density",
     "display",
     "evaluation",
     "form",
@@ -1809,6 +1812,7 @@
     "a2ui",
     "charts",
     "dashboard",
+    "density",
     "evaluation",
     "form",
     "inputs",
@@ -1880,6 +1884,7 @@
     "a2ui",
     "conversation",
     "dashboard",
+    "density",
     "display",
     "form",
     "lab",
@@ -1962,6 +1967,7 @@
     "conversation",
     "conversation-example",
     "dashboard",
+    "density",
     "evaluation",
     "form",
     "inputs",
@@ -1976,6 +1982,7 @@
     "spec/composer.spec.mjs",
     "spec/conversation-example.spec.mjs",
     "spec/data.spec.mjs",
+    "spec/density.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/forced-colours.spec.mjs",
     "spec/interact.spec.mjs",
@@ -3259,6 +3266,7 @@
     "charts",
     "conversation",
     "conversation-example",
+    "density",
     "display",
     "feedback",
     "form",
@@ -3507,6 +3515,7 @@
    "pages": [
     "a2ui",
     "dashboard",
+    "density",
     "evaluation",
     "lab",
     "table"
@@ -3516,6 +3525,7 @@
     "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
     "spec/data.spec.mjs",
+    "spec/density.spec.mjs",
     "spec/forced-colours.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/overflow.spec.mjs",
@@ -4877,6 +4887,7 @@
    "pages": [
     "conversation-example",
     "dashboard",
+    "density",
     "evaluation",
     "feedback",
     "table",
@@ -4955,11 +4966,13 @@
    ],
    "pages": [
     "dashboard",
+    "density",
     "evaluation",
     "table"
    ],
    "suites": [
     "spec/data.spec.mjs",
+    "spec/density.spec.mjs",
     "spec/v06.spec.mjs"
    ]
   },
@@ -5590,6 +5603,7 @@
     "a2ui",
     "conversation",
     "conversation-example",
+    "density",
     "form",
     "lab",
     "lists",
@@ -5601,6 +5615,7 @@
     "spec/a2ui.spec.mjs",
     "spec/code.spec.mjs",
     "spec/conversation-example.spec.mjs",
+    "spec/density.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/keyvalue.spec.mjs",
     "spec/matrix.spec.mjs",
@@ -5918,6 +5933,7 @@
     "*"
    ],
    "suites": [
+    "spec/density.spec.mjs",
     "spec/display.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
@@ -6408,6 +6424,7 @@
     "conversation",
     "conversation-example",
     "dashboard",
+    "density",
     "display",
     "evaluation",
     "feedback",
@@ -6545,6 +6562,7 @@
     "conversation",
     "conversation-example",
     "dashboard",
+    "density",
     "display",
     "evaluation",
     "feedback",
@@ -7034,6 +7052,7 @@
    "pages": [
     "a2ui",
     "dashboard",
+    "density",
     "evaluation",
     "inputs",
     "lab",
@@ -7286,6 +7305,7 @@
    "pages": [
     "a2ui",
     "dashboard",
+    "density",
     "evaluation",
     "form",
     "inputs",
@@ -7296,6 +7316,7 @@
     "spec/a2ui-agent.spec.mjs",
     "spec/a2ui-satin.spec.mjs",
     "spec/a2ui.spec.mjs",
+    "spec/density.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/forced-colours.spec.mjs",
     "spec/interact.spec.mjs",
@@ -7446,11 +7467,13 @@
    ],
    "pages": [
     "dashboard",
+    "density",
     "navigation",
     "table"
    ],
    "suites": [
     "spec/data.spec.mjs",
+    "spec/density.spec.mjs",
     "spec/forced-colours.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/matrix.spec.mjs",
@@ -7477,6 +7500,7 @@
    "pages": [
     "a2ui",
     "dashboard",
+    "density",
     "evaluation",
     "inputs",
     "lab",
@@ -8934,6 +8958,7 @@
    ],
    "pages": [
     "dashboard",
+    "density",
     "form",
     "lab",
     "overlays",
@@ -8946,6 +8971,7 @@
     "spec/blur-budget.spec.mjs",
     "spec/corners.spec.mjs",
     "spec/data.spec.mjs",
+    "spec/density.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/forced-colours.spec.mjs",
     "spec/interact.spec.mjs",
@@ -9445,6 +9471,7 @@
     "a2ui",
     "charts",
     "dashboard",
+    "density",
     "display",
     "evaluation",
     "lab",
@@ -11013,6 +11040,7 @@
    "pages": [
     "conversation",
     "dashboard",
+    "density",
     "feedback",
     "lab",
     "lists",
@@ -11286,6 +11314,7 @@
    "suites": [
     "spec/a2ui.spec.mjs",
     "spec/composer.spec.mjs",
+    "spec/density.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/forced-colours.spec.mjs",
     "spec/interact.spec.mjs",
@@ -12338,6 +12367,7 @@
    "pages": [
     "a2ui",
     "dashboard",
+    "density",
     "evaluation",
     "feedback",
     "lab",
@@ -12745,6 +12775,7 @@
    ],
    "pages": [
     "a2ui",
+    "density",
     "lab"
    ],
    "suites": [
@@ -13045,6 +13076,7 @@
    "stylesheets": [],
    "pages": [
     "dashboard",
+    "density",
     "navigation",
     "table"
    ],
@@ -13206,6 +13238,7 @@
     "conversation",
     "conversation-example",
     "dashboard",
+    "density",
     "display",
     "evaluation",
     "feedback",
@@ -13511,6 +13544,7 @@
     "a2ui",
     "conversation-example",
     "dashboard",
+    "density",
     "display",
     "navigation",
     "overlays",
