@@ -415,7 +415,7 @@ textarea.sg-field__input {
    secondary colour */
 .sg-number .sg-field__input { font-variant-numeric: tabular-nums; }
 .sg-number__unit { flex: none; color: var(--sg-label-secondary); white-space: nowrap; }
-.sg-field__help { font-size: var(--sg-text-caption-size); line-height: var(--sg-text-caption-line); color: var(--sg-label-secondary); }
+.sg-field__help { font-size: var(--sg-text-caption-size); line-height: var(--sg-text-caption-line); font-weight: var(--sg-text-caption-weight); letter-spacing: var(--sg-text-caption-tracking); color: var(--sg-label-secondary); }
 .sg-field[data-invalid="true"] .sg-field__help { color: var(--sg-danger-text); }
 
 .sg-search { display: flex; align-items: center; }
@@ -466,7 +466,7 @@ textarea.sg-field__input {
 .sg-chip-group__label { font-size: 13px; line-height: 18px; font-weight: 620; color: var(--sg-label-secondary); }
 .sg-chip-group__chips { display: flex; flex-wrap: wrap; gap: var(--sg-space-2); }
 /* a required group left empty by a submit: the message under the chips, as a field's help in its error colour */
-.sg-chip-group__error { font-size: var(--sg-text-caption-size); line-height: var(--sg-text-caption-line); color: var(--sg-danger-text); }
+.sg-chip-group__error { font-size: var(--sg-text-caption-size); line-height: var(--sg-text-caption-line); font-weight: var(--sg-text-caption-weight); letter-spacing: var(--sg-text-caption-tracking); color: var(--sg-danger-text); }
 .sg-chip { max-width: 100%; }
 .sg-chip__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .sg-chip svg { width: 16px; height: 16px; }

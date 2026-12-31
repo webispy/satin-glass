@@ -59,7 +59,7 @@
    without one takes its place in the app's layout as itself */
 .sg-check-field { display: contents; }
 .sg-check-field--error { display: inline-flex; flex-direction: column; gap: 4px; min-width: 0; }
-.sg-check-field__error { padding-inline-start: 32px; font-size: var(--sg-text-caption-size); line-height: var(--sg-text-caption-line); color: var(--sg-danger-text); }
+.sg-check-field__error { padding-inline-start: 32px; font-size: var(--sg-text-caption-size); line-height: var(--sg-text-caption-line); font-weight: var(--sg-text-caption-weight); letter-spacing: var(--sg-text-caption-tracking); color: var(--sg-danger-text); }
 .sg-check:not(:has(> .sg-check__text)) + .sg-check-field__error { padding-inline-start: 0; }
 .sg-check:is([data-disabled="true"], :has(> :disabled)) + .sg-check-field__error { opacity: 0.42; }
 .sg-radio-group { display: flex; flex-direction: column; gap: 12px; border: 0; margin: 0; padding: 0; min-width: 0; }
