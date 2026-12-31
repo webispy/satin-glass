@@ -193,8 +193,11 @@ function judge(name, rec, { curve, from, exit, exitMs, v, info }) {
   check(`${name}: the motion starts where the finger let go (≤ 1 px)`, handoff <= 1, `released at ${from.toFixed(2)}, starts at ${start} (${anim.from}), ${anim.duration} ms, ${anim.easing}…`);
   check(`${name}: the first ${need === 3 ? 'three' : need} moving frames follow the curve`, moving.length >= need && moving.every((m) => m.off <= m.tol), `${info} · ${JSON.stringify(moving)}`);
   /* within a few of this machine's frames (a CI runner draws slower than a laptop, and React's commit and effects take
-     their frames first): the motion has started within 5 frames of the release and drawn its first step within 6. A
-     stall, the thing this guards, is far longer */
+     their frames first): from the page seeing the release, the motion is asked for within 3 frames (the component's own
+     work), has started within 5 and drawn its first step within 6. A stall, the thing this guards, is far longer. Timed
+     from when the page saw the release, not from the touch's own time: on a busy runner the event itself came 47 ms
+     late, and the motion was asked for within the same millisecond. How late it may come has a bound of its own
+     (100 ms): a page held up by the drag's own work sees it late too */
   const near = frames.filter((f) => Math.abs(f.t - up.t) <= 250), gaps = near.slice(1).map((f, i) => f.t - near[i].t).sort((a, b) => a - b);
   /* the frame time around the release, between 16.7 and 33.4 ms: a slower machine earns a little room, a stall none */
   const frame = Math.min(33.4, Math.max(16.7, gaps[gaps.length >> 1] || 16.7));
@@ -202,7 +205,7 @@ function judge(name, rec, { curve, from, exit, exitMs, v, info }) {
      before it), the first frame that has it, and the frames up to the first that moves (12 at most) */
   const ms = (t) => (t === undefined ? '–' : +(t - up.t).toFixed(1)), drawn = frames.filter((f) => f.t > up.t && ms(f.t) <= firstAfter).slice(0, 12).map((f) => ms(f.t));
   const spent = `release seen at ${ms(up.seen)} ms, motion asked for at ${ms(anim.asked)} ms, in the frame at ${ms(anim.found)} ms${anim.n > 1 ? ` (motion ${anim.n} since the release)` : ''}, frames at ${drawn.join(', ')} ms`;
-  check(`${name}: it moves soon after the release (no stall)`, firstAfter <= Math.max(70, 6 * frame) && anim.start - up.t <= Math.max(50, 5 * frame), `first moving frame ${firstAfter} ms, motion starts ${(anim.start - up.t).toFixed(1)} ms after the release (frame ${frame.toFixed(1)} ms) · ${spent}`);
+  check(`${name}: it moves soon after the release (no stall)`, up.seen - up.t <= 100 && anim.asked - up.seen <= 3 * frame && up.t + firstAfter - up.seen <= 6 * frame && anim.start - up.seen <= 5 * frame, `${ms(up.seen) > 100 ? 'the release came late; ' : ''}first moving frame ${firstAfter} ms, motion starts ${(anim.start - up.t).toFixed(1)} ms after the release (frame ${frame.toFixed(1)} ms) · ${spent}`);
   if (exit) {
     /* frame to frame, from the release point at the motion's start, until it is all but out: never slower than the
        release. A sample that reaches the end counts only as the first (an exit over within one frame), timed by the
