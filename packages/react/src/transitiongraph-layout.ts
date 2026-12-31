@@ -13,6 +13,7 @@
    (px at scale 1). */
 import { COLOR } from './chart-kit';
 import type { ChartSeries } from './charts';
+import { inDev } from './dev-warning';
 
 /** one node of a TransitionGraph (its `nodes`): a step, a state, a kind of request */
 export type TransitionNode = {
@@ -104,7 +105,7 @@ export function readGraph(nodes: readonly TransitionNode[], edges: readonly Tran
   const problems: string[] = [];
   const ns: TransitionNode[] = [], seen = new Set<string>();
   for (const n of nodes) {
-    if (seen.has(n.id)) { problems.push(`a second node with the id "${n.id}" is left out`); continue; }
+    if (seen.has(n.id)) { inDev(() => problems.push(`a second node with the id "${n.id}" is left out`)); continue; }
     seen.add(n.id); ns.push(n);
   }
   const kinds: (ChartSeries & { color: string })[] = [], kindOf = new Map<string, { label: string; color: string }>();
@@ -115,10 +116,10 @@ export function readGraph(nodes: readonly TransitionNode[], edges: readonly Tran
   });
   const es: TransitionEdge[] = [], self = new Map<string, TransitionEdge>(), pairs = new Set<string>();
   const rows = edges.map((e) => {
-    if (e.value !== undefined && !finite(e.value)) problems.push(`the value of the edge from "${e.from}" to "${e.to}" is not a finite number, and is left out`);
-    if (!seen.has(e.from) || !seen.has(e.to)) { problems.push(`the edge from "${e.from}" to "${e.to}" names a node the graph does not have, and is not drawn`); return { edge: e, drawn: false }; }
+    if (e.value !== undefined && !finite(e.value)) inDev(() => problems.push(`the value of the edge from "${e.from}" to "${e.to}" is not a finite number, and is left out`));
+    if (!seen.has(e.from) || !seen.has(e.to)) { inDev(() => problems.push(`the edge from "${e.from}" to "${e.to}" names a node the graph does not have, and is not drawn`)); return { edge: e, drawn: false }; }
     const k = edgeKey(e.from, e.to);
-    if (pairs.has(k)) { problems.push(`a second edge from "${e.from}" to "${e.to}" is not drawn`); return { edge: e, drawn: false }; }
+    if (pairs.has(k)) { inDev(() => problems.push(`a second edge from "${e.from}" to "${e.to}" is not drawn`)); return { edge: e, drawn: false }; }
     pairs.add(k);
     if (e.from === e.to) self.set(e.from, e); else es.push(e);
     /* a self edge is its count or its state in the node: with neither, nothing shows it */

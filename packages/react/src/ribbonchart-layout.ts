@@ -1,6 +1,7 @@
 /* RibbonChart (#575), what is worked out from the data alone: what of it can be drawn, how wide each gap between two
    columns is, and in which gap a ribbon to another lane bends. Then, from the measured cards and rows, a ribbon's
    shape. Everything is in the reading direction (x grows towards the inline end); the stylesheet mirrors it. */
+import { inDev } from './dev-warning';
 
 /** how much a RibbonChart's card shows: 'full', 'summary' or 'compact' */
 export type RibbonDetail = 'full' | 'summary' | 'compact';
@@ -100,10 +101,9 @@ export type ReadRibbons<T extends RibbonItem = RibbonItem> = {
   problems: string[];
 };
 
-const quote = (s: string) => JSON.stringify(s);
 function first<X extends { id: string }>(xs: readonly X[], what: string, problems: string[]): X[] {
   const seen = new Set<string>();
-  return xs.filter((x) => { if (seen.has(x.id)) { problems.push(`two ${what} have the id ${quote(x.id)}; the later one is left out`); return false; } seen.add(x.id); return true; });
+  return xs.filter((x) => { if (seen.has(x.id)) { inDev(() => problems.push(`two ${what} have the id ${JSON.stringify(x.id)}; the later one is left out`)); return false; } seen.add(x.id); return true; });
 }
 const bundleOf = (r: RibbonLink) => JSON.stringify([r.from.itemId, r.from.rowId ?? null, r.variant ?? 'carried']);
 
@@ -114,10 +114,10 @@ export function readRibbons<T extends RibbonItem>(lanes: readonly RibbonLane[], 
   const place = new Map<string, Place>(), lost: T[] = [], kept: T[] = [];
   items.forEach((x, at) => {
     const lane = li.get(x.laneId), col = ci.get(x.columnId);
-    if (place.has(x.id)) problems.push(`two items have the id ${quote(x.id)}; the later one is not drawn`);
-    else if (lane === undefined) problems.push(`the item ${quote(x.id)} names a lane that is not there (${quote(x.laneId)})`);
-    else if (col === undefined) problems.push(`the item ${quote(x.id)} names a column that is not there (${quote(x.columnId)})`);
-    else { place.set(x.id, { col, lane, at }); kept.push(x); return; }
+    if (!place.has(x.id) && lane !== undefined && col !== undefined) { place.set(x.id, { col, lane, at }); kept.push(x); return; }
+    inDev(() => problems.push(place.has(x.id) ? `two items have the id ${JSON.stringify(x.id)}; the later one is not drawn`
+      : lane === undefined ? `the item ${JSON.stringify(x.id)} names a lane that is not there (${JSON.stringify(x.laneId)})`
+        : `the item ${JSON.stringify(x.id)} names a column that is not there (${JSON.stringify(x.columnId)})`));
     lost.push(x);
   });
   const by = (x: T) => place.get(x.id)!;
@@ -126,10 +126,14 @@ export function readRibbons<T extends RibbonItem>(lanes: readonly RibbonLane[], 
   const ids = new Set<string>();
   const rows = ribbons.map((ribbon) => {
     const a = place.get(ribbon.from.itemId), b = place.get(ribbon.to.itemId);
-    const why = ids.has(ribbon.id) ? 'repeats an id' : !a || !b ? `names an item that is not drawn (${quote((!a ? ribbon.from : ribbon.to).itemId)})` : [ribbon.from, ribbon.to].some((e) => e.endRowId !== undefined && e.rowId === undefined) ? 'has an `endRowId` without a `rowId`' : b.col <= a.col ? 'does not go forward to a later column' : null;
+    const again = ids.has(ribbon.id), half = !again && a && b && [ribbon.from, ribbon.to].some((e) => e.endRowId !== undefined && e.rowId === undefined);
+    const drawn = !again && !!a && !!b && !half && b.col > a.col;
     ids.add(ribbon.id);
-    if (why) problems.push(`the ribbon ${quote(ribbon.id)} ${why}; it is not drawn`);
-    return { ribbon, drawn: !why };
+    if (!drawn) inDev(() => {
+      const why = again ? 'repeats an id' : !a || !b ? `names an item that is not drawn (${JSON.stringify((!a ? ribbon.from : ribbon.to).itemId)})` : half ? 'has an `endRowId` without a `rowId`' : 'does not go forward to a later column';
+      problems.push(`the ribbon ${JSON.stringify(ribbon.id)} ${why}; it is not drawn`);
+    });
+    return { ribbon, drawn };
   });
 
   /* a ribbon to another lane bends in one gap between two columns, where no card is, the first that leaves its level parts

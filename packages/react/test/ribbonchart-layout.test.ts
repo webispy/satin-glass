@@ -22,6 +22,10 @@ describe('what is drawn', () => {
     expect(d.problems).toHaveLength(8);
     expect(read(['a1', 'a2'], [rib('a1', 'a2', { to: { itemId: 'a2', endRowId: 'x' } })]).rows[0].drawn).toBe(false);
   });
+  it('does not read the rows of a ribbon left out for its id or an end that is not there', () => {
+    const end = (itemId: string) => ({ itemId, get endRowId(): string { throw new Error('read'); } });
+    expect(read(['a1', 'a2'], [rib('a1', 'a2'), rib('a1', 'a2', { to: end('a2') }), rib('a1', 'gone', { to: end('gone') })]).rows.map((x) => x.drawn)).toEqual([true, false, false]);
+  });
 });
 
 describe('a ribbon to another lane', () => {

@@ -8,7 +8,6 @@ import { useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { useLinkFor } from './link-component';
 import { Spinner } from './spinner';
-import { nameless } from './icon-name';
 
 /** a button's look, from most to least emphasis: filled, tinted, glass (translucent, over content), neutral, plain (no
     background) */
@@ -207,7 +206,7 @@ export type IconButtonComponentProps<C extends ComponentType<any>> = IconButtonO
 export const IconButton = /* @__PURE__ */ forwardRef<HTMLElement, Omit<AnyButtonProps, IconButtonNotOwn> & IconButtonOwnProps>(function IconButton({ icon, label, className, variant = 'plain', ...rest }, ref) {
   const inTooltip = useContext(InTooltip);
   /* one drawn by the app's own `component` may be named there */
-  useDevWarning('IconButton', 'no name', !rest.component && nameless(rest, label, icon, inTooltip));
+  useDevWarning('IconButton', 'no name', ({ namelessIcon }) => !rest.component && namelessIcon(rest, label, icon, inTooltip));
   /* a button, a link or a component: Button tells them apart */
   return <Button ref={ref as Ref<HTMLButtonElement>} variant={variant} aria-label={label} title={inTooltip ? undefined : label} className={cx('sg-button--icon', className)} startIcon={icon} {...(rest as Omit<ButtonProps, IconButtonNotOwn>)} />;
 }) as {

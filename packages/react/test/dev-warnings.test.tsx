@@ -224,3 +224,85 @@ it('a render React gives up says nothing, and the one that follows does', async 
   await act(async () => { go(); await p; });
   expect(said()).toHaveLength(1);
 });
+
+/* `process` as a test needs it, for as long as `f` runs; `read` counts how often it is looked up */
+const withProcess = <T,>(value: unknown, f: () => T): { result: T; read: number } => {
+  const own = Object.getOwnPropertyDescriptor(globalThis, 'process')!;
+  let read = 0;
+  Object.defineProperty(globalThis, 'process', { configurable: true, get: () => { read++; if (value === undefined) throw new ReferenceError('process is not defined'); return value; } });
+  try { return { result: f(), read }; } finally { Object.defineProperty(globalThis, 'process', own); }
+};
+const caught = (f: () => void): unknown => { try { f(); } catch (e) { return e; } return undefined; };
+
+describe.each<[string, unknown]>([['development', { env: { NODE_ENV: 'development' } }], ['a NODE_ENV of null', { env: { NODE_ENV: null } }], ['a `process` without an `env`', {}], ['no `process`', undefined]])('%s', (_, env) => {
+  it('says a warning, and asks for `process` once', async () => {
+    const { devWarn } = await import('../src/dev-warning');
+    expect(withProcess(env, () => devWarn({}, 'X', 'a kind', () => 'words')).read).toBe(1);
+    expect(said()).toEqual(['X: words']);
+    render(<lib.IconButton icon={icon} label="" />);   /* and its hooks */
+    expect(said()).toHaveLength(2);
+  });
+  it('lets out what the app\'s own code or its console throws, the same error, and runs it once', async () => {
+    const { devWarn, inDev } = await import('../src/dev-warning');
+    const error = new Error('the app\'s'), problem = vi.fn(() => { throw error; });
+    expect(withProcess(env, () => caught(() => devWarn({}, 'X', 'a kind', problem))).result).toBe(error);
+    expect(withProcess(env, () => caught(() => inDev(problem))).result).toBe(error);
+    expect(problem).toHaveBeenCalledTimes(2);
+    const words = vi.fn(() => 'words');
+    warn.mockImplementation(() => { throw error; });
+    expect(withProcess(env, () => caught(() => devWarn({}, 'X', 'a kind', words))).result).toBe(error);
+    expect(words).toHaveBeenCalledTimes(1); expect(warn).toHaveBeenCalledTimes(1);
+  });
+});
+
+it('with no `process`, sound data costs a chart no more questions however much there is of it', () => {
+  const { SpanChart, SequenceChart, TransitionGraph, RibbonChart, CalendarHeatmap } = lib;
+  const list = <T,>(n: number, f: (i: number, id: string) => T) => Array.from({ length: n }, (_, i) => f(i, `${i}`));
+  const charts: ((n: number) => ReactElement)[] = [
+    (n) => <SpanChart aria-label="s" lanes={list(n, (_, id) => ({ id, label: id }))} kinds={[{ key: 'k', label: 'K' }]} items={list(n, (i, id) => ({ id, laneId: id, startedAt: i, endedAt: i + 9, label: id, parts: [{ startedAt: i, endedAt: i + 1, kind: 'k' }] }))} />,
+    (n) => <SequenceChart aria-label="q" lifelines={list(n, (_, id) => ({ id, label: id, group: id }))} messages={list(n, (i, id) => ({ id, from: id, to: `${(i + 1) % n}`, label: id }))} />,
+    (n) => <TransitionGraph aria-label="t" nodes={list(n, (_, id) => ({ id, label: id }))} edges={list(n, (i, id) => ({ from: id, to: `${(i + 1) % n}`, value: i }))} />,
+    (n) => <RibbonChart aria-label="r" lanes={[{ id: 'l', label: 'L' }]} columns={list(n, (_, id) => ({ id, label: id }))} items={list(n, (_, id) => ({ id, laneId: 'l', columnId: id, label: id }))} ribbons={list(n - 1, (i, id) => ({ id, from: { itemId: id }, to: { itemId: `${i + 1}` }, label: id }))} />,
+    (n) => <CalendarHeatmap aria-label="c" start="2026-01-01" data={list(n, (i) => ({ date: `2026-01-${String(i + 1).padStart(2, '0')}`, value: i }))} />,
+  ];
+  const asked = charts.map((chart) => [4, 24].map((n) => withProcess(undefined, () => { render(chart(n)); cleanup(); }).read));
+  expect(asked.map(([few, many]) => many - few)).toEqual([0, 0, 0, 0, 0]);
+  expect(said()).toEqual([]);
+});
+
+it('an icon with a promise among its children is asked for a name without waiting for it', () => {
+  const { IconButton, SegmentedControl } = lib;
+  const Icon = (_: { children: unknown }) => <svg />, never = new Promise<never>(() => {});
+  const holds = <Icon>{[never, [<path key="p" />]]}</Icon>, named = <Icon>{[never, [<title key="t">Print</title>]]}</Icon>;
+  render(<><IconButton icon={holds} label="" /><SegmentedControl iconOnly options={[{ value: 'a', label: '', icon: holds }]} /></>);
+  expect(said()).toEqual([expect.stringMatching(/^IconButton: it has no name/), expect.stringMatching(/^SegmentedControl: the option "a" has no name/)]);
+  render(<><IconButton icon={named} label="" /><SegmentedControl iconOnly options={[{ value: 'a', label: '', icon: named }]} /></>);
+  expect(said()).toHaveLength(2);
+  /* a title in a list that is no array, which React draws all the same */
+  render(<IconButton icon={<Icon>{new Set([<title key="t">Print</title>])}</Icon>} label="" />);
+  expect(said()).toHaveLength(2);
+});
+
+it('TreeView: loads that brought nothing are said in the order they ended, the first twenty', async () => {
+  const { TreeView } = lib;
+  const ids = Array.from({ length: 21 }, (_, i) => `n${i}`), end = new Map<string, () => void>();
+  render(<TreeView label="Files" items={ids.map((id) => ({ id, label: id, hasChildren: true }))} defaultExpanded={ids} onLoadChildren={(it) => new Promise<void>((r) => { end.set(it.id, r); })} />);
+  await act(async () => { for (const id of [...ids].reverse()) end.get(id)!(); });
+  expect(said().map((m) => /for "(\w+)" resolved/.exec(m)?.[1] ?? m)).toEqual([...ids.slice(1).reverse(), 'TreeView: further problems of this kind are not reported']);
+});
+
+it('DataTable: a summary row whose key comes to repeat in the same array is said, and the rows are gone through once', () => {
+  const { DataTable } = lib;
+  const pinned = [{ id: 'sum', name: 'Mean' }, { id: 'max', name: 'Most' }], rows = Array.from({ length: 5 }, (_, i) => ({ id: `row ${i}`, name: '' }));
+  /* counted where the warning goes through them: React and the table put the keys in sets of their own */
+  const add = Set.prototype.add; let scans = 0;
+  const spy = vi.spyOn(Set.prototype, 'add').mockImplementation(function (this: Set<unknown>, v) { if (v === 'row 4' && new Error().stack!.includes('/src/dev-warning')) scans++; return add.call(this, v); });
+  const at = (own: typeof pinned) => <DataTable aria-label="T" rows={rows} rowKey="id" columns={COLS} pinnedRows={own} />;
+  const r = render(at(pinned));
+  r.rerender(at([...pinned])); r.rerender(at([...pinned]));
+  expect(scans).toBe(1);
+  expect(said()).toEqual([]);
+  r.rerender(at(pinned)); pinned[1].id = 'sum'; r.rerender(at(pinned));
+  expect(said()).toEqual([expect.stringMatching(/^DataTable: two rows have the key "sum"/)]);
+  spy.mockRestore();
+});

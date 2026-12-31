@@ -89,6 +89,10 @@ describe('SequenceChart layout', () => {
     expect(s.problems).toHaveLength(5);
     expect(s.problems.some((p) => p.includes('group "local"'))).toBe(true);
   });
+  it('does not read the ends of a message left out for its id', () => {
+    const again = { ...m('a', 'app', 'api', 'again'), get from(): string { throw new Error('read'); } };
+    expect(readSequence(LIVES, [m('a', 'app', 'api', 'one'), again]).rows.map((r) => r.drawn)).toEqual([true, false]);
+  });
   it('an exchange equal to another message\'s id joins it (one namespace)', () => {
     const s = readSequence(LIVES, [m('q', 'app', 'api', 'ask'), m('r', 'api', 'app', 'answer', { reply: true, exchange: 'q' })]);
     expect(s.exchanges.get('q')!.map((x) => x.id)).toEqual(['q', 'r']);

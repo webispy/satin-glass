@@ -88,13 +88,23 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "dev-warning:HELPERS",
     "dev-warning:MAX_SAID",
+    "dev-warning:Thrown",
+    "dev-warning:answers",
     "dev-warning:blank",
-    "dev-warning:devWarn",
+    "dev-warning:named",
+    "dev-warning:namelessChart",
+    "dev-warning:namelessIcon",
+    "dev-warning:namelessPanel",
+    "dev-warning:passOn",
+    "dev-warning:repeated",
+    "dev-warning:run",
     "dev-warning:said",
+    "dev-warning:say",
+    "dev-warning:titled",
     "dev-warning:untitled",
     "dev-warning:useDevWarning",
-    "dev-warning:usePanelName",
     "dev-warning:useSaid",
     "elapsed:wordsLocale",
     "glass-class:glassClass",
@@ -122,7 +132,6 @@
     "overlay-hooks:useOverlayLifecycle",
     "overlay-hooks:useRelease",
     "overlay-hooks:wayBack",
-    "utils:DEV",
     "utils:MessagesCtx",
     "utils:chain",
     "utils:cx",
@@ -796,6 +805,8 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "badge-slot:emptySlot",
+    "badge-slot:shownSlot",
     "chart-format:defaultFmt",
     "chart-format:digits",
     "chart-format:fmts",
@@ -880,17 +891,27 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "dev-warning:HELPERS",
     "dev-warning:MAX_SAID",
+    "dev-warning:Thrown",
+    "dev-warning:answers",
     "dev-warning:blank",
-    "dev-warning:devWarn",
+    "dev-warning:named",
+    "dev-warning:namelessChart",
+    "dev-warning:namelessIcon",
+    "dev-warning:namelessPanel",
+    "dev-warning:passOn",
+    "dev-warning:repeated",
+    "dev-warning:run",
     "dev-warning:said",
-    "dev-warning:useChartName",
+    "dev-warning:say",
+    "dev-warning:titled",
+    "dev-warning:untitled",
     "dev-warning:useDevWarning",
     "dev-warning:useSaid",
     "messages:useLocaleOf",
     "messages:useMessages",
     "ticks:STEP",
-    "utils:DEV",
     "utils:MessagesCtx",
     "utils:cx",
     "utils:useIsoLayoutEffect",
@@ -1086,7 +1107,7 @@
    ]
   },
   "Button": {
-   "src": "button.tsx:108-180",
+   "src": "button.tsx:107-179",
    "category": "controls",
    "uses": [
     "Spinner",
@@ -1187,7 +1208,7 @@
    ]
   },
   "ButtonGroup": {
-   "src": "button.tsx:231-236",
+   "src": "button.tsx:230-235",
    "category": "controls",
    "uses": [
     "useGlassLight"
@@ -1389,7 +1410,7 @@
    ]
   },
   "CalendarHeatmap": {
-   "src": "calendar-heatmap.tsx:90-288",
+   "src": "calendar-heatmap.tsx:90-287",
    "category": "data",
    "uses": [
     "useLocale"
@@ -1397,6 +1418,8 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "badge-slot:emptySlot",
+    "badge-slot:shownSlot",
     "calendar-heatmap:DAY",
     "calendar-heatmap:PITCH",
     "calendar-heatmap:dateOf",
@@ -1418,13 +1441,27 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "dev-warning:HELPERS",
     "dev-warning:MAX_SAID",
+    "dev-warning:Thrown",
+    "dev-warning:answers",
     "dev-warning:blank",
-    "dev-warning:devWarn",
+    "dev-warning:inDev",
+    "dev-warning:named",
+    "dev-warning:namelessChart",
+    "dev-warning:namelessIcon",
+    "dev-warning:namelessPanel",
+    "dev-warning:passOn",
+    "dev-warning:repeated",
+    "dev-warning:run",
     "dev-warning:said",
-    "dev-warning:useChartName",
+    "dev-warning:say",
+    "dev-warning:titled",
+    "dev-warning:untitled",
+    "dev-warning:useDataWarnings",
     "dev-warning:useDevWarning",
     "dev-warning:useSaid",
+    "dev-warning:useSaidEach",
     "heat-cells:cellAt",
     "heat-cells:useHeatCells",
     "heat-legend:HeatLegend",
@@ -1440,14 +1477,11 @@
     "heat-scale:niceAtLeast",
     "messages:useLocaleOf",
     "messages:useMessages",
-    "utils:DEV",
-    "utils:MAX_SAID",
     "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
     "utils:useIsoLayoutEffect",
     "utils:useStableId",
-    "utils:warnOnce",
     "words:cached",
     "words:en",
     "words:freeze",
@@ -1711,11 +1745,24 @@
     "badge-slot:emptySlot",
     "badge-slot:shownSlot",
     "choice-name:useChoiceName",
+    "dev-warning:HELPERS",
     "dev-warning:MAX_SAID",
+    "dev-warning:Thrown",
+    "dev-warning:answers",
     "dev-warning:blank",
-    "dev-warning:devWarn",
+    "dev-warning:named",
+    "dev-warning:namelessChart",
+    "dev-warning:namelessIcon",
+    "dev-warning:namelessPanel",
+    "dev-warning:passOn",
+    "dev-warning:repeated",
+    "dev-warning:run",
     "dev-warning:said",
+    "dev-warning:say",
+    "dev-warning:titled",
     "dev-warning:untitled",
+    "dev-warning:useDevWarning",
+    "dev-warning:useSaid",
     "form-reset:FIELD",
     "form-reset:listen",
     "form-reset:native",
@@ -1724,7 +1771,6 @@
     "form-reset:useFormReset",
     "form-reset:watchFrom",
     "form-reset:watched",
-    "utils:DEV",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
@@ -2400,7 +2446,7 @@
    ]
   },
   "ColumnChooser": {
-   "src": "table.tsx:1697-1762",
+   "src": "table.tsx:1698-1763",
    "category": "data",
    "uses": [
     "Button",
@@ -3257,7 +3303,7 @@
    "suites": []
   },
   "DataTable": {
-   "src": "table.tsx:522-1669",
+   "src": "table.tsx:512-1670",
    "category": "data",
    "uses": [
     "Button",
@@ -3275,6 +3321,8 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "badge-slot:emptySlot",
+    "badge-slot:shownSlot",
     "context:COPY",
     "context:countCopy",
     "context:counted",
@@ -3282,11 +3330,22 @@
     "copy:CopyStatus",
     "copy:focusIn",
     "copy:isShadow",
+    "dev-warning:HELPERS",
     "dev-warning:MAX_SAID",
+    "dev-warning:Thrown",
+    "dev-warning:answers",
     "dev-warning:blank",
-    "dev-warning:devWarn",
+    "dev-warning:named",
+    "dev-warning:namelessChart",
+    "dev-warning:namelessIcon",
+    "dev-warning:namelessPanel",
+    "dev-warning:passOn",
     "dev-warning:repeated",
+    "dev-warning:run",
     "dev-warning:said",
+    "dev-warning:say",
+    "dev-warning:titled",
+    "dev-warning:untitled",
     "dev-warning:useDevWarning",
     "dev-warning:useSaid",
     "elapsed:activeIn",
@@ -3355,8 +3414,6 @@
     "table:WidthPanel",
     "table:detailOf",
     "table:useControlsIn",
-    "table:useTableWarnings",
-    "utils:DEV",
     "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
@@ -4291,10 +4348,21 @@
    "internals": [
     "badge-slot:emptySlot",
     "badge-slot:shownSlot",
+    "dev-warning:HELPERS",
     "dev-warning:MAX_SAID",
+    "dev-warning:Thrown",
+    "dev-warning:answers",
     "dev-warning:blank",
-    "dev-warning:devWarn",
+    "dev-warning:named",
+    "dev-warning:namelessChart",
+    "dev-warning:namelessIcon",
+    "dev-warning:namelessPanel",
+    "dev-warning:passOn",
+    "dev-warning:repeated",
+    "dev-warning:run",
     "dev-warning:said",
+    "dev-warning:say",
+    "dev-warning:titled",
     "dev-warning:untitled",
     "dev-warning:useDevWarning",
     "dev-warning:useSaid",
@@ -4316,7 +4384,6 @@
     "overlay-hooks:useRelease",
     "overlay-hooks:watchPanelScroll",
     "overlay-hooks:wayBack",
-    "utils:DEV",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
@@ -4528,6 +4595,8 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "badge-slot:emptySlot",
+    "badge-slot:shownSlot",
     "chart-format:defaultFmt",
     "chart-format:fmts",
     "chart-format:formatters",
@@ -4544,16 +4613,26 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "dev-warning:HELPERS",
     "dev-warning:MAX_SAID",
+    "dev-warning:Thrown",
+    "dev-warning:answers",
     "dev-warning:blank",
-    "dev-warning:devWarn",
+    "dev-warning:named",
+    "dev-warning:namelessChart",
+    "dev-warning:namelessIcon",
+    "dev-warning:namelessPanel",
+    "dev-warning:passOn",
+    "dev-warning:repeated",
+    "dev-warning:run",
     "dev-warning:said",
-    "dev-warning:useChartName",
+    "dev-warning:say",
+    "dev-warning:titled",
+    "dev-warning:untitled",
     "dev-warning:useDevWarning",
     "dev-warning:useSaid",
     "messages:useLocaleOf",
     "messages:useMessages",
-    "utils:DEV",
     "utils:MessagesCtx",
     "utils:cx",
     "utils:mergeRefs",
@@ -4634,13 +4713,23 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "dev-warning:HELPERS",
     "dev-warning:MAX_SAID",
+    "dev-warning:Thrown",
+    "dev-warning:answers",
     "dev-warning:blank",
-    "dev-warning:devWarn",
+    "dev-warning:named",
+    "dev-warning:namelessChart",
+    "dev-warning:namelessIcon",
+    "dev-warning:namelessPanel",
+    "dev-warning:passOn",
+    "dev-warning:repeated",
+    "dev-warning:run",
     "dev-warning:said",
+    "dev-warning:say",
+    "dev-warning:titled",
     "dev-warning:untitled",
     "dev-warning:useDevWarning",
-    "dev-warning:usePanelName",
     "dev-warning:useSaid",
     "drawer:ownsDrag",
     "elapsed:wordsLocale",
@@ -4676,7 +4765,6 @@
     "overlay-hooks:useSwipeRelease",
     "overlay-hooks:watchPanelScroll",
     "overlay-hooks:wayBack",
-    "utils:DEV",
     "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
@@ -5024,6 +5112,8 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "badge-slot:emptySlot",
+    "badge-slot:shownSlot",
     "chart-format:boundsFormat",
     "chart-format:defaultFmt",
     "chart-format:digits",
@@ -5038,11 +5128,22 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "dev-warning:HELPERS",
     "dev-warning:MAX_SAID",
+    "dev-warning:Thrown",
+    "dev-warning:answers",
     "dev-warning:blank",
-    "dev-warning:devWarn",
+    "dev-warning:named",
+    "dev-warning:namelessChart",
+    "dev-warning:namelessIcon",
+    "dev-warning:namelessPanel",
+    "dev-warning:passOn",
+    "dev-warning:repeated",
+    "dev-warning:run",
     "dev-warning:said",
-    "dev-warning:useChartName",
+    "dev-warning:say",
+    "dev-warning:titled",
+    "dev-warning:untitled",
     "dev-warning:useDevWarning",
     "dev-warning:useSaid",
     "heat-cells:cellAt",
@@ -5060,7 +5161,6 @@
     "heat-scale:niceAtLeast",
     "messages:useLocaleOf",
     "messages:useMessages",
-    "utils:DEV",
     "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
@@ -5298,7 +5398,7 @@
    ]
   },
   "IconButton": {
-   "src": "button.tsx:207-221",
+   "src": "button.tsx:206-220",
    "category": "controls",
    "uses": [
     "Button"
@@ -5322,19 +5422,30 @@
    ],
    "consumers": [],
    "internals": [
+    "badge-slot:emptySlot",
+    "badge-slot:shownSlot",
     "context:COPY",
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "dev-warning:HELPERS",
     "dev-warning:MAX_SAID",
+    "dev-warning:Thrown",
+    "dev-warning:answers",
     "dev-warning:blank",
-    "dev-warning:devWarn",
+    "dev-warning:named",
+    "dev-warning:namelessChart",
+    "dev-warning:namelessIcon",
+    "dev-warning:namelessPanel",
+    "dev-warning:passOn",
+    "dev-warning:repeated",
+    "dev-warning:run",
     "dev-warning:said",
+    "dev-warning:say",
+    "dev-warning:titled",
+    "dev-warning:untitled",
     "dev-warning:useDevWarning",
     "dev-warning:useSaid",
-    "icon-name:named",
-    "icon-name:nameless",
-    "utils:DEV",
     "utils:InTooltip",
     "utils:cx"
    ],
@@ -5525,6 +5636,8 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "badge-slot:emptySlot",
+    "badge-slot:shownSlot",
     "chart-format:defaultFmt",
     "chart-format:digits",
     "chart-format:fmts",
@@ -5582,17 +5695,27 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "dev-warning:HELPERS",
     "dev-warning:MAX_SAID",
+    "dev-warning:Thrown",
+    "dev-warning:answers",
     "dev-warning:blank",
-    "dev-warning:devWarn",
+    "dev-warning:named",
+    "dev-warning:namelessChart",
+    "dev-warning:namelessIcon",
+    "dev-warning:namelessPanel",
+    "dev-warning:passOn",
+    "dev-warning:repeated",
+    "dev-warning:run",
     "dev-warning:said",
-    "dev-warning:useChartName",
+    "dev-warning:say",
+    "dev-warning:titled",
+    "dev-warning:untitled",
     "dev-warning:useDevWarning",
     "dev-warning:useSaid",
     "messages:useLocaleOf",
     "messages:useMessages",
     "ticks:STEP",
-    "utils:DEV",
     "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
@@ -6363,13 +6486,29 @@
    ],
    "consumers": [],
    "internals": [
+    "badge-slot:emptySlot",
+    "badge-slot:shownSlot",
     "context:COPY",
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "dev-warning:HELPERS",
     "dev-warning:MAX_SAID",
+    "dev-warning:Thrown",
+    "dev-warning:answers",
+    "dev-warning:blank",
     "dev-warning:devWarn",
+    "dev-warning:named",
+    "dev-warning:namelessChart",
+    "dev-warning:namelessIcon",
+    "dev-warning:namelessPanel",
+    "dev-warning:passOn",
+    "dev-warning:repeated",
+    "dev-warning:run",
     "dev-warning:said",
+    "dev-warning:say",
+    "dev-warning:titled",
+    "dev-warning:untitled",
     "dev-warning:useDevWarning",
     "dev-warning:useSaid",
     "elapsed:wordsLocale",
@@ -6385,7 +6524,6 @@
     "overlays:MenuContext",
     "overlays:MenuRadioContext",
     "overlays:NO_MENU",
-    "utils:DEV",
     "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
@@ -7823,13 +7961,25 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "dev-warning:HELPERS",
     "dev-warning:MAX_SAID",
+    "dev-warning:Thrown",
+    "dev-warning:answers",
     "dev-warning:blank",
-    "dev-warning:devWarn",
+    "dev-warning:named",
+    "dev-warning:namelessChart",
+    "dev-warning:namelessIcon",
+    "dev-warning:namelessPanel",
+    "dev-warning:passOn",
+    "dev-warning:repeated",
+    "dev-warning:run",
     "dev-warning:said",
+    "dev-warning:say",
+    "dev-warning:titled",
     "dev-warning:untitled",
+    "dev-warning:useDevWarning",
+    "dev-warning:useSaid",
     "selection:RadioContext",
-    "utils:DEV",
     "utils:cx",
     "utils:idSafe",
     "utils:useStableId"
@@ -7985,7 +8135,7 @@
    ]
   },
   "RibbonChart": {
-   "src": "ribbonchart.tsx:426-439",
+   "src": "ribbonchart.tsx:425-438",
    "category": "data",
    "uses": [
     "RibbonHeader",
@@ -7998,17 +8148,33 @@
     "RibbonRow"
    ],
    "internals": [
+    "badge-slot:emptySlot",
+    "badge-slot:shownSlot",
     "context:COPY",
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "dev-warning:HELPERS",
     "dev-warning:MAX_SAID",
+    "dev-warning:Thrown",
+    "dev-warning:answers",
     "dev-warning:blank",
-    "dev-warning:devWarn",
+    "dev-warning:inDev",
+    "dev-warning:named",
+    "dev-warning:namelessChart",
+    "dev-warning:namelessIcon",
+    "dev-warning:namelessPanel",
+    "dev-warning:passOn",
+    "dev-warning:repeated",
+    "dev-warning:run",
     "dev-warning:said",
-    "dev-warning:useChartName",
+    "dev-warning:say",
+    "dev-warning:titled",
+    "dev-warning:untitled",
+    "dev-warning:useDataWarnings",
     "dev-warning:useDevWarning",
     "dev-warning:useSaid",
+    "dev-warning:useSaidEach",
     "elapsed:wordsLocale",
     "messages:useLocaleOf",
     "messages:useMessages",
@@ -8027,7 +8193,6 @@
     "ribbonchart-layout:lineOf",
     "ribbonchart-layout:n",
     "ribbonchart-layout:placeBadges",
-    "ribbonchart-layout:quote",
     "ribbonchart-layout:readRibbons",
     "ribbonchart-layout:runs",
     "ribbonchart-layout:shapeOf",
@@ -8043,15 +8208,12 @@
     "ribbonchart:rowKey",
     "ribbonchart:same",
     "ribbonchart:up",
-    "utils:DEV",
-    "utils:MAX_SAID",
     "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
     "utils:useIsoLayoutEffect",
     "utils:useLatest",
     "utils:useStableId",
-    "utils:warnOnce",
     "words:cached",
     "words:en",
     "words:freeze",
@@ -8171,6 +8333,8 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "badge-slot:emptySlot",
+    "badge-slot:shownSlot",
     "chart-format:defaultFmt",
     "chart-format:digits",
     "chart-format:fmts",
@@ -8214,17 +8378,27 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "dev-warning:HELPERS",
     "dev-warning:MAX_SAID",
+    "dev-warning:Thrown",
+    "dev-warning:answers",
     "dev-warning:blank",
-    "dev-warning:devWarn",
+    "dev-warning:named",
+    "dev-warning:namelessChart",
+    "dev-warning:namelessIcon",
+    "dev-warning:namelessPanel",
+    "dev-warning:passOn",
+    "dev-warning:repeated",
+    "dev-warning:run",
     "dev-warning:said",
-    "dev-warning:useChartName",
+    "dev-warning:say",
+    "dev-warning:titled",
+    "dev-warning:untitled",
     "dev-warning:useDevWarning",
     "dev-warning:useSaid",
     "messages:useLocaleOf",
     "messages:useMessages",
     "ticks:STEP",
-    "utils:DEV",
     "utils:MessagesCtx",
     "utils:cx",
     "utils:useIsoLayoutEffect",
@@ -8464,16 +8638,30 @@
    "suites": []
   },
   "SegmentedControl": {
-   "src": "segmented.tsx:46-80",
+   "src": "segmented.tsx:45-81",
    "category": "controls",
    "uses": [],
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "badge-slot:emptySlot",
+    "badge-slot:shownSlot",
+    "dev-warning:HELPERS",
     "dev-warning:MAX_SAID",
+    "dev-warning:Thrown",
+    "dev-warning:answers",
     "dev-warning:blank",
-    "dev-warning:devWarn",
+    "dev-warning:named",
+    "dev-warning:namelessChart",
+    "dev-warning:namelessIcon",
+    "dev-warning:namelessPanel",
+    "dev-warning:passOn",
+    "dev-warning:repeated",
+    "dev-warning:run",
     "dev-warning:said",
+    "dev-warning:say",
+    "dev-warning:titled",
+    "dev-warning:untitled",
     "dev-warning:useDevWarning",
     "dev-warning:useSaid",
     "form-reset:FIELD",
@@ -8484,7 +8672,6 @@
     "form-reset:useFormReset",
     "form-reset:watchFrom",
     "form-reset:watched",
-    "icon-name:named",
     "press-reset:CLICK_WAIT",
     "press-reset:OWN",
     "press-reset:OWN_CLICK",
@@ -8499,7 +8686,6 @@
     "use-bridge:turning",
     "use-bridge:useBridge",
     "utils:DATA_NAME",
-    "utils:DEV",
     "utils:LIBRARY_DATA",
     "utils:chain",
     "utils:cx",
@@ -8561,7 +8747,7 @@
    ]
   },
   "Select": {
-   "src": "select.tsx:98-339",
+   "src": "select.tsx:93-337",
    "category": "selection",
    "uses": [
     "CheckIcon",
@@ -8573,14 +8759,29 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "badge-slot:emptySlot",
+    "badge-slot:shownSlot",
     "context:COPY",
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "dev-warning:HELPERS",
     "dev-warning:MAX_SAID",
+    "dev-warning:Thrown",
+    "dev-warning:answers",
+    "dev-warning:blank",
     "dev-warning:devWarn",
+    "dev-warning:named",
+    "dev-warning:namelessChart",
+    "dev-warning:namelessIcon",
+    "dev-warning:namelessPanel",
+    "dev-warning:passOn",
     "dev-warning:repeated",
+    "dev-warning:run",
     "dev-warning:said",
+    "dev-warning:say",
+    "dev-warning:titled",
+    "dev-warning:untitled",
     "dev-warning:useDevWarning",
     "dev-warning:useSaid",
     "elapsed:wordsLocale",
@@ -8661,9 +8862,7 @@
     "select:ChevronsIcon",
     "select:isGroup",
     "select:textOf",
-    "select:useRepeatedValue",
     "utils:DATA_NAME",
-    "utils:DEV",
     "utils:INITIALS",
     "utils:LIBRARY_DATA",
     "utils:MessagesCtx",
@@ -8803,7 +9002,7 @@
    ]
   },
   "SequenceChart": {
-   "src": "sequencechart.tsx:56-422",
+   "src": "sequencechart.tsx:56-421",
    "category": "data",
    "uses": [
     "Portal",
@@ -8813,17 +9012,33 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "badge-slot:emptySlot",
+    "badge-slot:shownSlot",
     "context:COPY",
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "dev-warning:HELPERS",
     "dev-warning:MAX_SAID",
+    "dev-warning:Thrown",
+    "dev-warning:answers",
     "dev-warning:blank",
-    "dev-warning:devWarn",
+    "dev-warning:inDev",
+    "dev-warning:named",
+    "dev-warning:namelessChart",
+    "dev-warning:namelessIcon",
+    "dev-warning:namelessPanel",
+    "dev-warning:passOn",
+    "dev-warning:repeated",
+    "dev-warning:run",
     "dev-warning:said",
-    "dev-warning:useChartName",
+    "dev-warning:say",
+    "dev-warning:titled",
+    "dev-warning:untitled",
+    "dev-warning:useDataWarnings",
     "dev-warning:useDevWarning",
     "dev-warning:useSaid",
+    "dev-warning:useSaidEach",
     "elapsed:wordsLocale",
     "messages:fallbackLang",
     "messages:useLocaleOf",
@@ -8847,15 +9062,12 @@
     "sequencechart:canvasOf",
     "sequencechart:canvases",
     "sequencechart:r1",
-    "utils:DEV",
-    "utils:MAX_SAID",
     "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
     "utils:useIsoLayoutEffect",
     "utils:useLatest",
     "utils:useStableId",
-    "utils:warnOnce",
     "words:cached",
     "words:en",
     "words:freeze",
@@ -8931,13 +9143,23 @@
    "internals": [
     "badge-slot:emptySlot",
     "badge-slot:shownSlot",
+    "dev-warning:HELPERS",
     "dev-warning:MAX_SAID",
+    "dev-warning:Thrown",
+    "dev-warning:answers",
     "dev-warning:blank",
-    "dev-warning:devWarn",
+    "dev-warning:named",
+    "dev-warning:namelessChart",
+    "dev-warning:namelessIcon",
+    "dev-warning:namelessPanel",
+    "dev-warning:passOn",
+    "dev-warning:repeated",
+    "dev-warning:run",
     "dev-warning:said",
+    "dev-warning:say",
+    "dev-warning:titled",
     "dev-warning:untitled",
     "dev-warning:useDevWarning",
-    "dev-warning:usePanelName",
     "dev-warning:useSaid",
     "glass-class:glassClass",
     "overlay-hooks:done",
@@ -8969,7 +9191,6 @@
     "overlay-hooks:watchPanelScroll",
     "overlay-hooks:wayBack",
     "overlays:wideScreen",
-    "utils:DEV",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
@@ -9446,7 +9667,7 @@
    ]
   },
   "SpanChart": {
-   "src": "spanchart.tsx:825-1889",
+   "src": "spanchart.tsx:826-1888",
    "category": "data",
    "uses": [
     "niceTicks",
@@ -9456,6 +9677,8 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "badge-slot:emptySlot",
+    "badge-slot:shownSlot",
     "chart-format:defaultFmt",
     "chart-format:difference",
     "chart-format:digits",
@@ -9481,13 +9704,27 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "dev-warning:HELPERS",
     "dev-warning:MAX_SAID",
+    "dev-warning:Thrown",
+    "dev-warning:answers",
     "dev-warning:blank",
-    "dev-warning:devWarn",
+    "dev-warning:inDev",
+    "dev-warning:named",
+    "dev-warning:namelessChart",
+    "dev-warning:namelessIcon",
+    "dev-warning:namelessPanel",
+    "dev-warning:passOn",
+    "dev-warning:repeated",
+    "dev-warning:run",
     "dev-warning:said",
-    "dev-warning:useChartName",
+    "dev-warning:say",
+    "dev-warning:titled",
+    "dev-warning:untitled",
+    "dev-warning:useDataWarnings",
     "dev-warning:useDevWarning",
     "dev-warning:useSaid",
+    "dev-warning:useSaidEach",
     "elapsed:formatDuration",
     "elapsed:formatSpan",
     "elapsed:timeLocale",
@@ -9566,8 +9803,6 @@
     "spanchart:useNodeWidth",
     "spanchart:useRoughLanes",
     "ticks:STEP",
-    "utils:DEV",
-    "utils:MAX_SAID",
     "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
@@ -9575,7 +9810,6 @@
     "utils:useClient",
     "utils:useIsoLayoutEffect",
     "utils:useStableId",
-    "utils:warnOnce",
     "words:cached",
     "words:en",
     "words:freeze",
@@ -10327,11 +10561,24 @@
     "badge-slot:emptySlot",
     "badge-slot:shownSlot",
     "choice-name:useChoiceName",
+    "dev-warning:HELPERS",
     "dev-warning:MAX_SAID",
+    "dev-warning:Thrown",
+    "dev-warning:answers",
     "dev-warning:blank",
-    "dev-warning:devWarn",
+    "dev-warning:named",
+    "dev-warning:namelessChart",
+    "dev-warning:namelessIcon",
+    "dev-warning:namelessPanel",
+    "dev-warning:passOn",
+    "dev-warning:repeated",
+    "dev-warning:run",
     "dev-warning:said",
+    "dev-warning:say",
+    "dev-warning:titled",
     "dev-warning:untitled",
+    "dev-warning:useDevWarning",
+    "dev-warning:useSaid",
     "form-reset:FIELD",
     "form-reset:listen",
     "form-reset:native",
@@ -10349,7 +10596,6 @@
     "press-reset:presses",
     "press-reset:usePressReset",
     "rtl:drawnRtl",
-    "utils:DEV",
     "utils:cx",
     "utils:idSafe",
     "utils:mergeRefs",
@@ -10402,7 +10648,7 @@
    ]
   },
   "Tab": {
-   "src": "tabbar.tsx:28-34",
+   "src": "tabbar.tsx:27-33",
    "category": "navigation",
    "uses": [],
    "usedBy": [
@@ -10410,12 +10656,26 @@
    ],
    "consumers": [],
    "internals": [
+    "badge-slot:emptySlot",
+    "badge-slot:shownSlot",
+    "dev-warning:HELPERS",
     "dev-warning:MAX_SAID",
-    "dev-warning:devWarn",
+    "dev-warning:Thrown",
+    "dev-warning:answers",
+    "dev-warning:blank",
+    "dev-warning:named",
+    "dev-warning:namelessChart",
+    "dev-warning:namelessIcon",
+    "dev-warning:namelessPanel",
+    "dev-warning:passOn",
+    "dev-warning:repeated",
+    "dev-warning:run",
     "dev-warning:said",
+    "dev-warning:say",
+    "dev-warning:titled",
+    "dev-warning:untitled",
     "dev-warning:useDevWarning",
-    "dev-warning:useSaid",
-    "utils:DEV"
+    "dev-warning:useSaid"
    ],
    "core": [],
    "classes": [],
@@ -10443,7 +10703,7 @@
    ]
   },
   "TabBar": {
-   "src": "tabbar.tsx:58-95",
+   "src": "tabbar.tsx:56-93",
    "category": "navigation",
    "uses": [
     "Tab",
@@ -10465,24 +10725,39 @@
     "badge-slot:BadgeSlotContext",
     "badge-slot:BadgeSlotProvider",
     "badge-slot:emptySlot",
+    "badge-slot:shownSlot",
     "badge-slot:useSlotHistory",
     "context:COPY",
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "dev-warning:HELPERS",
+    "dev-warning:MAX_SAID",
+    "dev-warning:Thrown",
+    "dev-warning:answers",
+    "dev-warning:blank",
+    "dev-warning:named",
+    "dev-warning:namelessChart",
+    "dev-warning:namelessIcon",
+    "dev-warning:namelessPanel",
+    "dev-warning:passOn",
+    "dev-warning:repeated",
+    "dev-warning:run",
+    "dev-warning:titled",
+    "dev-warning:untitled",
+    "dev-warning:useDataWarnings",
+    "dev-warning:useSaidEach",
     "elements:elements",
     "glass-class:glassClass",
     "messages:useLocaleOf",
     "messages:useMessages",
     "roving-keys:rovingKeys",
     "tabbar:isTab",
-    "tabbar:typeName",
     "use-bridge:itemsOf",
     "use-bridge:onTurn",
     "use-bridge:turning",
     "use-bridge:useBridge",
     "utils:DATA_NAME",
-    "utils:DEV",
     "utils:LIBRARY_DATA",
     "utils:MessagesCtx",
     "utils:cx",
@@ -10555,25 +10830,36 @@
    ]
   },
   "TabBarAction": {
-   "src": "tabbar.tsx:104-113",
+   "src": "tabbar.tsx:102-111",
    "category": "navigation",
    "uses": [],
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "badge-slot:emptySlot",
+    "badge-slot:shownSlot",
     "context:COPY",
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "dev-warning:HELPERS",
     "dev-warning:MAX_SAID",
+    "dev-warning:Thrown",
+    "dev-warning:answers",
     "dev-warning:blank",
-    "dev-warning:devWarn",
+    "dev-warning:named",
+    "dev-warning:namelessChart",
+    "dev-warning:namelessIcon",
+    "dev-warning:namelessPanel",
+    "dev-warning:passOn",
+    "dev-warning:repeated",
+    "dev-warning:run",
     "dev-warning:said",
+    "dev-warning:say",
+    "dev-warning:titled",
+    "dev-warning:untitled",
     "dev-warning:useDevWarning",
     "dev-warning:useSaid",
-    "icon-name:named",
-    "icon-name:nameless",
-    "utils:DEV",
     "utils:InTooltip",
     "utils:cx"
    ],
@@ -11763,13 +12049,29 @@
     "useToast"
    ],
    "internals": [
+    "badge-slot:emptySlot",
+    "badge-slot:shownSlot",
     "context:COPY",
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "dev-warning:HELPERS",
     "dev-warning:MAX_SAID",
+    "dev-warning:Thrown",
+    "dev-warning:answers",
+    "dev-warning:blank",
     "dev-warning:devWarn",
+    "dev-warning:named",
+    "dev-warning:namelessChart",
+    "dev-warning:namelessIcon",
+    "dev-warning:namelessPanel",
+    "dev-warning:passOn",
+    "dev-warning:repeated",
+    "dev-warning:run",
     "dev-warning:said",
+    "dev-warning:say",
+    "dev-warning:titled",
+    "dev-warning:untitled",
     "elapsed:wordsLocale",
     "glass-class:glassClass",
     "messages:useLocaleOf",
@@ -11799,7 +12101,6 @@
     "overlays:stays",
     "overlays:topModal",
     "overlays:unshown",
-    "utils:DEV",
     "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
@@ -12087,7 +12388,7 @@
    ]
   },
   "TransitionGraph": {
-   "src": "transitiongraph.tsx:78-478",
+   "src": "transitiongraph.tsx:78-477",
    "category": "data",
    "uses": [
     "Portal",
@@ -12097,6 +12398,8 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "badge-slot:emptySlot",
+    "badge-slot:shownSlot",
     "chart-format:defaultFmt",
     "chart-format:fmts",
     "chart-format:formatters",
@@ -12106,13 +12409,27 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "dev-warning:HELPERS",
     "dev-warning:MAX_SAID",
+    "dev-warning:Thrown",
+    "dev-warning:answers",
     "dev-warning:blank",
-    "dev-warning:devWarn",
+    "dev-warning:inDev",
+    "dev-warning:named",
+    "dev-warning:namelessChart",
+    "dev-warning:namelessIcon",
+    "dev-warning:namelessPanel",
+    "dev-warning:passOn",
+    "dev-warning:repeated",
+    "dev-warning:run",
     "dev-warning:said",
-    "dev-warning:useChartName",
+    "dev-warning:say",
+    "dev-warning:titled",
+    "dev-warning:untitled",
+    "dev-warning:useDataWarnings",
     "dev-warning:useDevWarning",
     "dev-warning:useSaid",
+    "dev-warning:useSaidEach",
     "elapsed:wordsLocale",
     "messages:fallbackLang",
     "messages:useLocaleOf",
@@ -12153,15 +12470,12 @@
     "transitiongraph:canvasOf",
     "transitiongraph:canvases",
     "transitiongraph:digitsOf",
-    "utils:DEV",
-    "utils:MAX_SAID",
     "utils:MessagesCtx",
     "utils:cx",
     "utils:idSafe",
     "utils:useIsoLayoutEffect",
     "utils:useLatest",
     "utils:useStableId",
-    "utils:warnOnce",
     "words:cached",
     "words:en",
     "words:freeze",
@@ -12248,7 +12562,7 @@
    ]
   },
   "TreeView": {
-   "src": "treeview.tsx:278-830",
+   "src": "treeview.tsx:278-832",
    "category": "data",
    "uses": [
     "CheckIcon",
@@ -12261,16 +12575,33 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "badge-slot:emptySlot",
+    "badge-slot:shownSlot",
     "context:COPY",
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "dev-warning:HELPERS",
     "dev-warning:MAX_SAID",
+    "dev-warning:Thrown",
+    "dev-warning:answers",
     "dev-warning:blank",
-    "dev-warning:devWarn",
+    "dev-warning:inDev",
+    "dev-warning:named",
+    "dev-warning:namelessChart",
+    "dev-warning:namelessIcon",
+    "dev-warning:namelessPanel",
+    "dev-warning:passOn",
+    "dev-warning:repeated",
+    "dev-warning:run",
     "dev-warning:said",
+    "dev-warning:say",
+    "dev-warning:titled",
+    "dev-warning:untitled",
+    "dev-warning:useDataWarnings",
     "dev-warning:useDevWarning",
     "dev-warning:useSaid",
+    "dev-warning:useSaidEach",
     "elapsed:activeIn",
     "elapsed:wordsLocale",
     "messages:useLocaleOf",
@@ -12295,10 +12626,8 @@
     "typeahead:TYPEAHEAD_MS",
     "typeahead:createTypeAhead",
     "utils:DATA_NAME",
-    "utils:DEV",
     "utils:INITIALS",
     "utils:LIBRARY_DATA",
-    "utils:MAX_SAID",
     "utils:MessagesCtx",
     "utils:cx",
     "utils:dataAttrs",
@@ -12309,7 +12638,6 @@
     "utils:useIsoLayoutEffect",
     "utils:useMergedRefs",
     "utils:useStableId",
-    "utils:warnOnce",
     "waapi:animationsOf",
     "words:cached",
     "words:en",
@@ -13186,17 +13514,32 @@
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "badge-slot:emptySlot",
+    "badge-slot:shownSlot",
     "context:COPY",
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "dev-warning:HELPERS",
     "dev-warning:MAX_SAID",
+    "dev-warning:Thrown",
+    "dev-warning:answers",
+    "dev-warning:blank",
     "dev-warning:devWarn",
+    "dev-warning:named",
+    "dev-warning:namelessChart",
+    "dev-warning:namelessIcon",
+    "dev-warning:namelessPanel",
+    "dev-warning:passOn",
+    "dev-warning:repeated",
+    "dev-warning:run",
     "dev-warning:said",
+    "dev-warning:say",
+    "dev-warning:titled",
+    "dev-warning:untitled",
     "overlays:ToastCtx",
     "overlays:noToaster",
-    "overlays:unshown",
-    "utils:DEV"
+    "overlays:unshown"
    ],
    "core": [],
    "classes": [],
@@ -13409,28 +13752,48 @@
      "AppBar",
      "BadgeAnchor",
      "Banner",
+     "BarChart",
+     "CalendarHeatmap",
      "Checkbox",
      "ChoiceList",
      "Citation",
+     "DataTable",
      "Dialog",
+     "DonutChart",
      "Drawer",
      "EmptyState",
+     "Heatmap",
+     "IconButton",
+     "LineChart",
      "ListItem",
      "ListSection",
+     "MenuItem",
      "Meter",
      "NavigationPage",
      "Radio",
+     "RibbonChart",
+     "ScatterChart",
+     "SegmentedControl",
+     "Select",
+     "SequenceChart",
      "Sheet",
      "Sidebar",
      "SidebarItem",
      "SidebarSection",
+     "SpanChart",
      "Stat",
      "StatusButton",
      "StatusItem",
      "Switch",
+     "Tab",
      "TabBar",
+     "TabBarAction",
      "Tabs",
-     "TimelineItem"
+     "TimelineItem",
+     "Toaster",
+     "TransitionGraph",
+     "TreeView",
+     "useToast"
     ]
    },
    {
@@ -13441,25 +13804,46 @@
      "ActionSheet",
      "AppBar",
      "Banner",
+     "BarChart",
+     "CalendarHeatmap",
      "Checkbox",
      "ChoiceList",
      "Citation",
+     "DataTable",
      "Dialog",
+     "DonutChart",
      "Drawer",
      "EmptyState",
+     "Heatmap",
+     "IconButton",
+     "LineChart",
      "ListItem",
      "ListSection",
+     "MenuItem",
      "Meter",
      "Radio",
+     "RibbonChart",
+     "ScatterChart",
+     "SegmentedControl",
+     "Select",
+     "SequenceChart",
      "Sheet",
      "Sidebar",
      "SidebarItem",
      "SidebarSection",
+     "SpanChart",
      "Stat",
      "StatusButton",
      "StatusItem",
      "Switch",
-     "TimelineItem"
+     "Tab",
+     "TabBar",
+     "TabBarAction",
+     "TimelineItem",
+     "Toaster",
+     "TransitionGraph",
+     "TreeView",
+     "useToast"
     ]
    },
    {
@@ -13594,21 +13978,21 @@
   "button.tsx": [
    {
     "name": "Button",
-    "lines": "108-180",
+    "lines": "107-179",
     "owners": [
      "Button"
     ]
    },
    {
     "name": "IconButton",
-    "lines": "207-221",
+    "lines": "206-220",
     "owners": [
      "IconButton"
     ]
    },
    {
     "name": "ButtonGroup",
-    "lines": "231-236",
+    "lines": "230-235",
     "owners": [
      "ButtonGroup"
     ]
@@ -13666,7 +14050,7 @@
    },
    {
     "name": "CalendarHeatmap",
-    "lines": "90-288",
+    "lines": "90-287",
     "owners": [
      "CalendarHeatmap"
     ]
@@ -14618,7 +15002,7 @@
   "choice-name.ts": [
    {
     "name": "useChoiceName",
-    "lines": "5-24",
+    "lines": "5-18",
     "owners": [
      "Checkbox",
      "Radio",
@@ -16103,74 +16487,243 @@
   ],
   "dev-warning.ts": [
    {
-    "name": "MAX_SAID",
-    "lines": "10-12",
+    "name": "inDev",
+    "lines": "19-22",
     "owners": [
-     "ActionSheet",
-     "BarChart",
      "CalendarHeatmap",
-     "Checkbox",
-     "DataTable",
-     "Dialog",
-     "DonutChart",
-     "Drawer",
-     "Heatmap",
-     "IconButton",
-     "LineChart",
-     "MenuItem",
-     "Radio",
      "RibbonChart",
-     "ScatterChart",
-     "SegmentedControl",
-     "Select",
      "SequenceChart",
-     "Sheet",
      "SpanChart",
-     "Switch",
-     "Tab",
-     "TabBarAction",
-     "Toaster",
      "TransitionGraph",
-     "TreeView",
-     "useToast"
-    ]
-   },
-   {
-    "name": "said",
-    "lines": "13",
-    "owners": [
-     "ActionSheet",
-     "BarChart",
-     "CalendarHeatmap",
-     "Checkbox",
-     "DataTable",
-     "Dialog",
-     "DonutChart",
-     "Drawer",
-     "Heatmap",
-     "IconButton",
-     "LineChart",
-     "MenuItem",
-     "Radio",
-     "RibbonChart",
-     "ScatterChart",
-     "SegmentedControl",
-     "Select",
-     "SequenceChart",
-     "Sheet",
-     "SpanChart",
-     "Switch",
-     "Tab",
-     "TabBarAction",
-     "Toaster",
-     "TransitionGraph",
-     "TreeView",
-     "useToast"
+     "TreeView"
     ]
    },
    {
     "name": "devWarn",
-    "lines": "16-25",
+    "lines": "23-28",
+    "owners": [
+     "MenuItem",
+     "Select",
+     "Toaster",
+     "useToast"
+    ]
+   },
+   {
+    "name": "useDevWarning",
+    "lines": "29-37",
+    "owners": [
+     "ActionSheet",
+     "BarChart",
+     "CalendarHeatmap",
+     "Checkbox",
+     "DataTable",
+     "Dialog",
+     "DonutChart",
+     "Drawer",
+     "Heatmap",
+     "IconButton",
+     "LineChart",
+     "MenuItem",
+     "Radio",
+     "RibbonChart",
+     "ScatterChart",
+     "SegmentedControl",
+     "Select",
+     "SequenceChart",
+     "Sheet",
+     "SpanChart",
+     "Switch",
+     "Tab",
+     "TabBarAction",
+     "TransitionGraph",
+     "TreeView"
+    ]
+   },
+   {
+    "name": "useDataWarnings",
+    "lines": "38-42",
+    "owners": [
+     "CalendarHeatmap",
+     "RibbonChart",
+     "SequenceChart",
+     "SpanChart",
+     "TabBar",
+     "TransitionGraph",
+     "TreeView"
+    ]
+   },
+   {
+    "name": "Thrown",
+    "lines": "43-47",
+    "owners": [
+     "ActionSheet",
+     "BarChart",
+     "CalendarHeatmap",
+     "Checkbox",
+     "DataTable",
+     "Dialog",
+     "DonutChart",
+     "Drawer",
+     "Heatmap",
+     "IconButton",
+     "LineChart",
+     "MenuItem",
+     "Radio",
+     "RibbonChart",
+     "ScatterChart",
+     "SegmentedControl",
+     "Select",
+     "SequenceChart",
+     "Sheet",
+     "SpanChart",
+     "Switch",
+     "Tab",
+     "TabBar",
+     "TabBarAction",
+     "Toaster",
+     "TransitionGraph",
+     "TreeView",
+     "useToast"
+    ]
+   },
+   {
+    "name": "run",
+    "lines": "48",
+    "owners": [
+     "ActionSheet",
+     "BarChart",
+     "CalendarHeatmap",
+     "Checkbox",
+     "DataTable",
+     "Dialog",
+     "DonutChart",
+     "Drawer",
+     "Heatmap",
+     "IconButton",
+     "LineChart",
+     "MenuItem",
+     "Radio",
+     "RibbonChart",
+     "ScatterChart",
+     "SegmentedControl",
+     "Select",
+     "SequenceChart",
+     "Sheet",
+     "SpanChart",
+     "Switch",
+     "Tab",
+     "TabBar",
+     "TabBarAction",
+     "Toaster",
+     "TransitionGraph",
+     "TreeView",
+     "useToast"
+    ]
+   },
+   {
+    "name": "passOn",
+    "lines": "49",
+    "owners": [
+     "ActionSheet",
+     "BarChart",
+     "CalendarHeatmap",
+     "Checkbox",
+     "DataTable",
+     "Dialog",
+     "DonutChart",
+     "Drawer",
+     "Heatmap",
+     "IconButton",
+     "LineChart",
+     "MenuItem",
+     "Radio",
+     "RibbonChart",
+     "ScatterChart",
+     "SegmentedControl",
+     "Select",
+     "SequenceChart",
+     "Sheet",
+     "SpanChart",
+     "Switch",
+     "Tab",
+     "TabBar",
+     "TabBarAction",
+     "Toaster",
+     "TransitionGraph",
+     "TreeView",
+     "useToast"
+    ]
+   },
+   {
+    "name": "MAX_SAID",
+    "lines": "51-53",
+    "owners": [
+     "ActionSheet",
+     "BarChart",
+     "CalendarHeatmap",
+     "Checkbox",
+     "DataTable",
+     "Dialog",
+     "DonutChart",
+     "Drawer",
+     "Heatmap",
+     "IconButton",
+     "LineChart",
+     "MenuItem",
+     "Radio",
+     "RibbonChart",
+     "ScatterChart",
+     "SegmentedControl",
+     "Select",
+     "SequenceChart",
+     "Sheet",
+     "SpanChart",
+     "Switch",
+     "Tab",
+     "TabBar",
+     "TabBarAction",
+     "Toaster",
+     "TransitionGraph",
+     "TreeView",
+     "useToast"
+    ]
+   },
+   {
+    "name": "said,saidBy",
+    "lines": "54",
+    "owners": [
+     "ActionSheet",
+     "BarChart",
+     "CalendarHeatmap",
+     "Checkbox",
+     "DataTable",
+     "Dialog",
+     "DonutChart",
+     "Drawer",
+     "Heatmap",
+     "IconButton",
+     "LineChart",
+     "MenuItem",
+     "Radio",
+     "RibbonChart",
+     "ScatterChart",
+     "SegmentedControl",
+     "Select",
+     "SequenceChart",
+     "Sheet",
+     "SpanChart",
+     "Switch",
+     "Tab",
+     "TabBarAction",
+     "Toaster",
+     "TransitionGraph",
+     "TreeView",
+     "useToast"
+    ]
+   },
+   {
+    "name": "say",
+    "lines": "56-66",
     "owners": [
      "ActionSheet",
      "BarChart",
@@ -16203,71 +16756,7 @@
    },
    {
     "name": "useSaid",
-    "lines": "27-30",
-    "owners": [
-     "ActionSheet",
-     "BarChart",
-     "CalendarHeatmap",
-     "DataTable",
-     "Dialog",
-     "DonutChart",
-     "Drawer",
-     "Heatmap",
-     "IconButton",
-     "LineChart",
-     "MenuItem",
-     "RibbonChart",
-     "ScatterChart",
-     "SegmentedControl",
-     "Select",
-     "SequenceChart",
-     "Sheet",
-     "SpanChart",
-     "Tab",
-     "TabBarAction",
-     "TransitionGraph",
-     "TreeView"
-    ]
-   },
-   {
-    "name": "useDevWarning",
-    "lines": "31-33",
-    "owners": [
-     "ActionSheet",
-     "BarChart",
-     "CalendarHeatmap",
-     "DataTable",
-     "Dialog",
-     "DonutChart",
-     "Drawer",
-     "Heatmap",
-     "IconButton",
-     "LineChart",
-     "MenuItem",
-     "RibbonChart",
-     "ScatterChart",
-     "SegmentedControl",
-     "Select",
-     "SequenceChart",
-     "Sheet",
-     "SpanChart",
-     "Tab",
-     "TabBarAction",
-     "TransitionGraph",
-     "TreeView"
-    ]
-   },
-   {
-    "name": "repeated",
-    "lines": "35-36",
-    "owners": [
-     "DataTable",
-     "Select"
-    ]
-   },
-   {
-    "name": "blank",
-    "lines": "37-38",
+    "lines": "67-70",
     "owners": [
      "ActionSheet",
      "BarChart",
@@ -16280,55 +16769,373 @@
      "Heatmap",
      "IconButton",
      "LineChart",
+     "MenuItem",
      "Radio",
      "RibbonChart",
      "ScatterChart",
      "SegmentedControl",
+     "Select",
      "SequenceChart",
      "Sheet",
      "SpanChart",
      "Switch",
+     "Tab",
      "TabBarAction",
      "TransitionGraph",
      "TreeView"
     ]
    },
    {
-    "name": "useChartName",
-    "lines": "39-41",
+    "name": "useSaidEach",
+    "lines": "71-85",
     "owners": [
-     "BarChart",
      "CalendarHeatmap",
-     "DonutChart",
-     "Heatmap",
-     "LineChart",
      "RibbonChart",
-     "ScatterChart",
      "SequenceChart",
      "SpanChart",
-     "TransitionGraph"
+     "TabBar",
+     "TransitionGraph",
+     "TreeView"
+    ]
+   },
+   {
+    "name": "blank",
+    "lines": "87-88",
+    "owners": [
+     "ActionSheet",
+     "BarChart",
+     "CalendarHeatmap",
+     "Checkbox",
+     "DataTable",
+     "Dialog",
+     "DonutChart",
+     "Drawer",
+     "Heatmap",
+     "IconButton",
+     "LineChart",
+     "MenuItem",
+     "Radio",
+     "RibbonChart",
+     "ScatterChart",
+     "SegmentedControl",
+     "Select",
+     "SequenceChart",
+     "Sheet",
+     "SpanChart",
+     "Switch",
+     "Tab",
+     "TabBar",
+     "TabBarAction",
+     "Toaster",
+     "TransitionGraph",
+     "TreeView",
+     "useToast"
     ]
    },
    {
     "name": "untitled",
-    "lines": "42-43",
+    "lines": "89-90",
     "owners": [
      "ActionSheet",
+     "BarChart",
+     "CalendarHeatmap",
      "Checkbox",
+     "DataTable",
      "Dialog",
+     "DonutChart",
      "Drawer",
+     "Heatmap",
+     "IconButton",
+     "LineChart",
+     "MenuItem",
      "Radio",
+     "RibbonChart",
+     "ScatterChart",
+     "SegmentedControl",
+     "Select",
+     "SequenceChart",
      "Sheet",
-     "Switch"
+     "SpanChart",
+     "Switch",
+     "Tab",
+     "TabBar",
+     "TabBarAction",
+     "Toaster",
+     "TransitionGraph",
+     "TreeView",
+     "useToast"
     ]
    },
    {
-    "name": "usePanelName",
-    "lines": "44-47",
+    "name": "answers",
+    "lines": "92-95",
     "owners": [
      "ActionSheet",
+     "BarChart",
+     "CalendarHeatmap",
+     "Checkbox",
+     "DataTable",
+     "Dialog",
+     "DonutChart",
      "Drawer",
-     "Sheet"
+     "Heatmap",
+     "IconButton",
+     "LineChart",
+     "MenuItem",
+     "Radio",
+     "RibbonChart",
+     "ScatterChart",
+     "SegmentedControl",
+     "Select",
+     "SequenceChart",
+     "Sheet",
+     "SpanChart",
+     "Switch",
+     "Tab",
+     "TabBar",
+     "TabBarAction",
+     "Toaster",
+     "TransitionGraph",
+     "TreeView",
+     "useToast"
+    ]
+   },
+   {
+    "name": "repeated",
+    "lines": "96-100",
+    "owners": [
+     "ActionSheet",
+     "BarChart",
+     "CalendarHeatmap",
+     "Checkbox",
+     "DataTable",
+     "Dialog",
+     "DonutChart",
+     "Drawer",
+     "Heatmap",
+     "IconButton",
+     "LineChart",
+     "MenuItem",
+     "Radio",
+     "RibbonChart",
+     "ScatterChart",
+     "SegmentedControl",
+     "Select",
+     "SequenceChart",
+     "Sheet",
+     "SpanChart",
+     "Switch",
+     "Tab",
+     "TabBar",
+     "TabBarAction",
+     "Toaster",
+     "TransitionGraph",
+     "TreeView",
+     "useToast"
+    ]
+   },
+   {
+    "name": "titled",
+    "lines": "101-104",
+    "owners": [
+     "ActionSheet",
+     "BarChart",
+     "CalendarHeatmap",
+     "Checkbox",
+     "DataTable",
+     "Dialog",
+     "DonutChart",
+     "Drawer",
+     "Heatmap",
+     "IconButton",
+     "LineChart",
+     "MenuItem",
+     "Radio",
+     "RibbonChart",
+     "ScatterChart",
+     "SegmentedControl",
+     "Select",
+     "SequenceChart",
+     "Sheet",
+     "SpanChart",
+     "Switch",
+     "Tab",
+     "TabBar",
+     "TabBarAction",
+     "Toaster",
+     "TransitionGraph",
+     "TreeView",
+     "useToast"
+    ]
+   },
+   {
+    "name": "named",
+    "lines": "105-109",
+    "owners": [
+     "ActionSheet",
+     "BarChart",
+     "CalendarHeatmap",
+     "Checkbox",
+     "DataTable",
+     "Dialog",
+     "DonutChart",
+     "Drawer",
+     "Heatmap",
+     "IconButton",
+     "LineChart",
+     "MenuItem",
+     "Radio",
+     "RibbonChart",
+     "ScatterChart",
+     "SegmentedControl",
+     "Select",
+     "SequenceChart",
+     "Sheet",
+     "SpanChart",
+     "Switch",
+     "Tab",
+     "TabBar",
+     "TabBarAction",
+     "Toaster",
+     "TransitionGraph",
+     "TreeView",
+     "useToast"
+    ]
+   },
+   {
+    "name": "namelessIcon",
+    "lines": "110-116",
+    "owners": [
+     "ActionSheet",
+     "BarChart",
+     "CalendarHeatmap",
+     "Checkbox",
+     "DataTable",
+     "Dialog",
+     "DonutChart",
+     "Drawer",
+     "Heatmap",
+     "IconButton",
+     "LineChart",
+     "MenuItem",
+     "Radio",
+     "RibbonChart",
+     "ScatterChart",
+     "SegmentedControl",
+     "Select",
+     "SequenceChart",
+     "Sheet",
+     "SpanChart",
+     "Switch",
+     "Tab",
+     "TabBar",
+     "TabBarAction",
+     "Toaster",
+     "TransitionGraph",
+     "TreeView",
+     "useToast"
+    ]
+   },
+   {
+    "name": "namelessChart",
+    "lines": "117-118",
+    "owners": [
+     "ActionSheet",
+     "BarChart",
+     "CalendarHeatmap",
+     "Checkbox",
+     "DataTable",
+     "Dialog",
+     "DonutChart",
+     "Drawer",
+     "Heatmap",
+     "IconButton",
+     "LineChart",
+     "MenuItem",
+     "Radio",
+     "RibbonChart",
+     "ScatterChart",
+     "SegmentedControl",
+     "Select",
+     "SequenceChart",
+     "Sheet",
+     "SpanChart",
+     "Switch",
+     "Tab",
+     "TabBar",
+     "TabBarAction",
+     "Toaster",
+     "TransitionGraph",
+     "TreeView",
+     "useToast"
+    ]
+   },
+   {
+    "name": "namelessPanel",
+    "lines": "119-122",
+    "owners": [
+     "ActionSheet",
+     "BarChart",
+     "CalendarHeatmap",
+     "Checkbox",
+     "DataTable",
+     "Dialog",
+     "DonutChart",
+     "Drawer",
+     "Heatmap",
+     "IconButton",
+     "LineChart",
+     "MenuItem",
+     "Radio",
+     "RibbonChart",
+     "ScatterChart",
+     "SegmentedControl",
+     "Select",
+     "SequenceChart",
+     "Sheet",
+     "SpanChart",
+     "Switch",
+     "Tab",
+     "TabBar",
+     "TabBarAction",
+     "Toaster",
+     "TransitionGraph",
+     "TreeView",
+     "useToast"
+    ]
+   },
+   {
+    "name": "HELPERS",
+    "lines": "123",
+    "owners": [
+     "ActionSheet",
+     "BarChart",
+     "CalendarHeatmap",
+     "Checkbox",
+     "DataTable",
+     "Dialog",
+     "DonutChart",
+     "Drawer",
+     "Heatmap",
+     "IconButton",
+     "LineChart",
+     "MenuItem",
+     "Radio",
+     "RibbonChart",
+     "ScatterChart",
+     "SegmentedControl",
+     "Select",
+     "SequenceChart",
+     "Sheet",
+     "SpanChart",
+     "Switch",
+     "Tab",
+     "TabBar",
+     "TabBarAction",
+     "Toaster",
+     "TransitionGraph",
+     "TreeView",
+     "useToast"
     ]
    }
   ],
@@ -17560,25 +18367,6 @@
     "lines": "84-419",
     "owners": [
      "HoverCard"
-    ]
-   }
-  ],
-  "icon-name.ts": [
-   {
-    "name": "named",
-    "lines": "5-10",
-    "owners": [
-     "IconButton",
-     "SegmentedControl",
-     "TabBarAction"
-    ]
-   },
-   {
-    "name": "nameless",
-    "lines": "11-17",
-    "owners": [
-     "IconButton",
-     "TabBarAction"
     ]
    }
   ],
@@ -20673,14 +21461,7 @@
   "ribbonchart-layout.ts": [
    {
     "name": "SIZES",
-    "lines": "74-80",
-    "owners": [
-     "RibbonChart"
-    ]
-   },
-   {
-    "name": "quote",
-    "lines": "103",
+    "lines": "75-81",
     "owners": [
      "RibbonChart"
     ]
@@ -20701,105 +21482,105 @@
    },
    {
     "name": "readRibbons",
-    "lines": "110-161",
+    "lines": "110-165",
     "owners": [
      "RibbonChart"
     ]
    },
    {
     "name": "textWidth",
-    "lines": "163-164",
+    "lines": "167-168",
     "owners": [
      "RibbonChart"
     ]
    },
    {
     "name": "badgeLines",
-    "lines": "165-166",
+    "lines": "169-170",
     "owners": [
      "RibbonChart"
     ]
    },
    {
     "name": "badgeText",
-    "lines": "167",
+    "lines": "171",
     "owners": [
      "RibbonChart"
     ]
    },
    {
     "name": "BADGE",
-    "lines": "168-169",
+    "lines": "172-173",
     "owners": [
      "RibbonChart"
     ]
    },
    {
     "name": "badgeHeight",
-    "lines": "170-181",
+    "lines": "174-185",
     "owners": [
      "RibbonChart"
     ]
    },
    {
     "name": "firstPast",
-    "lines": "183-184",
+    "lines": "187-188",
     "owners": [
      "RibbonChart"
     ]
    },
    {
     "name": "gapsOf",
-    "lines": "186-204",
+    "lines": "190-208",
     "owners": [
      "RibbonChart"
     ]
    },
    {
     "name": "n",
-    "lines": "209",
+    "lines": "213",
     "owners": [
      "RibbonChart"
     ]
    },
    {
     "name": "shapeOf",
-    "lines": "211-237",
+    "lines": "215-241",
     "owners": [
      "RibbonChart"
     ]
    },
    {
     "name": "lineOf",
-    "lines": "239-249",
+    "lines": "243-253",
     "owners": [
      "RibbonChart"
     ]
    },
    {
     "name": "runs",
-    "lines": "250-252",
+    "lines": "254-256",
     "owners": [
      "RibbonChart"
     ]
    },
    {
     "name": "hits",
-    "lines": "253",
+    "lines": "257",
     "owners": [
      "RibbonChart"
     ]
    },
    {
     "name": "FAR",
-    "lines": "254-255",
+    "lines": "258-259",
     "owners": [
      "RibbonChart"
     ]
    },
    {
     "name": "placeBadges",
-    "lines": "256-297",
+    "lines": "260-301",
     "owners": [
      "RibbonChart"
     ]
@@ -20874,35 +21655,35 @@
    },
    {
     "name": "RibbonChartImpl",
-    "lines": "110-415",
+    "lines": "110-414",
     "owners": [
      "RibbonChart"
     ]
    },
    {
     "name": "NONE",
-    "lines": "416",
+    "lines": "415",
     "owners": [
      "RibbonChart"
     ]
    },
    {
     "name": "Frame",
-    "lines": "417-420",
+    "lines": "416-419",
     "owners": [
      "RibbonChart"
     ]
    },
    {
     "name": "CardItem",
-    "lines": "421-424",
+    "lines": "420-423",
     "owners": [
      "RibbonChart"
     ]
    },
    {
     "name": "RibbonChart",
-    "lines": "426-439",
+    "lines": "425-438",
     "owners": [
      "RibbonChart"
     ]
@@ -21021,7 +21802,7 @@
   "segmented.tsx": [
    {
     "name": "SegmentedControl",
-    "lines": "46-80",
+    "lines": "45-81",
     "owners": [
      "SegmentedControl"
     ]
@@ -21050,15 +21831,8 @@
     ]
    },
    {
-    "name": "useRepeatedValue",
-    "lines": "93-97",
-    "owners": [
-     "Select"
-    ]
-   },
-   {
     "name": "Select",
-    "lines": "98-339",
+    "lines": "93-337",
     "owners": [
      "Select"
     ]
@@ -21105,98 +21879,98 @@
   "sequencechart-layout.ts": [
    {
     "name": "estimate",
-    "lines": "40-41",
+    "lines": "41-42",
     "owners": [
      "SequenceChart"
     ]
    },
    {
     "name": "HEAD",
-    "lines": "43",
+    "lines": "44",
     "owners": [
      "SequenceChart"
     ]
    },
    {
     "name": "ROW",
-    "lines": "43-44",
-    "owners": [
-     "SequenceChart"
-    ]
-   },
-   {
-    "name": "TOP",
     "lines": "44-45",
     "owners": [
      "SequenceChart"
     ]
    },
    {
-    "name": "BOTTOM",
+    "name": "TOP",
     "lines": "45-46",
     "owners": [
      "SequenceChart"
     ]
    },
    {
-    "name": "GAP_MIN,GAP_MAX",
-    "lines": "47",
+    "name": "BOTTOM",
+    "lines": "46-47",
     "owners": [
      "SequenceChart"
     ]
    },
    {
-    "name": "EDGE",
+    "name": "GAP_MIN,GAP_MAX",
     "lines": "48",
     "owners": [
      "SequenceChart"
     ]
    },
    {
-    "name": "CHIP_PAD",
-    "lines": "48-49",
+    "name": "EDGE",
+    "lines": "49",
     "owners": [
      "SequenceChart"
     ]
    },
    {
-    "name": "CHIP_GAP",
+    "name": "CHIP_PAD",
     "lines": "49-50",
     "owners": [
      "SequenceChart"
     ]
    },
    {
-    "name": "INSET",
+    "name": "CHIP_GAP",
     "lines": "50-51",
     "owners": [
      "SequenceChart"
     ]
    },
    {
-    "name": "ARROW_Y",
+    "name": "INSET",
     "lines": "51-52",
     "owners": [
      "SequenceChart"
     ]
    },
    {
-    "name": "HEAD_LEN",
+    "name": "ARROW_Y",
     "lines": "52-53",
     "owners": [
      "SequenceChart"
     ]
    },
    {
+    "name": "HEAD_LEN",
+    "lines": "53-54",
+    "owners": [
+     "SequenceChart"
+    ]
+   },
+   {
     "name": "keyOf",
-    "lines": "66",
+    "lines": "67",
     "owners": [
      "SequenceChart"
     ]
    },
    {
     "name": "readSequence",
-    "lines": "68-97",
+    "lines": "69-97",
     "owners": [
      "SequenceChart"
     ]
@@ -21240,7 +22014,7 @@
    },
    {
     "name": "SequenceChart",
-    "lines": "56-422",
+    "lines": "56-421",
     "owners": [
      "SequenceChart"
     ]
@@ -21547,266 +22321,266 @@
    },
    {
     "name": "readItems",
-    "lines": "362-389",
+    "lines": "362-391",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "sigOf",
-    "lines": "390-393",
+    "lines": "392-395",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "readParts",
-    "lines": "397-431",
+    "lines": "399-432",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "partsNow",
-    "lines": "432-442",
+    "lines": "433-443",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "SEG_MIN,SEG_GAP,EPS",
-    "lines": "444-454",
+    "lines": "445-455",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "keptParts",
-    "lines": "457-481",
+    "lines": "458-482",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "segsOf",
-    "lines": "482-514",
+    "lines": "483-515",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "shapeOf",
-    "lines": "518-557",
+    "lines": "519-558",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "hitOf",
-    "lines": "558-565",
+    "lines": "559-566",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "barPath",
-    "lines": "566-572",
+    "lines": "567-573",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "bodyPath",
-    "lines": "573-581",
+    "lines": "574-582",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "ringPath",
-    "lines": "582-590",
+    "lines": "583-591",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "chosenPath",
-    "lines": "591",
+    "lines": "592",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "focusPath",
-    "lines": "592-593",
+    "lines": "593-594",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "partsN",
-    "lines": "600",
+    "lines": "601",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "mixN",
-    "lines": "605",
+    "lines": "606",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "mix",
-    "lines": "606-623",
+    "lines": "607-624",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "STEPS",
-    "lines": "625-626",
+    "lines": "626-627",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "fracDigits",
-    "lines": "627",
+    "lines": "628",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "pickTicks",
-    "lines": "628-652",
+    "lines": "629-653",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "pickValueTicks",
-    "lines": "654-675",
+    "lines": "655-676",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "useFonts",
-    "lines": "678-712",
+    "lines": "679-713",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "EMPTY",
-    "lines": "730",
+    "lines": "731",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "useNodeWidth",
-    "lines": "732-747",
+    "lines": "733-748",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "Mark",
-    "lines": "749-782",
+    "lines": "750-783",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "Hit",
-    "lines": "783-786",
+    "lines": "784-787",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "Desc",
-    "lines": "787",
+    "lines": "788",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "Row",
-    "lines": "790-792",
+    "lines": "791-793",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "LaneMarks",
-    "lines": "796-798",
+    "lines": "797-799",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "LaneHits",
-    "lines": "799-801",
+    "lines": "800-802",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "LaneDescs",
-    "lines": "802-804",
+    "lines": "803-805",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "LaneRows",
-    "lines": "805-807",
+    "lines": "806-808",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "PROBE",
-    "lines": "808-810",
+    "lines": "809-811",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "trimTo",
-    "lines": "812-814",
+    "lines": "813-815",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "perLane",
-    "lines": "815-823",
+    "lines": "816-824",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "SpanChart",
-    "lines": "825-1889",
+    "lines": "826-1888",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "NO_KINDS",
-    "lines": "1891",
+    "lines": "1890",
     "owners": [
      "SpanChart"
     ]
    },
    {
     "name": "useRoughLanes",
-    "lines": "1893-1906",
+    "lines": "1892-1905",
     "owners": [
      "SpanChart"
     ]
@@ -21949,35 +22723,28 @@
   "tabbar.tsx": [
    {
     "name": "Tab",
-    "lines": "28-34",
+    "lines": "27-33",
     "owners": [
      "Tab"
     ]
    },
    {
     "name": "isTab",
-    "lines": "52-55",
-    "owners": [
-     "TabBar"
-    ]
-   },
-   {
-    "name": "typeName",
-    "lines": "56",
+    "lines": "51-54",
     "owners": [
      "TabBar"
     ]
    },
    {
     "name": "TabBar",
-    "lines": "58-95",
+    "lines": "56-93",
     "owners": [
      "TabBar"
     ]
    },
    {
     "name": "TabBarAction",
-    "lines": "104-113",
+    "lines": "102-111",
     "owners": [
      "TabBarAction"
     ]
@@ -22382,36 +23149,29 @@
     ]
    },
    {
-    "name": "useTableWarnings",
-    "lines": "443-451",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
     "name": "ResizeGrip",
-    "lines": "458-491",
+    "lines": "448-481",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "WidthPanel",
-    "lines": "493-520",
+    "lines": "483-510",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "DataTable",
-    "lines": "522-1669",
+    "lines": "512-1670",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "ColumnChooser",
-    "lines": "1697-1762",
+    "lines": "1698-1763",
     "owners": [
      "ColumnChooser"
     ]
@@ -22659,217 +23419,217 @@
   "transitiongraph-layout.ts": [
    {
     "name": "NODE_H",
-    "lines": "46-47",
-    "owners": [
-     "TransitionGraph"
-    ]
-   },
-   {
-    "name": "NODE_H2",
     "lines": "47-48",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
-    "name": "NODE_PAD",
+    "name": "NODE_H2",
     "lines": "48-49",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
-    "name": "NODE_MIN,NODE_MAX",
+    "name": "NODE_PAD",
     "lines": "49-50",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
+    "name": "NODE_MIN,NODE_MAX",
+    "lines": "50-51",
+    "owners": [
+     "TransitionGraph"
+    ]
+   },
+   {
     "name": "MARK,MARK_GAP",
-    "lines": "51",
+    "lines": "52",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
     "name": "SIZES",
-    "lines": "51-52",
+    "lines": "52-53",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
     "name": "PILL_H,PILL_PAD",
-    "lines": "53",
-    "owners": [
-     "TransitionGraph"
-    ]
-   },
-   {
-    "name": "SELF_GAP",
     "lines": "54",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
-    "name": "SELF_PAD",
-    "lines": "54-55",
+    "name": "SELF_GAP",
+    "lines": "55",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
-    "name": "ARROW_L,ARROW_W",
+    "name": "SELF_PAD",
     "lines": "55-56",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
-    "name": "MARGIN",
-    "lines": "57",
+    "name": "ARROW_L,ARROW_W",
+    "lines": "56-57",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
-    "name": "END_GAP",
+    "name": "MARGIN",
     "lines": "58",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
-    "name": "CORNER",
-    "lines": "58-59",
+    "name": "END_GAP",
+    "lines": "59",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
-    "name": "STEP",
+    "name": "CORNER",
     "lines": "59-60",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
-    "name": "TRIES",
+    "name": "STEP",
     "lines": "60-61",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
+    "name": "TRIES",
+    "lines": "61-62",
+    "owners": [
+     "TransitionGraph"
+    ]
+   },
+   {
     "name": "SLIDES",
-    "lines": "61-63",
+    "lines": "62-64",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
     "name": "SPACINGS",
-    "lines": "64-65",
+    "lines": "65-66",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
     "name": "estimate",
-    "lines": "69-70",
+    "lines": "70-71",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
     "name": "finite",
-    "lines": "71",
+    "lines": "72",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
     "name": "edgeKey",
-    "lines": "79-80",
+    "lines": "80-81",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
     "name": "pairKey",
-    "lines": "81",
+    "lines": "82",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
     "name": "boxOf",
-    "lines": "83",
-    "owners": [
-     "TransitionGraph"
-    ]
-   },
-   {
-    "name": "hits",
     "lines": "84",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
-    "name": "inside",
+    "name": "hits",
     "lines": "85",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
-    "name": "q",
+    "name": "inside",
     "lines": "86",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
-    "name": "r1",
+    "name": "q",
     "lines": "87",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
+    "name": "r1",
+    "lines": "88",
+    "owners": [
+     "TransitionGraph"
+    ]
+   },
+   {
     "name": "at",
-    "lines": "88-93",
+    "lines": "89-94",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
     "name": "readGraph",
-    "lines": "103-128",
+    "lines": "104-129",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
     "name": "layoutGraph",
-    "lines": "130-180",
+    "lines": "131-181",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
     "name": "mirror",
-    "lines": "182-194",
+    "lines": "183-195",
     "owners": [
      "TransitionGraph"
     ]
    },
    {
     "name": "arrange",
-    "lines": "196-422",
+    "lines": "197-423",
     "owners": [
      "TransitionGraph"
     ]
@@ -22913,7 +23673,7 @@
    },
    {
     "name": "TransitionGraph",
-    "lines": "78-478",
+    "lines": "78-477",
     "owners": [
      "TransitionGraph"
     ]
@@ -23027,21 +23787,21 @@
    },
    {
     "name": "TreeView",
-    "lines": "278-830",
+    "lines": "278-832",
     "owners": [
      "TreeView"
     ]
    },
    {
     "name": "firstSelOf",
-    "lines": "832-836",
+    "lines": "834-838",
     "owners": [
      "TreeView"
     ]
    },
    {
     "name": "replacement",
-    "lines": "838-853",
+    "lines": "840-855",
     "owners": [
      "TreeView"
     ]
@@ -24175,64 +24935,6 @@
     "owners": [
      "MediaViewer",
      "MessageList"
-    ]
-   },
-   {
-    "name": "DEV",
-    "lines": "480-483",
-    "owners": [
-     "ActionSheet",
-     "BarChart",
-     "CalendarHeatmap",
-     "Checkbox",
-     "DataTable",
-     "Dialog",
-     "DonutChart",
-     "Drawer",
-     "Heatmap",
-     "IconButton",
-     "LineChart",
-     "MenuItem",
-     "Radio",
-     "RibbonChart",
-     "ScatterChart",
-     "SegmentedControl",
-     "Select",
-     "SequenceChart",
-     "Sheet",
-     "SpanChart",
-     "Switch",
-     "Tab",
-     "TabBar",
-     "TabBarAction",
-     "Toaster",
-     "TransitionGraph",
-     "TreeView",
-     "useToast"
-    ]
-   },
-   {
-    "name": "MAX_SAID",
-    "lines": "485-488",
-    "owners": [
-     "CalendarHeatmap",
-     "RibbonChart",
-     "SequenceChart",
-     "SpanChart",
-     "TransitionGraph",
-     "TreeView"
-    ]
-   },
-   {
-    "name": "warnOnce",
-    "lines": "489-496",
-    "owners": [
-     "CalendarHeatmap",
-     "RibbonChart",
-     "SequenceChart",
-     "SpanChart",
-     "TransitionGraph",
-     "TreeView"
     ]
    }
   ],

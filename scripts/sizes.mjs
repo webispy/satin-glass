@@ -25,7 +25,7 @@ const esbuild = createRequire(import.meta.url)(through('package.json', 'tsup', '
 const { rolldown } = await import(pathToFileURL(through('apps/docs/package.json', 'vite', 'rolldown')).href);
 
 const REACT = /^react(-dom)?(\/|$)/;
-const PRODUCTION = { 'process.env.NODE_ENV': '"production"' };
+const define = (mode) => ({ 'process.env.NODE_ENV': JSON.stringify(mode) });
 const gzip = (code) => gzipSync(code, { level: 9 }).length;
 
 /** Splits chunks ({ id: { code, imports } }) into what `entry` loads at first and the rest, in gzipped bytes. */
@@ -37,34 +37,37 @@ const weigh = (chunks, entry) => {
   return { first: sum([...first]), later: sum(Object.keys(chunks).filter((id) => !first.has(id))) };
 };
 
-export const bundlers = {
-  async esbuild(code) {
+/** What each bundler makes of `code` in an app, minified, as the chunks and the id of the entry (weigh); 'production', or
+    another `mode` as `process.env.NODE_ENV` (scripts/dev-warnings.test.mjs) */
+export const bundle = {
+  async esbuild(code, mode = 'production') {
     const { outputFiles, metafile } = await esbuild.build({
       stdin: { contents: code, resolveDir: APP, loader: 'js' }, absWorkingDir: ROOT, outdir: 'out', write: false, metafile: true,
-      bundle: true, minify: true, splitting: true, format: 'esm', legalComments: 'none', logLevel: 'silent', define: PRODUCTION,
+      bundle: true, minify: true, splitting: true, format: 'esm', legalComments: 'none', logLevel: 'silent', define: define(mode),
       external: ['react', 'react-dom'],
     });
-    const text = new Map(outputFiles.map((f) => [f.path, f.contents]));
+    const text = new Map(outputFiles.map((f) => [f.path, f.text]));
     const chunks = Object.fromEntries(Object.entries(metafile.outputs).map(([id, o]) =>
       [id, { code: text.get(`${ROOT}${id}`), imports: o.imports.filter((i) => i.kind === 'import-statement' && !i.external).map((i) => i.path) }]));
-    return weigh(chunks, Object.keys(metafile.outputs).find((id) => metafile.outputs[id].entryPoint === '<stdin>'));
+    return [chunks, Object.keys(metafile.outputs).find((id) => metafile.outputs[id].entryPoint === '<stdin>')];
   },
-  async rolldown(code) {
+  async rolldown(code, mode = 'production') {
     const ENTRY = '\0entry';
-    const bundle = await rolldown({
-      input: ENTRY, external: REACT, logLevel: 'silent', transform: { define: PRODUCTION },
+    const build = await rolldown({
+      input: ENTRY, external: REACT, logLevel: 'silent', transform: { define: define(mode) },
       plugins: [{
         name: 'entry',
         resolveId(id, importer) { return id === ENTRY ? id : importer === ENTRY ? this.resolve(id, `${APP}/entry.js`) : null; },
         load: (id) => (id === ENTRY ? code : null),
       }],
     });
-    const { output } = await bundle.generate({ format: 'esm', minify: true });
-    await bundle.close();
+    const { output } = await build.generate({ format: 'esm', minify: true });
+    await build.close();
     const own = output.filter((o) => o.type === 'chunk');
-    return weigh(Object.fromEntries(own.map((o) => [o.fileName, o])), own.find((o) => o.isEntry).fileName);
+    return [Object.fromEntries(own.map((o) => [o.fileName, o])), own.find((o) => o.isEntry).fileName];
   },
 };
+export const bundlers = Object.fromEntries(Object.entries(bundle).map(([name, make]) => [name, async (code) => weigh(...await make(code))]));
 
 /* the floor (a plain function, which a server component may call, and the smallest component), a page's worth, the
    heaviest of each kind, then every category (which has every component) and the lot */

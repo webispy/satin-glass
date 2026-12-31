@@ -59,6 +59,14 @@ with esbuild and with rolldown, minified and gzipped. It writes `scripts/sizes.j
 the Markdown no longer matches the JSON. If a change is meant to move a size, commit both files and say why in the
 commit message.
 
+**`dev-warnings.test.mjs`** (CI, after `pnpm build`) fails when an app's production bundle keeps the words of a
+development warning of `@satin-glass/react`, with esbuild or rolldown, when a development bundle lacks them, or when a
+warning does not go through `packages/react/src/dev-warning.ts`, which says how to write one. It reads the words from the
+sources, from the strings written inside the calls of that file's functions, and counts them (`TEXTS`: change it with the
+warnings). It does not see a message kept in a constant outside the call, one with too short a run of plain text, or a
+`console.warn` under another name. It also runs the built package where there is no `process`, with
+`process.env.NODE_ENV` left as it is: joined into one script by esbuild, not loaded as modules by a browser.
+
 **`pnpm lint`** runs eslint, with the config in `eslint.config.mjs`, over the TypeScript sources of every package and
 the docs app, and needs no build. It checks two rules from `eslint-plugin-react-hooks`. Breaking the rules of hooks
 fails the run, and so does a disable comment that suppresses nothing. A missing or unneeded effect dependency

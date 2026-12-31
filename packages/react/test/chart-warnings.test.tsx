@@ -11,7 +11,7 @@ beforeEach(() => { warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.resetModules(); vi.restoreAllMocks(); });
 const said = (): string[] => warn.mock.calls.map((c: unknown[]) => String(c[0]));
 
-/* the package as a production bundle has it: the gate is read once, as the module loads */
+/* the package as a production bundle has it: loaded anew, so nothing is said yet */
 const COPY = Symbol.for('satin-glass.react.copy');
 const production = async (): Promise<Lib> => {
   vi.stubEnv('NODE_ENV', 'production'); vi.resetModules();
