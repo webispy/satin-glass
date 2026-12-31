@@ -438,6 +438,48 @@ test('switch with a label: keys, and a reset in the click on the words', async (
   }
 });
 
+/* ================================================================ controls under a plain disabled fieldset look disabled (#889) */
+/* built from the library's classes, as a component writes them with nothing set: each once marked by its own option
+   (data-disabled, aria-disabled) and once only disabled by a fieldset around it. What is drawn is dimmed alike, once */
+test('controls under a disabled fieldset are dimmed as by their own option', async ({ newPage }) => {
+  const p = await newPage();
+  await go(p, 'inputs');
+  const kit = (own) => {
+    const mark = (a) => (own ? ` ${a}` : ''), dis = own ? ' disabled' : '';
+    return `<label class="sg-check"${mark('data-disabled="true"')}><input type="checkbox" class="sg-check__input" checked${dis}><span class="sg-check__box"></span><span class="sg-check__text" data-leaf="check">c</span></label>
+      <div class="sg-field"${mark('data-disabled="true"')}><label class="sg-field__label" data-leaf="field label">l</label><div class="sg-field__control" style="width:160px"><input class="sg-field__input" value="v" data-leaf="field"${dis}><button type="button" class="sg-field__clear" data-gone="clear button"${dis}>x</button><span class="sg-field__adorn"><button type="button" class="sg-button sg-button--tinted" data-leaf="button in a field" disabled>go</button></span></div></div>
+      <div class="sg-field"${mark('data-disabled="true"')}><label class="sg-field__label" data-leaf="select label">l</label><button type="button" class="sg-select" data-leaf="select" disabled>s</button></div>
+      <div class="sg-stepper"${mark('data-disabled')}><button type="button" class="sg-stepper__btn" disabled>-</button><span class="sg-stepper__value" data-leaf="stepper number">2</span><button type="button" class="sg-stepper__btn" data-leaf="stepper button" disabled>+</button></div>
+      <button type="button" class="sg-choice"${own ? ' aria-disabled="true"' : ''} data-leaf="choice">o</button>
+      <span class="sg-chip sg-chip--removable"${mark('data-disabled="true"')}><span class="sg-chip__label" data-leaf="chip">t</span><button type="button" class="sg-chip__remove"${own ? ' disabled' : ''}>x</button></span>`;
+  };
+  await p.evaluate(([own, fs]) => document.querySelector('main').insertAdjacentHTML('afterbegin', `<div id="fsx" style="display:grid;gap:12px;padding:16px">
+    <div id="fsx-own" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">${own}</div>
+    <fieldset id="fsx-fs" disabled style="border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:12px;align-items:center">${fs}</fieldset>
+    <fieldset id="fsx-legend" disabled style="border:0;margin:0;padding:0"><legend><label class="sg-check"><input type="checkbox" class="sg-check__input"><span class="sg-check__box"></span><span class="sg-check__text" data-leaf="check">c</span></label></legend></fieldset>
+    <div id="fsx-live" style="display:flex;gap:12px;align-items:center">
+      <div class="sg-field"><div class="sg-field__control" style="width:160px"><input class="sg-field__input" value="v" data-leaf="field"><span class="sg-field__adorn"><button type="button" class="sg-button sg-button--tinted" data-leaf="button in a field" disabled>go</button></span></div></div>
+      <span class="sg-chip sg-chip--removable"><button type="button" disabled>i</button><span class="sg-chip__label" data-leaf="chip">t</span><button type="button" class="sg-chip__remove">x</button></span>
+    </div></div>`), [kit(true), kit(false)]);
+  const read = (id) => p.evaluate((id) => {
+    const box = document.getElementById(id), o = {};
+    for (const e of box.querySelectorAll('[data-leaf]')) { let v = 1; for (let n = e; n !== box; n = n.parentElement) v *= +getComputedStyle(n).opacity; o[e.dataset.leaf] = +v.toFixed(3); }
+    for (const e of box.querySelectorAll('[data-gone]')) o[e.dataset.gone] = getComputedStyle(e).display;
+    const c = box.querySelector('.sg-check'); if (c) o.cursor = getComputedStyle(c).cursor;
+    return o;
+  }, id);
+  const own = await read('fsx-own'), fs = await read('fsx-fs'), legend = await read('fsx-legend'), live = await read('fsx-live');
+  const dim = Object.entries(fs).filter(([k]) => k !== 'cursor' && k !== 'clear button');
+  /* a high-contrast theme draws a disabled button and chip in a dashed edge, at full strength: the chip alone here,
+     the button being in a field that is dimmed */
+  const edged = /[?&]hc=1/.test(p.url()), want = (k) => (edged && k === 'chip' ? 1 : 0.42);
+  check('under a disabled fieldset every control is dimmed once (0.42), its label and number too, and the clear button is not drawn', dim.length === 10 && dim.every(([k, v]) => v === want(k)) && fs['clear button'] === 'none' && fs.cursor === 'default', JSON.stringify(fs));
+  check('…the same as each marked disabled by its own option', dim.every(([k, v]) => own[k] === v) && own.cursor === fs.cursor, JSON.stringify(own));
+  check('a control in the fieldset\'s first legend stays live: not dimmed, a pointer over it', legend.check === 1 && legend.cursor === 'pointer', JSON.stringify(legend));
+  check('a disabled button in a live field dims alone, and a disabled icon does not dim a chip that can be removed', live.field === 1 && live['button in a field'] === (edged ? 1 : 0.42) && live.chip === 1, JSON.stringify(live));
+  await p.evaluate(() => document.getElementById('fsx').remove());
+});
+
 /* ================================================================ slider under a disabled fieldset, and enabled again */
 test('slider under a disabled fieldset', async ({ newPage }) => {
   const p = await newPage();

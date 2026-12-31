@@ -102,7 +102,7 @@
   .sg-button--glass:hover:not(:disabled):not([aria-disabled="true"]) { background-color: var(--_glass-hover); }
   /* the glass search field keeps its glass on hover (the field's own hover, a groove tint, would replace it, #96); a
      focused field keeps its focus surface, and a disabled one does not answer, as a disabled glass button does not */
-  .sg-search--glass :where(.sg-field:not([data-disabled="true"])) .sg-field__control:hover:not(:focus-within) { background-color: var(--_glass-hover); }
+  .sg-search--glass :where(.sg-field:not([data-disabled="true"], :has(> .sg-field__control > .sg-field__input:disabled))) .sg-field__control:hover:not(:focus-within) { background-color: var(--_glass-hover); }
 }
 .sg-button--glass { color: var(--_clear-ink, var(--_off-ink, var(--sg-glass-ink))); --_radius: var(--sg-radius-md); --_shadow: var(--sg-shadow-sm); box-shadow: var(--_off-line, var(--_shadow)); }
 .sg-button--glass.sg-button--sm { --_radius: var(--sg-radius-sm); }
@@ -333,9 +333,11 @@
 .sg-stepper__btn:is(:disabled, [aria-disabled="true"]) { color: var(--sg-label-disabled); cursor: default; }
 /* the whole stepper disabled (#565): dimmed once, as a disabled button, switch, slider, chip or field is; its buttons
    keep the label colour under the dim (the disabled label colour is for one button at a limit, and both at once would
-   take the glyphs far fainter than any other disabled control) */
-.sg-stepper[data-disabled] { opacity: 0.42; cursor: default; }
-.sg-stepper[data-disabled] .sg-stepper__btn:disabled { color: var(--sg-label); }
+   take the glyphs far fainter than any other disabled control). By its own option (data-disabled) or by a fieldset
+   around it, which disables the buttons (#889): at a limit a button is aria-disabled, never :disabled. :where, so the
+   second way adds no weight to the rule */
+.sg-stepper:is([data-disabled], :where(:has(> .sg-stepper__btn:disabled))) { opacity: 0.42; cursor: default; }
+.sg-stepper:is([data-disabled], :where(:has(> .sg-stepper__btn:disabled))) .sg-stepper__btn:disabled { color: var(--sg-label); }
 .sg-stepper__btn:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }
 .sg-stepper__btn svg { width: 16px; height: 16px; }
 /* odometer: the new number rolls in on the snappy spring while the old one rolls out the other way */
@@ -364,7 +366,7 @@
 }
 /* the colour only, so a control drawn with a background image (the glass search field's depth) keeps it; a disabled
    field does not answer the pointer (in :where, so the focus surface still wins over the hover) */
-@media (hover: hover) { :where(.sg-field:not([data-disabled="true"])) .sg-field__control:hover { background-color: var(--sg-groove-hover); } }
+@media (hover: hover) { :where(.sg-field:not([data-disabled="true"], :has(> .sg-field__control > .sg-field__input:disabled, > .sg-field__control > .sg-combobox__values > .sg-field__input:disabled))) .sg-field__control:hover { background-color: var(--sg-groove-hover); } }
 .sg-field__control:focus-within { outline: var(--sg-focus-width) solid transparent; outline-offset: 0; background: var(--sg-surface); box-shadow: inset 0 0 0 1.5px var(--_hc, var(--sg-accent))var(--_std, var(--sg-focus-ring)), 0 0 0 4px var(--sg-accent-soft); }
 /* higher contrast (#600): the ring's inner line is the theme's focus colour, not the accent (in dark-hc the accent is
    about 1.9:1 on the field, fainter than the resting edge the ring replaces). The rule has the same specificity as
@@ -372,7 +374,12 @@
    field, which shows its ring on the composer (data.css) */
 .sg-field[data-invalid="true"] .sg-field__control { box-shadow: inset 0 0 0 1.5px var(--sg-danger); }
 .sg-field[data-invalid="true"] .sg-field__control:focus-within { box-shadow: inset 0 0 0 1.5px var(--sg-danger), 0 0 0 4px var(--sg-danger-soft); }
-.sg-field[data-disabled="true"] { opacity: 0.42; }   /* dimmed as a disabled button, switch or chip */
+/* dimmed as a disabled button, switch or chip: by its own option (data-disabled) or by a fieldset around it, which
+   disables its control (#889; in :where, so it adds no weight). Only the field's own control counts, child by child: a
+   disabled one in an adornment does not dim a live field */
+.sg-field:is([data-disabled="true"], :where(:has(> .sg-field__control > .sg-field__input:disabled, > .sg-field__control > .sg-combobox__values > .sg-field__input:disabled, > .sg-select:disabled))) { opacity: 0.42; }
+/* …once: a disabled button or field in an adornment of a dimmed field is not dimmed again (as a Select there, selection.css) */
+.sg-field:is([data-disabled="true"], :where(:has(> .sg-field__control > .sg-field__input:disabled, > .sg-field__control > .sg-combobox__values > .sg-field__input:disabled, > .sg-select:disabled))) > .sg-field__control > .sg-field__adorn :is(.sg-button:is(:disabled, [aria-disabled="true"]), .sg-field:is([data-disabled="true"], :where(:has(> .sg-field__control > .sg-field__input:disabled, > .sg-field__control > .sg-combobox__values > .sg-field__input:disabled, > .sg-select:disabled)))) { opacity: 1; }
 .sg-field__input { flex: 1; min-width: 0; width: 100%; height: 100%; border: 0; outline: 0; margin: 0; padding: 0; background: none; font: inherit; font-size: 16px; color: var(--sg-label); }
 .sg-field__input::placeholder { color: var(--sg-label-secondary); }   /* 4.5:1 inside the fill on any page background (tertiary fell to 4.21) */
 /* a text area grows with its text, a line at a time, between --_rows-min and --_rows-max lines (TextField sets both;
@@ -402,6 +409,8 @@ textarea.sg-field__input {
 .sg-field__clear svg { width: 18px; height: 18px; }
 /* the clear button's room in an empty multi-line field: kept, not drawn, not animated */
 .sg-field__clear.sg-field__clear--room { visibility: hidden; animation: none; }
+/* under a disabled fieldset, no clear button and no room for one, as with the field's own `disabled` (#889) */
+.sg-field__clear:disabled, .sg-field__input:disabled ~ .sg-field__clear--room { display: none; }
 /* NumberField (#8): digits of one width, so a step does not shift the ones before it; the unit after the number in the
    secondary colour */
 .sg-number .sg-field__input { font-variant-numeric: tabular-nums; }
@@ -437,7 +446,7 @@ textarea.sg-field__input {
 @media (hover: hover) { .sg-chip:hover:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--sg-fill-hover); } }
 .sg-chip:active:where(:not(:disabled):not([aria-disabled="true"])) { transform: var(--_rm-none, scale(0.965)); }
 /* dimmed and still, as a disabled button (#167); an input chip dims as a whole when its remove button is disabled */
-.sg-chip:disabled, .sg-chip[aria-disabled="true"], .sg-chip--removable[data-disabled="true"] { opacity: var(--_off-o, 0.42); cursor: default; }
+.sg-chip:disabled, .sg-chip[aria-disabled="true"], .sg-chip--removable:is([data-disabled="true"], :has(> :where(.sg-chip__remove):disabled)) { opacity: var(--_off-o, 0.42); cursor: default; }
 .sg-chip:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
 .sg-chip[aria-pressed="true"], .sg-chip[aria-checked="true"] { background: var(--_off-bg, var(--_accent-tint)); color: var(--_off-ink, var(--sg-accent-on-soft)); box-shadow: var(--_hc, none)var(--_std, var(--_off-line, var(--sg-selection-outline))); }   /* high contrast: an outline, not the tint alone */
 /* higher contrast (#600): a chip that is not chosen has only its pale fill, so it takes the surface's 1 px edge; the
@@ -447,9 +456,9 @@ textarea.sg-field__input {
 /* ChipGroup (#126): the title over the chips (as a radio group's legend), the chips wrapping 8 px apart */
 /* not available, in high contrast: as a button that is not (above) */
 @media (forced-colors: none) {
-  .sg-chip:is(:disabled, [aria-disabled="true"], [data-disabled="true"]) { --_off-bg: var(--_hc) none; --_off-ink: var(--_hc) var(--sg-label-secondary); --_off-o: var(--_hc) 1; --_off-line: var(--_hc) none; }
-  :where(.sg-chip:is(:disabled, [aria-disabled="true"], [data-disabled="true"]):not(:focus-visible)) { outline: var(--_hc, none)var(--_std, 1px dashed var(--sg-label-disabled)); outline-offset: -2px; }
-  :where(.sg-chip:is(:disabled, [aria-disabled="true"], [data-disabled="true"]):is([aria-pressed="true"], [aria-checked="true"]):not(:focus-visible)) { outline-width: 2px; outline-offset: -3px; }
+  .sg-chip:is(:disabled, [aria-disabled="true"], [data-disabled="true"], :has(> :where(.sg-chip__remove):disabled)) { --_off-bg: var(--_hc) none; --_off-ink: var(--_hc) var(--sg-label-secondary); --_off-o: var(--_hc) 1; --_off-line: var(--_hc) none; }
+  :where(.sg-chip:is(:disabled, [aria-disabled="true"], [data-disabled="true"], :has(> :where(.sg-chip__remove):disabled)):not(:focus-visible)) { outline: var(--_hc, none)var(--_std, 1px dashed var(--sg-label-disabled)); outline-offset: -2px; }
+  :where(.sg-chip:is(:disabled, [aria-disabled="true"], [data-disabled="true"], :has(> :where(.sg-chip__remove):disabled)):is([aria-pressed="true"], [aria-checked="true"]):not(:focus-visible)) { outline-width: 2px; outline-offset: -3px; }
   .sg-chip[aria-disabled="true"]:focus-visible { --_off-line: var(--_hc) inset 0 0 0 1px var(--sg-label-disabled); }
   .sg-chip:is([aria-pressed="true"], [aria-checked="true"])[aria-disabled="true"]:focus-visible { --_off-line: var(--_hc) inset 0 0 0 2px var(--sg-label-disabled); }
 }
@@ -621,16 +630,16 @@ button.sg-avatar-group__more:focus-visible { outline: var(--sg-focus-outline); o
   /* a pressed toggle button (filled with Highlight above, near the top of this file) keeps no theme stroke or ring */
   :is(:where(.sg-button--plain, .sg-button--neutral)[aria-pressed="true"], [data-sg-theme] :where(.sg-button--plain, .sg-button--neutral)[aria-pressed="true"]) { box-shadow: none; }
   /* disabled: GrayText, whether chosen or not; an aria-disabled control can still take focus, and its ring stays a ring */
-  :is(.sg-chip, .sg-segmented__item, .sg-button):is(:disabled, [aria-disabled="true"]), .sg-chip[data-disabled] { color: GrayText; }
-  :is(:is(.sg-chip, .sg-segmented__item, .sg-button):is(:disabled, [aria-disabled="true"]), .sg-chip[data-disabled]):where(:not(:focus-visible)) { outline-color: GrayText; }
+  :is(.sg-chip, .sg-segmented__item, .sg-button):is(:disabled, [aria-disabled="true"]), .sg-chip:is([data-disabled], :has(> :where(.sg-chip__remove):disabled)) { color: GrayText; }
+  :is(:is(.sg-chip, .sg-segmented__item, .sg-button):is(:disabled, [aria-disabled="true"]), .sg-chip:is([data-disabled], :has(> :where(.sg-chip__remove):disabled))):where(:not(:focus-visible)) { outline-color: GrayText; }
   :is(.sg-chip, .sg-button):is([aria-pressed="true"], [aria-checked="true"]):is(:disabled, [aria-disabled="true"]) { background: Canvas; }
   .sg-switch:disabled::before, .sg-switch:disabled::after, .sg-switch:disabled .sg-switch__knob { outline-color: GrayText; }
   .sg-switch:disabled::after, .sg-slider[aria-disabled="true"] .sg-slider__fill { background: GrayText; }
   .sg-slider[aria-disabled="true"] .sg-slider__thumb { outline-color: GrayText; }
   .sg-slider[aria-disabled="true"]:focus-visible:not([data-sg-pointer])::after { outline-color: CanvasText; }
   /* a stepper's button at its limit, and the whole stepper disabled: GrayText, its edge included */
-  .sg-stepper__btn:is(:disabled, [aria-disabled="true"]), .sg-stepper[data-disabled], .sg-stepper[data-disabled] .sg-stepper__btn:disabled { color: GrayText; }
-  .sg-stepper[data-disabled]:where(:not(:focus-visible)) { outline-color: GrayText; }
+  .sg-stepper__btn:is(:disabled, [aria-disabled="true"]), .sg-stepper:is([data-disabled], :where(:has(> .sg-stepper__btn:disabled))), .sg-stepper:is([data-disabled], :where(:has(> .sg-stepper__btn:disabled))) .sg-stepper__btn:disabled { color: GrayText; }
+  .sg-stepper:is([data-disabled], :where(:has(> .sg-stepper__btn:disabled))):where(:not(:focus-visible)) { outline-color: GrayText; }
 }
 
 /* ---- the copy glyph (KeyValueList, CodeBlock, LogView, Message's copy button; here, where each of them finds it,

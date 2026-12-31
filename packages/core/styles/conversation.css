@@ -850,7 +850,7 @@
   box-shadow: inset 0 0 0 1px var(--_composer-edge, var(--sg-separator)), var(--sg-shadow-sm);
 }
 @media (hover: hover) {
-  .sg-composer-dock__above .sg-chip:hover:where(:not(:disabled, [aria-disabled="true"], [data-disabled="true"])) {
+  .sg-composer-dock__above .sg-chip:hover:where(:not(:disabled, [aria-disabled="true"], [data-disabled="true"], :has(> :where(.sg-chip__remove):disabled))) {
     background: color-mix(in oklab, var(--sg-bg-elevated), currentColor 6%);
   }
 }
@@ -858,13 +858,13 @@
   background: linear-gradient(var(--_accent-tint), var(--_accent-tint)) var(--sg-bg-elevated); box-shadow: var(--_hc, inset 0 0 0 1px var(--_composer-edge, var(--sg-separator)), var(--sg-shadow-sm))var(--_std, var(--sg-selection-outline));
 }
 .sg-composer-dock__above
-  :is(.sg-chip:is(:disabled, [aria-disabled="true"]), .sg-chip--removable[data-disabled="true"]) {
+  :is(.sg-chip:is(:disabled, [aria-disabled="true"]), .sg-chip--removable:is([data-disabled="true"], :has(> :where(.sg-chip__remove):disabled))) {
   opacity: 1; color: color-mix(in srgb, var(--sg-label) 42%, var(--sg-bg-elevated));
 }
 /* in high contrast, the look of any chip that is not available (controls.css), over the dock's opaque fill */
 @media (forced-colors: none) {
   .sg-composer-dock__above
-    :is(.sg-chip:is(:disabled, [aria-disabled="true"]), .sg-chip--removable[data-disabled="true"]) {
+    :is(.sg-chip:is(:disabled, [aria-disabled="true"]), .sg-chip--removable:is([data-disabled="true"], :has(> :where(.sg-chip__remove):disabled))) {
     color: var(--_hc, color-mix(in srgb, var(--sg-label) 42%, var(--sg-bg-elevated)))var(--_std, var(--sg-label-secondary)); box-shadow: var(--_hc, inset 0 0 0 1px var(--_composer-edge, var(--sg-separator)), var(--sg-shadow-sm))var(--_std, var(--sg-shadow-sm));
   }
   .sg-composer-dock__above .sg-chip:is([aria-pressed="true"], [aria-checked="true"]):is(:disabled, [aria-disabled="true"]) { background: var(--_hc, linear-gradient(var(--_accent-tint), var(--_accent-tint)) var(--sg-bg-elevated))var(--_std, var(--sg-bg-elevated)); }
@@ -878,13 +878,13 @@
   }
   .sg-composer-dock__above .sg-chip:not(:focus-visible) { outline: 1px solid ButtonText; outline-offset: -1px; }
   .sg-composer-dock__above
-    :is(.sg-chip:is(:disabled, [aria-disabled="true"]), .sg-chip--removable[data-disabled="true"]) {
+    :is(.sg-chip:is(:disabled, [aria-disabled="true"]), .sg-chip--removable:is([data-disabled="true"], :has(> :where(.sg-chip__remove):disabled))) {
     color: GrayText;
   }
   /* chosen: filled like any chip (controls.css), over the dock's own fill; disabled: GrayText, edge included */
   .sg-composer-dock__above .sg-chip:is([aria-pressed="true"], [aria-checked="true"]) { background: Highlight; box-shadow: none; }
   .sg-composer-dock__above .sg-chip:is([aria-pressed="true"], [aria-checked="true"]):is(:disabled, [aria-disabled="true"]) { background: Canvas; }
-  .sg-composer-dock__above .sg-chip:is(:disabled, [aria-disabled="true"]):not(:focus-visible) { outline-color: GrayText; }
+  .sg-composer-dock__above :is(.sg-chip:is(:disabled, [aria-disabled="true"]), .sg-chip--removable:is([data-disabled="true"], :has(> :where(.sg-chip__remove):disabled))):not(:focus-visible) { outline-color: GrayText; }
 }
 
 /* ---------------------------------------------------------------- ToolCall (#19)

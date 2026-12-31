@@ -1814,6 +1814,7 @@
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/forced-colours.spec.mjs",
+    "spec/interact.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/rtl.spec.mjs",
     "spec/selection.spec.mjs",
@@ -8007,6 +8008,7 @@
    "suites": [
     "spec/data.spec.mjs",
     "spec/forced-colours.spec.mjs",
+    "spec/interact.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/rtl.spec.mjs",
     "spec/selection.spec.mjs"
