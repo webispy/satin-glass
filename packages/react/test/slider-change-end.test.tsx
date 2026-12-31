@@ -159,7 +159,22 @@ it('taken down by the app as it hears of the press: nothing more is told, and no
   render(<App />);
   const s = screen.getByRole('slider');
   listen.mockClear();
+  /* a listener is taken off by its type, its function and its capture flag */
+  const capture = (o: unknown) => (typeof o === 'object' ? !!(o as AddEventListenerOptions | null)?.capture : !!o);
+  /* those on the window now: each call in its turn, so that a taking off before the putting on takes nothing off */
+  const left = () => {
+    const calls = [...listen.mock.calls.map((c, i) => [listen.mock.invocationCallOrder[i], true, c] as const), ...deaf.mock.calls.map((c, i) => [deaf.mock.invocationCallOrder[i], false, c] as const)].sort((x, y) => x[0] - y[0]);
+    const on: (readonly unknown[])[] = [];
+    for (const [, add, c] of calls) {
+      const i = on.findIndex((l) => l[0] === c[0] && l[1] === c[1] && capture(l[2]) === capture(c[2]));
+      if (!add) { if (i >= 0) on.splice(i, 1); } else if (i < 0) on.push(c);
+    }
+    return on.map(([t]) => t);
+  };
   act(() => { fire('pointerdown', 20, 'mouse', s); });
+  /* before the release, which would take them off too */
+  expect(listen.mock.calls.filter(([t]) => /pointer/.test(t))).not.toEqual([]);
+  expect([log, left()]).toEqual([['change 20'], []]);
   act(() => { fire('pointermove', 43, 'mouse'); fire('pointerup', 43, 'mouse'); });
-  expect([log, listen.mock.calls.filter(([t, f]) => String(t).startsWith('pointer') && !deaf.mock.calls.some(([u, g]) => u === t && g === f))]).toEqual([['change 20'], []]);
+  expect([log, left()]).toEqual([['change 20'], []]);
 });
