@@ -125,6 +125,29 @@ Signed-off-by: Your Name <you@example.com>
 A pull request does not edit `CHANGELOG.md`: every open pull request would change the same lines and conflict with
 the others. Its commit messages and description are the record; the changelog is written from them for the release.
 
+## Dependencies
+
+`tokens`, `core` and `react` have no third-party runtime dependencies; React itself is a peer dependency. Only `a2ui` has
+other peer dependencies: A2UI's own packages and zod. Placement, focus, scroll locking, dates, chart scales,
+gestures and springs are therefore written here. An app gets one set of behaviour and motion that fits together, and
+installing `react` adds no third-party code to reconcile or audit beyond React itself.
+
+The price is that the bugs of each part are ours too, above all the ones only one browser has, and there is one
+maintainer. So:
+
+- Use what the browser has before writing it by hand, once every supported version has it.
+- Write a part here when its behaviour or motion belongs to the design language, or when what is needed is small.
+- Leave to the app what is large and has good libraries of its own: rendering Markdown and highlighting syntax, for example.
+- Propose a runtime dependency when a part goes on producing defects that a maintained library has already solved. Weigh
+  its size, its own dependencies, its licence, server rendering and whether it can follow the design language's
+  motion. It is a decision about the public contract, with two reviews ([AGENTS.md, Before building](AGENTS.md#before-building)).
+
+DataTable, LogView and MessageList each have their own virtual scrolling, and the three implementations are not to be
+merged just to share code. A virtualised table has rows of one height, with details of any height open among them. A log
+places a line by its number, so that the app can drop lines from the start without moving the rest. A list of messages
+measures heights it cannot know in advance, and keeps the view where it is when the app adds earlier messages above. A
+defect found in one is checked for in the other two.
+
 ## Naming options
 
 A developer who knows one component guesses the next, so a new option takes the name its sibling components use. The
@@ -344,6 +367,8 @@ slowed 4×) and `pnpm soak` (what many rounds of use leave in memory) are run th
 MacBook Air), and their results go in the release pull request. Neither holds back the release: a case that fails there
 is filed as an issue with its numbers (#253).
 A suite that passed only on its second run in the full run gets a row in `tests/e2e/FLAKES.md` in the release commit.
+The release's rows in [`docs/release-figures.md`](docs/release-figures.md) (suites, failures under watch, perf, soak
+and sizes) go in the same commit, so that a trend across releases can be seen.
 The release pull request's description is the [release checklist](docs/release-checklist.md), copied and ticked,
 together with what is in the release, the checks, the `pnpm perf` summary, the `pnpm soak` result and the sizes against the last release.
 Every pull request merged and issue closed since the last tag carries the release's milestone, which is closed once the

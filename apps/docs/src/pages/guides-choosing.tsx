@@ -31,6 +31,26 @@ const SURFACES: [string, Pair, Pair, Pair, Pair][] = [
   ['Banner', { en: 'something true of the page until it is dealt with', ko: '해결할 때까지 페이지에 계속 표시하는 내용' }, { en: 'no; part of the page', ko: '아니요. 페이지의 일부' }, { en: 'the width of its place', ko: '놓인 자리의 폭' }, { en: 'the same', ko: '같음' }],
 ];
 
+/* R-512: [what an app may look for, what to do instead]. A part that is added leaves this list in the same change */
+const ABSENT: [Pair, Pair][] = [
+  [{ en: 'A file picker or a drop zone, outside the Composer', ko: 'Composer 밖에서 쓰는 파일 선택기나 드롭 영역' },
+    { en: 'A Button that opens your own hidden file input, and an AttachmentCard for each file. Handle dropped files in the app.', ko: 'Button으로 앱에 숨겨 둔 파일 input을 열고, 파일마다 AttachmentCard를 보여 주세요. 끌어다 놓은 파일은 앱에서 처리합니다.' }],
+  [{ en: 'Changing a toast that is already shown ("Saving…", then "Saved")', ko: '이미 표시된 토스트의 내용 바꾸기("저장 중…"에서 "저장됨"으로)' },
+    { en: 'Show the progress where the work was started, with loading on its Button, and show a toast with the result.', ko: '진행 상태는 Button의 loading으로 작업을 시작한 곳에 표시하고, 끝나면 결과만 토스트로 알리세요.' }],
+  [{ en: 'A DataTable column that stays in view at the end', ko: 'DataTable의 뒤쪽에 고정된 열' },
+    { en: 'Leading columns can stay (sticky). Put row actions in one of them, or in the row’s details.', ko: '앞쪽 열만 고정할 수 있습니다(sticky). 행의 동작은 고정된 앞쪽 열이나 펼친 상세 정보에 두세요.' }],
+  [{ en: 'A filter, pagination or "load more" built into DataTable', ko: 'DataTable에 내장된 필터, 페이지네이션, 더 불러오기' },
+    { en: 'A FilterBar above the table and a Pagination or a Button below it; the app passes the rows to show.', ko: '표 위에 FilterBar를, 아래에 Pagination이나 Button을 두고, 보여 줄 행은 앱에서 넘기세요.' }],
+  [{ en: 'A Sidebar that turns into a drawer on a phone', ko: '휴대폰에서 드로어로 바뀌는 Sidebar' },
+    { en: 'Below a width you choose, leave the Sidebar out and put the same items in a Drawer that a button in the AppBar opens.', ko: '정한 폭보다 좁으면 Sidebar를 빼고, AppBar의 버튼으로 여는 Drawer에 같은 항목을 넣으세요.' }],
+  [{ en: 'A step indicator for a wizard', ko: '여러 단계로 된 입력 화면의 단계 표시' },
+    { en: 'A heading that says "Step 2 of 4", with a Progress if it helps.', ko: '"4단계 중 2단계"처럼 제목에 적고, 필요하면 Progress를 함께 쓰세요.' }],
+  [{ en: 'A wrapper that gives a control of your own a label and help text', ko: '직접 만든 컨트롤에 라벨과 도움말을 붙이는 래퍼' },
+    { en: 'Your own visible label, tied by a label element (aria-labelledby for a custom widget), and aria-describedby for the help text. Style both with the tokens.', ko: '라벨은 label 요소로(직접 만든 위젯이면 aria-labelledby로), 도움말은 aria-describedby로 연결하고, 모양은 토큰으로 맞추세요.' }],
+  [{ en: 'A Markdown renderer', ko: '마크다운 렌더러' },
+    { en: 'Render Markdown with a library of your choice, inside Prose. (The a2ui package reads a small part of Markdown in its Text.)', ko: '원하는 라이브러리로 렌더링해 Prose 안에 넣으세요. (a2ui 패키지의 Text는 마크다운 문법 일부를 읽습니다.)' }],
+];
+
 export function Choosing() {
   const t = useT(), site = useSite();
   return (
@@ -61,11 +81,23 @@ export function Choosing() {
           <ul>
             <li><L en={<>To confirm an action that cannot be undone, use a <Code>Dialog</Code> with <Code>role="alertdialog"</Code>, and leave <Code>dismissible</Code> off so that a press outside does not close it.</>}
               ko={<>되돌릴 수 없는 일을 확인받을 때는 <Code>role="alertdialog"</Code>를 지정한 <Code>Dialog</Code>를 쓰고, 바깥을 눌러 닫히지 않도록 <Code>dismissible</Code>은 켜지 마세요.</>} /></li>
+            <li><L en={<>For a few short actions that belong to a button, use a <Code>Menu</Code>, which opens beside the button. An <Code>ActionSheet</Code> always opens at the bottom of the window, so on a wide screen it can be far from the button or cover it.</>}
+              ko={<>버튼에 딸린 짧은 동작 몇 개에는 버튼 옆에 열리는 <Code>Menu</Code>를 쓰세요. <Code>ActionSheet</Code>는 항상 창 아래쪽에 열리므로, 넓은 화면에서는 버튼에서 멀리 떨어지거나 버튼을 가릴 수 있습니다.</>} /></li>
             <li><L en={<>A toast's action must be reachable another way if you give it a <Code>duration</Code>: someone may not get to it in time.</>}
               ko={<>동작 버튼이 있는 토스트에 <Code>duration</Code>을 주었다면 그 동작을 다른 곳에서도 할 수 있어야 합니다. 시간 안에 누르지 못할 수도 있습니다.</>} /></li>
             <li><L en={<>These are on the gallery's <Link href={site('gallery', '#/overlays')}>Overlays</Link> and <Link href={site('gallery', '#/feedback')}>Status and feedback</Link> pages.</>}
               ko={<>모두 갤러리의 <Link href={site('gallery', '#/overlays')}>오버레이</Link>와 <Link href={site('gallery', '#/feedback')}>상태와 피드백</Link> 페이지에 있습니다.</>} /></li>
           </ul>
+        </div>
+      </Section>
+
+      <Section title={t({ en: 'Not included', ko: '없는 것과 대안' })}>
+        <div className="guide">
+          <p><L en="The library does not have these parts. Here is what to do instead."
+            ko="라이브러리에 없는 기능입니다. 대신 쓸 수 있는 방법을 함께 적었습니다." /></p>
+          <GuideTable label={t({ en: 'What is not included', ko: '라이브러리에 없는 기능' })}
+            head={[t({ en: 'Looking for', ko: '찾는 것' }), t({ en: 'Do this instead', ko: '대안' })]}
+            rows={ABSENT.map(([what, instead]) => [t(what), t(instead)])} code={false} />
         </div>
       </Section>
     </Page>
