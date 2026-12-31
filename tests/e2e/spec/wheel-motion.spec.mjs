@@ -105,13 +105,26 @@ test('the alarm\'s wheels: the lens squeezes, knocks and pops with the rows', as
   await settle();
 
   /* ---------------------------------------------------------------- a long turn: knocks, then one pop */
-  r = record(MIN, 1600); for (let i = 0; i < 10; i++) { await p.mouse.wheel(0, 60); await p.waitForTimeout(30); } fr = await r;
+  /* when each wheel and scroll event reaches the page: the wheel takes 140 ms without either as the end of a turn, and
+     lets go. Where a machine leaves such a pause before the last wheel event it was not one long turn: made again, up to
+     three times, and the last is judged as it is */
+  let gap = 0;
+  for (let tries = 0; tries < 3; tries++) {
+    if (tries) { await place(MIN, 20); await settle(); }
+    await tw.evaluate((e) => { window.__turn = []; window.__heard?.abort(); window.__heard = new AbortController(); for (const type of ['wheel', 'scroll']) e.addEventListener(type, () => window.__turn.push([type, performance.now()]), { passive: true, capture: true, signal: window.__heard.signal }); });
+    r = record(MIN, 1600); for (let i = 0; i < 10; i++) { await p.mouse.wheel(0, 60); await p.waitForTimeout(30); } fr = await r;
+    gap = await p.evaluate(() => { window.__heard.abort(); const all = window.__turn, last = all.findLastIndex(([type]) => type === 'wheel'); return Math.max(0, ...all.slice(0, last + 1).map(([, t], i) => (i ? t - all[i - 1][1] : 0))); });
+    if (gap < 140) break;
+  }
   bot = span(fr, 3);
   check('a long turn: each row crossing knocks the edge further in than the squeeze', bot[0] < squeeze - 0.25, `deepest ${bot[0].toFixed(1)} (squeeze ${(-squeeze).toFixed(1)})`);
   /* until the row reaches the lens (within a fifth of a row for good): from there the pop may start with the spring's last swing */
   const fin = fr.at(-1)[1]; let arriveT = 0; fr.forEach((x) => { if (Math.abs(x[1] - fin) >= 7.2) arriveT = x[0]; });
-  const during = fr.filter((x) => x[0] > 120 && x[0] < arriveT - 20);
-  check('a long turn: the lens stays squeezed while the rows move (no pop mid-turn)', during.length > 3 && during.every((x) => x[3] < -2), `${during.filter((x) => x[3] >= -2).length} frames let go`);
+  /* from 120 ms after the rows began to move (the squeeze is in by then), not after the recording began: the first
+     wheel event may reach the page late */
+  const beganT = fr[Math.max(0, fr.findIndex((x) => Math.abs(x[1] - fr[0][1]) > 0.1))][0];
+  const during = fr.filter((x) => x[0] > beganT + 120 && x[0] < arriveT - 20), loose = during.filter((x) => x[3] >= -2);
+  check('a long turn: the lens stays squeezed while the rows move (no pop mid-turn)', during.length >= 2 && !loose.length, `${loose.length} of ${during.length} frames let go${loose.length ? ` (${loose.slice(0, 5).map((x) => `${Math.round(x[0])} ms: ${x[3].toFixed(1)}`).join(', ')})` : ''}; rows moved from ${Math.round(beganT)} to ${Math.round(arriveT)} ms, wheel and scroll events at most ${Math.round(gap)} ms apart`);
   check('a long turn: home soon after the rows stop', rest(fr) && lastMove(fr) - stopAt(fr) < 380, `rows stop ${Math.round(stopAt(fr))} ms, lens still ${Math.round(lastMove(fr))} ms`);
   await settle();
 
