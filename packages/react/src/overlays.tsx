@@ -492,6 +492,8 @@ function menuKeys(e: KeyboardEvent<HTMLElement>) {
 }
 
 export type MenuProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'role'> & {
+  /** whether it is open (controlled). Use with `onClose`. The button that opens it is the app's: open it on ArrowDown
+      too, not only on a click, and prevent the key's default, so that the page does not scroll */
   open: boolean;
   onClose: (reason: CloseReason) => void;
   /** the element (or a DOMRect in viewport coordinates) the panel opens next to and follows; a click on it does
@@ -545,7 +547,8 @@ export const Menu = /* @__PURE__ */ forwardRef<HTMLDivElement, MenuProps>(functi
 });
 
 /* ================================================================================================ Popover */
-export type PopoverProps = Omit<MenuProps, 'aria-label' | 'lockScroll'> & {
+export type PopoverProps = Omit<MenuProps, 'aria-label' | 'lockScroll' | 'open'> & {
+  open: boolean;
   'aria-label'?: string;
   /** the id of a heading inside that names the popover (in place of `aria-label`) */
   'aria-labelledby'?: string;

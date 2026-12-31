@@ -72,7 +72,7 @@
    ]
   },
   "ActionSheet": {
-   "src": "overlays.tsx:606-671",
+   "src": "overlays.tsx:609-674",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -1019,7 +1019,7 @@
    ]
   },
   "Breadcrumbs": {
-   "src": "breadcrumbs.tsx:150-368",
+   "src": "breadcrumbs.tsx:150-370",
    "category": "navigation",
    "uses": [
     "ChevronRightIcon",
@@ -3188,7 +3188,7 @@
    ]
   },
   "ContextMenu": {
-   "src": "overlays.tsx:770-896",
+   "src": "overlays.tsx:773-899",
    "category": "overlays",
    "uses": [
     "Menu",
@@ -6273,7 +6273,7 @@
    ]
   },
   "Menu": {
-   "src": "overlays.tsx:520-545",
+   "src": "overlays.tsx:522-547",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -7507,7 +7507,7 @@
    "suites": []
   },
   "Popover": {
-   "src": "overlays.tsx:556-571",
+   "src": "overlays.tsx:559-574",
    "category": "overlays",
    "uses": [
     "Portal",
@@ -12030,7 +12030,7 @@
    ]
   },
   "Toaster": {
-   "src": "overlays.tsx:1099-1347",
+   "src": "overlays.tsx:1102-1350",
    "category": "overlays",
    "uses": [
     "Button",
@@ -13508,7 +13508,7 @@
    "suites": []
   },
   "useToast": {
-   "src": "overlays.tsx:960-963",
+   "src": "overlays.tsx:963-966",
    "category": "overlays",
    "uses": [],
    "usedBy": [],
@@ -13969,7 +13969,7 @@
    },
    {
     "name": "Breadcrumbs",
-    "lines": "150-368",
+    "lines": "150-370",
     "owners": [
      "Breadcrumbs"
     ]
@@ -20947,7 +20947,7 @@
    },
    {
     "name": "onTab",
-    "lines": "513-518",
+    "lines": "515-520",
     "owners": [
      "Menu",
      "Popover"
@@ -20955,91 +20955,91 @@
    },
    {
     "name": "Menu",
-    "lines": "520-545",
+    "lines": "522-547",
     "owners": [
      "Menu"
     ]
    },
    {
     "name": "Popover",
-    "lines": "556-571",
+    "lines": "559-574",
     "owners": [
      "Popover"
     ]
    },
    {
     "name": "ActionSheet",
-    "lines": "606-671",
+    "lines": "609-674",
     "owners": [
      "ActionSheet"
     ]
    },
    {
     "name": "lifts",
-    "lines": "689",
+    "lines": "692",
     "owners": [
      "ContextMenu"
     ]
    },
    {
     "name": "liftCopy",
-    "lines": "690-753",
+    "lines": "693-756",
     "owners": [
      "ContextMenu"
     ]
    },
    {
     "name": "ContextMenu",
-    "lines": "770-896",
+    "lines": "773-899",
     "owners": [
      "ContextMenu"
     ]
    },
    {
     "name": "SHOWN",
-    "lines": "926",
-    "owners": [
-     "Toaster"
-    ]
-   },
-   {
-    "name": "stays",
-    "lines": "927-928",
-    "owners": [
-     "Toaster"
-    ]
-   },
-   {
-    "name": "hasPlace",
     "lines": "929",
     "owners": [
      "Toaster"
     ]
    },
    {
+    "name": "stays",
+    "lines": "930-931",
+    "owners": [
+     "Toaster"
+    ]
+   },
+   {
+    "name": "hasPlace",
+    "lines": "932",
+    "owners": [
+     "Toaster"
+    ]
+   },
+   {
     "name": "admit",
-    "lines": "930-941",
+    "lines": "933-944",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "refill",
-    "lines": "942-948",
+    "lines": "945-951",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "closeOne",
-    "lines": "949-955",
+    "lines": "952-958",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "unshown",
-    "lines": "956-957",
+    "lines": "959-960",
     "owners": [
      "Toaster",
      "useToast"
@@ -21047,7 +21047,7 @@
    },
    {
     "name": "noToaster",
-    "lines": "958",
+    "lines": "961",
     "owners": [
      "Toaster",
      "useToast"
@@ -21055,7 +21055,7 @@
    },
    {
     "name": "ToastCtx",
-    "lines": "959",
+    "lines": "962",
     "owners": [
      "Toaster",
      "useToast"
@@ -21063,119 +21063,119 @@
    },
    {
     "name": "useToast",
-    "lines": "960-963",
+    "lines": "963-966",
     "owners": [
      "useToast"
     ]
    },
    {
     "name": "lastLeft,leftHeard",
-    "lines": "968-970",
+    "lines": "971-973",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "onLeft",
-    "lines": "971",
+    "lines": "974",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "hearLeft",
-    "lines": "972-975",
+    "lines": "975-978",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "KEEP_CLEAR",
-    "lines": "976-986",
+    "lines": "979-989",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "layoutBox",
-    "lines": "988-999",
+    "lines": "991-1002",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "topModal",
-    "lines": "1000-1005",
+    "lines": "1003-1008",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "clearance",
-    "lines": "1006-1053",
+    "lines": "1009-1056",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "closeCuts",
-    "lines": "1054-1082",
+    "lines": "1057-1085",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "sameStyle",
-    "lines": "1083-1089",
+    "lines": "1086-1092",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "Toaster",
-    "lines": "1099-1347",
+    "lines": "1102-1350",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "spoken",
-    "lines": "1349-1362",
+    "lines": "1352-1365",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "PileButton",
-    "lines": "1364-1384",
+    "lines": "1367-1387",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "asPile",
-    "lines": "1386-1389",
+    "lines": "1389-1392",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "cutTo",
-    "lines": "1390-1393",
+    "lines": "1393-1396",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "slotOf",
-    "lines": "1394-1395",
+    "lines": "1397-1398",
     "owners": [
      "Toaster"
     ]
    },
    {
     "name": "ToastView",
-    "lines": "1397-1551",
+    "lines": "1400-1554",
     "owners": [
      "Toaster"
     ]

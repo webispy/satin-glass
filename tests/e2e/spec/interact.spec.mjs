@@ -656,6 +656,19 @@ test('pale fills in high contrast', async ({ newPage }) => {
     more.length >= 2 && more.every((m) => m.hc === hc && m.before !== 'none' && m.before !== '' && m.edge !== m.before && m.shadow === (hc ? m.edge : m.before)), JSON.stringify(more));
 });
 
+/* ================================================================ menu: opened with the arrow key (R-479) */
+test('menu: ArrowDown opens it', async ({ newPage }) => {
+  const p = await newPage();
+  await go(p, 'overlays');
+  const btn = hook(p, 'button', 'directions'), menu = p.locator('.sg-menu'), top = () => p.evaluate(() => document.scrollingElement.scrollTop);
+  await btn.focus();
+  const was = await top();
+  await p.keyboard.press('ArrowDown');
+  await shown(p, menu);
+  const first = await menu.locator('[role^=menuitem]').first().evaluate((el) => el === document.activeElement);
+  check('menu: ArrowDown on its closed button opens it, the focus on the first item, and the page does not scroll', first && await top() === was, `focus on the first ${first}, page ${was} -> ${await top()}`);
+});
+
 /* ================================================================ menu: the bloom, the keys */
 test('menu', async ({ newPage }) => {
   const p = await newPage();
