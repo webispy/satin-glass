@@ -208,12 +208,13 @@ const composite = (fill: string | undefined, under: string | undefined) => {
 };
 pairs.push(['accent-on-soft', 'accent-soft@surface', 4.5], ['danger-on-soft', 'danger-soft@surface', 4.5], ['#ffffff', 'danger-fill', 4.5], ['#ffffff', 'badge-fill', 4.5]);
 /* states and composited backgrounds: a filled button hovered and pressed, a placeholder inside a field on each
-   page background, white text on clear glass over a white photo */
+   page background, white text on clear glass and a bar's text on regular glass, each over a white photo (R-493;
+   the blur, the grain, the light and the pointer's sheen are left out) */
 pairs.push(['on-accent', 'accent-hover', 4.5], ['on-accent', 'accent-pressed', 4.5],
   ['label-secondary', 'fill@bg', 4.5], ['label-secondary', 'fill@surface', 4.5], ['label-secondary', 'fill@bg-grouped', 4.5],
   /* a placeholder in a field, whose trough is the soft groove */
   ['label-secondary', 'groove-soft@bg', 4.5], ['label-secondary', 'groove-soft@surface', 4.5], ['label-secondary', 'groove-soft@bg-grouped', 4.5],
-  ['#ffffff', 'glass-fill-clear@#ffffff', 4.5]);
+  ['#ffffff', 'glass-fill-clear@#ffffff', 4.5], ['glass-ink', 'glass-fill@#ffffff', 4.5]);
 /* DiffView (#29): a removed side's danger tint and an added side's success tint over the surface: the text on them,
    the numbers and glyphs in secondary text, and the scroller's focus ring drawn over them */
 pairs.push(['label', 'danger-soft@surface', 7], ['label', 'success-soft@surface', 7],

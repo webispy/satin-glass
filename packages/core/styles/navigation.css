@@ -122,17 +122,19 @@
 }
 /* while held, the drop is a little denser */
 .sg-tabbar__track[data-sg-pressing] .sg-tabbar__indicator { background: var(--_hc, color-mix(in oklab, var(--sg-glass-selection), var(--sg-accent) 10%))var(--_std, transparent); }   /* high contrast: the outline alone, held or not (8.2) */
+/* 11 px labels on glass that shows what is behind it: their inks lean to the label colour (R-493), and the tint tells
+   which is chosen (8.2). High contrast has an opaque bar and keeps the plain ones */
 .sg-tabbar__item {
   position: relative; z-index: 1; flex: 1 0 0; min-width: var(--_tab-min); appearance: none; border: 0; margin: 0; padding: 0; background: none; font: inherit;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  color: var(--sg-label-secondary); border-radius: calc(var(--_radius) - var(--_nest)); cursor: pointer;
+  color: var(--_hc, color-mix(in oklab, var(--sg-label) 80%, var(--sg-label-secondary)))var(--_std, var(--sg-label-secondary)); border-radius: calc(var(--_radius) - var(--_nest)); cursor: pointer;
   font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: 0.01em;
   transition: color var(--sg-duration-fast) ease;
 }
 .sg-tabbar__item svg { width: 24px; height: 24px; }
 /* the icon carries its badge, so both press together and the badge is placed against the glyph, not the cell */
 .sg-tabbar__icon { position: relative; display: inline-flex; transition: transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy); }
-.sg-tabbar__item[aria-selected="true"], .sg-tabbar__item[data-hover] { color: var(--sg-accent-text); }
+.sg-tabbar__item[aria-selected="true"], .sg-tabbar__item[data-hover] { color: var(--_hc, color-mix(in oklab, var(--sg-accent-text), var(--sg-label)))var(--_std, var(--sg-accent-text)); }
 .sg-tabbar__item:active .sg-tabbar__icon { transform: var(--_rm-none, scale(0.9)); }
 /* (#355) the ring lies on the bar's glass: it is drawn with the theme's raised ground on both sides (a frame inside the
    item's edge, 1 px, the 2 px ring, 1 px), which the token build checks the ring against in every theme. The middle
