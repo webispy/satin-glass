@@ -1205,15 +1205,29 @@ test('motion: a press on the slider\'s track', async ({ newPage }) => {
   const thumbX = () => p.locator('.docs__page .sg-slider__thumb').first().evaluate((e) => e.getBoundingClientRect().left);
   const before = await thumbX();
   await p.mouse.move(b2.x + b2.width * 0.1, b2.y + b2.height / 2);
-  /* read while it travels, on purpose: the thumb every 16 ms */
-  const xs = [];
+  /* read while it travels, on purpose: the thumb in every frame the page draws from the press on, until it has moved
+     and then held its place for three frames (3 s at most). Its spring takes at most 50 ms a frame (loop(), motion.ts),
+     so a slow machine draws it part way too (in one such frame no personality's spring goes over 57 % of the way);
+     read from here, 16 ms apart, the frames fell between the readings */
+  await sl2.evaluate((s) => {
+    const th = s.querySelector('.sg-slider__thumb'), x = () => th.getBoundingClientRect().left, out = [x()]; window.__press = null;
+    s.addEventListener('pointerdown', () => {
+      const t0 = performance.now(), f = () => {
+        out.push(x());
+        const still = Math.abs(out.at(-1) - out[0]) > 2 && out.length > 4 && out.slice(-3).every((v) => Math.abs(v - out.at(-4)) < 0.1);
+        if (still || performance.now() - t0 > 3000) window.__press = out; else requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    }, { once: true, capture: true });
+  });
   await p.mouse.down();
-  for (let i = 0; i < 14; i++) { xs.push(await thumbX()); await p.waitForTimeout(16); }
+  await pw.until(p, () => !!window.__press, null, { max: 5000 });
+  const xs = (await p.evaluate(() => window.__press)) ?? [];
   await p.mouse.up(); await settle(p, 400);
   const after = await thumbX();
-  const mids = xs.filter((x) => Math.abs(x - before) > 2 && Math.abs(x - after) > 2).length;
+  const mids = new Set(xs.filter((x) => Math.abs(x - before) > 2 && Math.abs(x - after) > 2).map((x) => x.toFixed(1))).size, step = xs.length > 1 ? leap(xs) : 1;
   check('slider: a press on the track takes the thumb there', Math.abs(after - before) > 40, `${before.toFixed(0)} → ${after.toFixed(0)}`);
-  check('slider: …and it travels there with motion (not a jump)', mids >= 2, `in-between frames ${mids}, ${before.toFixed(0)} → ${after.toFixed(0)}`, { timing: true });
+  check('slider: …and it travels there with motion (not a jump)', mids >= 2 && step <= 0.7, `places in between ${mids} in ${xs.length} frames, at most ${Math.round(step * 100)} % of the way in one, ${before.toFixed(0)} → ${after.toFixed(0)}`, { timing: true });
 });
 
 test('motion: the stepper\'s odometer', async ({ newPage }) => {
