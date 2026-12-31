@@ -92,6 +92,14 @@ describe.each([
     rerender(<Choice aria-label="이름" description="설명" />);
     expect(screen.getByRole(role, { name: '이름', description: '설명' })).toBeTruthy();
   });
+  it('named by a <label for> of the app\'s: with the description, as the browser reads every label; an aria-labelledby at that label is the name alone (#853)', () => {
+    const { rerender } = render(<><label htmlFor="c" id="app">앱의 이름</label><Choice id="c" description="설명" /></>);
+    expect(screen.getByRole(role, { name: '앱의 이름 설명', description: '설명' })).toBe(at());
+    rerender(<><label htmlFor="c" id="app">앱의 이름</label><Choice id="c" description="설명" aria-labelledby="app" /></>);
+    expect(screen.getByRole(role, { name: '앱의 이름', description: '설명' })).toBe(at());
+    fireEvent.click(screen.getByText('앱의 이름'));
+    expect((at() as HTMLInputElement).checked).toBe(true);
+  });
   it('counts a 0 as the text it is, in the label and in the description, and nothing React draws as nothing', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { rerender, container } = render(<Choice label={0} description="설명" />);

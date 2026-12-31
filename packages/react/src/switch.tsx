@@ -17,7 +17,9 @@ export type SwitchProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onChang
       put the switch inside another one. In a list, a switch at the end of a row is `ListItem`'s `trailing`, with an `aria-label` */
   label?: ReactNode;
   /** a smaller line under the label, read as the switch's description, not as part of its name: a switch with a
-      description and no `label` needs an `aria-label` */
+      description and no `label` needs an `aria-label`, or an `aria-labelledby` that points to its visible label. An
+      app's `<label for>` on its own names it too, but with the description in the name: the browser takes the name
+      from every `<label>` for a control, including the one the component puts around it */
   description?: ReactNode;
   /** class names for the `<label>` around the switch and its words, there only with a `label` or a `description`;
       `className` and `style` go on the switch itself */

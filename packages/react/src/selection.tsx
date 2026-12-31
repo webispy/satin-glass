@@ -23,7 +23,9 @@ export type CheckboxProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' |
       `aria-label` of the app's takes its place) */
   label?: ReactNode;
   /** a smaller line under the label, read as the checkbox's description, not as part of its name: a checkbox with a
-      description and no `label` needs an `aria-label` */
+      description and no `label` needs an `aria-label`, or an `aria-labelledby` that points to its visible label. An
+      app's `<label for>` on its own names it too, but with the description in the name: the browser takes the name
+      from every `<label>` for a control, including the one the component puts around it */
   description?: ReactNode;
   /** marks the checkbox invalid (aria-invalid, a red ring on the box); text is shown under the label, outside what a
       click toggles, and read after the description. `true` marks it with no text; an empty string counts as no error.
@@ -120,7 +122,9 @@ export type RadioProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 's
       `aria-label` of the app's takes its place) */
   label?: ReactNode;
   /** a smaller line under the label, read as the radio's description, not as part of its name: a radio with a
-      description and no `label` needs an `aria-label` */
+      description and no `label` needs an `aria-label`, or an `aria-labelledby` that points to its visible label. An
+      app's `<label for>` on its own names it too, but with the description in the name: the browser takes the name
+      from every `<label>` for a control, including the one the component puts around it */
   description?: ReactNode;
 };
 export const Radio = /* @__PURE__ */ forwardRef<HTMLInputElement, RadioProps>(function Radio({ value, label, description, className, style, disabled, id, 'aria-describedby': describedBy, 'aria-labelledby': labelledBy, 'aria-label': ariaLabel, ...rest }, ref) {
