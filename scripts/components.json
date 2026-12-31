@@ -2512,7 +2512,7 @@
    ]
   },
   "Combobox": {
-   "src": "combobox.tsx:121-457",
+   "src": "combobox.tsx:122-472",
    "category": "selection",
    "uses": [
     "CheckIcon",
@@ -15155,49 +15155,49 @@
   "combobox.tsx": [
    {
     "name": "isGroup",
-    "lines": "88",
-    "owners": [
-     "Combobox"
-    ]
-   },
-   {
-    "name": "textOf",
     "lines": "89",
     "owners": [
      "Combobox"
     ]
    },
    {
-    "name": "norm",
+    "name": "textOf",
     "lines": "90",
     "owners": [
      "Combobox"
     ]
    },
    {
-    "name": "contains",
+    "name": "norm",
     "lines": "91",
     "owners": [
      "Combobox"
     ]
    },
    {
+    "name": "contains",
+    "lines": "92",
+    "owners": [
+     "Combobox"
+    ]
+   },
+   {
     "name": "Marked",
-    "lines": "93-117",
+    "lines": "94-118",
     "owners": [
      "Combobox"
     ]
    },
    {
     "name": "Values",
-    "lines": "119",
+    "lines": "120",
     "owners": [
      "Combobox"
     ]
    },
    {
     "name": "Combobox",
-    "lines": "121-457",
+    "lines": "122-472",
     "owners": [
      "Combobox"
     ]

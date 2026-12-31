@@ -2,7 +2,8 @@
    One value; WAI-ARIA editable combobox with list autocomplete. Focus stays in the input; the list is driven with
    aria-activedescendant. Typing filters and makes the first match active; ↓ ↑ open and move, PageUp / PageDown move
    ten; Enter or a click takes the active suggestion; Escape closes and puts back the text of the value already
-   chosen; leaving the field (Tab, a click elsewhere) does the same, and leaving it empty clears the value. Keys are
+   chosen; leaving the field (Tab, a click elsewhere) does the same, and leaving it empty clears the value. Once the text
+   has been emptied no suggestion is active until an arrow key, and Enter clears the value and closes the list. Keys are
    left alone while an IME is composing (Korean, Japanese…). Loading and "no results" are said in a status line
    outside the list. The panel is Select's: it blooms from the field and rows look and press the same; filtering
    changes the rows in place.
@@ -20,8 +21,8 @@ import { CheckIcon, ChevronDownIcon, ClearIcon, CloseIcon } from './icons';
 import type { SelectGroup, SelectOption } from './select';
 import { useMessages, useWordLang } from './messages';
 
-/** why a Combobox's text changed (onInputChange): typing ('input'), choosing an option ('select'), the clear button
-    ('clear'), or a reset to the chosen value's text ('restore') */
+/** why a Combobox's text changed (onInputChange): typing ('input'), choosing an option ('select'), clearing the value
+    ('clear': the clear button, or pressing Enter or leaving after emptying the text), or a reset to the chosen value's text ('restore') */
 export type ComboboxInputReason = 'input' | 'select' | 'clear' | 'restore';
 type ComboboxCommon<T extends string> = Omit<InputHTMLAttributes<HTMLInputElement>, 'children' | 'onChange' | 'value' | 'defaultValue' | 'multiple' | 'type' | 'role' | 'form' | 'name' | 'placeholder' | 'disabled' | 'required' | 'autoComplete' | 'spellCheck' | 'aria-labelledby' | 'aria-autocomplete' | 'aria-expanded' | 'aria-controls' | 'aria-activedescendant' | 'aria-invalid' | 'aria-required'> & {
   /** options and named groups, as Select; a rich (non-string) label needs textValue to be typed and matched */
@@ -30,8 +31,8 @@ type ComboboxCommon<T extends string> = Omit<InputHTMLAttributes<HTMLInputElemen
   inputValue?: string;
   /** the starting text when uncontrolled (default: the chosen value's text) */
   defaultInputValue?: string;
-  /** called with the new text and why it changed: typed ('input'), a choice ('select'), the clear button ('clear'),
-      or put back to the value's text ('restore') */
+  /** called with the new text and why it changed: typed ('input'), a choice ('select'), the value cleared ('clear': the
+      clear button, or pressing Enter or leaving after emptying the text), or put back to the value's text ('restore') */
   onInputChange?: (text: string, reason: ComboboxInputReason) => void;
   /** which options match the text (default: the text appears in the option's text, ignoring case); 'none' when the
       options already come filtered (a server search) */
@@ -203,6 +204,15 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
 
   /* multiple: the text is only a search, so it always narrows */
   const q = editing || multi ? text.trim() : '';
+  /* one value, its text emptied: nothing is asked for, so no option is active until a key moves to one, and Enter takes
+     "nothing" (R-475). The pointer still lights the row under it, but only a click chooses that one */
+  const emptied = !multi && editing && !text.trim();
+  /* movedAt: the text at which a key moved to the active option (not the pointer, nor a key that leaves the list alone);
+     another text, whoever changed it, or a list closed since, and the move counts no more, from that very render.
+     takes: Enter takes the option, so it is also the one told to assistive technology */
+  const [movedAt, setMovedAt] = useState<string | null>(null);
+  if (movedAt !== null && (!open || movedAt !== text)) setMovedAt(null);
+  const takes = active >= 0 && (!emptied || (open && movedAt === text));
   const matches = (o: SelectOption<T>) => !q || filter === 'none' || (filter ? filter(o, q) : contains(o, q));
   const shown = useMemo(() => options.map((x) => (isGroup(x) ? { label: x.label, dataAttributes: x.dataAttributes, options: x.options.filter(matches) } : x))
     .filter((x) => (isGroup(x) ? x.options.length > 0 : matches(x))), [options, q, filter]);
@@ -214,21 +224,24 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
   const keep = useRef<T | null>(null);
   /* the one place that decides the active option when the list or the text changes: after a multiple choice, the
      chosen option; typed text, the first match; new options under the same text (async results with filter
-     'none', of any length), the active option found again by its value, else (while open) the first enabled one —
-     so Enter never takes whatever now sits at the old index */
-  const prev = useRef({ flat, q, open, editing });
+     'none', of any length), the active option found again by its value, else (while open) the first enabled one, or
+     none where the text was emptied — so Enter never takes whatever now sits at the old index */
+  const prev = useRef({ flat, q, text, open, editing });
   useEffect(() => {
-    const p = prev.current; prev.current = { flat, q, open, editing };
+    const p = prev.current; prev.current = { flat, q, text, open, editing };
+    const first = emptied ? -1 : enabled[0] ?? -1;
     /* the chosen option gone from the new list (results that depend on the text): the first enabled one, not
        the chosen option's old index */
     if (keep.current !== null) { const val = keep.current; keep.current = null; const i = flat.findIndex((o) => o.value === val); setActive(i >= 0 && !flat[i].disabled ? i : enabled[0] ?? -1); return; }
-    if (p.q !== q || p.open !== open || p.editing !== editing) { if (open && editing) setActive(enabled[0] ?? -1); return; }
+    if (p.q !== q || p.open !== open || p.editing !== editing) { if (open && editing) setActive(first); return; }
+    /* emptied again, from spaces (the same query) */
+    if (emptied && p.text !== text) { setActive(-1); return; }
     if (p.flat === flat) return;
     setActive((a) => {
       const val = a >= 0 ? p.flat[a]?.value : undefined, i = val === undefined ? -1 : flat.findIndex((o) => o.value === val);
-      return i >= 0 && !flat[i].disabled ? i : open ? enabled[0] ?? -1 : -1;
+      return i >= 0 && !flat[i].disabled ? i : open ? first : -1;
     });
-  }, [flat, q, open, editing]);
+  }, [flat, q, text, open, editing]);
 
   /* in a filter bar the field keeps one line, its chips no narrower than 48 px (controls.css): where they do not all
      fit, the count stands in for them, as past `maxChips` (#610 R-125). Settled before anything is painted. The chips
@@ -310,18 +323,20 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
     return enabled[pos];
   };
 
+  /* a row only the pointer lit in an emptied field is not where the keys are: they start from none */
+  const from = (a: number) => (emptied && !takes ? -1 : a);
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
     const k = e.key;
     if (!disabled && k !== 'Tab' && k !== 'Escape') setKeys(true);   /* an IME's keys too: what they type moves the active option */
     if (disabled || e.nativeEvent.isComposing || e.keyCode === 229) return;   /* an IME is composing: its keys */
     if (fixed) return;   /* read-only: the keys change nothing (Tab and the browser's own keys go on) */
     if (k === 'ArrowDown' || k === 'ArrowUp') {
-      e.preventDefault();
+      e.preventDefault(); setMovedAt(text);
       if (!open) openAt(selectedIndex >= 0 ? selectedIndex : k === 'ArrowUp' ? enabled[enabled.length - 1] ?? -1 : enabled[0] ?? -1);
-      else if (e.altKey && k === 'ArrowUp') { if (active >= 0) choose(active); else restore(); }
-      else setActive((a) => move(a, k === 'ArrowDown' ? 1 : -1));
-    } else if (open && (k === 'PageDown' || k === 'PageUp')) { e.preventDefault(); setActive((a) => move(a, k === 'PageDown' ? 1 : -1, 10)); }
-    else if (k === 'Enter' && open) { e.preventDefault(); if (active >= 0) choose(active); }
+      else if (e.altKey && k === 'ArrowUp') { if (takes) choose(active); else if (emptied) leave(); else restore(); }
+      else setActive((a) => move(from(a), k === 'ArrowDown' ? 1 : -1));
+    } else if (open && (k === 'PageDown' || k === 'PageUp')) { e.preventDefault(); setMovedAt(text); setActive((a) => move(from(a), k === 'PageDown' ? 1 : -1, 10)); }
+    else if (k === 'Enter' && open) { e.preventDefault(); if (takes) choose(active); else if (emptied) leave(); }
     else if (k === 'Escape' && !open && editing) { e.preventDefault(); restore(); }
     else if (k === 'Backspace' && multi && !text && list.length) { e.preventDefault(); remove(list[list.length - 1]); }
   };
@@ -369,8 +384,8 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
     const i = ++n;
     return (
       <div {...dataAttrs(o.dataAttributes)} key={o.value} id={optId(i)} role="option" aria-selected={isOn(o.value)} aria-disabled={o.disabled || undefined}
-        data-active={i === active ? (keys ? 'keys' : '') : undefined} className="sg-option"
-        onPointerMove={() => { if (!o.disabled && (active !== i || keys)) { setActive(i); setKeys(false); } }}
+        data-active={i === active ? (keys && takes ? 'keys' : '') : undefined} className="sg-option"
+        onPointerMove={() => { if (!o.disabled && (active !== i || keys)) { setActive(i); setKeys(false); setMovedAt(null); } }}
         onMouseDown={(e) => e.preventDefault() /* focus stays in the input */}
         onClick={() => { setKeys(false); choose(i); }}>
         {o.icon}
@@ -405,7 +420,7 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
           {multi && (tight || list.length > maxChips) && <span className="sg-combobox__count" lang={lang(labels?.count, m.combobox, 'count')} aria-hidden="true">{labels?.count?.(list.length) ?? m.combobox.count(list.length)}</span>}
           <input ref={inputRef} {...rest} id={fid} className="sg-field__input" type="text" role="combobox" autoComplete="off" spellCheck={false}
             aria-autocomplete="list" aria-expanded={open} aria-controls={open ? listId : undefined}
-            aria-activedescendant={open && active >= 0 && active < flat.length ? optId(active) : undefined}
+            aria-activedescendant={open && takes && active < flat.length ? optId(active) : undefined}
             aria-label={own} aria-invalid={invalid || undefined} aria-required={(required && !fixed) || undefined} form={form} aria-describedby={cx(!!help && `${fid}-help`, multi && list.length > 0 && `${fid}-chosen`, appDescribedBy) || undefined}
             disabled={disabled} placeholder={multi && list.length ? undefined : placeholder} value={text}
             readOnly={readOnly}
