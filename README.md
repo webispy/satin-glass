@@ -103,6 +103,8 @@ You'll need React 18 (18.2 or later) or 19. The packages are ESM only (no Common
 
 Satin Glass is in alpha (0.x), so minor releases can change the API. The [changelog](CHANGELOG.md) explains what changed and what to use instead.
 
+To try what is coming next, install `@satin-glass/react@nightly`. It is built from `main` and published automatically once that commit has passed CI (type checks, unit tests, and browser tests in Chromium, Firefox and WebKit) and a nightly run in WebKit on macOS. No person approves it first, and it skips the full test run that a release gets, so use a release in anything that matters. A nightly published by hand needs CI too, but can go out before the macOS run.
+
 We haven't yet tested the library on real mobile devices or with screen readers.
 
 The packages send no usage data and make no requests of their own. Components load the images and media they are given, `useImageTint` loads the image whose colour it reads, and links open the addresses they are given. To use `a2ui`, your app also installs the A2UI packages and zod. The built-in icons are the project's own drawings, and no font is included.

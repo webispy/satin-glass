@@ -425,6 +425,13 @@ export function Accessibility() {
         </div>
       </Section>
 
+      <Section title={t({ en: 'Text size', ko: '글자 크기' })}>
+        <div className="guide">
+          <p><L en="Text sizes and control heights are set in px. Browser zoom enlarges both, and the pages of these docs fit a width of 320 px, which is what a 1280 px window has at 400% zoom. The browser's default font size setting, on the other hand, does not change the text: a reader who relies on it has to zoom instead. This will be decided again before 1.0."
+            ko="글자 크기와 컨트롤 높이는 px로 정해져 있습니다. 브라우저의 확대 기능을 쓰면 함께 커지며, 이 문서의 페이지는 1280px 창을 400%로 확대했을 때의 폭인 320px에도 맞습니다. 하지만 브라우저 설정에서 기본 글꼴 크기를 바꿔도 글자 크기는 달라지지 않으므로, 이 설정을 쓰는 사용자는 화면을 확대해야 합니다. 1.0 전에 다시 결정할 예정입니다." /></p>
+        </div>
+      </Section>
+
       <Section title={t({ en: 'Focus under a sticky bar', ko: '고정된 바에 가려지는 포커스' })}>
         <div className="guide">
           <p><L en={<>When Tab moves to a control out of view, the browser can scroll it to the edge of the window, under a bar that stays there. If your app has a sticky or fixed <Code>AppBar</Code>, set <Code>scroll-padding-top</Code> to what is covered, from the top of the window to the bar's lower edge, and a little more. The browser then keeps what it scrolls to clear of the bar.</>}
