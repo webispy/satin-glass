@@ -8,7 +8,7 @@ import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import '@satin-glass/react/styles.css';
 import '../docs.css';
 import { SearchField, SidebarItem, SidebarSection } from '@satin-glass/react';
-import { Accessibility, Blocks, ClipboardList, FlaskConical, LayoutGrid, Rocket, Split, SwatchBook, Variable, type LucideIcon } from 'lucide-react';
+import { Accessibility, Blocks, ClipboardList, FlaskConical, LayoutGrid, Rocket, Rows3, Split, SwatchBook, Variable, type LucideIcon } from 'lucide-react';
 import { LangProvider, useLang, useT, type Pair } from '../i18n';
 import { Frame, Themed } from '../frame';
 import { PageBoundary, fetched } from '../boundary';
@@ -23,6 +23,7 @@ const guides = () => fetched(import('../pages/guides'));
 const GUIDES: { id: string; label: Pair; icon: LucideIcon; el: ReturnType<typeof lazy> }[] = [
   { id: 'start', label: { en: 'Getting started', ko: '시작하기' }, icon: Rocket, el: lazy(() => guides().then((m) => ({ default: m.GettingStarted }))) },
   { id: 'choosing', label: { en: 'Choosing a component', ko: '컴포넌트 고르기' }, icon: Split, el: lazy(() => import('../pages/guides-choosing').then((m) => ({ default: m.Choosing }))) },
+  { id: 'density', label: { en: 'Density', ko: '밀도' }, icon: Rows3, el: lazy(() => import('../pages/guides-density').then((m) => ({ default: m.Density }))) },
   { id: 'theming', label: { en: 'Theming', ko: '테마' }, icon: SwatchBook, el: lazy(() => guides().then((m) => ({ default: m.Theming }))) },
   { id: 'tokens', label: { en: 'Tokens', ko: '토큰' }, icon: Variable, el: lazy(() => import('../pages/guides-tokens').then((m) => ({ default: m.Tokens }))) },
   { id: 'forms', label: { en: 'Forms', ko: '폼' }, icon: ClipboardList, el: lazy(() => guides().then((m) => ({ default: m.Forms }))) },

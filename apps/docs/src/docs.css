@@ -863,6 +863,18 @@ html[lang='ko'] .home, html[lang='ko'] .docs__content > header, html[lang='ko'] 
    Sidebar) scrolls by its own rules */
 .form-example :is(input, select, textarea, button, [tabindex]) { scroll-margin-top: 24px; }
 
+/* the density example (pages/density-example.tsx): the areas beside the table, the details under it with their
+   field at the end; one column on a phone */
+.density { container-type: inline-size; display: flex; flex-direction: column; gap: 16px; }
+.density__head { display: flex; }
+.density__screen { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.density__table { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+.density__tools { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }   /* on a phone the button takes a line of its own */
+.density__filters { flex: 1 1 380px; align-self: stretch; }   /* one line of filters is centred on the button beside it */
+.density__pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.density__detail-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px 24px; align-items: start; }
+@container (width >= 720px) { .density__screen { grid-template-columns: 168px minmax(0, 1fr); } .density__detail { grid-column: 2; } .density__detail-body { grid-template-columns: minmax(0, 1fr) 200px; } }
+
 /* the agent workspace example (#30): the sidebar, the split view and the status bar fill a frame of their own */
 .ws { display: flex; flex-direction: column; height: min(720px, calc(100dvh - 120px)); min-height: 480px; border-radius: calc(var(--sg-radius-md) + 8px); /* concentric with the app bar's buttons, 8 px in */ overflow: hidden;
   position: relative; isolation: isolate; background: var(--sg-bg); }

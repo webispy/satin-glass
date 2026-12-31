@@ -23,6 +23,7 @@
   "data components & dashboard": { "chromium": 150, "chromium ?mode=dark&hc=1&rt=1": 151, "chromium ?motion=playful": 142, "chromium ?rm=1": 104, "firefox": 201, "webkit": 190 },
   "date and time": { "chromium": 17, "chromium ?mode=dark&hc=1&rt=1": 17, "chromium ?rm=1": 10, "firefox": 20, "webkit": 18 },
   "date ranges": { "chromium": 45, "chromium ?mode=dark&hc=1&rt=1": 42, "chromium ?motion=playful": 51, "chromium ?rm=1": 25, "firefox": 46, "webkit": 45 },
+  "density": { "chromium": 5, "firefox": 6, "webkit": 5 },
   "diffs": { "chromium": 18, "firefox": 20, "webkit": 22 },
   "display & media": { "chromium": 56, "chromium ?mode=dark&hc=1&rt=1": 56, "chromium ?motion=playful": 62, "chromium ?rm=1": 39, "firefox": 73, "webkit": 63 },
   "docs in both languages": { "chromium": 74 },
