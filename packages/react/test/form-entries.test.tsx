@@ -530,16 +530,77 @@ describe('a reset, or a fieldset disabled, in the middle of a press', () => {
     formOf().reset(); await tick(); fire('pointerup', 150, plus); point('click', plus, 1);
     expect([c.shown(), onChange.mock.calls]).toEqual(['5', []]);
   });
-  it('a press is listened for until its release, or, that unheard, the next press of its pointer; and not once unmounted', () => {
-    const heard = new Set<unknown>(), now = () => heard.size, { addEventListener: on, removeEventListener: off } = window;
+  /* how many presses are listened for on the window (nothing else there hears a lost capture) */
+  const listening = () => {
+    const heard = new Set<unknown>(), { addEventListener: on, removeEventListener: off } = window;
     vi.spyOn(window, 'addEventListener').mockImplementation(function (this: Window, ...a: unknown[]) { if (a[0] === 'lostpointercapture') heard.add(a[1]); (on as (...a: unknown[]) => void).apply(this, a); });
     vi.spyOn(window, 'removeEventListener').mockImplementation(function (this: Window, ...a: unknown[]) { if (a[0] === 'lostpointercapture') heard.delete(a[1]); (off as (...a: unknown[]) => void).apply(this, a); });
+    return () => heard.size;
+  };
+  it('a press is listened for until its release, or, that unheard, the next press of its pointer; and not once unmounted', () => {
+    const now = listening();
     render(<><SegmentedControl aria-label="c" options={opts} /><p data-testid="x" /></>);
     const b = screen.getByRole('radio', { name: 'B' });
     fire('pointerdown', 150, b); expect(now()).toBe(1); point('pointerup', b, 2); expect(now()).toBe(1); fire('pointerup', 150, b); expect(now()).toBe(0);
     fire('pointerdown', 150, b); fire('pointerdown', 150, b); expect(now()).toBe(1); fire('pointerdown', 150, screen.getByTestId('x')); expect(now()).toBe(0);
     fire('pointerdown', 150, b); fire('pointercancel', 150, b); expect(now()).toBe(0);
     fire('pointerdown', 150, b); expect(now()).toBe(1); cleanup(); expect(now()).toBe(0);
+  });
+  it('presses whose release is never heard: a few are kept, the last of them, and the reset still drops those', async () => {
+    const now = listening(), c = CONTROLS[3][1];
+    render(<form id="f">{c.ui()}</form>);
+    const b = screen.getByRole('radio', { name: 'B' });
+    for (let id = 101; id <= 150; id++) point('pointerdown', b, id);
+    expect(now()).toBe(10);
+    formOf().reset(); await tick();
+    point('pointerup', b, 150); point('click', b, 150);
+    expect([c.shown(), now()]).toEqual([c.start[0], 9]);
+    cleanup(); expect(now()).toBe(0);
+  });
+  it.each(FRESH)('%s: a reset waits for its task while another pointer moves, presses and lets go elsewhere; the one that holds it acts on it at once', async (_n, c, el) => {
+    render(<form id="f">{c.ui()}</form>); c.change();
+    const at = el();
+    point('pointerdown', at, 1);
+    const was = c.shown();
+    act(() => formOf().reset());
+    for (const type of ['pointermove', 'pointerdown', 'pointerup', 'pointercancel']) { point(type, document.body, 2); expect([type, c.shown()]).toEqual([type, was]); }
+    point('pointermove', at, 1); expect(c.shown()).toBe(c.start[0]);
+    await tick(); expect(c.shown()).toBe(c.start[0]);
+  });
+  it.each(PRESSED.flatMap(([n, ui, el, c]) => [['by its id', true], ['by none', false]].map(([w, says]) => [n, w, ui, el, c, says] as [string, string, typeof ui, typeof el, Case, boolean])))('%s: a finger a reset dropped, let go, and a second one pressed: the late click of the first, known %s, is refused, and the second\'s taken', async (_n, _w, ui, el, c, says) => {
+    const onChange = vi.fn();
+    render(<form id="f">{ui({ onChange })}</form>);
+    const at = el(), click = (id: number) => (says ? point('click', at, id) : fire('click', 150, at));
+    point('pointerdown', at, 1); formOf().reset(); await tick(); point('pointerup', at, 1);
+    point('pointerdown', at, 2); click(1);
+    expect([c.shown(), onChange.mock.calls.length]).toEqual([c.start[0], 0]);
+    point('pointerup', at, 2); click(2);
+    expect([c.shown(), onChange.mock.calls.length]).toEqual([c.then[0], 1]);
+  });
+  it.each(PRESSED)('%s: a finger a reset dropped, let go with no click: the next finger\'s, which does not say whose it is, is taken', async (_n, ui, el, c) => {
+    render(<form id="f">{ui()}</form>);
+    const at = el();
+    point('pointerdown', at, 1); formOf().reset(); await tick(); point('pointerup', at, 1);
+    point('pointerdown', at, 2); point('pointerup', at, 2); fire('click', 150, at);
+    expect(c.shown()).toBe(c.then[0]);
+  });
+  it.each(PRESSED)('%s: a finger a reset dropped, a second pressed and let go with no click, then the first let go: its click, which does not say whose it is, is refused as the last let go', async (_n, ui, el, c) => {
+    const onChange = vi.fn();
+    render(<form id="f">{ui({ onChange })}</form>);
+    const at = el();
+    point('pointerdown', at, 1); formOf().reset(); await tick();
+    point('pointerdown', at, 2); point('pointerup', at, 2); await tick(); point('pointerup', at, 1); fire('click', 150, at);
+    expect([c.shown(), onChange.mock.calls.length]).toEqual([c.start[0], 0]);
+  });
+  it('too many presses: those let go make room before one still held, whose click a reset still refuses', async () => {
+    const now = listening(), c = CONTROLS[2][1];
+    render(<form id="f">{c.ui()}</form>);
+    const plus = screen.getByRole('button', { name: 'Increase c' });
+    point('pointerdown', plus, 1); formOf().reset(); await tick();
+    for (let id = 101; id <= 120; id++) { point('pointerdown', plus, id); point('pointerup', plus, id); }
+    expect([c.shown(), now()]).toEqual(['5', 1]);
+    point('pointerup', plus, 1); point('click', plus, 1);
+    expect([c.shown(), now()]).toEqual(['5', 0]);
   });
   it('in a frame, a later press of the same pointer is its own, whenever the one before was let go', async () => {
     const frame = document.body.appendChild(document.createElement('iframe')), host = frame.contentDocument!.body;

@@ -20541,7 +20541,7 @@
    },
    {
     "name": "presses",
-    "lines": "40-98",
+    "lines": "40-118",
     "owners": [
      "SegmentedControl",
      "Slider",
@@ -20551,7 +20551,7 @@
    },
    {
     "name": "usePressReset",
-    "lines": "100-119",
+    "lines": "120-139",
     "owners": [
      "SegmentedControl",
      "Slider",

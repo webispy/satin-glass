@@ -159,6 +159,23 @@ describe('a reset in the middle of the click on the words', () => {
     fire('pointerdown', 60, word); fire('pointerup', 60, word); fire('click', 60, word);
     expect([on(), onChange.mock.calls]).toEqual([false, [[false]]]);
   });
+  it('a finger a reset dropped on the words, let go with no click: another\'s tap on the words soon after toggles, by the click passed on', async () => {
+    const onChange = vi.fn();
+    render(<form><Switch label="B" onChange={onChange} /></form>);
+    const word = screen.getByText('B');
+    fire('pointerdown', 60, word, 1); reset(); await tick(); fire('pointerup', 60, word, 1);
+    fire('pointerdown', 60, word, 2); fire('pointerup', 60, word, 2); fire('click', 60, word, null);
+    expect([on(), onChange.mock.calls]).toEqual([true, [[true]]]);
+  });
+  it('pressed on the switch, a reset, and let go over the words: the click there, which does not say whose it is, and the one passed on toggle nothing', async () => {
+    const onChange = vi.fn();
+    render(<form><Switch label="B" onChange={onChange} /></form>);
+    const word = screen.getByText('B');
+    fire('pointerdown', 20, sw(), 1); reset(); await tick(); fire('pointerup', 60, word, 1); fire('click', 60, field()!, null);
+    expect([on(), onChange.mock.calls]).toEqual([false, []]);
+    fire('pointerdown', 60, word, 2); fire('pointerup', 60, word, 2); fire('click', 60, word, null);
+    expect([on(), onChange.mock.calls]).toEqual([true, [[true]]]);
+  });
   it('a click of a script\'s after a reset is one like any other, on the switch or its words', async () => {
     const onChange = vi.fn();
     render(at(() => {}, onChange));
