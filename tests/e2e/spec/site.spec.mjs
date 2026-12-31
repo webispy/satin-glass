@@ -844,10 +844,13 @@ test('scroll: an entry reopened is not the one a full list drops', async ({ newP
   const p = await open(newPage, `${pw.GALLERY}/${withQ('lang=ko')}#/table`);
   /* the oldest of a full list, put there as the page leaves */
   await p.evaluate(() => { const id = history.state.sgEntry; addEventListener('pagehide', () => sessionStorage.setItem('sg-docs-scroll', JSON.stringify([[id, 1200], ...Array.from({ length: 59 }, (_, i) => [`other-${i}`, i])]))); });
-  let release; const wait = new Promise((r) => { release = r; });
-  await p.route(/assets\/table-[^/]*\.js/, async (r) => { await wait; await r.continue(); });
+  /* the page's code comes but never finishes running, so its place cannot be reached. Not a request held back, as in the
+     test above: this one leaves the document, which cuts such a request off, and where the next document is slow to come
+     Firefox tells the page being left, which logs that its code did not load */
+  const code = /assets\/table-[^/]*\.js/;
+  await p.route(code, (r) => r.fulfill({ contentType: 'text/javascript', headers: { 'cache-control': 'no-store' }, body: 'await new Promise(() => {}); export const TablePage = null;' }));
   await p.reload(); await p.locator('.site-head__nav a[data-case="reference"]').click();
-  await p.waitForURL((u) => u.pathname === '/reference/'); release(); await loaded(p);
+  await p.waitForURL((u) => u.pathname === '/reference/'); await p.unroute(code); await loaded(p);
   await p.goBack(); await p.waitForURL((u) => u.pathname === '/gallery/');
   const back = await poll(p, () => location.hash === '#/table' && Math.abs(scrollY - 1200) <= 1, null, 10000);
   check('scroll: an entry reopened, then left at once, is not the one a full list drops', back, await p.evaluate(() => `${location.hash} ${Math.round(scrollY)}, ${JSON.parse(sessionStorage.getItem('sg-docs-scroll')).length} kept`));
