@@ -1125,7 +1125,7 @@ function LogBody() {
   return (
     <div className="console">
       <SegmentedControl size="sm" aria-label={t({ en: 'Log level', ko: '로그 레벨' })} value={lv} onChange={setLv} options={[{ value: 'all', label: t({ en: 'All', ko: '전체' }) }, { value: 'warn', label: t({ en: 'Warnings and up', ko: '경고 이상' }) }, { value: 'error', label: t({ en: 'Errors', ko: '오류' }) }]} style={{ alignSelf: 'flex-start' }} />
-      <div className="console__log" role="log">{shown.map((l) => <div key={l.t + l.m} className={`log--${l.lv}`}><span className="log__t">{l.t}</span> {l.m}</div>)}</div>
+      <div className="console__log" role="log" aria-label={t({ en: 'Deploy log', ko: '배포 로그' })} tabIndex={0}>{shown.map((l) => <div key={l.t + l.m} className={`log--${l.lv}`}><span className="log__t">{l.t}</span> {l.m}</div>)}</div>
     </div>
   );
 }
