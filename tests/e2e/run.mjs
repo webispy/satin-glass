@@ -127,7 +127,9 @@ perEngine(checks, 'sidebar: sections, attached, header and footer', 'spec/sideba
 perEngine(checks, 'status bar: groups, dividers, narrow widths, keys, menu', 'spec/statusbar.spec.mjs');
 perEngine(checks, 'split view: looks, placements, handle, breakpoint, nesting', 'spec/splitview.spec.mjs');
 perEngine(checks, 'shadow root: keys, overlays and focus return, forms, themes', 'spec/shadow-root.spec.mjs');
-perEngine(checks, 'span chart: running bars, captions, focus rings, keys', 'spec/spanchart.spec.mjs');
+/* (it counts the frames of an interrupted move: with the motion suites, as task lists and the requests are, which
+   count a row's and a fold's; Firefox read too few with other suites beside them, FLAKES.md) */
+perEngine(motion, 'span chart: running bars, captions, focus rings, keys', 'spec/spanchart.spec.mjs');
 /* heatmap (#34): ink contrast in four themes, keys, live region and tooltip, value labels that fit, sticky row names
    while scrolling at 390 px, forced colours */
 perEngine(checks, 'heatmap', 'spec/heatmap.spec.mjs');
@@ -213,8 +215,8 @@ perEngine(checks, 'streaming and thinking', 'spec/stream.spec.mjs');
 /* tool calls: rows and their time column (both directions, without subgrid, a group's calls), names and descriptions,
    keyboard, the running clock, the opening motion, 390 px, the themes */
 perEngine(checks, 'tool calls', 'spec/toolcall.spec.mjs');
-perEngine(checks, 'task lists', 'spec/tasklist.spec.mjs');
-perEngine(checks, 'approval and question requests', 'spec/requests.spec.mjs');
+perEngine(motion, 'task lists', 'spec/tasklist.spec.mjs');
+perEngine(motion, 'approval and question requests', 'spec/requests.spec.mjs');
 /* the composer: growth, the send keys and a Korean IME, Send → Stop keeping its place and focus, the blocked reason,
    the row at phone width, a file drag, right to left, the themes */
 perEngine(checks, 'composer', 'spec/composer.spec.mjs');
