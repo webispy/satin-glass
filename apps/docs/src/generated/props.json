@@ -10575,21 +10575,21 @@
     "type": "string",
     "required": false,
     "default": null,
-    "description": "The main argument, on the row after the name (an ellipsis when it does not fit, unless `wrap`); none when left out."
+    "description": "The main argument, after the name, or on a line of its own where the first has no room for it (see `wrap`); none when left out."
    },
    {
     "name": "wrap",
-    "type": "boolean",
+    "type": "boolean | \"auto\"",
     "required": false,
-    "default": "false",
-    "description": "Whether the row's text runs onto more lines when it does not fit (default false: one line, the parts that do not fit ending in an ellipsis). Set it where the full title or summary must be readable, as in a narrow panel; the mark, the icon, the time and the chevron stay on the first line. A group's calls do not inherit it."
+    "default": "'auto'",
+    "description": "What the row does when its text does not fit. `'auto'` (default): the summary goes to a second line when less than 72 px, or its own width if that is less, is left for it on the first; text that still does not fit ends in an ellipsis. `false`: always one line, the summary giving way first. `true`: all the text runs onto as many lines as it needs; set it where the full title or summary must be readable, as in a narrow panel. The mark, the icon, the time and the chevron stay on the first line. A group's calls do not inherit it."
    },
    {
     "name": "trailing",
     "type": "ReactNode",
     "required": false,
     "default": null,
-    "description": "Short words after the title, the name and the counts (×n and the failure count), before the summary (after it with `wrap`): a `<Tag>` such as \"Set by code\", or text. It describes the call: on a row with details it is read in the button's description, after the state and the time (before an error), not in its name; on a row without details it is read where it stands. On one line it keeps its width, up to half the row's, and ends in an ellipsis past that; with `wrap` it runs with the text. Text only: it must not hold anything that takes focus. None when left out (or empty, or a boolean)."
+    "description": "Short words after the title, the name and the counts (×n and the failure count), before the summary (after it when `wrap` is true): a `<Tag>` such as \"Set by code\", or text. It describes the call: on a row with details it is read in the button's description, after the state and the time (before an error), not in its name; on a row without details it is read where it stands. It keeps its width, up to 160 px (half the line's when `wrap` is false), and ends in an ellipsis past that; when `wrap` is true it runs with the text. Text only: it must not hold anything that takes focus. None when left out (or empty, or a boolean)."
    },
    {
     "name": "failedCount",

@@ -185,7 +185,9 @@ describe('ToolCall', () => {
     const { container, rerender } = render(<ToolCall name="handoff" title="Hand off" status="done" count={2} summary="to research" trailing={<Tag>Set by code</Tag>} input={{ content: 'x' }} />);
     const b = screen.getByRole('button', { name: 'Hand off handoff ×2 to research', description: 'Done, 2 calls Set by code' });
     const kids = [...container.querySelector('.sg-toolcall__text')!.children].map((e) => e.className.split(' ')[0]);
-    expect(kids).toEqual(['sg-toolcall__label', 'sg-toolcall__name', 'sg-toolcall__count', 'sg-toolcall__trailing', 'sg-toolcall__summary']);
+    expect(kids).toEqual(['sg-toolcall__label', 'sg-toolcall__name', 'sg-toolcall__count', 'sg-toolcall__trailing']);
+    /* the summary is beside them, so that it alone goes to a second line */
+    expect(container.querySelector('.sg-toolcall__text')!.nextElementSibling!.className).toBe('sg-toolcall__summary');
     const desc = b.getAttribute('aria-describedby')!.split(' ').map((id) => document.getElementById(id)!.textContent).join(' | ');
     expect(desc).toBe('Done, 2 calls | Set by code');
     /* without details, the row is text: the badge is read where it stands, not hidden */
@@ -244,9 +246,14 @@ describe('ToolCall', () => {
     expect(summarizeToolCallStatuses(['skipped', 'skipped'])).toEqual({ status: 'skipped', failedCount: 0 });
     expect(summarizeToolCallStatuses(['failed', 'failed'])).toEqual({ status: 'failed', failedCount: 2 });
   });
-  it('wrap (#415): off by default; on, the root says so and the text keeps every part; a group\'s calls do not inherit it', () => {
+  it('wrap (#415, #858): \'auto\' by default, the summary beside the text; false says so on the root; true, the root says so and the text keeps every part; a group\'s calls do not inherit it', () => {
     const { container, rerender } = render(<ToolCall name="read_file" status="done" summary="src/a.ts" />);
-    expect(container.querySelector('.sg-toolcall')!.hasAttribute('data-wrap')).toBe(false);
+    const root = container.querySelector('.sg-toolcall')!, inText = () => container.querySelector('.sg-toolcall__text .sg-toolcall__summary') !== null;
+    expect([root.hasAttribute('data-wrap'), root.hasAttribute('data-nowrap'), inText()]).toEqual([false, false, false]);
+    rerender(<ToolCall name="read_file" status="done" wrap="auto" summary="src/a.ts" />);
+    expect([root.hasAttribute('data-wrap'), root.hasAttribute('data-nowrap'), inText()]).toEqual([false, false, false]);
+    rerender(<ToolCall name="read_file" status="done" wrap={false} summary="src/a.ts" />);
+    expect([root.hasAttribute('data-wrap'), root.hasAttribute('data-nowrap'), inText()]).toEqual([false, true, false]);
     rerender(<ToolCall name="read_file" status="done" count={2} wrap summary="src/a.ts"><ToolCall name="read_file" status="done" /></ToolCall>);
     const all = container.querySelectorAll('.sg-toolcall');
     expect(all[0].getAttribute('data-wrap')).toBe('true'); expect(all[1].hasAttribute('data-wrap')).toBe(false);

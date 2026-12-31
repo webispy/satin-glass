@@ -23,7 +23,7 @@ const LIBRARY_DATA = new Set((
   'collapsed compact constant cramped current date depth digits dir disabled done drag draw dropping enter fade fit ' +
   'footnotes form gap good grad grid has-leading held hidden highlighted hold hover i icon id indeterminate ' +
   'invalid jump k key keys kind label landing lane large large-shown layout leave leaving line lines ' +
-  'loading look mono more-bottom more-top moving muted n name now on open orientation out outside pair part ' +
+  'loading look mono more-bottom more-top moving muted n name now nowrap on open orientation out outside pair part ' +
   'pass phase picked picking pop probe r readonly render resizing rings roll scale scroll secondary seg ' +
   'selectable sep sheen short-bar si sid side skip split state status step t tint title titled toast today tree ' +
   'tone transparent-top truncate unit val value variant vi wide wrap xl zoomed').split(' '));

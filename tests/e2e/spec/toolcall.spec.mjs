@@ -6,7 +6,8 @@
 // clock ticks and, once it is done, the time taken replaces it and the details the reader opened stay open; at 390 px
 // nothing runs out of the card and a long summary ends in an ellipsis; the four themes (contrast of the name, summary
 // and time) and forced colours. Calls from a record (#376, #377): a title before the name, an icon, stopped and
-// unknown, and the order in which the parts give way as the row narrows. A narrow panel (#414, #415, #417): wrap,
+// unknown, and the order in which the parts give way as the row narrows: the summary to a second line (#858), or away
+// with wrap={false}. A narrow panel (#414, #415, #417): the three values of wrap,
 // a badge after the counts and a failure count, read in the description.
 // usage: node tests/e2e/run.mjs with E2E_FILES=spec/toolcall.spec.mjs; or by hand against a served docs build,
 // one case:
@@ -72,9 +73,9 @@ test('rows, names and descriptions', async ({ newPage }) => {
   await demo.locator(':scope > div > .sg-toolcall').nth(1).locator('> .sg-toolcall__head > button').click();
   const nest = await demo.evaluate((d) => { const g = d.querySelectorAll(':scope > div > .sg-toolcall')[1], r = (e) => e.querySelector(':scope > .sg-toolcall__head .sg-toolcall__time').getBoundingClientRect().right; return [r(g), ...[...g.querySelectorAll('.sg-toolcall__content > .sg-toolcall')].map(r)].map(Math.round); });
   check('a group\'s calls: their times end at the group\'s', nest.length === 3 && nest.every((x) => x === nest[0]), JSON.stringify(nest));
-  /* a long tool name with a count: cut with an ellipsis, clear of the time */
+  /* a long tool name with a count: cut with an ellipsis, clear of the time, the summary under it */
   const long = await demo.evaluate((d) => { const g = d.querySelectorAll(':scope > div > .sg-toolcall')[1]; const n = g.querySelector('.sg-toolcall__name'); const was = n.textContent; n.textContent = 'mcp__workspace_tools__search_everything_in_the_repository_and_its_history_and_more'; const c = g.querySelector('.sg-toolcall__count').getBoundingClientRect(), tm = g.querySelector('.sg-toolcall__time').getBoundingClientRect(); const out = [n.scrollWidth > n.clientWidth, c.right <= tm.left + 0.5, Math.round(g.querySelector('.sg-toolcall__head').getBoundingClientRect().height)]; n.textContent = was; return out; });
-  check('a long name: an ellipsis, the count still clear of the time, one line', long[0] && long[1] && long[2] === 36, JSON.stringify(long));
+  check('a long name: an ellipsis, the count still clear of the time, the summary on a second line', long[0] && long[1] && long[2] === 56, JSON.stringify(long));
 });
 
 /* ---- keyboard, the panel, the running call ---- */
@@ -136,10 +137,10 @@ for (const [dir, fallback] of [['rtl', false], ['ltr', true], ['rtl', true]]) te
   }, [dir, fallback]);
   const rows = await rowsOf(demo, dir);
   const clear = await demo.evaluate((d, dir) => [...d.querySelectorAll(':scope > div > .sg-toolcall > .sg-toolcall__head')].every((h) => {
-    const tm = h.querySelector('.sg-toolcall__time'), ti = h.querySelector('.sg-toolcall__text > :last-child'), ch = h.querySelector('.sg-toolcall__chevron');
+    const tm = h.querySelector('.sg-toolcall__time'), words = h.querySelectorAll('.sg-toolcall__text > :last-child, .sg-toolcall__summary'), ch = h.querySelector('.sg-toolcall__chevron');
     if (!tm) return true;
-    const a = tm.getBoundingClientRect(), t = ti.getBoundingClientRect(), c = ch?.getBoundingClientRect();
-    return dir === 'ltr' ? t.right <= a.left + 0.5 && (!c || a.right <= c.left + 0.5) : t.left >= a.right - 0.5 && (!c || a.left >= c.right - 0.5);
+    const a = tm.getBoundingClientRect(), ts = [...words].map((e) => e.getBoundingClientRect()), c = ch?.getBoundingClientRect();
+    return dir === 'ltr' ? ts.every((t) => t.right <= a.left + 0.5) && (!c || a.right <= c.left + 0.5) : ts.every((t) => t.left >= a.right - 0.5) && (!c || a.left >= c.right - 0.5);
   }), dir);
   const name = `${dir}${fallback ? ', no subgrid' : ''}`;
   check(`${name}: rows 36 px, the time 32 px from the end edge on every row, clear of the words and the chevron`, rows.every((r) => r.h === 36) && rows.filter((r) => r.end !== null).length === 4 && rows.filter((r) => r.end !== null).every((r) => r.end === 32) && clear, JSON.stringify({ rows, clear }));
@@ -155,6 +156,17 @@ test('390 px', async ({ newPage }) => {
   });
   check('390 px: everything inside its card', fit);
   check('390 px: a long summary ends in an ellipsis on one line', cut[0] && cut[1] === 'ellipsis' && cut[2] === 36, JSON.stringify(cut));
+  /* a running row keeps the clock's room: no reading of it, up to 99:59, moves the summary between the lines */
+  const ticks = await demo.evaluate(async (d) => {
+    const box = d.querySelector(':scope > div'), t = box.querySelectorAll(':scope > .sg-toolcall')[2].cloneNode(true); t.dataset.status = 'running'; box.append(t);
+    const head = t.querySelector('.sg-toolcall__head'), s = t.querySelector('.sg-toolcall__summary'); s.textContent = 'pnpm test --filter react';
+    head.querySelectorAll('.sg-toolcall__time').forEach((e) => e.remove());
+    const clock = document.createElement('time'); clock.className = 'sg-toolcall__time'; head.append(clock);
+    const out = []; let two = 0;
+    for (let w = 200; w <= 340; w += 1) { t.style.width = `${w}px`; const hs = ['0:01', '9:59', '10:00', '99:59'].map((x) => { clock.textContent = x; return Math.round(head.getBoundingClientRect().height); }); if (new Set(hs).size > 1) out.push([w, hs]); if (hs[0] === 56) two++; }
+    t.remove(); return { out, two };
+  });
+  check('390 px: a tick of the clock never moves the summary to another line, at any width', ticks.out.length === 0 && ticks.two > 0 && ticks.two < 141, JSON.stringify(ticks));
   check('390 px: no horizontal page scroll', await p.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth));
 });
 
@@ -189,7 +201,33 @@ test('calls from a record', async ({ newPage }) => {
     const r = dir === 'ltr' ? Math.round(c.left - l.left) : Math.round(l.right - c.right); box.dir = ''; return r;
   }));
   check('record: with an icon, the details start under the title, in both directions', inset.every((x) => Math.abs(x) <= 1), JSON.stringify(inset));
-  /* narrowing the rows: the summary gives way first, then the name (keeping a few characters), the title last */
+  /* narrowing the rows (#858): the summary goes to a line of its own, at the text's edge, when less than 72 px (or its
+     own width) is left for it, and is never away; the first line stays where it was, the name gives way only there */
+  const lines = await rec.evaluate(async (d) => {
+    const box = d.querySelector(':scope > div'), out = [];
+    for (const dir of ['ltr', 'rtl']) for (let w = 560; w >= 220; w -= 4) {
+      box.dir = dir; box.style.width = `${w}px`; await new Promise(requestAnimationFrame);
+      for (const t of box.querySelectorAll(':scope > .sg-toolcall')) {
+        const head = t.querySelector('.sg-toolcall__head'), top = head.getBoundingClientRect().top, r = (c) => t.querySelector(c).getBoundingClientRect(), mid = (q) => q.top + q.height / 2 - top;
+        const s = r('.sg-toolcall__summary'), x = r('.sg-toolcall__text'), rg = document.createRange(); rg.selectNodeContents(t.querySelector('.sg-toolcall__summary'));
+        const nm = t.querySelector('.sg-toolcall__name-text');
+        /* the room beside the rest, worked out from the text's own width (a copy's, not shrunk): under the least, and only
+           then, two lines */
+        const copy = t.querySelector('.sg-toolcall__text').cloneNode(true); copy.style.cssText = 'position: absolute; width: max-content; max-width: none'; t.querySelector('.sg-toolcall__lines').append(copy);
+        const whole = copy.getBoundingClientRect().width; copy.remove();
+        const left = r('.sg-toolcall__lines').width - whole - 8 - Math.min(72, rg.getBoundingClientRect().width);
+        out.push({ dir, w, left: Math.round(left * 10) / 10, two: s.top > x.top + 10, h: Math.round(head.getBoundingClientRect().height), room: s.width >= Math.min(72, rg.getBoundingClientRect().width) - 1,
+          start: Math.abs(dir === 'ltr' ? s.left - x.left : s.right - x.right) <= 0.5, first: ['.sg-statusdot', '.sg-toolcall__icon', '.sg-toolcall__label'].every((c) => Math.abs(mid(r(c)) - 18) <= 1), name: nm.scrollWidth <= nm.clientWidth });
+      }
+    }
+    box.dir = ''; box.style.width = ''; return out;
+  });
+  const off = lines.filter((r) => !(r.h === (r.two ? 56 : 36) && r.room && r.first && (r.two ? r.start && r.left < 0.5 : r.name && r.left > -0.5)));
+  check('narrowing: the summary keeps 72 px or its own width, on a second line (56 px) from the text\'s edge where the first has no room; the first line stays in place; both directions',
+    off.length === 0 && lines.filter((r) => r.w === 560).every((r) => !r.two) && lines.filter((r) => r.w === 220).some((r) => r.two), JSON.stringify(off.length ? off.slice(0, 6) : lines.filter((r) => r.two).length));
+  /* one line always (wrap={false}, its attribute set here): the summary gives way first, then the name (keeping a few
+     characters), the title last */
+  await rec.evaluate((d) => d.querySelectorAll('.sg-toolcall').forEach((t) => t.setAttribute('data-nowrap', 'true')));
   const narrow = await rec.evaluate(async (d) => {
     const box = d.querySelector(':scope > div'), out = {};
     for (const w of [560, 358, 278, 220]) {
@@ -203,10 +241,11 @@ test('calls from a record', async ({ newPage }) => {
   });
   const n = narrow;
   const all = Object.values(n).flat();
-  check('narrowing: the summary goes before the name, the name before the title; a short name and a wide count stay whole; the name keeps 30 px; one line',
+  check('narrowing, one line: the summary goes before the name, the name before the title; a short name and a wide count stay whole; the name keeps 30 px; one line',
     all.every((r) => (r.nameFull || r.summary <= 2) && (r.label || (!r.nameFull || r.short) && r.summary <= 2) && r.name >= (r.short ? 10 : 30) && r.h === 36)
       && Object.values(n).every((rs) => rs[2].nameFull && rs[2].count) && [560, 358].every((w) => n[w].every((r) => r.label))
       && n[560].every((r) => r.nameFull && r.summary > 0) && n[220].some((r) => !r.label), JSON.stringify(n));
+  await rec.evaluate((d) => d.querySelectorAll('.sg-toolcall').forEach((t) => t.removeAttribute('data-nowrap')));
   /* a group with a wide count where the parts' least widths do not fit: they are cut at the column, never under the
      time, in both directions */
   const crowd = await rec.evaluate(async (d) => {
@@ -255,28 +294,45 @@ for (const [dir, fallback] of [['ltr', false], ['rtl', false], ['ltr', true]]) t
     for (const sh of document.styleSheets) { try { walk(sh); } catch {} }
   }, [dir, fallback]);
   const name = `narrow panel, ${dir}${fallback ? ', no subgrid' : ''}`;
+  const on = (r, k) => r[k] === undefined || r[k] === null || Math.abs(r[k] - r.line) <= 1;
   const measure = () => narrow.evaluate((d, dir) => [...d.querySelectorAll(':scope > div > .sg-toolcall')].map((t) => {
     const head = t.querySelector(':scope > .sg-toolcall__head'), box = (s) => head.querySelector(s)?.getBoundingClientRect();
     const firstText = head.querySelector('.sg-toolcall__text > *'), rg = document.createRange(); rg.selectNodeContents(firstText);
     const line = rg.getClientRects()[0], mid = (r) => r && Math.round((r.top + r.height / 2) * 10) / 10;
-    const text = [...head.querySelectorAll('.sg-toolcall__text > *')].flatMap((e) => [...e.getClientRects()]);
+    const text = [...head.querySelectorAll('.sg-toolcall__text > *, .sg-toolcall__lines > .sg-toolcall__summary')].flatMap((e) => [...e.getClientRects()]);
     const tm = box('.sg-toolcall__time'), ch = box('.sg-toolcall__chevron');
     /* the text stays on its side of the time and the chevron */
     const fence = [tm, ch].filter(Boolean).map((r) => (dir === 'ltr' ? r.left : r.right));
-    const clear = fence.every((x) => text.every((r) => (dir === 'ltr' ? r.right <= x + 0.5 : r.left >= x - 0.5)) || text.every((r) => r.bottom <= (tm ?? ch).top + 0.5 || r.top >= (tm ?? ch).bottom - 0.5));
-    const tr = box('.sg-toolcall__trailing'), tag = head.querySelector('.sg-toolcall__trailing .sg-tag');
+    const clear = fence.every((x) => text.every((r) => (dir === 'ltr' ? r.right <= x + 0.5 : r.left >= x - 0.5) || r.bottom <= (tm ?? ch).top + 0.5 || r.top >= (tm ?? ch).bottom - 0.5));
+    const tr = box('.sg-toolcall__trailing'), tag = head.querySelector('.sg-toolcall__trailing .sg-tag__label');
     return { h: Math.round(box('.sg-toolcall__line').height), line: mid(line), dot: mid(box('.sg-statusdot')), time: mid(tm), chev: mid(ch), clear,
-      trailing: tr ? Math.round(tr.width) : null, tagFull: tag ? tag.scrollWidth : null };
+      trailing: tr ? Math.round(tr.width) : null, tagFull: tag ? tag.scrollWidth <= tag.clientWidth : true };
   }), dir);
+  const choose = async (value) => { await hook(narrow, 'radio', value).click(); await pw.quiet(p, { root: '[data-demo="tool-call-narrow"]' }); };
+  await choose('auto');
+  const auto = await measure();
+  check(`${name}: the default — rows of one line or two, the mark, the time and the chevron on the first line's centre, the badge its own width, the text clear of them`,
+    auto.every((r) => (r.h === 36 || r.h === 56) && on(r, 'dot') && on(r, 'time') && on(r, 'chev') && r.clear) && auto.some((r) => r.h === 56)
+      && auto.every((r) => r.tagFull), JSON.stringify(auto));
+  await choose('all');
   const wrapped = await measure();
-  const on = (r, k) => r[k] === undefined || r[k] === null || Math.abs(r[k] - r.line) <= 1;
   check(`${name}: wrap — rows run onto more lines; the mark, the time and the chevron on the first line's centre; the text clear of them`,
     wrapped[0].h > 36 && wrapped.every((r) => on(r, 'dot') && on(r, 'time') && on(r, 'chev') && r.clear), JSON.stringify(wrapped));
-  await narrow.getByRole('switch').click();
-  await pw.quiet(p, { root: '[data-demo="tool-call-narrow"]' });
+  await choose('one');
   const one = await measure();
   check(`${name}: one line — every row 36 px, the badge its own width (not cut), the text clear of the time`,
-    one.every((r) => r.h === 36 && r.clear) && one.filter((r) => r.trailing !== null).every((r) => r.trailing >= r.tagFull - 0.5), JSON.stringify(one));
+    one.every((r) => r.h === 36 && r.clear) && one.every((r) => r.tagFull), JSON.stringify(one));
+  /* a badge after a short name on a wide row: whole, its cap (160 px) not half of the name's width and its own; and in a box
+     as wide as its content, the row is as wide as its parts */
+  const badge = async () => narrow.evaluate(async (d) => {
+    const t = d.querySelectorAll(':scope > div > .sg-toolcall')[2], tag = t.querySelector('.sg-tag__label'), name = t.querySelector('.sg-toolcall__name-text'), was = name.textContent;
+    t.style.width = '320px'; t.querySelector('.sg-toolcall__label').style.display = 'none'; name.textContent = 'rg'; await new Promise(requestAnimationFrame);
+    const out = [tag.clientWidth > 0, tag.scrollWidth <= tag.clientWidth];
+    t.style.width = 'max-content'; const full = t.querySelector('.sg-toolcall__name-text'); out.push(full.clientWidth > 0, full.scrollWidth <= full.clientWidth, tag.scrollWidth <= tag.clientWidth, t.querySelector('.sg-toolcall__summary').getBoundingClientRect().width > 20);
+    t.style.width = ''; t.querySelector('.sg-toolcall__label').style.display = ''; name.textContent = was; return out;
+  });
+  const badges = [await badge()]; await choose('auto'); badges.push(await badge()); await choose('one');
+  check(`${name}: a badge after a short name is whole, on one line and by default, also in a box as wide as its content`, badges.flat().every(Boolean), JSON.stringify(badges));
   if (dir === 'ltr' && !fallback) {
     /* the badge and the failure count: in the description, not the name */
     const handoff = narrow.locator('.sg-toolcall').first().locator(':scope > .sg-toolcall__head button');
