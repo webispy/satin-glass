@@ -77,6 +77,10 @@ function build(lang: Lang) {
   const GIVEN = ko ? ['하린', '도윤', '서연', '지호', '민준', '수아', '예준', '지안', '하준', '윤서', '시우', '채원', '주원', '다은', '건우', '서진']
     : ['Harin', 'Doyun', 'Seoyeon', 'Jiho', 'Minjun', 'Sua', 'Yejun', 'Jian', 'Hajun', 'Yunseo', 'Siwoo', 'Chaewon', 'Juwon', 'Daeun', 'Geonwoo', 'Seojin'];
   const START = new Date(2026, 10, 18, 18, 0).getTime();
+  /* a day in words in English ("Nov 18"): 11/18 is read as a day of another month outside the US. Korean writes the month
+     first everywhere, so 11/18 is not in doubt there */
+  const dayName = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' });
+  const dayOf = (d: Date) => (ko ? `${d.getMonth() + 1}/${d.getDate()}` : dayName.format(d));
   const ON_SALE = PRODUCTS.filter((x) => !x.paused);
   const ORDERS: Order[] = Array.from({ length: 5000 }, (_, i) => {
   const p = pick(ON_SALE), qty = R() < 0.8 ? 1 : R() < 0.7 ? 2 : 3;
@@ -86,7 +90,7 @@ function build(lang: Lang) {
   const status: OrderStatus = r < 0.04 ? 'cancelled' : r < 0.07 ? 'refunded' : age < 0.02 ? 'paid' : age < 0.06 ? (r < 0.5 ? 'paid' : 'shipping') : age < 0.12 ? 'shipping' : 'delivered';
   return {
     id: `${100480 - i}`, at,
-    time: `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`,
+    time: `${dayOf(d)}${ko ? '' : ','} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`,
     customer: ko ? `${pick(FAMILY)}${pick(GIVEN)}` : ((f: string, g: string) => `${g} ${f}`)(pick(FAMILY), pick(GIVEN)), product: p.name, qty, amount: p.price * qty,
     channel: R() < 0.48 ? APP : R() < 0.8 ? WEB : STORE, status,
   };
@@ -97,7 +101,7 @@ function build(lang: Lang) {
   const d = new Date(2026, 9, 20 + i), weekend = d.getDay() === 0 || d.getDay() === 6;
   const visits = round(4200 + i * 75 + (weekend ? 1300 : 0) + (R() - 0.5) * 500);
   const orders = round(visits * (0.027 + i * 0.00015 + R() * 0.004));
-  return { day: `${d.getMonth() + 1}/${d.getDate()}`, visits, returning: round(visits * (0.34 + i * 0.002 + (R() - 0.5) * 0.05)), orders, revenue: orders * round(38000 + R() * 9000, 100) };
+  return { day: dayOf(d), visits, returning: round(visits * (0.34 + i * 0.002 + (R() - 0.5) * 0.05)), orders, revenue: orders * round(38000 + R() * 9000, 100) };
 });
   const monthName = new Intl.DateTimeFormat(locale, { month: 'short' });
   const MONTHS = [5, 6, 7, 8, 9, 10].map((m) => monthName.format(new Date(2026, m, 1))).map((m, i) => ({

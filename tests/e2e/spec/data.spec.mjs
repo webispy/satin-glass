@@ -1187,7 +1187,7 @@ test.describe('charts', () => {
     await test.step('keyboard', async () => {
       await plot.focus(); await p.keyboard.press('End'); await settle(p, 100);
       const said = await l.locator('[aria-live]').first().textContent();
-      check('line chart: focusable; End moves to the last point and announces it', said.startsWith('11/18') && said.includes(L('Visits', '방문')), said);
+      check('line chart: focusable; End moves to the last point and announces it', said.startsWith(L('Nov 18', '11/18')) && said.includes(L('Visits', '방문')), said);
     });
     await test.step('legend', async () => {
       /* the legend's keys, in the series' order: visits, return visits */

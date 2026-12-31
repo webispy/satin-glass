@@ -241,7 +241,7 @@ export function Selection() {
               <Button size="sm" variant="plain" onClick={() => setReport(null)}>{t({ en: 'Clear', ko: '지우기' })}</Button>
             </Stack>
             <Text variant="footnote" tone="secondary">{report
-              ? t({ en: `Report: ${report.start.toLocaleDateString(locale)} – ${report.end.toLocaleDateString(locale)}`, ko: `보고서: ${report.start.toLocaleDateString(locale)} – ${report.end.toLocaleDateString(locale)}` })
+              ? t({ en: `Report: ${report.start.toLocaleDateString(locale, { dateStyle: 'medium' })} – ${report.end.toLocaleDateString(locale, { dateStyle: 'medium' })}`, ko: `보고서: ${report.start.toLocaleDateString(locale)} – ${report.end.toLocaleDateString(locale)}` })
               : t({ en: 'No report period', ko: '보고서 기간 없음' })}</Text>
           </Demo>
           <Demo center data-demo="range-calendar">
