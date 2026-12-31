@@ -24,7 +24,9 @@ export default function Example() {
   return (
     <Stack direction="row" gap={2} wrap>
       <Button ref={setAnchor} variant="tinted" startIcon={<Footprints />}
-        aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>Directions</Button>
+        aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}
+        /* the arrow key opens it too, instead of scrolling the page */
+        onKeyDown={(e) => { if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); } }}>Directions</Button>
       <Menu open={open} onClose={() => setOpen(false)} anchor={anchor} aria-label="Directions">
         {/* one of these is chosen: radios in one group, each item naming its value */}
         <MenuRadioGroup label="Travel mode" value={mode} onChange={setMode}>

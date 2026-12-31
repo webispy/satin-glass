@@ -274,6 +274,19 @@ describe('Breadcrumbs in narrow room', () => {
     expect(at(256)).toBe('Home > … > Autumn walking route');
     expect(at(191)).toBe('… > Autumn walking route');
   });
+  it('ArrowDown on the closed "…" opens its menu and does not scroll the page; with a modifier it is left alone (R-479)', async () => {
+    mount(layout(300, NAMES), <Breadcrumbs items={trail()} />);
+    const more = screen.getByRole('button', { name: 'Show hidden levels' });
+    act(() => more.focus());
+    expect(fireEvent.keyDown(more, { key: 'ArrowDown', metaKey: true })).toBe(true);
+    expect(more.getAttribute('aria-expanded')).toBe('false');
+    expect(fireEvent.keyDown(more, { key: 'ArrowDown' })).toBe(false);
+    expect(await folded()).toEqual(['Documents', '2026']);
+    expect(more.getAttribute('aria-expanded')).toBe('true');
+    /* again, with the menu open: it stays */
+    fireEvent.keyDown(more, { key: 'ArrowDown' });
+    expect(more.getAttribute('aria-expanded')).toBe('true');
+  });
   it('an open menu keeps its levels while the room grows, takes more as it shrinks, and lets them go when it closes', async () => {
     const l = layout(300, NAMES);
     const { nav } = mount(l, <Breadcrumbs items={trail()} />);

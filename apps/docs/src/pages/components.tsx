@@ -987,7 +987,7 @@ export function Overlays() {
         en={<>Group single-choice menu items in <Code>MenuRadioGroup</Code> so screen readers announce them as radio buttons in one group. Use <Code>checked</Code> on items outside a group for settings toggled independently. A popover fits its content by default, or takes a <Code>width</Code> option.</>}
         ko={<>하나만 고르는 메뉴 항목은 <Code>MenuRadioGroup</Code>으로 묶어 스크린 리더가 라디오 버튼 그룹으로 읽게 합니다. 따로 켜고 끄는 설정은 그룹 밖의 항목에 <Code>checked</Code> 옵션을 씁니다. 팝오버는 기본으로 내용에 맞춰 넓어지며, 필요하면 <Code>width</Code> 옵션으로 너비를 정합니다.</>} />}>
         <Demo data-demo="menu-popover">
-          <Button ref={menuBtn} variant="glass" data-case="directions" startIcon={<Footprints />} onClick={() => setMenu((v) => !v)} aria-haspopup="menu" aria-expanded={menu}>{t({ en: 'Directions', ko: '길찾기' })}</Button>
+          <Button ref={menuBtn} variant="glass" data-case="directions" startIcon={<Footprints />} onClick={() => setMenu((v) => !v)} onKeyDown={(e) => { if (e.key === 'ArrowDown') { e.preventDefault(); setMenu(true); } }} aria-haspopup="menu" aria-expanded={menu}>{t({ en: 'Directions', ko: '길찾기' })}</Button>
           <Menu data-case="directions-menu" open={menu} onClose={() => setMenu(false)} anchor={menuBtn.current} aria-label={t({ en: 'Directions', ko: '길찾기' })}>
             <MenuRadioGroup label={t({ en: 'Travel mode', ko: '이동 수단' })} value={mode} onChange={setMode}>
               <MenuItem icon={<Footprints />} value="walk">{t({ en: 'Walk', ko: '도보' })}</MenuItem>

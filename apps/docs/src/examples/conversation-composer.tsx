@@ -35,7 +35,8 @@ export default function Example() {
             onRemove={() => setFiles((now) => now.filter((x) => x !== f))} />
         ))}
         leading={
-          <Chip ref={setChip} icon={<Cpu />} aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((v) => !v)}>
+          <Chip ref={setChip} icon={<Cpu />} aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((v) => !v)}
+            onKeyDown={(e) => { if (e.key === 'ArrowDown') { e.preventDefault(); setMenu(true); } }}>
             {model === 'fast' ? 'Fast' : 'Standard'}
           </Chip>
         }

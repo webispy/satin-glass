@@ -336,7 +336,9 @@ export const Breadcrumbs = /* @__PURE__ */ forwardRef<HTMLElement, BreadcrumbsPr
       <li key="more" className="sg-crumb sg-crumb--more">
         {/* no separator when the fold starts the trail */}
         {before > 0 && <ChevronRightIcon className="sg-crumb__sep" />}
-        <button ref={more} type="button" className="sg-crumb__item sg-crumb__more" lang={moreLang} aria-label={moreLabel} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <button ref={more} type="button" className="sg-crumb__item sg-crumb__more" lang={moreLang} aria-label={moreLabel} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}
+          /* ↓ opens it as a click does, rather than scrolling the page; with a modifier it is the browser's */
+          onKeyDown={(e) => { if (e.key === 'ArrowDown' && !e.defaultPrevented && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); setOpen(true); } }}>
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="6" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="18" cy="12" r="1.6" /></svg>
         </button>
         <Menu ref={menu} open={open} onClose={() => setOpen(false)} anchor={more.current} placement="bottom-start" aria-label={moreLabel} aria-labelledby={moreLang && moreId}>

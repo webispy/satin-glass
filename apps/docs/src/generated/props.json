@@ -6826,8 +6826,7 @@
     "type": "boolean",
     "required": true,
     "default": null,
-    "description": "Whether it is open (controlled). Use with `onClose`.",
-    "common": true
+    "description": "Whether it is open (controlled). Use with `onClose`. The button that opens it is the app's: open it on ArrowDown too, not only on a click, and prevent the key's default, so that the page does not scroll."
    },
    {
     "name": "onClose",
@@ -6905,14 +6904,6 @@
     "common": true
    },
    {
-    "name": "open",
-    "type": "boolean",
-    "required": true,
-    "default": null,
-    "description": "Whether it is open (controlled). Use with `onClose`.",
-    "common": true
-   },
-   {
     "name": "onClose",
     "type": "(reason: CloseReason) => void",
     "required": true,
@@ -6933,6 +6924,14 @@
     "required": false,
     "default": "'bottom'",
     "description": "Where the panel opens against its anchor: a side, optionally with an alignment (e.g. \"bottom-start\"); it flips to the other side when there is no room.",
+    "common": true
+   },
+   {
+    "name": "open",
+    "type": "boolean",
+    "required": true,
+    "default": null,
+    "description": "Whether it is open (controlled). Use with `onClose`.",
     "common": true
    },
    {
