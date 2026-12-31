@@ -63,10 +63,26 @@ export const launchDrawn = async (options = {}) => {
    the requests pw.mjs's guard refused on the message's page); `site` for a suite that serves the docs from another
    host than localhost */
 export const docsError = (m, site) => pw.ownError({ type: m.type(), url: m.location()?.url, text: m.text() }, pw.refused(m.page()), site);
+const line = (text) => String(text ?? '').replace(/\s+/g, ' ').trim();
+const asked = new WeakMap();   /* a context → what its pages are still being asked about their errors */
+/* a console error, on one line with the page it came on and where it was logged. Firefox gives an Error handed to
+   console.error as the one word "Error", so the page is asked what it was; the answer goes in only while the line it
+   belongs to is still there (a test may have taken out an error it expected) */
+export const recordConsole = (m, errors) => {
+  const page = m.page(), on = page?.url() ?? 'no page', { url, lineNumber, columnNumber } = m.location() ?? {};
+  const say = (more = '') => `${line(m.text())}${more} [console error on ${on}; ${url}:${lineNumber}:${columnNumber}]`;
+  const first = say(), at = errors.push(first) - 1;
+  const answer = Promise.all(m.args().map((x) => x.evaluate((v) => (v instanceof Error ? `${v.name}: ${v.message}; ${v.stack ?? 'no stack'}` : null))))
+    .then((l) => { const told = l.filter(Boolean).map((t) => line(t).slice(0, 600)).join('; '); if (told && errors[at] === first) errors[at] = say(` (${told})`); }, () => {});
+  const ctx = page?.context();
+  if (ctx) asked.set(ctx, [...(asked.get(ctx) ?? []), answer]);
+};
+/* the answers still on their way, for a second at most: a page that is stuck does not hold the test */
+const answered = (ctx) => Promise.race([Promise.all(asked.get(ctx) ?? []), new Promise((r) => { setTimeout(r, asked.has(ctx) ? 1000 : 0); })]);
 /* a page error, or a console error of the docs' own */
 export const watch = (page, errors) => {
-  page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => { if (docsError(m)) errors.push(m.text()); });
+  page.on('pageerror', (e) => errors.push(`${line(e.message)} [page error on ${page.url()}; ${line(e.stack).slice(0, 600) || 'no stack'}]`));
+  page.on('console', (m) => { if (docsError(m)) recordConsole(m, errors); });
   return page;
 };
 
@@ -98,6 +114,7 @@ export const test = base.extend({
       made.push(ctx);
       return watch(await ctx.newPage(), pageErrors);
     });
+    await Promise.all(made.map(answered));
     /* every one tried, then the first failure (or all of them) reported */
     const failed = (await Promise.allSettled(made.map((ctx) => ctx.close()))).filter((r) => r.status === 'rejected').map((r) => r.reason);
     if (failed.length > 1) throw new AggregateError(failed, `${failed.length} contexts did not close: ${failed.map((e) => e?.message ?? e).join(' | ')}`);

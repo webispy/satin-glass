@@ -140,7 +140,7 @@ export default class LineReporter {
     /* a run under settings (Q, fixtures.mjs `pins`) whose every test was left out checked nothing under them */
     if (process.env.Q && this.ended.size && !this.ran && !this.failed) this.own(`the run — every test was left out under ${process.env.Q}: nothing was checked`);
     /* edge.mjs's last check, over every test of the run */
-    const seen = [...new Set(this.errors)].slice(0, 3).join(' | ');
+    const all = [...new Set(this.errors)], seen = [...all.slice(0, 3), ...(all.length > 3 ? [`and ${all.length - 3} more`] : [])].join(' | ');
     this.line(`${this.errors.length ? 'FAIL' : 'PASS'} no page errors during the whole run${seen ? ` — ${seen}` : ''}`);
     /* CI's WebKit job reads this line and run.mjs's exit, and lets a motion suite's failed checks pass as a warning
        (#113): what no check printed is named, for it to fail the job. The page errors' line is a check's, and CI fails
