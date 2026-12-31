@@ -5,7 +5,7 @@ import { Bell } from 'lucide-react';
 import { A2uiSurfaces, useA2ui, type OutboundEnvelope } from '@satin-glass/a2ui';
 import { SATIN_CATALOG_V1_ID } from '@satin-glass/a2ui/satin';
 import { Button, Code, Link, SegmentedControl, Stack, Text } from '@satin-glass/react';
-import { Demo, Page, Section, Snippet } from '../shared';
+import { Demo, Page, PageSource, Section, Snippet } from '../shared';
 import { L, useT } from '../i18n';
 import { alertTurn, deleteSurface, type Copy, type Version } from '../a2ui/fixtures';
 import { Gallery } from '../a2ui/gallery';
@@ -168,6 +168,7 @@ export function AgentScreen({ send }: Props) {
           <Gallery />
         </Demo>
       </Section>
+      <PageSource file="pages/a2ui.tsx" />
     </Page>
   );
 }

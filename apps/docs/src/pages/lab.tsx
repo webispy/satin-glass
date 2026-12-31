@@ -14,7 +14,7 @@ import {
   AppBar, Sidebar, SidebarItem, SidebarSection, SplitView, NavigationPage, NavigationStack, useNavigation, Drawer, useSplitView,
 } from '@satin-glass/react';
 import { Home, Map, Bookmark, User, Settings, Bell, Heart, Share, Trash2, Search, Image as ImageIcon, Film, FileText, Music, Download, SquareCheck, Star } from 'lucide-react';
-import { Demo, Page, Section } from '../shared';
+import { Demo, Page, PageSource, Section } from '../shared';
 import { L, useLocale, useT } from '../i18n';
 
 type T = ReturnType<typeof useT>;
@@ -676,6 +676,7 @@ export function Lab() {
       </Section>
       {DIRS && <OtherWay />}
       <ListSection level={3} header={t({ en: 'End', ko: '끝' })}><Stack><Text tone="tertiary">—</Text></Stack></ListSection>
+      <PageSource file="pages/lab.tsx" />
     </Page>
   );
 }

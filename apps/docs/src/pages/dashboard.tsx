@@ -8,7 +8,7 @@ import {
   type Column, type SortState,
 } from '@satin-glass/react';
 import { Banknote, Download, MousePointerClick, PackageSearch, RotateCcw, ShoppingBag, X } from 'lucide-react';
-import { Page } from '../shared';
+import { Page, PageSource } from '../shared';
 import { L, useLocale, useT } from '../i18n';
 import { useData, type CategoryKey, type Order, type OrderStatus, type Product } from '../data';
 
@@ -58,6 +58,7 @@ export function Dashboard() {
           { value: 'products', label: t({ en: 'Products', ko: '상품' }), dataAttributes: { 'data-case': 'products-tab' }, content: <Products lowOnly={lowOnly} setLowOnly={setLowOnly} /> },
         ]} />
       </div>
+      <PageSource file="pages/dashboard.tsx" />
     </Page>
   );
 }

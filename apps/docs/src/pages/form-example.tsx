@@ -6,7 +6,7 @@ import { useState, type FormEvent } from 'react';
 import {
   Banner, Button, Card, CardBody, CardHeader, Checkbox, ChipGroup, Code, Combobox, DatePicker, KeyValueList, Link, NumberField, Select, Switch, Text, TextField, TimePicker,
 } from '@satin-glass/react';
-import { Page, Section } from '../shared';
+import { Page, PageSource, Section } from '../shared';
 import { L, useLocale, useT } from '../i18n';
 import { useSite } from '../frame';
 
@@ -95,6 +95,7 @@ export function FormExample() {
             ko={<>날짜는 <Code>2026-12-10</Code>, 기간은 <Code>2026-12-10/2026-12-12</Code>, 시간은 <Code>09:30</Code> 형식으로 들어가고, 여러 개를 고르는 콤보박스에서는 값마다 같은 name으로 하나씩 들어갑니다.</>} /></p>
         </div>
       </Section>
+      <PageSource file="pages/form-example.tsx" />
     </Page>
   );
 }
