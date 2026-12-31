@@ -34,6 +34,8 @@ export async function hydrates(app, label) {
     await p.goto(url, { waitUntil: 'commit' });
     const root = p.locator('[data-early]'), note = p.getByLabel('Note'), name = p.getByLabel('Name'), weight = p.getByRole('spinbutton', { name: 'Weight' });
     await note.waitFor();
+    /* the HTML can be read before its stylesheets have come: the theme below is the page's own only with them */
+    await p.waitForFunction(() => { const l = [...document.querySelectorAll('link[rel="stylesheet"]')]; return l.length > 0 && l.every((x) => x.sheet); });
     const theme = () => p.evaluate(() => { const r = document.querySelector('[data-early]'), s = getComputedStyle(r); /* the mode asked for: the theme's name when both settings are forced, data-sg-mode when the contrast is left to the system (themeAttrs) */
       return { mode: r.dataset.sgMode ?? r.dataset.sgTheme, background: s.backgroundColor, colour: s.color, scheme: s.colorScheme }; });
     const before = await theme();
