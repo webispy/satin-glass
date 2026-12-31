@@ -16,7 +16,8 @@ import { NotFound } from '../not-found';
 import { keepScroll } from '../scroll';
 import { partsOf } from '../address';
 import { LEGACY_API } from '../legacy';
-import { CallableSheet, GROUPS, Index, NoMatch, Sheet, TypeSheet, groupOf, kept, own } from './entry';
+import { NoMatch, matches, searchKey } from '../search';
+import { CallableSheet, GROUPS, Index, Sheet, TypeSheet, groupOf, kept, own } from './entry';
 
 const guides = () => fetched(import('../pages/guides'));
 const GUIDES: { id: string; label: Pair; icon: LucideIcon; el: ReturnType<typeof lazy> }[] = [
@@ -86,8 +87,8 @@ function View({ hash }: { hash: string }) {
    sections are the list's own children (the sidebar watches them for its fades). */
 function Rail({ current, close, q }: { current: string | null; close: () => void; q: string }) {
   const t = useT();
-  const k = q.trim().toLowerCase().replace(/\s+/g, '');
-  const groups = GROUPS.map((g) => ({ ...g, names: g.names.filter((n) => !k || n.toLowerCase().includes(k)) }));
+  const k = searchKey(q);
+  const groups = GROUPS.map((g) => ({ ...g, names: g.names.filter((n) => matches(n, k)) }));
   const first = useRef(true);
   useLayoutEffect(() => {
     /* the rail's row, not the drawer's link to this document above it (also the page in the drawer) */

@@ -244,13 +244,14 @@ export function Frame({ doc, label, title, page, hash, nav, extra, children }: {
   useEffect(() => {
     if (!navOpen || !narrow) return;
     closeBtn.current?.focus();
-    /* not an Escape that ends a composition (the reference's search, typing Korean) */
+    /* not an Escape that ends a composition (the sidebar's search, typing Korean); WebKit says the composition is over
+       already, and tells it by the key code alone */
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !e.isComposing) { e.preventDefault(); closeNav(); return; }
+      if (e.key === 'Escape' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); closeNav(); return; }
       /* Tab goes round the drawer, past its last control to its first and back: the header and the page are inert,
          so the browser would leave for its own toolbar. The drawer moves the focus itself, as WebKit's Tab skips
          buttons and links (Option+Tab, Safari's Tab to every control, included); not while an IME is composing in
-         the reference's filter field */
+         the sidebar's search */
       if (e.key !== 'Tab' || e.ctrlKey || e.metaKey || e.isComposing || e.keyCode === 229 || !navEl.current) return;
       const nav = navEl.current, a = document.activeElement as HTMLElement | null;
       const stops = [...nav.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex]')]

@@ -2250,24 +2250,7 @@
    ],
    "stylesheets": [],
    "pages": [
-    "a2ui",
-    "conversation",
-    "conversation-example",
-    "dashboard",
-    "display",
-    "evaluation",
-    "feedback",
-    "form",
-    "inputs",
-    "lab",
-    "lists",
-    "navigation",
-    "overlays",
-    "selection",
-    "showcase",
-    "table",
-    "type",
-    "workspace"
+    "*"
    ],
    "suites": [
     "spec/composer.spec.mjs",
@@ -2320,29 +2303,7 @@
     "foundation.css"
    ],
    "pages": [
-    "a2ui",
-    "buttons",
-    "charts",
-    "colors",
-    "conversation",
-    "conversation-example",
-    "dashboard",
-    "display",
-    "evaluation",
-    "feedback",
-    "form",
-    "inputs",
-    "lab",
-    "lists",
-    "material",
-    "motion",
-    "navigation",
-    "overlays",
-    "selection",
-    "showcase",
-    "table",
-    "type",
-    "workspace"
+    "*"
    ],
    "suites": [
     "spec/code.spec.mjs",
@@ -5842,15 +5803,7 @@
     "foundation.css"
    ],
    "pages": [
-    "a2ui",
-    "conversation",
-    "conversation-example",
-    "display",
-    "form",
-    "lab",
-    "overview",
-    "table",
-    "type"
+    "*"
    ],
    "suites": [
     "spec/link.spec.mjs",
@@ -8582,25 +8535,16 @@
     "table.css"
    ],
    "pages": [
-    "a2ui",
-    "dashboard",
-    "display",
-    "evaluation",
-    "feedback",
-    "inputs",
-    "lab",
-    "navigation",
-    "showcase",
-    "table",
-    "type",
-    "workspace"
+    "*"
    ],
    "suites": [
     "spec/a2ui.spec.mjs",
     "spec/blur-budget.spec.mjs",
     "spec/data.spec.mjs",
     "spec/interact.spec.mjs",
+    "spec/look-review.spec.mjs",
     "spec/matrix.spec.mjs",
+    "spec/messagelist.spec.mjs",
     "spec/parts.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/ring-contrast.spec.mjs",
@@ -8627,18 +8571,7 @@
    "classes": [],
    "stylesheets": [],
    "pages": [
-    "a2ui",
-    "dashboard",
-    "display",
-    "evaluation",
-    "feedback",
-    "inputs",
-    "lab",
-    "navigation",
-    "showcase",
-    "table",
-    "type",
-    "workspace"
+    "*"
    ],
    "suites": []
   },
@@ -11313,23 +11246,7 @@
     "selection.css"
    ],
    "pages": [
-    "a2ui",
-    "conversation",
-    "conversation-example",
-    "dashboard",
-    "display",
-    "evaluation",
-    "feedback",
-    "form",
-    "inputs",
-    "lab",
-    "lists",
-    "navigation",
-    "overlays",
-    "showcase",
-    "table",
-    "type",
-    "workspace"
+    "*"
    ],
    "suites": [
     "spec/a2ui.spec.mjs",

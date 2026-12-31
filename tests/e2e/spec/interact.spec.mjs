@@ -615,11 +615,11 @@ test('segmented control', async ({ newPage }) => {
 test('text field', async ({ newPage }) => {
   const p = await newPage();
   await go(p, 'inputs');
-  const field = p.locator('input.sg-field__input').first();
+  const field = p.locator('.docs__page input.sg-field__input').first();   /* the page's, not the sidebar's search */
   await field.fill('헤론');
   /* filled (the clear button needs text to clear) before it is pressed */
   const filled = await field.inputValue();
-  await p.locator('.sg-field__clear').first().click();
+  await p.locator('.docs__page .sg-field__clear').first().click();
   check('text field: clear button empties the field and keeps focus', filled === '헤론' && (await field.inputValue()) === '' && (await field.evaluate((e) => e === document.activeElement)));
 });
 

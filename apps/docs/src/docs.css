@@ -748,10 +748,11 @@ header .section__refs { margin-top: 12px; }
 .page-source a { min-width: 0; overflow-wrap: anywhere; }
 .page-source > .sg-text { margin-top: 6px; }
 
-/* the reference: the rail's search, its names in the code face; an entry's demo links and the values' basis */
+/* the reference: the rail's search (the gallery's too), its names in the code face; an entry's demo links and the values' basis */
 .ref__search { margin: 0; }   /* on the rows' edges: as far in from the sidebar's sides as they are */
 .ref__name { font-family: var(--sg-font-mono); font-size: 13px; }
-.ref__none { margin: 8px 12px; color: var(--sg-label-secondary); font-size: 14px; }
+.ref__none { margin: 8px 12px; color: var(--sg-label-secondary); font-size: 14px; word-break: keep-all; }
+.find__status:empty { margin-block-start: -2px; }   /* the gallery's: with nothing to say, the list ends where its last row does (its rows are 2 px apart) */
 .specs__demos { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; font-size: 14px; color: var(--sg-label-secondary); }
 .specs__demos > svg { width: 16px; height: 16px; flex: none; }
 .specs__demos code { font-family: var(--sg-font-mono); font-size: 12.5px; }
