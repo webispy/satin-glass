@@ -118,14 +118,26 @@ for (const rm of [false, true]) test(`the fold${rm ? ', reduced motion' : ''}`, 
    folds: the record at once ---- */
 test('resized while it sends; reduced motion turned on while it folds', async ({ newPage }) => {
   const { p, demo, approval } = await open(newPage, 'lang=ko');
+  /* the card's height in every frame until the fold writes its own, from before the answer is sent: the last one is
+     what the fold must start from. (One reading right after the resize could come before the page had the new width.) */
+  await approval.evaluate((c) => {
+    const SEND = 800;   /* ms, pages/conversation.tsx */
+    /* the demo's send (a timer) held until the card has been drawn at the new width, however long that takes */
+    const timer = window.setTimeout;
+    window.setTimeout = (f, ms, ...a) => { if (ms !== SEND) return timer(f, ms, ...a); window.setTimeout = timer; window.__send = () => f(...a); return 0; };
+    const seen = []; window.__fold = null; window.__seen = seen;
+    const add = () => { const h = +c.getBoundingClientRect().height.toFixed(1), l = seen.at(-1); if (l?.w === innerWidth && l.h === h) l.frames++; else seen.push({ w: innerWidth, h, frames: 1 }); };
+    const mo = new MutationObserver(() => { if (c.style.height) { mo.disconnect(); window.__fold = { first: parseFloat(c.style.height), seen }; } });
+    mo.observe(c, { attributes: true, attributeFilter: ['style'] });
+    const f = () => { if (window.__fold) return; add(); requestAnimationFrame(f); }; add(); requestAnimationFrame(f);
+  });
   await approval.getByRole('button', { name: A.approval.deny }).click();
   await p.setViewportSize({ width: 390, height: 900 });
-  const start = await approval.evaluate((c) => new Promise((res) => {
-    const h = c.getBoundingClientRect().height;
-    const mo = new MutationObserver(() => { if (c.style.height) { mo.disconnect(); res({ card: Math.round(h), first: Math.round(parseFloat(c.style.height)) }); } });
-    mo.observe(c, { attributes: true, attributeFilter: ['style'] });
-  }));
-  check('resized while sending: the fold starts at the height the card has now', Math.abs(start.first - start.card) <= 1, JSON.stringify(start));
+  await pw.until(p, () => { const l = window.__seen.at(-1); return l.w === 390 && l.frames >= 3; }, undefined, { max: 5000 });
+  await p.evaluate(() => window.__send());
+  await pw.until(p, () => !!window.__fold, undefined, { max: 5000 });
+  const start = await p.evaluate(() => window.__fold), last = start?.seen.at(-1);
+  check('resized while sending: the fold starts at the height the card has now', last?.w === 390 && Math.abs(last.h - start.seen[0].h) > 1 && Math.abs(start.first - last.h) <= 1, JSON.stringify(start));
   /* the decision sent and its fold over before the requests are asked again */
   await pw.until(p, () => { const c = document.querySelector('[data-demo="requests"] .sg-request'); return !!c.querySelector('.sg-request__verdict') && !c.getAttribute('style'); }, undefined, { max: 5000 });
   await hook(demo, 'button', 'ask-again').click();

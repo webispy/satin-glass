@@ -136,21 +136,23 @@ const trace = (p, act, read, ms = 700, { loop = false } = {}) => p.evaluate(({ a
   requestAnimationFrame(f);
 }), { act, read, ms, loop }).then(({ out, after }) => Object.assign(out, { after }));
 /* a calm move: one direction only, never past the end, done within `limit` ms of starting to move (timed from the
-   last still frame, not from the click: how soon the first frame comes is the machine's, not the motion's), and at
+   first frame that moved to the last one still on its way: the move took at least that long, and what the frames before
+   and after add is the machine's, not the motion's), and at
    rest when the recording ends (its last three frames still), so the last frame is where it went, not where it was.
    A stall in the move (a frame held more than three usual frames: WebKit on a shared CI runner stops drawing for
    60-200 ms around an interaction, #113) hides when the move started or arrived: `stall` says so, and the caller may
-   record the move again; the time is judged all the same (a stall never passes a slow move) */
+   record the move again; the time is judged all the same. It is the least the move can have taken, so where frames are
+   long a move a little too slow can pass: a machine that draws at its usual rate is what tells */
 function calm(tr, limit = 300) {
   const v = tr.map(([, x]) => x), end = v[v.length - 1], start = v[0], dir = Math.sign(end - start);
   /* onset: the first frame that moved, which must come within three frames of the action (a late start is not calm,
-     it is slow); the travel is then timed from the frame before it */
-  const first = v.findIndex((x) => Math.abs(x - start) > 0.5), from = first > 0 ? tr[first - 1][0] : 0;
+     it is slow) */
+  const first = v.findIndex((x) => Math.abs(x - start) > 0.5);
   let back = 0, past = 0;
   for (let i = 1; i < v.length; i++) { if ((v[i] - v[i - 1]) * dir < -0.3) back++; if ((v[i] - end) * dir > 0.5) past++; }
   const tol = Math.max(0.5, Math.abs(end - start) * 0.01);   /* "arrived" = within 1 % of the distance */
   const at = tr.findIndex(([, x]) => Math.abs(x - end) < tol);
-  const done = (at < 0 ? Infinity : tr[at][0]) - from;
+  const done = at < 0 ? Infinity : first < 0 || at <= first ? 0 : tr[at - 1][0] - tr[first][0];
   /* the usual frame, from a trace long enough to know it (8 frame intervals or more) */
   const gaps = tr.slice(1).map(([t], i) => t - tr[i][0]), sorted = [...gaps].sort((a, c) => a - c);
   const usual = sorted.length >= 8 ? sorted[Math.floor(sorted.length / 2)] : Infinity;
@@ -163,6 +165,9 @@ function calm(tr, limit = 300) {
   const once = rest && back === 0 && past === 0, brief = onset <= 3 && done <= limit;
   return { ok: once && brief, once, brief, back, past, done: Math.round(done), stall, moved, rest, onset };
 }
+/* the limit for what runs on the reduced spring: it is within 1 % of its end after 190 ms (core's spring-step.test.ts
+   holds it to that), lively's at 292 ms */
+const SPRING = 230;
 /* ---- sweep: while each interaction plays, no element grows, shrinks or travels (except the brief slides) ---- */
 /* watches the transforms of everything matching `sel` every frame for `ms` after `act` (or, with `until`, a page
    function, until it is true), three frames at least; returns the largest scale deviation and travel; in how many
@@ -298,7 +303,7 @@ for (const mode of MODES) test.describe(mode.label, () => {
       }
       tab = await trace(p, `() => document.querySelectorAll('.sg-tabbar__bar .sg-tabbar__item')[3].click()`,
         `() => { const i = document.querySelector('.sg-tabbar__indicator'), r = i.getBoundingClientRect(), o = document.querySelectorAll('.sg-tabbar__bar .sg-tabbar__item')[3].getBoundingClientRect(); return [r.left, r.width, new DOMMatrix(getComputedStyle(i).transform).d, r.left + r.width / 2 - (o.left + o.width / 2)]; }`, 700, { loop: true });
-      tl = tab.map(([t, v]) => [t, v[0]]); ct = { ...calm(tl), after: +(tab.after[0] - tl.at(-1)[1]).toFixed(2), off: +tab.after[3].toFixed(2) };
+      tl = tab.map(([t, v]) => [t, v[0]]); ct = { ...calm(tl, SPRING), after: +(tab.after[0] - tl.at(-1)[1]).toFixed(2), off: +tab.after[3].toFixed(2) };
       if (!ct.stall) break;
     }
     const tw = tab.map(([, v]) => v[1]), tsq = tab.map(([, v]) => 1 - v[2]);
@@ -336,7 +341,7 @@ for (const mode of MODES) test.describe(mode.label, () => {
     const sl = await trace(p, `() => { const s = document.querySelector('.docs__page .sg-slider'); s.focus(); s.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true })); }`, `() => document.querySelector('.docs__page .sg-slider__thumb').getBoundingClientRect().left`, 700, { loop: true });
     /* at the start: Home sets the minimum value, and the thumb's centre comes to rest on the track's left edge */
     const home = await p.evaluate(() => { const s = document.querySelector('.docs__page .sg-slider'), th = s.querySelector('.sg-slider__thumb').getBoundingClientRect(), tr = s.querySelector('.sg-slider__track').getBoundingClientRect(); return { min: s.getAttribute('aria-valuenow') === s.getAttribute('aria-valuemin'), off: +(th.left + th.width / 2 - tr.left).toFixed(2) }; });
-    const csl = { ...calm(sl), after: +(sl.after - sl.at(-1)[1]).toFixed(2), ...home };
+    const csl = { ...calm(sl, SPRING), after: +(sl.after - sl.at(-1)[1]).toFixed(2), ...home };
     check(`${label}: slider goes to its start once, without overshoot`, csl.once && Math.abs(csl.after) < 0.5 && csl.min && Math.abs(csl.off) < 1, JSON.stringify(csl));
     check(`${label}: slider glides there briefly`, csl.brief && csl.moved >= 2, JSON.stringify(csl), { timing: true });
 

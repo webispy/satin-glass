@@ -524,16 +524,16 @@ test('slider', async ({ newPage }) => {
      it has gone again (it stays 1 s: a bubble that only flashed, or lingered, fails) */
   await sl.evaluate((e) => {
     const b = e.querySelector('.sg-slider__bubble'), o = () => +getComputedStyle(b).opacity;
-    window.__bubble = null;
+    window.__bubble = null; window.__seen = [];
     e.addEventListener('keydown', () => {
       /* shownAt: the frame before the first that saw it up (it came between the two; a runner that draws late does not
          make it late); goneAt: the first frame that saw it gone */
       const t0 = performance.now(); let shownAt = null, upTo = null, prev = 0;
-      const f = () => { const t = performance.now() - t0, v = o();
+      const f = () => { const t = performance.now() - t0, v = o(); window.__seen.push([Math.round(t), +v.toFixed(3)]);
         if (v > 0.9) { if (shownAt === null) shownAt = prev; upTo = t; }
         prev = t;
-        if (shownAt !== null && v < 0.01) window.__bubble = { shownAt: Math.round(shownAt), upTo: Math.round(upTo), goneAt: Math.round(t) }; else if (t > 6000) window.__bubble = { shownAt, upTo, goneAt: null }; else requestAnimationFrame(f); };
-      requestAnimationFrame(f);
+        if (window.__bubble) { /* judged: only recorded on, up to the read after it */ } else if (shownAt !== null && v < 0.01) window.__bubble = { shownAt: Math.round(shownAt), upTo: Math.round(upTo), goneAt: Math.round(t) }; else if (t > 6000) window.__bubble = { shownAt, upTo, goneAt: null }; if (!window.__seenAll) requestAnimationFrame(f); };
+      window.__seenAll = false; requestAnimationFrame(f);
     }, { once: true });
   });
   await p.keyboard.press('ArrowLeft');
@@ -543,13 +543,15 @@ test('slider', async ({ newPage }) => {
   await pw.until(p, () => window.__bubble !== null, null, { max: 7000 });
   const bubbleTimes = (await p.evaluate(() => window.__bubble)) ?? { shownAt: null, goneAt: null };
   const later = await ring();
+  /* the opacity in each frame as it changed, on past that read, for a failure to show (FLAKES.md, 2026-12-18) */
+  const seen = await p.evaluate(() => { window.__seenAll = true; return window.__seen.filter(([, v], i, a) => !i || v !== a[i - 1][1] || v !== a[i + 1]?.[1]); });
   /* Firefox keeps a focus that began with the pointer out of :focus-visible when keys follow, for every element: there
      the ring stays off, as the browser decides */
   const ringBack = engine === 'firefox' || (keyed.outline !== 'none' && later.outline !== 'none');
   /* the bubble not up before the key; the key moved the value; the bubble up within 250 ms of it and gone by 1.5 s,
      as the suite read it before (250 ms after the key, then 1.2 s later, and the reads between), and up for 500 ms in between */
   const moment = bubbleTimes.shownAt !== null && bubbleTimes.shownAt < 250 && bubbleTimes.upTo - bubbleTimes.shownAt >= 500 && bubbleTimes.goneAt !== null && bubbleTimes.goneAt <= 1500;
-  check('slider: a mouse press shows no focus ring; a key brings it back with the value bubble, which goes after a moment', pressed.focused && pressed.outline === 'none' && pressed.bubble < 0.01 && keyed.value !== v0 && ringBack && keyed.bubble > 0.9 && moment && later.bubble < 0.01, JSON.stringify({ pressed, v0, keyed, bubbleTimes, later }));
+  check('slider: a mouse press shows no focus ring; a key brings it back with the value bubble, which goes after a moment', pressed.focused && pressed.outline === 'none' && pressed.bubble < 0.01 && keyed.value !== v0 && ringBack && keyed.bubble > 0.9 && moment && later.bubble < 0.01, JSON.stringify({ pressed, v0, keyed, bubbleTimes, later, seen }));
 });
 
 /* ================================================================ segmented control */

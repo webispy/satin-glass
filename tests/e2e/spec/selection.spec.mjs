@@ -41,6 +41,20 @@ const frames = (p, act, read, ms = 450) => p.evaluate(({ act, read, ms }) => new
   const f = () => { out.push(r()); if (performance.now() - t0 < ms) requestAnimationFrame(f); else res(out); };
   requestAnimationFrame(f);
 }), { act, read, ms });
+/* a mark drawn by a CSS transition as `input` is clicked: `read` (page code, given the mark) at 41 moments spread evenly
+   over the transition, held there (pw.SCRUB), so a machine that draws few frames sees the same motion as a fast one.
+   { xs, ms }: the readings and the transition's length; no readings when nothing ran on the mark */
+const drawnBy = (input, mark, read) => input.evaluate((el, [src, mark, read]) => {
+  const scrub = new Function(`return ${src}`)(), r = new Function('m', `return ${read}`), m = el.parentElement.querySelector(mark);
+  el.click();
+  const anims = m.getAnimations();   /* asks for the styles first, which starts the transition */
+  return anims.length ? { xs: scrub(anims, () => r(m)), ms: Math.round(scrub.end(anims)) } : { xs: [], ms: 0 };
+}, [pw.SCRUB, mark, read]);
+/* from `a` to `z` through eight or more different values in between, no step over 35 % of the way, 90 % of it in 80 ms
+   or more: neither a jump, nor steps, nor a flash */
+const leap = (xs) => Math.max(...xs.slice(1).map((x, i) => Math.abs(x - xs[i]))) / Math.abs(xs.at(-1) - xs[0]);
+const draws = ({ xs, ms }, a, z) => xs.length > 0 && Math.abs(xs[0] - a) < 0.01 && Math.abs(xs.at(-1) - z) < 0.01 && between([...new Set(xs)], a, z) >= 8 && leap(xs) <= 0.35 && pw.t90(xs, ms) >= 80;
+const path = ({ xs, ms }) => `${ms} ms: ${xs.filter((_, i) => i % 5 === 0).map((x) => x.toFixed(2)).join(' ')}`;
 const between = (xs, a, z) => xs.filter((x) => Math.abs(x - a) > 0.01 && Math.abs(x - z) > 0.01).length;
 /* the listbox a select trigger opens (portalled: found through its aria-controls) */
 const listOf = async (p, trigger) => p.locator(`[id="${await trigger.getAttribute('aria-controls')}"]`);
@@ -58,12 +72,16 @@ test('checkbox', async ({ newPage }) => {
   const p = await newPage();
   await go(p, 'selection');
   const c = hook(p, 'checkbox', 'marketing');
-  const tick = await frames(p, `() => document.querySelectorAll('.sg-check__input')[6].click()`, `() => parseFloat(getComputedStyle(document.querySelectorAll('.sg-check__tick')[6]).strokeDashoffset)`);
-  const now = await c.isChecked();
-  check('checkbox: click toggles', !now, `checked ${now}`);
-  if (!reduced) check('checkbox: the tick is drawn over several frames', between(tick, 0, 20) >= 2, `drawing frames ${between(tick, 0, 20)}`, { timing: true });
+  await c.click();
+  const off = !(await c.isChecked());
+  await settle(p, 200);
+  /* on again: the tick is drawn from nothing (its dash pushed out, 23) to whole (3) */
+  const tick = await drawnBy(c, '.sg-check__tick', 'parseFloat(getComputedStyle(m).strokeDashoffset)');
+  const on = await c.isChecked();
+  check('checkbox: click toggles', off && on, `off ${off}, on again ${on}`);
+  if (!reduced) check('checkbox: the tick is drawn, not shown at once', draws(tick, 23, 3), path(tick));
   await c.focus(); await p.keyboard.press('Space');
-  check('checkbox: Space toggles', await c.isChecked());
+  check('checkbox: Space toggles', !(await c.isChecked()));
   const parent = hook(p, 'checkbox', 'all-amenities');
   const ind0 = await parent.evaluate((e) => e.indeterminate);
   await parent.click(); await settle(p, 200);
@@ -153,9 +171,9 @@ test('radio', async ({ newPage }) => {
   const p = await newPage();
   await go(p, 'selection');
   const mode = hook(p, 'group', 'travel-mode'), bike = hook(mode, 'radio', 'bike');   /* the choice list below has one too */
-  const dot = await frames(p, `() => document.querySelectorAll('.sg-check--radio .sg-check__input')[1].click()`, `() => new DOMMatrix(getComputedStyle(document.querySelectorAll('.sg-check--radio .sg-check__dot')[1]).transform).a`);
+  const dot = await drawnBy(bike, '.sg-check__dot', 'new DOMMatrix(getComputedStyle(m).transform).a');
   check('radio: click selects', await bike.isChecked());
-  if (!reduced) check('radio: the dot grows over several frames', between(dot, 0, 1) >= 2, `growing frames ${between(dot, 0, 1)}`, { timing: true });
+  if (!reduced) check('radio: the dot grows, not shown at once', draws(dot, 0, 1), path(dot));
   await bike.focus(); await p.keyboard.press('ArrowDown');
   check('radio: ↓ moves to and selects the next (native radio group)', await hook(mode, 'radio', 'car').isChecked());
   await p.keyboard.press('ArrowDown');
