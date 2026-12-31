@@ -31,8 +31,7 @@ describe('a second copy of @satin-glass/react, built and tree-shaken', () => {
   }, 60_000);
 });
 
-/* most of the package's warnings are only silenced in production (DEV, utils.ts); one asked about where it is said is left
-   out of the bundle, words and all */
+/* scripts/dev-warnings.test.mjs looks for the words of every warning, with rolldown too */
 describe('a development warning, built', () => {
   it.skipIf(!existsSync(dist)).each(['Checkbox', 'Radio, RadioGroup'])('%s: a description read as the name is in a development bundle, not in a production one', (names) => {
     const code = `import { ${names} } from ${JSON.stringify(dist)}; globalThis.__sg = [${names}];`;

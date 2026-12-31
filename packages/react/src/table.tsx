@@ -19,8 +19,8 @@ import {
   type ButtonHTMLAttributes, type ClipboardEvent, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode, type Ref, type RefObject,
 } from 'react';
 import { flushSync } from 'react-dom';
-import { chain, cx, dataAttrs, DEV, type DataAttributes, mergeRefs, useClient, useControllable, type UseList, useIsoLayoutEffect, useLatest, useStableId, type Tone } from './utils';
-import { blank, repeated, useDevWarning } from './dev-warning';
+import { chain, cx, dataAttrs, type DataAttributes, mergeRefs, useClient, useControllable, type UseList, useIsoLayoutEffect, useLatest, useStableId, type Tone } from './utils';
+import { useDevWarning } from './dev-warning';
 import { Tooltip } from './feedback';
 import { Skeleton } from './skeleton';
 import { Checkbox } from './selection';
@@ -440,16 +440,6 @@ function DetailRow({ rowKey, open, move, r, index, span, id, children, now, onHe
   );
 }
 
-/* development only (#825). A column whose field no row has is not one of them: an optional field left empty looks the same.
-   Rows under a closed row or in a folded group are read once they open: the app's `childRows` is not called before */
-const useTableWarnings = DEV ? (label: unknown, rowKeys: readonly string[], pinnedKeys: readonly string[], columns: readonly { key: string }[]) => {
-  /* a summary row may share the key of a row, not of another summary row */
-  const row = useMemo(() => repeated(rowKeys), [rowKeys]) ?? repeated(pinnedKeys), column = useMemo(() => repeated(columns.map((c) => c.key)), [columns]);
-  useDevWarning('DataTable', 'no name', blank(label) && 'it has no `aria-label`: give it one that says what the rows are');
-  useDevWarning('DataTable', 'repeated row key', row !== undefined && `two rows have the key "${row}"; \`rowKey\` must give each row its own, for the table to tell them apart`);
-  useDevWarning('DataTable', 'repeated column key', column !== undefined && `two columns have the key "${column}"; give each its own, for the table to tell them apart as it sorts, resizes and hides them`);
-} : () => {};
-
 /* ---- (#32) resizing a column */
 /* `start` says whether the table takes the drag (one at a time); `drop` is for a grip taken away or hidden mid-drag. `by`
    is the drag itself: one the table has ended meanwhile (its columns changed) moves and reports nothing more, whatever
@@ -598,7 +588,18 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   const keys = useMemo(() => lines?.keys ?? (sorted as T[]).map(rowKey), [lines, sorted, rowKey]);
   /* the rows' alone, without the headings': all there is to choose from */
   const rowKeys = useMemo(() => (parts ? keys.filter((_, i) => !isGroup(sorted[i])) : keys), [parts, keys, sorted]);
-  useTableWarnings(label, rowKeys, DEV ? pinnedRows.map(rowKey) : NO_KEYS, allColumns);
+  /* (#825) a column whose field no row has is not said: an optional field left empty looks the same. Rows under a closed
+     row or in a folded group are read once they open: the app's `childRows` is not called before */
+  useDevWarning('DataTable', 'no name', ({ blank }) => blank(label) && 'it has no `aria-label`: give it one that says what the rows are');
+  useDevWarning('DataTable', 'repeated row key', ({ repeated }) => {
+    /* a summary row may share the key of a row, not of another summary row */
+    const row = repeated(rowKeys) ?? repeated(pinnedRows.map(rowKey));
+    return row !== undefined && `two rows have the key "${row}"; \`rowKey\` must give each row its own, for the table to tell them apart`;
+  });
+  useDevWarning('DataTable', 'repeated column key', ({ repeated }) => {
+    const column = repeated(allColumns.map((c) => c.key));
+    return column !== undefined && `two columns have the key "${column}"; give each its own, for the table to tell them apart as it sorts, resizes and hides them`;
+  }, [allColumns]);
   const { sel, setSel, selSet, allOn, someOn, toggleRow, toggleAll } = useTableSelection({ selected, defaultSelected, onSelectedChange, sorted, keys, rowKeys });
 
   /* ---- columns: selection column first; sticky offsets */

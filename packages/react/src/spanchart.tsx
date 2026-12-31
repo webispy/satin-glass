@@ -44,8 +44,8 @@
      of now redraws only the running bars and the lanes they are on until now reaches the end. */
 import { forwardRef, memo, startTransition, useCallback, useEffect, useInsertionEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent as ReactFocusEvent, type HTMLAttributes, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
 import { Spring, animate, fade, loop, motionFor, prefersReducedMotion, springTiming, timing, activeIn, deepActive, holdsFocus } from '@satin-glass/core';
-import { useChartName } from './dev-warning';
-import { cx, useClient, useControllable, useIsoLayoutEffect, useStableId, warnOnce } from './utils';
+import { inDev, useDataWarnings, useDevWarning } from './dev-warning';
+import { cx, useClient, useControllable, useIsoLayoutEffect, useStableId } from './utils';
 import { useLocaleOf, useMessages } from './messages';
 import { COLOR, ChartChrome, localPoint, setAttrs, tickTextW, useHoverEscape, useTipHold, type TickFont } from './chart-kit';
 import { formatSpan } from './elapsed';
@@ -354,13 +354,13 @@ type Entry = {
 function readLanes(lanesIn: readonly SpanLane[]) {
   const seen = new Set<string>(), lanes: SpanLane[] = [], problems: string[] = [];
   for (const l of lanesIn) {
-    if (seen.has(l.id)) { problems.push(`lane "${l.id}" is given twice: the later one is left out`); continue; }
+    if (seen.has(l.id)) { inDev(() => problems.push(`lane "${l.id}" is given twice: the later one is left out`)); continue; }
     seen.add(l.id); lanes.push(l);
   }
   return { lanes, problems };
 }
-function readItems(lanes: readonly SpanLane[], items: readonly SpanItem[], kinds: readonly ChartSeries[], what = 'a time') {
-  const problems: string[] = [], warn = (msg: string) => { problems.push(msg); };
+function readItems(lanes: readonly SpanLane[], items: readonly SpanItem[], kinds: readonly ChartSeries[], valued: boolean) {
+  const problems: string[] = [];
   const laneIx = new Map(lanes.map((l, i) => [l.id, i]));
   const kindIx = new Map(kinds.map((k, i) => [k.key, i]));
   const seen = new Set<string>(), byId = new Map<string, Entry>();
@@ -369,17 +369,19 @@ function readItems(lanes: readonly SpanLane[], items: readonly SpanItem[], kinds
     const ok = finite(s) && (e0 === undefined || (finite(e0) && e0 >= s));
     const lane = laneIx.get(item.laneId) ?? -1;
     let status: ToolCallStatus = item.status ?? (e0 === undefined ? 'running' : 'done');
-    if (status === 'running' && e0 !== undefined) { warn(`item "${item.id}" is running and has an end: it is read as done`); status = 'done'; }
+    if (status === 'running' && e0 !== undefined) { inDev(() => problems.push(`item "${item.id}" is running and has an end: it is read as done`)); status = 'done'; }
     const dup = seen.has(item.id);
     seen.add(item.id);
-    if (!ok) warn(`item "${item.id}" has a start or end that is not ${what}, or ends before it starts: it is listed in the table, not drawn`);
-    else if (lane < 0) warn(`item "${item.id}" is on lane "${item.laneId}", which is not among the lanes: it is listed in the table, not drawn`);
-    if (dup) warn(`item id "${item.id}" is given twice: the later one is listed in the table, not drawn`);
+    if (!ok || lane < 0 || dup) inDev(() => {
+      if (!ok) problems.push(`item "${item.id}" has a start or end that is not ${valued ? 'a number within ±1e300' : 'a time'}, or ends before it starts: it is listed in the table, not drawn`);
+      else if (lane < 0) problems.push(`item "${item.id}" is on lane "${item.laneId}", which is not among the lanes: it is listed in the table, not drawn`);
+      if (dup) problems.push(`item id "${item.id}" is given twice: the later one is listed in the table, not drawn`);
+    });
     const form: Form | null = !ok || lane < 0 || dup ? null : status === 'skipped' ? 'skip' : status === 'running' ? 'open' : e0 === undefined ? 'unknown' : 'span';
     const ki = item.kind === undefined ? undefined : kindIx.get(item.kind);
     const color = ki === undefined ? COLOR(0) : kinds[ki].color ?? COLOR(ki);
     /* a bar has parts: a running one, or one with a length */
-    const parts = form === 'open' || (form === 'span' && e0! > s) ? readParts(item, form === 'span' ? e0 : undefined, kinds, kindIx, warn, what) : undefined;
+    const parts = form === 'open' || (form === 'span' && e0! > s) ? readParts(item, form === 'span' ? e0 : undefined, kinds, kindIx, problems, valued) : undefined;
     const pk = parts ? JSON.stringify(parts.map((p) => [p.startedAt, p.endedAt ?? null, p.kind.key, p.kind.label, p.color])) : '';
     const en: Entry = { item, i, lane, status, end: ok ? e0 : undefined, form, color, kind: ki === undefined ? undefined : kinds[ki], parts, pk, sig: sigOf(item) };
     if (!dup) byId.set(item.id, en);
@@ -399,31 +401,30 @@ type Part = { startedAt: number; endedAt: number | undefined; kind: ChartSeries;
     the item's own, within the item (`end`: its end; undefined while it runs); in order of start (the order given for
     equal starts), half-open, so parts may touch; a part overlapping one taken is left out whole, and one without an
     end takes the rest of the item, so it must come last. Undefined when none is taken */
-function readParts(item: SpanItem, end: number | undefined, kinds: readonly ChartSeries[], kindIx: Map<string, number>, warn: (msg: string) => void, what: string): Part[] | undefined {
+function readParts(item: SpanItem, end: number | undefined, kinds: readonly ChartSeries[], kindIx: Map<string, number>, problems: string[], valued: boolean): Part[] | undefined {
   const list = item.parts;
   if (!list || list.length === 0) return undefined;
   if (kinds.length === 0) return undefined;
   const s0 = item.startedAt, ok: Part[] = [];
   list.forEach((p, i) => {
-    const bad = (why: string) => warn(`item "${item.id}": part ${i} ${why}: it is left out`);
-    if (!p || typeof p !== 'object') return bad('is not a part');
+    if (!p || typeof p !== 'object') return inDev(() => problems.push(`item "${item.id}": part ${i} is not a part: it is left out`));
     const a = p.startedAt, b = p.endedAt;
-    if (!finite(a) || (b !== undefined && !finite(b))) return bad(`has a start or end that is not ${what}`);
-    if (b !== undefined && b < a) return bad('ends before it starts');
-    if (b === a) return bad('has no length');
-    if (a < s0) return bad("starts before its item's start");
-    if (end !== undefined && b !== undefined && b > end) return bad("ends after its item's end");
-    if (end !== undefined && a >= end) return bad("starts at or after its item's end");
+    if (!finite(a) || (b !== undefined && !finite(b))) return inDev(() => problems.push(`item "${item.id}": part ${i} has a start or end that is not ${valued ? 'a number within ±1e300' : 'a time'}: it is left out`));
+    if (b !== undefined && b < a) return inDev(() => problems.push(`item "${item.id}": part ${i} ends before it starts: it is left out`));
+    if (b === a) return inDev(() => problems.push(`item "${item.id}": part ${i} has no length: it is left out`));
+    if (a < s0) return inDev(() => problems.push(`item "${item.id}": part ${i} starts before its item's start: it is left out`));
+    if (end !== undefined && b !== undefined && b > end) return inDev(() => problems.push(`item "${item.id}": part ${i} ends after its item's end: it is left out`));
+    if (end !== undefined && a >= end) return inDev(() => problems.push(`item "${item.id}": part ${i} starts at or after its item's end: it is left out`));
     const ki = kindIx.get(p.kind);
-    if (ki === undefined) return bad(`is of kind "${p.kind}", which is not among the kinds`);
-    if (p.kind === item.kind) return bad("is of its item's own kind");
+    if (ki === undefined) return inDev(() => problems.push(`item "${item.id}": part ${i} is of kind "${p.kind}", which is not among the kinds: it is left out`));
+    if (p.kind === item.kind) return inDev(() => problems.push(`item "${item.id}": part ${i} is of its item's own kind: it is left out`));
     ok.push({ startedAt: a, endedAt: b, kind: kinds[ki], color: kinds[ki].color ?? COLOR(ki), i });
   });
   ok.sort((x, y) => x.startedAt - y.startedAt || x.i - y.i);
   const out: Part[] = [];
   let reach = -Infinity;
   for (const p of ok) {
-    if (p.startedAt < reach) { warn(`item "${item.id}": part ${p.i} overlaps an earlier part: it is left out`); continue; }
+    if (p.startedAt < reach) { inDev(() => problems.push(`item "${item.id}": part ${p.i} overlaps an earlier part: it is left out`)); continue; }
     out.push(p);
     reach = p.endedAt ?? Infinity;
   }
@@ -827,7 +828,7 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps 
   selectable = false, selected: selectedProp, defaultSelected, onSelectedChange, onItemActivate, laneWidth, maxHeight,
   locale: localeProp, 'aria-label': label, caption, className, style, ...rest
 }: AnySpanProps, fref) {
-  useChartName('SpanChart', label);
+  useDevWarning('SpanChart', 'no name', ({ namelessChart }) => namelessChart(label));
   const valued = axis === 'value';
   const items = useMemo(() => (valued ? asSpans(itemsIn as readonly SpanValueItem[]) : itemsIn as readonly SpanItem[]), [itemsIn, valued]);
   const locale = useLocaleOf(localeProp), words = useMessages(locale);
@@ -846,7 +847,7 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps 
      lanes (or items) with each tick of a live run keeps its words and drawing */
   const lanesKeyIn = lanesIn.map((l) => `${l.id}\u0001${l.label}`).join('\u0000');
   const { lanes, problems: laneProblems } = useMemo(() => readLanes(lanesIn), [lanesKeyIn]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const { entries, byId, problems: itemProblems } = useMemo(() => readItems(lanes, items, kindsRes, valued ? 'a number within ±1e300' : 'a time'), [lanes, items, kindsRes]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const { entries, byId, problems: itemProblems } = useMemo(() => readItems(lanes, items, kindsRes, valued), [lanes, items, kindsRes]);   // eslint-disable-line react-hooks/exhaustive-deps
   const sigs = useMemo(() => entries.map((e) => e.sig), [entries]);
   /* the kinds among the items and their accepted parts (drawn or not at the scale): the legend's keys, in the order of
      `kinds`; `own`: the kinds of items themselves */
@@ -886,7 +887,6 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps 
   const now = !valued && finite(nowProp) ? nowProp : finite(latest) ? latest : 0;
   const anyOpen = useMemo(() => drawable.some((e) => e.form === 'open'), [drawable]);
   const explicit = Array.isArray(domainProp) && (valued ? usable : finite)(domainProp[0]) && (valued ? usable : finite)(domainProp[1]) && domainProp[1] > domainProp[0];
-  const badDomain = domainProp !== undefined && !explicit;
   let d0: number, d1: number;
   if (explicit) [d0, d1] = domainProp!;
   else {
@@ -906,15 +906,14 @@ export const SpanChart = /* @__PURE__ */ forwardRef<HTMLElement, SpanChartProps 
   /* ---- words: times, names and descriptions, formatted once per item (by what it is) and per way of writing times */
   const zone = !valued && time === 'clock' ? timeZone : undefined;
   const zoneOk = !zone || clockFmt(locale, zone, true, 0) !== null;
-  const useZone = zoneOk ? zone : undefined, badZone = zoneOk ? undefined : zone;
-  /* the problems with the data (warnOnce), once a render is committed: one that is not says nothing */
-  const warned = useRef<Set<string> | null>(null);
-  useEffect(() => {
-    const warn = (msg: string) => warnOnce(warned, 'SpanChart', msg);
-    laneProblems.forEach(warn); itemProblems.forEach(warn);
-    if (badDomain) warn(`\`domain\` must be two finite ${valued ? 'numbers within ±1e300, the first smaller' : 'times, the first earlier'}: it is ignored`);
-    if (badZone) warn(`timeZone "${badZone}" is not a time zone this browser knows: times are written in the device's`);
-  }, [laneProblems, itemProblems, badDomain, badZone, valued]);
+  const useZone = zoneOk ? zone : undefined;
+  /* the problems with the data */
+  useDataWarnings('SpanChart', () => {
+    const all = [...laneProblems, ...itemProblems];
+    if (domainProp !== undefined && !explicit) all.push(`\`domain\` must be two finite ${valued ? 'numbers within ±1e300, the first smaller' : 'times, the first earlier'}: it is ignored`);
+    if (!zoneOk) all.push(`timeZone "${zone}" is not a time zone this browser knows: times are written in the device's`);
+    return all;
+  }, [laneProblems, itemProblems, domainProp !== undefined && !explicit, zoneOk, zone, valued]);
   /* clock times on the server only in a zone that both sides read the same */
   const clockReady = valued || time !== 'clock' || !!useZone || client;
   const clockText = (t: number) => (clockReady ? clockOf(clockFmt(locale, useZone, true, 0), t) : '');

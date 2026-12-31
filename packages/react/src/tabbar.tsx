@@ -1,14 +1,13 @@
-import { forwardRef, useContext, useEffect, useRef, type ButtonHTMLAttributes, type HTMLAttributes, type ReactElement, type ReactNode } from 'react';
+import { forwardRef, useContext, useRef, type ButtonHTMLAttributes, type HTMLAttributes, type ReactElement, type ReactNode } from 'react';
 import { BadgeSlot } from './badge-slot';
-import { cx, dataAttrs, DEV, type DataAttributes, InTooltip, tabStop, useControllable } from './utils';
-import { useDevWarning } from './dev-warning';
+import { cx, dataAttrs, type DataAttributes, InTooltip, tabStop, useControllable } from './utils';
+import { useDataWarnings, useDevWarning } from './dev-warning';
 import { useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { useBridge } from './use-bridge';
 import { useMessages } from './messages';
 import { elements } from './elements';
 import { rovingKeys } from './roving-keys';
-import { nameless } from './icon-name';
 
 export type TabProps = {
   /** `data-*` attributes for the tab's button (role tab), such as a test's hook. A `data-*` prop written straight on
@@ -29,7 +28,7 @@ export type TabProps = {
     tab: Tab renders nothing on its own. */
 export function Tab(_: TabProps): null {
   /* TabBar reads a Tab's options and never renders it: one that React renders is somewhere else */
-  useDevWarning('Tab', 'outside a TabBar', 'it shows nothing here; put it directly in a TabBar, or in a fragment there');
+  useDevWarning('Tab', 'outside a TabBar', () => 'it shows nothing here; put it directly in a TabBar, or in a fragment there');
   return null;
 }
 
@@ -53,18 +52,17 @@ export type TabBarProps = Omit<HTMLAttributes<HTMLElement>, 'onChange' | 'defaul
    arrive as a reference that cannot be compared with Tab, and an app's own component with a Tab's options has always
    been read. A field with a `value`, or a component that makes its label inside, is not one */
 const isTab = (el: ReactElement): el is ReactElement<TabProps> => typeof el.type !== 'string' && typeof (el.props as Partial<TabProps>).value === 'string' && 'label' in (el.props as object);
-const typeName = ({ type }: ReactElement) => (typeof type === 'string' ? type : (type as { displayName?: string } | undefined)?.displayName || (type as { name?: string } | undefined)?.name || 'Component');
 
 export const TabBar = /* @__PURE__ */ forwardRef<HTMLElement, TabBarProps>(function TabBar({ value, defaultValue, onChange, children, action, draggable = false, showLabels = true, className, 'aria-label': labelProp, ...rest }, ref) {
   const words = useMessages(), label = labelProp ?? words.tabs;
   const kids = elements(children), tabs = kids.filter(isTab).map((c) => c.props);
-  /* said once per bar in the browser's console, in development only (never from the server) */
-  const stray = kids.find((c) => !isTab(c)), strayName = stray && typeName(stray), warned = useRef(false);
-  useEffect(() => {
-    if (!DEV || !strayName || warned.current) return;
-    warned.current = true;
-    console.warn(`@satin-glass/react TabBar: <${strayName}> is not a Tab and is left out; pass \`<Tab>\` elements directly or in a fragment (the options of a Tab that a component returns cannot be read)`);
-  }, [strayName]);
+  /* said once per bar, whatever the others are */
+  useDataWarnings('TabBar', (begun) => {
+    const stray = begun ? undefined : kids.find((c) => !isTab(c));
+    if (!stray) return [];
+    const type = stray.type as string | { displayName?: string; name?: string } | undefined;
+    return [`<${typeof type === 'string' ? type : type?.displayName || type?.name || 'Component'}> is not a Tab and is left out; pass \`<Tab>\` elements directly or in a fragment (the options of a Tab that a component returns cannot be read)`];
+  });
   const [v, setV] = useControllable(value, defaultValue ?? (tabs.find((t) => !t.disabled) ?? tabs[0])?.value, onChange);
   const bar = useRef<HTMLDivElement>(null), ind = useRef<HTMLSpanElement>(null);
   const lightRef = useGlassLight();
@@ -104,7 +102,7 @@ export type TabBarActionProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'c
 /** An action in a TabBar's `action` slot: an icon at the end of the bar, on the same glass, pressed like a tab. */
 export const TabBarAction = /* @__PURE__ */ forwardRef<HTMLButtonElement, TabBarActionProps>(function TabBarAction({ icon, label, className, ...rest }, ref) {
   const inTooltip = useContext(InTooltip);
-  useDevWarning('TabBarAction', 'no name', nameless(rest, label, null, inTooltip));   /* its icon is hidden: no name comes from it */
+  useDevWarning('TabBarAction', 'no name', ({ namelessIcon }) => namelessIcon(rest, label, null, inTooltip));   /* its icon is hidden: no name comes from it */
   return (
     <button ref={ref} type="button" aria-label={label} title={inTooltip ? undefined : label} className={cx('sg-tabbar__action', className)} {...rest}>
       <span className="sg-tabbar__icon" aria-hidden="true">{icon}</span>

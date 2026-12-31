@@ -22,8 +22,8 @@ import { CheckIcon, ChevronRightIcon, ErrorIcon } from './icons';
 import { isSupplied, useLocaleOf, useMessages } from './messages';
 import { activeIn, wordsLocale } from './elapsed';
 import { Portal, useLocale } from './foundation';
-import { cx, dataAttrs, DEV, type DataAttributes, useControllable, type UseList, useIsoLayoutEffect, useMergedRefs, useStableId, warnOnce } from './utils';
-import { blank, useDevWarning } from './dev-warning';
+import { cx, dataAttrs, type DataAttributes, useControllable, type UseList, useIsoLayoutEffect, useMergedRefs, useStableId } from './utils';
+import { inDev, useDataWarnings, useDevWarning } from './dev-warning';
 import { createTypeAhead } from './typeahead';
 import { animationsOf } from './waapi';
 
@@ -472,9 +472,8 @@ export const TreeView = /* @__PURE__ */ forwardRef<HTMLDivElement, TreeViewProps
 
   /* ---- loading on demand */
   const mounted = useRef(false);
-  /* what was said, each kind with its own limit */
-  const saidLoads = useRef<Set<string> | null>(null), saidLabels = useRef<Set<string> | null>(null);
-  const toWarn = useRef(new Set<string>());
+  /* development only: the items whose load has resolved, as they did, until they are looked at for the children */
+  const toWarn = useRef<Set<string> | null>(null);
   /* the status line, and the load it speaks for (cleared when that load succeeds: the rows say the rest) */
   const [said, setSaid] = useState<{ text: string; lang: string | undefined; id: string | null }>({ text: '', lang: undefined, id: null });
   const nameOf = (it: TreeItem) => textOf(it) || it.id;
@@ -513,7 +512,7 @@ export const TreeView = /* @__PURE__ */ forwardRef<HTMLDivElement, TreeViewProps
     p.then(() => {
       const o = ours();
       if (!o) return;
-      o.r.status = 'resolved'; if (DEV) toWarn.current.add(id); bumpLoads();
+      o.r.status = 'resolved'; inDev(() => { (toWarn.current ??= new Set()).add(id); }); bumpLoads();
       unsay(id);
     }, () => {
       const o = ours();
@@ -540,13 +539,6 @@ export const TreeView = /* @__PURE__ */ forwardRef<HTMLDivElement, TreeViewProps
     }
     /* a request to open that the app declined (controlled) leaves no mark for a later opening of its own */
     for (const id of readerOpened.current) if (!openSet.has(id)) readerOpened.current.delete(id);
-    for (const id of toWarn.current) {
-      const it = index.get(id)?.item;
-      if (it && toLoad(it)) {
-        warnOnce(saidLoads, 'TreeView', `onLoadChildren for "${id}" resolved, but the item still has no children; give it \`children\` (an empty array for none)`);
-      }
-    }
-    toWarn.current.clear();
     for (const r of rows) {
       if (!r.item || !r.open || !toLoad(r.item) || loads.has(r.id)) continue;
       const reader = readerOpened.current.has(r.id);
@@ -555,15 +547,25 @@ export const TreeView = /* @__PURE__ */ forwardRef<HTMLDivElement, TreeViewProps
     }
     if (changed) bumpLoads();
   });
+  useDataWarnings('TreeView', () => {
+    const all: string[] = [];
+    for (const id of toWarn.current ?? []) {
+      const it = index.get(id)?.item;
+      if (it && toLoad(it)) all.push(`onLoadChildren for "${id}" resolved, but the item still has no children; give it \`children\` (an empty array for none)`);
+    }
+    toWarn.current?.clear();
+    return all;
+  });
 
   /* a JSX label without textValue has no name to type to and is named by its content */
-  useEffect(() => {
-    if (!DEV) return;
+  useDataWarnings('TreeView', (_, { blank }) => {
+    const all: string[] = [];
     for (const [id, { item }] of index) {
-      if (typeof item.label !== 'string' && blank(item.textValue)) warnOnce(saidLabels, 'TreeView', `item "${id}" has a label that is not a string; give it a \`textValue\``);
+      if (typeof item.label !== 'string' && blank(item.textValue)) all.push(`item "${id}" has a label that is not a string; give it a \`textValue\``);
     }
+    return all;
   }, [index]);
-  useDevWarning('TreeView', 'no name', DEV && blank(ariaLabelledby || (label ?? ariaLabel)) && 'it has no name: give it a `label` or `aria-labelledby`');
+  useDevWarning('TreeView', 'no name', ({ blank }) => blank(ariaLabelledby || (label ?? ariaLabel)) && 'it has no name: give it a `label` or `aria-labelledby`');
 
   /* ---- the tooltip for a truncated label: one per tree, shown for the row under the pointer (after 500 ms) or with
      the keyboard focus (at once); the full label is already the row's name, so it is hidden from screen readers. As

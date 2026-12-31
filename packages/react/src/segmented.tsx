@@ -1,9 +1,8 @@
 import { forwardRef, useMemo, useRef, type HTMLAttributes, type ReactElement, type ReactNode, type Ref } from 'react';
-import { chain, cx, dataAttrs, DEV, type DataAttributes, mergeRefs, tabStop, useResettable } from './utils';
+import { chain, cx, dataAttrs, type DataAttributes, mergeRefs, tabStop, useResettable } from './utils';
 import { useDevWarning } from './dev-warning';
 import { useBridge } from './use-bridge';
 import { usePressReset } from './press-reset';
-import { named } from './icon-name';
 import { rovingKeys } from './roving-keys';
 
 /** one segment of a SegmentedControl (its `options`) */
@@ -47,8 +46,10 @@ export const SegmentedControl = /* @__PURE__ */ forwardRef(function SegmentedCon
   const [v, setV, reset] = useResettable<T | undefined>(value, defaultValue ?? options.find((o) => !o.disabled)?.value, onChange as (v: T | undefined) => void);
   const box = useRef<HTMLDivElement>(null), ind = useRef<HTMLSpanElement>(null);
   const refs = useMemo(() => mergeRefs(ref, box), [ref]);
-  const mute = DEV && iconOnly && options.find(({ label: l, icon }) => (l === undefined || l === null || typeof l === 'boolean' || (typeof l === 'string' && !l.trim())) && !named(icon));
-  useDevWarning('SegmentedControl', 'option without a label', !!mute && `the option "${mute.value}" has no name: with \`iconOnly\` its \`label\` is not shown, but is still read`);
+  useDevWarning('SegmentedControl', 'option without a label', ({ named }) => {
+    const mute = iconOnly && options.find(({ label: l, icon }) => (l === undefined || l === null || typeof l === 'boolean' || (typeof l === 'string' && !l.trim())) && !named(icon));
+    return !!mute && `the option "${mute.value}" has no name: with \`iconOnly\` its \`label\` is not shown, but is still read`;
+  });
   /* given no value, the first enabled option, one that comes or is enabled later too: drawn, focused and submitted alike */
   const index = Math.max(0, options.findIndex((o) => (v === undefined ? !o.disabled : o.value === v)));
   const off = (i: number) => !!disabled || !!options[i]?.disabled;

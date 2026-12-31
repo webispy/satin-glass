@@ -67,6 +67,8 @@ jobs:
         run: node --test scripts/glossary.test.mjs
       - name: The packages weigh what scripts/sizes.json says (scripts/sizes.mjs, #718)
         run: node scripts/sizes.mjs --check && node --test scripts/sizes.test.mjs
+      - name: No development warning stays in an app's production bundle (scripts/dev-warnings.test.mjs, #853)
+        run: node --test scripts/dev-warnings.test.mjs
       - run: pnpm test
       - name: The unit tests in React 18, the lowest React the package supports
         run: pnpm --filter @satin-glass/react test:react18

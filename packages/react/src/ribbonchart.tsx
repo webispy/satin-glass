@@ -8,9 +8,9 @@
 
    Each chart is one block with its own sideways scroll. The cards share one stop in the tab order (the arrow keys move it),
    and the rows that can be pressed are stops only in the card that has it. */
-import { Component, createContext, forwardRef, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type ForwardedRef, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type MouseEventHandler, type ReactElement, type ReactNode, type Ref } from 'react';
-import { useChartName } from './dev-warning';
-import { cx, useControllable, useIsoLayoutEffect, useLatest, useMergedRefs, useStableId, warnOnce } from './utils';
+import { Component, createContext, forwardRef, useCallback, useContext, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type ForwardedRef, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type MouseEventHandler, type ReactElement, type ReactNode, type Ref } from 'react';
+import { useDataWarnings, useDevWarning } from './dev-warning';
+import { cx, useControllable, useIsoLayoutEffect, useLatest, useMergedRefs, useStableId } from './utils';
 import { useLocaleOf, useMessages, useWordLang } from './messages';
 import { badgeHeight, badgeLines, badgeText, gapsOf, placeBadges, readRibbons, shapeOf, SIZES, type Box, type RibbonColumn, type RibbonDetail, type RibbonEnd, type RibbonItem, type RibbonLane, type RibbonLink, type RibbonShape } from './ribbonchart-layout';
 
@@ -111,7 +111,7 @@ function RibbonChartImpl<T extends RibbonItem>({
   lanes, columns, items, ribbons, renderItem, detail = 'full', selectable = false, selected, defaultSelected = null, onSelectedChange, scrollTo,
   locale: localeProp, 'aria-label': label, caption, className, style, ...rest
 }: RibbonChartProps<T>, ref: ForwardedRef<HTMLElement>) {
-  useChartName('RibbonChart', label);
+  useDevWarning('RibbonChart', 'no name', ({ namelessChart }) => namelessChart(label));
   const locale = useLocaleOf(localeProp), words = useMessages(locale), W = words.ribbonChart, idBase = useStableId('sg-rib'), lang = useWordLang(localeProp);
   const fb = (key: keyof typeof W) => lang(undefined, W, key);
   const links = ribbons ?? NONE;
@@ -189,14 +189,13 @@ function RibbonChartImpl<T extends RibbonItem>({
     return [...out];
   }, [shapes]);
 
-  /* a problem with the data (warnOnce) */
-  const warned = useRef<Set<string> | null>(null);
-  useEffect(() => {
-    const say = (t: string) => warnOnce(warned, 'RibbonChart', t);
-    d.problems.forEach(say);
+  /* the problems with the data */
+  useDataWarnings('RibbonChart', () => {
+    const all = [...d.problems];
     /* (as the cards are now: the places may be from before this render) */
     const gone = (e: RibbonEnd) => [e.rowId, e.endRowId].some((x) => x !== undefined && !rows.current.has(rowKey(e.itemId, x)));
-    for (const { ribbon: r } of d.rows) if (missing.has(r.id) && (gone(r.from) || gone(r.to))) say(`the ribbon ${JSON.stringify(r.id)} names a row its card does not have; it is not drawn`);
+    for (const { ribbon: r } of d.rows) if (missing.has(r.id) && (gone(r.from) || gone(r.to))) all.push(`the ribbon ${JSON.stringify(r.id)} names a row its card does not have; it is not drawn`);
+    return all;
   }, [d, missing]);
 
   /* ---- the choice, and what is read with a card */

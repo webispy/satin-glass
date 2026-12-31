@@ -15,24 +15,24 @@ React. An app that uses several components pays for what they share once, so the
 | `niceTicks` | 0.5 | 0.5 |
 | `Spinner` | 8.9 | 8.9 |
 | `ThemeProvider`, `Button` | 15.7 | 15.5 |
-| `Select` | 35.8 | 34.4 |
-| `DatePicker` | 51.7 | 49.3 |
-| `Dialog` | 18.7 | 17.7 |
-| `LineChart` | 22.6 | 21.0 |
-| `DataTable` | 67.1 | 62.6 |
-| `ThemeProvider`, `Button`, `DataTable` | 68.3 | 63.7 |
-| `LogView` | 29.8 | 27.9 |
-| `Composer` | 32.2 | 29.9 |
+| `Select` | 35.2 | 34.0 |
+| `DatePicker` | 51.2 | 48.8 |
+| `Dialog` | 18.3 | 17.4 |
+| `LineChart` | 22.3 | 20.8 |
+| `DataTable` | 66.4 | 61.9 |
+| `ThemeProvider`, `Button`, `DataTable` | 67.6 | 63.0 |
+| `LogView` | 29.4 | 27.5 |
+| `Composer` | 31.8 | 29.5 |
 | `springs` from `@satin-glass/tokens` | 0.3 | 0.3 |
-| Everything in `controls` | 42.7 | 40.7 |
-| Everything in `data` | 219.5 | 202.7 |
-| Everything in `feedback` | 22.2 | 21.9 |
+| Everything in `controls` | 42.1 | 40.2 |
+| Everything in `data` | 217.0 | 200.2 |
+| Everything in `feedback` | 21.7 | 21.4 |
 | Everything in `foundation` | 20.3 | 20.1 |
-| Everything in `layout` | 51.4 | 48.4 |
-| Everything in `navigation` | 54.2 | 51.6 |
-| Everything in `overlays` | 59.7 | 56.6 |
-| Everything in `selection` | 74.7 | 70.8 |
-| Every component | 322.9 | 297.6 |
+| Everything in `layout` | 50.8 | 47.9 |
+| Everything in `navigation` | 53.3 | 50.8 |
+| Everything in `overlays` | 58.8 | 55.7 |
+| Everything in `selection` | 73.9 | 70.1 |
+| Every component | 319.2 | 293.8 |
 
 ## Stylesheets
 

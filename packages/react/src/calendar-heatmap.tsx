@@ -9,9 +9,9 @@
      value is a dot on the groove, not a sixth colour; days outside the range are left empty.
    - The active day has its ring outside, between two bands of the card, so its fill stays whole beside the others.
    No motion, as Heatmap. */
-import { forwardRef, useEffect, useMemo, useRef, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
-import { useChartName } from './dev-warning';
-import { cx, useIsoLayoutEffect, useStableId, warnOnce } from './utils';
+import { forwardRef, useMemo, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
+import { inDev, useDataWarnings, useDevWarning } from './dev-warning';
+import { cx, useIsoLayoutEffect, useStableId } from './utils';
 import { useLocaleOf, useMessages } from './messages';
 import { srTable, tickTextW } from './chart-kit';
 import { boundsFormat, defaultFmt } from './chart-format';
@@ -91,7 +91,7 @@ export const CalendarHeatmap = /* @__PURE__ */ forwardRef<HTMLElement, CalendarH
   data, start, end, weekStartsOn = 0, scale = 'sequential', center: centerProp, domain: domainProp, format, dateFormat,
   legend = true, locale: localeProp, 'aria-label': label, caption, className, style, ...rest
 }, fref) {
-  useChartName('CalendarHeatmap', label);
+  useDevWarning('CalendarHeatmap', 'no name', ({ namelessChart }) => namelessChart(label));
   const locale = useLocaleOf(localeProp);
   const words = useMessages(locale), W = words.calendarHeatmap, H = words.heatmap;
   const hintId = useStableId('sg-calheat');
@@ -107,24 +107,24 @@ export const CalendarHeatmap = /* @__PURE__ */ forwardRef<HTMLElement, CalendarH
     let lo = Infinity, hi = -Infinity;
     for (const d of data) {
       const n = dayOf(d.date);
-      if (n === null) { issues.push(`"${String(d.date)}" is not a 'yyyy-mm-dd' date: left out`); continue; }
-      if (values.has(n)) issues.push(`more than one value for ${d.date}: the last one is shown`);
+      if (n === null) { inDev(() => issues.push(`"${String(d.date)}" is not a 'yyyy-mm-dd' date: left out`)); continue; }
+      if (values.has(n)) inDev(() => issues.push(`more than one value for ${d.date}: the last one is shown`));
       values.set(n, finite(d.value) ? d.value : null);
       lo = Math.min(lo, n); hi = Math.max(hi, n);
     }
     const bound = (s: string | undefined, name: string) => {
       const n = s === undefined ? null : dayOf(s);
-      if (s !== undefined && n === null) issues.push(`${name} "${String(s)}" is not a 'yyyy-mm-dd' date: ignored`);
+      if (s !== undefined && n === null) inDev(() => issues.push(`${name} "${String(s)}" is not a 'yyyy-mm-dd' date: ignored`));
       return n;
     };
     const a = bound(start, 'start'), b = bound(end, 'end'), any = hi >= lo;
     let first = a ?? (any ? lo : b), last = b ?? (any ? hi : a);
     if (first !== null && last !== null && first > last) {
-      issues.push(`the range ${isoOf(first)} to ${isoOf(last)} ends before it starts: start and end are ignored`);
+      const a = first, b = last; inDev(() => issues.push(`the range ${isoOf(a)} to ${isoOf(b)} ends before it starts: start and end are ignored`));
       first = any ? lo : null; last = any ? hi : null;
     }
     if (first === null || last === null) return { issues, range: null };
-    if (last - first >= MAX_DAYS) { issues.push(`more than ${MAX_DAYS} days: the latest ${MAX_DAYS} are shown`); first = last - MAX_DAYS + 1; }
+    if (last - first >= MAX_DAYS) { inDev(() => issues.push(`more than ${MAX_DAYS} days: the latest ${MAX_DAYS} are shown`)); first = last - MAX_DAYS + 1; }
     /* the first column's first day (day 0, 1 January 1970, was a Thursday) */
     const grid0 = first - ((((first + 4) % 7) + 7 - from) % 7), weeks = Math.floor((last - grid0) / 7) + 1;
     const own: (number | null)[] = [];
@@ -169,9 +169,8 @@ export const CalendarHeatmap = /* @__PURE__ */ forwardRef<HTMLElement, CalendarH
   const dateText = useMemo(() => (dateFormat ? (n: number) => dateFormat(isoOf(n)) : dates(locale)({ weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })), [dateFormat, locale]);
   const valueText = (n: number) => { const v = g!.values[n - g!.first]; return v === null ? H.noValue : fmt(v); };
 
-  /* a problem with the data (warnOnce) */
-  const warned = useRef<Set<string> | null>(null);
-  useEffect(() => { for (const s of issues) warnOnce(warned, 'CalendarHeatmap', s); }, [issues]);
+  /* the problems with the data */
+  useDataWarnings('CalendarHeatmap', () => issues, [issues]);
 
   /* ---- the active day: pointer, keys or a tap. As a cell it is its day's number (c; r is always 0), so it stays the
      same day when the range or the week's first day changes, and is let go when it leaves the range */

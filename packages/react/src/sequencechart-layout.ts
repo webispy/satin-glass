@@ -4,6 +4,7 @@
    moves an earlier arrow. Messages are rows in the given order, one per row; a message's label sits on its own line
    above the arrow, centred on it and longer than it where it must be (#609 R-118). Given the width it has, the gaps grow equally up to GAP_MAX to fill it, and
    what is left centres the drawing. RTL mirrors the finished geometry. */
+import { inDev } from './dev-warning';
 
 /** one lifeline of a SequenceChart (its `lifelines`): a column for a party that sends or receives, such as an app, a
     service or a model API */
@@ -69,26 +70,25 @@ export function readSequence(lifelines: readonly SequenceLifeline[], messages: r
   const problems: string[] = [];
   const ls: SequenceLifeline[] = [], lIndex = new Map<string, number>();
   for (const l of lifelines) {
-    if (lIndex.has(l.id)) { problems.push(`a second lifeline "${l.id}" is left out`); continue; }
+    if (lIndex.has(l.id)) { inDev(() => problems.push(`a second lifeline "${l.id}" is left out`)); continue; }
     lIndex.set(l.id, ls.length); ls.push(l);
   }
   /* a group whose lifelines are not together: a divider at every change, and said */
-  const seen = new Set<string>();
-  ls.forEach((l, i) => {
-    const g = l.group;
-    if (g === undefined || g === ls[i - 1]?.group) return;
-    if (seen.has(g)) problems.push(`the lifelines of group "${g}" are not together`);
-    seen.add(g);
+  inDev(() => {
+    const seen = new Set<string>();
+    ls.forEach((l, i) => {
+      const g = l.group;
+      if (g === undefined || g === ls[i - 1]?.group) return;
+      if (seen.has(g)) problems.push(`the lifelines of group "${g}" are not together`);
+      seen.add(g);
+    });
   });
   const ids = new Set<string>();
   const rows = messages.map((m) => {
-    let why = '';
-    if (ids.has(m.id)) why = `a second message "${m.id}" is not drawn`;
-    else if (!lIndex.has(m.from) || !lIndex.has(m.to)) why = `message "${m.id}" names a lifeline that is not there; it is not drawn`;
-    else if (m.from === m.to) why = `message "${m.id}" goes to its own lifeline; it is not drawn`;
+    const again = ids.has(m.id), known = !again && lIndex.has(m.from) && lIndex.has(m.to), drawn = known && m.from !== m.to;
     ids.add(m.id);
-    if (why) problems.push(why);
-    return { message: m, drawn: !why };
+    if (!drawn) inDev(() => problems.push(again ? `a second message "${m.id}" is not drawn` : !known ? `message "${m.id}" names a lifeline that is not there; it is not drawn` : `message "${m.id}" goes to its own lifeline; it is not drawn`));
+    return { message: m, drawn };
   });
   const ms = rows.filter((r) => r.drawn).map((r) => r.message);
   const exchanges = new Map<string, SequenceMessage[]>();
