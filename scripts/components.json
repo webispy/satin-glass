@@ -1699,7 +1699,7 @@
    "suites": []
   },
   "Checkbox": {
-   "src": "selection.tsx:34-69",
+   "src": "selection.tsx:36-71",
    "category": "selection",
    "uses": [],
    "usedBy": [
@@ -2028,7 +2028,7 @@
    ]
   },
   "ChoiceList": {
-   "src": "selection.tsx:196-272",
+   "src": "selection.tsx:200-276",
    "category": "selection",
    "uses": [
     "CheckIcon",
@@ -7810,7 +7810,7 @@
    ]
   },
   "Radio": {
-   "src": "selection.tsx:126-146",
+   "src": "selection.tsx:130-150",
    "category": "selection",
    "uses": [],
    "usedBy": [],
@@ -7863,7 +7863,7 @@
    ]
   },
   "RadioGroup": {
-   "src": "selection.tsx:93-114",
+   "src": "selection.tsx:95-116",
    "category": "selection",
    "uses": [],
    "usedBy": [],
@@ -10318,7 +10318,7 @@
    "suites": []
   },
   "Switch": {
-   "src": "switch.tsx:38-327",
+   "src": "switch.tsx:40-329",
    "category": "controls",
    "uses": [],
    "usedBy": [],
@@ -21067,14 +21067,14 @@
   "selection.tsx": [
    {
     "name": "Checkbox",
-    "lines": "34-69",
+    "lines": "36-71",
     "owners": [
      "Checkbox"
     ]
    },
    {
     "name": "RadioContext",
-    "lines": "73",
+    "lines": "75",
     "owners": [
      "Radio",
      "RadioGroup"
@@ -21082,21 +21082,21 @@
    },
    {
     "name": "RadioGroup",
-    "lines": "93-114",
+    "lines": "95-116",
     "owners": [
      "RadioGroup"
     ]
    },
    {
     "name": "Radio",
-    "lines": "126-146",
+    "lines": "130-150",
     "owners": [
      "Radio"
     ]
    },
    {
     "name": "ChoiceList",
-    "lines": "196-272",
+    "lines": "200-276",
     "owners": [
      "ChoiceList"
     ]
@@ -21940,7 +21940,7 @@
   "switch.tsx": [
    {
     "name": "Switch",
-    "lines": "38-327",
+    "lines": "40-329",
     "owners": [
      "Switch"
     ]

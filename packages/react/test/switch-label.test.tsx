@@ -143,6 +143,13 @@ describe('a click on the words', () => {
   });
 });
 
+it('named by a <label for> of the app\'s: with the description, as the browser reads every label; an aria-labelledby at that label is the name alone (#853)', () => {
+  const { rerender } = render(<><label htmlFor="s" id="app">앱의 이름</label><Switch id="s" description="설명" /></>);
+  expect(screen.getByRole('switch', { name: '앱의 이름 설명', description: '설명' })).toBe(sw());
+  rerender(<><label htmlFor="s" id="app">앱의 이름</label><Switch id="s" description="설명" aria-labelledby="app" /></>);
+  expect(screen.getByRole('switch', { name: '앱의 이름', description: '설명' })).toBe(sw());
+});
+
 describe('a reset in the middle of the click on the words', () => {
   /* the browser clicks the switch once the click on the words has been all the way up: an app\'s handler comes between */
   const at = (reset: () => void, onChange: () => void, p = {}) => <div onClick={(e) => { if ((e.target as Element).tagName === 'SPAN') reset(); }}><form><Switch label="B" defaultChecked onChange={onChange} {...p} /></form></div>;
