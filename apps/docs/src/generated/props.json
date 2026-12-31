@@ -4635,7 +4635,7 @@
     "type": "((text: string, reason: ComboboxInputReason) => void)",
     "required": false,
     "default": null,
-    "description": "Called with the new text and why it changed: typed ('input'), a choice ('select'), the clear button ('clear'), or put back to the value's text ('restore')."
+    "description": "Called with the new text and why it changed: typed ('input'), a choice ('select'), the value cleared ('clear': the clear button, or pressing Enter or leaving after emptying the text), or put back to the value's text ('restore')."
    },
    {
     "name": "filter",
@@ -14838,7 +14838,7 @@
  "ComboboxInputReason": {
   "kind": "alias",
   "category": "selection",
-  "description": "Why a Combobox's text changed (onInputChange): typing ('input'), choosing an option ('select'), the clear button ('clear'), or a reset to the chosen value's text ('restore').",
+  "description": "Why a Combobox's text changed (onInputChange): typing ('input'), choosing an option ('select'), clearing the value ('clear': the clear button, or pressing Enter or leaving after emptying the text), or a reset to the chosen value's text ('restore').",
   "definition": "type ComboboxInputReason = 'input' | 'select' | 'clear' | 'restore'"
  },
  "ComboboxProps": {
