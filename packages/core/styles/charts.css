@@ -116,20 +116,20 @@
 .sg-sparkline__line { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1; }
 /* in-cell marks */
 .sg-barmeter { position: relative; display: inline-block; height: 4px; border-radius: var(--sg-radius-full); background: var(--sg-groove); box-shadow: var(--sg-depth-inset); overflow: hidden; vertical-align: middle; flex: none; --_c: var(--sg-label-secondary); }
-.sg-barmeter[data-tone="accent"] { --_c: var(--_hc, var(--sg-accent))var(--_std, var(--sg-accent-text)); }   /* the accent is about 2:1 on dark high contrast's groove; Meter too */
+.sg-barmeter[data-tone="accent"] { --_c: var(--_hc, var(--sg-accent-mark, var(--sg-accent)))var(--_std, var(--sg-accent-text)); }   /* the accent is about 2:1 on dark high contrast's groove; Meter too */
 .sg-barmeter[data-tone="success"] { --_c: var(--sg-success); }
 .sg-barmeter[data-tone="warning"] { --_c: var(--sg-warning); }
 .sg-barmeter[data-tone="danger"] { --_c: var(--sg-danger); }
-.sg-barmeter[data-tone="info"] { --_c: var(--sg-info, var(--sg-accent)); }
+.sg-barmeter[data-tone="info"] { --_c: var(--sg-info, var(--sg-accent-mark, var(--sg-accent))); }
 .sg-barmeter__fill { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: inherit; background: var(--_c); }   /* from the inline start, as wide as its share (a width, not a scale, which would squash the round end) */
 /* Meter (0.5): a value within a known range. The track is a groove (the path the value runs along), the fill flat,
    from the inline start; it changes at once (data, not a hand). Label and value above, the status line below */
-.sg-meter { display: grid; gap: 6px; min-width: 120px; --_c: var(--_hc, var(--sg-accent))var(--_std, var(--sg-accent-text)); }
+.sg-meter { display: grid; gap: 6px; min-width: 120px; --_c: var(--_hc, var(--sg-accent-mark, var(--sg-accent)))var(--_std, var(--sg-accent-text)); }
 .sg-meter[data-tone="neutral"] { --_c: var(--sg-label-secondary); }
 .sg-meter[data-tone="success"] { --_c: var(--sg-success); }
 .sg-meter[data-tone="warning"] { --_c: var(--sg-warning); }
 .sg-meter[data-tone="danger"] { --_c: var(--sg-danger); }
-.sg-meter[data-tone="info"] { --_c: var(--sg-info, var(--sg-accent)); }
+.sg-meter[data-tone="info"] { --_c: var(--sg-info, var(--sg-accent-mark, var(--sg-accent))); }
 .sg-meter__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-width: 0; }
 .sg-meter__label { min-width: 0; color: var(--sg-label); font-size: var(--sg-text-label-size); line-height: var(--sg-text-label-line); font-weight: var(--sg-text-label-weight); letter-spacing: var(--sg-text-label-tracking); }
 .sg-meter__value { flex: none; color: var(--sg-label-secondary); font-size: var(--sg-text-footnote-size); line-height: var(--sg-text-footnote-line); font-weight: 560; font-variant-numeric: tabular-nums; }
@@ -142,7 +142,7 @@
   .sg-meter__fill { background: Highlight; forced-color-adjust: none; }
 }
 .sg-interval { position: relative; display: inline-block; height: 14px; vertical-align: middle; flex: none; --_c: var(--sg-label-secondary); }
-.sg-interval[data-tone="accent"] { --_c: var(--_hc, var(--sg-accent))var(--_std, var(--sg-accent-text)); }
+.sg-interval[data-tone="accent"] { --_c: var(--_hc, var(--sg-accent-mark, var(--sg-accent)))var(--_std, var(--sg-accent-text)); }
 .sg-interval__track { position: absolute; left: 0; right: 0; top: 6.5px; height: 1px; background: var(--sg-separator-strong); }
 .sg-interval__ref { position: absolute; top: -2px; width: 1.5px; height: 18px; margin-left: -0.75px; background: var(--sg-label-tertiary); border-radius: var(--sg-radius-full); }
 .sg-interval__range { position: absolute; top: 4px; height: 6px; border-radius: var(--sg-radius-full); background: var(--_hc, color-mix(in srgb, var(--_c) 35%, transparent))var(--_std, var(--sg-surface)); box-shadow: var(--_hc, none)var(--_std, inset 0 0 0 1px var(--_c)); }
@@ -409,20 +409,20 @@
 button.sg-ribbonchart__row { min-height: 24px; cursor: pointer; } button.sg-ribbonchart__row:disabled { cursor: default; }
 .sg-ribbonchart__row[data-tone="carried"] { margin-block: 4px; background: var(--_carried); color: var(--_carried-ink); }
 .sg-ribbonchart__row[data-tone="returned"] { margin-top: 6px; background: var(--_returned); border-color: var(--sg-success); color: var(--sg-success-text); }
-.sg-ribbonchart__row[data-tone="added"] { margin-block: 2px; background: var(--_added); border-color: var(--sg-accent); }
+.sg-ribbonchart__row[data-tone="added"] { margin-block: 2px; background: var(--_added); border-color: var(--sg-accent-mark, var(--sg-accent)); }
 .sg-ribbonchart__row[data-tone="changed"] { margin-block: 2px; background: var(--_changed); border-color: var(--sg-warning); }
 /* pressed or pointed at, an inner line: another fill would part the row from its ribbon */
 @media (hover: hover) { button.sg-ribbonchart__row:hover:not(:disabled, [aria-expanded="true"]) { box-shadow: inset 0 0 0 1px var(--sg-separator-strong); } }
 button.sg-ribbonchart__row:active:not(:disabled) { box-shadow: inset 0 0 0 1.5px var(--sg-label-secondary); }
 .sg-ribbonchart__row:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }
-.sg-ribbonchart__row[aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--sg-accent); }
+.sg-ribbonchart__row[aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--sg-accent-mark, var(--sg-accent)); }
 /* narrow cards: the rows' colours alone, as bars */
 .sg-ribbonchart__header.is-compact { padding: 7px 10px 6px; border: 0; }
 .sg-ribbonchart__header + .sg-ribbonchart__row.is-compact { margin-top: 0; }
 .sg-ribbonchart__row.is-compact { padding: 5px 6px 5px 7px; padding-inline: 7px 6px; font-size: 12px; line-height: 15px; }
 .sg-ribbonchart__row.is-mark.is-compact { width: auto; height: 4px; margin: 0 8px 2px; padding: 0; border: 0; border-radius: var(--sg-radius-full); background: var(--sg-separator-strong); }
 .sg-ribbonchart__row.is-mark.is-compact[data-tone="carried"] { height: 10px; margin: 0 0 4px; border-radius: 0; background: var(--_carried); }
-.sg-ribbonchart__row.is-mark.is-compact[data-tone="added"] { background: var(--sg-accent); }
+.sg-ribbonchart__row.is-mark.is-compact[data-tone="added"] { background: var(--sg-accent-mark, var(--sg-accent)); }
 .sg-ribbonchart__row.is-mark.is-compact[data-tone="changed"] { background: var(--sg-warning); }
 .sg-ribbonchart__row.is-compact[data-tone="returned"] { margin-top: 4px; }
 .sg-ribbonchart__svg { position: absolute; top: 0; inset-inline-start: 0; z-index: 6; transform: scaleX(var(--_sg-flip, 1)); pointer-events: none; }   /* drawn in the reading direction */

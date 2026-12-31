@@ -12,6 +12,7 @@ import { glassClass } from './glass-class';
 import { cx, DirCtx, LangCtx, MessagesCtx, ProvidedCtx, mergeRefs, useMergedRefs, plainTone, themeAttrs, useClient, space } from './utils';
 import { createTheme } from './theme';
 import { addMessages, mergeMessages, messagesFor, wordsScope, type Messages, type MessagesOverride } from './words';
+export { accentTokens } from './accent-tokens';
 export { createTheme, type Messages, type MessagesOverride };
 
 /* ================================================================================================ Theme */
@@ -40,7 +41,8 @@ export type Theme = {
   /** the sheen on glass that follows a mouse or pen and, on pressable glass, gathers where you press with it
       (default true). Unset inherits from the outer theme */
   light?: boolean | undefined;
-  /** CSS variable overrides, e.g. { accent: '#0a7' } → --sg-accent */
+  /** CSS variable overrides, by token name without `--sg-`: { 'radius-md': '10px' } sets --sg-radius-md. For a brand
+      colour, accentTokens('#03c75a') gives every accent token */
   tokens?: Record<string, string>;
   /** motion personality: 'calm' | 'lively' (default) | 'playful'. Unset inherits from the MotionScope or theme outside */
   motion?: MotionName;

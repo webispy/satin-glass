@@ -2,6 +2,7 @@ import { palette, HUES, STEPS, type Hue, type Step } from './palette';
 import { rgba, toHex, contrast } from './color';
 
 export { palette, HUES, STEPS, contrast, rgba };
+export { accentTokens } from './accent';
 export type { Hue, Step };
 
 const p = palette;

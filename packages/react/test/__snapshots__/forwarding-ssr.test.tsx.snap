@@ -452,9 +452,9 @@ exports[`markup without extra props > SpanChart: client, React 19 1`] = `"<div><
 
 exports[`markup without extra props > SpanChart: server, React 19 1`] = `"<figure aria-label="Run" class="sg-chart sg-spanchart"><div class="sg-spanchart__frame"><div aria-hidden="true" class="sg-spanchart__corner"></div><div aria-hidden="true" class="sg-spanchart__axis"></div><div aria-hidden="true" class="sg-spanchart__lanes" style="height:32px"><div class="sg-spanchart__sizer"><div>Main</div></div><div class="sg-spanchart__lane" data-lane="0" style="transform:translateY(7px)" title="Main">Main</div></div><div aria-label="Run" class="sg-spanchart__plot" role="img" style="height:32px" tabindex="0"></div></div><div aria-live="polite" class="sg-visually-hidden"></div><div class="sg-visually-hidden"><table class="sg-spanchart__table"><caption>Run</caption><thead><tr><td></td><th scope="col">Lane</th><th scope="col">Start</th><th scope="col">End</th><th scope="col">Duration</th><th scope="col">Status</th></tr></thead><tbody><tr><th scope="row">Call</th><td>Main</td><td>0 seconds</td><td>1 second</td><td>1 second</td><td>Done</td></tr></tbody></table></div></figure>"`;
 
-exports[`markup without extra props > Sparkline: client, React 19 1`] = `"<div><div aria-label="Trend" class="sg-sparkline" role="img" style="height: 32px; color: var(--sg-accent);"></div></div>"`;
+exports[`markup without extra props > Sparkline: client, React 19 1`] = `"<div><div aria-label="Trend" class="sg-sparkline" role="img" style="height: 32px; color: var(--sg-accent-mark, var(--sg-accent));"></div></div>"`;
 
-exports[`markup without extra props > Sparkline: server, React 19 1`] = `"<div aria-label="Trend" class="sg-sparkline" role="img" style="height:32px;color:var(--sg-accent)"></div>"`;
+exports[`markup without extra props > Sparkline: server, React 19 1`] = `"<div aria-label="Trend" class="sg-sparkline" role="img" style="height:32px;color:var(--sg-accent-mark, var(--sg-accent))"></div>"`;
 
 exports[`markup without extra props > Spinner: client, React 19 1`] = `"<div><svg aria-label="Loading" class="sg-spinner" role="progressbar" style="--_s: 20px;" viewBox="0 0 24 24"><circle class="sg-spinner__track" cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="9" stroke-dasharray="18 100"></circle></svg></div>"`;
 

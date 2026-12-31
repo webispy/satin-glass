@@ -122,7 +122,7 @@ export const ListItem = /* @__PURE__ */ forwardRef<HTMLElement, ListItemProps>(f
   const trailingSlot = useSlotHistory(trailing);
   const content = (
     <>
-      {hasLeading && <span className={cx('sg-list-item__leading', plainLeading && 'sg-list-item__leading--plain')} style={tileColor ? ({ '--_tile': tileColor } as CSSProperties) : undefined} aria-hidden="true">{leading}</span>}
+      {hasLeading && <span className={cx('sg-list-item__leading', plainLeading && 'sg-list-item__leading--plain')} style={tileColor ? ({ '--_tile': tileColor, '--_tile-ink': '#fff' } as CSSProperties) : undefined} aria-hidden="true">{leading}</span>}
       <span className="sg-list-item__text">
         <span className="sg-list-item__title">{title}</span>
         {shownSlot(subtitle) && <span className="sg-list-item__subtitle">{subtitle}</span>}

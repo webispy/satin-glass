@@ -192,13 +192,16 @@ test('a finger: a tap shows a cut label whole and still chooses; a tap elsewhere
   await p.close();
 });
 
-test('forced colours: the chosen labels are Highlight', async ({ newPage }) => {
+test('forced colours: the chosen labels and arrows are Highlight, under a brand colour too', async ({ newPage }) => {
   const p = await open(newPage, 1280, '', { forcedColors: 'active' });
   const r = await p.locator(DEMO).evaluate((d) => {
+    d.style.setProperty('--sg-accent-mark', 'rgb(1, 2, 3)');
+    const line = d.querySelector('.sg-sequencechart__msg.is-chosen .sg-sequencechart__line');
     const lab = d.querySelector('.sg-sequencechart__item.is-chosen .sg-sequencechart__label');
     const probe = document.createElement('div'); probe.style.background = 'Highlight'; probe.style.forcedColorAdjust = 'none'; d.appendChild(probe); const want = getComputedStyle(probe).backgroundColor; probe.remove();
-    return { got: lab ? getComputedStyle(lab).backgroundColor : null, want };
+    return { got: lab ? getComputedStyle(lab).backgroundColor : null, line: line ? getComputedStyle(line).stroke : null, want };
   });
   check('a chosen label sits on Highlight', r.got === r.want, JSON.stringify(r));
+  check('a chosen message\'s arrow is Highlight', r.line === r.want, JSON.stringify(r));
   await p.close();
 });

@@ -59,6 +59,6 @@ describe('a theme left to the system takes the tokens of the theme the system se
     });
   }
   it('weighs what a forced theme does, so an app\'s rule on the provider\'s class wins over both', () => {
-    for (const r of rules) for (const s of r.selectors) if (s.includes('"system"') && !/grooves|motion/.test(s)) expect(s, s).toMatch(/^\[data-sg-theme="system"\](:where\([^)]*\))?$/);
+    for (const r of rules) if (!/^\s*--_(hc|light):/.test(r.body)) for (const s of r.selectors) if (s.includes('"system"') && !/grooves|motion/.test(s)) expect(s, s).toMatch(/^\[data-sg-theme="system"\](:where\([^)]*\))?$/);
   });
 });

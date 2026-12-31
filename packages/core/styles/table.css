@@ -154,7 +154,7 @@
 .sg-table .sg-table__resize.sg-table__resize:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); border-radius: var(--sg-radius-xs); }
 .sg-table__keep { position: absolute; top: 0; inset-inline-start: 0; height: 1px; pointer-events: none; }
 /* the line down the table at the edge being dragged; it follows the hand, with no motion of its own */
-.sg-table__guide { position: absolute; top: 0; z-index: 1001; width: 2px; margin-left: -1px; background: var(--sg-accent); pointer-events: none; }
+.sg-table__guide { position: absolute; top: 0; z-index: 1001; width: 2px; margin-left: -1px; background: var(--sg-accent-mark, var(--sg-accent)); pointer-events: none; }
 .sg-popover .sg-table__width { display: flex; flex-direction: column; gap: 10px; }
 .sg-table__width-name { font-size: var(--sg-text-subhead-size); font-weight: 600; }
 .sg-table__width-row { display: flex; align-items: center; gap: 8px; }
@@ -230,7 +230,7 @@
 .sg-table tbody td.sg-table__empty { height: auto; padding: 0; white-space: normal; }
 .sg-table .sg-table__busy td { position: sticky; top: var(--_head-h, 0px); z-index: 6; height: 0; padding: 0; overflow: visible; background: none; }
 .sg-table__busy span { position: absolute; left: 0; right: 0; top: -2px; height: 2px; overflow: hidden; background: var(--sg-accent-soft); }
-.sg-table__busy span::after { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; width: var(--_rm-full, 30%); background: var(--sg-accent); transform: var(--_rm-none, translateX(calc(-100% * var(--_sg-flip, 1)))); animation: var(--_rm-pulse, sg-indeterminate-busy 1.3s cubic-bezier(0.45, 0, 0.2, 1) infinite); }
+.sg-table__busy span::after { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; width: var(--_rm-full, 30%); background: var(--sg-accent-mark, var(--sg-accent)); transform: var(--_rm-none, translateX(calc(-100% * var(--_sg-flip, 1)))); animation: var(--_rm-pulse, sg-indeterminate-busy 1.3s cubic-bezier(0.45, 0, 0.2, 1) infinite); }
 @keyframes sg-indeterminate-busy { to { transform: translateX(calc(340% * var(--_sg-flip, 1))); } }   /* a 30 % bar from just off the start edge to just off the end */
 .sg-table tbody tr:where(.sg-table > table > tbody > *) { transition: opacity var(--sg-duration-base) ease; }   /* on the base rule: rows fade back when loading ends, too */
 /* the row holding the focus stays whole: dimmed, its focus ring fell to 1.95:1 on a selected row (#286) */
@@ -300,11 +300,11 @@
 /* the bar: BarMeter's look (a 4 px groove, a flat fill from the inline start, as wide as its share), narrowing with
    its slot */
 .sg-table__meter-track { position: relative; display: block; flex: 1 1 0; min-width: 0; height: 4px; margin-inline-end: var(--_mt-gap); border-radius: var(--sg-radius-full); background: var(--sg-groove); box-shadow: var(--sg-depth-inset); overflow: hidden; --_c: var(--sg-label-secondary); }
-.sg-table__meter-track[data-tone="accent"] { --_c: var(--sg-accent); }
+.sg-table__meter-track[data-tone="accent"] { --_c: var(--sg-accent-mark, var(--sg-accent)); }
 .sg-table__meter-track[data-tone="success"] { --_c: var(--sg-success); }
 .sg-table__meter-track[data-tone="warning"] { --_c: var(--sg-warning); }
 .sg-table__meter-track[data-tone="danger"] { --_c: var(--sg-danger); }
-.sg-table__meter-track[data-tone="info"] { --_c: var(--sg-info, var(--sg-accent)); }
+.sg-table__meter-track[data-tone="info"] { --_c: var(--sg-info, var(--sg-accent-mark, var(--sg-accent))); }
 .sg-table__meter-fill { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: inherit; background: var(--_c); }
 /* a px slot cut down to a sliver shows nothing rather than a stub: the bar below 12 px (its slot below 20 px with
    the gap), unless the meter's own width is that short (data-short-bar); the secondary text below 20 px, where not
@@ -412,7 +412,7 @@
    and the soft highlight tint of a table's chosen rows. A leaf that cannot be picked keeps the
    box's room, so its label lines up with its neighbours'; a branch does not: its icon stays by its chevron (#609 R-235) */
 .sg-tree__box, .sg-tree__box.sg-check__box { flex: none; width: 22px; height: 22px; margin-block: -1px; }   /* on the 20 px line: the row stays 36 */
-.sg-tree__item[aria-selected="true"] > .sg-tree__row > .sg-check__box { background: var(--sg-accent); box-shadow: inset 0 0 0 1.5px var(--sg-accent); }
+.sg-tree__item[aria-selected="true"] > .sg-tree__row > .sg-check__box { background: var(--sg-accent-mark, var(--sg-accent)); box-shadow: inset 0 0 0 1.5px var(--sg-accent-mark, var(--sg-accent)); }
 .sg-tree__item[aria-selected="true"] > .sg-tree__row > .sg-check__box .sg-check__tick { stroke-dashoffset: var(--_rm-zero, 3); opacity: 1; transition: var(--_rm-fade-t, opacity 0s, stroke-dashoffset var(--sg-spring-snappy-duration) var(--sg-spring-snappy)); }
 .sg-tree__list[aria-multiselectable="true"] .sg-tree__item[aria-selected="true"] > .sg-tree__row { background-color: color-mix(in srgb, var(--sg-accent) 9%, transparent); }
 /* unavailable: dimmed, the chevron kept (it still opens) */
