@@ -37,7 +37,10 @@ const rules = [], conditional = new Map();
 postcss.parse(read(CSS), { from: CSS }).walkRules((rule) => {
   if (rule.parent.type === 'rule') stop(`${CSS}: \`${rule.selector}\` is nested in \`${rule.parent.selector}\`, which this script does not read`);
   if (rule.parent.type !== 'root') { rule.walkDecls(/^--sg-/, (d) => { conditional.set(d.prop, `@${rule.parent.name} ${rule.parent.params}`); }); return; }
-  rules.push({ selectors: rule.selectors, decls: rule.nodes.filter((n) => n.type === 'decl') });
+  const decls = rule.nodes.filter((n) => n.type === 'decl');
+  /* the private flags that say which theme is drawn (--_hc, --_light …) and a token left unset hold no value to list */
+  if (rule.selector.startsWith(':where(') && decls.every((d) => d.prop.startsWith('--_') || d.value === 'initial')) return;
+  rules.push({ selectors: rule.selectors, decls });
 });
 const names = [];
 for (const { decls } of rules) for (const d of decls) if (d.prop.startsWith('--sg-') && !names.includes(d.prop)) names.push(d.prop);

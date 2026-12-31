@@ -252,7 +252,7 @@ export const ChoiceList = /* @__PURE__ */ forwardRef(function ChoiceList<T exten
               aria-labelledby={`${id}-l`} aria-describedby={described}
               tabIndex={multiple ? (o.disabled ? -1 : 0) : i === tabStop ? 0 : -1}
               className="sg-list-item sg-list-item--action sg-choice" onClick={() => pick(o)}>
-              {o.icon && <span className={cx('sg-list-item__leading', o.plainIcon && 'sg-list-item__leading--plain')} style={o.tileColor && !o.plainIcon ? ({ '--_tile': o.tileColor } as CSSProperties) : undefined} aria-hidden="true">{o.icon}</span>}
+              {o.icon && <span className={cx('sg-list-item__leading', o.plainIcon && 'sg-list-item__leading--plain')} style={o.tileColor && !o.plainIcon ? ({ '--_tile': o.tileColor, '--_tile-ink': '#fff' } as CSSProperties) : undefined} aria-hidden="true">{o.icon}</span>}
               <span className="sg-list-item__text">
                 <span id={`${id}-l`} className="sg-list-item__title">{o.label}</span>
                 {hasDescription && <span id={`${id}-d`} className="sg-list-item__subtitle">{o.description}</span>}

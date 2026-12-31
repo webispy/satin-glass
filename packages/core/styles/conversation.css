@@ -245,7 +245,7 @@
 .sg-attachment__track { position: absolute; inset-inline: calc(var(--_nest) + 36px + 10px) calc(2 * var(--_nest)); inset-block-end: 4px; margin-block-end: clamp(-2px, (100% - var(--_stack) + 0.5px) * 999, 0px); block-size: 3px; border-radius: var(--sg-radius-full); background: var(--_hc, var(--sg-groove))var(--_std, var(--sg-surface)); box-shadow: var(--_hc, none)var(--_std, inset 0 0 0 1px var(--sg-separator-strong)); overflow: hidden; pointer-events: none; }
 /* --_p, the amount drawn, is driven by a JS spring (Progress's: it keeps its speed when the amount ticks, §7) */
 .sg-attachment__fill {
-  position: absolute; inset: 0; background: var(--_hc, var(--sg-accent))var(--_std, var(--sg-accent-text));   /* the accent itself is too dark on dark high contrast's surface */
+  position: absolute; inset: 0; background: var(--_hc, var(--sg-accent-mark, var(--sg-accent)))var(--_std, var(--sg-accent-text));   /* the accent itself is too dark on dark high contrast's surface */
   transform: scaleX(var(--_p, 0)); transform-origin: var(--_sg-start, left) center;
 }
 /* no amount: a part of the bar travels from the start to the end (reduced motion: the whole bar pulses in place) */
@@ -292,7 +292,7 @@
    hairline, the reason in the text colour, the attachment limit's fill in the accent text colour (the accent is
    2:1 on dark high contrast's groove, #302) and an edge in it on a Send that cannot be used; forced colours: system outlines on the card and the button, and the
    system's focus colour around the card while the field has the focus. */
-:where(:root, [data-sg-theme]) { --_composer-edge: var(--_hc, var(--sg-separator))var(--_std, var(--sg-separator-strong)); --_composer-reason: var(--_hc, var(--sg-label-secondary))var(--_std, var(--sg-label)); --_composer-limit: var(--_hc, var(--sg-accent))var(--_std, var(--sg-accent-text)); --_composer-send-edge: var(--_hc, transparent)var(--_std, var(--sg-accent-text)); }
+:where(:root, [data-sg-theme]) { --_composer-edge: var(--_hc, var(--sg-separator))var(--_std, var(--sg-separator-strong)); --_composer-reason: var(--_hc, var(--sg-label-secondary))var(--_std, var(--sg-label)); --_composer-limit: var(--_hc, var(--sg-accent-mark, var(--sg-accent)))var(--_std, var(--sg-accent-text)); --_composer-send-edge: var(--_hc, transparent)var(--_std, var(--sg-accent-text)); }
 /* the ledge, a layer behind the card (below it, above the page): in light the fill's tint over the surface, a shade
    darker than the card; in dark, where height is told by light, between the page and the card, darker than the card
    (the fill over the surface would be lighter: a layer above it) */
@@ -313,7 +313,7 @@
    inherited, so what stands in the card has the browser's back; a control's own cursor, or an app's, is over both */
 :where(.sg-composer:not(:has(> .sg-composer__body > .sg-composer__field textarea:disabled))) { cursor: text; }
 :where(.sg-composer__ledge, .sg-composer__tray-list > *, .sg-composer__controls-list > *, .sg-composer__bar > :not(.sg-composer__controls), .sg-composer__send) { cursor: auto; }
-.sg-composer[data-dropping] { outline: 2px dashed var(--sg-accent); outline-offset: -2px; }
+.sg-composer[data-dropping] { outline: 2px dashed var(--sg-accent-mark, var(--sg-accent)); outline-offset: -2px; }
 .sg-composer__tray { --_fade-s: 0px; --_fade-e: 0px; min-width: 0; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; border-radius: var(--_sg-composer-inner); }
 .sg-composer__tray::-webkit-scrollbar { display: none; }
 .sg-composer__tray:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }
@@ -382,7 +382,7 @@
 .sg-composer__limit-words { white-space: normal; }
 .sg-composer__limit-words::after { content: "·"; margin-inline-start: 6px; }
 .sg-composer__limit-track { position: relative; display: block; flex: none; block-size: 4px; inline-size: 40px; margin-inline-start: 2px; border-radius: var(--sg-radius-full); background: var(--sg-groove); box-shadow: var(--sg-depth-inset); overflow: hidden; }
-.sg-composer__limit-fill { display: block; block-size: 100%; border-radius: inherit; background: var(--_composer-limit, var(--sg-accent)); }
+.sg-composer__limit-fill { display: block; block-size: 100%; border-radius: inherit; background: var(--_composer-limit, var(--sg-accent-mark, var(--sg-accent))); }
 .sg-composer__limit[data-state="over"] { color: var(--sg-danger-text); }
 .sg-composer__limit[data-state="over"] .sg-composer__limit-fill { background: var(--sg-danger); }
 /* 'scroll': Attach at the start; the app's controls in one line that scrolls sideways (core's overflow strip: the

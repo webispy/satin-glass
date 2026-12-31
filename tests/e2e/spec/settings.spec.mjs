@@ -7,6 +7,7 @@
 //   · reduce transparency reaches portals: a menu opened with it on is solid, with no backdrop blur
 //   · depth by role: floating dense glass vs an overlay, a light handle in every theme, a selection outline in high
 //     contrast
+//   · a brand colour's tokens (accentTokens) give each theme its own shade, forced or the system's
 //   · tokens reach the controls: a control text role and a spacing step changed by a theme change buttons, labels,
 //     Stack
 // usage: node tests/e2e/run.mjs with E2E_FILES=spec/settings.spec.mjs; or by hand against a served docs build:
@@ -31,6 +32,7 @@
 // scroll, a click, a resize or the language chosen (150 to 600 ms), until the page is still. None kept. The page errors
 // of every test are checked together at the end of the run (line-reporter.mjs).
 import { test, check, skip, withQ, engine, pw, hook } from '../fixtures.mjs';
+import { accentTokens } from '../../../packages/tokens/dist/index.js';
 
 /* Q's theme and transparency left out where the page's own settings are read (or painted colours), its theme where
    the test names one */
@@ -380,6 +382,42 @@ test('high contrast is decided at the nearest boundary', async ({ newPage }) => 
   const d = unlike(await look(q, ['dark']), await look(q, []));
   check('the system\'s dark scheme with no theme: every part as under dark', d.length === 0, JSON.stringify(d.slice(0, 2)));
   await q.close();
+});
+
+/* ---------------------------------------------------------------- one brand colour (accentTokens, #890) */
+test('a brand colour is right in every theme, the system\'s included', async ({ newPage }) => {
+  const p = await newPage({ viewport: { width: 800, height: 600 } });
+  await go(p, `${pw.GALLERY}/${withQ('', PAINT)}#/overview`, 500);
+  const tokens = accentTokens('#fee500');
+  /* the browser's own answer for each value, on an element of the theme */
+  const read = (attrs, own = tokens) => p.evaluate(([a, t]) => {
+    const d = document.createElement('div'); d.className = 'sg-root';
+    for (const [k, v] of Object.entries(a)) d.setAttribute(k, v);
+    for (const [k, v] of Object.entries(t)) d.style.setProperty(`--sg-${k}`, v);
+    const button = (attr = '') => `<button class="sg-button sg-button--filled" ${attr}>A</button>`, sw = '<button class="sg-switch" aria-checked="true"></button>';
+    d.innerHTML = `${button()}${sw}${button('data-tone="danger"')}<div style="--sg-accent: rgb(1, 2, 3)">${button()}${sw}</div><div class="sg-root" data-sg-theme="light">${button()}${sw}</div>`;
+    document.body.append(d);
+    const face = (e) => getComputedStyle(e).backgroundColor, ink = (e) => getComputedStyle(e).color, on = (e) => getComputedStyle(e, '::after').backgroundColor;
+    const [one, danger, wrapped, inner] = d.querySelectorAll('.sg-button'), [mark, wrappedMark, innerMark] = d.querySelectorAll('.sg-switch');
+    const r = { face: face(one), ink: ink(one), mark: on(mark), danger: ink(danger), wrapped: face(wrapped), wrappedMark: on(wrappedMark), inner: face(inner), innerMark: on(innerMark), ring: getComputedStyle(d).getPropertyValue('--sg-focus-ring').trim() };
+    d.remove(); return r;
+  }, [attrs, own]);
+  const forced = {};
+  for (const t of ['light', 'dark', 'light-hc', 'dark-hc']) forced[t] = await read({ 'data-sg-theme': t });
+  const YELLOW = 'rgb(254, 229, 0)', { light, dark } = forced;
+  check('light and dark: the filled button is the brand under black; the switch is it on a dark page, a stronger shade on a light one', [light, dark].every((r) => r.face === YELLOW && r.ink === 'rgb(0, 0, 0)') && dark.mark === YELLOW && light.mark !== YELLOW, JSON.stringify([light, dark]));
+  check('high contrast: a deep shade under white, a black ring in light and a white one in dark', ['light-hc', 'dark-hc'].every((t) => forced[t].face !== YELLOW && forced[t].ink === 'rgb(255, 255, 255)') && forced['light-hc'].ring === '#000000' && forced['dark-hc'].ring === '#ffffff', JSON.stringify([forced['light-hc'], forced['dark-hc']]));
+  const all = Object.values(forced);
+  check('a destructive button keeps white text; an accent set below the theme is followed; a theme inside starts with the built-in accent, its marks too', all.every((r) => r.danger === 'rgb(255, 255, 255)' && r.wrapped === 'rgb(1, 2, 3)' && r.inner === r.innerMark && r.inner === 'rgb(85, 95, 241)'), JSON.stringify(all.map((r) => [r.danger, r.wrapped, r.inner, r.innerMark])));
+  const plain = await read({ 'data-sg-theme': 'light' }, {});
+  check('without a brand, the marks follow an accent set on a part below the theme', plain.wrappedMark === 'rgb(1, 2, 3)' && plain.mark === plain.face, JSON.stringify(plain));
+  /* left to the system: the same as the theme it selects */
+  const system = [];
+  for (const [t, colorScheme, contrast] of [['light', 'light', 'no-preference'], ['dark', 'dark', 'no-preference'], ['light-hc', 'light', 'more'], ['dark-hc', 'dark', 'more']]) {
+    await p.emulateMedia({ colorScheme, contrast });
+    if (await p.evaluate((q) => matchMedia(q).matches, `(prefers-contrast: ${contrast})`)) system.push([t, JSON.stringify(await read({ 'data-sg-theme': 'system', 'data-sg-mode': 'system', 'data-sg-contrast': 'system' })) === JSON.stringify(forced[t])]);
+  }
+  check('left to the system, it is what the theme the system selects has', system.length >= 2 && system.every(([, same]) => same), JSON.stringify(system));
 });
 
 /* ---------------------------------------------------------------- depth by role (design-language.md 8) */

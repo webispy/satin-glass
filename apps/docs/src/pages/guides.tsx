@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Banner, Button, Code, Link, Menu, MenuItem, Switch, Text, ThemeProvider, createTheme, useTheme } from '@satin-glass/react';
+import { Badge, Banner, Button, Checkbox, Code, Link, Menu, MenuItem, SegmentedControl, Slider, Switch, Tabs, Text, TextField, ThemeProvider, accentTokens, createTheme, useTheme } from '@satin-glass/react';
 import { Demo, Snippet, Page, Section } from '../shared';
 import { L, useT } from '../i18n';
 import { useSite } from '../frame';
@@ -189,7 +189,7 @@ function useThemeOptions() {
     ['composerControlsOverflow', `'scroll' | 'wrap'`, `'scroll'`, t({ en: <>What a <code>Composer</code> does with controls that do not fit beside its buttons: keeps them on one line that scrolls, or wraps them. A Composer's own <code>controlsOverflow</code> wins.</>, ko: <><code>Composer</code>의 컨트롤이 버튼 옆에 다 들어가지 않을 때 한 줄로 두고 스크롤할지, 다음 줄로 넘길지 정합니다. Composer에 직접 준 <code>controlsOverflow</code>가 우선합니다.</> })],
     ['locale', 'string', `'en-US'`, t({ en: 'The language, a BCP 47 tag: how dates, times and numbers are written, how text sorts, and the words components write themselves.', ko: '언어(BCP 47 태그): 날짜·시간·숫자 표기, 텍스트 정렬, 컴포넌트 내장 문구의 언어.' })],
     ['messages', 'MessagesOverride', '–', t({ en: <>The words components write themselves, for a language other than English or Korean, or to reword some: any part of the table, word by word (<code>{"{ cancel: 'キャンセル', time: { done: '完了' } }"}</code>). A component's own <code>labels</code> win.</>, ko: <>컴포넌트 내장 문구. 영어·한국어가 아닌 언어이거나 일부 문구를 바꿀 때, 필요한 문구만 하나씩 넣습니다(<code>{"{ cancel: 'キャンセル', time: { done: '完了' } }"}</code>). 컴포넌트의 <code>labels</code>가 우선합니다.</> })],
-    ['tokens', 'Record<string, string>', '–', t({ en: <>CSS variables to override: <code>{'{ accent: \'#0a7\' }'}</code> sets <code>--sg-accent</code>.</>, ko: <>바꿀 CSS 변수: <code>{'{ accent: \'#0a7\' }'}</code>는 <code>--sg-accent</code>를 바꿉니다.</> })],
+    ['tokens', 'Record<string, string>', '–', t({ en: <>CSS variables to override: <code>{"{ 'radius-md': '10px' }"}</code> sets <code>--sg-radius-md</code>. For a brand colour, use <code>accentTokens</code> (below).</>, ko: <>바꿀 CSS 변수: <code>{"{ 'radius-md': '10px' }"}</code>는 <code>--sg-radius-md</code>를 바꿉니다. 브랜드 색에는 아래의 <code>accentTokens</code>를 쓰세요.</> })],
   ] as const;
 }
 
@@ -212,6 +212,39 @@ function NestedTheme() {
           <MenuItem onClick={() => setOpen(false)}>{t({ en: 'Rename', ko: '이름 바꾸기' })}</MenuItem>
           <MenuItem onClick={() => setOpen(false)}>{t({ en: 'Duplicate', ko: '복제' })}</MenuItem>
         </Menu>
+      </ThemeProvider>
+    </Demo>
+  );
+}
+
+/* a brand colour through the accent family: a middle one, one too pale for a white page and one too dark for a dark one */
+const BRANDS = { green: '#03c75a', yellow: '#fee500', blue: '#3617ce' };
+const BRAND_THEMES = { green: createTheme({ tokens: accentTokens(BRANDS.green) }), yellow: createTheme({ tokens: accentTokens(BRANDS.yellow) }), blue: createTheme({ tokens: accentTokens(BRANDS.blue) }) };
+function BrandTheme() {
+  const t = useT();
+  const [brand, setBrand] = useState<keyof typeof BRANDS>('green');
+  const [tab, setTab] = useState('day');
+  return (
+    <Demo data-demo="brand-theme">
+      <SegmentedControl aria-label={t({ en: 'Brand colour', ko: '브랜드 색' })} value={brand} onChange={setBrand}
+        options={[{ value: 'green', label: t({ en: 'Green', ko: '초록' }) }, { value: 'yellow', label: t({ en: 'Yellow', ko: '노랑' }) }, { value: 'blue', label: t({ en: 'Blue', ko: '파랑' }) }]} />
+      <ThemeProvider theme={BRAND_THEMES[brand]} style={{ flex: '1 1 100%', display: 'grid', gap: 16, padding: 16, borderRadius: 'var(--sg-radius-lg)', boxShadow: 'inset 0 0 0 1px var(--sg-separator)' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
+          <Button variant="filled">{t({ en: 'Save', ko: '저장' })}</Button>
+          <Button>{t({ en: 'Preview', ko: '미리 보기' })}</Button>
+          <Button variant="plain">{t({ en: 'Cancel', ko: '취소' })}</Button>
+          <Button variant="filled" tone="danger">{t({ en: 'Delete', ko: '삭제' })}</Button>
+          <Badge tone="accent">3</Badge>
+          <Text variant="body"><Link href="#/guide/theming">{t({ en: 'Read more', ko: '자세히 보기' })}</Link></Text>
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16 }}>
+          <Switch defaultChecked aria-label={t({ en: 'Notifications', ko: '알림' })} />
+          <Checkbox defaultChecked label={t({ en: 'Weekly report', ko: '주간 보고서' })} />
+          <Slider defaultValue={60} aria-label={t({ en: 'Volume', ko: '음량' })} style={{ flex: '1 1 160px' }} />
+        </div>
+        <Tabs aria-label={t({ en: 'Period', ko: '기간' })} value={tab} onChange={setTab}
+          items={[{ value: 'day', label: t({ en: 'Day', ko: '일' }) }, { value: 'week', label: t({ en: 'Week', ko: '주' }) }]} />
+        <TextField label={t({ en: 'Name', ko: '이름' })} />
       </ThemeProvider>
     </Demo>
   );
@@ -250,9 +283,9 @@ const theme = createTheme({ reduceMotion: true, reduceTransparency: true, motion
             ko={<><Code>theme</Code>도 생략할 수 있습니다. 앱의 맨 바깥을 <Code>{'<ThemeProvider>'}</Code>로만 감싸면 시스템 설정을 따르고 내장 문구는 영어로 나옵니다.</>} /></p>
           <p><L en={<>A theme can be made while rendering. If every setting is the same as before, nothing inside renders again on its account. <Code>tokens</Code> and <Code>messages</Code> are compared as objects, not by what they hold, so keep them outside the component or in <Code>useMemo</Code>: written in place, they make a new theme on every render, and every component that reads the theme renders again.</>}
             ko={<>테마는 렌더링 중에 만들어도 됩니다. 모든 설정이 이전과 같으면 테마 때문에 안쪽이 다시 렌더링되지 않습니다. 단, <Code>tokens</Code>와 <Code>messages</Code>는 내용이 아니라 같은 객체인지를 비교하므로 컴포넌트 밖이나 <Code>useMemo</Code>에 두세요. 렌더링할 때마다 객체를 새로 만들면 매번 새 테마가 되어, 테마를 읽는 컴포넌트가 모두 다시 렌더링됩니다.</>} /></p>
-          <Snippet lang="tsx">{`import { ThemeProvider, createTheme } from '@satin-glass/react';
+          <Snippet lang="tsx">{`import { ThemeProvider, accentTokens, createTheme } from '@satin-glass/react';
 
-const tokens = { accent: '#0a7a5c', 'on-accent': '#fff' };   // one object, kept
+const tokens = accentTokens('#03c75a');   // one object, kept
 
 function App({ dark }: { dark: boolean }) {
   return <ThemeProvider theme={createTheme({ mode: dark ? 'dark' : 'light', tokens })}>{/* … */}</ThemeProvider>;
@@ -320,7 +353,27 @@ export const theme = createTheme({ locale: 'ja-JP', messages: ja });`}</Snippet>
         <div className="guide">
           <p><L en={<>Every colour, radius, space, shadow and spring is a CSS variable named <Code>--sg-…</Code>. To change some, name them in the theme's <Code>tokens</Code>, without the <Code>--sg-</Code>. They apply to the provider and to the menus and dialogs opened from it.</>}
             ko={<>색·반경·간격·그림자·스프링은 모두 <Code>--sg-…</Code> 이름의 CSS 변수입니다. 바꿀 변수는 <Code>--sg-</Code>를 뺀 이름으로 테마의 <Code>tokens</Code>에 적습니다. 그 프로바이더와 거기서 연 메뉴·대화상자에 적용됩니다.</>} /></p>
-          <Snippet lang="tsx">{`createTheme({ tokens: { accent: '#0a7a5c', 'on-accent': '#fff' } });`}</Snippet>
+          <Snippet lang="tsx">{`createTheme({ tokens: { 'radius-md': '10px' } });`}</Snippet>
+          <p><L en={<>The accent is more than one colour: a button has a shade at rest, hovered and pressed, and tints, text, links and the focus ring have their own, which vary with the theme. <Code>accentTokens</Code> works them all out from your brand colour. Call it outside the component, or keep its result in <Code>useMemo</Code>.</>}
+            ko={<>강조색은 한 가지 색이 아닙니다. 버튼의 기본·호버·누름 상태, 틴트, 텍스트, 링크, 포커스 링이 저마다 다른 색을 쓰고, 테마에 따라서도 달라집니다. <Code>accentTokens</Code>는 브랜드 색 하나로 이 색들을 모두 만듭니다. 컴포넌트 밖에서 호출하거나 결과를 <Code>useMemo</Code>에 두세요.</>} /></p>
+          <Snippet lang="tsx">{`import { ThemeProvider, accentTokens, createTheme } from '@satin-glass/react';
+
+const theme = createTheme({ tokens: accentTokens('#03c75a') });   // right in light, dark and high contrast
+
+<ThemeProvider theme={theme}>{/* the app */}</ThemeProvider>`}</Snippet>
+          <BrandTheme />
+          <ul>
+            <li><L en={<>The colour is written <Code>#rgb</Code> or <Code>#rrggbb</Code>. Anything else warns in the console and keeps the built-in accent.</>}
+              ko={<>색은 <Code>#rgb</Code>나 <Code>#rrggbb</Code>로 적습니다. 다른 형식이면 콘솔에 경고를 남기고 기본 강조색을 그대로 씁니다.</>} /></li>
+            <li><L en={<>In light and dark, filled buttons and accent badges have exactly your colour, under white or black text, whichever is readable. A switch, a tick, the circle of a chosen day and a tab's line show a state by colour, without text, so where your colour is too close to the background (yellow on white, a deep blue on a dark page), these take a darker or lighter shade of it, <Code>accent-mark</Code>. High contrast uses a deep shade throughout.</>}
+              ko={<>라이트와 다크에서 채운 버튼과 강조색 배지는 지정한 색을 그대로 쓰고, 글자는 흰색과 검은색 중 잘 읽히는 쪽을 씁니다. 스위치, 체크 표시, 고른 날짜의 원, 탭의 선은 글자 없이 색으로 상태를 나타냅니다. 그래서 지정한 색이 배경과 비슷하면(흰 배경의 노란색, 어두운 배경의 짙은 파란색) 그보다 더 진하거나 밝은 색(<Code>accent-mark</Code>)을 씁니다. 고대비에서는 모두 짙은 색을 씁니다.</>} /></li>
+            <li><L en={<>Text has a contrast of at least 4.5:1 (7:1 in high contrast) on the library's own backgrounds. If you change those too, check it again.</>}
+              ko={<>텍스트는 라이브러리의 기본 배경에서 대비가 4.5:1(고대비에서는 7:1) 이상입니다. 배경색도 바꾼다면 대비를 다시 확인하세요.</>} /></li>
+            <li><L en={<>The colours of chart series (<Code>chart-1</Code> to <Code>chart-6</Code>) stay: they are chosen as a set. To use your colour for the first series, set <Code>{"'chart-1'"}</Code> and check that it stands apart from the second.</>}
+              ko={<>차트 계열 색(<Code>chart-1</Code>~<Code>chart-6</Code>)은 서로 구별되도록 한 벌로 고른 것이라 바뀌지 않습니다. 첫 번째 계열에 브랜드 색을 쓰려면 <Code>{"'chart-1'"}</Code>을 따로 지정하고, 두 번째 계열과 구별되는지 확인하세요.</>} /></li>
+            <li><L en={<>To change one of the accent's tokens, set it after the rest: <Code>{"{ ...accentTokens('#03c75a'), 'focus-ring': '#808080' }"}</Code>. A value set this way is the same in every theme, so check it in light and in dark.</>}
+              ko={<>강조색 토큰 중 하나만 바꾸려면 <Code>{"{ ...accentTokens('#03c75a'), 'focus-ring': '#808080' }"}</Code>처럼 뒤에 적습니다. 이렇게 넣은 값은 모든 테마에서 같으므로 라이트와 다크에서 모두 확인하세요.</>} /></li>
+          </ul>
           <p><L en={<>In CSS, where you set a variable decides whether it takes effect. Each provider sets the semantic colours, shadows and depth again for its own theme, and springs again for its motion, so a value for one of these on <Code>:root</Code> stops at the provider. These are set on <Code>:root</Code> alone, and a value there reaches the whole page:</>}
             ko={<>CSS로 바꿀 때는 어디에 지정하느냐에 따라 적용 여부가 달라집니다. 프로바이더마다 시맨틱 컬러, 그림자, 깊이는 자기 테마에 맞게, 스프링은 자기 모션 설정에 맞게 다시 지정하므로, 이 값을 <Code>:root</Code>에서 바꾸면 프로바이더 안에는 적용되지 않습니다. 다음 값은 <Code>:root</Code>에만 있어서, 거기서 바꾸면 페이지 전체에 적용됩니다.</>} /></p>
           <ul>

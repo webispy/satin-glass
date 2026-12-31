@@ -29,7 +29,7 @@
 }
 /* "part chosen" is a checkbox's: a radio is :indeterminate too while no radio of its group is chosen (a RadioGroup
    with no value), and must not look chosen then. :where keeps the weight the high-contrast ring below is set against */
-.sg-check__input:checked + .sg-check__box, .sg-check__input:where([type="checkbox"]):indeterminate + .sg-check__box { background: var(--sg-accent); box-shadow: inset 0 0 0 1.5px var(--sg-accent); }
+.sg-check__input:checked + .sg-check__box, .sg-check__input:where([type="checkbox"]):indeterminate + .sg-check__box { background: var(--sg-accent-mark, var(--sg-accent)); box-shadow: inset 0 0 0 1.5px var(--sg-accent-mark, var(--sg-accent)); }
 .sg-check__input:checked:focus-visible + .sg-check__box, .sg-check__input:where([type="checkbox"]):indeterminate:focus-visible + .sg-check__box { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
 /* the tick is drawn (stroke-dashoffset) on the snappy spring */
 .sg-check__mark { width: 16px; height: 16px; color: var(--sg-on-accent); fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -119,7 +119,7 @@
   transition: background-color var(--sg-duration-fast) ease, box-shadow var(--sg-duration-fast) ease;
 }
 @media (hover: hover) { .sg-select:hover:not(:disabled) { background: var(--sg-groove-hover); } }
-.sg-select:focus-visible, .sg-select[aria-expanded="true"] { outline: var(--sg-focus-width) solid transparent; outline-offset: calc(-1 * var(--sg-focus-width)); background: var(--sg-surface); box-shadow: inset 0 0 0 1.5px var(--_hc, var(--sg-accent))var(--_std, var(--sg-focus-ring)), 0 0 0 4px var(--sg-accent-soft); }
+.sg-select:focus-visible, .sg-select[aria-expanded="true"] { outline: var(--sg-focus-width) solid transparent; outline-offset: calc(-1 * var(--sg-focus-width)); background: var(--sg-surface); box-shadow: inset 0 0 0 1.5px var(--_hc, var(--sg-accent-mark, var(--sg-accent)))var(--_std, var(--sg-focus-ring)), 0 0 0 4px var(--sg-accent-soft); }
 /* higher contrast (#600): as a field, the ring's inner line is the theme's focus colour, not the accent. The rule
    has the same specificity as the one above (:where), so an invalid select keeps its red ring (below) */
 .sg-field[data-invalid="true"] .sg-select { box-shadow: inset 0 0 0 1.5px var(--sg-danger); }
@@ -183,7 +183,7 @@
 .sg-combobox__toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
 @media (hover: hover) { .sg-combobox__toggle:hover:not(:disabled) { background: var(--sg-fill); } }
 .sg-combobox__toggle:disabled { cursor: default; }   /* the disabled field is dimmed as a whole */
-.sg-option__match { background: none; color: inherit; font-weight: 700; text-decoration: underline; text-decoration-color: var(--sg-accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.sg-option__match { background: none; color: inherit; font-weight: 700; text-decoration: underline; text-decoration-color: var(--sg-accent-mark, var(--sg-accent)); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .sg-combobox__status { padding: 10px 12px; color: var(--sg-label-secondary); font-size: var(--sg-text-footnote-size); line-height: var(--sg-text-footnote-line); }
 .sg-combobox__status[data-hidden] { display: none; }
 /* multiple (0.6): chips before the text; the field grows a line at a time as they wrap */
@@ -234,7 +234,7 @@
 .sg-day[data-today] { color: var(--sg-accent-text); font-weight: 750; }
 .sg-day[data-today]::after { content: ""; position: absolute; left: 50%; bottom: 5px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; }
 .sg-day[aria-pressed="true"]:focus-visible { box-shadow: 0 0 0 4px var(--_sg-focus-back, var(--sg-bg-elevated)), var(--sg-depth-raised-accent); }   /* the backing over the depth's shadows */
-.sg-day[aria-pressed="true"] { background: var(--sg-accent); background-image: var(--sg-depth-sheen-accent); box-shadow: var(--sg-depth-raised-accent); color: var(--sg-on-accent); font-weight: 700; }
+.sg-day[aria-pressed="true"] { background: var(--sg-accent-mark, var(--sg-accent)); background-image: var(--sg-depth-sheen-accent); box-shadow: var(--sg-depth-raised-accent); color: var(--sg-on-accent); font-weight: 700; }
 .sg-day[aria-pressed="true"]::after { background: var(--sg-on-accent); }
 .sg-day[aria-disabled="true"] { color: var(--sg-label-disabled); cursor: default; text-decoration: line-through; text-decoration-thickness: 1px; }
 /* chosen, and since made unavailable: struck through in the ink of the accent, which lies flat */
@@ -259,7 +259,7 @@
 .sg-calendar__grid[aria-multiselectable] .sg-day[aria-pressed="true"]:focus-visible { box-shadow: 0 0 0 4px var(--_sg-focus-back, var(--sg-bg-elevated)); }
 .sg-day__face {
   position: absolute; inset: 0; z-index: -1; border-radius: 50%; pointer-events: none;
-  background: var(--sg-accent); background-image: var(--sg-depth-sheen-accent); box-shadow: var(--sg-depth-raised-accent);
+  background: var(--sg-accent-mark, var(--sg-accent)); background-image: var(--sg-depth-sheen-accent); box-shadow: var(--sg-depth-raised-accent);
 }
 @media (hover: hover) { td[data-band] .sg-day:hover:not([aria-disabled="true"]):not([aria-pressed="true"]) { background: color-mix(in oklab, var(--sg-accent) 14%, transparent); } }
 .sg-rangecalendar { display: inline-flex; flex-direction: column; gap: 6px; max-width: 100%; min-width: 0; }
@@ -415,7 +415,7 @@
 }
 .sg-calendar__cell > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; padding: 0 4px; }
 .sg-calendar__cell::before {
-  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--sg-accent);
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--sg-accent-mark, var(--sg-accent));
   background-image: var(--sg-depth-sheen-accent); box-shadow: var(--sg-depth-raised-accent);
   opacity: 0; transform: var(--_rm-none, scale(0.4)); transition: transform var(--sg-spring-pop-duration) var(--sg-spring-pop), opacity var(--sg-duration-fast) ease;
 }
@@ -445,7 +445,7 @@
 }
 .sg-weekdays--sm .sg-weekday { font-size: 13px; }
 .sg-weekday::before {
-  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--sg-accent);
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--sg-accent-mark, var(--sg-accent));
   background-image: var(--sg-depth-sheen-accent); box-shadow: var(--sg-depth-raised-accent);
   opacity: 0; transform: var(--_rm-none, scale(0.4)); transition: transform var(--sg-spring-pop-duration) var(--sg-spring-pop), opacity var(--sg-duration-fast) ease;
 }

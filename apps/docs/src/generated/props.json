@@ -112,6 +112,29 @@
    }
   ]
  },
+ "accentTokens": {
+  "kind": "function",
+  "category": "foundation",
+  "description": "Works out the whole accent family from one brand colour, for a theme's `tokens`: buttons at rest, hovered and pressed, tints, text in the accent, links, the focus ring, and the marks that show what is chosen or switched on. Each value holds a colour for light, dark and the two high-contrast themes, so one result is right in all of them, `mode: 'system'` and server rendering included. Text has a contrast of at least 4.5:1 (7:1 in high contrast) on the library's own backgrounds, and in light and dark those marks and the focus ring have at least 3:1 on its pages and cards. Filled buttons and accent badges keep the colour as given (high contrast takes a deep shade of it), under white or black text, whichever is readable. Where that is too close to the background, `accent-mark` is a darker or lighter shade of it. Chart series, success, warning and danger keep their colours. To change an accent token, spread the result and set it after. Call it once, outside the component.",
+  "signatures": [
+   {
+    "code": "accentTokens(color: string): Record<string, string>",
+    "params": [
+     {
+      "name": "color",
+      "type": "string",
+      "required": true,
+      "default": null,
+      "description": "The brand colour, '#rgb' or '#rrggbb'."
+     }
+    ],
+    "returns": {
+     "type": "Record<string, string>",
+     "description": "The tokens, by name without `--sg-`, for a theme's `tokens`; an empty object for a colour in any other format, so that the built-in accent stays (a console warning says so)."
+    }
+   }
+  ]
+ },
  "createTheme": {
   "kind": "function",
   "category": "foundation",
@@ -13143,7 +13166,7 @@
     "type": "Record<string, string>",
     "required": false,
     "default": null,
-    "description": "CSS variable overrides, e.g. { accent: '#0a7' } → --sg-accent."
+    "description": "CSS variable overrides, by token name without `--sg-`: { 'radius-md': '10px' } sets --sg-radius-md. For a brand colour, accentTokens('#03c75a') gives every accent token."
    },
    {
     "name": "motion",
@@ -13228,7 +13251,7 @@
     "type": "Record<string, string>",
     "required": false,
     "default": null,
-    "description": "CSS variable overrides, e.g. { accent: '#0a7' } → --sg-accent."
+    "description": "CSS variable overrides, by token name without `--sg-`: { 'radius-md': '10px' } sets --sg-radius-md. For a brand colour, accentTokens('#03c75a') gives every accent token."
    },
    {
     "name": "motion",

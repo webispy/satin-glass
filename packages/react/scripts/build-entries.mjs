@@ -2,7 +2,7 @@
    each public entry, dist/<entry>.js, without the directive: the components come from <entry>.client.js (a client
    module), the plain functions from pure.js. A server component can then call createTheme, tableToCSV and the rest,
    which a module marked 'use client' would turn into client references it cannot call (#460). Fails when a file
-   listed in src/pure.ts imports anything outside that list (React, the DOM-bound components), when a public entry
+   listed in src/pure.ts imports anything outside that list and the token package (React, the DOM-bound components), when a public entry
    has no client module, or when an output has 'use client' where it should not, or lacks it where it should. */
 import { build } from 'esbuild';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -24,6 +24,7 @@ await build({
     setup(b) {
       b.onResolve({ filter: /.*/ }, (args) => {
         if (args.kind === 'entry-point') return undefined;
+        if (args.path === '@satin-glass/tokens') return { path: args.path, external: true };
         const at = resolve(args.resolveDir, args.path);
         if (args.path.startsWith('.') && [at, `${at}.ts`, at.replace(/\.js$/, '.ts')].some((p) => PURE.has(p))) return undefined;
         return { errors: [{ text: `the plain functions must stay plain: ${args.importer} imports ${args.path} (src/pure.ts lists what they may import)` }] };

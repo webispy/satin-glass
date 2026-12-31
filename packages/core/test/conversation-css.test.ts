@@ -31,8 +31,8 @@ describe('conversation components (#302)', () => {
     }
   });
   it("the composer's limit fill: the accent text colour in high contrast, by the nearest theme boundary or the system's setting; forced colours still Highlight", () => {
-    expect(decl(rules.find((r) => r.selector === '.sg-composer__limit-fill')!.body, 'background')).toBe('var(--_composer-limit, var(--sg-accent))');
-    expect(decl(rule(':where(:root, [data-sg-theme])'), '--_composer-limit')).toBe('var(--_hc, var(--sg-accent))var(--_std, var(--sg-accent-text))');
+    expect(decl(rules.find((r) => r.selector === '.sg-composer__limit-fill')!.body, 'background')).toBe('var(--_composer-limit, var(--sg-accent-mark, var(--sg-accent)))');
+    expect(decl(rule(':where(:root, [data-sg-theme])'), '--_composer-limit')).toBe('var(--_hc, var(--sg-accent-mark, var(--sg-accent)))var(--_std, var(--sg-accent-text))');
     expect(css).toMatch(/@media \(forced-colors: active\)[\s\S]*\.sg-composer__limit-fill \{ forced-color-adjust: none; background: Highlight; \}/);
   });
   it("the composer's reason balances its lines", () => {

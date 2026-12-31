@@ -49,7 +49,7 @@ const depth = [
   decl('shadow-lg', '0 2px 6px rgba(var(--sg-shadow-color), calc(0.08 * var(--sg-shadow-strength))), 0 20px 48px rgba(var(--sg-shadow-color), calc(0.16 * var(--sg-shadow-strength))), var(--sg-lit-edge)'),
   decl('depth-inset', 'inset 0 1px 2px rgba(var(--sg-shadow-color), calc(0.14 * var(--sg-shadow-strength))), inset 0 0 0 0.5px rgba(var(--sg-shadow-color), calc(0.05 * var(--sg-shadow-strength)))'),
   decl('depth-raised', '0 1px 2px rgba(var(--sg-shadow-color), calc(0.12 * var(--sg-shadow-strength))), 0 3px 8px -2px rgba(var(--sg-shadow-color), calc(0.14 * var(--sg-shadow-strength))), inset 0 1px 0 var(--sg-glass-rim-lit), inset 0 -1px 0 var(--sg-glass-rim-shade)'),
-  decl('depth-raised-accent', '0 1px 2px color-mix(in oklab, var(--sg-accent) 45%, transparent), 0 3px 8px -4px color-mix(in oklab, var(--sg-accent) 55%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 -1px 0 rgba(0, 0, 0, 0.12)'),   /* a short shadow, not a glow: beads come in rows (weekdays) */
+  decl('depth-raised-accent', '0 1px 2px color-mix(in oklab, var(--sg-accent-mark, var(--sg-accent)) 45%, transparent), 0 3px 8px -4px color-mix(in oklab, var(--sg-accent-mark, var(--sg-accent)) 55%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 -1px 0 rgba(0, 0, 0, 0.12)'),   /* a short shadow, not a glow: beads come in rows (weekdays) */
   decl('depth-sheen', 'linear-gradient(180deg, var(--sg-glass-depth), rgba(255, 255, 255, 0) 62%)'),
   decl('depth-sheen-accent', 'linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0) 58%)'),
 ];
@@ -132,6 +132,28 @@ out.push('[data-sg-reduce-motion="true"] {', '  --_rm: ;', '}');
 const names = motionDecls(reducedMotion).map((l) => /--sg-([\w-]+):\s*(.*);/.exec(l)!);
 out.push(':root, [data-sg-reduce-motion] {', ...names.map(([, k, v]) => `  --_rmv-${k}: var(--_rm) ${v};`), '}');
 out.push(':root, [data-sg-motion], [data-sg-reduce-motion] {', ...names.map(([, k]) => `  --sg-${k}: var(--_rmv-${k}, var(--_m-${k}));`), '}');
+
+/* Which theme is drawn, as flags for a value that differs by theme; core's stylesheets and accentTokens read them. High
+   contrast, decided at the nearest theme boundary, or by the system's setting where there is no theme (#608 R-098): a
+   rule that differs writes `var(--_hc, A)var(--_std, B)`, A by default and B in high contrast. One of the two flags is
+   empty and the other `initial` (invalid, so its fallback is used): each var() gives its value or nothing. Written in
+   the rule that owns the property, never as `[data-sg-theme$="-hc"] .part`, which misses the system's setting and
+   reaches a default theme nested in a high-contrast one. The colour scheme likewise: `var(--_light, A)var(--_dark, B)`.
+   These rules, this sheet's own and the clear glass's in foundation.css are the only ones that ask which theme is drawn.
+   A value that differs by theme reads these flags where the theme starts, or on its part */
+out.push(
+  ':where(:root, [data-sg-theme]) { --_hc: initial; --_std: ; --_light: initial; --_dark: ; }',
+  ':where([data-sg-theme$="-hc"], [data-sg-theme="system"][data-sg-contrast="more"]) { --_hc: ; --_std: initial; }',
+  '@media (prefers-contrast: more) { :where(:root:not([data-sg-theme]), [data-sg-theme="system"][data-sg-contrast="system"]) { --_hc: ; --_std: initial; } }',
+  ':where([data-sg-theme^="dark"], [data-sg-theme="system"][data-sg-mode="dark"]) { --_light: ; --_dark: initial; }',
+  '@media (prefers-color-scheme: dark) { :where(:root:not([data-sg-theme]), [data-sg-theme="system"][data-sg-mode="system"]) { --_light: ; --_dark: initial; } }',
+);
+
+/* --sg-accent-mark is the accent of what shows a state or a line with no text on it to say so (a switch, a tick, a chosen
+   day, a tab's line), for a brand colour too near the page to be seen there: accentTokens sets it (#890). A rule that
+   draws one writes `var(--sg-accent-mark, var(--sg-accent))`: unset, as here, it is the accent, one an app sets below the
+   theme too. A theme inside another starts unset. Where the library itself sets --sg-accent on a part, it sets this too */
+out.push(':where([data-sg-theme]) { --sg-accent-mark: initial; }');
 
 const block = (sel: string, t: ThemeName, scheme: 'light' | 'dark') =>
   [`${sel} {`, `  color-scheme: ${scheme};`, ...Object.entries(themes[t]).map(([k, v]) => decl(k, v)), '}'].join('\n');

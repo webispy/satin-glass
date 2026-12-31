@@ -48,12 +48,13 @@ describe('high contrast is decided at the nearest boundary (#608, R-098)', () =>
         expect(FLAGS, `${f}: ${r.selector}`).toContain(r.selector);
   });
   it('sets the flags at every theme, by the system\'s setting where one leaves it so or there is none', () => {
-    const foundation = read('foundation.css'), [more, sysMore, dark, sysDark] = FLAGS;
-    expect(bodies(foundation, ':where(:root, [data-sg-theme])')).toContain('--_hc: initial; --_std: ; --_light: initial; --_dark: ;');
-    expect(bodies(foundation, more)).toEqual(['--_hc: ; --_std: initial;']);
-    expect(foundation).toContain(`@media (prefers-contrast: more) { ${sysMore} { --_hc: ; --_std: initial; } }`);
-    expect(bodies(foundation, dark)).toEqual(['--_light: ; --_dark: initial;']);
-    expect(foundation).toContain(`@media (prefers-color-scheme: dark) { ${sysDark} { --_light: ; --_dark: initial; } }`);
+    /* in the token sheet, which works without core's */
+    const tokens = readFileSync(join(import.meta.dirname, '../../tokens/dist/tokens.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''), [more, sysMore, dark, sysDark] = FLAGS;
+    expect(bodies(tokens, ':where(:root, [data-sg-theme])')).toContain('--_hc: initial; --_std: ; --_light: initial; --_dark: ;');
+    expect(bodies(tokens, more)).toEqual(['--_hc: ; --_std: initial;']);
+    expect(tokens).toContain(`@media (prefers-contrast: more) { ${sysMore} { --_hc: ; --_std: initial; } }`);
+    expect(bodies(tokens, dark)).toEqual(['--_light: ; --_dark: initial;']);
+    expect(tokens).toContain(`@media (prefers-color-scheme: dark) { ${sysDark} { --_light: ; --_dark: initial; } }`);
   });
 });
 
@@ -122,7 +123,7 @@ describe('controls drawn by a pale fill alone, in high contrast (#600, R-017)', 
 });
 
 describe('the focus ring of a field and a Select in high contrast (#605, R-010)', () => {
-  const RING = 'inset 0 0 0 1.5px var(--sg-focus-ring), 0 0 0 4px var(--sg-accent-soft)', ACCENT = 'inset 0 0 0 1.5px var(--sg-accent), 0 0 0 4px var(--sg-accent-soft)';
+  const RING = 'inset 0 0 0 1.5px var(--sg-focus-ring), 0 0 0 4px var(--sg-accent-soft)', ACCENT = 'inset 0 0 0 1.5px var(--sg-accent-mark, var(--sg-accent)), 0 0 0 4px var(--sg-accent-soft)';
   const FIELD = '.sg-field__control:focus-within', GLASS = '.sg-search--glass .sg-field__control:focus-within', SELECT = ['.sg-select:focus-visible', '.sg-select[aria-expanded="true"]'];
   it('draws the ring\'s inner line in the theme\'s focus colour, the glass search field\'s too, over its own shadow; by default in the accent, the glass one its halo alone', () => {
     expect(both(controls, FIELD, 'box-shadow')).toEqual([ACCENT, RING]);
@@ -159,7 +160,7 @@ describe('marks told apart in high contrast (#608, R-104 and R-106)', () => {
     expect(decl(first(data, ACTIVE), 'fill')).toBeUndefined();
   });
   it('an accent Meter and BarMeter fill with the accent, in high contrast with its text colour; other tones as they were', () => {
-    for (const s of ['.sg-meter', '.sg-barmeter[data-tone="accent"]']) expect(both(data, s, '--_c'), s).toEqual(['var(--sg-accent)', 'var(--sg-accent-text)']);
+    for (const s of ['.sg-meter', '.sg-barmeter[data-tone="accent"]']) expect(both(data, s, '--_c'), s).toEqual(['var(--sg-accent-mark, var(--sg-accent))', 'var(--sg-accent-text)']);
     for (const s of ['.sg-meter[data-tone="success"]', '.sg-barmeter[data-tone="success"]']) expect(both(data, s, '--_c'), s).toEqual(Array(2).fill('var(--sg-success)'));
   });
   it('a SplitView panel is edged by a border in high contrast only, which nothing in it can cover; a pane that holds panels has none', () => {

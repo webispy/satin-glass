@@ -2268,7 +2268,7 @@ export const Sparkline = /* @__PURE__ */ forwardRef<HTMLDivElement, SparklinePro
   };
   usePainter(painter, draw, () => [tween.sample()] as [number[]], tween.moving);
   useDrawIn(g, [measured !== null]);
-  const color = tone === 'neutral' ? 'var(--sg-label-tertiary)' : tone === 'accent' ? 'var(--sg-accent)' : tone === 'info' ? 'var(--sg-info-text)' : `var(--sg-${tone})`;
+  const color = tone === 'neutral' ? 'var(--sg-label-tertiary)' : tone === 'accent' ? 'var(--sg-accent-mark, var(--sg-accent))' : tone === 'info' ? 'var(--sg-info-text)' : `var(--sg-${tone})`;
   return (
     <div ref={boxRef} {...rest} className={cx('sg-sparkline', className)} style={{ height, color, ...style }} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
       {measured !== null && <svg width={width} height={height}>
