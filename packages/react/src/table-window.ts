@@ -131,6 +131,9 @@ export function useTableWindow<T>({ sorted, keys, lines, open, hasDetail, folds,
   const measure = () => {
     const b = box.current;
     if (!b || !virtual) return;
+    /* on paper the box is as high as its rows (table.css, print): measured there, it would take more rows, be higher by
+       them, and so on. The rows drawn on screen are what is printed, and its size on screen is measured again after */
+    if (b.ownerDocument.defaultView?.matchMedia?.('print').matches) return;
     const top = (head.current?.offsetHeight ?? 0) + (pin.current?.offsetHeight ?? 0);
     const y = b.scrollTop - top;
     /* a detail opening is not as high yet as it is counted: rows for what it has not taken are drawn as well */

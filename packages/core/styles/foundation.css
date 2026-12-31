@@ -548,3 +548,22 @@ a.sg-link:not([href]) { color: inherit; text-decoration: none; cursor: auto; }
   border-radius: var(--sg-radius-sm); background: var(--sg-bg-elevated); color: var(--sg-label);
   box-shadow: var(--sg-shadow-md), 0 0 0 var(--_hc, 1px)var(--_std, 1.5px) var(--_hc, var(--sg-separator))var(--_std, var(--sg-label)); font-size: 13px; line-height: 18px;
 }
+
+/* ---------------------------------------------------------------- print (R-492)
+   Each sheet ends with what its parts need on paper; the light themes there are the token sheet's. Backgrounds are left
+   to the reader's print settings, except where a colour says something (print-color-adjust). The rules weigh what the
+   ones they undo weigh; !important only undoes what a script writes on an element.
+   Glass is a solid, light surface with an outline: no blur, grain, light or shadow, and clear glass has the theme's ink */
+@media print {
+  :root, [data-sg-reduce-transparency], .sg-reduce-transparency { --_rt: ; }
+  .sg-glass { background-image: none; outline: 1px solid var(--sg-separator); outline-offset: -1px; }
+  .sg-glass--clear { --_plate: var(--sg-bg-elevated); --_clear-ink: initial; }
+  .sg-glass::before, .sg-glass::after { display: none; }
+  .sg-glass .sg-glass { outline: none; }
+  :where(.sg-text--display, .sg-text--title-1, .sg-text--title-2, .sg-text--title-3, .sg-text--headline) { break-after: avoid; }
+  /* prose: a heading with what follows it, code wrapped, and a wide table not cut at its scroller (the selectors are those above) */
+  :where(.sg-prose) :where(.sg-prose h1:not(.sg-prose [data-sg-prose-ignore] *, .sg-prose :is([class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]):not(.sg-prose, .sg-prose-table-scroll) *, [data-sg-prose-ignore], [class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]), .sg-prose h2:not(.sg-prose [data-sg-prose-ignore] *, .sg-prose :is([class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]):not(.sg-prose, .sg-prose-table-scroll) *, [data-sg-prose-ignore], [class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]), .sg-prose h3:not(.sg-prose [data-sg-prose-ignore] *, .sg-prose :is([class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]):not(.sg-prose, .sg-prose-table-scroll) *, [data-sg-prose-ignore], [class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]), .sg-prose h4:not(.sg-prose [data-sg-prose-ignore] *, .sg-prose :is([class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]):not(.sg-prose, .sg-prose-table-scroll) *, [data-sg-prose-ignore], [class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]), .sg-prose h5:not(.sg-prose [data-sg-prose-ignore] *, .sg-prose :is([class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]):not(.sg-prose, .sg-prose-table-scroll) *, [data-sg-prose-ignore], [class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]), .sg-prose h6:not(.sg-prose [data-sg-prose-ignore] *, .sg-prose :is([class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]):not(.sg-prose, .sg-prose-table-scroll) *, [data-sg-prose-ignore], [class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"])) { break-after: avoid; }
+  :where(.sg-prose) :where(.sg-prose pre:not(.sg-prose [data-sg-prose-ignore] *, .sg-prose :is([class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]):not(.sg-prose, .sg-prose-table-scroll) *, [data-sg-prose-ignore], [class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"])) { white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; }
+  :where(.sg-prose) :where(.sg-prose pre code:not(.sg-prose [data-sg-prose-ignore] *, .sg-prose :is([class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]):not(.sg-prose, .sg-prose-table-scroll) *, [data-sg-prose-ignore], [class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"])) { overflow-wrap: inherit; }
+  :where(.sg-prose) :where(.sg-prose .sg-prose-table-scroll:not(.sg-prose [data-sg-prose-ignore] *, .sg-prose :is([class^="sg-"], [class*=" sg-"], [class*="\9sg-"], [class*="\a sg-"]):not(.sg-prose, .sg-prose-table-scroll) *, [data-sg-prose-ignore])) { overflow: visible; }
+}

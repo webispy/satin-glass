@@ -298,7 +298,7 @@ body { background: var(--sg-bg); }
 .table-bar[data-on] { color: var(--sg-label); }
 .table-bar__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-left: auto; min-width: 0; }
 .table-pager, .dash__pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.mini-list { list-style: none; margin: 0; padding: 0; display: grid; container-type: inline-size; }
+.mini-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); container-type: inline-size; }
 .mini-list li { display: flex; align-items: center; gap: 12px; min-height: 40px; border-bottom: 1px solid var(--sg-separator); font-size: 14px; }
 .mini-list li:last-child { border-bottom: 0; }
 .mini-list__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -915,3 +915,12 @@ html[lang='ko'] .home, html[lang='ko'] .docs__content > header, html[lang='ko'] 
   .table-bar__actions { justify-content: flex-start; margin-left: 0; }
 }
 @media (max-width: 480px) { .demo[data-demo^="a2ui"] { padding: 16px; } }
+
+/* ---------------------------------------------------------------- print: the page's own content across the sheet, without the
+   site's fixed header, the sidebar and the list of the page's sections (the components' rules are the library's) */
+@media print {
+  html { background-color: var(--sg-bg) !important; color-scheme: light !important; }   /* the theme's on screen, written on it by frame.tsx */
+  .site-head, .site-head__space, .docs__nav, .docs__toc, .skip-link { display: none; }
+  .docs, .docs__page--toc { display: block; min-height: 0; }
+  .docs__page { max-width: none; padding: 0; }
+}

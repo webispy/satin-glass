@@ -759,8 +759,8 @@ renderToString(<App />, { identifierPrefix: 'cart-' });
 hydrateRoot(element, <App />, { identifierPrefix: 'cart-' });`}</Snippet>
           <p><L en={<>The server does not know the user's system settings, and it does not need to. A setting left as <Code>'system'</Code> is written that way in the HTML, and the CSS follows the browser from the first paint, even without JavaScript: light or dark, contrast, reduced motion and reduced transparency. If your app lets people choose a mode of their own, the server has to know that choice: save it in a cookie, for example, and pass it as <Code>mode</Code> on both sides.</>}
             ko={<>서버는 사용자의 시스템 설정을 알 수 없지만, 몰라도 됩니다. <Code>'system'</Code>으로 둔 설정은 HTML에 그대로 적히고, CSS가 첫 화면부터 브라우저 설정을 따릅니다. 화면 모드, 대비, 동작 줄이기, 투명도 줄이기 모두 JavaScript 없이도 적용됩니다. 앱에서 화면 모드를 직접 고를 수 있게 했다면 서버도 그 선택을 알아야 합니다. 쿠키 등에 저장해 두고 서버와 브라우저에서 똑같이 <Code>mode</Code>로 넘기세요.</>} /></p>
-          <p><L en={<><Code>useTheme()</Code> learns the system's settings only once the page has hydrated. Until then it reports light, standard contrast and nothing reduced for settings left as <Code>'system'</Code>, so a canvas or a chart you draw from it is drawn again when they arrive. Printing can change them too: Chrome prints a theme left as <Code>'system'</Code> in light colours even from a dark screen, and <Code>useTheme()</Code> says light while it does.</>}
-            ko={<><Code>useTheme()</Code>은 하이드레이션이 끝나야 시스템 설정을 알 수 있습니다. 그전까지 <Code>'system'</Code>으로 둔 설정은 라이트, 기본 대비, 줄이지 않음으로 돌려줍니다. 그래서 이 값으로 그리는 캔버스나 차트는 실제 설정을 알게 되면 다시 그려집니다. 인쇄할 때도 값이 바뀔 수 있습니다. Chrome은 화면이 다크여도 <Code>'system'</Code>으로 둔 테마를 라이트로 인쇄하고, 그동안 <Code>useTheme()</Code>도 라이트를 돌려줍니다.</>} /></p>
+          <p><L en={<><Code>useTheme()</Code> learns the system's settings only once the page has hydrated. Until then it reports light, standard contrast and nothing reduced for settings left as <Code>'system'</Code>, so a canvas or a chart you draw from it is drawn again when they arrive. Printing can change them too: the page prints in the light theme, and for a theme left as <Code>'system'</Code>, <Code>useTheme()</Code> in Chrome says light while printing (see Printing, below).</>}
+            ko={<><Code>useTheme()</Code>은 하이드레이션이 끝나야 시스템 설정을 알 수 있습니다. 그전까지 <Code>'system'</Code>으로 둔 설정은 라이트, 기본 대비, 줄이지 않음으로 돌려줍니다. 그래서 이 값으로 그리는 캔버스나 차트는 실제 설정을 알게 되면 다시 그려집니다. 인쇄할 때도 값이 바뀔 수 있습니다. 페이지는 라이트 테마로 인쇄되고, Chrome에서는 <Code>'system'</Code>으로 둔 테마라면 그동안 <Code>useTheme()</Code>도 라이트를 돌려줍니다(아래 인쇄 참고).</>} /></p>
           <p><L en={<>For reduced transparency, the browser has to report the setting. Chrome and Edge do from version 118; Safari does not yet, and Firefox only behind a preference.</>}
             ko={<>투명도 줄이기는 브라우저가 이 설정을 알려 줄 때만 적용됩니다. Chrome과 Edge는 118부터 지원하고, Safari는 아직 지원하지 않으며, Firefox는 별도 설정을 켜야 합니다.</>} /></p>
           <p><L en={<>Pass the date components a local date, built from its parts on each side. JavaScript reads <Code>new Date('2026-12-01')</Code> as midnight UTC, which can be a different day on the server and in the browser.</>}
@@ -907,6 +907,26 @@ export default function Page() {
 .help-button { position: fixed; right: calc(20px + var(--sg-scroll-lock-gap, 0px)); }`}</Snippet>
           <p><L en={<>When hiding the scrollbar widens the page, the library sets this variable on the root element to the width gained. The rest of the time it is not set, nor on a page that keeps the scrollbar's room while locked, which is why the examples fall back to <Code>0px</Code>. Read it, but do not set it.</>}
             ko={<>이 변수는 스크롤바를 숨겨 페이지가 넓어진 동안에만 라이브러리가 루트 요소에 설정하며, 값은 넓어진 만큼의 폭입니다. 그 밖에는, 그리고 스크롤을 잠가도 스크롤바 자리가 남는 페이지에서는 설정하지 않으므로 예제처럼 기본값 <Code>0px</Code>을 함께 쓰세요. 앱에서는 읽기만 하고 값을 정하지 마세요.</>} /></p>
+        </div>
+      </Section>
+
+      <Section title={t({ en: 'Printing', ko: '인쇄' })}>
+        <div className="guide">
+          <p><L en={<>The stylesheet has print rules, so a page of components can be printed or saved as a PDF with nothing to set up. It prints in the light theme whatever is on screen, high contrast kept, with outlines in place of glass and shadows. It asks the browser to keep colours that carry meaning, such as a chart's series or a meter's value, even when backgrounds are left out. An open menu, dialog, sheet or toast is left out, and the page under it is printed.</>}
+            ko={<>스타일시트에 인쇄용 규칙이 있어, 따로 설정하지 않아도 컴포넌트로 만든 페이지를 인쇄하거나 PDF로 저장할 수 있습니다. 화면이 어떤 테마든 라이트 테마로 인쇄하고(고대비는 유지합니다), 유리와 그림자 대신 윤곽선을 씁니다. 차트의 계열이나 미터의 값처럼 의미가 있는 색은 브라우저가 배경을 빼고 인쇄할 때도 남도록 요청합니다. 열려 있는 메뉴, 대화상자, 시트, 토스트는 인쇄하지 않고 그 아래 페이지를 인쇄합니다.</>} /></p>
+          <p><L en="What depends on your app:" ko="앱에서 챙겨야 하는 것도 있습니다." /></p>
+          <ul>
+            <li><L en={<>Bars, sidebars and buttons that are no use on paper. Hide them in your own <Code>@media print</Code> rules, and let the page's content take the paper's width.</>}
+              ko={<>종이에서는 쓸모없는 바, 사이드바, 버튼. 앱의 <Code>@media print</Code> 규칙에서 숨기고, 본문이 용지 폭을 모두 쓰게 하세요.</>} /></li>
+            <li><L en={<>Colours of your own. Tokens you set on a theme (<Code>tokens</Code>) print as they are: set dark values meant only for the screen in your CSS instead. Put those, and other dark styles, inside <Code>@media screen</Code>, or they print over the light theme. So do colours a script writes, such as the page's background or a canvas: for a theme set to dark, <Code>useTheme()</Code> says dark while printing too.</>}
+              ko={<>앱에서 직접 정한 색. 테마에 지정한 토큰(<Code>tokens</Code>)은 그대로 인쇄되니, 화면에서만 쓸 다크 값은 CSS에서 지정하세요. 이런 값과 그 밖의 다크 스타일은 <Code>@media screen</Code> 안에 두지 않으면 라이트 테마 위에 그대로 인쇄됩니다. 페이지 배경이나 캔버스처럼 스크립트로 칠하는 색도 마찬가지입니다. 다크로 정한 테마라면 인쇄하는 동안에도 <Code>useTheme()</Code>은 다크를 돌려줍니다.</>} /></li>
+            <li><L en={<>Wide tables. A <Code>DataTable</Code> shares the paper's width among its columns and wraps their text between words. With too many columns, or a long URL, some of it can still be cut off: print in landscape, or hide columns first.</>}
+              ko={<>넓은 표. <Code>DataTable</Code>은 용지 폭을 열끼리 나눠 쓰고 글을 단어 단위로 줄바꿈합니다. 그래도 열이 너무 많거나 긴 URL이 있으면 일부가 잘릴 수 있으니, 가로 방향으로 인쇄하거나 열을 먼저 숨기세요.</>} /></li>
+            <li><L en={<>Long tables. A table with <Code>maxHeight</Code> and more than 80 rows draws only the rows near the view, unless a column wraps or has the width <Code>'auto'</Code>, and only those are printed. To print them all, render it without <Code>maxHeight</Code>, or offer a CSV file (<Code>tableToCSV</Code>).</>}
+              ko={<>긴 표. <Code>maxHeight</Code>를 정한 표는 행이 80개를 넘으면 보이는 부분 근처의 행만 그리고, 그려진 행만 인쇄됩니다(줄바꿈하는 열이나 폭이 <Code>'auto'</Code>인 열이 있으면 모두 그립니다). 모두 인쇄하려면 <Code>maxHeight</Code> 없이 렌더링하거나 CSV 파일로 내보낼 수 있게 하세요(<Code>tableToCSV</Code>).</>} /></li>
+            <li><L en={<>Areas that scroll, such as a <Code>ScrollArea</Code>, a <Code>MessageList</Code>, a <Code>LogView</Code> or a <Code>DiffView</Code>. They print the part in view, at the height your layout gives them.</>}
+              ko={<><Code>ScrollArea</Code>, <Code>MessageList</Code>, <Code>LogView</Code>, <Code>DiffView</Code>처럼 스크롤하는 영역. 레이아웃이 정한 높이 그대로, 보이는 부분만 인쇄됩니다.</>} /></li>
+          </ul>
         </div>
       </Section>
 

@@ -44,6 +44,7 @@
   "messages": { "chromium": 15, "firefox": 22, "webkit": 19 },
   "no sideways scroll between the breakpoints": { "chromium": 111 },
   "number fields": { "chromium": 10, "firefox": 14, "webkit": 10 },
+  "print": { "chromium": 39, "firefox": 21, "webkit": 23 },
   "progress keeps momentum across updates": { "chromium": 2 },
   "prose": { "chromium": 11, "firefox": 17, "webkit": 14 },
   "reduced motion": { "chromium": 88, "firefox": 92, "webkit": 109 },

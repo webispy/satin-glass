@@ -477,3 +477,26 @@
   .sg-tree__item[aria-selected="true"] > .sg-tree__row > .sg-check__box { background: Highlight; }
   .sg-tree__item[aria-selected="true"] > .sg-tree__row > .sg-check__box .sg-check__mark { color: HighlightText; }
 }
+
+/* ---------------------------------------------------------------- print (R-492): the whole table, not the part in view. The columns share the sheet's width
+   and their text wraps, the header repeats on each sheet where the browser does so for a thead, and a row is not cut. A
+   virtual table has the rows that are drawn, without the room kept for the others. What !important undoes is written on
+   the elements by DataTable */
+@media print {
+  .sg-table.sg-table { overflow: visible; max-height: none !important; --_tbl-rest: 0px !important; }
+  .sg-table[data-sg-more-end]:not(:has(:focus-visible)) { -webkit-mask-image: none; mask-image: none; }
+  .sg-table > table { width: 100% !important; min-width: 0 !important; table-layout: auto; }
+  .sg-table > table > colgroup > col { width: auto !important; }
+  .sg-table.sg-table th:where(.sg-table > table > * > tr > *), .sg-table.sg-table td:where(.sg-table > table > * > tr > *) {
+    position: static; max-width: none !important; padding: 6px 8px; white-space: normal; overflow: visible; overflow-wrap: break-word; --_tbl-gx: 0px !important;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;   /* its lines, and the tint of a chosen row, are painted as its background */
+  }
+  .sg-table__meter-track, .sg-table__meter-fill { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .sg-table__title { overflow-wrap: break-word; overflow: visible; }
+  .sg-table__band-label { white-space: normal; overflow: visible; }
+  .sg-table > table > * > tr { break-inside: avoid; }
+  .sg-table thead .sg-table__sortbtn { display: contents; }   /* Chromium leaves a button out of a header it repeats: its text alone */
+  .sg-table--virtual > table > tbody > tr[aria-hidden]:empty, .sg-table .sg-table__fling, .sg-table .sg-table__busy, .sg-table__resize, .sg-table__keep, .sg-table__guide { display: none; }
+  .sg-table--virtual > table > tbody > tr > :is(td, th) > *, .sg-table--virtual > table > tbody > tr > * > .sg-table__branch > * > .sg-table__fit { max-height: none; }
+  .sg-table .sg-table__detail > td > .sg-table__detail-view, .sg-table .sg-table__band-view { position: static; inline-size: auto; block-size: auto; }
+}

@@ -361,3 +361,6 @@
   .sg-diffview__num[data-tint], .sg-diffview--plain .sg-diffview__side[data-tint] { border-inline-start: 2px solid CanvasText; }
   .sg-button.sg-diffview__button[aria-pressed="true"]:focus-visible { outline-color: HighlightText; }
 }
+
+/* ---------------------------------------------------------------- print (R-492): the whole code, its long lines wrapped */
+@media print { .sg-codeblock .sg-codeblock__scroll { max-height: none !important; overflow: visible; white-space: pre-wrap; overflow-wrap: anywhere; } }

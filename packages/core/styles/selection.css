@@ -518,3 +518,6 @@
   .sg-wheels, .sg-wheel:not(.sg-wheels > .sg-wheel) { outline: 1px solid CanvasText; outline-offset: -1px; }
   .sg-wheels__lens { background: none; box-shadow: none; outline: 2px solid Highlight; outline-offset: -2px; }
 }
+
+/* ---------------------------------------------------------------- print (R-492): what is chosen, and the tick on it */
+@media print { .sg-check__box, .sg-check__dot, .sg-day, .sg-weekday, .sg-calendar__cell, .sg-calendar__cell::before { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }

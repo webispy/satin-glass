@@ -212,3 +212,6 @@
   .sg-tag.sg-tag--link { outline: none; }
   .sg-tag--link:not(:focus-visible)::before { outline: 1px solid CanvasText; outline-offset: -1px; }
 }
+
+/* ---------------------------------------------------------------- print (R-492): a tag's tint is its tone */
+@media print { .sg-tag { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }

@@ -650,3 +650,8 @@ button.sg-avatar-group__more:focus-visible { outline: var(--sg-focus-outline); o
 .sg-copy-glyph__check { opacity: 0; transform: var(--_rm-none, scale(0.6)); }
 .sg-copy-glyph[data-done] .sg-copy-glyph__copy { opacity: 0; transform: var(--_rm-none, scale(0.6)); }
 .sg-copy-glyph[data-done] .sg-copy-glyph__check { opacity: 1; transform: none; color: var(--sg-success-text); }
+
+/* ---------------------------------------------------------------- print (R-492): the colours that carry a value or a state, and what stands on them */
+@media print {
+  .sg-button--filled, .sg-badge, .sg-statusdot, .sg-switch, .sg-slider__track, .sg-slider__fill, .sg-progress, .sg-progress__bar, .sg-pagecontrol__dot { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

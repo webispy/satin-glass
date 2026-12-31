@@ -18,21 +18,21 @@ React. An app that uses several components pays for what they share once, so the
 | `Select` | 35.3 | 34.0 |
 | `DatePicker` | 51.2 | 48.8 |
 | `Dialog` | 18.3 | 17.4 |
-| `LineChart` | 22.3 | 20.8 |
+| `LineChart` | 22.3 | 20.9 |
 | `DataTable` | 66.5 | 62.0 |
-| `ThemeProvider`, `Button`, `DataTable` | 67.7 | 63.1 |
+| `ThemeProvider`, `Button`, `DataTable` | 67.7 | 63.2 |
 | `LogView` | 29.3 | 27.5 |
 | `Composer` | 31.8 | 29.5 |
 | `springs` from `@satin-glass/tokens` | 0.3 | 0.3 |
 | Everything in `controls` | 42.3 | 40.3 |
-| Everything in `data` | 217.2 | 200.3 |
+| Everything in `data` | 217.2 | 200.4 |
 | Everything in `feedback` | 21.8 | 21.5 |
 | Everything in `foundation` | 22.5 | 22.3 |
 | Everything in `layout` | 50.9 | 48.0 |
 | Everything in `navigation` | 53.4 | 50.8 |
 | Everything in `overlays` | 58.9 | 55.7 |
 | Everything in `selection` | 74.0 | 70.3 |
-| Every component | 321.6 | 296.3 |
+| Every component | 321.7 | 296.4 |
 
 ## Stylesheets
 
@@ -42,21 +42,21 @@ of the files `css/needs.json` lists for it.
 
 | File | Size |
 |---|---:|
-| `styles.css` | 152.9 |
-| `styles.min.css` | 65.7 |
-| `css/foundation.css` | 24.6 |
-| `css/controls.css` | 17.0 |
-| `css/layout.css` | 11.7 |
-| `css/navigation.css` | 15.5 |
-| `css/selection.css` | 13.7 |
-| `css/overlays.css` | 7.9 |
+| `styles.css` | 155.0 |
+| `styles.min.css` | 66.8 |
+| `css/foundation.css` | 24.8 |
+| `css/controls.css` | 17.1 |
+| `css/layout.css` | 11.9 |
+| `css/navigation.css` | 15.8 |
+| `css/selection.css` | 13.8 |
+| `css/overlays.css` | 8.1 |
 | `css/feedback.css` | 6.5 |
-| `css/charts.css` | 11.8 |
+| `css/charts.css` | 12.2 |
 | `css/graphs.css` | 4.6 |
-| `css/table.css` | 14.2 |
+| `css/table.css` | 14.8 |
 | `css/code.css` | 10.6 |
 | `css/conversation.css` | 27.2 |
-| `css/data.css` | 64.0 |
+| `css/data.css` | 65.0 |
 
 ## Stylesheets with what they need
 
@@ -66,16 +66,16 @@ What an app loads when it imports the stylesheets one by one: `css/foundation.cs
 
 | File | With what it needs |
 |---|---:|
-| `css/foundation.css` | 14.0 |
-| `css/controls.css` | 20.8 |
-| `css/layout.css` | 27.9 |
-| `css/navigation.css` | 29.0 |
-| `css/selection.css` | 38.6 |
-| `css/overlays.css` | 23.7 |
-| `css/feedback.css` | 22.6 |
-| `css/charts.css` | 24.3 |
-| `css/graphs.css` | 31.7 |
-| `css/table.css` | 38.0 |
-| `css/code.css` | 24.7 |
-| `css/conversation.css` | 32.6 |
-| `css/data.css` | 58.7 |
+| `css/foundation.css` | 14.3 |
+| `css/controls.css` | 21.1 |
+| `css/layout.css` | 28.3 |
+| `css/navigation.css` | 29.5 |
+| `css/selection.css` | 39.2 |
+| `css/overlays.css` | 24.0 |
+| `css/feedback.css` | 22.9 |
+| `css/charts.css` | 24.9 |
+| `css/graphs.css` | 32.3 |
+| `css/table.css` | 38.7 |
+| `css/code.css` | 25.1 |
+| `css/conversation.css` | 32.9 |
+| `css/data.css` | 59.7 |

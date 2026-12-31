@@ -671,7 +671,7 @@ export const LineChart = /* @__PURE__ */ forwardRef<HTMLElement, LineChartProps>
       <div ref={box} className="sg-chart__plot" tabIndex={0} role="img" aria-label={label}
         onPointerMove={onMove} onPointerDown={(e) => { tips.left(); onMove(e); }} onPointerLeave={(e) => hold.leave(e, () => { tips.left(); setActive(null); })} onBlur={() => setActive(null)}
         onKeyDown={(e) => { tips.keyed(e, active); setKbd(true); plotKeys(e, data.length, active, setActive); }}>
-        {measured === null ? <div style={{ height }} /> : <svg width={width} height={height} aria-hidden="true">
+        {measured === null ? <div style={{ height }} /> : <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
           <defs>
             {/* the fills are kept to the plot's height: a series shown again is drawn where its values are before the
                 scale has reached them, and its fill ran over what stood above or below the chart. To its height only:
@@ -687,7 +687,7 @@ export const LineChart = /* @__PURE__ */ forwardRef<HTMLElement, LineChartProps>
           {data.map((d, i) => labelled(i, every) ? (
             <text key={i} data-xl={i} className="sg-chart__tick" x={X(i)} y={height - 6} textAnchor={i === 0 ? 'start' : i === data.length - 1 ? 'end' : 'middle'} display={every(i, G.step, G.iw) ? undefined : 'none'}>{xFormat(String(d[x]))}</text>
           ) : null)}
-          <g ref={g}>
+          <g ref={g} data-sg-fadein>
             {G.lines.map((l) => l && (
               <g key={l.key} data-k={l.key} style={{ color: series[l.si].color ?? COLOR(l.si) }}>
                 {area && l.fill && <path data-fade d={l.fill} fill={`url(#${gid}-${l.si})`} clipPath={`url(#${gid}-plot)`} />}
@@ -1069,12 +1069,12 @@ export const ScatterChart = /* @__PURE__ */ forwardRef<HTMLElement, ScatterChart
       <div ref={box} className="sg-chart__plot sg-scatter" tabIndex={0} role="img" aria-label={label}
         onPointerMove={onMove} onPointerDown={(e) => { tips.left(); onMove(e); }} onPointerLeave={(e) => hold.leave(e, () => { tips.left(); setActive(null); })} onBlur={() => setActive(null)}
         onKeyDown={(e) => { tips.keyed(e, active); setKbd(true); const order = byX(), at = active === null ? null : order.indexOf(active); plotKeys(e, order.length, at !== null && at >= 0 ? at : null, (n) => setActive(n === null ? null : order[n] ?? null)); }}>
-        {measured === null ? <div style={{ height }} /> : <svg width={width} height={height} aria-hidden="true">
+        {measured === null ? <div style={{ height }} /> : <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
           {G.gridY.filter(mounted).map(({ t, o, at, on }) => <g key={`y${t}`} data-grid={`y${t}`} opacity={o < 1 ? o.toFixed(3) : undefined} display={on ? undefined : 'none'}><line className="sg-chart__grid" x1={left} x2={left + iw} y1={at} y2={at} /><text className="sg-chart__tick" x={left - 8} y={at} dy="0.35em" textAnchor="end">{yTickLabel(t)}</text></g>)}
           {G.gridX.filter(mounted).map(({ t, o, at, on }) => <g key={`x${t}`} data-grid={`x${t}`} opacity={o < 1 ? o.toFixed(3) : undefined} display={on ? undefined : 'none'}><line className="sg-chart__grid" x1={at} x2={at} y1={top} y2={top + ih} /><text className="sg-chart__tick" x={at} y={top + ih + 16} textAnchor="middle">{xTickLabel(t)}</text></g>)}
           {yLabel && <text data-title="y" className="sg-chart__axis-title" x={left} y={M.top + 2} dy="0.35em" textAnchor="start">{yLabel}</text>}
           {xLabel && <text data-title="x" className="sg-chart__axis-title" x={left + iw} y={height - 4} textAnchor="end">{xLabel}</text>}
-          <g ref={g} data-picking={picked.size > 0 || undefined}>
+          <g ref={g} data-sg-fadein data-picking={picked.size > 0 || undefined}>
             {/* the picked points last, over the rest: a hollow one (high contrast) would cover a picked one's centre */}
             {(picked.size ? [...plotted].sort((a, b) => +picked.has(name(a)) - +picked.has(name(b))) : plotted).map((i) => {
               if (!onShow(data[i])) return null;
@@ -1669,12 +1669,12 @@ function BarColumns({ data, x, series, stacked, height = 240, yFormat, xFormat: 
       <div ref={box} className="sg-chart__plot" tabIndex={0} role="img" aria-label={label}
         onPointerMove={onMove} onPointerDown={(e) => { tips.left(); onMove(e); }} onPointerLeave={(e) => hold.leave(e, () => { tips.left(); setActive(null); })} onBlur={() => setActive(null)}
         onKeyDown={(e) => { tips.keyed(e, active); setKbd(true); plotKeys(e, data.length, active, setActive); }}>
-        {measured === null ? <div style={{ height }} /> : <svg ref={drawing} width={width} height={height} aria-hidden="true">
+        {measured === null ? <div style={{ height }} /> : <svg ref={drawing} width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
           {active !== null && <rect data-band className="sg-chart__band" x={left + active * band} y={M.top} width={band} height={ih} rx={6} />}
           {G.grid.map(({ t, o, y, label: text }) => <g key={t} data-grid={t} opacity={o < 1 ? o.toFixed(3) : undefined}><line className="sg-chart__grid" x1={left} x2={left + iw} y1={y} y2={y} /><text className="sg-chart__tick" x={left - 8} y={y} dy="0.35em" textAnchor="end">{text}</text></g>)}
           {data.map((d, i) => (all || labelled(i, every) ? <text key={i} data-xl={i} className="sg-chart__tick" x={labelX(i, left, band)} y={height - 6} textAnchor="middle" display={every(i, G.step, band) ? undefined : 'none'}>{xFormat(String(d[x]))}</text> : null))}
           {/* the bars and their value labels: one group for the fade that brings them in under reduced motion */}
-          <g ref={faded}>
+          <g ref={faded} data-sg-fadein>
             <g ref={g} style={{ '--sg-chart-zero': `${G.base}px` } as CSSProperties}>
               {G.cols.map((segs, i) => (
                 <g key={i} data-col data-i={i} className="sg-chart__col">
@@ -1995,10 +1995,10 @@ function BarRows({ data, x, series, stacked, height: heightProp, yFormat, xForma
           {data.map((_, i) => <div key={i} className="sg-chart__cat" data-active={active === i || undefined} data-lines={band < ROW.min ? 1 : undefined} style={{ height: band }}><span data-skip={i % stride === 0 ? undefined : ''}>{name(i)}</span></div>)}
         </div>
         <div ref={box} className="sg-chart__area">
-          {measured === null ? <div style={{ height }} /> : <svg ref={drawing} width={width} height={height} aria-hidden="true">
+          {measured === null ? <div style={{ height }} /> : <svg ref={drawing} width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
             {G.grid.map(({ t, o, x: at, tx }) => <g key={t} data-grid={t} opacity={o < 1 ? o.toFixed(3) : undefined}><line className="sg-chart__grid" x1={at} x2={at} y1={0} y2={rowsH} /><text className="sg-chart__tick" x={tx} y={height - 6} textAnchor="middle">{labelled && !labelled.has(t) ? '' : tickLabel(t)}</text></g>)}
             {/* the bars and their value labels: one group for the fade that brings them in under reduced motion */}
-            <g ref={faded}>
+            <g ref={faded} data-sg-fadein>
               <g ref={g} style={{ '--sg-chart-zero': `${G.zero}px` } as CSSProperties}>
                 {G.rows.map((segs, i) => (
                   <g key={i} data-col data-i={i} className="sg-chart__col">
@@ -2271,9 +2271,9 @@ export const Sparkline = /* @__PURE__ */ forwardRef<HTMLDivElement, SparklinePro
   const color = tone === 'neutral' ? 'var(--sg-label-tertiary)' : tone === 'accent' ? 'var(--sg-accent-mark, var(--sg-accent))' : tone === 'info' ? 'var(--sg-info-text)' : `var(--sg-${tone})`;
   return (
     <div ref={boxRef} {...rest} className={cx('sg-sparkline', className)} style={{ height, color, ...style }} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
-      {measured !== null && <svg width={width} height={height}>
+      {measured !== null && <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
         <defs><linearGradient id={gid} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="currentColor" stopOpacity="0.2" /><stop offset="1" stopColor="currentColor" stopOpacity="0" /></linearGradient></defs>
-        <g ref={g}>
+        <g ref={g} data-sg-fadein>
           {area && <path data-fade d={fill} fill={`url(#${gid})`} />}
           <path data-draw className="sg-sparkline__line" d={line} pathLength={1} />
         </g>
