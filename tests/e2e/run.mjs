@@ -474,8 +474,10 @@ if (NARROWED) console.log(`pages (E2E_PAGES): ${PAGES.join(', ') || '(no gallery
 if (process.env.E2E_LIST) {
   /* E2E_LIST=1: print what would run (with the estimates), start nothing */
   const l = [...plan.checks, ...plan.motion, ...plan.timing];
-  for (const x of l) console.log(`${String(Math.round(est(x))).padStart(4)}s  ${x[0]}`);
-  console.log(`${l.length} suites, ~${Math.round(l.reduce((t, x) => t + est(x), 0))}s of suite time`);
+  const lines = [...l.map((x) => `${String(Math.round(est(x))).padStart(4)}s  ${x[0]}`), `${l.length} suites, ~${Math.round(l.reduce((t, x) => t + est(x), 0))}s of suite time`];
+  /* exit once the list is written: into a pipe a write may still be under way, and exit() drops the rest of it */
+  process.stdout.on('error', () => process.exit(0));   /* a reader that has seen enough (`| head`) is no failure */
+  await new Promise((done) => process.stdout.write(`${lines.join('\n')}\n`, done));
   process.exit(0);
 }
 /* The docs build is served from this process by Vite's own preview(), which returns once its server listens: the
