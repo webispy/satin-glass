@@ -418,7 +418,7 @@ function useOrderColumns(): Column<Order>[] {
   const t = useT(), d = useData();
   return useMemo(() => [
     { key: 'id', header: t({ en: 'Order', ko: '주문 번호' }), width: 104, sortable: true },
-    { key: 'time', header: t({ en: 'Time', ko: '주문 시각' }), width: 112, sortable: true, firstSort: 'desc', value: (o) => o.at },
+    { key: 'time', header: t({ en: 'Time', ko: '주문 시각' }), width: t({ en: 124, ko: 112 }), sortable: true, firstSort: 'desc', value: (o) => o.at },
     { key: 'customer', header: t({ en: 'Customer', ko: '주문자' }), width: 112, sortable: true },
     { key: 'product', header: t({ en: 'Product', ko: '상품' }), width: 180, sortable: true, render: (o) => (o.qty > 1 ? `${o.product} ×${o.qty}` : o.product) },
     { key: 'amount', header: t({ en: 'Amount', ko: '금액' }), align: 'end', width: 108, sortable: true, firstSort: 'desc', render: (o) => d.won(o.amount) },
