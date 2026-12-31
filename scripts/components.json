@@ -7231,7 +7231,7 @@
    ]
   },
   "NumberField": {
-   "src": "number.tsx:80-330",
+   "src": "number.tsx:85-338",
    "category": "controls",
    "uses": [
     "useLocale"
@@ -19724,14 +19724,14 @@
    },
    {
     "name": "numberSyntax",
-    "lines": "75-174",
+    "lines": "77-184",
     "owners": [
      "NumberField"
     ]
    },
    {
     "name": "big",
-    "lines": "176-181",
+    "lines": "186-191",
     "owners": [
      "NumberField",
      "Slider"
@@ -19739,7 +19739,7 @@
    },
    {
     "name": "unbig",
-    "lines": "182-185",
+    "lines": "192-195",
     "owners": [
      "NumberField",
      "Slider"
@@ -19747,7 +19747,7 @@
    },
    {
     "name": "stepFrom",
-    "lines": "187-198",
+    "lines": "197-208",
     "owners": [
      "NumberField",
      "Slider"
@@ -19755,7 +19755,7 @@
    },
    {
     "name": "numberFormat",
-    "lines": "200-204",
+    "lines": "210-214",
     "owners": [
      "AttachmentCard",
      "Composer",
@@ -19765,7 +19765,7 @@
    },
    {
     "name": "UNITS",
-    "lines": "206-207",
+    "lines": "216-217",
     "owners": [
      "AttachmentCard",
      "Composer"
@@ -19773,7 +19773,7 @@
    },
    {
     "name": "formatBytes",
-    "lines": "208-219",
+    "lines": "218-229",
     "owners": [
      "AttachmentCard",
      "Composer"
@@ -19781,7 +19781,7 @@
    },
    {
     "name": "entry",
-    "lines": "221-222",
+    "lines": "231-232",
     "owners": [
      "Slider",
      "Stepper"
@@ -19789,7 +19789,7 @@
    },
    {
     "name": "validStep",
-    "lines": "224-226",
+    "lines": "234-236",
     "owners": [
      "Slider",
      "Stepper"
@@ -19799,21 +19799,21 @@
   "number.tsx": [
    {
     "name": "ok",
-    "lines": "77",
+    "lines": "82",
     "owners": [
      "NumberField"
     ]
    },
    {
     "name": "subscribe",
-    "lines": "78",
+    "lines": "83",
     "owners": [
      "NumberField"
     ]
    },
    {
     "name": "NumberField",
-    "lines": "80-330",
+    "lines": "85-338",
     "owners": [
      "NumberField"
     ]

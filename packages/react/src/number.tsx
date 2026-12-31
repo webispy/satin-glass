@@ -18,7 +18,8 @@ type Own = {
   /** the starting number when uncontrolled (default: empty) */
   defaultValue?: number | null;
   /** called with the number when it is committed — on leaving the field, Enter, each step and a form submit — and
-      only when it changed; null when emptied. Not on every keystroke: "1." or "-" on the way never reach it */
+      only when it changed; null when emptied. Not on every keystroke: "1." or "-" on the way never reach it. A typed
+      number is rounded to the fraction digits the format shows (see `formatOptions`) */
   onChange?: (value: number | null) => void;
   /** the lowest value; a lower typed number becomes this on leaving the field (default: none) */
   min?: number;
@@ -66,8 +67,12 @@ export type NumberFieldProps = Native & Own & {
       'currency' with `currency` and `currencyDisplay`, 'unit' with an Intl `unit` and `unitDisplay`),
       `minimumFractionDigits`, `maximumFractionDigits`, `useGrouping`, `signDisplay`. A
       percent's value is the fraction: 0.15 shows as 15%. Default: the locale's plain number at the value's own
-      precision, up to 20 fraction digits (the most Intl writes); focused, the field shows it in full. A change while the
-      field has the focus takes effect once the field is left */
+      precision, up to 20 fraction digits (the most Intl writes); focused, the field shows it in full. A number the user
+      types is rounded to the digits the format shows: with US dollars 1.239 becomes 1.24, for `onChange` and the form
+      too. A currency has its own default digits; any other style uses those set here (with none set, nothing is rounded).
+      A value the app gives is kept as it is, even when it is typed again; `min`, `max` and a step's result are not
+      rounded either. A change while the field has the focus takes effect once the
+      field is left */
   formatOptions?: NumberFormatOptions;
   /** a word at the end of the field ("kg", "명"); not part of the value, and typed after the number it is read back.
       For a unit the locale writes, use `formatOptions` with `style: 'unit'` (this is then not shown) */
@@ -166,9 +171,12 @@ export const NumberField = /* @__PURE__ */ forwardRef<HTMLInputElement, NumberFi
     const n = syntax.parse(t);
     if (n === undefined) { setBad(t); setDraft(null); say(m.numberInvalid); return false; }
     if (n === null) { commitValue(null); return true; }
-    const c = clamp(n);
+    /* a number out of range becomes the limit, as the app gave it. One within takes the format's fraction digits, so that
+       what is shown is what is committed, and never leaves the range by it; the value as it was (Enter or a submit reads
+       an untouched field too) keeps its own */
+    const limit = clamp(n), c = limit !== n ? limit : n === current ? n : clamp(syntax.round(n));
     const word = left ? now.unit : unit;
-    if (c !== n) say(m.numberClamped((left ? numberSyntax(now.locale, now.format, now.unit) : syntax).display(c) + (word ? ` ${word}` : ''), c === max ? 'max' : 'min'), c);
+    if (limit !== n) say(m.numberClamped((left ? numberSyntax(now.locale, now.format, now.unit) : syntax).display(c) + (word ? ` ${word}` : ''), n > c ? 'max' : 'min'), c);
     commitValue(c);
     return true;
   };

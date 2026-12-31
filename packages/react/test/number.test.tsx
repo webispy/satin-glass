@@ -55,6 +55,70 @@ describe('NumberField commits', () => {
     type(''); leave();
     expect(onChange.mock.calls).toEqual([[1], [null]]);
   });
+  it('a typed number as the format shows it, in the form too (R-474)', () => {
+    const onChange = vi.fn();
+    const { container } = render(<NumberField label="Price" name="price" formatOptions={{ style: 'currency', currency: 'USD' }} onChange={onChange} />);
+    type('1.239'); leave();
+    expect(onChange.mock.calls).toEqual([[1.24]]);
+    expect([box().value, box().getAttribute('aria-valuenow'), container.querySelector<HTMLInputElement>('input[name=price]')!.value]).toEqual(['$1.24', '1.24', '1.24']);
+    fireEvent.focus(box());
+    expect(box().value).toBe('1.24');
+    /* typed again to the same amount: no change to report, and the field shows the value */
+    type('1.2449'); key('Enter');
+    expect([onChange.mock.calls.length, box().value]).toEqual([1, '1.24']);
+  });
+  it('leaves the app\'s own value as it is until it is changed', () => {
+    const onChange = vi.fn();
+    render(<NumberField label="Price" formatOptions={{ style: 'currency', currency: 'USD' }} defaultValue={1.239} onChange={onChange} />);
+    fireEvent.focus(box()); key('Enter'); leave();
+    type('1.2'); type('1.239'); leave();
+    expect(onChange).not.toHaveBeenCalled();
+    expect([box().value, box().getAttribute('aria-valuenow')]).toEqual(['$1.24', '1.239']);
+    type('1.238'); leave();
+    expect(onChange.mock.calls).toEqual([[1.24]]);
+  });
+  it('rounds before the limits, and says only that a number was out of range', () => {
+    const onChange = vi.fn();
+    const { container } = render(<NumberField label="Price" formatOptions={{ style: 'currency', currency: 'USD' }} max={9.999} onChange={onChange} />);
+    const said = () => container.querySelector('[aria-live]')!.textContent;
+    type('9.996'); leave();
+    expect([onChange.mock.lastCall, said()]).toEqual([[9.999], '']);
+    type('12'); type('5'); leave();
+    type('12'); leave();
+    expect(onChange.mock.lastCall).toEqual([9.999]);
+    expect(said()).toMatch(/highest/);
+  });
+  it('past a limit finer than the format, the value is the limit, and the message names the right one', () => {
+    const onChange = vi.fn();
+    const { container } = render(<NumberField label="Price" formatOptions={{ style: 'currency', currency: 'USD' }} min={1.236} max={5.234} onChange={onChange} />);
+    const said = () => container.querySelector('[aria-live]')!.textContent;
+    type('5.2341'); leave();
+    expect([onChange.mock.lastCall, said()]).toEqual([[5.234], expect.stringMatching(/highest/)]);
+    type('1.235'); leave();
+    expect([onChange.mock.lastCall, said()]).toEqual([[1.236], expect.stringMatching(/lowest/)]);
+  });
+  it('with one value allowed, says which way the number was out of range', () => {
+    const { container } = render(<NumberField label="n" min={5} max={5} />);
+    type('4'); leave();
+    expect(container.querySelector('[aria-live]')!.textContent).toMatch(/lowest/);
+  });
+  it('a submit from the focused field sends the rounded number', () => {
+    let sent: FormDataEntryValue | null = null;
+    render(<form onSubmit={(e) => { e.preventDefault(); sent = new FormData(e.currentTarget).get('price'); }}><NumberField label="Price" name="price" formatOptions={{ style: 'currency', currency: 'USD' }} /></form>);
+    act(() => box().focus());
+    fireEvent.input(box(), { target: { value: '1.239' } });
+    fireEvent.submit(box().form!);
+    expect(sent).toBe('1.24');
+  });
+  it('an empty field with fraction digits Intl refuses still renders', () => {
+    expect(() => renderToString(createElement(NumberField, { label: 'n', formatOptions: { minimumFractionDigits: 3, maximumFractionDigits: 2 } }))).not.toThrow();
+  });
+  it('a step finer than the format still moves the value', () => {
+    const onChange = vi.fn();
+    render(<NumberField label="Price" formatOptions={{ style: 'currency', currency: 'USD' }} step={0.001} defaultValue={1.24} onChange={onChange} />);
+    fireEvent.focus(box()); key('ArrowUp'); key('ArrowUp'); key('Enter'); leave();
+    expect(onChange.mock.calls).toEqual([[1.241], [1.242]]);
+  });
   it('keeps text that is not a number, marks it, and commits nothing', () => {
     const onChange = vi.fn();
     render(<NumberField label="n" defaultValue={4} onChange={onChange} />);

@@ -68,6 +68,8 @@ export type NumberSyntax = {
   edit: (v: number) => string;
   /** the text read back: a number, null when empty, undefined when it is not a number */
   parse: (text: string) => number | null | undefined;
+  /** the number `display` writes: rounded to the format's fraction digits, or as it is where the format sets none */
+  round: (v: number) => number;
   /** the value in the field's own units, as the hidden form value ("0.15" for 15%) */
   scale: 1 | 100;
 };
@@ -118,6 +120,14 @@ export function numberSyntax(locale: string, options?: NumberFormatOptions, unit
     /* without the caller's fraction digits, a decimal or percent shows the value's own precision (0.0001 is not 0) */
     const fd = own || o.style === 'currency' ? {} : { maximumFractionDigits: Math.min(20, Math.max(o.style === 'percent' ? 0 : 3, decimals(v) - (scale === 100 ? 2 : 0))) };
     return nf(locale, { ...o, ...fd }).format(v);
+  };
+  /* rounded by Intl itself, in plain digits, so that it can never differ from what `display` writes; a percent in its own
+     digits (0.1239 is 12.4% with one) */
+  const round = (v: number) => {
+    if (!own && o.style !== 'currency') return v;
+    const digitsOf = nf(locale, o).resolvedOptions();   /* read here: options Intl refuses are no matter to an empty field */
+    const t = nf('en-US', { style: scale === 100 ? 'percent' : 'decimal', useGrouping: false, minimumFractionDigits: digitsOf.minimumFractionDigits, maximumFractionDigits: digitsOf.maximumFractionDigits }).format(v).replace('%', '');
+    return Number(scale === 100 ? shift(t, -2) : t) + 0;   /* -0 is 0 */
   };
   const edit = (v: number) => toLocal(scale === 100 ? shift(plain(v), 2) : plain(v));
 
@@ -170,7 +180,7 @@ export function numberSyntax(locale: string, options?: NumberFormatOptions, unit
     const n = Number(text);
     return Number.isFinite(n) ? (Object.is(n, -0) ? 0 : n) : undefined;
   };
-  return { display, edit, parse, scale };
+  return { display, edit, parse, round, scale };
 }
 
 /* a decimal string as an integer of `d` decimals, exactly */

@@ -1,6 +1,6 @@
 /* NumberField's grammar (#8): what each locale writes, what it reads back, and steps on the grid. */
 import { describe, it, expect } from 'vitest';
-import { numberSyntax, plain, stepFrom } from '../src/number-format';
+import { numberSyntax, plain, stepFrom, type NumberFormatOptions } from '../src/number-format';
 
 describe('plain', () => {
   it('writes a number without exponent', () => {
@@ -85,6 +85,33 @@ describe('display and edit', () => {
         expect(s.parse(s.edit(v)), `${l} edit ${v}`).toBe(v);
         if (o?.style !== 'currency') expect(s.parse(s.display(v)), `${l} display ${v}`).toBe(v);
       }
+    }
+  });
+});
+
+describe('round: the number the shown text stands for', () => {
+  it('takes the fraction digits the format shows, a currency its own, and leaves the rest alone', () => {
+    const cases: [NumberFormatOptions | undefined, number, number][] = [
+      [{ style: 'currency', currency: 'USD' }, 1.239, 1.24],
+      [{ style: 'currency', currency: 'KRW' }, 1234.5, 1235],
+      [{ style: 'currency', currency: 'USD', maximumFractionDigits: 4 }, 1.23456, 1.2346],
+      [{ maximumFractionDigits: 0 }, -2.5, -3],
+      [{ maximumFractionDigits: 0 }, -0.4, 0],
+      [{ minimumFractionDigits: 2 }, 1.23456, 1.235],
+      [{ style: 'percent', maximumFractionDigits: 1 }, 0.12345, 0.123],
+      [{ style: 'percent', maximumFractionDigits: 0 }, 0.075, 0.08],
+      [undefined, 1.23456789, 1.23456789],
+      [{ useGrouping: false }, 1.23456789, 1.23456789],
+      [{ style: 'percent' }, 0.12345, 0.12345],
+      [{ style: 'unit', unit: 'kilogram' }, 1.23456, 1.23456],
+    ];
+    for (const [o, v, want] of cases) expect(numberSyntax('en-US', o).round(v), JSON.stringify([o, v])).toBe(want);
+  });
+  it('is what the shown text reads back as, in any locale', () => {
+    const usd: NumberFormatOptions = { style: 'currency', currency: 'USD' };
+    for (const l of ['en-US', 'ko-KR', 'de-DE', 'ar-EG', 'hi-IN']) for (const o of [usd, { maximumFractionDigits: 2 }, { style: 'percent', maximumFractionDigits: 1 }] as NumberFormatOptions[]) {
+      const s = numberSyntax(l, o);
+      for (const v of [1.005, 1.015, 2.675, -1.239, 1234567.895, 0.0005, 0.07]) expect(s.parse(s.display(v)), `${l} ${JSON.stringify(o)} ${v}`).toBe(s.round(v));
     }
   });
 });

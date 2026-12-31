@@ -30,6 +30,15 @@ describe('a format that changes during an edit', () => {
     leave();
     expect(field().value).toBe('0.15');
   });
+  it('rounds to the digits of the format the edit began in', () => {
+    const on = vi.fn(), pct = (maximumFractionDigits: number) => ({ formatOptions: { style: 'percent', maximumFractionDigits } }) as const;
+    const { rerender } = render(at(pct(1), on));
+    focus(); type('12.395');
+    rerender(at(pct(0), on));
+    leave();
+    expect(on.mock.calls).toEqual([[0.124]]);
+    expect(field().value).toBe('12%');
+  });
   it('a value not edited yet keeps its writing until the field is left', () => {
     const on = vi.fn(), { rerender } = render(at({ defaultValue: 0.15 }, on));
     focus();
