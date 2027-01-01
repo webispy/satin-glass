@@ -18,6 +18,7 @@ import { glassClass } from './glass-class';
 import { Button } from './button';
 import { PickerClear, useOffersClear, useShutWhenDisabled } from './picker-clear';
 import { onPanelTab, useAnchored } from './overlay-hooks';
+import { PickerSheet, usePresentation } from './picker-sheet';
 import { advanceLens, newLensState, SQUEEZE_W, type LensState } from './wheel-lens';
 import { fallbackLang, isSupplied, useLocaleOf, useMessages } from './messages';
 import { toTimeString } from './time-string';
@@ -724,6 +725,11 @@ export type TimePickerProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'chi
   /** the time the wheels open on while there is no value yet (default: now, rounded up to minuteStep) */
   openTo?: string;
   placement?: Placement;
+  /** how the panel opens: 'popover' beside the field, 'sheet' from the bottom of the screen (a modal Sheet with Cancel
+      and Done), or 'auto' (default): a sheet on a narrow touch screen (under 600 px), a popover elsewhere and for a
+      field already inside a Sheet, Dialog or Drawer. Decided as it opens. Escape, a swipe or a tap outside closes the
+      sheet and drops the change (leaving the popover takes it); `placement` applies only to the popover */
+  presentation?: 'auto' | 'popover' | 'sheet';
   /** the id of the field's button */
   id?: string;
   /** class for the field around the button (the button takes the ref and the other attributes) */
@@ -736,15 +742,19 @@ const ClockIcon = () => (
   <svg className="sg-select__chevrons" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>
 );
 
-/** A field that opens time wheels in an anchored panel. The wheels change a draft, shown in the field while the panel
-    is open once a wheel has moved (an empty field keeps its placeholder until then); Done or Enter takes it (onChange
-    fires once), Cancel or Escape drops the draft and keeps the time as it was (or none). Leaving the panel otherwise (a
+/* where the focus starts: the hour, also where the period comes first (오전 7:30): digits typed at once go to it */
+const HOUR_STOP = '.sg-wheel:not(.sg-wheel--period) > [role="spinbutton"]';
+
+/** A field that opens time wheels in an anchored panel, or in a sheet on a narrow touch screen (`presentation`). The
+    wheels change a draft, shown in the field while the panel is open once a wheel has moved (an empty field keeps its placeholder until then); Done or Enter takes it (onChange
+    fires once), Cancel or Escape drops the draft and keeps the time as it was (or none). Leaving the anchored panel otherwise (a
     click outside other than on the form's reset button, or Tab past its last stop or Shift+Tab before its first, as from a popover) takes the draft once a
     wheel has moved it, and drops one still where it opened: opening an empty field and clicking away leaves it empty.
+    A tap outside the sheet or a swipe down drops the draft.
     Opening without a value starts the draft at `openTo` (or now); focus starts on the hour wheel, whatever side of it
     the locale puts the period. */
 export const TimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, TimePickerProps>(function TimePicker(
-  { value, defaultValue = null, onChange, clearable, onClear, minuteStep = 1, hour12, locale: localeProp, placeholder, label, helperText, error: errorProp, disabled, name, required, requiredMessage, form, openTo, placement = 'bottom-start', id, className, style, 'aria-label': ariaLabel, labelLang, 'aria-describedby': appDescribedBy, onClick, ...rest }, ref,
+  { value, defaultValue = null, onChange, clearable, onClear, minuteStep = 1, hour12, locale: localeProp, placeholder, label, helperText, error: errorProp, disabled, name, required, requiredMessage, form, openTo, placement = 'bottom-start', presentation = 'auto', id, className, style, 'aria-label': ariaLabel, labelLang, 'aria-describedby': appDescribedBy, onClick, ...rest }, ref,
 ) {
   const [v, setV, resetV] = useResettable<string | null>(value, defaultValue, (x) => { if (x !== null) onChange?.(x); else onClear?.(); });
   /* as it is shown and sent: HH:mm, or none for a value that is not a time */
@@ -782,9 +792,10 @@ export const TimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, TimePick
   /* set below, from the form side: a press on the form's reset button (the reset drops the draft) */
   const pressingReset = useRef<() => boolean>(() => false);
   /* Escape cancels; a click outside or Tab out of the panel takes the draft once a wheel has moved it */
-  const { panel, mounted } = useAnchored(open, trigger.current, placement, (r) => (r === 'escape' ? cancel() : pressingReset.current() ? undefined : leave()), (p) => {
+  const at = usePresentation(presentation);
+  const { panel, mounted } = useAnchored(open && !at.sheet, trigger.current, placement, (r) => (r === 'escape' ? cancel() : pressingReset.current() ? undefined : leave()), (p) => {
     /* the hour, also where the period comes first (오전 7:30): digits typed at once go to it */
-    (p.querySelector<HTMLElement>('.sg-wheel:not(.sg-wheel--period) > [role="spinbutton"]') ?? p).focus({ preventScroll: true });
+    (p.querySelector<HTMLElement>(HOUR_STOP) ?? p).focus({ preventScroll: true });
   }, { tab: 'edge' });
   /* the draft starts at the value, or at openTo / now (rounded up to the step) when there is none */
   const start = () => {
@@ -815,6 +826,13 @@ export const TimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, TimePick
   const fb = (section: object, key: string) => fallbackLang(locale, isSupplied(section, key));
   const n = pickerName(fid, label, ariaLabel, L.labels.choose, t != null, placeholder, labelLang, localeProp, inherited, fb(words.time, 'choose'));
   const names = n.panel(drawn);
+  const wheels = (mounted || at.sheet) && (
+    <WheelFlush.Provider value={flushes}>
+      <TimeDraft.Provider value={readDraft}>
+        <TimeWheel key={opening} value={draft} onChange={setDraft} minuteStep={minuteStep} hour12={hour12} locale={locale} onCommit={commit} />
+      </TimeDraft.Provider>
+    </WheelFlush.Provider>
+  );
   return (
     <>
       <div className={cx('sg-field', className)} style={style} lang={localeProp} data-invalid={invalid || undefined} data-disabled={disabled || undefined}>
@@ -823,7 +841,7 @@ export const TimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, TimePick
         <button ref={triggerRef} {...rest} id={fid} type="button" form={form} className="sg-select" disabled={disabled}
           aria-haspopup="dialog" aria-expanded={open} aria-labelledby={n.button}
           aria-invalid={invalid || undefined} aria-describedby={cx(describedBy, appDescribedBy) || undefined}
-          onClick={chain(onClick, () => { if (open) leave(); else { start(); setOpen(true); } })}>
+          onClick={chain(onClick, () => { if (open) leave(); else { at.decide(trigger.current, mounted); start(); setOpen(true); } })}>
           <span className="sg-select__value" id={n.valueId}>{t ? <span className="sg-time-value">{L.format(t.h, t.m)}</span> : <span className="sg-select__placeholder" lang={placeholder == null ? fb(words.time, 'placeholder') : undefined}>{placeholder ?? L.labels.placeholder}</span>}</span>
           <ClockIcon />
         </button>
@@ -837,11 +855,7 @@ export const TimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, TimePick
         <Portal className="sg-portal--passthrough sg-portal--anchored">
           <div ref={mergeRefs(panel, lightRef)} role="dialog" aria-modal="false" {...names.attrs} tabIndex={-1} className={cx('sg-timepicker-panel', glassClass('strong'))} onKeyDown={onPanelTab}>
             <div data-sg-content {...names.content}>
-              <WheelFlush.Provider value={flushes}>
-                <TimeDraft.Provider value={readDraft}>
-                  <TimeWheel key={opening} value={draft} onChange={setDraft} minuteStep={minuteStep} hour12={hour12} locale={locale} onCommit={commit} />
-                </TimeDraft.Provider>
-              </WheelFlush.Provider>
+              {wheels}
               <div className="sg-timepicker-panel__actions">
                 {offersClear && <PickerClear words={words} locale={locale} can={canClear} onClick={clear} />}
                 <Button size="sm" variant="plain" onClick={cancel} lang={fb(words, 'cancel')}>{L.labels.cancel}</Button>
@@ -850,6 +864,12 @@ export const TimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, TimePick
             </div>
           </div>
         </Portal>
+      )}
+      {at.sheet && (
+        <PickerSheet open={open} onCancel={cancel} onDone={commit} names={names} lang={localeProp} words={words} locale={locale} first={HOUR_STOP} at={at}>
+          {wheels}
+          {offersClear && <PickerClear row words={words} locale={locale} can={canClear} onClick={clear} />}
+        </PickerSheet>
       )}
     </>
   );

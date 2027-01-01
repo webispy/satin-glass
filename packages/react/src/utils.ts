@@ -438,6 +438,8 @@ export function pickerName(fid: string, label: unknown, ariaLabel: string | unde
       const lang = authored !== undefined && labelLang ? labelLang : undefined;
       return {
         attrs: { 'aria-label': authored ?? fallback, lang: lang ?? localeProp },
+        /* the language of the same name as visible text (a sheet's title), which can be marked on its own */
+        title: authored === undefined ? fallbackLang ?? localeProp : lang ?? localeProp,
         content: lang ? { lang: localeProp ?? inherited ?? (typeof document !== 'undefined' ? document.documentElement.lang : undefined) } : {},
       };
     },

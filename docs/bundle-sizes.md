@@ -15,14 +15,14 @@ React. An app that uses several components pays for what they share once, so the
 | `niceTicks` | 0.5 | 0.5 |
 | `Spinner` | 8.9 | 8.9 |
 | `ThemeProvider`, `Button` | 15.7 | 15.5 |
-| `Select` | 35.3 | 34.0 |
-| `DatePicker` | 51.2 | 48.8 |
+| `Select` | 35.4 | 34.0 |
+| `DatePicker` | 57.6 | 54.7 |
 | `Dialog` | 18.3 | 17.4 |
 | `LineChart` | 22.3 | 20.9 |
 | `DataTable` | 66.5 | 62.0 |
 | `ThemeProvider`, `Button`, `DataTable` | 67.7 | 63.2 |
 | `LogView` | 29.4 | 27.5 |
-| `Composer` | 31.8 | 29.5 |
+| `Composer` | 31.9 | 29.5 |
 | `springs` from `@satin-glass/tokens` | 0.3 | 0.3 |
 | Everything in `controls` | 42.3 | 40.3 |
 | Everything in `data` | 217.3 | 200.4 |
@@ -30,9 +30,9 @@ React. An app that uses several components pays for what they share once, so the
 | Everything in `foundation` | 22.6 | 22.3 |
 | Everything in `layout` | 50.9 | 48.0 |
 | Everything in `navigation` | 53.4 | 50.8 |
-| Everything in `overlays` | 58.9 | 55.7 |
-| Everything in `selection` | 74.0 | 70.3 |
-| Every component | 321.7 | 296.5 |
+| Everything in `overlays` | 58.9 | 55.8 |
+| Everything in `selection` | 81.0 | 76.7 |
+| Every component | 322.8 | 297.5 |
 
 ## Stylesheets
 
@@ -42,13 +42,13 @@ of the files `css/needs.json` lists for it.
 
 | File | Size |
 |---|---:|
-| `styles.css` | 155.6 |
-| `styles.min.css` | 67.0 |
+| `styles.css` | 156.5 |
+| `styles.min.css` | 67.5 |
 | `css/foundation.css` | 24.9 |
 | `css/controls.css` | 17.1 |
 | `css/layout.css` | 11.9 |
 | `css/navigation.css` | 15.8 |
-| `css/selection.css` | 13.8 |
+| `css/selection.css` | 14.6 |
 | `css/overlays.css` | 8.1 |
 | `css/feedback.css` | 6.5 |
 | `css/charts.css` | 12.2 |
@@ -70,12 +70,12 @@ What an app loads when it imports the stylesheets one by one: `css/foundation.cs
 | `css/controls.css` | 21.2 |
 | `css/layout.css` | 28.4 |
 | `css/navigation.css` | 29.6 |
-| `css/selection.css` | 39.2 |
+| `css/selection.css` | 39.6 |
 | `css/overlays.css` | 24.1 |
 | `css/feedback.css` | 23.0 |
 | `css/charts.css` | 25.0 |
 | `css/graphs.css` | 32.4 |
-| `css/table.css` | 38.8 |
+| `css/table.css` | 39.3 |
 | `css/code.css` | 25.1 |
 | `css/conversation.css` | 33.0 |
-| `css/data.css` | 59.9 |
+| `css/data.css` | 60.3 |

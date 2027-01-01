@@ -218,7 +218,7 @@
 .sg-calendar__body { will-change: transform, opacity; }
 .sg-day {
   appearance: none; border: 0; margin: 0; padding: 0; font: inherit; position: relative;
-  width: 36px; height: 36px; border-radius: 50%; background: none; color: var(--sg-label);
+  width: var(--_day, 36px); height: var(--_day, 36px); border-radius: 50%; background: none; color: var(--sg-label);
   font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; cursor: pointer;
   transition: background-color var(--sg-duration-instant) ease, color var(--sg-duration-instant) ease, transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy);
 }
@@ -250,7 +250,7 @@
    While the end is chosen it reaches from the start to the pointer, fainter */
 .sg-calendar__view { position: relative; }
 .sg-calendar__bands { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
-.sg-calendar__seg { position: absolute; left: 0; top: 0; display: none; height: 36px; border-radius: var(--sg-radius-full); will-change: transform, width;
+.sg-calendar__seg { position: absolute; left: 0; top: 0; display: none; height: var(--_day, 36px); border-radius: var(--sg-radius-full); will-change: transform, width;
   background: var(--sg-accent-soft); box-shadow: var(--sg-depth-inset); }
 .sg-calendar__seg[data-kind="faint"] { background: color-mix(in oklab, var(--sg-accent-soft) 50%, transparent); }
 /* in a range the chosen days' accent is a face behind the number (the number never moves; the face opens from its
@@ -379,6 +379,40 @@
 .sg-datetimepicker-panel .sg-timepicker-panel__actions { position: relative; flex: none; padding: 12px 0 0; --_corner: calc(var(--_radius) - var(--_pad)); }
 .sg-datetimepicker-panel .sg-timepicker-panel__actions > .sg-button { border-radius: var(--_corner); }
 
+/* A picker in a bottom sheet (#914, picker-sheet.tsx): sizes for a finger. The days' columns share the sheet's width and
+   their rows are 44; a day's circle is 42, or as wide as its column on a phone too narrow for that. Wheels turn in rows
+   of 44, and the arrows and the header's buttons are 44 high */
+.sg-picker-sheet .sg-sheet__header { grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); }
+.sg-picker-sheet .sg-sheet__header > .sg-button, .sg-picker-sheet .sg-calendar__nav > .sg-button { --_h: var(--sg-size-touch); }
+/* a long name wraps between the buttons, a single word too, to two lines: the days keep their room */
+.sg-picker-sheet .sg-sheet__title { min-width: 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.sg-picker-sheet__content { container-type: inline-size; }
+.sg-picker-sheet .sg-calendar { --_cell: 44px; --_day: min(42px, calc(100cqi / 7)); display: flex; width: 100%; }
+.sg-picker-sheet .sg-rangecalendar { display: flex; width: 100%; }
+.sg-picker-sheet .sg-day { font-size: 17px; }
+.sg-picker-sheet .sg-calendar__chip { height: 40px; }
+/* a 320 px phone: the chips give way to the arrows (September 2027), and a longer month is cut, never under them */
+@container (width < 290px) {
+  .sg-picker-sheet .sg-calendar__chips { gap: 4px; }
+  .sg-picker-sheet .sg-calendar__chip { min-width: 0; padding-inline: 7px 4px; font-size: 14px; }
+  .sg-picker-sheet .sg-calendar__chip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .sg-picker-sheet .sg-calendar__chip-chevron { flex: none; width: 13px; height: 13px; }
+}
+.sg-picker-sheet .sg-wheels { --_row: 44px; }
+.sg-picker-sheet .sg-calendar__wheels > .sg-wheels { --_row: 40px; }   /* its seven rows within the height of the days they stand in for (292) */
+.sg-picker-sheet .sg-timewheel { box-sizing: border-box; width: 100%; }
+.sg-picker-sheet .sg-picker-clear__row { justify-content: center; }
+.sg-picker-sheet .sg-picker-clear { --_h: var(--sg-size-touch); }
+/* the date and time tabs: half the width each, the chosen value under the name. Both panels are as high as the
+   calendar (its head 46, the gap 6, the weekdays 28, six weeks), so the tabs and the sheet stay where they are */
+.sg-picker-sheet__tabs.sg-tabs--pill > .sg-tabs__list { width: 100%; border-radius: var(--sg-radius-full); }   /* concentric with the tabs' capsules */
+.sg-picker-sheet__tabs.sg-tabs--pill > .sg-tabs__list > .sg-tabs__tab { flex: 1 1 0; height: 50px; padding-inline: 8px; justify-content: center; }
+.sg-picker-sheet__tab { display: grid; justify-items: center; min-width: 0; }
+.sg-picker-sheet__tab > span { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--sg-label-secondary); }
+.sg-picker-sheet__tab > b { font-size: 15px; line-height: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sg-picker-sheet__tabs > .sg-tabs__panel { padding-top: 12px; }
+.sg-picker-sheet__tabs > .sg-tabs__panel:not([hidden]) { box-sizing: border-box; display: grid; align-content: center; min-height: 356px; }
+
 /* calendar head: the month and the year as chips, in the locale's order. An open chip wears the selection glass
    (like a selected tab) and its chevron turns over; a press sinks it like any control */
 .sg-calendar__chips { display: flex; gap: 6px; min-width: 0; }
@@ -467,6 +501,7 @@
 /* ---- forced colours (#59): the boxes, the trigger, the chips, the weekdays and the wheels keep an edge in the
    text colour; what is checked or chosen is filled with Highlight (see controls.css) */
 @media (forced-colors: active) {
+  .sg-tabs__tab > .sg-tabs__label .sg-picker-sheet__tab > span { color: inherit; }   /* on the chosen tab's Highlight */
   .sg-check__input + .sg-check__box { box-shadow: none; outline: 1.5px solid CanvasText; outline-offset: -1.5px; }
   /* a radio is :indeterminate while its group has no value: only a checkbox's dash means mixed (as above). The
      chosen box's accent ring (box-shadow) would show through the opt-out, so it goes too */

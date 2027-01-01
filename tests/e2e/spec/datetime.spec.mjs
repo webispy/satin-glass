@@ -113,8 +113,9 @@ test.describe('phone', () => {
     await p.keyboard.press('Escape'); await settle(p, 300);
   });
 
+  /* with a mouse: a narrow touch screen opens a sheet instead (picker-sheet.spec.mjs) */
   test('date and time: two tabs at a phone\'s width', async ({ newPage }) => {
-    const p = await newPage();
+    const p = await newPage({ hasTouch: false, isMobile: false });
     await go(p);
     const d = demo(p, 'datetime-more'), field = hook(d, 'button', 'datetime-24h'), panel = p.locator(PANEL);
     await field.scrollIntoViewIfNeeded(); await settle(p, 300);

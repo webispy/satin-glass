@@ -23,7 +23,8 @@ import { PickerClear, useOffersClear, useShutWhenDisabled } from './picker-clear
 import { Tabs } from './tabs';
 import { Calendar } from './date';
 import { Wheel, WheelGroup, type WheelOption } from './wheel';
-import { focusDate, onPanelTab, useAnchored } from './overlay-hooks';
+import { DATE_STOP, focusDate, onPanelTab, useAnchored } from './overlay-hooks';
+import { PickerSheet, usePresentation } from './picker-sheet';
 import { fallbackLang, isSupplied, useLocaleOf, useMessages } from './messages';
 import { minuteStepOf, nextRow, pad, timeLocale, WheelBesideCtx, WheelFlush, type WheelFlushSet } from './wheel-shared';
 import { dateFormat } from './date-format';
@@ -192,6 +193,11 @@ export type DateTimePickerProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 
       (the HTML `form` attribute; default: the form it is in) */
   form?: string;
   placement?: Placement;
+  /** how the panel opens: 'popover' beside the field, 'sheet' from the bottom of the screen (a modal Sheet with Cancel
+      and Done), or 'auto' (default): a sheet on a narrow touch screen (under 600 px), a popover elsewhere and for a
+      field already inside a Sheet, Dialog or Drawer. Decided as it opens. Escape, a swipe or a tap outside closes the
+      sheet and drops the change (leaving the popover takes it); `placement` applies only to the popover */
+  presentation?: 'auto' | 'popover' | 'sheet';
   /** the id of the field's button */
   id?: string;
   /** class for the field around the button (the button takes the ref and the other attributes) */
@@ -200,12 +206,13 @@ export type DateTimePickerProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 
   style?: CSSProperties;
 };
 
-/** A field that opens a calendar and time wheels in an anchored panel. The panel edits a draft: Done or Enter on a
-    wheel takes it, Cancel or Escape drops it, and leaving the panel (a click outside, Tab past its last stop or
-    Shift+Tab before its first) takes it once it has changed. With no value, nothing is taken until a day is picked. */
+/** A field that opens a calendar and time wheels in an anchored panel, or in a sheet on a narrow touch screen
+    (`presentation`). Both edit a draft: Done or Enter on a wheel takes it, Cancel or Escape drops it. Leaving the
+    anchored panel (a click outside, Tab past its last stop or Shift+Tab before its first) takes it once it has changed;
+    a tap outside the sheet or a swipe down drops it. With no value, nothing is taken until a day is picked. */
 export const DateTimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, DateTimePickerProps>(function DateTimePicker(
   { value, defaultValue = null, onChange, clearable, onClear, min, max, isDateDisabled, minuteStep = 1, hour12, locale: localeProp, weekStartsOn, defaultMonth, openTo, monthPicker, defaultTime, format,
-    placeholder, label, helperText, error: errorProp, 'aria-label': ariaLabel, labelLang, disabled, name, required, requiredMessage, form, placement = 'bottom-start', id, className, style,
+    placeholder, label, helperText, error: errorProp, 'aria-label': ariaLabel, labelLang, disabled, name, required, requiredMessage, form, placement = 'bottom-start', presentation = 'auto', id, className, style,
     'aria-describedby': appDescribedBy, onClick, ...rest }, ref,
 ) {
   /* the committed value, as given: shown and submitted only when it is a real date and time */
@@ -248,6 +255,8 @@ export const DateTimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Date
   const take = () => {
     flush();
     const d = draft.current;
+    /* in a sheet there is no Done to press without a whole date and time: Enter on a wheel waits for one too */
+    if (at.sheet && !disabled && !committable(d)) return;
     if (!disabled && committable(d)) { const s = write(toCivil(d.day!, d.t)); if (s !== vs) setRaw(s); }
     setOpen(false);
   };
@@ -268,7 +277,8 @@ export const DateTimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Date
   };
   /* set below, from the form side: a press on the form's reset button (the reset drops the draft) */
   const pressingReset = useRef<() => boolean>(() => false);
-  const { panel, mounted } = useAnchored(open, trigger.current, placement, (r) => (r === 'escape' ? cancel() : pressingReset.current() ? undefined : leave()), (p) => {
+  const at = usePresentation(presentation);
+  const { panel, mounted } = useAnchored(open && !at.sheet, trigger.current, placement, (r) => (r === 'escape' ? cancel() : pressingReset.current() ? undefined : leave()), (p) => {
     /* the day, the chosen month or year in a grid, or the first wheel — whatever the calendar opened on */
     focusDate(p);
   }, { tab: 'edge' });
@@ -284,11 +294,11 @@ export const DateTimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Date
   const [wide, setWide] = useState(true);
   const [pane, setPane] = useState<'date' | 'time'>('date');
   useEffect(() => {
-    if (!open) return;
+    if (!open || at.sheet) return;
     const on = () => { const w = roomy(); if (w !== wideNow.current) { flush(); setWide(w); } };
     window.addEventListener('resize', on);
     return () => window.removeEventListener('resize', on);
-  }, [open]);
+  }, [open, at.sheet]);
   const wideNow = useRef(wide); wideNow.current = wide;
   /* the layout changed under the focus (the part it was in is drawn anew): the panel keeps it, on the day or the wheel
      that layout shows first */
@@ -371,6 +381,15 @@ export const DateTimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Date
     <Calendar locale={locale} value={d.day === null ? null : localDay(d.day)} onChange={pickDay} min={calMin} max={calMax}
       isDateDisabled={(date) => !dayOk(keyOfDate(date))} weekStartsOn={weekStartsOn} defaultMonth={defaultMonth} openTo={openTo} monthPicker={monthPicker} />
   );
+  /* a day in a tab: short, with its weekday, or with the year when it is not this one (both are too long at 320 px) */
+  const dayText = (k: number) => {
+    const c = toCivil(k, 0), u = new Date(0); u.setUTCFullYear(c.y, c.mo - 1, c.d);
+    return dateFormat(locale, { ...(c.y === new Date().getFullYear() ? { weekday: 'short' } : { year: 'numeric' }), month: 'short', day: 'numeric', timeZone: 'UTC' }).format(u);
+  };
+  /* (the space keeps the two apart in the tab's name) */
+  const chosen = (key: 'date' | 'time', text: string | null) => (
+    <span className="sg-picker-sheet__tab"><span lang={fb(t, key) ?? locale}>{t[key]}</span>{' '}<b lang={(text === null ? fb(words.date, 'placeholder') : undefined) ?? locale}>{text ?? words.date.placeholder}</b></span>
+  );
   const layout = wide ? 'side' : 'tabs';
   const ok = committable(d);
 
@@ -382,7 +401,7 @@ export const DateTimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Date
         <button ref={triggerRef} {...rest} id={fid} type="button" form={form} className="sg-select" disabled={disabled}
           aria-haspopup="dialog" aria-expanded={open} aria-labelledby={n.button}
           aria-invalid={invalid || undefined} aria-describedby={cx(describedBy, appDescribedBy) || undefined}
-          onClick={chain(onClick, () => { if (open) leave(); else { start(); setWide(roomy()); setPane('date'); setOpen(true); } })}>
+          onClick={chain(onClick, () => { if (open) leave(); else { at.decide(trigger.current, mounted); start(); setWide(roomy()); setPane('date'); setOpen(true); } })}>
           <span className="sg-select__value" id={n.valueId}>{shown ? <span className="sg-time-value">{fmt(shown)}</span> : <span className="sg-select__placeholder" lang={placeholder == null ? fb(t, 'placeholder') : undefined}>{placeholder ?? t.placeholder}</span>}</span>
           <CalendarClockIcon />
         </button>
@@ -409,6 +428,14 @@ export const DateTimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Date
             </div>
           </div>
         </Portal>
+      )}
+      {at.sheet && (
+        <PickerSheet open={open} onCancel={cancel} onDone={take} canDone={ok} names={names} lang={localeProp} words={words} locale={locale} first={DATE_STOP} at={at}>
+          {/* each tab says what is chosen under its name, so the time shows while the day is picked and the other way round */}
+          <Tabs className="sg-picker-sheet__tabs" variant="pill" keepMounted value={pane} onChange={(x) => { flush(); setPane(x); }} aria-label={t.choose} lang={fb(t, 'choose')}
+            items={[{ value: 'date', label: chosen('date', d.day === null ? null : dayText(d.day)), content: calendar }, { value: 'time', label: chosen('time', L.format(h, mi)), content: wheels }]} />
+          {offersClear && <PickerClear row words={words} locale={locale} can={canClear} onClick={clear} />}
+        </PickerSheet>
       )}
     </>
   );

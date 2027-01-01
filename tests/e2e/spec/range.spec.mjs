@@ -106,12 +106,14 @@ test('range calendar', async ({ newPage }) => {
   check('range calendar: each strip of the band lies on its own row', off >= 0 && off <= 2, `${off.toFixed(1)} px off`);
   /* the band follows the grid it lies on (#108): narrowed to a width the seven columns share unevenly (below the
      280 px cap), and with the weekday header grown so every row moves down, each strip still runs from its first
-     day to its last (2 px in from their edges) on its row */
+     day to its last, from the edge of the one's circle to the edge of the other's (a circle is centred in its column),
+     on its row */
   const fit = () => rc.evaluate((root) => {
     const strips = [...root.querySelectorAll('.sg-calendar__bands > *')].filter((e) => e.style.display !== 'none').map((e) => e.getBoundingClientRect());
     const rows = [...root.querySelectorAll('tbody tr')].map((tr) => [...tr.querySelectorAll('td[data-band]')]).filter((tds) => tds.length).map((tds) => {
       const a = tds[0].getBoundingClientRect(), z = tds[tds.length - 1].getBoundingClientRect(), r = tds[0].parentElement.getBoundingClientRect();
-      return { left: a.left + 2, right: z.right - 2, mid: r.top + r.height / 2 };
+      const half = tds[0].querySelector('.sg-day').offsetWidth / 2;
+      return { left: a.left + a.width / 2 - half, right: z.left + z.width / 2 + half, mid: r.top + r.height / 2 };
     });
     if (!strips.length || strips.length !== rows.length) return { err: -1, n: `${strips.length}/${rows.length}` };
     const err = Math.max(...strips.map((s, i) => Math.max(Math.abs(s.left - rows[i].left), Math.abs(s.right - rows[i].right), Math.abs(s.top + s.height / 2 - rows[i].mid))));
@@ -120,6 +122,11 @@ test('range calendar', async ({ newPage }) => {
   const calEl = rc.locator('.sg-calendar').first();
   await calEl.evaluate((c) => { c.style.width = '257.5px'; }); await settle(p, 400);
   const narrowed = await fit();
+  /* columns narrower than a day: its circle reaches past the column, and the band with it */
+  await calEl.evaluate((c) => { c.style.width = '224px'; }); await settle(p, 400);
+  const tight = await fit();
+  check('range calendar: in columns narrower than a day, the band still reaches the circles', tight.err >= 0 && tight.err <= 1, JSON.stringify(tight));
+  await calEl.evaluate((c) => { c.style.width = '257.5px'; }); await settle(p, 400);
   check('range calendar: narrowed below its cap, the band still lies on its days', narrowed.err >= 0 && narrowed.err <= 1, JSON.stringify(narrowed));
   await calEl.evaluate((c) => { c.querySelector('thead th').style.height = '44px'; }); await settle(p, 400);
   const lowered = await fit();
@@ -142,6 +149,26 @@ test('range calendar', async ({ newPage }) => {
   await p.keyboard.press('Enter'); await settle(p, 400);
   check('range calendar: keyboard — Enter, two arrows (previewed by focus), Enter make a two-night range',
     kprev === 3 && (await pressed(rc)).join() === `${d0},${plus(d0, 2)}` && (await status()).endsWith(W().nights(2)), `${kprev} ${(await pressed(rc)).join()}`);
+});
+
+/* in columns narrower than a day (32 px) the band's ends reach past them: at a week's end they do not go on into the
+   next row, or back into the one before. The next month's second week: all of it can be chosen on any day of the year */
+test('range calendar: a whole week in columns narrower than a day', async ({ newPage }) => {
+  const p = await newPage();
+  await go(p);
+  const rc = p.locator('[data-demo="range-calendar"]');
+  await rc.locator('.sg-calendar').first().evaluate((c) => { c.style.width = '224px'; }); await settle(p, 400);
+  await rc.getByRole('button', { name: W().next, exact: true }).click(); await settle(p, 500);
+  const week = rc.locator('tbody tr').nth(1).locator('.sg-day');
+  await week.nth(0).click(); await settle(p, 300); await week.nth(6).click(); await settle(p, 400);
+  const g = await rc.evaluate((root) => {
+    const R = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, y: r.top + r.height / 2 }; };
+    const ds = root.querySelectorAll('tbody tr')[1].querySelectorAll('td');
+    const half = ds[0].querySelector('.sg-day').offsetWidth / 2, mid = (e) => { const r = R(e); return (r.l + r.r) / 2; };
+    return { strips: [...root.querySelectorAll('.sg-calendar__bands > *')].filter((e) => e.style.display !== 'none').map(R), want: { l: mid(ds[0]) - half, r: mid(ds[6]) + half, y: R(ds[0]).y } };
+  });
+  const s = g.strips[0];
+  check('range calendar: one strip, from the first circle to the last, on its own row', g.strips.length === 1 && Math.abs(s.l - g.want.l) <= 1 && Math.abs(s.r - g.want.r) <= 1 && Math.abs(s.y - g.want.y) <= 1, JSON.stringify(g));
 });
 
 /* ================================================================ DateRangePicker: the stay (nights, sold-out days, name="stay") */
