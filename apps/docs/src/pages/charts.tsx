@@ -284,9 +284,9 @@ const runAt = (at: number, t: (p: { en: string; ko: string }) => string): SpanIt
   return { id: r.id, laneId: r.lane, startedAt: RUN_T0 + r.start * 1000, endedAt: over && r.end !== undefined ? RUN_T0 + r.end * 1000 : undefined, label: t(r.label), kind: r.kind, status: over ? r.status : undefined,
     ...(r.wait !== undefined ? { parts: [{ startedAt: RUN_T0 + r.start * 1000, endedAt: answered ? RUN_T0 + (r.start + r.wait) * 1000 : undefined, kind: 'wait' }] } : {}) };
 });
-/* the wait's colour: the call's, mixed towards the surface; in high contrast mixed less (56 %, the least that keeps
-   3:1 against the plot in light high contrast, 3.0:1; dark 3.7:1) */
-const WAIT_HC = 56;
+/* the wait's colour: the call's, mixed towards the surface; in high contrast mixed less (75 %, the least that keeps
+   3:1 against the plot in light high contrast, 3.1:1; dark 4.6:1) */
+const WAIT_HC = 75;
 const waitColor = (hc: boolean) => `color-mix(in oklch, var(--sg-chart-1) ${hc ? WAIT_HC : 42}%, var(--sg-surface))`;
 
 /* what three products sell for, new and refurbished: ranges of numbers, not times (one has a single price) */
