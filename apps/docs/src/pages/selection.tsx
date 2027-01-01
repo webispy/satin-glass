@@ -205,8 +205,8 @@ export function Selection() {
       </Section>
 
       <Section id="date" refs={['DatePicker', 'Calendar']} title={t({ en: 'Date', ko: '날짜' })} intro={<L
-        en='The arrow keys move a day or a week, PageUp/PageDown a month (with Shift, a year). Pressing the year or month at the top opens a grid to choose from; in the year grid, typing 1, 9, 8, 0 goes to 1980. With clearable, the panel has a Clear button when it opens with a value: try the visit date.'
-        ko="방향키로 하루·한 주, PageUp/PageDown으로 한 달(Shift와 함께 누르면 1년)씩 이동합니다. 위쪽의 연도나 월을 누르면 고를 수 있는 그리드가 열리고, 연도 그리드에서 1·9·8·0을 차례로 입력하면 1980년으로 갑니다. clearable을 켠 필드에서는 값이 있을 때 패널을 열면 지우기 버튼이 보입니다. 방문 날짜에서 확인해 보세요." />}>
+        en='The arrow keys move a day or a week, PageUp/PageDown a month (with Shift, a year). Pressing the year or month at the top opens a grid to choose from; in the year grid, typing 1, 9, 8, 0 goes to 1980. With clearable, the panel has a Clear button when it opens with a value: try the visit date. On a narrow touch screen the date and time fields open in a sheet from the bottom of the screen; presentation="popover" keeps the panel beside the field.'
+        ko="방향키로 하루·한 주, PageUp/PageDown으로 한 달(Shift와 함께 누르면 1년)씩 이동합니다. 위쪽의 연도나 월을 누르면 고를 수 있는 그리드가 열리고, 연도 그리드에서 1·9·8·0을 차례로 입력하면 1980년으로 갑니다. clearable을 켠 필드에서는 값이 있을 때 패널을 열면 지우기 버튼이 보입니다. 방문 날짜에서 확인해 보세요. 폭이 좁은 터치 화면에서는 날짜·시간 필드가 화면 아래에서 올라오는 시트로 열리고, presentation을 popover로 지정하면 그대로 필드 옆에 열립니다." />}>
         <div className="grid grid--2 grid--top">
           <Demo col data-demo="date">
             <DatePicker data-case="birth" label={t({ en: 'Date of birth', ko: '생년월일' })} locale={locale} value={birth} onChange={setBirth} openTo="year" defaultMonth={new Date(1990, 0, 1)} min={new Date(1920, 0, 1)} max={new Date()} name="birth" helperText={t({ en: 'Year → month → day', ko: '연도 → 월 → 날짜 순서로' })} />
@@ -286,8 +286,8 @@ export function Selection() {
       </Section>
 
       <Section id="date-and-time" refs={['DateTimePicker', 'toDateTimeString']} title={t({ en: 'Date and time', ko: '날짜와 시간' })} intro={<L
-        en="A day on the calendar and a time on the wheels, in one field. Nothing is applied until you press Done (or Enter on a wheel), or leave the panel after making a change; an empty field stays empty until a day is chosen. Where the window is narrow, the date and the time split into two tabs."
-        ko="한 필드에서 달력으로 날짜를, 휠로 시간을 선택합니다. 완료(휠에서는 Enter)를 누르거나 값을 바꾼 뒤 패널을 벗어나면 반영되고, 비어 있는 필드는 날짜를 선택하기 전에는 값이 반영되지 않습니다. 창이 좁으면 날짜와 시간이 두 탭으로 나뉩니다." />}>
+        en="A day on the calendar and a time on the wheels, in one field. Nothing is applied until you press Done (or Enter on a wheel), or leave the panel after making a change (in a sheet, leaving drops it); an empty field stays empty until a day is chosen. Where the window is narrow, the date and the time split into two tabs."
+        ko="한 필드에서 달력으로 날짜를, 휠로 시간을 선택합니다. 완료(휠에서는 Enter)를 누르거나 값을 바꾼 뒤 패널을 벗어나면 반영되고(시트에서는 벗어나면 취소됩니다), 비어 있는 필드는 날짜를 선택하기 전에는 값이 반영되지 않습니다. 창이 좁으면 날짜와 시간이 두 탭으로 나뉩니다." />}>
         <div className="grid grid--2 grid--top">
           <Demo col data-demo="datetime">
             <DateTimePicker data-case="departure" clearable onClear={() => setDeparture(null)} label={t({ en: 'Departure', ko: '출발' })} locale={locale} value={departure} onChange={setDeparture} minuteStep={5} name="departure"

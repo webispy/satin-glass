@@ -21,7 +21,8 @@ import { PickerClear, useOffersClear, useShutWhenDisabled } from './picker-clear
 import { Wheel, WheelGroup } from './wheel';
 import { WheelBesideCtx } from './wheel-shared';
 import { fallbackLang, isSupplied, useLocaleOf, useMessages } from './messages';
-import { focusDate, onPanelTab, useAnchored } from './overlay-hooks';
+import { DATE_STOP, focusDate, onPanelTab, useAnchored } from './overlay-hooks';
+import { PickerSheet, usePresentation } from './picker-sheet';
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from './icons';
 import { toISODate } from './iso-date';
 import { dateFormat } from './date-format';
@@ -470,7 +471,9 @@ export const Calendar = /* @__PURE__ */ forwardRef<HTMLDivElement, CalendarProps
       const o = idx(weeksOf(m)[0][0]), c = geos[g].cell || cell;   /* its own cells' width */
       return { table, rowY, o, c, lo: count === 2 ? idx(m) : o, hi: count === 2 ? idx(day(m.getFullYear(), m.getMonth() + 1, 0)) : o + 41, rtl: getComputedStyle(table).direction === 'rtl' };
     });
-    const Lx = (i: number) => i * cell + 2, Rx = (i: number) => (i + 1) * cell - 2;
+    /* the band's ends meet the circles of its first and last day, which sit in the middle of their cells */
+    const size = geos[0].size, gap = cell ? (cell - size) / 2 : 0;
+    const Lx = (i: number) => i * cell + gap, Rx = (i: number) => (i + 1) * cell - gap;
     type Run = [number, number, 'soft' | 'faint'];
     const paint = (runs: Run[]) => {
       let n = 0;
@@ -479,13 +482,16 @@ export const Calendar = /* @__PURE__ */ forwardRef<HTMLDivElement, CalendarProps
         /* the strip is in the first grid's pixels (cell a day); each grid draws it in its own (G.c a day) */
         for (const G of grids) for (let r = 0; r < G.rowY.length && n < pool.length; r++) {
           const rs = G.o + r * 7, k = G.c / cell, WG = G.c * 7;
-          const L = Math.max((lo - rs * cell) * k, 2, (G.lo - rs) * G.c + 2), R = Math.min((hi - rs * cell) * k, WG - 2, (G.hi + 1 - rs) * G.c - 2);
+          /* only a row with a day of the band: where a circle is wider than its column, the band's end reaches past the
+             column, at a week's end into the next row's place along the days */
+          if (Math.min(hi, Math.min(rs + 7, G.hi + 1) * cell) - Math.max(lo, Math.max(rs, G.lo) * cell) < 1 + Math.max(0, -gap)) continue;
+          const L = Math.max((lo - rs * cell) * k, gap, (G.lo - rs) * G.c + gap), R = Math.min((hi - rs * cell) * k, WG - gap, (G.hi + 1 - rs) * G.c - gap);
           if (R - L < 1) continue;
           const el = pool[n++];
           el.dataset.kind = kind; el.style.display = 'block';
           el.style.transform = `translate(${(G.table.offsetLeft + (G.rtl ? WG - R : L)).toFixed(2)}px, ${G.rowY[r].toFixed(2)}px)`;
           el.style.width = `${(R - L).toFixed(2)}px`;
-          el.style.borderRadius = `${Math.min(18, (R - L) / 2).toFixed(2)}px`;
+          el.style.borderRadius = `${Math.min(size / 2, (R - L) / 2).toFixed(2)}px`;
         }
       }
       for (; n < pool.length; n++) pool[n].style.display = 'none';
@@ -881,6 +887,11 @@ export type DatePickerProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, Pick
   /** how the chosen date is written in the field (default: Intl dateStyle 'medium' for the locale) */
   format?: (date: Date) => string;
   placement?: Placement;
+  /** how the panel opens: 'popover' beside the field, 'sheet' from the bottom of the screen (a modal Sheet with Cancel),
+      or 'auto' (default): a sheet on a narrow touch screen (under 600 px), a popover elsewhere and for a field already
+      inside a Sheet, Dialog or Drawer. Decided as it opens. Escape, a swipe or a tap outside closes the sheet and
+      leaves the date as it was; `placement` applies only to the popover */
+  presentation?: 'auto' | 'popover' | 'sheet';
   /** the id of the field's button */
   id?: string;
   /** class for the field around the button (the button takes the ref and the other attributes) */
@@ -893,10 +904,11 @@ const CalendarIcon = () => (
   <svg className="sg-select__chevrons" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="3" /><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" /></svg>
 );
 
-/** A field that opens a Calendar in an anchored panel; choosing a day closes it and returns focus to the field. Tab
-    past the panel's last stop, or Shift+Tab before its first, closes it and goes on from the field, as from a popover. */
+/** A field that opens a Calendar in an anchored panel, or in a sheet on a narrow touch screen (`presentation`);
+    choosing a day closes it and returns focus to the field. In the anchored panel, Tab past its last stop, or
+    Shift+Tab before its first, closes it and goes on from the field, as from a popover. */
 export const DatePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, DatePickerProps>(function DatePicker(
-  { value, defaultValue = null, onChange, clearable, onClear, placeholder, label, helperText, error: errorProp, disabled, name, required, requiredMessage, form, format, placement = 'bottom-start', locale: localeProp, id, className, style, 'aria-label': ariaLabel, labelLang,
+  { value, defaultValue = null, onChange, clearable, onClear, placeholder, label, helperText, error: errorProp, disabled, name, required, requiredMessage, form, format, placement = 'bottom-start', presentation = 'auto', locale: localeProp, id, className, style, 'aria-label': ariaLabel, labelLang,
     min, max, isDateDisabled, weekStartsOn, defaultMonth, openTo, monthPicker, 'aria-describedby': appDescribedBy, onClick, ...rest }, ref,
 ) {
   /* the calendar's options, apart from the button's attributes */
@@ -914,7 +926,8 @@ export const DatePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, DatePick
   const fmt = useMemo(() => format ?? ((d: Date) => dateFormat(locale, { dateStyle: 'medium' }).format(d)), [format, locale]);
   /* set below, from the form side: a press on the form's reset button is not leaving (the reset closes the panel) */
   const pressingReset = useRef<() => boolean>(() => false);
-  const { panel, mounted } = useAnchored(open, trigger.current, placement, () => { if (!pressingReset.current()) setOpen(false); }, (p) => {
+  const at = usePresentation(presentation);
+  const { panel, mounted } = useAnchored(open && !at.sheet, trigger.current, placement, () => { if (!pressingReset.current()) setOpen(false); }, (p) => {
     /* the day, the chosen month or year in a grid, or the first wheel — whatever the calendar opened on */
     focusDate(p);
   }, { tab: 'edge' });
@@ -937,6 +950,12 @@ export const DatePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, DatePick
   const fb = (section: object, key: string) => fallbackLang(locale, isSupplied(section, key));
   const n = pickerName(fid, label, ariaLabel, t.choose, v != null, placeholder, labelLang, localeProp, inherited, fb(t, 'choose'));
   const names = n.panel(drawn);
+  const contents = (mounted || at.sheet) && (
+    <>
+      <Calendar {...calendar} locale={locale} value={v} onChange={(d) => { if (!disabled) setV(d); setOpen(false); }} />
+      {offersClear && <PickerClear row words={words} locale={locale} can={canClear} onClick={() => { setV(null); setOpen(false); }} />}
+    </>
+  );
   return (
     <>
       <div className={cx('sg-field', className)} style={style} lang={localeProp} data-invalid={invalid || undefined} data-disabled={disabled || undefined}>
@@ -945,7 +964,7 @@ export const DatePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, DatePick
         <button ref={triggerRef} {...rest} id={fid} type="button" form={form} className="sg-select" disabled={disabled}
           aria-haspopup="dialog" aria-expanded={open} aria-labelledby={n.button}
           aria-invalid={invalid || undefined} aria-describedby={cx(describedBy, appDescribedBy) || undefined}
-          onClick={chain(onClick, () => setOpen((o) => !o))}>
+          onClick={chain(onClick, () => { if (!open) at.decide(trigger.current, mounted); setOpen((o) => !o); })}>
           <span className="sg-select__value" id={n.valueId}>{v ? <span>{fmt(v)}</span> : <span className="sg-select__placeholder" lang={placeholder == null ? fb(t, 'placeholder') : undefined}>{placeholder ?? t.placeholder}</span>}</span>
           <CalendarIcon />
         </button>
@@ -959,12 +978,12 @@ export const DatePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, DatePick
         <Portal className="sg-portal--passthrough sg-portal--anchored">
           <div ref={mergeRefs(panel, lightRef)} role="dialog" aria-modal="false" {...names.attrs} tabIndex={-1} className={cx('sg-datepicker-panel', glassClass('strong'))} onKeyDown={onPanelTab}>
             <div data-sg-content {...names.content}>
-              <Calendar {...calendar} locale={locale} value={v} onChange={(d) => { if (!disabled) setV(d); setOpen(false); }} />
-              {offersClear && <PickerClear row words={words} locale={locale} can={canClear} onClick={() => { setV(null); setOpen(false); }} />}
+              {contents}
             </div>
           </div>
         </Portal>
       )}
+      {at.sheet && <PickerSheet open={open} onCancel={() => setOpen(false)} names={names} lang={localeProp} words={words} locale={locale} first={DATE_STOP} at={at}>{contents}</PickerSheet>}
     </>
   );
 });
@@ -982,13 +1001,14 @@ function bandGeometry(tb: HTMLTableSectionElement, table: HTMLElement) {
   const laid = parseFloat(getComputedStyle(table).width);
   const cell = laid > 0 ? laid / 7 : tb.rows[0]?.cells[0]?.offsetWidth || 0;
   const tr = table.getBoundingClientRect(), k = tr.height / (table.offsetHeight || 1) || 1;
-  const rowY = Array.from(tb.rows, (r) => table.offsetTop + (r.getBoundingClientRect().top - tr.top) / k + (r.offsetHeight - 36) / 2);
+  const size = tb.querySelector<HTMLElement>('.sg-day')?.offsetHeight || 36;   /* a day's circle, and the band's height */
+  const rowY = Array.from(tb.rows, (r) => table.offsetTop + (r.getBoundingClientRect().top - tr.top) / k + (r.offsetHeight - size) / 2);
   /* the rows from the first one: a row's offsetTop is measured from the body while it has a transform (sliding
      between months) and from the table after, in WebKit, so taken as it is the signature changed when the slide ended
      and the next preview jumped instead of springing */
   const r0 = tb.rows[0]?.offsetTop ?? 0;
-  const sig = `${cell.toFixed(2)}:${table.offsetLeft},${table.offsetTop},${tb.offsetTop}:${Array.from(tb.rows, (r) => `${r.offsetTop - r0}/${r.offsetHeight}`).join(',')}`;
-  return { cell, rowY, sig };
+  const sig = `${size}/${cell.toFixed(2)}:${table.offsetLeft},${table.offsetTop},${tb.offsetTop}:${Array.from(tb.rows, (r) => `${r.offsetTop - r0}/${r.offsetHeight}`).join(',')}`;
+  return { cell, size, rowY, sig };
 }
 
 /** a range of days, as RangeCalendar and DateRangePicker choose it */
@@ -1131,8 +1151,8 @@ export type DateRangePickerProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>,
       on the open panel when they name it; the panel's own words (the calendar's) keep the picker's language. Left out, they
       are read in the picker's language, like everything else in it. A BCP 47 tag, such as 'ko' */
   labelLang?: string;
-  /** how many months the panel shows side by side: 1 (default) or 2; two need a window at least 632 px wide, and with
-      less room, or when `min` and `max` are in the same month, one is shown */
+  /** how many months the panel shows side by side: 1 (default) or 2. A sheet always shows one; two need a window at
+      least 632 px wide, and with less room, or when `min` and `max` are in the same month, one is shown */
   months?: 1 | 2;
   disabled?: boolean;
   /** shows a Clear button when the panel opens with a value (default false). Pressing it empties the field (a
@@ -1156,6 +1176,11 @@ export type DateRangePickerProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>,
   /** how the range is written in the field (default: the locale's short span); its length always follows */
   format?: (range: DateRange) => string;
   placement?: Placement;
+  /** how the panel opens: 'popover' beside the field, 'sheet' from the bottom of the screen (a modal Sheet with Cancel),
+      or 'auto' (default): a sheet on a narrow touch screen (under 600 px), a popover elsewhere and for a field already
+      inside a Sheet, Dialog or Drawer. Decided as it opens. Escape, a swipe or a tap outside closes the sheet and
+      leaves the range as it was; `placement` applies only to the popover */
+  presentation?: 'auto' | 'popover' | 'sheet';
   /** the id of the field's button */
   id?: string;
   /** class for the field around the button (the button takes the ref and the other attributes) */
@@ -1164,11 +1189,12 @@ export type DateRangePickerProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>,
   style?: CSSProperties;
 };
 
-/** A field that opens a RangeCalendar. Choosing the end closes it with the new range; Escape, a click outside, or Tab
-    out of the panel (past its last stop, or Shift+Tab before its first, as from a popover) before then leaves the
+/** A field that opens a RangeCalendar in an anchored panel, or in a sheet on a narrow touch screen (`presentation`).
+    Choosing the end closes it with the new range. Before then, Escape, a click outside, a swipe down on the sheet, or
+    Tab out of the anchored panel (past its last stop, or Shift+Tab before its first, as from a popover) leaves the
     range as it was. */
 export const DateRangePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, DateRangePickerProps>(function DateRangePicker(
-  { value, defaultValue = null, onChange, clearable, onClear, placeholder, label, helperText, error: errorProp, disabled, name, required, requiredMessage, form, format, placement = 'bottom-start', locale: localeProp, unit = 'days', id, className, style, 'aria-label': ariaLabel, labelLang,
+  { value, defaultValue = null, onChange, clearable, onClear, placeholder, label, helperText, error: errorProp, disabled, name, required, requiredMessage, form, format, placement = 'bottom-start', presentation = 'auto', locale: localeProp, unit = 'days', id, className, style, 'aria-label': ariaLabel, labelLang,
     min, max, isDateDisabled, weekStartsOn, defaultMonth, monthPicker, minLength, maxLength, labels, months, 'aria-describedby': appDescribedBy, onClick, ...rest }, ref,
 ) {
   /* the calendar's options, apart from the button's attributes */
@@ -1209,7 +1235,8 @@ export const DateRangePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Dat
   const length = (r: DateRange) => (unit === 'nights' ? t.nights(spanDays(r.start, r.end)) : t.days(spanDays(r.start, r.end) + 1));
   /* set below, from the form side: a press on the form's reset button is not leaving (the reset closes the panel) */
   const pressingReset = useRef<() => boolean>(() => false);
-  const { panel, mounted } = useAnchored(open, trigger.current, placement, () => { if (!pressingReset.current()) setOpen(false); }, (p) => {
+  const at = usePresentation(presentation);
+  const { panel, mounted } = useAnchored(open && !at.sheet, trigger.current, placement, () => { if (!pressingReset.current()) setOpen(false); }, (p) => {
     focusDate(p);
   }, { tab: 'edge' });
   const words = useMessages(locale);
@@ -1229,6 +1256,15 @@ export const DateRangePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Dat
   const fb = (section: object, key: string) => fallbackLang(locale, isSupplied(section, key));
   const n = pickerName(fid, label, ariaLabel, t.chooseRange, v != null, placeholder, labelLang, localeProp, inherited, fb(t, 'chooseRange'));
   const names = n.panel(drawn);
+  const contents = (mounted || at.sheet) && (
+    <>
+      <PanelMonths.Provider value={range.months === 2 && roomy && !at.sheet ? 2 : 1}>
+      <RangeCalendar key={opening} {...range} unit={unit} locale={locale} value={v}
+        onChange={(r) => { if (disabled) return; setV(r); clearTimeout(closing.current); closing.current = window.setTimeout(() => setOpenNow(false), timing.closeAfterChoice); /* let the band fill before it closes */ }} />
+      </PanelMonths.Provider>
+      {offersClear && <PickerClear row words={words} locale={locale} can={canClear} onClick={() => { setV(null); setOpen(false); }} />}
+    </>
+  );
   return (
     <>
       <div className={cx('sg-field', className)} style={style} lang={localeProp} data-invalid={invalid || undefined} data-disabled={disabled || undefined}>
@@ -1237,7 +1273,7 @@ export const DateRangePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Dat
         <button ref={triggerRef} {...rest} id={fid} type="button" form={form} className="sg-select" disabled={disabled}
           aria-haspopup="dialog" aria-expanded={open} aria-labelledby={n.button}
           aria-invalid={invalid || undefined} aria-describedby={cx(describedBy, appDescribedBy) || undefined}
-          onClick={chain(onClick, () => { if (!open) { setRoomy(wide()); setOpening((n) => n + 1); } setOpen((o) => !o); })}>
+          onClick={chain(onClick, () => { if (!open) { at.decide(trigger.current, mounted); setRoomy(wide()); setOpening((n) => n + 1); } setOpen((o) => !o); })}>
           <span className="sg-select__value" id={n.valueId}>{v
             ? <><span>{text(v)}</span><span className="sg-select__meta" lang={fb(t, unit === 'nights' ? 'nights' : 'days')}>{length(v)}</span></>
             : <span className="sg-select__placeholder" lang={placeholder == null ? fb(t, 'chooseRange') : undefined}>{placeholder ?? t.chooseRange}</span>}</span>
@@ -1252,15 +1288,12 @@ export const DateRangePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Dat
         <Portal className="sg-portal--passthrough sg-portal--anchored">
           <div ref={mergeRefs(panel, lightRef)} role="dialog" aria-modal="false" {...names.attrs} tabIndex={-1} className={cx('sg-datepicker-panel', glassClass('strong'))} onKeyDown={onPanelTab}>
             <div data-sg-content {...names.content}>
-              <PanelMonths.Provider value={range.months === 2 && roomy ? 2 : 1}>
-              <RangeCalendar key={opening} {...range} unit={unit} locale={locale} value={v}
-                onChange={(r) => { if (disabled) return; setV(r); clearTimeout(closing.current); closing.current = window.setTimeout(() => setOpenNow(false), timing.closeAfterChoice); /* let the band fill before it closes */ }} />
-              </PanelMonths.Provider>
-              {offersClear && <PickerClear row words={words} locale={locale} can={canClear} onClick={() => { setV(null); setOpen(false); }} />}
+              {contents}
             </div>
           </div>
         </Portal>
       )}
+      {at.sheet && <PickerSheet open={open} onCancel={() => setOpen(false)} names={names} lang={localeProp} words={words} locale={locale} first={DATE_STOP} at={at}>{contents}</PickerSheet>}
     </>
   );
 });

@@ -290,11 +290,13 @@ export function usePanelScroll(): { ref: (n: HTMLElement | null) => void; reveal
   return { ref, reveal };
 }
 
+/** where the focus starts in a date panel */
+export const DATE_STOP = '.sg-day[tabindex="0"], .sg-calendar__cell[tabindex="0"], .sg-wheel__scroller';
 /** the focus as a date panel opens: on the day, the chosen month or year in a grid, or the first wheel, whatever its
     calendar opened on; the page stays where it is, and a panel lower than what it holds scrolls the focused control into sight (#610
     R-124) */
 export function focusDate(panel: HTMLElement): void {
-  const el = panel.querySelector<HTMLElement>('.sg-day[tabindex="0"], .sg-calendar__cell[tabindex="0"], .sg-wheel__scroller');
+  const el = panel.querySelector<HTMLElement>(DATE_STOP);
   (el ?? panel).focus({ preventScroll: true });
   const sc = el?.closest<HTMLElement>('.sg-datetimepicker-panel__parts, .sg-datetimepicker-panel__tabs, [data-sg-content]');
   if (sc && sc.scrollHeight > sc.clientHeight + 1) revealFocus(sc, el!, true);

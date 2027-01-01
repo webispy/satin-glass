@@ -256,6 +256,8 @@ perEngine(motion, 'date ranges', 'spec/range.spec.mjs');
 variants(motion, 'date ranges', 'spec/range.spec.mjs', ['?motion=playful', '?mode=dark&hc=1&rt=1', '?rm=1']);
 perEngine(motion, 'date and time', 'spec/datetime.spec.mjs');
 variants(motion, 'date and time', 'spec/datetime.spec.mjs', ['?mode=dark&hc=1&rt=1', '?rm=1']);
+/* the pickers as a bottom sheet on a narrow touch screen (#914): sizes, the tabs, the ways out, a range's band */
+perEngine(motion, 'pickers in a sheet', 'spec/picker-sheet.spec.mjs');
 perEngine(motion, '0.5 components', 'spec/v05.spec.mjs');
 perEngine(checks, 'toasts clear of overlay handles', 'spec/toast-clear.spec.mjs');
 perEngine(checks, 'the pile of toasts', 'spec/toast-pile.spec.mjs');
