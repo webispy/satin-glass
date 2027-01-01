@@ -1059,6 +1059,29 @@ test('large title pushed', async ({ newPage }) => {
 });
 
 /* ================================================================ 320 px reflow (≈ 400 % zoom) */
+/* #923: the strip of page a side drawer leaves at each width */
+test('drawer by width', async ({ newPage }) => {
+  const at = async (width, name, sel) => {
+    const p = await newPage({ viewport: { width, height: 800 } }); await p.goto(U('overlays')); await settle(p);
+    await opener(p, name).click(); const panel = p.locator(sel); await panel.waitFor(); await settle(p);
+    return { p, panel, box: await panel.boundingBox() };
+  };
+  /* 360 px of its own: [screen, the strip of page beside it, its width] */
+  for (const [w, strip, width] of [[360, 12, 336], [390, 12, 366], [415, 12, 391], [416, 44, 360], [430, 58, 360], [900, 528, 360]]) {
+    const { box: b } = await at(w, 'open-filters', '.sg-drawer');
+    check(`drawer at ${w}: ${strip} px beside it, ${width} wide`, Math.abs(b.x - strip) < 0.6 && Math.abs(b.width - width) < 0.6, JSON.stringify(b));
+  }
+  /* a width that leaves a hair less than 44 px, and one that leaves a hair more */
+  for (const [w, cases] of [[423, [['92%', 399], ['calc(100% - 31.9px)', 399], ['calc(100% - 32.1px)', 366.9]]], [1600, [['calc(100% - 31.984375px)', 1576], ['calc(100% - 32.015625px)', 1543.984]]]]) {
+    const { panel } = await at(w, 'open-filters', '.sg-drawer');
+    for (const [v, width] of cases) {
+      await panel.evaluate((e, x) => e.style.setProperty('--_w', x), v);
+      const b = await panel.boundingBox();
+      check(`drawer ${v} wide at ${w}: ${width} px`, Math.abs(b.width - width) < 0.1, JSON.stringify(b));
+    }
+  }
+});
+
 test('320 px reflow', async ({ newPage }) => {
   /* each page may take 30 s to load, 10 s to mount and 10 s to settle: the test may take all of that for every page */
   test.setTimeout(60_000 + PAGES.length * 50_000);

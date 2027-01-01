@@ -7280,7 +7280,7 @@
     "type": "number | string",
     "required": false,
     "default": null,
-    "description": "The width of a start / end drawer: px or any CSS length."
+    "description": "The width of a start / end drawer: px or any CSS length (default 360). On a screen where it would leave less than 44 px of page beside it, it takes the full width less its 12 px margins."
    },
    {
     "name": "height",

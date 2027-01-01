@@ -255,7 +255,10 @@ a.sg-menu__item { text-decoration: none; }
 .sg-drawer-wrap[data-side="bottom"] .sg-drawer__grip { top: 2px; }
 .sg-drawer-wrap[data-side="top"] .sg-drawer__grip { bottom: 2px; }
 .sg-drawer {
-  pointer-events: auto; position: relative; width: min(var(--_w, 360px), 100%); height: 100%;
+  /* its width, or all there is inside the 12 px frame where less than 44 px of page would be left beside it (32 and the
+     frame's 12): too narrow a strip to press, and it read as a margin gone wrong (#923). The last term is far under
+     its width while there is room, and past 100% as soon as there is not, by 1/64 px (a browser's least length) or more */
+  pointer-events: auto; position: relative; width: min(100%, max(var(--_w, 360px), var(--_w, 360px) - (100% - var(--_w, 360px) - 32px) * 99999)); height: 100%;
   display: flex; flex-direction: column; --_radius: var(--sg-radius-2xl); --_nest: 10px; --_rim: 4px; --_rim-b: 14px;
   will-change: transform; touch-action: pan-y;
 }
