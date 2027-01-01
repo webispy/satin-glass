@@ -675,6 +675,22 @@ test('reference: a guide that cannot be loaded leaves the rest in place', async 
   check('reference: and another page opens as usual', await entry(p, 'Button'));
 });
 
+/* a reader who leaves for another document while a page's code loads: Firefox drops the code at once and its import()
+   fails with the page still shown, which is not a page that could not be loaded */
+test('gallery: leaving while a page loads does not say it could not be loaded', async ({ newPage, pageErrors }) => {
+  const p = await newPage({ viewport: { width: 1280, height: 900 } });
+  await p.addInitScript(() => { new MutationObserver(() => { const a = document.querySelector('main .docs__page[role="alert"]'); if (a) sessionStorage.setItem('test-alert', a.innerText); }).observe(document, { childList: true, subtree: true }); });
+  let release, asked; const held = new Promise((r) => { release = r; }), loading = new Promise((r) => { asked = r; });
+  await p.route(/assets\/table-[^/]*\.js/, async (r) => { asked(); await held; await r.continue().catch(() => {}); });
+  /* the next document answers late, so that this one is still there when its code is dropped */
+  await p.route((u) => u.pathname === '/reference/', async (r) => { await new Promise((d) => { setTimeout(d, 500); }); await r.continue(); });
+  const before = pageErrors.length;
+  await p.goto(`${pw.GALLERY}/${withQ('lang=en')}#/table`); await loading; await p.locator('.site-head__nav a[data-case="reference"]').click();
+  await p.waitForURL((u) => u.pathname === '/reference/'); release(); await loaded(p);
+  const said = await p.evaluate(() => sessionStorage.getItem('test-alert'));
+  check('gallery: left for another document while a page loads: no word of a page that could not be loaded, and no error', said === null && pageErrors.length === before, JSON.stringify({ said, errors: pageErrors.slice(before) }));
+});
+
 /* a page's code that came but threw as it ran: import() fails as it does for a file not fetched, but the connection is
    not to blame, and the error is there to read (R-560) */
 test('gallery: a page whose code throws as it loads says so, with the error', async ({ newPage, pageErrors }) => {

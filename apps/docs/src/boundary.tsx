@@ -16,8 +16,19 @@ class LoadError extends Error {
     this.name = 'LoadError'; this.unfetched = cause instanceof Error && UNFETCHED.test(cause.message);
   }
 }
-/** A page's import(), its failure marked as one of loading. */
-export const fetched = <T,>(code: Promise<T>): Promise<T> => code.catch((e) => { throw new LoadError(e); });
+/** A page's import(), its failure marked as one of loading. Firefox drops what is still on its way as soon as the reader
+    leaves for another document, and the import() fails while this one is still shown: that failure is held back, for a
+    while only, since the reader may stay after all (a download, an address that answers with nothing). Listened for
+    only while the code loads: a `beforeunload` listener can keep a page out of the back/forward cache. */
+export const fetched = async <T,>(code: Promise<T>): Promise<T> => {
+  let leaving = false;
+  const leave = () => { leaving = true; };
+  addEventListener('beforeunload', leave);
+  try { return await code.finally(() => removeEventListener('beforeunload', leave)); } catch (e) {
+    if (leaving) await new Promise((r) => { setTimeout(r, 10000); });
+    throw new LoadError(e);
+  }
+};
 
 type State = { error: unknown; failed: boolean; stack: string; page: string };
 
