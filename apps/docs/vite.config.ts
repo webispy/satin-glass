@@ -4,9 +4,10 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { siteVersion } from './version.mjs';
 
-/* the library's version, shown in the sidebar (one source: the react package) */
-const version = JSON.parse(readFileSync(new URL('../../packages/react/package.json', import.meta.url), 'utf8')).version;
+/* what the introduction says the site describes: a release, or main past one (version.mjs) */
+const { version, ahead } = siteVersion();
 
 /* three documents (src/site.ts): the introduction, the gallery and the reference, each its own HTML entry */
 const entry = (p: string) => fileURLToPath(new URL(p, import.meta.url));
@@ -92,6 +93,6 @@ const notFound = (): Plugin => ({
 });
 
 export default defineConfig({
-  plugins: [react(), catalogs(), licences(), notFound()], base: './', server: { port: 5173 }, define: { __SG_VERSION__: JSON.stringify(version) },
+  plugins: [react(), catalogs(), licences(), notFound()], base: './', server: { port: 5173 }, define: { __SG_VERSION__: JSON.stringify(version), __SG_AHEAD__: JSON.stringify(ahead) },
   build: { rollupOptions: { input: { home: entry('./index.html'), gallery: entry('./gallery/index.html'), reference: entry('./reference/index.html') } } },
 });

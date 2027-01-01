@@ -12,9 +12,10 @@ import { build } from 'vite';
 import react from '@vitejs/plugin-react';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { siteVersion } from './version.mjs';
 
 const at = (p) => fileURLToPath(new URL(p, import.meta.url));
-const version = JSON.parse(readFileSync(at('../../packages/react/package.json'), 'utf8')).version;
+const { version, ahead } = siteVersion();
 
 /* in <head>: what the page is drawn with, read once, for the script after it and for the app's first render
    (src/drawn.ts): the address's word, else the saved one, where it is one of `words`. The language has a last resort.
@@ -54,7 +55,7 @@ const inline = (f, ...args) => `<script>(${source(f)})(${args.map(arg).join(', '
 
 const out = at('.cache/prerender');
 await build({
-  configFile: false, root: at('.'), logLevel: 'warn', plugins: [react()], define: { __SG_VERSION__: JSON.stringify(version) },
+  configFile: false, root: at('.'), logLevel: 'warn', plugins: [react()], define: { __SG_VERSION__: JSON.stringify(version), __SG_AHEAD__: JSON.stringify(ahead) },
   build: { ssr: at('src/home/prerender.tsx'), outDir: out, emptyOutDir: true, copyPublicDir: false, rollupOptions: { output: { entryFileNames: 'home.mjs' } } },
 });
 const { render, themes, legacyLink, LEGACY } = await import(pathToFileURL(`${out}/home.mjs`).href);

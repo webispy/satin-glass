@@ -24,6 +24,7 @@
 //     writes it; the introduction is drawn before the app's code, and with JavaScript off
 //   · the first Tab stop skips to the page; the window's title names the page; a contents link is the section's own
 //     address; on a phone a reference entry's options are a list and its other tables stay
+//   · the introduction says which release the site is, or that it is main past one, with that release's notes
 //   · the gallery's search: components by name with the page that shows each, pages by name, nothing found, Escape,
 //     a row chosen (wide and in the drawer); its text is not kept
 //   · narrow screens: the header's menu opens the document's pages in a drawer that starts with the documents, modal
@@ -58,6 +59,7 @@
 // the end of the run (line-reporter.mjs), in place of the suite's own "no page errors" line.
 import { test, check, withQ, engine, pw, hook } from '../fixtures.mjs';
 import { GUIDES, GUIDE_NAMES } from '../pages.mjs';
+import { siteVersion } from '../../../apps/docs/version.mjs';
 
 const THEME = ['mode', 'hc'], PAINT = ['mode', 'hc', 'rt'];
 /* WebKit moves to buttons and links with Alt+Tab, as Safari does with Option+Tab (its Tab skips them by default) */
@@ -975,6 +977,32 @@ for (const [what, to, end] of [['theme', { mode: 'light' }, 'en-US light en'], [
   check(`introduction: drawn in the ${what} saved then, taken over, then in the one saved now`, before === 'en-US dark en' && after === end && same, `${before}, then ${after}, ${same ? 'the same' : 'another'} node`);
 });
 /* an address of the introduction's own is no old link: the page stays, with no help from the app's code */
+/* what the site says it describes (#892, R-554): built past the last release's tag, `main` and a line that leads to
+   that release's notes; built from a release's commit, or where git could not say (a clone without tags, as CI's), the
+   version alone. What this checkout is, is asked of the build's own reader (its cases are in
+   scripts/site-version.test.mjs): the page, built from it, says the same, in both languages, as it is drawn (the
+   prerendered markup, with JavaScript off) and once the app has taken it over */
+test('introduction: the version, and past a release that the site is main', async ({ newPage }) => {
+  const { version: v, ahead } = siteVersion();
+  const read = () => { const a = document.querySelector('.home__ahead'); return { meta: document.querySelector('.home__meta').textContent, line: a?.textContent ?? null, link: a?.querySelector('a')?.getAttribute('href') ?? null, code: a?.querySelector('code')?.textContent ?? null }; };
+  const seen = {};
+  for (const lang of ['ko', 'en']) {
+    const p = await open(newPage, `${pw.ORIGIN}/${withQ(`lang=${lang}`)}`);
+    seen[lang] = await p.evaluate(read);
+  }
+  /* as drawn: English, before any script */
+  const still = await newPage({ javaScriptEnabled: false });
+  await still.goto(`${pw.ORIGIN}/`); seen.drawn = await still.evaluate(read);
+  const { ko, en, drawn } = seen;
+  const ok = ahead
+    ? en.meta === `React · TypeScript · main (after ${v}) · Apache-2.0` && ko.meta === `React · TypeScript · main (${v} 이후) · Apache-2.0`
+      && [ko, en].every((s) => s.link === `https://github.com/webispy/satin-glass/releases/tag/v${v}` && s.code === 'main' && s.line.includes(v))
+      && /릴리스 노트/.test(ko.line) && /release notes/.test(en.line)
+    : en.meta === `React · TypeScript · ${v} · Apache-2.0` && ko.meta === en.meta && ko.line === null && en.line === null;
+  check(`introduction: ${ahead ? `past ${v} it says main, after which version, and leads to that release's notes` : `the version alone (${v}), and no line about main`}`, ok, JSON.stringify({ ko, en }));
+  check('introduction: the drawn page says the same as the app', JSON.stringify(drawn) === JSON.stringify(en), JSON.stringify(drawn));
+});
+
 test('introduction: its own anchors and unknown words keep the drawn page', async ({ newPage }) => {
   const p = await newPage({ viewport: { width: 1280, height: 900 } });
   await p.route(/assets\/[^/]*\.js/, (r) => new Promise((done) => { setTimeout(() => { done(r.abort().catch(() => {})); }, 3000); }));
