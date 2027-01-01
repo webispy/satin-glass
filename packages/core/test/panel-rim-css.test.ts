@@ -135,7 +135,11 @@ describe('the column chooser keeps its list inside the popover\'s rounded clip (
     expect(decl(rule('.sg-colchooser__item--nested .sg-check__input'), 'inset-inline-start')).toBe(decl(rule('.sg-colchooser .sg-colchooser__item--nested'), 'padding-inline-start'));
   });
   it('capped to its least height, it still shows Show all (32 px) with its ring above and below, forced colours\' 1 px borders and the rim taken', () => {
-    expect(px(decl(pb, '--_min-room')!) - 2 * b - 2).toBeGreaterThanOrEqual(32 + 2 * ring());
+    const room = /^var\(--_ts-room, (.+)\)$/.exec(decl(pb, '--_min-room')!)!;
+    expect(px(room[1]) - 2 * b - 2).toBeGreaterThanOrEqual(32 + 2 * ring());
+    /* with a theme's touch sizes (#913) the button is 40 px */
+    const touch = /^var\(--_ts\) (.+)$/.exec(decl(pb, '--_ts-room')!)!;
+    expect(px(touch[1]) - 2 * b - 2).toBeGreaterThanOrEqual(40 + 2 * ring());
   });
 });
 

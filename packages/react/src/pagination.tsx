@@ -74,7 +74,7 @@ export const Pagination = /* @__PURE__ */ forwardRef<HTMLElement, PaginationBase
     };
     read();
     if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(read); ro.observe(el);
+    const ro = new ResizeObserver(read); ro.observe(el); ro.observe(arrow);   /* the arrow: a theme's touch sizes, or the pointer changing under them, widen every slot */
     return () => ro.disconnect();
   }, [many, whole > 1, slots, digits]);
   return (

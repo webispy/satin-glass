@@ -25,6 +25,9 @@
   font-size: var(--_text); line-height: var(--_line);
 }
 .sg-kv--compact { --_pad: 9px; --_text: 13px; --_line: 18px; }
+/* touch sizes (#913): a compact row keeps the ordinary control heights, its copy button's among them */
+:where(.sg-kv--compact) { --_ts: initial; --sg-size-control-sm: var(--_ts-keep-sm, inherit); --sg-size-control-md: var(--_ts-keep-md, inherit); --sg-size-control-lg: var(--_ts-keep-lg, inherit); }
+:where(:is(.sg-list--compact, .sg-kv--compact, .sg-table--compact > table > tbody > tr:not(.sg-table__detail)) .sg-kv:not(.sg-kv--compact)) { --_ts: var(--_ts-in); --sg-size-control-sm: var(--_ts-sm, inherit); --sg-size-control-md: var(--_ts-md, inherit); --sg-size-control-lg: var(--_ts-lg, inherit); }
 .sg-kv--actions { --_cols: var(--_label) minmax(0, 1fr) var(--sg-size-control-sm); --_cols-fb: var(--_label-fb) minmax(0, 1fr) var(--sg-size-control-sm); }
 .sg-kv--plain, .sg-kv--empty { background: none; border-radius: 0; box-shadow: none; }
 .sg-kv--empty { padding: 0; }

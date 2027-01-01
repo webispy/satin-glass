@@ -284,7 +284,7 @@
   position: relative; z-index: 1; appearance: none; border: 0; background: none; margin: 0; padding: 0 12px;
   font: inherit; font-size: var(--sg-text-control-sm-size); line-height: var(--sg-text-control-sm-line); font-weight: var(--sg-text-control-sm-weight); letter-spacing: var(--sg-text-control-sm-tracking); color: var(--_hc, var(--sg-label-secondary))var(--_std, var(--sg-label)); border-radius: calc(var(--_radius) - var(--_nest));
   cursor: pointer; white-space: nowrap; transition: color var(--sg-duration-fast) ease;
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 36px;   /* never narrower than it is tall */
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; --_w: var(--_ts) max(36px, calc(var(--sg-size-control-md) - 2 * var(--_nest))); min-width: var(--_w, 36px);   /* never narrower than it is tall */
 }
 .sg-segmented__label { min-width: 0; max-width: 12em; overflow: hidden; text-overflow: ellipsis; }
 /* a segment is as wide as its label in both weights (resting and selected), so selecting or dragging over one
@@ -322,7 +322,7 @@
    Stepper: [ − | value | + ]
    ============================================================================================ */
 .sg-stepper { display: inline-flex; align-items: center; height: var(--sg-size-control-md); --_radius: var(--sg-radius-md); --_nest: 2px; padding: var(--_nest); border-radius: var(--_radius); background: var(--sg-groove-soft); box-shadow: var(--sg-depth-inset); user-select: none; -webkit-user-select: none; }
-.sg-stepper__btn { appearance: none; border: 0; margin: 0; width: 36px; height: calc(var(--sg-size-control-md) - 2 * var(--_nest)); display: grid; place-items: center; border-radius: calc(var(--_radius) - var(--_nest)); background: none; color: var(--sg-label); cursor: pointer; transition: background-color var(--sg-duration-fast) ease, transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy); }
+.sg-stepper__btn { appearance: none; border: 0; margin: 0; --_w: var(--_ts) 44px; width: var(--_w, 36px); height: calc(var(--sg-size-control-md) - 2 * var(--_nest)); display: grid; place-items: center; border-radius: calc(var(--_radius) - var(--_nest)); background: none; color: var(--sg-label); cursor: pointer; transition: background-color var(--sg-duration-fast) ease, transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy); }
 /* hover and press fills only without the keyboard's ring: under the inset ring they took it below 3:1 on a grouped page
    (2.95 hovered, 2.88 pressed, #286); a focused button keeps its resting fill, and a press still shows by its scale */
 @media (hover: hover) { .sg-stepper__btn:hover:not(:disabled, [aria-disabled="true"], :focus-visible) { background: var(--sg-fill-hover); } }
@@ -437,7 +437,7 @@ textarea.sg-field__input {
    ============================================================================================ */
 .sg-chip {
   appearance: none; border: 0; margin: 0; font: inherit;
-  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px;
+  display: inline-flex; align-items: center; gap: 6px; --_h: var(--_ts) var(--sg-size-control-sm); height: var(--_h, 32px); --_pi: var(--_ts) 14px; padding: 0 var(--_pi, 12px);
   border-radius: var(--sg-radius-full); background: var(--_off-bg, var(--sg-fill)); color: var(--_off-ink, var(--sg-label));
   font-size: var(--sg-text-control-sm-size); line-height: var(--sg-text-control-sm-line); font-weight: var(--sg-text-control-sm-weight); letter-spacing: var(--sg-text-control-sm-tracking); white-space: nowrap; cursor: pointer;
   transition: background-color var(--sg-duration-fast) ease, color var(--sg-duration-fast) ease, transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy);
@@ -473,7 +473,9 @@ textarea.sg-field__input {
 .sg-chip--removable { cursor: default; padding-inline-end: 4px; }
 .sg-chip--removable:active { transform: none; }
 @media (hover: hover) { .sg-chip--removable:hover { background: var(--_off-bg, var(--sg-fill)); } }
-.sg-chip__remove { appearance: none; border: 0; margin: 0; padding: 0; background: none; font: inherit; flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: var(--sg-label-secondary); cursor: pointer; }
+.sg-chip__remove { appearance: none; border: 0; margin: 0; padding: 0; background: none; font: inherit; flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: var(--sg-label-secondary); cursor: pointer; position: relative; }
+/* touch sizes: the whole end of the chip takes the finger (its 40 px height, its 4 px padding), the cross is drawn as it was */
+.sg-chip__remove::after { --_hit: var(--_ts) ''; content: var(--_hit, none); position: absolute; inset: min(0px, calc((24px - var(--sg-size-control-sm)) / 2)) -4px; inset-inline-start: -8px; }
 @media (hover: hover) { .sg-chip__remove:hover:where(:not(:disabled)) { background: var(--sg-fill-strong); color: var(--sg-label); } }
 .sg-chip__remove:active:where(:not(:disabled)) { background: var(--sg-fill-strong); }
 .sg-chip__remove svg { width: 14px; height: 14px; }
@@ -581,7 +583,7 @@ button.sg-avatar-group__more:focus-visible { outline: var(--sg-focus-outline); o
 /* one height for the row: every control in it takes the small control size (filter selects, chips and small
    buttons already have it), so search fields, comboboxes and segmented controls line up with them */
 .sg-filterbar .sg-field__control { height: var(--sg-size-control-sm); }
-.sg-filterbar .sg-combobox--multi { --_line: 26px; --_pad: 3px; }
+.sg-filterbar .sg-combobox--multi { --_line: 26px; --_tp: var(--_ts) calc((var(--sg-size-control-sm) - 26px) / 2); --_pad: var(--_tp, 3px); }   /* touch sizes: as high as its neighbours */
 .sg-filterbar .sg-combobox--multi .sg-field__control { height: auto; }
 .sg-filterbar .sg-combobox__chip { height: 24px; }
 /* a combobox in the bar keeps one line whatever is chosen: chips shrink to an ellipsis and the text field takes

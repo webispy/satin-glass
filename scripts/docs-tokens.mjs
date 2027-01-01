@@ -7,8 +7,8 @@
 // anyway), packages/tokens/src (which names are the palette's and the themes'), packages/core/styles/*.css (the rules
 // that read a token) and scripts/components.json (the classes each export writes, and where its code is).
 //
-// Values: a theme's are those of an element with data-sg-theme set to it, with inset grooves and the lively motion;
-// what the system's settings or flat grooves change is left out.
+// Values: a theme's are those of an element with data-sg-theme set to it, with inset grooves, the lively motion and touch
+// sizes off; what the system's settings, flat grooves or touch sizes change is left out.
 // Where a token is used: a rule's components are those that write a class of the last part of its selector that has
 // one; its own code counts too, with the helpers it calls (var(--sg-…) in an inline style; a name with a part filled
 // in counts for every token it can be). A token another token's value is built from names that token (`by`). Left out:
@@ -48,7 +48,7 @@ for (const { decls } of rules) for (const d of decls) if (d.prop.startsWith('--s
 
 /* what an element of the theme has: the root's values, then those of the rules that match the element itself, the more
    specific over the less (each selector here is `:root` or attributes, which weigh the same) and the later over the earlier */
-const ATTR = /\[data-sg-(theme|motion|reduce-motion|grooves)(?:(\$?=)"([^"]*)")?\]/g;
+const ATTR = /\[data-sg-(theme|motion|reduce-motion|grooves|touch-sizes)(?:([$~]?=)"([^"]*)")?\]/g;
 /* a theme left to the system, or none set: the media queries' answers, which are the four themes again */
 const system = (s) => s.includes('[data-sg-theme="system"]') || s === ':root:not([data-sg-theme])';
 for (const { selectors, decls } of rules) for (const s of selectors) {
@@ -57,8 +57,8 @@ for (const { selectors, decls } of rules) for (const s of selectors) {
 const matches = (sel, theme) => {
   if (sel === ':root') return true;
   if (system(sel)) return false;
-  const has = { theme, motion: defaultMotion, 'reduce-motion': 'false', grooves: 'inset' };
-  return [...sel.matchAll(ATTR)].every(([, name, op, value]) => !op || (op === '=' ? has[name] === value : has[name].endsWith(value)));
+  const has = { theme, motion: defaultMotion, 'reduce-motion': 'false', grooves: 'inset', 'touch-sizes': 'off' };
+  return [...sel.matchAll(ATTR)].every(([, name, op, value]) => !op || (op === '=' ? has[name] === value : op === '~=' ? has[name].split(' ').includes(value) : has[name].endsWith(value)));
 };
 const weight = (sel) => (sel === ':root' ? 1 : [...sel.matchAll(ATTR)].length);
 const valuesOf = (theme) => {

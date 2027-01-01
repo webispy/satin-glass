@@ -297,6 +297,8 @@
    darker than the card; in dark, where height is told by light, between the page and the card, darker than the card
    (the fill over the surface would be lighter: a layer above it) */
 :where(:root, [data-sg-theme]) { --_composer-ledge-bg: var(--_light, linear-gradient(var(--sg-fill), var(--sg-fill)) var(--sg-surface))var(--_dark, linear-gradient(color-mix(in srgb, var(--sg-surface) 45%, var(--sg-bg)), color-mix(in srgb, var(--sg-surface) 45%, var(--sg-bg)))); }
+/* touch sizes (#913): it has sizes of its own for a touch screen (below), which its dock counts on */
+:where(.sg-composer) { --_ts: initial; --_ts-in: initial; --_ts-sm: initial; --_ts-md: initial; --_ts-lg: initial; --sg-size-control-sm: var(--_ts-keep-sm, inherit); --sg-size-control-md: var(--_ts-keep-md, inherit); --sg-size-control-lg: var(--_ts-keep-lg, inherit); }
 .sg-composer {
   --_sg-composer-h: var(--sg-size-control-md); --_nest: 6px;
   --_radius: calc(var(--_sg-composer-h) / 2 + var(--_nest));
@@ -759,7 +761,7 @@
   block-size: var(--_dock-glow-h); inline-size: var(--_dock-rt-w, var(--_dock-gw, auto)); pointer-events: none;
   margin: calc(-1 * var(--_dock-glow-h)) var(--_dock-rt-m, var(--_dock-ge, var(--_dock-g12))) 0 var(--_dock-rt-m, var(--_dock-gx, var(--_dock-g12)));
   /* the composer's corner (its own formula: the list cannot read the card's) */
-  --_dock-r: var(--_dock-rt-r, calc(var(--sg-size-control-md) / 2 + 6px));
+  --_dock-r: var(--_dock-rt-r, calc(var(--_ts-keep-md, var(--sg-size-control-md)) / 2 + 6px));
   border-start-start-radius: var(--_dock-r); border-start-end-radius: var(--_dock-r);
   background: var(--_dock-c);
   box-shadow: var(--_dock-rt-glow, 0 0 64px 40px var(--_dock-c));

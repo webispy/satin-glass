@@ -89,6 +89,9 @@
    keeps its own density; a regular row reads --sg-size-row where it sits (--_list-row is initial there), so a row
    that sets the token keeps it */
 .sg-list--compact { --_list-row: 36px; --_list-pad: 6px; --_list-title: var(--sg-text-item-size); --_list-title-line: var(--sg-text-item-line); }
+/* touch sizes (#913): a compact row keeps the ordinary control heights */
+:where(.sg-list--compact) { --_ts: initial; --sg-size-control-sm: var(--_ts-keep-sm, inherit); --sg-size-control-md: var(--_ts-keep-md, inherit); --sg-size-control-lg: var(--_ts-keep-lg, inherit); }
+:where(:is(.sg-list--compact, .sg-kv--compact, .sg-table--compact > table > tbody > tr:not(.sg-table__detail)) .sg-list:not(.sg-list--compact)) { --_ts: var(--_ts-in); --sg-size-control-sm: var(--_ts-sm, inherit); --sg-size-control-md: var(--_ts-md, inherit); --sg-size-control-lg: var(--_ts-lg, inherit); }
 /* no hairlines between the rows (#124): the rows stand apart by their height alone, as a sidebar's items; only this
    list's own rows, not those of a list inside it */
 .sg-list--no-separators > .sg-list-row::before { content: none; }

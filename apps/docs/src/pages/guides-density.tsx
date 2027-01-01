@@ -2,6 +2,7 @@ import { Code, Link } from '@satin-glass/react';
 import { GuideTable, Page, Section, Snippet } from '../shared';
 import { L, useT, type Pair } from '../i18n';
 import { useSite } from '../frame';
+import { TouchSizesDemo } from './touch-sizes';
 
 /* R-496: [part of a screen, what to set for each density, its height at regular, at compact]. The heights are those of
    one line of text, measured in the browser: docs/design-language.md 4 and 8.6 */
@@ -50,9 +51,18 @@ export function Density() {
               ko="기본은 regular입니다. compact는 모니터링, 재고, 주문, 로그처럼 많은 행을 한눈에 비교하는 화면에 쓰세요." /></li>
             <li><L en="Choose for a region, not for a component. A table, the list beside it and the details it opens are one region and share a density; the page's header, or a settings page in the same app, can be regular."
               ko="컴포넌트가 아니라 영역마다 정하세요. 표, 옆의 목록, 표에서 여는 상세 정보는 한 영역이므로 밀도가 같아야 합니다. 페이지 헤더나 같은 앱의 설정 페이지는 regular여도 됩니다." /></li>
-            <li><L en="These heights are the same on a touch screen." ko="터치 화면에서도 높이는 같습니다." /></li>
           </ul>
         </div>
+      </Section>
+      <Section title={t({ en: 'Touch screens', ko: '터치 화면' })}>
+        <div className="guide">
+          <p><L en={<>By default the heights above are the same on a touch screen. An app used on phones can ask for larger controls with the theme's <Code>touchSizes</Code>: <Code>'auto'</Code> on a touch screen, <Code>'on'</Code> everywhere. <Code>sm</Code> goes from 32 to 40, <Code>md</Code> from 40 to 44 and <Code>lg</Code> from 48 to 52, and chips, filters, pill tabs and page buttons follow <Code>sm</Code>.</>}
+            ko={<>기본으로는 터치 화면에서도 위의 높이가 그대로입니다. 휴대폰에서 쓰는 앱은 테마의 <Code>touchSizes</Code>로 컨트롤을 키울 수 있습니다. <Code>'auto'</Code>는 터치 화면에서만, <Code>'on'</Code>은 항상 키웁니다. <Code>sm</Code>은 32에서 40, <Code>md</Code>는 40에서 44, <Code>lg</Code>는 48에서 52가 되고, 칩과 필터, 알약 모양 탭, 페이지 버튼은 <Code>sm</Code>을 따릅니다.</>} /></p>
+          <Snippet>{`<ThemeProvider theme={createTheme({ touchSizes: 'auto' })}>{/* the app */}</ThemeProvider>`}</Snippet>
+          <p><L en={<>It does not make every target 44 px. Rows with <Code>density="compact"</Code> keep 32 px controls, so use regular rows where people tap. Checkboxes, switches and calendar days look the same, and the <Code>Composer</Code> has touch sizes of its own.</>}
+            ko={<>모든 누르는 영역이 44px이 되는 것은 아닙니다. <Code>density="compact"</Code>인 행의 컨트롤은 32px 그대로이므로, 손가락으로 누르는 화면에는 regular 행을 쓰세요. 체크박스, 스위치, 달력의 날짜는 모양이 그대로이고, <Code>Composer</Code>는 터치용 크기를 따로 갖고 있습니다.</>} /></p>
+        </div>
+        <TouchSizesDemo />
       </Section>
       <Section title={t({ en: 'Fields', ko: '필드' })}>
         <div className="guide">

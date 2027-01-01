@@ -404,6 +404,7 @@
    "ToolCallSection",
    "ToolCallStatus",
    "TooltipProps",
+   "TouchSizes",
    "TransitionEdge",
    "TransitionGraphProps",
    "TransitionNode",
@@ -701,6 +702,7 @@
    "ThemeMode",
    "ThemeProviderProps",
    "Tone",
+   "TouchSizes",
    "VisuallyHiddenProps"
   ]
  },
