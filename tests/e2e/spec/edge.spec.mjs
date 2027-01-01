@@ -1154,6 +1154,20 @@ for (const reduced of [false, true]) test(`dialog with a transform of its own${r
   check('it is kept through both, and where it stands at rest', r.own === 'translateY(-20px)' && r.y === -20 && (!reduced || (r.opening === -20 && r.closing === -20)), JSON.stringify(r));
 });
 
+/* #928: a fieldset disabled around a field whose panel is open closes it, where the focus is in the field or the panel */
+test('field disabled by a fieldset while open', async ({ newPage }) => {
+  for (const [page, sel, panel] of [['lab', 'button[data-case="this-month"]', '.sg-portal [role=dialog]'], ['selection', 'button[data-case="region"]', '.sg-portal [role=listbox]'], ['selection', 'input[role=combobox]', '.sg-portal [role=listbox]']]) {
+    const p = await newPage(); await p.goto(U(page)); await settle(p);
+    const field = p.locator(`.docs__page ${sel}`).first();
+    await field.evaluate((e) => { const f = e.closest('.sg-field'), s = document.createElement('fieldset'); s.id = 'around'; f.before(s); s.append(f); });
+    await field.click(); await p.locator(panel).first().waitFor(); await settle(p);
+    const was = await field.evaluate((e) => e.value || e.textContent);
+    await p.evaluate(() => { document.querySelector('#around').disabled = true; });
+    const gone = await pw.until(p, (x) => !document.querySelector(x), panel, { max: 3000 });
+    check(`${page} ${sel}: its panel closes, its value stays`, gone && (await field.evaluate((e) => e.value || e.textContent)) === was);
+  }
+});
+
 /* #923: the strip of page a side drawer leaves at each width */
 test('drawer by width', async ({ newPage }) => {
   const at = async (width, name, sel) => {

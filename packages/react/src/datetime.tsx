@@ -19,7 +19,8 @@ import { useFormField } from './form-field';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { Button } from './button';
-import { PickerClear, useOffersClear, useShutWhenDisabled } from './picker-clear';
+import { useShutWhenDisabled } from './fieldset';
+import { PickerClear, useOffersClear } from './picker-clear';
 import { Tabs } from './tabs';
 import { Calendar } from './date';
 import { Wheel, WheelGroup, type WheelOption } from './wheel';
@@ -256,14 +257,15 @@ export const DateTimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Date
     flush();
     const d = draft.current;
     /* in a sheet there is no Done to press without a whole date and time: Enter on a wheel waits for one too */
-    if (at.sheet && !disabled && !committable(d)) return;
-    if (!disabled && committable(d)) { const s = write(toCivil(d.day!, d.t)); if (s !== vs) setRaw(s); }
+    const off = barred();
+    if (at.sheet && !off && !committable(d)) return;
+    if (!off && committable(d)) { const s = write(toCivil(d.day!, d.t)); if (s !== vs) setRaw(s); }
     setOpen(false);
   };
   const cancel = () => setOpen(false);
-  useShutWhenDisabled(disabled, cancel);
+  const barred = useShutWhenDisabled(trigger, open, disabled, cancel);
   /* at once: a wheel still turning is not landed first, and the draft goes with the panel */
-  const clear = () => { setRaw(null); setOpen(false); };
+  const clear = () => { if (!barred()) setRaw(null); setOpen(false); };
   const canClear = !!clearable && !disabled && v != null, offersClear = useOffersClear(open, canClear);
   const leave = () => { flush(); if (draft.current.moved) take(); else cancel(); };
   const start = () => {

@@ -13,6 +13,7 @@
 import { forwardRef, useEffect, useMemo, useRef, useState, type CSSProperties, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 import type { Placement } from '@satin-glass/core';
 import { chain, cx, dataAttrs, mergeRefs, popupLabel, useIsoLayoutEffect, useResettable, useStableId } from './utils';
+import { useShutWhenDisabled } from './fieldset';
 import { useFormField } from './form-field';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
@@ -276,7 +277,7 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
 
   const choose = (i: number) => {
     const o = flat[i];
-    if (!o || o.disabled || fixed) return;
+    if (!o || o.disabled || fixed || barred()) return;
     if (multi) {
       const next = list.includes(o.value) ? list.filter((x) => x !== o.value) : [...list, o.value];
       propose(next);
@@ -291,11 +292,15 @@ export const Combobox = /* @__PURE__ */ forwardRef(function Combobox<T extends s
     setV(o.value); setText(textOf(o), 'select'); setEditing(false); setOpen(false);
     input.current?.focus({ preventScroll: true });
   };
-  const remove = (val: T) => { setRaw(list.filter((x) => x !== val)); input.current?.focus({ preventScroll: true }); };
-  const clear = () => { lastV.current = null; lastT.current = ''; setRaw(multi ? [] : null); setText('', 'clear'); setEditing(false); setOpen(false); input.current?.focus({ preventScroll: true }); };
+  const remove = (val: T) => { if (barred()) return; setRaw(list.filter((x) => x !== val)); input.current?.focus({ preventScroll: true }); };
+  const clear = () => { if (barred()) return; lastV.current = null; lastT.current = ''; setRaw(multi ? [] : null); setText('', 'clear'); setEditing(false); setOpen(false); input.current?.focus({ preventScroll: true }); };
+  /* disabled while open or being typed in: an unfinished text goes back to the value's, and nothing is cleared */
+  const drop = () => { if (editing || text !== (multi ? '' : textFor(v))) restore(); else setOpen(false); };
+  const barred = useShutWhenDisabled(input, open || editing, disabled, drop);
   /* leaving the field: an emptied field clears the value, any other unfinished text goes back to the value's */
   const leave = () => {
     if (fixed) { setEditing(false); setOpen(false); return; }
+    if (barred()) { drop(); return; }
     if (multi) { if (text) setText('', 'restore'); setEditing(false); setOpen(false); return; }
     if (editing && !text.trim() && v != null) { lastV.current = null; lastT.current = ''; setV(null); setText('', 'clear'); setEditing(false); setOpen(false); return; }
     if (editing || text !== textFor(v)) restore(); else setOpen(false);
