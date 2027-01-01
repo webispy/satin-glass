@@ -161,7 +161,10 @@ describe('marks told apart in high contrast (#608, R-104 and R-106)', () => {
   });
   it('an accent Meter and BarMeter fill with the accent, in high contrast with its text colour; other tones as they were', () => {
     for (const s of ['.sg-meter', '.sg-barmeter[data-tone="accent"]']) expect(both(data, s, '--_c'), s).toEqual(['var(--sg-accent-mark, var(--sg-accent))', 'var(--sg-accent-text)']);
-    for (const s of ['.sg-meter[data-tone="success"]', '.sg-barmeter[data-tone="success"]']) expect(both(data, s, '--_c'), s).toEqual(Array(2).fill('var(--sg-success)'));
+    for (const s of ['.sg-meter[data-tone="success"]', '.sg-barmeter[data-tone="success"]']) expect(both(data, s, '--_c'), s).toEqual(Array(2).fill('var(--sg-success-on-rail, var(--sg-success))'));
+  });
+  it('the table\'s bar fills as BarMeter does, tone by tone', () => {
+    for (const t of ['accent', 'success', 'warning', 'danger', 'info']) expect(both(read('table.css'), `.sg-table__meter-track[data-tone="${t}"]`, '--_c'), t).toEqual(both(data, `.sg-barmeter[data-tone="${t}"]`, '--_c'));
   });
   it('a SplitView panel is edged by a border in high contrast only, which nothing in it can cover; a pane that holds panels has none', () => {
     const PANEL = '.sg-splitview[data-variant="panels"] > :is(.sg-splitview__main, .sg-splitview__side)', layout = read('layout.css');

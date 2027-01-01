@@ -421,6 +421,18 @@ test('a brand colour is right in every theme, the system\'s included', async ({ 
   const YELLOW = 'rgb(254, 229, 0)', { light, dark } = forced;
   check('light and dark: the filled button is the brand under black; the switch is it on a dark page, a stronger shade on a light one', [light, dark].every((r) => r.face === YELLOW && r.ink === 'rgb(0, 0, 0)') && dark.mark === YELLOW && light.mark !== YELLOW, JSON.stringify([light, dark]));
   check('high contrast: a deep shade under white, a black ring in light and a white one in dark', ['light-hc', 'dark-hc'].every((t) => forced[t].face !== YELLOW && forced[t].ink === 'rgb(255, 255, 255)') && forced['light-hc'].ring === '#000000' && forced['dark-hc'].ring === '#ffffff', JSON.stringify([forced['light-hc'], forced['dark-hc']]));
+  /* what fills a rail (R-497): its own shade in dark high contrast alone, the brand's or the built-in one; elsewhere the mark */
+  const brandRail = `rgb(${/#(..)(..)(..)$/.exec(tokens['accent-on-rail']).slice(1).map((x) => parseInt(x, 16)).join(', ')})`;
+  const fills = await p.evaluate((t) => ['light', 'dark', 'light-hc', 'dark-hc'].flatMap((theme) => [{}, t].map((own) => {
+    const d = document.createElement('div'); d.className = 'sg-root'; d.dataset.sgTheme = theme;
+    for (const [k, v] of Object.entries(own)) d.style.setProperty(`--sg-${k}`, v);
+    d.innerHTML = '<button class="sg-switch" aria-checked="true"></button><div class="sg-progress"><div class="sg-progress__bar"></div></div><div class="sg-slider"><div class="sg-slider__track"><div class="sg-slider__fill"></div></div></div><span class="sg-barmeter" data-tone="warning"><span class="sg-barmeter__fill"></span></span><i style="color: var(--sg-accent-mark, var(--sg-accent))"></i>';
+    document.body.append(d);
+    const face = (s, e) => getComputedStyle(d.querySelector(s), e).backgroundColor, r = { theme, brand: 'accent' in own, rail: face('.sg-switch', '::after'), bar: face('.sg-progress__bar'), slider: face('.sg-slider__fill'), warning: face('.sg-barmeter__fill'), mark: getComputedStyle(d.querySelector('i')).color };
+    d.remove(); return r;
+  })), tokens);
+  check('what fills a rail: a lighter shade in dark high contrast, the mark elsewhere; the warning fill is deeper in light high contrast alone', fills.every((r) => r.rail === r.bar && r.rail === r.slider && r.rail === (r.theme !== 'dark-hc' ? r.mark : r.brand ? brandRail : 'rgb(109, 126, 255)')
+    && r.warning === { 'light': 'rgb(192, 126, 0)', 'light-hc': 'rgb(134, 84, 0)', 'dark': 'rgb(228, 154, 0)', 'dark-hc': 'rgb(228, 154, 0)' }[r.theme]), JSON.stringify(fills));
   const all = Object.values(forced);
   check('a destructive button keeps white text; an accent set below the theme is followed; a theme inside starts with the built-in accent, its marks too', all.every((r) => r.danger === 'rgb(255, 255, 255)' && r.wrapped === 'rgb(1, 2, 3)' && r.inner === r.innerMark && r.inner === 'rgb(85, 95, 241)'), JSON.stringify(all.map((r) => [r.danger, r.wrapped, r.inner, r.innerMark])));
   const plain = await read({ 'data-sg-theme': 'light' }, {});

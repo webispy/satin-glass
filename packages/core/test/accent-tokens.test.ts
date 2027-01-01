@@ -11,6 +11,8 @@ import { contrast, mix, over, parse, type Rgba } from './colour';
 const NAMES = Object.keys(themes) as ThemeName[];
 /* a value as the theme draws it: the branch whose flags are set */
 const pick = (value: string, theme: ThemeName) => {
+  const rail = /^var\(--_hc\) var\(--_light\) (#[\da-f]{6})$/.exec(value);   /* dark high contrast's alone */
+  if (rail) return theme === 'dark-hc' ? rail[1] : '';
   const m = /^var\(--_hc, var\(--_light, (.+?)\)var\(--_dark, (.+?)\)\)var\(--_std, var\(--_light, (.+?)\)var\(--_dark, (.+?)\)\)$/.exec(value);
   if (!m) throw new Error(`not the four themes' value: ${value}`);
   return m[1 + ['light', 'dark', 'light-hc', 'dark-hc'].indexOf(theme)];
@@ -73,6 +75,13 @@ describe('accentTokens', () => {
     expect(drawn('#fee500', 'dark')['accent-mark']).toBe('#fee500');
     /* a navy tab line on black */
     for (const b of BRANDS) expect(contrast(parse(drawn(b, 'dark-hc')['accent-mark']), parse('#000000')), b).toBeGreaterThan(2.7);
+    /* what fills a rail there, sunken or flat (fill-strong), on a card and on the page, and the light knob on it */
+    const dark = themes['dark-hc'] as Record<string, string>;
+    for (const b of BRANDS) {
+      const fill = parse(drawn(b, 'dark-hc')['accent-on-rail']);
+      for (const g of ['surface', 'bg-grouped']) for (const rail of ['groove', 'fill-strong']) expect(contrast(fill, over(parse(dark[rail]), parse(dark[g]))), `${b} on ${rail} over ${g}`).toBeGreaterThanOrEqual(3);
+      expect(contrast(fill, parse('#f3f4f8')), `${b} under a knob`).toBeGreaterThanOrEqual(3);
+    }
     /* hovered and pressed differ from the face and from each other, black and white too */
     for (const t of NAMES) for (const b of BRANDS) { const a = drawn(b, t); expect(new Set([a.accent, a['accent-hover'], a['accent-pressed']]).size, `${b} ${t}`).toBe(3); }
   });
@@ -86,7 +95,7 @@ describe('accentTokens', () => {
 
   it('gives every token of the family there is, and no other', () => {
     const family = Object.keys(themes.light).filter((k) => /accent|link-text|focus-ring|glass-selection/.test(k));
-    expect(Object.keys(accentTokens('#0a7a5c')).sort()).toEqual([...family, 'accent-mark'].sort());
+    expect(Object.keys(accentTokens('#0a7a5c')).sort()).toEqual([...family, 'accent-mark', 'accent-on-rail'].sort());
   });
 
   it('a rule that draws a mark falls back to the accent, for an app that sets only that', () => {
