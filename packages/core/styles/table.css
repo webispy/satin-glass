@@ -161,8 +161,11 @@
 .sg-table__guide { position: absolute; top: 0; z-index: 1001; width: 2px; margin-left: -1px; background: var(--sg-accent-on-rail, var(--sg-accent-mark, var(--sg-accent))); pointer-events: none; }
 .sg-popover .sg-table__width { display: flex; flex-direction: column; gap: 10px; }
 .sg-table__width-name { font-size: var(--sg-text-subhead-size); font-weight: 600; }
-.sg-table__width-row { display: flex; align-items: center; gap: 8px; }
-.sg-table__width-field { flex: 1; min-width: 0; }
+.sg-table__width-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+/* the field's parts are the row's: its message goes on a line of its own under the three, which stay where they were */
+.sg-table__width-row > .sg-table__width-field { display: contents; }
+.sg-table__width-field > .sg-field__control { flex: 1 1 0; min-width: 0; }
+.sg-table__width-field > .sg-field__help { order: 1; flex: 0 0 100%; }
 @media (forced-colors: active) {
   .sg-table__resize::before { background: CanvasText; }
   .sg-table__guide { background: Highlight; forced-color-adjust: none; }

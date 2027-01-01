@@ -64,7 +64,13 @@ const en = /* @__PURE__ */ freeze({
   opensInNewTab: 'opens in a new tab or window',
   /** a NumberField whose text is not a number, under the field and announced */
   numberInvalid: 'Enter a number',
-  /** announced when a NumberField moves a typed number into its range as it is committed (leaving it, Enter, a form submit) */
+  /** a NumberField whose number is out of its range, under the field and announced: the lowest and the highest allowed, as
+      the field writes them with their unit, either left out where there is none */
+  numberRange: (min: string | undefined, max: string | undefined) => (min === undefined ? `Enter at most ${max}` : max === undefined ? `Enter at least ${min}` : `Enter a value from ${min} to ${max}`),
+  /** a NumberField whose whole number has more digits than can be held exactly */
+  numberTooLong: 'Enter a number with fewer digits',
+  /** under a NumberField with `outOfRange="clamp"`, and announced, when it moves a typed number into its range as it is
+      committed (leaving it, Enter, a form submit) */
   numberClamped: (value: string, bound: 'min' | 'max') => `Changed to ${value}, the ${bound === 'max' ? 'highest' : 'lowest'} allowed`,
   /* "Choose" is the word for giving a field its value (a Select, a date, a time): its placeholder, its panel's name
      and its message say the same. "Select" is for marking what is already there: rows, cards, text (#811) */
@@ -345,6 +351,8 @@ const ko: Messages = /* @__PURE__ */ freeze({
   breadcrumb: '이동 경로', hiddenLevels: '숨은 경로 보기',
   opensInNewTab: '새 탭 또는 창에서 열림',
   numberInvalid: '숫자를 입력하세요',
+  numberRange: (min, max) => (min === undefined ? `${max} 이하로 입력하세요` : max === undefined ? `${min} 이상으로 입력하세요` : `${min} 이상 ${max} 이하로 입력하세요`),
+  numberTooLong: '자릿수가 더 적은 숫자를 입력하세요',
   numberClamped: (value, bound) => `${bound === 'max' ? '최댓값' : '최솟값'} ${value}에 맞췄습니다`,
   selectPlaceholder: '선택…',
   chooseRequired: '항목을 선택하세요',

@@ -68,6 +68,12 @@ export type NumberSyntax = {
   edit: (v: number) => string;
   /** the text read back: a number, null when empty, undefined when it is not a number */
   parse: (text: string) => number | null | undefined;
+  /** the text read back as `parse` does, with whether the whole number typed is the one that is held: past 15 digits it
+      may not be, and it is then shown with other digits. Too long a number is infinite here. Digits after the decimal sign
+      past a number's precision are rounded, as JavaScript does */
+  read: (text: string) => { n: number | null | undefined; exact: boolean };
+  /** the shown text with every digit of the number, where `display` would round it */
+  full: (v: number) => string;
   /** the number `display` writes: rounded to the format's fraction digits, or as it is where the format sets none */
   round: (v: number) => number;
   /** the value in the field's own units, as the hidden form value ("0.15" for 15%) */
@@ -131,7 +137,8 @@ export function numberSyntax(locale: string, options?: NumberFormatOptions, unit
   };
   const edit = (v: number) => toLocal(scale === 100 ? shift(plain(v), 2) : plain(v));
 
-  const parse = (raw: string): number | null | undefined => {
+  /* the text as plain decimal digits, in the units shown; null when empty, undefined when it is not a number */
+  const ascii = (raw: string): string | null | undefined => {
     let s = raw.replace(BIDI, '').trim();
     if (!s) return null;
     /* the affixes each once and on their own side; one sign, on the side the locale puts the minus (before or after
@@ -175,12 +182,31 @@ export function numberSyntax(locale: string, options?: NumberFormatOptions, unit
       const last = groups.at(-1)!, mid = groups.slice(1, -1), first = groups[0];
       if (last !== primary || mid.some((g) => g !== secondary) || first < 1 || first > (groups.length > 2 ? secondary : primary === secondary ? primary : secondary)) return undefined;
     }
-    let text = `${neg ? '-' : ''}${int || '0'}${frac ? '.' + frac : ''}`;
-    if (scale === 100) text = shift(text, -2);
-    const n = Number(text);
-    return Number.isFinite(n) ? (Object.is(n, -0) ? 0 : n) : undefined;
+    return `${neg ? '-' : ''}${int || '0'}${frac ? '.' + frac : ''}`;
   };
-  return { display, edit, parse, round, scale };
+  const read = (raw: string) => {
+    const t = ascii(raw);
+    if (typeof t !== 'string') return { n: t, exact: true };
+    const n = Number(scale === 100 ? shift(t, -2) : t) + 0;   /* -0 is 0 */
+    /* the digits before the decimal sign, in the units shown (a percent's are two more than its value's) */
+    const whole = (s: string) => s.replace('-', '').split('.')[0].replace(/^0+(?=\d)/, ''), typed = whole(t);
+    return { n, exact: typed.length <= 15 || (Number.isFinite(n) && typed === whole(scale === 100 ? shift(plain(n), 2) : plain(n))) };
+  };
+  const parse = (raw: string) => { const { n } = read(raw); return typeof n === 'number' && !Number.isFinite(n) ? undefined : n; };
+  const full = (v: number) => {
+    const d = Math.max(0, decimals(v) - (scale === 100 ? 2 : 0));
+    if (d <= 20) return round(v) === v ? display(v) : nf(locale, { ...o, maximumFractionDigits: d }).format(v);
+    /* more digits than Intl writes: its signs and units (of a number it does not round to 0), round the digits
+       written here */
+    let done = false;
+    return nf(locale, o).formatToParts(Math.sign(v) * 2).map((p) => {
+      if (!['integer', 'group', 'decimal', 'fraction'].includes(p.type)) return p.value;
+      if (done) return '';
+      done = true;
+      return edit(Math.abs(v));
+    }).join('');
+  };
+  return { display, edit, parse, read, full, round, scale };
 }
 
 /* a decimal string as an integer of `d` decimals, exactly */

@@ -10,6 +10,8 @@ export default function Example() {
         helperText="The up and down arrow keys change it by 0.1" />
       {/* a percentage's value is the fraction: 0.15 shows as 15%; wheel: the mouse wheel steps it while it has focus */}
       <NumberField label="Tip" formatOptions={{ style: 'percent' }} min={0} max={1} defaultValue={0.15} wheel />
+      {/* a number out of range is an error; outOfRange="clamp" takes the limit instead, for a setting that applies at once */}
+      <NumberField label="Zoom" formatOptions={{ style: 'percent' }} min={0.25} max={4} defaultValue={1} outOfRange="clamp" />
       <NumberField label="Price" name="price" formatOptions={{ style: 'currency', currency: 'EUR' }} min={0} defaultValue={1249.5} />
     </Stack>
   );

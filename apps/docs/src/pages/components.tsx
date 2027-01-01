@@ -163,16 +163,17 @@ export function Inputs() {
         <Usage example={InputsTextField} code={inputsTextFieldSrc} />
       </Section>
       <Section id="number-field" refs={['NumberField']} title={t({ en: 'Number field', ko: '숫자 필드' })} intro={<L
-        en="A number typed into a field, written the language's way (1,234.5; 15%; €1,249.50) and shown plain while it is edited. For a small count tapped up and down, use a stepper."
-        ko="숫자를 입력하는 필드로, 언어에 맞는 형식(1,234.5, 15%, €1,249.50)으로 보이고 편집할 때는 서식 없는 숫자로 바뀝니다. 버튼으로 조금씩 늘리고 줄이는 작은 수에는 스테퍼를 쓰세요." />}>
+        en="A number typed into a field, written the language's way (1,234.5; 15%; €1,249.50) and shown plain while it is edited. A number outside the range you set is marked as an error, or becomes the limit if you ask for that. For a small count tapped up and down, use a stepper."
+        ko="숫자를 입력하는 필드로, 언어에 맞는 형식(1,234.5, 15%, €1,249.50)으로 보이고 편집할 때는 서식 없는 숫자로 바뀝니다. 정한 범위를 벗어난 숫자는 오류로 표시하며, 옵션으로 최솟값이나 최댓값에 맞추게 할 수도 있습니다. 버튼으로 조금씩 늘리고 줄이는 작은 수에는 스테퍼를 쓰세요." />}>
         <div className="grid grid--2">
           <Demo col>
-            <NumberField label={t({ en: 'Weight', ko: '무게' })} unit="kg" min={0} step={0.1} defaultValue={12.5} helperText={t({ en: 'Arrow keys change it by 0.1', ko: '방향키로 0.1씩 바뀝니다' })} />
-            <NumberField label={t({ en: 'Elevation', ko: '고도' })} unit="m" step={10} defaultValue={-12} />
+            <NumberField data-case="weight" label={t({ en: 'Weight', ko: '무게' })} unit="kg" min={0} step={0.1} defaultValue={12.5} helperText={t({ en: 'Arrow keys change it by 0.1', ko: '방향키로 0.1씩 바뀝니다' })} />
+            <NumberField data-case="elevation" label={t({ en: 'Elevation', ko: '고도' })} unit="m" step={10} defaultValue={-12} />
           </Demo>
           <Demo col>
-            <NumberField label={t({ en: 'Price', ko: '가격' })} formatOptions={{ style: 'currency', currency: t({ en: 'USD', ko: 'KRW' }) }} min={0} defaultValue={Number(t({ en: '1249.5', ko: '24900' }))} step={Number(t({ en: '0.5', ko: '100' }))} />
-            <NumberField label={t({ en: 'Tip', ko: '팁' })} formatOptions={{ style: 'percent' }} min={0} max={1} defaultValue={0.15} wheel helperText={t({ en: 'With focus, the mouse wheel steps it too', ko: '포커스가 있을 때는 마우스 휠로도 바뀝니다' })} />
+            <NumberField data-case="price" label={t({ en: 'Price', ko: '가격' })} formatOptions={{ style: 'currency', currency: t({ en: 'USD', ko: 'KRW' }) }} min={0} defaultValue={Number(t({ en: '1249.5', ko: '24900' }))} step={Number(t({ en: '0.5', ko: '100' }))} />
+            <NumberField data-case="tip" label={t({ en: 'Tip', ko: '팁' })} formatOptions={{ style: 'percent' }} min={0} max={1} defaultValue={0.15} wheel helperText={t({ en: 'With focus, the mouse wheel steps it too', ko: '포커스가 있을 때는 마우스 휠로도 바뀝니다' })} />
+            <NumberField data-case="zoom" label={t({ en: 'Zoom', ko: '배율' })} formatOptions={{ style: 'percent' }} min={0.25} max={4} step={0.25} defaultValue={1} outOfRange="clamp" helperText={t({ en: 'From 25% to 400%; a number past either becomes that limit', ko: '25%부터 400%까지이며, 범위를 벗어나면 최솟값이나 최댓값으로 바뀝니다' })} />
           </Demo>
         </div>
         <Usage example={InputsNumber} code={inputsNumberSrc} />

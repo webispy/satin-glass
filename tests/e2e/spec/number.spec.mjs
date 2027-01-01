@@ -1,6 +1,6 @@
 // NumberField (#8) on the docs Inputs page ("숫자 필드"): the locale's writing when not editing and the plain number
-// when focused; arrow and Page keys step on the grid; a grouped number typed in is read back; a number past max is
-// brought into range on leaving, and said once; text that is not a number stays, is marked, and takes no step; the
+// when focused; arrow and Page keys step on the grid; a grouped number typed in is read back; a number past max
+// stays, marked with the range, and with outOfRange="clamp" becomes the limit, which is shown and said; text that is not a number stays, is marked, and takes no step; the
 // wheel steps only a focused field and lets the page scroll at a limit and when the field is not focused; the English
 // page writes dollars; at 390 px the fields fit; the unit is in the secondary label colour in the four themes.
 // usage: node tests/e2e/run.mjs with E2E_FILES=spec/number.spec.mjs; or by hand against a served docs build, one case:
@@ -15,8 +15,9 @@
 // two frames or waits for what it reads. The page errors of every test are checked together at the end of the run
 // (line-reporter.mjs), in place of the suite's own "no page errors" lines.
 import { test, check, withQ, pw } from '../fixtures.mjs';
+import { words } from '../words.mjs';
 
-const THEME = ['mode', 'hc'];
+const THEME = ['mode', 'hc'], CASES = ['weight', 'elevation', 'price', 'tip', 'zoom'];
 
 const open = async (newPage, q = '', width = 1280, drop = []) => {
   const p = await newPage({ viewport: { width, height: 900 } });
@@ -51,7 +52,7 @@ const pageAfterWheel = async (p, from, dir) => {
 
 test('Korean page: writing, keys, typed numbers, range, the wheel', async ({ newPage }) => {
   const { p, f } = await open(newPage, 'lang=ko');
-  const [weight, elevation, price, tip] = [0, 1, 2, 3].map((i) => f.nth(i));
+  const [weight, elevation, price, tip, zoom] = CASES.map((c) => p.locator(`.docs__page .demo [data-case=${c}]`));
   const shown = await Promise.all([weight, elevation, price, tip].map(text));
   check('Korean page: written the locale\'s way', shown.join('|') === '12.5|-12|₩24,900|15%', shown.join(' | '));
   check('each is a labelled spin button', (await Promise.all(['무게', '고도', '가격', '팁'].map((n) => p.getByRole('spinbutton', { name: n }).count()))).every((c) => c >= 1));
@@ -69,8 +70,14 @@ test('Korean page: writing, keys, typed numbers, range, the wheel', async ({ new
   check('a grouped number typed in is read back, written grouped once left', left === '1,234.56' && again === '1234.56', `${left}, focused ${again}`);
 
   await tip.click(); await p.keyboard.press('ControlOrMeta+a'); await p.keyboard.type('150'); await p.keyboard.press('Tab');
-  const tipText = await text(tip), said = await tip.evaluate((t) => t.closest('.sg-field__control').querySelector('[aria-live]').textContent);
-  check('past max: brought into range on leaving, said once', tipText === '100%' && said === '최댓값 100%에 맞췄습니다', `${tipText} · "${said}"`);
+  const state = (l) => l.evaluate((t) => [t.value, t.getAttribute('aria-invalid'), t.closest('.sg-field').querySelector('.sg-field__help').textContent, t.closest('.sg-field__control').querySelector('[aria-live]').textContent]);
+  const past = await state(tip), W = words(), RANGE = W.numberRange('0%', '100%');
+  check('past max: kept, marked, the range shown and said', JSON.stringify(past) === JSON.stringify(['150', 'true', RANGE, RANGE]), JSON.stringify(past));
+  await zoom.click(); await p.keyboard.press('ControlOrMeta+a'); await p.keyboard.type('900'); await p.keyboard.press('Tab');
+  const clamped = await state(zoom), MOVED = W.numberClamped('400%', 'max');
+  check('past max with clamp: the limit, shown and said', JSON.stringify(clamped) === JSON.stringify(['400%', null, MOVED, MOVED]), JSON.stringify(clamped));
+  await tip.click(); await p.keyboard.press('ControlOrMeta+a'); await p.keyboard.type('100'); await p.keyboard.press('Tab');
+  check('mended: the mark goes', (await text(tip)) === '100%' && (await tip.getAttribute('aria-invalid')) === null);
 
   await elevation.click(); await p.keyboard.press('ControlOrMeta+a'); await p.keyboard.type('12a'); await p.keyboard.press('Tab');
   const bad = await elevation.evaluate((t) => [t.value, t.getAttribute('aria-invalid'), t.closest('.sg-field').querySelector('.sg-field__help')?.textContent, t.getAttribute('aria-valuenow')]);
@@ -104,6 +111,25 @@ test('Korean page: writing, keys, typed numbers, range, the wheel', async ({ new
   check('wheel without `wheel`: the number stays, the page scrolls', (await text(weight)) === w0 && t1 > t0, `${w0} → ${await text(weight)}, scroll ${t0} → ${t1}`);
 });
 
+/* jsdom knows no formnovalidate: the browser's own checks, on a field given to a form of the test's */
+test('a number out of range and the browser\'s validation', async ({ newPage }) => {
+  const { p } = await open(newPage, 'lang=ko');
+  const weight = p.locator('.docs__page .demo [data-case=weight]');
+  await weight.evaluate((t) => {
+    const form = document.body.appendChild(document.createElement('form')); form.id = 'own'; form.innerHTML = '<button>send</button><button formnovalidate>draft</button>';
+    window.sent = 0; form.addEventListener('submit', (e) => { e.preventDefault(); window.sent++; }); t.setAttribute('form', 'own');
+  });
+  const submit = (n) => p.evaluate((i) => { const form = document.getElementById('own'); form.requestSubmit(form.querySelectorAll('button')[i]); return window.sent; }, n);
+  const error = () => weight.evaluate((t) => [t.value, t.getAttribute('aria-invalid'), t.closest('.sg-field').querySelector('.sg-field__help').textContent]);
+  await weight.click(); await p.keyboard.press('ControlOrMeta+a'); await p.keyboard.type('-5');
+  const typing = await error(), stopped = await submit(0); await frame(p);
+  const after = await error(), want = ['-5', 'true', words().numberRange('0 kg')];
+  check('typing: no error yet', typing[1] === null, JSON.stringify(typing));
+  check('a submit that leaves the focus where it is: stopped, and the field says why', stopped === 0 && JSON.stringify(after) === JSON.stringify(want), JSON.stringify([stopped, after]));
+  const draft = await submit(1); await frame(p);
+  check('formnovalidate: submitted, the error stays', draft === 1 && JSON.stringify(await error()) === JSON.stringify(want), JSON.stringify([draft, await error()]));
+});
+
 test('English page: dollars', async ({ newPage }) => {
   const { f } = await open(newPage, 'lang=en');
   const shown = await Promise.all([0, 1, 2, 3].map((i) => text(f.nth(i))));
@@ -112,12 +138,12 @@ test('English page: dollars', async ({ newPage }) => {
 
 test('390 px: the fields fit', async ({ newPage }) => {
   const { p, f } = await open(newPage, 'lang=ko', 390);
-  const fit = await f.evaluateAll((els) => els.slice(0, 4).map((t) => {
+  const fit = await f.evaluateAll((els) => els.map((t) => {
     const c = t.closest('.sg-field__control'), card = t.closest('.demo').getBoundingClientRect(), r = c.getBoundingClientRect();
     const unit = c.querySelector('.sg-number__unit')?.getBoundingClientRect();
     return r.left >= card.left && r.right <= card.right + 0.5 && c.scrollWidth <= c.clientWidth && (!unit || (unit.left >= r.left && unit.right <= r.right));
   }));
-  check('390 px: every field and its unit inside the card', fit.every(Boolean), JSON.stringify(fit));
+  check('390 px: every field and its unit inside the card', fit.length === CASES.length && fit.every(Boolean), JSON.stringify(fit));
   check('390 px: no horizontal page scroll', await p.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth));
 });
 
