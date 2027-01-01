@@ -240,7 +240,7 @@ const SURFACE = {
     const panel = p.locator('.sg-actionsheet');
     await expect(panel).toBeVisible();
     await settle(p, c);
-    await stands(c, panel, 'foot');
+    await stands(c, panel, c.width < 900 ? 'foot' : 'middle');
     await shoot(panel, c);
   },
   async 'overlay-drawer-end'(p, c) {

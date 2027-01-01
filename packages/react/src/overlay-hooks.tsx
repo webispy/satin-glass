@@ -2,7 +2,7 @@
 import { useCallback, useContext, useEffect, useInsertionEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react';
 import { createContext } from './context';
 import {
-  animate, bloomIn, bloomOut, canFocus, easing, prefersReducedMotion, timing, type SpringName, type SpringParams, dirOf,
+  animate, bloomIn, bloomOut, canFocus, easing, motionFor, prefersReducedMotion, timing, type SpringName, type SpringParams, dirOf,
   focusables, heldAbove, holdScrollLock, inLayerAbove, modalCover, openedIn, openedInside, pastClosed, place, pushLayer, tabFrom, type Placement, viewRect, wayBackIn, closeHidden, pressBefore, samePlace, pressedNow, withPress, overlayAround, retireHidden,
   isFocused, deepActive, containsDeep, eventWithin, composedParent, shadowRootsOf, holdsFocus, closestDeep, closestComposed, hearFocusIn,
 } from '@satin-glass/core';
@@ -196,6 +196,23 @@ export function exitEdge(p: HTMLElement, offscreen: string, ms: number, swipe?: 
   }
   scrimOut(scrim, t?.duration ?? ms, t?.easing ?? easing.exit);
   return done(track(p, play(p, [{ transform: from, ...held }, { transform: offscreen, ...held }], { duration: t?.duration ?? ms, easing: t?.easing ?? easing.exit, fill: 'both' })));
+}
+/** The same panels where a wide screen has them in the centre (the ActionSheet, #922): they grow in place as a centred
+    Sheet does (bloomIn from 0.94, as far as the motion personality goes, and bloomOut to 0.96), but as motions of the
+    panel's own, so that one turned round part way goes on from where it is. `moved`: an exit taken over from the
+    bottom edge's as the window widened: the panel is in the centre already, and fades there from as faint as it was,
+    without the slide it had begun, which would run back up. Reduced motion: the edge panels' fades. */
+export function enterCentre(p: HTMLElement): Promise<void> {
+  if (prefersReducedMotion(p)) return enterEdge(p, 'none', 'bouncy');
+  const at = takeOver(p), from = at ? at.opacity ?? 1 : 0, reach = 0.45 + 0.55 * (motionFor(p).squash / 0.14);
+  if (from < 1) track(p, play(p, [{ opacity: from }, { opacity: 1 }], { duration: 120 * (1 - from), easing: 'linear', fill: 'backwards' }));
+  return done(track(p, animate(p, [{ transform: at ? at.transform : `scale(${(1 - 0.06 * reach).toFixed(3)})` }, { transform: 'none' }], 'bouncy')));
+}
+export function exitCentre(p: HTMLElement, scrim: HTMLElement | null, moved = false): Promise<void> {
+  if (prefersReducedMotion(p)) return exitEdge(p, 'none', timing.fold, undefined, scrim);
+  const at = takeOver(p);
+  scrimOut(scrim, timing.fold, easing.fold);
+  return done(track(p, play(p, [{ transform: (!moved && at?.transform) || 'none', opacity: at?.opacity ?? 1 }, { transform: 'scale(0.96)', opacity: 0 }], { duration: timing.fold, easing: easing.fold, fill: 'both' })));
 }
 /** The release of the swipe that asked an edge panel to close, for that close's exit only. `arm` it as the drag lets
     go, before onClose('swipe'), with where the drag began (its pointerdown's target). It is captured when the close

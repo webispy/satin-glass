@@ -1059,6 +1059,78 @@ test('large title pushed', async ({ newPage }) => {
 });
 
 /* ================================================================ 320 px reflow (≈ 400 % zoom) */
+/* #922: where an action sheet stands at each width, and the window taken across 900 px */
+test('action sheet by width', async ({ newPage }) => {
+  const at = async (width, name, sel) => {
+    const p = await newPage({ viewport: { width, height: 800 } }); await p.goto(U('overlays')); await settle(p);
+    await opener(p, name).click(); const panel = p.locator(sel); await panel.waitFor(); await settle(p);
+    return { p, panel, box: await panel.boundingBox() };
+  };
+  const mid = (b, w) => Math.abs(b.x + b.width / 2 - w / 2) < 1;
+  for (const [w, centred] of [[390, false], [899, false], [900, true], [1440, true]]) {
+    const { p, panel, box: b } = await at(w, 'share-options', '.sg-actionsheet');
+    const ok = (x, width, c) => mid(x, width) && (c ? Math.abs(x.y + x.height / 2 - 400) < 1 : Math.abs(x.y + x.height - 788) < 1);
+    check(`action sheet at ${w}: ${centred ? 'in the centre' : '12 px from the bottom'}`, ok(b, w, centred), JSON.stringify(b));
+    if (w === 899 || w === 900) {
+      await p.setViewportSize({ width: 1799 - w, height: 800 }); await settle(p);
+      const c = await panel.boundingBox();
+      check(`open at ${w} and taken to ${1799 - w}: where that width has it`, ok(c, 1799 - w, !centred), JSON.stringify(c));
+      await p.keyboard.press('Escape'); await panel.waitFor({ state: 'detached' });
+      check(`and closed there: nothing is left over the page`, await pw.until(p, () => ![...document.querySelectorAll('.sg-portal')].some((x) => !x.querySelector('.sg-toaster')) && document.body.style.overflow !== 'hidden', null, { max: 3000 }));
+    }
+  }
+});
+
+/* #922: closed, and the window taken across 900 px while it is on its way out: it has left the screen, or faded, by the
+   time it goes */
+test('action sheet closed across 900 px', async ({ newPage }) => {
+  for (const [from, to] of [[899, 900], [900, 899]]) {
+    const p = await newPage({ viewport: { width: from, height: 800 } }); await p.goto(U('overlays')); await settle(p);
+    await opener(p, 'share-options').click(); await p.locator('.sg-actionsheet').waitFor(); await settle(p);
+    /* the exit held part way, until the window has its new width */
+    await p.evaluate(async () => {
+      const el = document.querySelector('.sg-actionsheet'), log = (window.__out = []);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      for (let i = 0; i < 5; i++) await Promise.resolve();
+      for (const a of el.getAnimations()) { a.pause(); a.currentTime = a.effect.getComputedTiming().activeDuration * 0.7; }
+      const see = () => { if (!el.isConnected) return log.push('gone'); const r = el.getBoundingClientRect(); log.push({ top: Math.round(r.top), o: +(+getComputedStyle(el).opacity).toFixed(2) }); requestAnimationFrame(see); };
+      see();
+    });
+    await p.setViewportSize({ width: to, height: 800 });
+    const gone = await pw.until(p, () => window.__out.at(-1) === 'gone', null, { max: 5000 });
+    const out = await p.evaluate(() => window.__out.filter((x) => x !== 'gone')), last = out.slice(-8), end = last.at(-1);
+    check(`closing at ${from}, taken to ${to}: it goes, out of sight`, gone && !!end && (end.top > 640 || end.o < 0.5), JSON.stringify(last));
+    /* in the centre it fades where it stands (its top rests at 265), not back up from the slide */
+    if (to === 900) check('and not back up from the slide it had begun', last.filter((x) => x.o < 1).every((x) => Math.abs(x.top - 265) < 8), JSON.stringify(last));
+  }
+});
+
+/* #922: in the centre it grows in place, and a motion turned round part way goes on from where it was */
+for (const reduced of [false, true]) test(`action sheet in the centre, turned round${reduced ? ' (reduced motion)' : ''}`, async ({ newPage }) => {
+  const p = await newPage({ viewport: { width: 1200, height: 800 }, reducedMotion: reduced ? 'reduce' : 'no-preference' });
+  await p.goto(U('overlays')); await settle(p);
+  const r = await p.evaluate(async () => {
+    const btn = document.querySelector('.docs__page button[data-case="share-options"]'), el = () => document.querySelector('.sg-actionsheet');
+    const handled = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
+    const esc = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    const read = () => { const c = getComputedStyle(el()), m = new DOMMatrixReadOnly(c.transform === 'none' ? undefined : c.transform); return { o: +c.opacity, s: m.a, x: m.e, y: m.f }; };
+    /* the panel's motions and the scrim's, held at a time */
+    const scrim = () => document.querySelector('.sg-scrim');
+    const hold = (ms) => { for (const a of [...el().getAnimations(), ...scrim().getAnimations()]) { a.pause(); a.currentTime = ms; } return { ...read(), scrim: +getComputedStyle(scrim()).opacity }; };
+    const rest = async () => { await Promise.all(el().getAnimations().map((a) => a.finished.catch(() => {}))); return read(); };
+    btn.click(); await handled();
+    const first = hold(0), midIn = hold(50); esc(); await handled(); const outFrom = hold(0);
+    const midOut = hold(60); btn.click(); await handled(); const inFrom = read(), open = await rest();
+    return { first, midIn, outFrom, midOut, inFrom, open };
+  });
+  const near = (a, b) => Math.abs(a.o - b.o) <= 0.02 && Math.abs(a.s - b.s) <= 0.002 && Math.abs(a.x - b.x) + Math.abs(a.y - b.y) < 0.5;
+  const part = (a) => a.o > 0.05 && a.o < 0.98;
+  check('it starts unseen, in its place, a little smaller (not under reduced motion)', r.first.o < 0.02 && r.first.x === 0 && r.first.y === 0 && (reduced ? r.first.s === 1 : r.first.s > 0.85 && r.first.s < 0.99), JSON.stringify(r.first));
+  check('closed part way in, it leaves from where it was', part(r.midIn) && near(r.midIn, r.outFrom), JSON.stringify(r));
+  check('on the way out it stays in its place and fades, towards 0.96 of its size, and the scrim with it', Math.abs(r.midOut.x) + Math.abs(r.midOut.y) < 0.5 && r.midOut.o < r.outFrom.o && (reduced || Math.abs(r.midOut.s - 0.96) < Math.abs(r.outFrom.s - 0.96)) && r.midOut.scrim < r.outFrom.scrim, JSON.stringify(r));
+  check('opened again part way out, it comes back from where it was, to its place', part(r.midOut) && near(r.midOut, r.inFrom) && r.open.o === 1 && r.open.s === 1, JSON.stringify(r));
+});
+
 /* #923: the strip of page a side drawer leaves at each width */
 test('drawer by width', async ({ newPage }) => {
   const at = async (width, name, sel) => {
