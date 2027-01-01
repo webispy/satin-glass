@@ -22,6 +22,8 @@ export type ThemeMode = 'light' | 'dark' | 'system';
 export type ThemeContrast = 'standard' | 'more' | 'system';
 /** how level −1 parts (rails, fields, troughs) are drawn: cut in ('inset'), or a flat tint ('flat') */
 export type GrooveStyle = 'inset' | 'flat';
+/** larger controls for a finger: never, on a touch screen, or always (Theme `touchSizes`) */
+export type TouchSizes = 'off' | 'auto' | 'on';
 /** the settings a ThemeProvider takes as its `theme`. One left out inherits from the provider outside, then takes its
     default; 'system' follows the device again inside a provider that does not. For `mode`, `contrast`, `light`,
     `reduceMotion` and `reduceTransparency`, undefined is the same as left out (under exactOptionalPropertyTypes too) */
@@ -52,6 +54,13 @@ export type Theme = {
   /** grooves (rails, fields, segmented and stepper troughs): 'inset' (default) cuts them in; 'flat' draws the same
       parts as a flat tint. Only level −1 changes: handles, glass and shadows stay. Unset inherits from the outer theme */
   grooves?: GrooveStyle;
+  /** larger controls for a finger: 'off' (default) changes nothing; 'on' makes buttons, segmented controls, steppers,
+      search fields, chips, filters, pill tabs and page buttons one step taller (sm 32 → 40, md 40 → 44, lg 48 → 52 px);
+      'auto' does so where the main pointer is a finger (`pointer: coarse`), in CSS alone. Rows with `density="compact"` and the Composer
+      keep their control sizes, and a checkbox, switch or calendar day is drawn as before: it is not a promise of 44 px
+      everywhere. Inside an outer theme with touch sizes, 'off' goes back to 32, 40 and 48. This theme's `tokens` win over
+      it. Unset inherits from the outer theme */
+  touchSizes?: TouchSizes;
   /** the language, a BCP 47 tag ('ko-KR', 'en-US', 'ja-JP'): how dates, times and numbers are written, how text sorts,
       and the words components write themselves. Formats follow any locale; built-in words exist in English and Korean
       (other languages get English). Set it once for the app; a component's own `locale` prop wins, and unset inherits
@@ -102,6 +111,8 @@ export type ResolvedTheme = Theme & {
   reducedMotion: boolean;
   /** the groove style in effect: this theme's `grooves`, else an outer ThemeProvider's, else 'inset' */
   grooves: GrooveStyle;
+  /** the setting that applies, which may be 'auto': this theme's `touchSizes`, else an outer ThemeProvider's, else 'off' */
+  touchSizes: TouchSizes;
   /** the language in effect: this theme's `locale`, else an outer ThemeProvider's, else 'en-US' */
   locale: string;
   /** the words in effect: this theme's `messages` over those of outer ThemeProviders with the same language and
@@ -109,7 +120,10 @@ export type ResolvedTheme = Theme & {
   messages?: MessagesOverride;
 };
 
-const ThemeCtx = /* @__PURE__ */ createContext<ResolvedTheme>({ ...DEFAULTS, scheme: 'light', name: 'light', reducedTransparency: false, reducedMotion: false, grooves: 'inset', locale: 'en-US' });
+const ThemeCtx = /* @__PURE__ */ createContext<ResolvedTheme>({ ...DEFAULTS, scheme: 'light', name: 'light', reducedTransparency: false, reducedMotion: false, grooves: 'inset', touchSizes: 'off', locale: 'en-US' });
+/* whether a theme around here put the ordinary control heights back inside one with touch sizes: its portals do too */
+const TouchResetCtx = /* @__PURE__ */ createContext(false);
+const touchAttr = (v: TouchSizes, reset: boolean) => (v === 'on' ? 'on' : reset ? `${v} reset` : v === 'off' ? undefined : v);
 /** The theme in effect: the nearest ThemeProvider's, with its 'system' settings resolved. Outside any ThemeProvider,
     it returns a light, standard-contrast theme with the pointer light on, nothing reduced and the locale 'en-US'.
     @returns the resolved theme; it changes, and the component renders again, when the provider's theme or a system
@@ -237,6 +251,12 @@ export const ThemeProvider = /* @__PURE__ */ forwardRef<HTMLDivElement, ThemePro
   const mode = theme.mode ?? outer.mode, contrast = theme.contrast ?? outer.contrast, light = theme.light ?? outer.light;
   const reduceMotion = theme.reduceMotion ?? outer.reduceMotion;
   const grooves = theme.grooves ?? outer.grooves, composerControlsOverflow = theme.composerControlsOverflow ?? outer.composerControlsOverflow;
+  /* written on the element only where the setting changes, so that an app's own --sg-size-control-* (on :root, or an
+     outer theme's tokens) are left alone where nothing was asked. Inside a theme that has touch sizes, 'auto' and 'off'
+     first put the ordinary heights back */
+  const touchSizes = theme.touchSizes ?? outer.touchSizes, outerReset = useContext(TouchResetCtx);
+  const touchChanged = touchSizes !== outer.touchSizes;
+  const touchReset = touchChanged ? touchSizes !== 'on' && (outer.touchSizes !== 'off' || outerReset) : outerReset;
   const outerLink = useContext(LinkComponentCtx);
   const outerLang = useContext(LangCtx), outerDir = useContext(DirCtx);
   const dir = rest.dir === 'rtl' || rest.dir === 'ltr' ? rest.dir : rest.dir === 'auto' ? undefined : outerDir;   /* ("auto" is for the browser to say: its portals take the page's) */
@@ -260,9 +280,9 @@ export const ThemeProvider = /* @__PURE__ */ forwardRef<HTMLDivElement, ThemePro
   /* the personality likewise: an outer theme's or MotionScope's where this one names none */
   const motion = theme.motion ?? outerMotion;
   const resolved = useMemo<ResolvedTheme>(() => ({
-    ...theme, motion, mode, contrast, reduceTransparency, reduceMotion, light, grooves, composerControlsOverflow, scheme, name, reducedTransparency, reducedMotion,
+    ...theme, motion, mode, contrast, reduceTransparency, reduceMotion, light, grooves, touchSizes, composerControlsOverflow, scheme, name, reducedTransparency, reducedMotion,
     locale: lang ?? 'en-US', messages: words.over,
-  }), [theme, motion, mode, contrast, reduceTransparency, reduceMotion, light, grooves, composerControlsOverflow, scheme, name, reducedTransparency, reducedMotion, lang, words.over]);
+  }), [theme, motion, mode, contrast, reduceTransparency, reduceMotion, light, grooves, touchSizes, composerControlsOverflow, scheme, name, reducedTransparency, reducedMotion, lang, words.over]);
   /* every setting is written on the element, so the nearest provider decides for CSS, JS and portals alike: the colours
      as asked (themeAttrs), the others resolved. Reduced motion that follows the system is not known on the server, nor
      while hydrating: it is written "system" then, which neither forces motion on nor off, so the CSS follows the media
@@ -281,9 +301,11 @@ export const ThemeProvider = /* @__PURE__ */ forwardRef<HTMLDivElement, ThemePro
      <DirCtx.Provider value={dir}>
      <MessagesCtx.Provider value={words}>
      <LinkComponentCtx.Provider value={linkComponent ?? outerLink}>
-      <div ref={ref} lang={theme.locale} {...themeAttrs(mode, contrast)} data-sg-theme-switching={switching ? '' : undefined} data-sg-motion={motion ?? 'lively'} data-sg-reduce-motion={saysRM} data-sg-reduce-transparency={saysRT} data-sg-grooves={grooves} className={cx('sg-root', saysRT === 'true' && 'sg-reduce-transparency', className)} style={{ ...tokenStyle(theme.tokens), ...style }} {...rest}>
+     <TouchResetCtx.Provider value={touchReset}>
+      <div ref={ref} lang={theme.locale} {...themeAttrs(mode, contrast)} data-sg-theme-switching={switching ? '' : undefined} data-sg-motion={motion ?? 'lively'} data-sg-reduce-motion={saysRM} data-sg-reduce-transparency={saysRT} data-sg-grooves={grooves} data-sg-touch-sizes={touchChanged ? touchAttr(touchSizes, touchReset) : undefined} className={cx('sg-root', saysRT === 'true' && 'sg-reduce-transparency', className)} style={{ ...tokenStyle(theme.tokens), ...style }} {...rest}>
         {children}
       </div>
+     </TouchResetCtx.Provider>
      </LinkComponentCtx.Provider>
      </MessagesCtx.Provider>
      </DirCtx.Provider>
@@ -296,7 +318,7 @@ export const ThemeProvider = /* @__PURE__ */ forwardRef<HTMLDivElement, ThemePro
 
 /** Renders its children into document.body, for a panel that must not be clipped or covered by the page around it.
     Inside a ThemeProvider it keeps the surrounding theme: scheme, contrast, motion personality, reduced transparency,
-    reduced motion, groove style, language and direction (a provider's `dir`), and the nearest ThemeProvider's own `theme.tokens` (not an outer
+    reduced motion, groove style, touch sizes, language and direction (a provider's `dir`), and the nearest ThemeProvider's own `theme.tokens` (not an outer
     one's). Renders nothing on the server or during hydration; mounts right after. Its ref and other attributes go to
     the portal's own div; the theme's attributes on it (data-sg-*, lang, dir) stay the portal's. */
 export type PortalProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & { children: ReactNode };
@@ -312,7 +334,7 @@ export const Portal = /* @__PURE__ */ forwardRef<HTMLDivElement, PortalProps>(fu
   const hostRef = useMemo(() => mergeRefs(ref, own), [ref, own]);
   const t = useTheme();
   const motion = useMotion();
-  const provided = useContext(ProvidedCtx);
+  const provided = useContext(ProvidedCtx), touchReset = useContext(TouchResetCtx);
   const lang = useContext(LangCtx), dir = useContext(DirCtx);
   /* synchronous host so the panel exists in the same commit (enter animations measure it in a layout effect). The
      server writes no portal, so while hydrating there is none either; it follows right after (useClient) */
@@ -322,7 +344,7 @@ export const Portal = /* @__PURE__ */ forwardRef<HTMLDivElement, PortalProps>(fu
   const host = document.body;
   return createPortal(
     provided
-      ? <div {...rest} ref={hostRef} className={cx('sg-root sg-portal', t.reducedTransparency && 'sg-reduce-transparency', className)} {...themeAttrs(t.mode, t.contrast)} data-sg-theme-switching={switching ? '' : undefined} data-sg-motion={motion ?? 'lively'} data-sg-reduce-motion={String(t.reducedMotion)} data-sg-reduce-transparency={String(t.reducedTransparency)} data-sg-grooves={t.grooves} lang={lang} dir={rest.dir ?? dir} style={style ? { ...tokenStyle(t.tokens), ...style } : tokenStyle(t.tokens)}><PortalOrder.Provider value={order}><SharedPortalOrder.Provider value={null}>{children}</SharedPortalOrder.Provider></PortalOrder.Provider></div>
+      ? <div {...rest} ref={hostRef} className={cx('sg-root sg-portal', t.reducedTransparency && 'sg-reduce-transparency', className)} {...themeAttrs(t.mode, t.contrast)} data-sg-theme-switching={switching ? '' : undefined} data-sg-motion={motion ?? 'lively'} data-sg-reduce-motion={String(t.reducedMotion)} data-sg-reduce-transparency={String(t.reducedTransparency)} data-sg-grooves={t.grooves} data-sg-touch-sizes={touchAttr(t.touchSizes, touchReset)} lang={lang} dir={rest.dir ?? dir} style={style ? { ...tokenStyle(t.tokens), ...style } : tokenStyle(t.tokens)}><PortalOrder.Provider value={order}><SharedPortalOrder.Provider value={null}>{children}</SharedPortalOrder.Provider></PortalOrder.Provider></div>
       /* no theme above: the page's own settings and the system's apply (a default light, motion-on value would
          override prefers-color-scheme and prefers-reduced-motion) */
       : <div {...rest} ref={hostRef} className={cx('sg-root sg-portal', className)} data-sg-motion={motion} style={style}><PortalOrder.Provider value={order}><SharedPortalOrder.Provider value={null}>{children}</SharedPortalOrder.Provider></PortalOrder.Provider></div>,

@@ -5166,7 +5166,7 @@
    },
    {
     "name": "presentation",
-    "type": "\"popover\" | \"auto\" | \"sheet\"",
+    "type": "\"auto\" | \"popover\" | \"sheet\"",
     "required": false,
     "default": "'auto'",
     "description": "How the panel opens: 'popover' beside the field, 'sheet' from the bottom of the screen (a modal Sheet with Cancel), or 'auto' (default): a sheet on a narrow touch screen (under 600 px), a popover elsewhere and for a field already inside a Sheet, Dialog or Drawer. Decided as it opens. Escape, a swipe or a tap outside closes the sheet and leaves the date as it was; `placement` applies only to the popover."
@@ -5582,7 +5582,7 @@
    },
    {
     "name": "presentation",
-    "type": "\"popover\" | \"auto\" | \"sheet\"",
+    "type": "\"auto\" | \"popover\" | \"sheet\"",
     "required": false,
     "default": "'auto'",
     "description": "How the panel opens: 'popover' beside the field, 'sheet' from the bottom of the screen (a modal Sheet with Cancel), or 'auto' (default): a sheet on a narrow touch screen (under 600 px), a popover elsewhere and for a field already inside a Sheet, Dialog or Drawer. Decided as it opens. Escape, a swipe or a tap outside closes the sheet and leaves the range as it was; `placement` applies only to the popover."
@@ -6031,7 +6031,7 @@
    },
    {
     "name": "presentation",
-    "type": "\"popover\" | \"auto\" | \"sheet\"",
+    "type": "\"auto\" | \"popover\" | \"sheet\"",
     "required": false,
     "default": "'auto'",
     "description": "How the panel opens: 'popover' beside the field, 'sheet' from the bottom of the screen (a modal Sheet with Cancel and Done), or 'auto' (default): a sheet on a narrow touch screen (under 600 px), a popover elsewhere and for a field already inside a Sheet, Dialog or Drawer. Decided as it opens. Escape, a swipe or a tap outside closes the sheet and drops the change (leaving the popover takes it); `placement` applies only to the popover."
@@ -6305,7 +6305,7 @@
    },
    {
     "name": "presentation",
-    "type": "\"popover\" | \"auto\" | \"sheet\"",
+    "type": "\"auto\" | \"popover\" | \"sheet\"",
     "required": false,
     "default": "'auto'",
     "description": "How the panel opens: 'popover' beside the field, 'sheet' from the bottom of the screen (a modal Sheet with Cancel and Done), or 'auto' (default): a sheet on a narrow touch screen (under 600 px), a popover elsewhere and for a field already inside a Sheet, Dialog or Drawer. Decided as it opens. Escape, a swipe or a tap outside closes the sheet and drops the change (leaving the popover takes it); `placement` applies only to the popover."
@@ -6642,7 +6642,7 @@
    },
    {
     "name": "height",
-    "type": "\"full\" | \"auto\"",
+    "type": "\"auto\" | \"full\"",
     "required": false,
     "default": "'auto'",
     "description": "'auto' fits the content; 'full' takes the available height."
@@ -13156,6 +13156,12 @@
   "description": "How level −1 parts (rails, fields, troughs) are drawn: cut in ('inset'), or a flat tint ('flat').",
   "definition": "type GrooveStyle = 'inset' | 'flat'"
  },
+ "TouchSizes": {
+  "kind": "alias",
+  "category": "foundation",
+  "description": "Larger controls for a finger: never, on a touch screen, or always (Theme `touchSizes`).",
+  "definition": "type TouchSizes = 'off' | 'auto' | 'on'"
+ },
  "Theme": {
   "kind": "type",
   "category": "foundation",
@@ -13216,6 +13222,13 @@
     "required": false,
     "default": null,
     "description": "Grooves (rails, fields, segmented and stepper troughs): 'inset' (default) cuts them in; 'flat' draws the same parts as a flat tint. Only level −1 changes: handles, glass and shadows stay. Unset inherits from the outer theme."
+   },
+   {
+    "name": "touchSizes",
+    "type": "TouchSizes",
+    "required": false,
+    "default": null,
+    "description": "Larger controls for a finger: 'off' (default) changes nothing; 'on' makes buttons, segmented controls, steppers, search fields, chips, filters, pill tabs and page buttons one step taller (sm 32 → 40, md 40 → 44, lg 48 → 52 px); 'auto' does so where the main pointer is a finger (`pointer: coarse`), in CSS alone. Rows with `density=\"compact\"` and the Composer keep their control sizes, and a checkbox, switch or calendar day is drawn as before: it is not a promise of 44 px everywhere. Inside an outer theme with touch sizes, 'off' goes back to 32, 40 and 48. This theme's `tokens` win over it. Unset inherits from the outer theme."
    },
    {
     "name": "locale",
@@ -13301,6 +13314,13 @@
     "required": true,
     "default": null,
     "description": "The groove style in effect: this theme's `grooves`, else an outer ThemeProvider's, else 'inset'."
+   },
+   {
+    "name": "touchSizes",
+    "type": "\"off\" | \"auto\" | \"on\"",
+    "required": true,
+    "default": null,
+    "description": "The setting that applies, which may be 'auto': this theme's `touchSizes`, else an outer ThemeProvider's, else 'off'."
    },
    {
     "name": "locale",

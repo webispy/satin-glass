@@ -92,6 +92,10 @@
 .sg-table__sort[data-dir="desc"] .sg-table__sort-down { transform: translateY(-1.5px); }
 .sg-table__sort[data-dir="desc"] .sg-table__sort-up { opacity: 0; transform: translateY(1.5px); }
 .sg-table tbody tr:where(.sg-table > table > tbody > *) { height: var(--_rh); }
+/* touch sizes (#913): a compact row keeps the ordinary control heights, as its 36 px is counted on (virtual rows, paging
+   by the keyboard); what a row opens under it, and a list or table of its own density inside, does not */
+:where(.sg-table--compact > table > tbody > tr:not(.sg-table__detail)) { --_ts: initial; --sg-size-control-sm: var(--_ts-keep-sm, inherit); --sg-size-control-md: var(--_ts-keep-md, inherit); --sg-size-control-lg: var(--_ts-keep-lg, inherit); }
+:where(:is(.sg-list--compact, .sg-kv--compact, .sg-table--compact > table > tbody > tr:not(.sg-table__detail)) :is(.sg-table:not(.sg-table--compact), .sg-table__detail)) { --_ts: var(--_ts-in); --sg-size-control-sm: var(--_ts-sm, inherit); --sg-size-control-md: var(--_ts-md, inherit); --sg-size-control-lg: var(--_ts-lg, inherit); }
 .sg-table tbody th:where(.sg-table > table > tbody > tr > *), .sg-table tbody td:where(.sg-table > table > tbody > tr > *) { --_bg: var(--_row-bg); --_hline: var(--_hc, var(--sg-separator))var(--_std, var(--sg-separator-strong)); font-weight: inherit; color: var(--sg-label); }
 .sg-table tbody th:where(.sg-table > table > tbody > tr > *) { font-weight: 500; }
 /* (#128) a column that wraps: its text on as many lines as it needs (long ids and JSON break anywhere), the row
@@ -344,7 +348,7 @@
   /* 220 px wide unless the screen is narrower: then the width inside the 12 px margins (#303). 100 % is the panel's
      containing block: the viewport-wide portal it is placed in, or the viewport when it is fixed to a pinned anchor;
      neither counts a classic scrollbar, which 100vw would */
-  --_min-room: 54px;   /* it scrolls: capped to the room on its side, never over its button (useAnchored, #240), down to Show all (32 px) with its ring above and below (4 + 4), the rim at both ends (12) and forced colours' 1 px borders (2) */
+  --_ts-room: var(--_ts) 62px; --_min-room: var(--_ts-room, 54px);   /* it scrolls: capped to the room on its side, never over its button (useAnchored, #240), down to Show all (32 px; 40 with touch sizes) with its ring above and below (4 + 4), the rim at both ends (12) and forced colours' 1 px borders (2) */
   padding: 0; --_rim: 4px; --_rim-b: 6px;
 }
 /* the list stops short of the popover's rounded corners (16 px), so the curve does not cut its scrollbar's thumb

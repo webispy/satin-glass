@@ -1209,6 +1209,7 @@
     "spec/spanchart.spec.mjs",
     "spec/splitview.spec.mjs",
     "spec/states.spec.mjs",
+    "spec/touch-sizes.spec.mjs",
     "spec/touch.spec.mjs",
     "spec/treeview.spec.mjs",
     "spec/v05.spec.mjs",
@@ -2004,6 +2005,7 @@
     "spec/settings.spec.mjs",
     "spec/states.spec.mjs",
     "spec/text-spacing.spec.mjs",
+    "spec/touch-sizes.spec.mjs",
     "spec/v06.spec.mjs"
    ]
   },
@@ -2157,8 +2159,10 @@
     "sg-list-row"
    ],
    "stylesheets": [
+    "code.css",
     "layout.css",
-    "selection.css"
+    "selection.css",
+    "table.css"
    ],
    "pages": [
     "a2ui",
@@ -2501,6 +2505,7 @@
    ],
    "suites": [
     "spec/data.spec.mjs",
+    "spec/touch-sizes.spec.mjs",
     "spec/v06.spec.mjs"
    ]
   },
@@ -2738,6 +2743,7 @@
     "spec/selection.spec.mjs",
     "spec/target-size.spec.mjs",
     "spec/text-spacing.spec.mjs",
+    "spec/touch-sizes.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/v06.spec.mjs"
    ]
@@ -3524,6 +3530,7 @@
     "sg-visually-hidden"
    ],
    "stylesheets": [
+    "code.css",
     "foundation.css",
     "layout.css",
     "selection.css",
@@ -3560,6 +3567,7 @@
     "spec/table-groups.spec.mjs",
     "spec/table-widths.spec.mjs",
     "spec/text-spacing.spec.mjs",
+    "spec/touch-sizes.spec.mjs",
     "spec/v06.spec.mjs",
     "spec/visual.spec.mjs"
    ]
@@ -4598,7 +4606,7 @@
    ]
   },
   "Divider": {
-   "src": "foundation.tsx:456-458",
+   "src": "foundation.tsx:478-480",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -5012,7 +5020,8 @@
     "sg-filterbar__count"
    ],
    "stylesheets": [
-    "controls.css"
+    "controls.css",
+    "selection.css"
    ],
    "pages": [
     "dashboard",
@@ -5023,11 +5032,12 @@
    "suites": [
     "spec/data.spec.mjs",
     "spec/density.spec.mjs",
+    "spec/touch-sizes.spec.mjs",
     "spec/v06.spec.mjs"
    ]
   },
   "Glass": {
-   "src": "foundation.tsx:382-402",
+   "src": "foundation.tsx:404-424",
    "category": "foundation",
    "uses": [
     "useGlassLight"
@@ -5515,6 +5525,7 @@
     "spec/reduce-motion.spec.mjs",
     "spec/splitview.spec.mjs",
     "spec/states.spec.mjs",
+    "spec/touch-sizes.spec.mjs",
     "spec/touch.spec.mjs",
     "spec/visual.spec.mjs"
    ]
@@ -5648,7 +5659,9 @@
    "stylesheets": [
     "code.css",
     "controls.css",
-    "foundation.css"
+    "foundation.css",
+    "layout.css",
+    "table.css"
    ],
    "pages": [
     "a2ui",
@@ -5672,7 +5685,8 @@
     "spec/matrix.spec.mjs",
     "spec/requests.spec.mjs",
     "spec/selection.spec.mjs",
-    "spec/text-spacing.spec.mjs"
+    "spec/text-spacing.spec.mjs",
+    "spec/touch-sizes.spec.mjs"
    ]
   },
   "LineChart": {
@@ -5914,8 +5928,10 @@
     "sg-list--title-2"
    ],
    "stylesheets": [
+    "code.css",
     "layout.css",
-    "selection.css"
+    "selection.css",
+    "table.css"
    ],
    "pages": [
     "*"
@@ -5926,6 +5942,7 @@
     "spec/settings.spec.mjs",
     "spec/states.spec.mjs",
     "spec/text-spacing.spec.mjs",
+    "spec/touch-sizes.spec.mjs",
     "spec/visual.spec.mjs"
    ]
   },
@@ -7123,7 +7140,7 @@
    "suites": []
   },
   "MotionScope": {
-   "src": "foundation.tsx:136-148",
+   "src": "foundation.tsx:150-162",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -7540,7 +7557,8 @@
     "spec/matrix.spec.mjs",
     "spec/print.spec.mjs",
     "spec/rtl.spec.mjs",
-    "spec/text-spacing.spec.mjs"
+    "spec/text-spacing.spec.mjs",
+    "spec/touch-sizes.spec.mjs"
    ]
   },
   "PlusIcon": {
@@ -7729,6 +7747,7 @@
     "spec/settings.spec.mjs",
     "spec/site.spec.mjs",
     "spec/target-size.spec.mjs",
+    "spec/touch-sizes.spec.mjs",
     "spec/treeview.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/v06.spec.mjs",
@@ -7736,7 +7755,7 @@
    ]
   },
   "Portal": {
-   "src": "foundation.tsx:303-331",
+   "src": "foundation.tsx:325-353",
    "category": "foundation",
    "uses": [
     "useMotion",
@@ -7773,7 +7792,9 @@
     "context:countCopy",
     "context:counted",
     "context:createContext",
+    "foundation:TouchResetCtx",
     "foundation:tokenStyle",
+    "foundation:touchAttr",
     "foundation:useSwitchHold",
     "portal-order:PortalOrder",
     "portal-order:SharedPortalOrder",
@@ -8665,6 +8686,7 @@
     "spec/settings.spec.mjs",
     "spec/site.spec.mjs",
     "spec/states.spec.mjs",
+    "spec/touch-sizes.spec.mjs",
     "spec/treeview.spec.mjs",
     "spec/v06.spec.mjs"
    ]
@@ -8793,6 +8815,7 @@
     "spec/splitview.spec.mjs",
     "spec/states.spec.mjs",
     "spec/text-spacing.spec.mjs",
+    "spec/touch-sizes.spec.mjs",
     "spec/touch.spec.mjs",
     "spec/v06.spec.mjs",
     "spec/visual.spec.mjs",
@@ -9053,6 +9076,7 @@
     "spec/target-size.spec.mjs",
     "spec/text-spacing.spec.mjs",
     "spec/textarea.spec.mjs",
+    "spec/touch-sizes.spec.mjs",
     "spec/v05.spec.mjs",
     "spec/v06.spec.mjs",
     "spec/visual.spec.mjs"
@@ -10171,7 +10195,7 @@
    ]
   },
   "Stack": {
-   "src": "foundation.tsx:446-449",
+   "src": "foundation.tsx:468-471",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -10197,6 +10221,7 @@
     "spec/a2ui.spec.mjs",
     "spec/settings.spec.mjs",
     "spec/shadow-root.spec.mjs",
+    "spec/touch-sizes.spec.mjs",
     "spec/visual.spec.mjs"
    ]
   },
@@ -10533,7 +10558,8 @@
     "spec/forced-colours.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/reduce-motion.spec.mjs",
-    "spec/ring-contrast.spec.mjs"
+    "spec/ring-contrast.spec.mjs",
+    "spec/touch-sizes.spec.mjs"
    ]
   },
   "StreamStatus": {
@@ -11055,6 +11081,7 @@
     "spec/picker-sheet.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/shadow-root.spec.mjs",
+    "spec/touch-sizes.spec.mjs",
     "spec/v06.spec.mjs",
     "spec/workspace.spec.mjs"
    ]
@@ -11287,7 +11314,7 @@
    ]
   },
   "Text": {
-   "src": "foundation.tsx:422-427",
+   "src": "foundation.tsx:444-449",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -11408,11 +11435,12 @@
     "spec/settings.spec.mjs",
     "spec/states.spec.mjs",
     "spec/textarea.spec.mjs",
+    "spec/touch-sizes.spec.mjs",
     "spec/visual.spec.mjs"
    ]
   },
   "ThemeProvider": {
-   "src": "foundation.tsx:220-295",
+   "src": "foundation.tsx:234-317",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -11505,9 +11533,11 @@
     "foundation:MotionCtx",
     "foundation:NO_THEME",
     "foundation:ThemeCtx",
+    "foundation:TouchResetCtx",
     "foundation:noMedia",
     "foundation:sameTheme",
     "foundation:tokenStyle",
+    "foundation:touchAttr",
     "foundation:useMedia",
     "foundation:useSwitchHold",
     "link-component:LinkComponentCtx",
@@ -11575,6 +11605,7 @@
     "spec/shadow-root.spec.mjs",
     "spec/site.spec.mjs",
     "spec/sources.spec.mjs",
+    "spec/touch-sizes.spec.mjs",
     "spec/visual.spec.mjs"
    ]
   },
@@ -12851,7 +12882,7 @@
    ]
   },
   "VisuallyHidden": {
-   "src": "foundation.tsx:461-464",
+   "src": "foundation.tsx:483-486",
    "category": "foundation",
    "uses": [],
    "usedBy": [],
@@ -13355,7 +13386,7 @@
    "suites": []
   },
   "useGlassLight": {
-   "src": "foundation.tsx:361-373",
+   "src": "foundation.tsx:383-395",
    "category": "foundation",
    "uses": [
     "useTheme"
@@ -13412,7 +13443,7 @@
    "suites": []
   },
   "useLocale": {
-   "src": "foundation.tsx:118-122",
+   "src": "foundation.tsx:132-136",
    "category": "foundation",
    "uses": [],
    "usedBy": [
@@ -13506,7 +13537,7 @@
    "suites": []
   },
   "useMotion": {
-   "src": "foundation.tsx:126-129",
+   "src": "foundation.tsx:140-143",
    "category": "foundation",
    "uses": [],
    "usedBy": [
@@ -13572,7 +13603,7 @@
    ]
   },
   "useTheme": {
-   "src": "foundation.tsx:113-117",
+   "src": "foundation.tsx:127-131",
    "category": "foundation",
    "uses": [],
    "usedBy": [
@@ -18001,7 +18032,7 @@
   "foundation.tsx": [
    {
     "name": "DEFAULTS",
-    "lines": "76",
+    "lines": "85",
     "owners": [
      "ThemeProvider",
      "useLocale",
@@ -18010,7 +18041,7 @@
    },
    {
     "name": "ThemeCtx",
-    "lines": "112",
+    "lines": "123",
     "owners": [
      "ThemeProvider",
      "useLocale",
@@ -18018,22 +18049,38 @@
     ]
    },
    {
+    "name": "TouchResetCtx",
+    "lines": "124-125",
+    "owners": [
+     "Portal",
+     "ThemeProvider"
+    ]
+   },
+   {
+    "name": "touchAttr",
+    "lines": "126",
+    "owners": [
+     "Portal",
+     "ThemeProvider"
+    ]
+   },
+   {
     "name": "useTheme",
-    "lines": "113-117",
+    "lines": "127-131",
     "owners": [
      "useTheme"
     ]
    },
    {
     "name": "useLocale",
-    "lines": "118-122",
+    "lines": "132-136",
     "owners": [
      "useLocale"
     ]
    },
    {
     "name": "MotionCtx",
-    "lines": "124-125",
+    "lines": "138-139",
     "owners": [
      "MotionScope",
      "ThemeProvider",
@@ -18042,35 +18089,35 @@
    },
    {
     "name": "useMotion",
-    "lines": "126-129",
+    "lines": "140-143",
     "owners": [
      "useMotion"
     ]
    },
    {
     "name": "MotionScope",
-    "lines": "136-148",
+    "lines": "150-162",
     "owners": [
      "MotionScope"
     ]
    },
    {
     "name": "noMedia",
-    "lines": "150-156",
+    "lines": "164-170",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "useMedia",
-    "lines": "157-161",
+    "lines": "171-175",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "useSwitchHold",
-    "lines": "163-184",
+    "lines": "177-198",
     "owners": [
      "Portal",
      "ThemeProvider"
@@ -18078,7 +18125,7 @@
    },
    {
     "name": "tokenStyle",
-    "lines": "186-187",
+    "lines": "200-201",
     "owners": [
      "Portal",
      "ThemeProvider"
@@ -18086,77 +18133,77 @@
    },
    {
     "name": "NO_THEME",
-    "lines": "212-213",
+    "lines": "226-227",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "sameTheme",
-    "lines": "214-218",
+    "lines": "228-232",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "ThemeProvider",
-    "lines": "220-295",
+    "lines": "234-317",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "Portal",
-    "lines": "303-331",
+    "lines": "325-353",
     "owners": [
      "Portal"
     ]
    },
    {
     "name": "useGlassLight",
-    "lines": "361-373",
+    "lines": "383-395",
     "owners": [
      "useGlassLight"
     ]
    },
    {
     "name": "Glass",
-    "lines": "382-402",
+    "lines": "404-424",
     "owners": [
      "Glass"
     ]
    },
    {
     "name": "defaultTag",
-    "lines": "420",
+    "lines": "442",
     "owners": [
      "Text"
     ]
    },
    {
     "name": "Text",
-    "lines": "422-427",
+    "lines": "444-449",
     "owners": [
      "Text"
     ]
    },
    {
     "name": "Stack",
-    "lines": "446-449",
+    "lines": "468-471",
     "owners": [
      "Stack"
     ]
    },
    {
     "name": "Divider",
-    "lines": "456-458",
+    "lines": "478-480",
     "owners": [
      "Divider"
     ]
    },
    {
     "name": "VisuallyHidden",
-    "lines": "461-464",
+    "lines": "483-486",
     "owners": [
      "VisuallyHidden"
     ]

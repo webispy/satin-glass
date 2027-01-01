@@ -132,7 +132,7 @@
 .sg-select__placeholder { color: var(--sg-label-secondary); }   /* as a text field's */
 .sg-select__chevrons { flex: none; width: 18px; height: 18px; color: var(--sg-label-secondary); }
 /* inline: sits in a list row's trailing slot — accent text, no field chrome */
-.sg-select--inline { width: auto; height: 32px; padding-inline: 8px 6px; gap: 4px; background: none; box-shadow: none; color: var(--sg-accent-text); font-size: 15px; border-radius: var(--sg-radius-sm); }
+.sg-select--inline { --_h: var(--_ts) var(--sg-size-control-sm); width: auto; height: var(--_h, 32px); padding-inline: 8px 6px; gap: 4px; background: none; box-shadow: none; color: var(--sg-accent-text); font-size: 15px; border-radius: var(--sg-radius-sm); }
 .sg-select--inline .sg-select__chevrons { color: inherit; width: 16px; height: 16px; }
 @media (hover: hover) { .sg-select--inline:hover:not(:disabled) { background: var(--sg-fill); } }
 .sg-select--inline:focus-visible, .sg-select--inline[aria-expanded="true"] { background: var(--sg-fill); outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
@@ -178,7 +178,10 @@
 /* Combobox (0.5): a text field whose suggestions narrow as you type, in Select's panel and rows. The chevron opens
    the list without taking focus; the typed part of a suggestion is emphasised; loading and "no results" are a
    status line under the rows, outside the listbox */
-.sg-combobox__toggle { appearance: none; border: 0; margin: 0; margin-inline-end: -6px; padding: 0; flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--sg-radius-full); background: none; color: var(--sg-label-secondary); cursor: pointer; }
+.sg-combobox__toggle { appearance: none; border: 0; margin: 0; margin-inline-end: -6px; padding: 0; flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--sg-radius-full); background: none; color: var(--sg-label-secondary); cursor: pointer; position: relative; }
+/* touch sizes: the field's height and its end padding take the finger; the button is drawn as it was */
+.sg-combobox__toggle::after { --_hit: var(--_ts) ''; content: var(--_hit, none); position: absolute; inset: -8px -6px; inset-inline-start: -2px; }
+.sg-filterbar .sg-combobox__toggle::after { inset-block: min(0px, calc((28px - var(--sg-size-control-sm)) / 2)); }
 .sg-combobox__toggle svg { width: 16px; height: 16px; transition: transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy); }
 .sg-combobox__toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
 @media (hover: hover) { .sg-combobox__toggle:hover:not(:disabled) { background: var(--sg-fill); } }
@@ -470,7 +473,7 @@
    Weekdays: round toggles in the calendar day's shape; a chosen day fills from the middle (pop spring)
    ============================================================================================ */
 .sg-weekdays { --_s: 40px; display: grid; grid-template-columns: repeat(7, minmax(28px, var(--_s))); gap: 6px; }
-.sg-weekdays--sm { --_s: 32px; gap: 4px; }
+.sg-weekdays--sm { --_st: var(--_ts) var(--sg-size-control-sm); --_s: var(--_st, 32px); gap: 4px; }
 .sg-weekday {
   appearance: none; border: 0; margin: 0; padding: 0; font: inherit; position: relative; isolation: isolate;
   width: 100%; aspect-ratio: 1; border-radius: 50%; background: var(--sg-fill); color: var(--sg-label);

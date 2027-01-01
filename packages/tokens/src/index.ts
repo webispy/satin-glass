@@ -265,6 +265,8 @@ export const size = {
   'control-sm': '32px', 'control-md': '40px', 'control-lg': '48px', 'touch': '44px',
   'bar': '56px', 'tab-bar': '60px', 'row': '52px', 'bar-inset': '12px',
 } as const;
+/** The control heights for a finger (#913), one step up from `size`: what a theme's `touchSizes` puts in place of them. */
+export const touchSize = { 'control-sm': '40px', 'control-md': '44px', 'control-lg': '52px' } as const;
 
 /* Blur budget (design-language.md 3): no blurring glass inside blurring glass, at most three stacked over any point
    (bars, one panel, one sheet), at most six large ones on a screen; e2e blur-budget measures it. */

@@ -84,6 +84,7 @@
   "the pile of toasts": { "chromium": 134, "firefox": 142, "webkit": 136 },
   "toasts clear of overlay handles": { "chromium": 42, "firefox": 47, "webkit": 43 },
   "tool calls": { "chromium": 24, "firefox": 33, "webkit": 31 },
+  "touch sizes": { "chromium": 18, "firefox": 18, "webkit": 19 },
   "transitiongraph": { "chromium": 39, "firefox": 45, "webkit": 45 },
   "trees": { "chromium": 19, "firefox": 25, "webkit": 27 },
   "versions": { "chromium": 8, "firefox": 11, "webkit": 12 },

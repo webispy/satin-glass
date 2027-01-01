@@ -1,7 +1,7 @@
 /* Generates dist/tokens.css from src/index.ts and checks contrast. Run: tsx scripts/build-css.ts */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import {
-  palette, themes, space, radius, font, typography, controlText, size, material, z, motions, defaultMotion, reducedMotion, SPRING_NAMES, springEasing, springDuration,
+  palette, themes, space, radius, font, typography, controlText, size, touchSize, material, z, motions, defaultMotion, reducedMotion, SPRING_NAMES, springEasing, springDuration,
   duration, easing, contrast, type ThemeName,
 } from '../src/index';
 import { onRail } from '../src/rail';
@@ -117,6 +117,22 @@ const hcDepth = [
 ];
 out.push(`[data-sg-theme$="-hc"], ${asked({ contrast: 'more' })} {`, ...hcDepth, '}');
 out.push(`@media ${MORE} {`, `  ${NONE}, ${asked({ contrast: 'system' })} {`, ...hcDepth.map((l) => '  ' + l), '  }', '}');
+/* touch sizes (#913, createTheme({ touchSizes })): the control heights one step up, always ('on') or on a touch screen
+   ('auto'). Written only where the setting changes, so an app's own --sg-size-control-* stay where it does not: 'reset'
+   is a theme inside another that has them, which goes back to the ordinary heights (and, with 'auto', up again on a
+   touch screen). The private ones, unset where there are no touch sizes:
+     --_ts         a switch, as --_hc is: a part with a size of its own writes `--_x: var(--_ts) <for a finger>` and reads
+                   var(--_x, <ordinary>), so without touch sizes it is what it was, whatever an app's tokens say
+     --_ts-keep-*  the ordinary heights, for what keeps them: a compact row, the Composer. They turn --_ts off too
+     --_ts-in, --_ts-sm, -md, -lg   the switch and the theme's heights again, for a regular list, table or key-value
+                   list inside a compact row, which takes them back */
+const sizesAt = (s: Record<string, string>) => Object.entries(s).map(([k, v]) => decl(`size-${k}`, v));
+const ordinary = Object.fromEntries(Object.keys(touchSize).map((k) => [k, size[k as keyof typeof size]]));
+const touch = [...sizesAt(touchSize), '  --_ts: ;', '  --_ts-in: ;', ...Object.keys(ordinary).map((k) => `  --_ts-${k.slice(-2)}: var(--sg-size-${k});`),
+  ...Object.entries(ordinary).map(([k, v]) => `  --_ts-keep-${k.slice(-2)}: ${v};`)];
+out.push('[data-sg-touch-sizes~="reset"] {', ...sizesAt(ordinary), ...touch.filter((l) => l.startsWith('  --_ts')).map((l) => l.replace(/:.*/, ': initial;')), '}');
+out.push('[data-sg-touch-sizes~="on"] {', ...touch, '}');
+out.push('@media (pointer: coarse) {', '[data-sg-touch-sizes~="auto"] {', ...touch, '}', '}');
 /* grooves: 'flat' (createTheme({ grooves })): level −1 parts become a flat tint, the fills each theme already has, with
    no inset. Declared on the theme element (both attributes on one element), so the fills resolve in that theme and a
    nested island redeclares its own. High contrast keeps the groove's outline: a thin rail needs its 3:1 edge */
