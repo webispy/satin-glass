@@ -7012,7 +7012,7 @@
  "ActionSheet": {
   "kind": "component",
   "category": "overlays",
-  "description": "",
+  "description": "A heading and a list of actions to choose from, over the page: at the bottom of the screen, or in the centre of one 900 px wide or more. For actions that belong to a button, use a Menu, which opens beside it.",
   "props": [
    {
     "name": "aria-label",

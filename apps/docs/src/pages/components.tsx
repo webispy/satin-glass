@@ -981,8 +981,8 @@ export function Overlays() {
   const toast = useToast();
   return (
     <Page title={t({ en: 'Overlays', ko: '오버레이' })} intro={<L
-      en="Menus and popovers bloom from their anchor; sheets rise from the bottom and close when dragged down. The background is dimmed, never blurred."
-      ko="메뉴와 팝오버는 앵커에서 피어나고, 시트는 아래에서 올라와 끌어내려 닫습니다. 배경은 흐리게 하지 않고 어둡게만 합니다." />}>
+      en="Menus and popovers bloom from their anchor; sheets rise from the bottom, or open in the middle of a wide screen. The background is dimmed, never blurred."
+      ko="메뉴와 팝오버는 앵커에서 피어나고, 시트는 아래에서 올라오거나 넓은 화면에서는 가운데에 열립니다. 배경은 흐리게 하지 않고 어둡게만 합니다." />}>
       <Section id="menu-popover" refs={['Menu', 'MenuItem', 'MenuRadioGroup', 'MenuLabel', 'MenuSeparator', 'Popover']} title={t({ en: 'Menu · popover', ko: '메뉴 · 팝오버' })} intro={<L
         en={<>Group single-choice menu items in <Code>MenuRadioGroup</Code> so screen readers announce them as radio buttons in one group. Use <Code>checked</Code> on items outside a group for settings toggled independently. A popover fits its content by default, or takes a <Code>width</Code> option.</>}
         ko={<>하나만 고르는 메뉴 항목은 <Code>MenuRadioGroup</Code>으로 묶어 스크린 리더가 라디오 버튼 그룹으로 읽게 합니다. 따로 켜고 끄는 설정은 그룹 밖의 항목에 <Code>checked</Code> 옵션을 씁니다. 팝오버는 기본으로 내용에 맞춰 넓어지며, 필요하면 <Code>width</Code> 옵션으로 너비를 정합니다.</>} />}>

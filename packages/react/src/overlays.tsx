@@ -13,7 +13,7 @@ import { PortalOrder, SharedPortalOrder } from './portal-order';
 import { Button, IconButton } from './button';
 import { CheckIcon, ChevronDownIcon, CloseIcon, ErrorIcon, InfoIcon, SuccessIcon } from './icons';
 
-import { AnchorSource, enterEdge, exitEdge, scrimAt, scrimIn, scrimOut, track, useAnchored, useOverlayLifecycle, usePanelScroll, revealFocus, useRelease, useSwipeAnswer, useSwipeRelease, type Anchor, type CloseReason } from './overlay-hooks';
+import { AnchorSource, enterCentre, enterEdge, exitCentre, exitEdge, scrimAt, scrimIn, scrimOut, track, useAnchored, useOverlayLifecycle, usePanelScroll, revealFocus, useRelease, useSwipeAnswer, useSwipeRelease, type Anchor, type CloseReason } from './overlay-hooks';
 import { useMessages, useWordLang } from './messages';
 import { shownSlot } from './badge-slot';
 import { devWarn, useDevWarning } from './dev-warning';
@@ -107,7 +107,7 @@ export type SheetProps = Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'role' |
   'aria-label'?: string;
 };
 
-/* from this width an adaptive sheet is centred (overlays.css has the same) */
+/* from this width an adaptive sheet and an action sheet are centred (overlays.css has the same) */
 const wideScreen = () => (typeof matchMedia === 'function' ? matchMedia('(min-width: 900px)') : null);
 
 /** A modal sheet over the page. When it opens, focus moves to the element marked `data-autofocus`, otherwise to its
@@ -606,6 +606,8 @@ export type ActionSheetProps = Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'r
   /** the id of an element that names the sheet, when it has no `title` (in place of `aria-label`) */
   'aria-labelledby'?: string;
 };
+/** A heading and a list of actions to choose from, over the page: at the bottom of the screen, or in the centre of one
+    900 px wide or more. For actions that belong to a button, use a Menu, which opens beside it. */
 export const ActionSheet = /* @__PURE__ */ forwardRef<HTMLDivElement, ActionSheetProps>(function ActionSheet({ open, onClose, title, message, actions, labels, cancelLabel: cancelOld, 'aria-label': ariaLabel, 'aria-labelledby': labelledBy, className, onKeyDown: appKeyDown, ...rest }, ref) {
   const words = useMessages(), cancelProp = labels?.cancel !== undefined ? labels.cancel : cancelOld, cancelLabel = cancelProp ?? words.cancel, lang = useWordLang();
   const box = useRef<HTMLDivElement>(null), scrim = useRef<HTMLDivElement>(null);
@@ -620,10 +622,18 @@ export const ActionSheet = /* @__PURE__ */ forwardRef<HTMLDivElement, ActionShee
     const pop = pushLayer(() => close.current('escape'), true, b);
     const trap = trapFocus(b, b.querySelector<HTMLElement>('[data-cancel]'), from);
     release.set(() => { pop(); trap(); }, { hide: () => pop.pause(true), show: () => { pop.pause(false); trap.resume(); } });
-    return enterEdge(b, 'translateY(calc(100% + 24px))', 'smooth');   /* re-opened mid-exit: from where it is (#106) */
+    return wideScreen()?.matches ? enterCentre(b) : enterEdge(b, 'translateY(calc(100% + 24px))', 'smooth');   /* re-opened mid-exit: from where it is (#106) */
   }, () => {
     release.run();
-    return exitEdge(box.current!, 'translateY(calc(100% + 24px))', timing.actionSheetOut, undefined, scrim.current);
+    const b = box.current!, screen = wideScreen();
+    const leave = (moved?: boolean) => (screen?.matches ? exitCentre(b, scrim.current, moved) : exitEdge(b, 'translateY(calc(100% + 24px))', timing.actionSheetOut, undefined, scrim.current));
+    /* the window taken across 900 px on the way out: its place changes at once, and it leaves as it does from there (the
+       slide, from the centre, would end with half of it on the screen). Gone when the last of them ends */
+    let out = leave();
+    const crossed = () => { if (b.isConnected) out = leave(true); };
+    screen?.addEventListener?.('change', crossed);
+    const gone = async () => { for (let was; was !== out;) { was = out; await was; } screen?.removeEventListener?.('change', crossed); };
+    return gone();
   }, release);
   useDevWarning('ActionSheet', 'no name', ({ namelessPanel }) => namelessPanel(open && mounted, title, labelledBy, labelledBy ? undefined : ariaLabel));
   if (!mounted) return null;
