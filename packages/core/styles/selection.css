@@ -219,6 +219,19 @@
 .sg-calendar__grid th { height: 28px; font-size: 12px; line-height: 16px; font-weight: 650; color: var(--sg-label-tertiary); text-align: center; }
 .sg-calendar__grid td { padding: 0; height: var(--_cell); text-align: center; }
 .sg-calendar__body { will-change: transform, opacity; }
+.sg-calendar__grid, .sg-calendar__pair { touch-action: pan-y pinch-zoom; }   /* not on the body: touch-action does not apply to a row group */
+/* the months a swipe moves (calendar-swipe.ts), over the calendar's own and unseen at rest. Clipped sideways by overflow,
+   not clip-path: the months beside would widen the page, and a phone rescales that under the finger */
+.sg-calendar__strip { position: absolute; inset: 0; z-index: 1; overflow-x: clip; overflow-y: visible; pointer-events: none; opacity: 0; }
+.sg-calendar__view[data-swiping] > .sg-calendar__strip { opacity: 1; }
+.sg-calendar__view[data-swiping] :is(.sg-calendar__body, .sg-calendar__bands) { opacity: 0; }
+.sg-calendar__track { position: absolute; inset: 0; will-change: transform; }
+.sg-calendar__peek { position: absolute; inset-block-start: 0; width: 100%; inset-inline-start: calc((100% + 24px) * var(--_at)); will-change: transform; }   /* a layer each: one as wide as them all is drawn in tiles */
+.sg-calendar__peek[data-pair] { width: calc((100% - 24px) / 2); inset-inline-start: calc((100% + 24px) / 2 * var(--_at)); }
+.sg-calendar__peek td { position: relative; }
+.sg-calendar__peek .sg-day { display: inline-flex; align-items: center; justify-content: center; }   /* a span there: set as a button sets its words */
+.sg-calendar__run { position: absolute; inset-inline-start: calc(50% - var(--_day, 36px) / 2); inset-block-start: calc(50% - var(--_day, 36px) / 2); width: calc((var(--_n) - 1) * 100% + var(--_day, 36px)); height: var(--_day, 36px); border-radius: var(--sg-radius-full); background: var(--sg-accent-soft); box-shadow: var(--sg-depth-inset); }
+.sg-calendar__peek thead { visibility: hidden; }
 .sg-day {
   appearance: none; border: 0; margin: 0; padding: 0; font: inherit; position: relative;
   width: var(--_day, 36px); height: var(--_day, 36px); border-radius: 50%; background: none; color: var(--sg-label);
@@ -255,7 +268,7 @@
 .sg-calendar__bands { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
 .sg-calendar__seg { position: absolute; left: 0; top: 0; display: none; height: var(--_day, 36px); border-radius: var(--sg-radius-full); will-change: transform, width;
   background: var(--sg-accent-soft); box-shadow: var(--sg-depth-inset); }
-.sg-calendar__seg[data-kind="faint"] { background: color-mix(in oklab, var(--sg-accent-soft) 50%, transparent); }
+:is(.sg-calendar__seg, .sg-calendar__run)[data-kind="faint"] { background: color-mix(in oklab, var(--sg-accent-soft) 50%, transparent); }
 /* in a range the chosen days' accent is a face behind the number (the number never moves; the face opens from its
    centre) */
 .sg-calendar__grid[aria-multiselectable] .sg-day[aria-pressed="true"] { background: none; box-shadow: none; }
@@ -531,8 +544,8 @@
   .sg-day[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; background-image: none; box-shadow: none; color: HighlightText; }
   .sg-day[aria-pressed="true"]::after { background: HighlightText; }
   .sg-day:is(*, :focus-visible) > .sg-day__face { forced-color-adjust: none; background: Highlight; background-image: none; box-shadow: none; }
-  .sg-calendar__seg { box-shadow: none; outline: 1px solid Highlight; outline-offset: -1px; }
-  .sg-calendar__seg[data-kind="faint"] { outline-style: dashed; }
+  :is(.sg-calendar__seg, .sg-calendar__run) { box-shadow: none; outline: 1px solid Highlight; outline-offset: -1px; }
+  :is(.sg-calendar__seg, .sg-calendar__run)[data-kind="faint"] { outline-style: dashed; }
   .sg-calendar__cell:is(*, :focus-visible)::before { forced-color-adjust: none; background: Highlight; background-image: none; box-shadow: none; }
   .sg-calendar__cell[aria-selected="true"] { forced-color-adjust: none; color: HighlightText; }
   .sg-weekday:where(:not(:focus-visible)) { outline: 1px solid CanvasText; outline-offset: -1px; }

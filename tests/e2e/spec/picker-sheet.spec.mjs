@@ -92,7 +92,7 @@ test('a range: one month, and the band as high as the days, from circle to circl
   for (const [width, height] of [[390, 844], [320, 568]]) {
     const p = await go(newPage, { viewport: { width, height } }), s = p.locator(SHEET);
     await open(p, p.locator('[data-demo="range"] .sg-select').nth(1));
-    check(`${width}: one month`, (await s.locator('table').count()) === 1);
+    check(`${width}: one month`, (await s.getByRole('grid').count()) === 1);
     await s.getByRole('button', { name: W.date.next, exact: true }).tap(); await quiet(p);
     /* two days of one week, both free */
     const row = s.locator('tbody tr').nth(1).locator('.sg-day');

@@ -4,6 +4,7 @@
   "A2UI Satin catalog": { "chromium": 30, "firefox": 44, "webkit": 52 },
   "A2UI agent components": { "chromium": 26, "firefox": 35, "webkit": 46 },
   "A2UI gallery": { "chromium": 116, "firefox": 144, "webkit": 139 },
+  "a calendar swiped": { "chromium": 20, "firefox": 18, "webkit": 18 },
   "agent workspace example: breakpoints, focus, conversations, the run": { "chromium": 56, "firefox": 67, "webkit": 57 },
   "approval and question requests": { "chromium": 34, "firefox": 31, "webkit": 39 },
   "arrival timing per personality (informational)": { "chromium": 7 },
