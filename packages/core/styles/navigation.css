@@ -440,7 +440,7 @@ a.sg-crumb__item:active, button.sg-crumb__item:active { background: var(--sg-fil
   box-shadow: inset 0 -1px 0 var(--sg-separator);
 }
 .sg-tabs__list::-webkit-scrollbar { display: none; }
-.sg-tabs__indicator { position: absolute; left: 0; bottom: 0; height: 2.5px; width: 0; border-radius: var(--sg-radius-full); background: var(--sg-accent-mark, var(--sg-accent)); will-change: transform, width; }
+.sg-tabs__indicator { position: absolute; left: 0; bottom: 0; height: 2.5px; width: 0; border-radius: var(--sg-radius-full); background: var(--sg-accent-on-rail, var(--sg-accent-mark, var(--sg-accent))); will-change: transform, width; }
 .sg-tabs__tab {
   position: relative; flex: none; display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px; margin: 0;
   border: 0; background: none; font: inherit; font-size: 15px; font-weight: 560; color: var(--_hc, var(--sg-label-secondary))var(--_std, var(--sg-label)); white-space: nowrap; cursor: pointer;

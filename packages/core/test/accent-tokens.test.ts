@@ -81,6 +81,10 @@ describe('accentTokens', () => {
       const fill = parse(drawn(b, 'dark-hc')['accent-on-rail']);
       for (const g of ['surface', 'bg-grouped']) for (const rail of ['groove', 'fill-strong']) expect(contrast(fill, over(parse(dark[rail]), parse(dark[g]))), `${b} on ${rail} over ${g}`).toBeGreaterThanOrEqual(3);
       expect(contrast(fill, parse('#f3f4f8')), `${b} under a knob`).toBeGreaterThanOrEqual(3);
+      /* and as a mark on no rail (#918): on a card, the page and the strip of a busy table, and under a tick */
+      for (const g of ['surface', 'bg']) expect(contrast(fill, parse(dark[g])), `${b} on ${g}`).toBeGreaterThanOrEqual(3);
+      expect(contrast(fill, over(parse(drawn(b, 'dark-hc')['accent-soft']), parse(dark.surface))), `${b} on its tint`).toBeGreaterThanOrEqual(3);
+      expect(contrast(fill, parse(drawn(b, 'dark-hc')['on-accent'])), `${b} under a tick`).toBeGreaterThanOrEqual(3);
     }
     /* hovered and pressed differ from the face and from each other, black and white too */
     for (const t of NAMES) for (const b of BRANDS) { const a = drawn(b, t); expect(new Set([a.accent, a['accent-hover'], a['accent-pressed']]).size, `${b} ${t}`).toBe(3); }

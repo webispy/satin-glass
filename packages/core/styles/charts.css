@@ -121,6 +121,8 @@
 /* the groove is a translucent shade: on dark high contrast's black ground it would vanish, so there the track is the
    strong separator; in forced colours, the system's grey text colour */
 @media (forced-colors: active) { .sg-donut__track { stroke: GrayText; } }
+.sg-donut__slice.is-aside { opacity: var(--_hc, 0.45)var(--_std, 0.8); }   /* the others while one is active: in high contrast each keeps 3:1 (#918) */
+@media (forced-colors: active) { .sg-donut__slice.is-aside { opacity: 0.8; } }
 .sg-donut__slice { transition: opacity var(--sg-duration-fast) ease, transform var(--sg-spring-snappy-duration) var(--sg-spring-snappy); }
 /* the active slice lifts outward along its middle (charts.tsx writes --_lift); not under reduced motion */
 .sg-donut__slice[data-active] { transform: var(--_rm-none, var(--_lift, none)); }
@@ -434,20 +436,20 @@
 button.sg-ribbonchart__row { min-height: 24px; cursor: pointer; } button.sg-ribbonchart__row:disabled { cursor: default; }
 .sg-ribbonchart__row[data-tone="carried"] { margin-block: 4px; background: var(--_carried); color: var(--_carried-ink); }
 .sg-ribbonchart__row[data-tone="returned"] { margin-top: 6px; background: var(--_returned); border-color: var(--sg-success); color: var(--sg-success-text); }
-.sg-ribbonchart__row[data-tone="added"] { margin-block: 2px; background: var(--_added); border-color: var(--sg-accent-mark, var(--sg-accent)); }
+.sg-ribbonchart__row[data-tone="added"] { margin-block: 2px; background: var(--_added); border-color: var(--sg-accent-on-rail, var(--sg-accent-mark, var(--sg-accent))); }
 .sg-ribbonchart__row[data-tone="changed"] { margin-block: 2px; background: var(--_changed); border-color: var(--sg-warning); }
 /* pressed or pointed at, an inner line: another fill would part the row from its ribbon */
 @media (hover: hover) { button.sg-ribbonchart__row:hover:not(:disabled, [aria-expanded="true"]) { box-shadow: inset 0 0 0 1px var(--sg-separator-strong); } }
 button.sg-ribbonchart__row:active:not(:disabled) { box-shadow: inset 0 0 0 1.5px var(--sg-label-secondary); }
 .sg-ribbonchart__row:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }
-.sg-ribbonchart__row[aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--sg-accent-mark, var(--sg-accent)); }
+.sg-ribbonchart__row[aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--sg-accent-on-rail, var(--sg-accent-mark, var(--sg-accent))); }
 /* narrow cards: the rows' colours alone, as bars */
 .sg-ribbonchart__header.is-compact { padding: 7px 10px 6px; border: 0; }
 .sg-ribbonchart__header + .sg-ribbonchart__row.is-compact { margin-top: 0; }
 .sg-ribbonchart__row.is-compact { padding: 5px 6px 5px 7px; padding-inline: 7px 6px; font-size: 12px; line-height: 15px; }
 .sg-ribbonchart__row.is-mark.is-compact { width: auto; height: 4px; margin: 0 8px 2px; padding: 0; border: 0; border-radius: var(--sg-radius-full); background: var(--sg-separator-strong); }
 .sg-ribbonchart__row.is-mark.is-compact[data-tone="carried"] { height: 10px; margin: 0 0 4px; border-radius: 0; background: var(--_carried); }
-.sg-ribbonchart__row.is-mark.is-compact[data-tone="added"] { background: var(--sg-accent-mark, var(--sg-accent)); }
+.sg-ribbonchart__row.is-mark.is-compact[data-tone="added"] { background: var(--sg-accent-on-rail, var(--sg-accent-mark, var(--sg-accent))); }
 .sg-ribbonchart__row.is-mark.is-compact[data-tone="changed"] { background: var(--sg-warning); }
 .sg-ribbonchart__row.is-compact[data-tone="returned"] { margin-top: 4px; }
 .sg-ribbonchart__svg { position: absolute; top: 0; inset-inline-start: 0; z-index: 6; transform: scaleX(var(--_sg-flip, 1)); pointer-events: none; }   /* drawn in the reading direction */

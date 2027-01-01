@@ -1,7 +1,7 @@
 /* DonutChart with two slices of the same label (R-163): no duplicate keys, and after the data changes the ring, the
-   legend and the data still match, one for one. */
+   legend and the data still match, one for one; and which slices recede (#918). */
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, cleanup } from '@testing-library/react';
+import { render, cleanup, fireEvent } from '@testing-library/react';
 import { DonutChart } from '../src';
 
 afterEach(cleanup);
@@ -19,4 +19,12 @@ describe('DonutChart: repeated labels', () => {
       expect([...container.querySelectorAll('.sg-donut li')].map((li) => li.textContent)).toEqual([expect.stringMatching(/^Other2/), expect.stringMatching(/^Web5/)]);
     } finally { err.mockRestore(); }
   });
+});
+
+it('DonutChart: while a slice is active the others, and only they, are set aside', () => {
+  const { container } = render(<DonutChart aria-label="Sources" data={[{ label: 'A', value: 3 }, { label: 'B', value: 5 }, { label: 'C', value: 2 }]} />);
+  const aside = () => [...container.querySelectorAll('.sg-donut__slice')].map((p) => p.classList.contains('is-aside'));
+  expect(aside()).toEqual([false, false, false]);
+  fireEvent.keyDown(container.querySelector('.sg-donut__ring')!, { key: 'ArrowRight' });
+  expect(aside()).toEqual([false, true, true]);
 });

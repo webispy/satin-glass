@@ -487,7 +487,7 @@ textarea.sg-field__input {
 .sg-badge--accent { background: var(--sg-accent); color: var(--sg-on-accent); --_rim: 0 0 0 0 transparent; }
 .sg-badge--neutral { background: var(--sg-fill-strong); color: var(--sg-label); --_rim: 0 0 0 0 transparent; }
 .sg-badge--dot { min-width: 8px; width: 8px; height: 8px; padding: 0; }
-.sg-badge--accent.sg-badge--dot { background: var(--sg-accent-mark, var(--sg-accent)); }
+.sg-badge--accent.sg-badge--dot { background: var(--sg-accent-on-rail, var(--sg-accent-mark, var(--sg-accent))); }
 @media (forced-colors: active) { .sg-badge { outline: 1px solid CanvasText; outline-offset: -1px; } }   /* fills and shadows are dropped there: the shape stays */
 .sg-badge-anchor { position: relative; display: inline-flex; }
 /* the ring parts the badge from what it marks in the colour under it: the page, or what a container says it paints

@@ -2251,8 +2251,8 @@ export const DonutChart = /* @__PURE__ */ forwardRef<HTMLElement, DonutChartProp
             {data.map((d, i) => (
               /* the active slice lifts outward along its middle — a transform, so it moves on a spring instead of jumping */
               /* keyed by place, as the painter moves them: two slices may share a label */
-              <path key={i} className="sg-donut__slice" d={arc(i ? ang[i - 1] : 0, ang[i])} data-active={active === i || undefined}
-                style={{ fill: d.color ?? COLOR(i), opacity: active !== null && active !== i ? 0.45 : 1, ...(active === i ? { '--_lift': lift(i ? ang[i - 1] : 0, ang[i]) } as CSSProperties : {}) }} />
+              <path key={i} className={cx('sg-donut__slice', active !== null && active !== i && 'is-aside')} d={arc(i ? ang[i - 1] : 0, ang[i])} data-active={active === i || undefined}
+                style={{ fill: d.color ?? COLOR(i), ...(active === i ? { '--_lift': lift(i ? ang[i - 1] : 0, ang[i]) } as CSSProperties : {}) }} />
             ))}
           </g>
         </svg>
@@ -2341,7 +2341,7 @@ export const Sparkline = /* @__PURE__ */ forwardRef<HTMLDivElement, SparklinePro
   };
   usePainter(painter, draw, () => [tween.sample()] as [number[]], tween.moving);
   useDrawIn(g, [measured !== null]);
-  const color = tone === 'neutral' ? 'var(--sg-label-tertiary)' : tone === 'accent' ? 'var(--sg-accent-mark, var(--sg-accent))' : tone === 'info' ? 'var(--sg-info-text)' : `var(--sg-${tone})`;
+  const color = tone === 'neutral' ? 'var(--sg-label-tertiary)' : tone === 'accent' ? 'var(--sg-accent-on-rail, var(--sg-accent-mark, var(--sg-accent)))' : tone === 'info' ? 'var(--sg-info-text)' : `var(--sg-${tone})`;
   return (
     <div ref={boxRef} {...rest} className={cx('sg-sparkline', className)} style={{ height, color, ...style }} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
       {measured !== null && <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>

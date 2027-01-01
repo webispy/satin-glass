@@ -188,7 +188,7 @@
 .sg-logview__lines--numbered .sg-logview__text { padding-inline-start: 0; }
 .sg-logview[data-wrap] .sg-logview__text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .sg-logview__hit { border-radius: var(--sg-radius-xs); color: inherit; background: color-mix(in oklab, var(--sg-accent) 22%, transparent); }
-.sg-logview__hit--active { background: var(--_accent-tint); color: var(--sg-accent-on-soft, var(--sg-label)); box-shadow: 0 0 0 1.5px var(--sg-accent-mark, var(--sg-accent)); }
+.sg-logview__hit--active { background: var(--_accent-tint); color: var(--sg-accent-on-soft, var(--sg-label)); box-shadow: 0 0 0 1.5px var(--sg-accent-on-rail, var(--sg-accent-mark, var(--sg-accent))); }
 .sg-logview__all { display: flex; justify-content: center; padding: 0 12px 8px; font-family: var(--sg-font-sans, inherit); }
 .sg-logview__jump { position: absolute; inset-inline: 0; inset-block-end: 14px; display: flex; justify-content: center; pointer-events: none; }
 .sg-logview__jump-button.sg-button { pointer-events: auto; --_shadow: var(--sg-shadow-md); max-inline-size: calc(100% - 24px); animation: sg-fade-in-plain var(--sg-duration-fast) ease-out backwards; }
