@@ -83,6 +83,8 @@ jobs:
         run: node scripts/workflow-scripts.mjs && node --test scripts/workflow-scripts.test.mjs
       - name: A night that did not finish is told from one with a failed check (scripts/nightly-report.test.mjs)
         run: node --test scripts/nightly-report.test.mjs
+      - name: The docs site says which release it is, or that it is main past one (scripts/site-version.test.mjs, #892)
+        run: node --test scripts/site-version.test.mjs
       - name: The e2e pick widens where it cannot trace a change (scripts/selection.test.mjs)
         run: node --test scripts/selection.test.mjs
       - name: Every e2e suite is in one share of its engine's run, and has a time to be dealt by (scripts/e2e-times.test.mjs)

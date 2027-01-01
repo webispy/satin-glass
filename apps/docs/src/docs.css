@@ -793,6 +793,7 @@ html[lang='ko'] .home, html[lang='ko'] .docs__content > header, html[lang='ko'] 
 .home__title { font-size: clamp(44px, 7vw, 72px); line-height: 1.02; letter-spacing: -0.03em; }
 .home__lede { max-width: 34em; margin-top: 16px; text-wrap: pretty; }
 .home__meta { margin: 14px 0 0; color: var(--sg-label-tertiary); font-size: 14px; }
+.home__ahead { margin: 6px 0 0; color: var(--sg-label-secondary); font-size: 14px; }
 .home__ways { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 .home__way { display: flex; flex-direction: column; border-radius: var(--sg-radius-2xl); background: var(--sg-surface); box-shadow: var(--sg-shadow-sm), 0 0 0 1px var(--sg-separator); overflow: hidden; }
 /* the picture fills the top of the card; its corners follow the card's (concentric: same radius, no gap) */

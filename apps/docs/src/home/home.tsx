@@ -9,6 +9,8 @@ import { SiteHeader, Themed, useSite } from '../frame';
 import { Photo, Snippet } from '../shared';
 import { PRINCIPLES } from '../principles';
 
+const RELEASE = `https://github.com/webispy/satin-glass/releases/tag/v${__SG_VERSION__}`;
+
 function Home() {
   const t = useT(), site = useSite();
   return (
@@ -21,7 +23,11 @@ function Home() {
           <Text variant="title-3" as="p" tone="secondary" className="home__lede"><L
             en="A React UI library built on satin glass, which scatters light softly. Every small movement stays with your fingertip, with the same smoothness for everyone."
             ko="빛을 부드럽게 흩뜨리는 새틴 유리 위에 만든 React UI 라이브러리. 작은 움직임 하나까지 손끝에 붙도록, 그리고 누구에게나 같은 매끄러움으로." /></Text>
-          <p className="home__meta">React · TypeScript · {__SG_VERSION__} · Apache-2.0</p>
+          <p className="home__meta">React · TypeScript · {__SG_AHEAD__ ? t({ en: `main (after ${__SG_VERSION__})`, ko: `main (${__SG_VERSION__} 이후)` }) : __SG_VERSION__} · Apache-2.0</p>
+          {/* between releases the site is ahead of the published version: said here, with where to read what that version changed */}
+          {__SG_AHEAD__ && <p className="home__ahead"><L
+            en={<>This site describes the <code>main</code> branch, which is ahead of {__SG_VERSION__}. See the <Link href={RELEASE}>release notes</Link> for what changed in {__SG_VERSION__}.</>}
+            ko={<>이 사이트는 {__SG_VERSION__}보다 앞선 <code>main</code> 브랜치를 기준으로 합니다. {__SG_VERSION__}의 변경 사항은 <Link href={RELEASE}>릴리스 노트</Link>에서 확인하세요.</>} /></p>}
         </section>
 
         <section className="home__ways" aria-label={t({ en: 'Two ways in', ko: '갤러리와 레퍼런스' })}>
