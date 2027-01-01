@@ -186,7 +186,7 @@
 .sg-combobox__toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
 @media (hover: hover) { .sg-combobox__toggle:hover:not(:disabled) { background: var(--sg-fill); } }
 .sg-combobox__toggle:disabled { cursor: default; }   /* the disabled field is dimmed as a whole */
-.sg-option__match { background: none; color: inherit; font-weight: 700; text-decoration: underline; text-decoration-color: var(--sg-accent-mark, var(--sg-accent)); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.sg-option__match { background: none; color: inherit; font-weight: 700; text-decoration: underline; text-decoration-color: var(--sg-accent-on-rail, var(--sg-accent-mark, var(--sg-accent))); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .sg-combobox__status { padding: 10px 12px; color: var(--sg-label-secondary); font-size: var(--sg-text-footnote-size); line-height: var(--sg-text-footnote-line); }
 .sg-combobox__status[data-hidden] { display: none; }
 /* multiple (0.6): chips before the text; the field grows a line at a time as they wrap */

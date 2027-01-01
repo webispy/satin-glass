@@ -665,6 +665,7 @@
     "spec/display.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/interact.spec.mjs",
+    "spec/look-review.spec.mjs",
     "spec/parts.spec.mjs",
     "spec/reduce-motion.spec.mjs"
    ]
@@ -2303,6 +2304,7 @@
    ],
    "suites": [
     "spec/composer.spec.mjs",
+    "spec/look-review.spec.mjs",
     "spec/message.spec.mjs",
     "spec/parts.spec.mjs",
     "spec/prose.spec.mjs"
@@ -2913,6 +2915,7 @@
     "spec/corners.spec.mjs",
     "spec/edge.spec.mjs",
     "spec/forced-colours.spec.mjs",
+    "spec/look-review.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/requests.spec.mjs",
     "spec/states.spec.mjs",
@@ -3570,6 +3573,7 @@
     "spec/data.spec.mjs",
     "spec/density.spec.mjs",
     "spec/forced-colours.spec.mjs",
+    "spec/look-review.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/overflow.spec.mjs",
     "spec/print.spec.mjs",
@@ -4752,6 +4756,7 @@
     "spec/chart-marks.spec.mjs",
     "spec/data.spec.mjs",
     "spec/interact.spec.mjs",
+    "spec/look-review.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/print.spec.mjs",
     "spec/reduce-motion.spec.mjs",
@@ -10116,6 +10121,7 @@
    "classes": [
     "sg-accent",
     "sg-accent-mark",
+    "sg-accent-on-rail",
     "sg-chart__line",
     "sg-info-text",
     "sg-label-tertiary",
@@ -11161,6 +11167,7 @@
     "spec/datetime.spec.mjs",
     "spec/forced-colours.spec.mjs",
     "spec/interact.spec.mjs",
+    "spec/look-review.spec.mjs",
     "spec/overflow.spec.mjs",
     "spec/parts.spec.mjs",
     "spec/picker-sheet.spec.mjs",

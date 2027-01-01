@@ -1,10 +1,11 @@
 // The looks changed by the second whole-library review (#733) that only a browser's cascade shows: what clear glass gives
 // the glass and the buttons on it (R-310), a chosen day since made unavailable (R-311), a tint in each density of glass
-// (R-412), the event dots in forced colours (R-428) and the one focus ring of a citation (R-429). The parts are written
+// (R-412), the event dots in forced colours (R-428) and the one focus ring of a citation (R-429); and the marks that were
+// under 3:1 in high contrast (#918). The parts are written
 // into a page of the docs as the components write them.
 // usage: node tests/e2e/run.mjs with E2E_FILES=spec/look-review.spec.mjs
 // covers: css, controls, data, selection, layout
-// components: Glass, Button, ButtonGroup, Calendar, DatePicker, Timeline, Citation   (for `pnpm e2e:affected`: written here by class)
+// components: Glass, Button, ButtonGroup, Calendar, DatePicker, Timeline, Citation, Tabs, Badge, DonutChart, Composer, DataTable   (for `pnpm e2e:affected`: written here by class)
 import { test, check, skip, engine, withQ, pw } from '../fixtures.mjs';
 
 const put = async (newPage, html, q = 'lang=en&rm=1&mode=light') => {
@@ -73,4 +74,67 @@ test('forced colours: the dot of an event shows', async ({ newPage }) => {
   await p.emulateMedia({ forcedColors: 'active' }); await pw.quiet(p);
   const [dot, text] = await p.locator('#look .sg-timeline__marker').evaluate((e) => { const t = document.createElement('i'); t.style.color = 'CanvasText'; e.append(t); return [getComputedStyle(e, '::after').backgroundColor, getComputedStyle(t).color]; });
   check('it is drawn in the text colour', dot === text, JSON.stringify({ dot, text }));
+});
+
+/* the marks of #918, as the components write them: what each is drawn in, by theme, painted over a card */
+const step = (look, more = '') => `<li class="sg-timeline__item" data-kind="step" data-look="${look}"${more}><span class="sg-timeline__marker"><svg class="sg-timeline__check"></svg></span></li>`;
+const MARKS = `<div style="background: var(--sg-surface)"><span class="sg-tabs__indicator" style="width: 40px"></span><span class="sg-badge sg-badge--accent sg-badge--dot"></span>
+  <ol class="sg-timeline">${step('done')}${step('current')}${step('upcoming')}</ol>
+  <ol class="sg-timeline" id="going">${step('done', ' data-pass style="--_fill: 0.5"')}${step('current')}</ol>
+  <ol class="sg-timeline" id="log"><li class="sg-timeline__item" data-kind="icon" data-look="icon" data-tone="warning"><span class="sg-timeline__marker"><svg></svg></span></li></ol>
+  <svg width="20" height="20"><path class="sg-donut__slice is-aside" d="M0,0H9V9Z"/></svg><div class="sg-composer" data-dropping="true"><div class="sg-composer__ledge">n</div></div>
+  <div class="sg-table"><table><thead><tr class="sg-table__busy"><td><span></span></td></tr></thead></table></div></div>`;
+test('marks in high contrast: 3:1 or more, and the default themes as they were', async ({ newPage }) => {
+  const seen = {};
+  for (const [name, q] of [['light', 'mode=light'], ['dark', 'mode=dark'], ['light-hc', 'mode=light&hc=1'], ['dark-hc', 'mode=dark&hc=1']]) {
+    const p = await put(newPage, MARKS, `lang=en&rm=1&${q}`);
+    seen[name] = await p.locator('#look').evaluate((root) => {
+      /* colours as painted, one over the other, on one pixel (engines write a mixed colour differently) */
+      const paint = (...cs) => { const g = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d'); for (const c of cs) { g.fillStyle = c; g.fillRect(0, 0, 1, 1); } return [...g.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+      const lum = (c) => c.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)).reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i], 0);
+      const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+      const cs = (s, e) => getComputedStyle(root.querySelector(s), e), card = cs(':scope > div').backgroundColor, over = (c, ...under) => ratio(paint(card, ...under, c), paint(card, ...under));
+      const shows = (s, size, e) => { const one = cs(s, e).boxShadow.split(/,(?![^(]*\))/).map((x) => x.trim()).filter((x) => ` ${x}`.includes(` ${size}`)); return one.length === 1 ? !/rgba\(\d+, \d+, \d+, 0\)|transparent/.test(one[0]) : `${one.length} such shadows`; };
+      /* the busy strip's tint, a layer over its surface in high contrast */
+      const probe = document.createElement('i'); probe.style.color = 'var(--sg-accent-soft)'; root.append(probe); const soft = getComputedStyle(probe).color; probe.remove();
+      const done = cs('[data-look="done"] .sg-timeline__marker', '::after').backgroundColor, tint = cs('#log .sg-timeline__marker').backgroundColor;
+      return {
+        tab: over(cs('.sg-tabs__indicator').backgroundColor), dot: over(cs('.sg-badge').backgroundColor), done: over(done), tick: ratio(paint(cs('.sg-timeline__check').color), paint(done)), line: over(cs('[data-look="done"]', '::before').backgroundColor),
+        busy: over(cs('.sg-table__busy span', '::after').backgroundColor, cs('.sg-table__busy span').backgroundColor, soft), strip: paint('#000', cs('.sg-table__busy span').backgroundColor).join() === paint('#fff', cs('.sg-table__busy span').backgroundColor).join(), drop: over(cs('.sg-composer').outlineColor), warning: over(cs('#log .sg-timeline__marker').color, tint),
+        ahead: cs('[data-look="current"]', '::before').backgroundImage.includes('repeating'), passing: cs('#going [data-pass]', '::before').backgroundImage.split('gradient(').length - 1, aside: cs('.is-aside').opacity, /* the card's own 1 px edge, and its ledge's: whether anything of it shows */
+        edge: shows('.sg-composer', '0px 0px 0px 1px inset'), ledge: shows('.sg-composer__ledge', '1px 0px 0px 0px inset', '::after'),
+      };
+    });
+    await p.close();
+  }
+  const DRAWN = ['tab', 'dot', 'done', 'tick', 'line', 'busy', 'drop', 'warning'], low = (r) => DRAWN.filter((k) => !(r[k] >= 3));   /* not a number: low */
+  for (const t of ['light-hc', 'dark-hc']) {
+    check(`${t}: each mark is 3:1 or more on what it is drawn on`, low(seen[t]).length === 0, JSON.stringify(seen[t]));
+    check(`${t}: the line ahead is dashed, under the way travelled too, and a donut's other slices fade less`, seen[t].ahead && seen[t].passing === 2 && seen[t].aside === '0.8', JSON.stringify(seen[t]));
+  }
+  for (const t of ['light', 'dark']) check(`${t}: the line ahead is solid and the other slices fade as before`, !seen[t].ahead && seen[t].passing === 1 && seen[t].aside === '0.45', JSON.stringify(seen[t]));
+  check('a card a file is dragged over has no edge between its dashes in high contrast alone', ['light', 'dark'].every((t) => seen[t].edge === true) && ['light-hc', 'dark-hc'].every((t) => seen[t].edge === false), JSON.stringify(seen));
+  for (const t of ['light-hc', 'dark-hc']) check(`${t}: the header's line does not show through the busy strip`, seen[t].strip, JSON.stringify(seen[t]));
+  check('its ledge keeps its edge in all four', Object.values(seen).every((r) => r.ledge === true), JSON.stringify(seen));
+});
+
+test('a timeline in an upcoming step has its own line, solid', async ({ newPage }) => {
+  const inner = '<ol class="sg-timeline" id="inner"><li class="sg-timeline__item" data-kind="event" data-look="event"><span class="sg-timeline__marker"></span></li><li class="sg-timeline__item" data-kind="event" data-look="event"></li></ol>';
+  const p = await put(newPage, `<ol class="sg-timeline"><li class="sg-timeline__item" data-kind="step" data-look="upcoming"><span class="sg-timeline__marker"></span>${inner}</li><li class="sg-timeline__item" data-kind="step" data-look="upcoming"></li></ol>`, 'lang=en&rm=1&mode=light&hc=1');
+  const [out, own] = await p.locator('#look').evaluate((e) => ['.sg-timeline__item', '#inner .sg-timeline__item'].map((s) => getComputedStyle(e.querySelector(s), '::before').backgroundImage));
+  check('the step is dashed, the events in it are not', out.includes('repeating') && own === 'none', JSON.stringify({ out, own }));
+});
+
+test('forced colours: the marks of #918 in system colours', async ({ newPage }) => {
+  if (engine === 'webkit') skip('the marks', 'WebKit has no forced colours');
+  const p = await put(newPage, MARKS);
+  await p.emulateMedia({ forcedColors: 'active' }); await pw.quiet(p);
+  const r = await p.locator('#look').evaluate((root) => {
+    const sys = (c) => { const t = document.createElement('i'); t.style.cssText = `color: ${c}; forced-color-adjust: none`; root.append(t); const v = getComputedStyle(t).color; t.remove(); return v; };
+    const cs = (s, e) => getComputedStyle(root.querySelector(s), e), H = sys('Highlight'), T = sys('CanvasText');
+    const ahead = cs('[data-look="current"]', '::before').backgroundImage, passing = cs('#going [data-pass]', '::before').backgroundImage;
+    return { done: cs('[data-look="done"]', '::before').backgroundColor === H, ahead: ahead.includes('repeating') && ahead.includes(T), passing: passing.includes(H) && passing.includes('repeating'),
+      ring: cs('[data-look="done"] .sg-timeline__marker', '::after').boxShadow.includes(H), tick: cs('.sg-timeline__check').color === sys('HighlightText'), busy: cs('.sg-table__busy span', '::after').backgroundColor === H, aside: cs('.is-aside').opacity === '0.8' };
+  });
+  check('the lines, the tick and the busy bar', Object.values(r).every((v) => v === true), JSON.stringify(r));
 });

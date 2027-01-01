@@ -177,8 +177,8 @@ out.push(
    draws one writes `var(--sg-accent-mark, var(--sg-accent))`: unset, as here, it is the accent, one an app sets below the
    theme too. A theme inside another starts unset. Where the library itself sets --sg-accent on a part, it sets this too */
 out.push(':where([data-sg-theme]) { --sg-accent-mark: initial; }');
-/* --sg-accent-on-rail, --sg-warning-on-rail and the like: the fill of a rail in the themes where the colour itself is too
-   near the empty rail (src/rail.ts). A rule that draws one writes `var(--sg-warning-on-rail, var(--sg-warning))`. Each has
+/* --sg-accent-on-rail, --sg-warning-on-rail and the like: the fill of a rail, and a mark with no text on it, in the themes where the colour itself is too
+   near what it is drawn on (src/rail.ts). A rule that draws one writes `var(--sg-warning-on-rail, var(--sg-warning))`. Each has
    a value in its theme alone: of the flags it starts with, one is invalid in every other, and the whole with it */
 out.push(':root, [data-sg-theme] {', ...Object.entries(onRail).flatMap(([t, colours]) => Object.entries(colours).map(([k, v]) =>
   decl(`${k}-on-rail`, `var(--_hc) var(--_${t.startsWith('dark') ? 'light' : 'dark'}) ${v}`))), '}');
@@ -255,7 +255,12 @@ pairs.push(['chart-seq-5', 'surface', 3], ['chart-div-1', 'surface', 3], ['chart
 /* high contrast only: what fills a rail against the empty rail, sunken or flat, on a card and on a grouped page, and the
    light knob (its darker end) on the accent there (R-497) */
 const RAILS = ['groove@surface', 'groove@bg-grouped', 'fill-strong@surface', 'fill-strong@bg-grouped'], railPairs: [string, string, number][] = [
-  ...['success', 'warning', 'danger', 'info', 'accent'].flatMap((k) => RAILS.map((g): [string, string, number] => [`${k}-on-rail`, g, 3])), ['#f3f4f8', 'accent-on-rail', 3]];
+  ...['success', 'warning', 'danger', 'info', 'accent'].flatMap((k) => RAILS.map((g): [string, string, number] => [`${k}-on-rail`, g, 3])), ['#f3f4f8', 'accent-on-rail', 3],
+  /* and the marks that draw it on no rail (#918): a tab's line, a timeline's step under a tick, the bar on a busy table's
+     strip; and a timeline's warning icon on its tint */
+  ...['surface', 'bg', 'bg-grouped', 'accent-soft@surface', 'on-accent'].map((g): [string, string, number] => ['accent-on-rail', g, 3]), ['warning-on-rail', 'warning-tint', 3], ['warning-on-rail', 'bg-grouped', 3],
+  /* a donut's slices while another is pointed at, at 80 % (charts.css) */
+  ...[1, 2, 3, 4, 5, 6].map((i): [string, string, number] => [`slice-${i}`, 'surface', 3])];
 /* high contrast only: the outline a groove or field gets is non-text and must reach 3:1 against the page */
 const hcOnly = new Set(['separator-strong/bg']);
 pairs.push(['separator-strong', 'bg', 3]);
@@ -266,6 +271,8 @@ for (const t of Object.keys(themes) as ThemeName[]) {
   for (const k of ['success', 'warning', 'danger', 'info', 'accent']) th[`${k}-on-rail`] = onRail[t]?.[k] ?? th[k];
   for (const [, bg] of [...pairs, ...railPairs]) if (bg.includes('@')) { const [f, u] = bg.split('@'); th[bg] = composite(th[f], th[u]); }
   /* DataTable's selected row: color-mix(in srgb, surface, accent 9%) */
+  for (let i = 1; i <= 6; i++) th[`slice-${i}`] = mix(th['surface'], th[`chart-${i}`], 0.8);
+  th['warning-tint'] = mix(th['surface'], th['warning'], 0.16);
   th['selected-row'] = mix(th['surface'], th['accent'], 0.09);
   /* a badge with no rim: its fill is its shape */
   if (th['badge-rim'] === 'transparent') th['badge-rim'] = th['badge-fill'];

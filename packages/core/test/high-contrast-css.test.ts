@@ -163,6 +163,11 @@ describe('marks told apart in high contrast (#608, R-104 and R-106)', () => {
     for (const s of ['.sg-meter', '.sg-barmeter[data-tone="accent"]']) expect(both(data, s, '--_c'), s).toEqual(['var(--sg-accent-mark, var(--sg-accent))', 'var(--sg-accent-text)']);
     for (const s of ['.sg-meter[data-tone="success"]', '.sg-barmeter[data-tone="success"]']) expect(both(data, s, '--_c'), s).toEqual(Array(2).fill('var(--sg-success-on-rail, var(--sg-success))'));
   });
+  it('a donut\'s other slices are faded less in high contrast, where they keep 3:1 (#918)', () => expect(both(data, '.sg-donut__slice.is-aside', 'opacity')).toEqual(['0.45', '0.8']));
+  it('what the line ahead of a timeline\'s current step is: dashed in high contrast alone (#918)', () => {
+    const [plain, hc] = both(read('layout.css'), '.sg-timeline__item[data-kind="step"]:is([data-pass], :not([data-look="done"]))', '--_ahead');
+    expect(plain).toBe('var(--sg-separator-strong)'); expect(hc).toMatch(/^repeating-linear-gradient/);
+  });
   it('the table\'s bar fills as BarMeter does, tone by tone', () => {
     for (const t of ['accent', 'success', 'warning', 'danger', 'info']) expect(both(read('table.css'), `.sg-table__meter-track[data-tone="${t}"]`, '--_c'), t).toEqual(both(data, `.sg-barmeter[data-tone="${t}"]`, '--_c'));
   });

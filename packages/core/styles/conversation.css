@@ -300,12 +300,12 @@
 /* touch sizes (#913): it has sizes of its own for a touch screen (below), which its dock counts on */
 :where(.sg-composer) { --_ts: initial; --_ts-in: initial; --_ts-sm: initial; --_ts-md: initial; --_ts-lg: initial; --sg-size-control-sm: var(--_ts-keep-sm, inherit); --sg-size-control-md: var(--_ts-keep-md, inherit); --sg-size-control-lg: var(--_ts-keep-lg, inherit); }
 .sg-composer {
-  --_sg-composer-h: var(--sg-size-control-md); --_nest: 6px;
+  --_sg-composer-h: var(--sg-size-control-md); --_nest: 6px; --_drop-edge: initial;
   --_radius: calc(var(--_sg-composer-h) / 2 + var(--_nest));
   --_sg-composer-inner: calc(var(--_radius) - var(--_nest));
   position: relative; display: flex; flex-direction: column; gap: var(--_nest); box-sizing: border-box; min-width: 0; padding: var(--_nest);
   border-radius: var(--_radius); background: var(--sg-surface); color: var(--sg-label);
-  box-shadow: inset 0 0 0 1px var(--_composer-edge, var(--sg-separator)), var(--sg-lit-edge);
+  box-shadow: inset 0 0 0 1px var(--_drop-edge, var(--_composer-edge, var(--sg-separator))), var(--sg-lit-edge);
 }
 /* the field's focus ring on the card, in the theme's focus colour (the accent is too faint on the dark high-contrast
    surface); a file drag over it keeps its dashed outline */
@@ -315,7 +315,7 @@
    inherited, so what stands in the card has the browser's back; a control's own cursor, or an app's, is over both */
 :where(.sg-composer:not(:has(> .sg-composer__body > .sg-composer__field textarea:disabled))) { cursor: text; }
 :where(.sg-composer__ledge, .sg-composer__tray-list > *, .sg-composer__controls-list > *, .sg-composer__bar > :not(.sg-composer__controls), .sg-composer__send) { cursor: auto; }
-.sg-composer[data-dropping] { outline: 2px dashed var(--sg-accent-mark, var(--sg-accent)); outline-offset: -2px; }
+.sg-composer[data-dropping] { outline: 2px dashed var(--sg-accent-on-rail, var(--sg-accent-mark, var(--sg-accent))); outline-offset: -2px; --_drop-edge: var(--_hc)var(--_std, transparent); }   /* high contrast's strong edge showed between the dashes (#918); the card's alone, not its ledge's */
 .sg-composer__tray { --_fade-s: 0px; --_fade-e: 0px; min-width: 0; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; border-radius: var(--_sg-composer-inner); }
 .sg-composer__tray::-webkit-scrollbar { display: none; }
 .sg-composer__tray:focus-visible { outline: var(--sg-focus-outline); outline-offset: calc(-1 * var(--sg-focus-width)); }
@@ -786,13 +786,13 @@
    the card keeps its own, so an app's overflow on the card cannot clip it (a ledge outside its box would be clipped
    with it anyway) */
 .sg-composer-dock__main > .sg-composer {
-  box-shadow: inset 0 0 0 1px var(--_composer-edge, var(--sg-separator)), var(--sg-lit-edge), var(--sg-shadow-md);
+  box-shadow: inset 0 0 0 1px var(--_drop-edge, var(--_composer-edge, var(--sg-separator))), var(--sg-lit-edge), var(--sg-shadow-md);
 }
 .sg-composer-dock__main > .sg-composer:not([data-dropping]):has(.sg-composer__field .sg-field__control:focus-within) {
   box-shadow: inset 0 0 0 1.5px var(--sg-focus-ring), 0 0 0 4px var(--sg-accent-soft), var(--sg-shadow-md);
 }
 .sg-composer-dock__main > .sg-composer:has(> .sg-composer__ledge[data-sg-fit]) {
-  box-shadow: inset 0 0 0 1px var(--_composer-edge, var(--sg-separator)), var(--sg-lit-edge);
+  box-shadow: inset 0 0 0 1px var(--_drop-edge, var(--_composer-edge, var(--sg-separator))), var(--sg-lit-edge);
 }
 .sg-composer-dock__main > .sg-composer:has(> .sg-composer__ledge[data-sg-fit]):not([data-dropping]):has(.sg-composer__field .sg-field__control:focus-within) {
   box-shadow: inset 0 0 0 1.5px var(--sg-focus-ring), 0 0 0 4px var(--sg-accent-soft);
