@@ -23,7 +23,7 @@ import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { IconButton } from './button';
 import { CloseIcon } from './icons';
-import { enterEdge, exitEdge, scrimAt, scrimIn, track, useOverlayLifecycle, usePanelScroll, useRelease, useSwipeAnswer, useSwipeRelease, type CloseReason } from './overlay-hooks';
+import { dragTo, enterEdge, exitEdge, scrimAt, scrimIn, track, useOverlayLifecycle, usePanelScroll, useRelease, useSwipeAnswer, useSwipeRelease, type CloseReason } from './overlay-hooks';
 import { useMessages, useWordLang } from './messages';
 import { shownSlot } from './badge-slot';
 import { animationsOf } from './waapi';
@@ -261,7 +261,7 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
        one is by anything (its body scrolls up and down): there a press and a move select text (#602 R-035) */
     const extent = () => (top ? p.offsetHeight : p.offsetWidth);
     const back = (v: number) => {
-      p.style.transform = '';
+      dragTo(p, '');
       if (scrim.current) scrim.current.style.opacity = '';
       const seed = releaseSeed(prefersReducedMotion(p) ? 0 : v, x, 0);
       if (seed !== null && !quiet) track(p, animate(p, [{ transform: shift(x) }, { transform: 'none' }], 'smooth', springTiming('smooth', p, { initialVelocity: seed })));
@@ -282,7 +282,7 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
         x = s * d > 0 ? d : -s * Math.sqrt(Math.abs(d)) * 2;   /* toward the edge 1:1; the other way resists */
         fling.clear();
         animationsOf(p).forEach((a) => a.cancel());
-        p.style.transform = shift(x);
+        dragTo(p, shift(x));
         scrimAt(scrim.current, Math.max(0, 1 - (s * x) / (extent() * 1.2)));
       },
       /* a cancelled gesture (the system took the pointer) springs back: only a release dismisses. What follows a
@@ -379,7 +379,7 @@ export const Drawer = /* @__PURE__ */ forwardRef<HTMLDivElement, DrawerProps>(fu
     /* closed mid-resize: the resize is cancelled before the grip's listeners go (its end takes the height back to where
        it started and the mark of a resize away: a drawer reopened during its exit is the same panel, and the toasts
        hold still while one is marked, #469) */
-    release.set(() => { dropPress(); pop(); trap(); gestures.current?.off(); gestures.current = null; }, { hide: () => { dropPress(); gestures.current?.cancel(); fling.clear(); pop.pause(true); }, show: () => { gestures.current?.rest(); swiped.current = false; p.style.transform = ''; delete p.dataset.resizing; if (scrim.current) scrim.current.style.opacity = ''; pop.pause(false); scroller.reveal(trap.resume()); } });
+    release.set(() => { dropPress(); pop(); trap(); gestures.current?.off(); gestures.current = null; }, { hide: () => { dropPress(); gestures.current?.cancel(); fling.clear(); pop.pause(true); }, show: () => { gestures.current?.rest(); swiped.current = false; dragTo(p, ''); delete p.dataset.resizing; if (scrim.current) scrim.current.style.opacity = ''; pop.pause(false); scroller.reveal(trap.resume()); } });
     /* the smooth spring's pace with the gentle one's damping: quick, and it does not swing past its edge (a panel
        docked to an edge that overshoots opens a gap there); re-opened mid-exit, from where it is (#106) */
     const m = motionFor(p);

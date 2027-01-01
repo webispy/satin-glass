@@ -3,7 +3,7 @@ import {
   type AnchorHTMLAttributes, type ButtonHTMLAttributes, type CSSProperties, type ForwardRefExoticComponent, type MouseEvent as ReactMouseEvent, type Ref, type RefObject, type ElementType, type FocusEvent, type HTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode,
 } from 'react';
 import { createContext } from './context';
-import { animate, bloomIn, bloomOut, canFocus, canLand, createLayerOrder, dirOf, drag, fade, firstStop, longPress, place, prefersReducedMotion, pastClosed, pushLayer, springTiming, tabBeside, tabFrom, trapFocus, type Placement, timing, easing, activeIn, isFocused, eventOrigin, containsDeep, deepActive, closestDeep } from '@satin-glass/core';
+import { animate, canFocus, canLand, createLayerOrder, dirOf, drag, fade, firstStop, longPress, place, prefersReducedMotion, pastClosed, pushLayer, springTiming, tabBeside, tabFrom, trapFocus, type Placement, timing, easing, activeIn, isFocused, eventOrigin, containsDeep, deepActive, closestDeep } from '@satin-glass/core';
 import { chain, cx, mergeRefs, plainTone, refOf, releaseSeed, resisted, startsWithTyped, useIsoLayoutEffect, usePresence, useStableId, useLatest } from './utils';
 import { Portal, useGlassLight } from './foundation';
 import { useLinkFor } from './link-component';
@@ -13,7 +13,7 @@ import { PortalOrder, SharedPortalOrder } from './portal-order';
 import { Button, IconButton } from './button';
 import { CheckIcon, ChevronDownIcon, CloseIcon, ErrorIcon, InfoIcon, SuccessIcon } from './icons';
 
-import { AnchorSource, enterCentre, enterEdge, exitCentre, exitEdge, scrimAt, scrimIn, scrimOut, track, useAnchored, useOverlayLifecycle, usePanelScroll, revealFocus, useRelease, useSwipeAnswer, useSwipeRelease, type Anchor, type CloseReason } from './overlay-hooks';
+import { AnchorSource, dragTo, enterCentre, enterEdge, exitAcross, exitCentre, exitEdge, scrimAt, scrimIn, scrimOut, track, useAnchored, useOverlayLifecycle, usePanelScroll, revealFocus, useRelease, useSwipeAnswer, useSwipeRelease, wideScreen, type Anchor, type CloseReason } from './overlay-hooks';
 import { useMessages, useWordLang } from './messages';
 import { shownSlot } from './badge-slot';
 import { devWarn, useDevWarning } from './dev-warning';
@@ -59,11 +59,10 @@ export const Dialog = /* @__PURE__ */ forwardRef<HTMLDivElement, DialogProps>(fu
     const pop = pushLayer(() => close.current('escape'), true, p);
     const trap = trapFocus(p, null, from); scroller.reveal(trap.first, true);
     release.set(() => { pop(); trap(); }, { hide: () => pop.pause(true), show: () => { pop.pause(false); scroller.reveal(trap.resume()); } });
-    return bloomIn(p, { x: p.offsetWidth / 2, y: p.offsetHeight / 2 }, 0.9);
+    return enterCentre(p, 0.9);   /* opened again as it was leaving, or closed as it was opening: from where it is (#929) */
   }, () => {
     release.run();
-    scrimOut(scrim.current, timing.fold, easing.fold);
-    return bloomOut(panel.current!, 0.96);
+    return exitCentre(panel.current!, scrim.current);
   }, release);
   /* its heading is always there: where that is empty, a browser takes the `aria-label`, if there is one */
   useDevWarning('Dialog', 'no name', ({ blank, untitled }) => open && mounted && untitled(title) && blank(rest['aria-label']) && 'it has no name for a screen reader: give it a `title`');
@@ -108,7 +107,6 @@ export type SheetProps = Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'role' |
 };
 
 /* from this width an adaptive sheet and an action sheet are centred (overlays.css has the same) */
-const wideScreen = () => (typeof matchMedia === 'function' ? matchMedia('(min-width: 900px)') : null);
 
 /** A modal sheet over the page. When it opens, focus moves to the element marked `data-autofocus`, otherwise to its
     first control, or to the sheet itself when it has none. Tab stays inside it, and the
@@ -128,10 +126,6 @@ export const Sheet = /* @__PURE__ */ forwardRef<HTMLDivElement, SheetProps>(func
   const canSwipe = useLatest(dismissible);
   const centred = useLatest(adaptive);
   const wide = () => adaptive && !!wideScreen()?.matches;
-  /* a bloom (wide) is core's and not tracked: crossing to the edge path mid-bloom (the window resized across 900 px)
-     it is cancelled outright, as bloomIn and bloomOut cancel the panel's animations themselves */
-  const bloomed = useRef<HTMLElement | null>(null);   /* the panel element that bloomed last (a new mount is a new one) */
-  const unbloom = (p: HTMLElement) => { if (bloomed.current === p) { bloomed.current = null; animationsOf(p).forEach((a) => a.cancel()); } };
 
   const { mounted, stray, keep } = useOverlayLifecycle(open, (from) => {
     const p = panel.current!;
@@ -144,7 +138,7 @@ export const Sheet = /* @__PURE__ */ forwardRef<HTMLDivElement, SheetProps>(func
     const handle = p.querySelector<HTMLElement>('[data-sg-drag]') ?? p;
     let y = 0, d = 0, began: Element | null = null;
     const back = (v: number) => {
-      p.style.transform = '';
+      dragTo(p, '');
       if (scrim.current) scrim.current.style.opacity = '';
       const seed = releaseSeed(prefersReducedMotion(p) ? 0 : v, y, 0);
       if (seed !== null) track(p, animate(p, [{ transform: `translateY(${y}px)` }, { transform: 'none' }], 'smooth', springTiming('smooth', p, { initialVelocity: seed })));
@@ -161,8 +155,8 @@ export const Sheet = /* @__PURE__ */ forwardRef<HTMLDivElement, SheetProps>(func
         d = dy;
         y = dy > 0 && canSwipe.current ? dy : Math.sign(dy) * Math.sqrt(Math.abs(dy)) * 2;
         fling.clear();
-        animationsOf(p).forEach((a) => a.cancel()); bloomed.current = null;   /* a bloom too: the exit leaves what follows running */
-        p.style.transform = `translateY(${y}px)`;
+        animationsOf(p).forEach((a) => a.cancel());
+        dragTo(p, `translateY(${y}px)`);
         scrimAt(scrim.current, Math.max(0, 1 - y / (p.offsetHeight * 1.2)));
       },
       /* a cancelled gesture (the system took the pointer) springs back: only a release dismisses. What follows a
@@ -180,17 +174,15 @@ export const Sheet = /* @__PURE__ */ forwardRef<HTMLDivElement, SheetProps>(func
     screen?.addEventListener?.('change', crossed);
     /* hidden mid-drag (#79): the drag is cancelled (its release would land elsewhere) and the sheet shown again at
        rest, not half dismissed */
-    release.set(() => { pop(); trap(); off(); screen?.removeEventListener?.('change', crossed); }, { hide: () => { off.cancel(); fling.clear(); pop.pause(true); }, show: () => { y = 0; d = 0; swiped.current = false; p.style.transform = ''; if (scrim.current) scrim.current.style.opacity = ''; pop.pause(false); scroller.reveal(trap.resume()); } });
-    if (wide()) { p.style.transform = ''; bloomed.current = p; return bloomIn(p, { x: p.offsetWidth / 2, y: p.offsetHeight / 2 }, 0.94); }
-    unbloom(p);
+    release.set(() => { pop(); trap(); off(); screen?.removeEventListener?.('change', crossed); }, { hide: () => { off.cancel(); fling.clear(); pop.pause(true); }, show: () => { y = 0; d = 0; swiped.current = false; dragTo(p, ''); if (scrim.current) scrim.current.style.opacity = ''; pop.pause(false); scroller.reveal(trap.resume()); } });
+    if (wide()) return enterCentre(p);
     return enterEdge(p, 'translateY(calc(100% + 24px))', 'gentle');   /* re-opened mid-exit, from where it is (#106); reduced: a fade in place */
   }, () => {
     release.run();
     const p = panel.current!, swipe = fling.take();
-    if (wide() && !swiped.current && !swipe) { bloomed.current = p; scrimOut(scrim.current, timing.fold, easing.fold); return bloomOut(p, 0.96); }
-    unbloom(p);
+    const leave = (by?: typeof swipe) => (wide() && !by && !swiped.current ? exitCentre(p, scrim.current) : exitEdge(p, 'translateY(calc(100% + 24px))', timing.sheetOut, by, scrim.current));
     /* from where it is: a release mid-drag (at the speed it was let go at), or closed mid-entrance */
-    return exitEdge(p, 'translateY(calc(100% + 24px))', timing.sheetOut, swipe, scrim.current);
+    return !adaptive ? leave(swipe) : exitAcross(p, leave(swipe), () => { swiped.current = false; return leave(); });
   }, release);
   useDevWarning('Sheet', 'no name', ({ namelessPanel }) => namelessPanel(open && mounted, title, labelledBy, ariaLabel));
   if (!mounted) return null;
@@ -625,15 +617,9 @@ export const ActionSheet = /* @__PURE__ */ forwardRef<HTMLDivElement, ActionShee
     return wideScreen()?.matches ? enterCentre(b) : enterEdge(b, 'translateY(calc(100% + 24px))', 'smooth');   /* re-opened mid-exit: from where it is (#106) */
   }, () => {
     release.run();
-    const b = box.current!, screen = wideScreen();
-    const leave = (moved?: boolean) => (screen?.matches ? exitCentre(b, scrim.current, moved) : exitEdge(b, 'translateY(calc(100% + 24px))', timing.actionSheetOut, undefined, scrim.current));
-    /* the window taken across 900 px on the way out: its place changes at once, and it leaves as it does from there (the
-       slide, from the centre, would end with half of it on the screen). Gone when the last of them ends */
-    let out = leave();
-    const crossed = () => { if (b.isConnected) out = leave(true); };
-    screen?.addEventListener?.('change', crossed);
-    const gone = async () => { for (let was; was !== out;) { was = out; await was; } screen?.removeEventListener?.('change', crossed); };
-    return gone();
+    const b = box.current!;
+    const leave = () => (wideScreen()?.matches ? exitCentre(b, scrim.current) : exitEdge(b, 'translateY(calc(100% + 24px))', timing.actionSheetOut, undefined, scrim.current));
+    return exitAcross(b, leave(), leave);
   }, release);
   useDevWarning('ActionSheet', 'no name', ({ namelessPanel }) => namelessPanel(open && mounted, title, labelledBy, labelledBy ? undefined : ariaLabel));
   if (!mounted) return null;
