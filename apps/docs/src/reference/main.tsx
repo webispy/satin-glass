@@ -22,14 +22,14 @@ import { CallableSheet, GROUPS, Index, Sheet, TypeSheet, groupOf, kept, own } fr
 const guides = () => fetched(import('../pages/guides'));
 const GUIDES: { id: string; label: Pair; icon: LucideIcon; el: ReturnType<typeof lazy> }[] = [
   { id: 'start', label: { en: 'Getting started', ko: '시작하기' }, icon: Rocket, el: lazy(() => guides().then((m) => ({ default: m.GettingStarted }))) },
-  { id: 'choosing', label: { en: 'Choosing a component', ko: '컴포넌트 고르기' }, icon: Split, el: lazy(() => import('../pages/guides-choosing').then((m) => ({ default: m.Choosing }))) },
-  { id: 'density', label: { en: 'Density', ko: '밀도' }, icon: Rows3, el: lazy(() => import('../pages/guides-density').then((m) => ({ default: m.Density }))) },
+  { id: 'choosing', label: { en: 'Choosing a component', ko: '컴포넌트 고르기' }, icon: Split, el: lazy(() => fetched(import('../pages/guides-choosing')).then((m) => ({ default: m.Choosing }))) },
+  { id: 'density', label: { en: 'Density', ko: '밀도' }, icon: Rows3, el: lazy(() => fetched(import('../pages/guides-density')).then((m) => ({ default: m.Density }))) },
   { id: 'theming', label: { en: 'Theming', ko: '테마' }, icon: SwatchBook, el: lazy(() => guides().then((m) => ({ default: m.Theming }))) },
-  { id: 'tokens', label: { en: 'Tokens', ko: '토큰' }, icon: Variable, el: lazy(() => import('../pages/guides-tokens').then((m) => ({ default: m.Tokens }))) },
+  { id: 'tokens', label: { en: 'Tokens', ko: '토큰' }, icon: Variable, el: lazy(() => fetched(import('../pages/guides-tokens')).then((m) => ({ default: m.Tokens }))) },
   { id: 'forms', label: { en: 'Forms', ko: '폼' }, icon: ClipboardList, el: lazy(() => guides().then((m) => ({ default: m.Forms }))) },
   { id: 'a11y', label: { en: 'Accessibility', ko: '접근성' }, icon: Accessibility, el: lazy(() => guides().then((m) => ({ default: m.Accessibility }))) },
   { id: 'integration', label: { en: 'Integration', ko: '연동' }, icon: Blocks, el: lazy(() => guides().then((m) => ({ default: m.Integration }))) },
-  { id: 'testing', label: { en: 'Testing and support', ko: '테스트와 지원' }, icon: FlaskConical, el: lazy(() => import('../pages/guides-testing').then((m) => ({ default: m.Testing }))) },
+  { id: 'testing', label: { en: 'Testing and support', ko: '테스트와 지원' }, icon: FlaskConical, el: lazy(() => fetched(import('../pages/guides-testing')).then((m) => ({ default: m.Testing }))) },
 ];
 /* the gallery pages whose former API tab #/page/<id> lists (their names, for the index's note) */
 const GALLERY_LABELS: Record<string, Pair> = {
