@@ -300,11 +300,11 @@
 /* the bar: BarMeter's look (a 4 px groove, a flat fill from the inline start, as wide as its share), narrowing with
    its slot */
 .sg-table__meter-track { position: relative; display: block; flex: 1 1 0; min-width: 0; height: 4px; margin-inline-end: var(--_mt-gap); border-radius: var(--sg-radius-full); background: var(--sg-groove); box-shadow: var(--sg-depth-inset); overflow: hidden; --_c: var(--sg-label-secondary); }
-.sg-table__meter-track[data-tone="accent"] { --_c: var(--sg-accent-mark, var(--sg-accent)); }
-.sg-table__meter-track[data-tone="success"] { --_c: var(--sg-success); }
-.sg-table__meter-track[data-tone="warning"] { --_c: var(--sg-warning); }
-.sg-table__meter-track[data-tone="danger"] { --_c: var(--sg-danger); }
-.sg-table__meter-track[data-tone="info"] { --_c: var(--sg-info, var(--sg-accent-mark, var(--sg-accent))); }
+.sg-table__meter-track[data-tone="accent"] { --_c: var(--_hc, var(--sg-accent-mark, var(--sg-accent)))var(--_std, var(--sg-accent-text)); }   /* as BarMeter (charts.css) */
+.sg-table__meter-track[data-tone="success"] { --_c: var(--sg-success-on-rail, var(--sg-success)); }
+.sg-table__meter-track[data-tone="warning"] { --_c: var(--sg-warning-on-rail, var(--sg-warning)); }
+.sg-table__meter-track[data-tone="danger"] { --_c: var(--sg-danger-on-rail, var(--sg-danger)); }
+.sg-table__meter-track[data-tone="info"] { --_c: var(--sg-info-on-rail, var(--sg-info, var(--sg-accent-mark, var(--sg-accent)))); }
 .sg-table__meter-fill { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: inherit; background: var(--_c); }
 /* a px slot cut down to a sliver shows nothing rather than a stub: the bar below 12 px (its slot below 20 px with
    the gap), unless the meter's own width is that short (data-short-bar); the secondary text below 20 px, where not

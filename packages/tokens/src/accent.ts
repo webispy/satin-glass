@@ -1,6 +1,6 @@
 import { contrast, hexToOklch, hexToRgb, rgba, toHex } from './color';
 
-type Name = 'accent' | 'accent-mark' | 'on-accent' | 'accent-hover' | 'accent-pressed' | 'accent-soft' | 'accent-text' | 'accent-on-soft' | 'link-text' | 'focus-ring' | 'glass-selection';
+type Name = 'accent' | 'accent-mark' | 'accent-on-rail' | 'on-accent' | 'accent-hover' | 'accent-pressed' | 'accent-soft' | 'accent-text' | 'accent-on-soft' | 'link-text' | 'focus-ring' | 'glass-selection';
 type Family = Record<Name, string>;
 
 const WHITE = '#ffffff', BLACK = '#000000';
@@ -61,6 +61,9 @@ function family(brand: string, theme: keyof typeof ACCENT_GROUNDS): Family {
   const tinted = [...pages, firm].flatMap((g) => [under(g, [tint, alpha]), under(g, [tint, rest], [text, some]), under(g, [tint, rest * 0.92], [text, some * 0.92], [accent, 0.08])]);
   return {
     'accent': accent, 'accent-mark': mark, 'on-accent': ink,
+    /* on dark high contrast's rails (rail.ts): the lightest shade a light knob (its darker end) is still seen on, which is
+       over 3:1 from the rail as well, a flat one on a card included */
+    'accent-on-rail': hc && dark ? reach(0.8, 3.1, ['#f3f4f8'], -1) : mark,
     'accent-hover': at(l + turn * 0.075), 'accent-pressed': at(l + turn * 0.155),
     'accent-soft': rgba(tint, alpha), 'accent-text': text,
     'accent-on-soft': reach(dark ? (hc ? 0.948 : 0.9) : Math.min(own, hc ? 0.33 : 0.48), min + 0.05, tinted),
@@ -81,7 +84,7 @@ export const accentFamilies = (brand: string) => ({ 'light': family(brand, 'ligh
 
     Filled buttons and accent badges keep the colour as given (high contrast takes a deep shade of it), under white or
     black text, whichever is readable. Where that is too close to the background, `accent-mark` is a darker or
-    lighter shade of it. Chart series, success, warning and danger keep their colours. To change an accent token, spread the
+    lighter shade of it, as is `accent-on-rail` on the rails of dark high contrast. Chart series, success, warning and danger keep their colours. To change an accent token, spread the
     result and set it after. Call it once, outside the component.
     @param color the brand colour, '#rgb' or '#rrggbb'
     @returns the tokens, by name without `--sg-`, for a theme's `tokens`; an empty object for a colour in
@@ -91,6 +94,8 @@ export function accentTokens(color: string): Record<string, string> {
   if (!m) { console.warn(`Satin Glass: accentTokens takes a colour written '#rgb' or '#rrggbb', not ${JSON.stringify(color)}. The built-in accent stays.`); return {}; }
   const all = accentFamilies(`#${(m[4] ?? m[1] + m[1] + m[2] + m[2] + m[3] + m[3]).toLowerCase()}`);
   /* the flags are the theme's (tokens.css): of the four, the one of the theme that is drawn gives its value */
-  return Object.fromEntries((Object.keys(all.light) as Name[]).map((k) => [k,
-    `var(--_hc, var(--_light, ${all.light[k]})var(--_dark, ${all.dark[k]}))var(--_std, var(--_light, ${all['light-hc'][k]})var(--_dark, ${all['dark-hc'][k]}))`]));
+  return Object.fromEntries((Object.keys(all.light) as Name[]).map((k) => [k, k === 'accent-on-rail'
+    /* only in dark high contrast; invalid elsewhere, so the mark is drawn, one the app sets after this too */
+    ? `var(--_hc) var(--_light) ${all['dark-hc'][k]}`
+    : `var(--_hc, var(--_light, ${all.light[k]})var(--_dark, ${all.dark[k]}))var(--_std, var(--_light, ${all['light-hc'][k]})var(--_dark, ${all['dark-hc'][k]}))`]));
 }

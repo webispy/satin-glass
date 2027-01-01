@@ -72,6 +72,12 @@ const valuesOf = (theme) => {
 /* a spring is worked out from the motion personality's private value, where motion is not reduced */
 const settle = (has, value) => value.replace(/^var\(--_rmv-[\w-]+, var\((--_m-[\w-]+)\)\)$/, (_, k) => has.get(k) ?? value);
 const themed = Object.fromEntries(THEMES.map((t) => [t, valuesOf(t)]));
+/* what fills a rail has a colour of its own in one high-contrast theme (packages/tokens/src/rail.ts); in the others it is
+   unset, and the part draws the colour it is named after */
+for (const t of THEMES) for (const [n, v] of themed[t]) {
+  const m = /^var\(--_hc\) var\(--_(light|dark)\) (#[\da-f]{6})$/.exec(v);
+  if (m) themed[t].set(n, t === (m[1] === 'light' ? 'dark-hc' : 'light-hc') ? m[2] : 'unset');
+}
 for (const [n, at] of conditional) if (!names.includes(n)) stop(`${CSS}: ${n} is declared only in \`${at}\`, so it has no value of its own to show`);
 for (const t of THEMES) {
   for (const n of names) if (!themed[t].has(n)) stop(`${CSS}: ${n} has no value in the theme ${t}`);
@@ -130,8 +136,9 @@ const built = (n) => names.filter((o) => o !== n && THEMES.some((t) => readsOf(t
 
 /* ---- the groups, in the order the guide shows them ---- */
 const hues = new RegExp(`^--sg-(${Object.keys(palette).join('|')})-\\d+$`);
+const own = (n) => n.slice(5).replace('-on-rail', '');   /* what fills a rail is listed after the colour it stands in for */
 const GROUPS = [
-  ['theme', (n) => n.slice(5) in themes.light], ['palette', (n) => hues.test(n)], ['space', (n) => /^--sg-space-/.test(n)],
+  ['theme', (n) => own(n) in themes.light], ['palette', (n) => hues.test(n)], ['space', (n) => /^--sg-space-/.test(n)],
   ['radius', (n) => /^--sg-radius-/.test(n)], ['type', (n) => /^--sg-(font|text)-/.test(n)], ['size', (n) => /^--sg-size-/.test(n)],
   ['motion', (n) => /^--sg-(spring|motion|duration|ease)-/.test(n)], ['layer', (n) => /^--sg-z-/.test(n)],
   ['depth', (n) => /^--sg-(depth|shadow|lit|selection|surface-outline)/.test(n)], ['material', () => true],
@@ -145,7 +152,7 @@ for (const n of names) {
 
 /* the themes' own order, not the order the depth tokens and flat grooves bring in */
 const order = Object.keys(themes.light);
-groups.theme.sort((a, b) => order.indexOf(a.name.slice(5)) - order.indexOf(b.name.slice(5)));
+groups.theme.sort((a, b) => order.indexOf(own(a.name)) - order.indexOf(own(b.name)) || a.name.length - b.name.length);
 
 const shown = process.argv.indexOf('--show');
 if (shown > 0) { for (const n of process.argv[shown + 1].split(',')) console.log(JSON.stringify(Object.values(groups).flat().find((x) => x.name === `--sg-${n.replace(/^--sg-/, '')}`), null, 1)); process.exit(0); }

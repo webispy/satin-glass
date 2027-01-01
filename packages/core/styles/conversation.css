@@ -384,7 +384,7 @@
 .sg-composer__limit-track { position: relative; display: block; flex: none; block-size: 4px; inline-size: 40px; margin-inline-start: 2px; border-radius: var(--sg-radius-full); background: var(--sg-groove); box-shadow: var(--sg-depth-inset); overflow: hidden; }
 .sg-composer__limit-fill { display: block; block-size: 100%; border-radius: inherit; background: var(--_composer-limit, var(--sg-accent-mark, var(--sg-accent))); }
 .sg-composer__limit[data-state="over"] { color: var(--sg-danger-text); }
-.sg-composer__limit[data-state="over"] .sg-composer__limit-fill { background: var(--sg-danger); }
+.sg-composer__limit[data-state="over"] .sg-composer__limit-fill { background: var(--sg-danger-on-rail, var(--sg-danger)); }
 /* 'scroll': Attach at the start; the app's controls in one line that scrolls sideways (core's overflow strip: the
    wheel, faded ends where more wait, as the tray), with 4 px of room inside for the focus rings (the outline's 2 px
    offset and 2 px width), given back by a negative margin so the controls sit where they would; the fades are off

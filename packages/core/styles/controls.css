@@ -172,7 +172,7 @@
   transition: opacity var(--sg-duration-base) var(--sg-ease-out);
 }
 .sg-switch::before { background: var(--sg-groove); }
-.sg-switch::after { background: var(--sg-accent-mark, var(--sg-accent)); opacity: 0; }
+.sg-switch::after { background: var(--sg-accent-on-rail, var(--sg-accent-mark, var(--sg-accent))); opacity: 0; }
 .sg-switch[aria-checked="true"]::before, .sg-switch[data-drag="on"]::before { opacity: 0; }
 .sg-switch[aria-checked="true"]::after, .sg-switch[data-drag="on"]::after { opacity: 1; }
 .sg-switch[data-drag="off"]::before { opacity: 1; }
@@ -227,7 +227,7 @@
 .sg-slider[aria-disabled="true"] .sg-slider__track { --_hole: radial-gradient(circle at calc(var(--_mid) + var(--_go)) 50%, transparent 11.5px, #000 12.5px); -webkit-mask-image: var(--_hole); mask-image: var(--_hole); }
 .sg-slider[aria-disabled="true"]:focus-visible:not([data-sg-pointer])::after { content: ""; position: absolute; top: 4px; left: var(--_mid); width: 24px; height: 24px; margin-left: -12px; translate: var(--_go) 0; border-radius: 50%; outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); pointer-events: none; }
 .sg-slider__track { position: absolute; left: 0; right: 0; top: 13px; height: 6px; border-radius: var(--sg-radius-full); background: var(--sg-groove); box-shadow: var(--sg-depth-inset); overflow: hidden; }
-.sg-slider__fill { position: absolute; inset: 0; border-radius: inherit; background: var(--sg-accent-mark, var(--sg-accent)); transform-origin: var(--_sg-start, left) center; transform: scaleX(var(--_fp, 0)); }   /* from the inline start (foundation.css); its end is under the thumb */
+.sg-slider__fill { position: absolute; inset: 0; border-radius: inherit; background: var(--sg-accent-on-rail, var(--sg-accent-mark, var(--sg-accent))); transform-origin: var(--_sg-start, left) center; transform: scaleX(var(--_fp, 0)); }   /* from the inline start (foundation.css); its end is under the thumb */
 /* position (translate) and gel (transform) come from the JS spring every frame; the press swell (scale) is a CSS spring */
 .sg-slider__thumb {
   position: absolute; top: 4px; width: 24px; height: 24px; margin-left: -12px;
@@ -545,7 +545,7 @@ button.sg-avatar-group__more:focus-visible { outline: var(--sg-focus-outline); o
 /* the whole track's length, slid in from the inline start as far as its share (--_p, driven by a JS spring): its round
    end leads, whole, and the track's round clip shapes the other (a scale squashed the end, and a width is layout in
    every frame). Right to left (foundation.css) it comes in from the right */
-.sg-progress__bar { position: absolute; inset: 0; border-radius: inherit; background: var(--sg-accent-mark, var(--sg-accent)); transform: translateX(calc((var(--_p, 0) - 1) * 100% * var(--_sg-flip, 1))); }
+.sg-progress__bar { position: absolute; inset: 0; border-radius: inherit; background: var(--sg-accent-on-rail, var(--sg-accent-mark, var(--sg-accent))); transform: translateX(calc((var(--_p, 0) - 1) * 100% * var(--_sg-flip, 1))); }
 /* unknown: a 40 % bar from just off the start to just off the end, the other way right to left; placed by the same
    direction as it moves */
 .sg-progress--indeterminate .sg-progress__bar { --_w: var(--_rm-full, 40%); right: auto; width: var(--_w); left: calc((1 - var(--_sg-flip, 1)) / 2 * (100% - var(--_w))); transform: var(--_rm-none, translateX(calc(-100% * var(--_sg-flip, 1)))); animation: var(--_rm-pulse, sg-indeterminate 1.3s cubic-bezier(0.45, 0, 0.2, 1) infinite); }
