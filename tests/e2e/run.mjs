@@ -268,6 +268,7 @@ perEngine(checks, 'table row details', 'spec/table-details.spec.mjs');
 perEngine(checks, 'table child rows', 'spec/table-children.spec.mjs');
 perEngine(checks, 'table row groups', 'spec/table-groups.spec.mjs');
 perEngine(checks, 'charts: scaled, right to left, scrolled', 'spec/charts-review.spec.mjs');
+perEngine(checks, 'charts: lines and points', 'spec/chart-marks.spec.mjs');
 perEngine(checks, 'looks of glass, a day, a dot and a citation', 'spec/look-review.spec.mjs');
 perEngine(checks, 'ribbon chart', 'spec/ribbonchart.spec.mjs');
 perEngine(checks, 'scroll areas', 'spec/scroll-area.spec.mjs');

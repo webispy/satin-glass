@@ -373,21 +373,30 @@ const SHOWN = String((e) => {
   for (let x = e; x && !x.classList?.contains('sg-scatter'); x = x.parentElement) { const c = getComputedStyle(x); if (c.display === 'none' || +c.opacity === 0) return false; }
   return true;
 });
+/* a point's centre in the SVG's own coordinates, whatever its shape: a circle's is written on it, a triangle's (three
+   corners) lies 6.6 of its 11.2 units from the tip (chart-marks.tsx), any other's in the middle of its corners */
+const CENTRE = String((e) => {
+  if (e.tagName === 'circle') return { cx: +e.getAttribute('cx'), cy: +e.getAttribute('cy') };
+  const at = [...e.getAttribute('d').matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map((m) => [+m[1], +m[2]]), xs = at.map((c) => c[0]), ys = at.map((c) => c[1]);
+  const mid = (l) => (Math.min(...l) + Math.max(...l)) / 2;
+  return { cx: mid(xs), cy: at.length === 3 ? ys[0] + ((ys[1] - ys[0]) * 6.6) / 11.2 : mid(ys) };
+});
+const centresOf = (p) => p.evaluate(({ S, CENTRE }) => { const at = new Function(`return ${CENTRE}`)(); return [...document.querySelectorAll(`${S} .sg-scatter__point`)].map((c) => at(c).cx); }, { S: SCATTER, CENTRE });
 /* the chart drawn: its width comes from a ResizeObserver and its drawing as a transition after it, and a page that has
    not drawn it yet is still too (pw.quiet), so until its points are there; then until they are at rest */
-const drawn = async (p) => (await pw.until(p, (S) => document.querySelectorAll(`${S} circle.sg-scatter__point`).length > 5, SCATTER, { max: 10000 })) && pw.quiet(p, { root: SCATTER, max: 5000 });
+const drawn = async (p) => (await pw.until(p, (S) => document.querySelectorAll(`${S} .sg-scatter__point`).length > 5, SCATTER, { max: 10000 })) && pw.quiet(p, { root: SCATTER, max: 5000 });
 /* each highlighted point's name, as the tooltip gives it with the pointer on the point (until that point is the active
    one and the tooltip names something, so a tooltip left from the last does not count), with where the point is; then
    the pointer away, until no point is active and the chart is still (`left`) */
 const pickedNames = async (p, plot) => {
   const named = [];
-  for (const c of await plot.locator('circle[data-picked]').all()) {
+  for (const c of await plot.locator('.sg-scatter__point[data-picked]').all()) {
     const r = await c.boundingBox(); await p.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
     const on = await pw.until(p, (e) => e.hasAttribute('data-active') && !!e.closest('.sg-scatter').querySelector('.sg-chart__tip-title')?.textContent.trim(), await c.elementHandle());
-    named.push({ name: on ? (await plot.locator('.sg-chart__tip-title').textContent())?.trim() : null, x: r.x + r.width / 2, y: r.y + r.height / 2, cx: +(await c.getAttribute('cx')) });
+    named.push({ name: on ? (await plot.locator('.sg-chart__tip-title').textContent())?.trim() : null, x: r.x + r.width / 2, y: r.y + r.height / 2, cx: (await c.evaluate((e, C) => new Function(`return ${C}`)()(e), CENTRE)).cx });
   }
   await p.mouse.move(2, 2);
-  const left = await pw.until(p, (S) => !document.querySelector(`${S} circle[data-active]`), SCATTER) && await pw.quiet(p, { root: SCATTER });
+  const left = await pw.until(p, (S) => !document.querySelector(`${S} .sg-scatter__point[data-active]`), SCATTER) && await pw.quiet(p, { root: SCATTER });
   return { named, left };
 };
 test('scatter chart', async ({ newPage }) => {
@@ -396,7 +405,7 @@ test('scatter chart', async ({ newPage }) => {
   const demo = p.locator(SCATTER);
   await demo.scrollIntoViewIfNeeded();
   const plot = demo.locator('.sg-scatter');
-  const points = () => plot.locator('circle.sg-scatter__point').evaluateAll((l) => l.map((c) => +c.getAttribute('cx')));
+  const points = () => centresOf(p);
   /* the price axis's ticks shown (a move mounts every tick it can draw, and hides those it does not) */
   const ticks = () => plot.locator('g[data-grid^="x"]:not([display="none"]) .sg-chart__tick').allTextContents();
   /* the points move on springs, which write each frame: at rest once the chart has written nothing for two frames, and
@@ -419,14 +428,14 @@ test('scatter chart', async ({ newPage }) => {
   const scale = (id) => hook(hook(demo, 'radiogroup', 'scale'), 'radio', id);
   await scale('linear').click();
   /* away from where they were before resting there, so a reading taken before the move started does not count */
-  await pw.until(p, ({ S, log }) => [...document.querySelectorAll(`${S} circle.sg-scatter__point`)].some((c, i) => Math.abs(+c.getAttribute('cx') - log[i]) > 2), { S: SCATTER, log });
+  await pw.until(p, ({ S, log, CENTRE }) => { const at = new Function(`return ${CENTRE}`)(); return [...document.querySelectorAll(`${S} .sg-scatter__point`)].some((c, i) => Math.abs(at(c).cx - log[i]) > 2); }, { S: SCATTER, log, CENTRE });
   const lin = await settled(), linTicks = await ticks();
   const moved = lin?.length === log.length ? lin.filter((x, i) => Math.abs(x - log[i]) > 2).length : 0;
   /* every point still there, and an axis on either scale */
   check('scatter: the linear scale moves the points and the axis', moved > log.length / 2 && logTicks.length > 0 && linTicks.length > 0 && linTicks.join() !== logTicks.join(), `${moved}/${log.length} moved; ticks ${logTicks.length} → ${linTicks.length}`);
   await scale('log').click();
   /* back: every point reaches where it was (not merely stops) */
-  const back = await pw.until(p, ({ S, log }) => { const now = [...document.querySelectorAll(`${S} circle.sg-scatter__point`)].map((c) => +c.getAttribute('cx')); return now.length === log.length && now.every((x, i) => Math.abs(x - log[i]) < 0.5); }, { S: SCATTER, log }, { max: 5000 });
+  const back = await pw.until(p, ({ S, log, CENTRE }) => { const at = new Function(`return ${CENTRE}`)(), now = [...document.querySelectorAll(`${S} .sg-scatter__point`)].map((c) => at(c).cx); return now.length === log.length && now.every((x, i) => Math.abs(x - log[i]) < 0.5); }, { S: SCATTER, log, CENTRE }, { max: 5000 });
   /* the labels follow their points: read once the chart is still. And the points are still where they were then (not
      passing through on their way elsewhere) */
   const still = await pw.quiet(p, { root: SCATTER, max: 5000 });
@@ -436,16 +445,16 @@ test('scatter chart', async ({ newPage }) => {
   /* the labels: one beside each highlighted (picked) point, apart, inside the plot area (the grid). Apart: two labels
      sharing some width have their lines at least a font size apart, measured from the line's middle and the font
      size, not the text's box, whose height is the font's whole line box in Firefox and the glyphs' in Chromium */
-  const geo = await plot.evaluate((root, SHOWN) => {
+  const geo = await plot.evaluate((root, { SHOWN, CENTRE }) => {
     const box = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
     const drawn = new Function(`return ${SHOWN}`)();
     const labels = [...root.querySelectorAll('.sg-scatter__label')].map((e) => ({ ...box(e), shown: drawn(e), y: (box(e).t + box(e).b) / 2, fs: parseFloat(getComputedStyle(e).fontSize), text: e.textContent,
       ax: +e.getAttribute('x'), ay: +e.getAttribute('y'), end: e.getAttribute('text-anchor') === 'end', mid: e.getAttribute('text-anchor') === 'middle' }));
-    const picked = [...root.querySelectorAll('circle[data-picked]')].map((c) => ({ cx: +c.getAttribute('cx'), cy: +c.getAttribute('cy') }));
+    const picked = [...root.querySelectorAll('.sg-scatter__point[data-picked]')].map(new Function(`return ${CENTRE}`)());
     const grid = [...root.querySelectorAll('.sg-chart__grid')].map(box);
     const area = { l: Math.min(...grid.map((g) => g.l)), r: Math.max(...grid.map((g) => g.r)), t: Math.min(...grid.map((g) => g.t)), b: Math.max(...grid.map((g) => g.b)) };
     return { labels, picked, area, grid: grid.length };
-  }, SHOWN);
+  }, { SHOWN, CENTRE });
   const { labels, picked, area, grid } = geo;
   /* which point is which: its name from the tooltip */
   const { named, left } = await pickedNames(p, plot);
@@ -468,10 +477,10 @@ test('scatter chart', async ({ newPage }) => {
   await plot.focus();
   const sortedX = [...log].sort((a, c) => a - c);
   /* the active point at `x`, the tooltip naming it and the live region saying that name: what it read, or null */
-  const read = () => p.evaluate((S) => {
-    const d = document.querySelector(S), c = d.querySelector('.sg-scatter circle[data-active]'), lives = d.querySelectorAll('[aria-live="polite"]');
-    return c ? { x: +c.getAttribute('cx'), name: d.querySelector('.sg-scatter .sg-chart__tip-title')?.textContent.trim(), said: lives[lives.length - 1]?.textContent.trim() } : null;
-  }, SCATTER);
+  const read = () => p.evaluate(({ S, CENTRE }) => {
+    const d = document.querySelector(S), c = d.querySelector('.sg-scatter .sg-scatter__point[data-active]'), lives = d.querySelectorAll('[aria-live="polite"]');
+    return c ? { x: new Function(`return ${CENTRE}`)()(c).cx, name: d.querySelector('.sg-scatter .sg-chart__tip-title')?.textContent.trim(), said: lives[lives.length - 1]?.textContent.trim() } : null;
+  }, { S: SCATTER, CENTRE });
   const steps = [];
   for (let i = 0; i < 6; i++) {
     await p.keyboard.press('ArrowRight');
@@ -484,7 +493,7 @@ test('scatter chart', async ({ newPage }) => {
   /* with points highlighted, the others are dimmed; the one the keys (or a pointer) picked shows whole. Waited for:
      the opacity eases over the fast duration */
   const act = () => plot.evaluate((root) => {
-    const c = root.querySelector('circle[data-active]'), others = [...root.querySelectorAll('circle.sg-scatter__point:not([data-picked]):not([data-active])')].map((o) => +getComputedStyle(o).opacity);
+    const c = root.querySelector('.sg-scatter__point[data-active]'), others = [...root.querySelectorAll('.sg-scatter__point:not([data-picked]):not([data-active])')].map((o) => +getComputedStyle(o).opacity);
     return { picked: c.hasAttribute('data-picked'), opacity: +getComputedStyle(c).opacity, dimmed: others.length > 0 && others.every((o) => o < 1) };
   });
   check('scatter: the point the keys picked is not dimmed among the highlighted ones', await until(p, async () => { const a = await act(); return !a.picked && a.opacity === 1 && a.dimmed; }), JSON.stringify(await act()));

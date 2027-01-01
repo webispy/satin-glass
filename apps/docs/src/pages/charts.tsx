@@ -124,14 +124,20 @@ function Stats() {
 function Lines() {
   const t = useT(), d = useData(), locale = useLocale();
   const [area, setArea] = useState<'line' | 'area'>('area');
+  /* the last ten days measured, and five more forecast from the last of them */
+  const forecast = d.DAYS.slice(-15).map(({ day, visits }, i) => ({ day, visits: i < 10 ? visits : null, forecast: i < 9 ? null : visits }));
   return (
     <Section id="line-and-area" refs={['LineChart']} title={t({ en: 'Line · area', ko: '선 · 영역' })} intro={<L
-      en="A crosshair and the values of every series follow the pointer. Press a legend entry to hide or show its series (the last one cannot be hidden)."
-      ko="포인터를 따라 십자선과 모든 계열의 값이 뜹니다. 범례를 누르면 계열을 숨기거나 다시 보일 수 있습니다(마지막 하나는 숨길 수 없습니다)." />}>
+      en="A crosshair and the values of every series follow the pointer. Press a legend entry to hide or show its series (the last one cannot be hidden). In high contrast, forced colours and print, each of up to six lines also has a pattern of its own."
+      ko="포인터를 따라 십자선과 모든 계열의 값이 뜹니다. 범례를 누르면 계열을 숨기거나 다시 보일 수 있습니다(마지막 하나는 숨길 수 없습니다). 고대비·강제 색상 모드·인쇄에서는 계열 여섯 개까지 선 모양도 서로 다릅니다." />}>
       <Demo col data-demo="line">
         <SegmentedControl size="sm" aria-label={t({ en: 'Line style', ko: '선 모양' })} value={area} onChange={setArea} options={[{ value: 'line', label: t({ en: 'Line', ko: '선' }) }, { value: 'area', label: t({ en: 'Area', ko: '영역' }) }]} style={{ alignSelf: 'flex-start' }} />
         <LineChart aria-label={t({ en: 'Daily visits and return visits', ko: '하루 방문과 재방문' })} data={d.DAYS} x="day" series={[{ key: 'visits', label: t({ en: 'Visits', ko: '방문' }) }, { key: 'returning', label: t({ en: 'Return visits', ko: '재방문' }) }]} area={area === 'area'} height={240} locale={locale}
           yFormat={(v) => d.num(v)} caption={t({ en: 'Last 30 days. Visits rise every weekend.', ko: '최근 30일. 주말마다 방문이 늘어요.' })} />
+      </Demo>
+      <Demo col data-demo="line-pattern" caption={<L en={<>A series can set its own line: here the forecast has <Code>line="dashed"</Code>.</>} ko={<>계열마다 선 모양을 지정할 수 있습니다. 여기서는 예측 계열에 <Code>line="dashed"</Code>를 지정했습니다.</>} />}>
+        <LineChart aria-label={t({ en: 'Daily visits and their forecast', ko: '하루 방문과 예측' })} data={forecast} x="day" series={[{ key: 'visits', label: t({ en: 'Visits', ko: '방문' }) }, { key: 'forecast', label: t({ en: 'Forecast', ko: '예측' }), line: 'dashed' }]} height={200} locale={locale}
+          yFormat={(v) => d.num(v)} />
       </Demo>
       <Usage title={t({ en: 'Usage: line chart', ko: '사용법: 선 차트' })} example={ChartsLine} code={chartsLineSrc} />
     </Section>
@@ -230,8 +236,8 @@ function Scatter() {
   const top = [...d.PRODUCTS].sort((a, b) => b.sold - a.sold).slice(0, 2).map((p) => p.name);
   return (
     <Section id="scatter-plot" refs={['ScatterChart']} title={t({ en: 'Scatter plot (ScatterChart)', ko: '산점도 (ScatterChart)' })} intro={<L
-      en="Each point plots two values of the same thing, such as price and units sold, and a log scale spaces out values that span several orders of magnitude. The pointer finds the nearest point, and the arrow keys step through the points from the left."
-      ko="같은 대상의 두 값(가격과 판매량 등)을 점 하나로 나타내며, 값이 여러 자릿수에 걸칠 때는 로그 스케일로 간격을 고르게 펼칩니다. 포인터를 올리면 가장 가까운 점을 찾고, 방향키로는 왼쪽부터 점을 하나씩 옮겨 다닙니다." />}>
+      en="Each point plots two values of the same thing, such as price and units sold, and a log scale spaces out values that span several orders of magnitude. Each of up to six groups has a colour and a point shape of its own; a group's shape option sets another. The pointer finds the nearest point, and the arrow keys step through the points from the left."
+      ko="같은 대상의 두 값(가격과 판매량 등)을 점 하나로 나타내며, 값이 여러 자릿수에 걸칠 때는 로그 스케일로 간격을 고르게 펼칩니다. 묶음 여섯 개까지 색과 점 모양이 서로 다르며, 점 모양은 묶음의 shape 옵션으로 바꿀 수 있습니다. 포인터를 올리면 가장 가까운 점을 찾고, 방향키로는 왼쪽부터 점을 하나씩 옮겨 다닙니다." />}>
       <Demo col data-demo="scatter">
         <Stack direction="row" gap={2} wrap>
           <SegmentedControl size="sm" aria-label={t({ en: 'Vertical axis', ko: '세로축' })} value={y} onChange={setY} options={[{ value: 'sold', label: t({ en: 'Units sold', ko: '판매량' }) }, { value: 'rating', label: t({ en: 'Rating', ko: '평점' }) }]} />

@@ -27,7 +27,7 @@
 .sg-chart__legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 8px; }
 .sg-chart__key { appearance: none; border: 0; margin: 0; padding: 4px 2px; background: none; font: inherit; font-size: 13px; font-weight: 560; color: var(--sg-label-secondary); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; border-radius: var(--sg-radius-xs); }
 .sg-chart__key[aria-pressed="false"] { color: var(--sg-label-tertiary); text-decoration: line-through; }
-.sg-chart__key[aria-pressed="false"] .sg-chart__swatch { opacity: 0.3; }
+.sg-chart__key[aria-pressed="false"] :is(.sg-chart__swatch, .sg-chart__sample, .sg-chart__point) { opacity: 0.3; }
 .sg-chart__key:focus-visible { outline: var(--sg-focus-outline); outline-offset: var(--sg-focus-offset); }
 .sg-chart__swatch { flex: none; width: 10px; height: 10px; border-radius: var(--sg-radius-mark); display: inline-block; }
 .sg-chart__plot { position: relative; outline: none; border-radius: var(--sg-radius-sm); touch-action: pan-y; }
@@ -41,8 +41,31 @@
 .sg-chart__tick { fill: var(--sg-label-tertiary); font-size: 11.5px; font-variant-numeric: tabular-nums; }
 .sg-chart__value { fill: var(--sg-label-secondary); font-size: 12px; font-variant-numeric: tabular-nums; pointer-events: none; }   /* a bar's value past its end (BarChart valueLabels, #381): read before the ticks */
 @media (forced-colors: active) { .sg-chart__value { fill: CanvasText; } }
-.sg-chart__line { fill: none; stroke: currentColor; stroke-width: var(--_hc, 2)var(--_std, 2.75); stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 0; }
-.sg-chart__line[data-draw] { stroke-dasharray: 1 1; stroke-dashoffset: 0; }
+:is(.sg-chart__line, .sg-chart__sample-line) { fill: none; stroke: currentColor; stroke-width: var(--_hc, 2)var(--_std, 2.75); stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: var(--_dash, none); }
+/* a series' own pattern (#920): one the app asked for shows in every theme, an automatic one (--auto) in high contrast,
+   forced colours and print. The round ends take the line's width from every gap */
+.sg-chart__line--dashed { --_pattern: 12 6; }
+.sg-chart__line--dotted { --_pattern: 0.5 5.5; }
+.sg-chart__line--dash-dot { --_pattern: 11 5.5 0.5 5.5; }
+.sg-chart__line--short-dash { --_pattern: 4 6; }
+.sg-chart__line--dash-dot-dot { --_pattern: 11 5.5 0.5 5.5 0.5 5.5; }
+:is(.sg-chart__line--dashed, .sg-chart__line--dotted, .sg-chart__line--dash-dot, .sg-chart__line--short-dash, .sg-chart__line--dash-dot-dot) { --_dash: var(--_pattern); }
+.sg-chart__line--auto { --_dash: var(--_hc, none)var(--_std, var(--_pattern)); }
+/* a value alone between gaps is a dot, which a pattern may leave out: drawn again beside one */
+.sg-chart__dots { display: none; fill: none; stroke: currentColor; stroke-width: var(--_hc, 2)var(--_std, 2.75); stroke-linecap: round; }
+:is(.sg-chart__line--dashed, .sg-chart__line--dotted, .sg-chart__line--dash-dot, .sg-chart__line--short-dash, .sg-chart__line--dash-dot-dot) + .sg-chart__dots { display: inline; }
+.sg-chart__line--auto + .sg-chart__dots { display: var(--_hc, none)var(--_std, inline); }
+/* the legend and the tooltip show a sample of the line in place of the square wherever a pattern shows */
+.sg-chart .sg-chart__sample { flex: none; display: var(--_hc, none)var(--_std, block); }
+.sg-chart__swatch--lined { display: var(--_hc, inline-block)var(--_std, none); }
+.sg-chart .sg-chart__sample--always { display: block; }
+.sg-chart__point { flex: none; display: block; }
+@media (forced-colors: active), print {
+  .sg-chart__line--auto { --_dash: var(--_pattern); }
+  .sg-chart__line--auto + .sg-chart__dots { display: inline; }
+  .sg-chart__swatch--lined { display: none; }
+  .sg-chart .sg-chart__sample { display: block; }
+}
 .sg-chart__bar { transform-box: fill-box; transform-origin: 50% 50%; }   /* its entrance's swing in width is about its own middle (#610 R-122) */
 .sg-chart__col { transform-box: view-box; transform-origin: 0 var(--sg-chart-zero, 100%); }   /* a category's bar grows out of the zero line, which the chart keeps in the variable (#156) */
 .sg-chart__band { fill: var(--sg-fill); }
@@ -83,6 +106,8 @@
   opacity: var(--_hc, 0.55)var(--_std, 1); r: var(--_hc, 5px)var(--_std, 4.5px);
   fill: var(--_hc, var(--_c))var(--_std, var(--sg-surface)); stroke: var(--_hc, var(--sg-surface))var(--_std, var(--_c)); stroke-width: var(--_hc, 1.5)var(--_std, 2);
 }
+/* the same smaller size for a point that is not a circle */
+:where([data-picking]) > path.sg-scatter__point:where(:not([data-picked])) { transform: var(--_hc, none)var(--_std, scale(0.9)); }
 .sg-scatter__point[data-active] { stroke: var(--sg-label); stroke-width: var(--_hc, 2)var(--_std, 3.5); opacity: 1; }
 @media (forced-colors: active) {
   :where([data-picking]) > .sg-scatter__point:where(:not([data-picked])) { opacity: 1; r: 4.5px; fill: Canvas; stroke: var(--_c); stroke-width: 2; }
@@ -465,6 +490,8 @@ button.sg-ribbonchart__row:active:not(:disabled) { box-shadow: inset 0 0 0 1.5px
   .sg-chart__tip { display: none; }
   /* a chart printed as soon as it is mounted has its whole data: !important, which an animation does not override, ends its entrance */
   .sg-chart [data-draw], .sg-sparkline [data-draw] { stroke-dashoffset: 0 !important; }
+  .sg-chart__line { stroke-dasharray: var(--_dash, none) !important; }
+  .sg-chart__stroke { clip-path: none !important; }
   .sg-chart :is([data-sg-fadein], [data-fade], g[data-vi]), .sg-sparkline :is([data-sg-fadein], [data-fade]) { opacity: 1 !important; }
   .sg-spanchart__frame, .sg-spanchart__caption:not([opacity]), .sg-spanchart__now, .sg-spanchart__now-text { opacity: 1 !important; }   /* (a caption with an opacity of its own is on its way out) */
   .sg-chart__col, .sg-chart__bar, .sg-chart [data-pop], .sg-spanchart g[data-sid] { transform: none !important; }

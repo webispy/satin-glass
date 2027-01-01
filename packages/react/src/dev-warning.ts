@@ -120,6 +120,10 @@ const namelessChart = (label: unknown): string | false => blank(label) && 'it ha
    title of spaces takes the name away */
 const namelessPanel = (open: boolean, title: ReactNode, labelledBy: unknown, label: unknown): string | false =>
   open && untitled(title) && (shownSlot(title) || (blank(labelledBy) && blank(label))) && 'it has no name for a screen reader: give it a `title`, or an `aria-label` and no `title`';
-const HELPERS = { blank, untitled, repeated, named, namelessIcon, namelessChart, namelessPanel };
+const unknown = (option: string, all: readonly string[], given: readonly unknown[]): string | false => {
+  const odd = given.find((v) => v !== undefined && !all.includes(v as string));
+  return odd !== undefined && `\`${option}\` is ${typeof odd === 'string' ? `"${odd}"` : odd === null ? 'null' : `of type ${typeof odd}`}, which is not one of ${all.join(', ')}: it is left out`;
+};
+const HELPERS = { blank, untitled, repeated, named, namelessIcon, namelessChart, namelessPanel, unknown };
 type Problem = (helpers: typeof HELPERS) => string | false;
 type Problems = (begun: boolean, helpers: typeof HELPERS) => Iterable<string>;

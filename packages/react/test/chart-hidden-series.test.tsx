@@ -242,7 +242,7 @@ describe('BarChart and ScatterChart: the same rule (they share the hook)', () =>
 
   const pts = [{ n: 'p', x: 1, y: 2, g: 'a' }, { n: 'q', x: 2, y: 3, g: 'b' }, { n: 'r', x: 3, y: 1, g: 'b' }, { n: 's', x: 4, y: 4, g: 'c' }];
   const scatter = (k: string, rows = pts, more: object = {}) => <ScatterChart aria-label="Cost" data={rows} x="x" y="y" pointLabel="n" group="g" groups={S(...k)} {...more} />;
-  const points = (c: HTMLElement) => c.querySelectorAll('circle.sg-scatter__point').length;
+  const points = (c: HTMLElement) => c.querySelectorAll('.sg-scatter__point').length;
 
   it('ScatterChart draws the points of a hidden group that is left alone', async () => {
     const only = (k: string) => pts.filter((p) => k.includes(p.g));
@@ -263,7 +263,7 @@ describe('BarChart and ScatterChart: the same rule (they share the hook)', () =>
     settle();
     expect(legend(c)).toEqual({ A: true, C: true });
     expect(points(c)).toBe(4);
-    const drawn = (el: HTMLElement) => [...el.querySelectorAll('circle.sg-scatter__point')].map((p) => p.outerHTML);
+    const drawn = (el: HTMLElement) => [...el.querySelectorAll('.sg-scatter__point')].map((p) => p.outerHTML);
     const fresh = await mount(scatter('ac'));
     expect(drawn(c)).toEqual(drawn(fresh.container));
     fresh.unmount();

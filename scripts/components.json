@@ -103,6 +103,7 @@
     "dev-warning:said",
     "dev-warning:say",
     "dev-warning:titled",
+    "dev-warning:unknown",
     "dev-warning:untitled",
     "dev-warning:useDevWarning",
     "dev-warning:useSaid",
@@ -801,7 +802,7 @@
    ]
   },
   "BarChart": {
-   "src": "charts.tsx:1420-1425",
+   "src": "charts.tsx:1493-1498",
    "category": "data",
    "uses": [
     "niceTicks",
@@ -835,6 +836,10 @@
     "chart-kit:useTipHold",
     "chart-kit:useWidth",
     "chart-kit:within",
+    "chart-marks:CORNERS",
+    "chart-marks:Swatch",
+    "chart-marks:lineClass",
+    "chart-marks:shapePath",
     "charts:BarColumns",
     "charts:BarRows",
     "charts:M",
@@ -911,6 +916,7 @@
     "dev-warning:said",
     "dev-warning:say",
     "dev-warning:titled",
+    "dev-warning:unknown",
     "dev-warning:untitled",
     "dev-warning:useDevWarning",
     "dev-warning:useSaid",
@@ -955,9 +961,16 @@
     "sg-chart__grid",
     "sg-chart__key",
     "sg-chart__legend",
+    "sg-chart__line--*",
+    "sg-chart__line--auto",
     "sg-chart__plot",
+    "sg-chart__point",
     "sg-chart__rowband",
+    "sg-chart__sample",
+    "sg-chart__sample--always",
+    "sg-chart__sample-line",
     "sg-chart__swatch",
+    "sg-chart__swatch--lined",
     "sg-chart__tick",
     "sg-chart__tip",
     "sg-chart__tip--beside",
@@ -978,6 +991,7 @@
    ],
    "suites": [
     "spec/a2ui.spec.mjs",
+    "spec/chart-marks.spec.mjs",
     "spec/charts-review.spec.mjs",
     "spec/css-split.spec.mjs",
     "spec/data.spec.mjs",
@@ -993,7 +1007,7 @@
    ]
   },
   "BarMeter": {
-   "src": "charts.tsx:2300-2308",
+   "src": "charts.tsx:2373-2381",
    "category": "data",
    "uses": [],
    "usedBy": [],
@@ -1469,6 +1483,7 @@
     "dev-warning:said",
     "dev-warning:say",
     "dev-warning:titled",
+    "dev-warning:unknown",
     "dev-warning:untitled",
     "dev-warning:useDataWarnings",
     "dev-warning:useDevWarning",
@@ -1547,6 +1562,7 @@
    ],
    "suites": [
     "spec/calendar-heatmap.spec.mjs",
+    "spec/chart-marks.spec.mjs",
     "spec/charts-review.spec.mjs",
     "spec/data.spec.mjs",
     "spec/heatmap.spec.mjs",
@@ -1780,6 +1796,7 @@
     "dev-warning:said",
     "dev-warning:say",
     "dev-warning:titled",
+    "dev-warning:unknown",
     "dev-warning:untitled",
     "dev-warning:useDevWarning",
     "dev-warning:useSaid",
@@ -3349,6 +3366,7 @@
     "dev-warning:said",
     "dev-warning:say",
     "dev-warning:titled",
+    "dev-warning:unknown",
     "dev-warning:untitled",
     "dev-warning:useDevWarning",
     "dev-warning:useSaid",
@@ -4407,6 +4425,7 @@
     "dev-warning:said",
     "dev-warning:say",
     "dev-warning:titled",
+    "dev-warning:unknown",
     "dev-warning:untitled",
     "dev-warning:useDevWarning",
     "dev-warning:useSaid",
@@ -4632,7 +4651,7 @@
    ]
   },
   "DonutChart": {
-   "src": "charts.tsx:2055-2202",
+   "src": "charts.tsx:2128-2275",
    "category": "data",
    "uses": [
     "useLocale"
@@ -4673,6 +4692,7 @@
     "dev-warning:said",
     "dev-warning:say",
     "dev-warning:titled",
+    "dev-warning:unknown",
     "dev-warning:untitled",
     "dev-warning:useDevWarning",
     "dev-warning:useSaid",
@@ -4729,6 +4749,7 @@
     "dashboard"
    ],
    "suites": [
+    "spec/chart-marks.spec.mjs",
     "spec/data.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/matrix.spec.mjs",
@@ -4774,6 +4795,7 @@
     "dev-warning:said",
     "dev-warning:say",
     "dev-warning:titled",
+    "dev-warning:unknown",
     "dev-warning:untitled",
     "dev-warning:useDevWarning",
     "dev-warning:useSaid",
@@ -5198,6 +5220,7 @@
     "dev-warning:said",
     "dev-warning:say",
     "dev-warning:titled",
+    "dev-warning:unknown",
     "dev-warning:untitled",
     "dev-warning:useDevWarning",
     "dev-warning:useSaid",
@@ -5275,6 +5298,7 @@
    ],
    "suites": [
     "spec/calendar-heatmap.spec.mjs",
+    "spec/chart-marks.spec.mjs",
     "spec/charts-review.spec.mjs",
     "spec/data.spec.mjs",
     "spec/heatmap.spec.mjs",
@@ -5499,6 +5523,7 @@
     "dev-warning:said",
     "dev-warning:say",
     "dev-warning:titled",
+    "dev-warning:unknown",
     "dev-warning:untitled",
     "dev-warning:useDevWarning",
     "dev-warning:useSaid",
@@ -5551,7 +5576,7 @@
    "suites": []
   },
   "IntervalPlot": {
-   "src": "charts.tsx:2330-2341",
+   "src": "charts.tsx:2403-2414",
    "category": "data",
    "uses": [],
    "usedBy": [],
@@ -5690,7 +5715,7 @@
    ]
   },
   "LineChart": {
-   "src": "charts.tsx:520-709",
+   "src": "charts.tsx:563-765",
    "category": "data",
    "uses": [
     "niceTicks",
@@ -5724,6 +5749,12 @@
     "chart-kit:useTipHold",
     "chart-kit:useWidth",
     "chart-kit:within",
+    "chart-marks:CORNERS",
+    "chart-marks:LINES",
+    "chart-marks:Swatch",
+    "chart-marks:assign",
+    "chart-marks:lineClass",
+    "chart-marks:shapePath",
     "charts:CLIP",
     "charts:FILL",
     "charts:M",
@@ -5773,6 +5804,7 @@
     "dev-warning:said",
     "dev-warning:say",
     "dev-warning:titled",
+    "dev-warning:unknown",
     "dev-warning:untitled",
     "dev-warning:useDevWarning",
     "dev-warning:useSaid",
@@ -5808,12 +5840,21 @@
     "sg-chart-*",
     "sg-chart__caption",
     "sg-chart__cross",
+    "sg-chart__dots",
     "sg-chart__grid",
     "sg-chart__key",
     "sg-chart__legend",
     "sg-chart__line",
+    "sg-chart__line--*",
+    "sg-chart__line--auto",
     "sg-chart__plot",
+    "sg-chart__point",
+    "sg-chart__sample",
+    "sg-chart__sample--always",
+    "sg-chart__sample-line",
+    "sg-chart__stroke",
     "sg-chart__swatch",
+    "sg-chart__swatch--lined",
     "sg-chart__tick",
     "sg-chart__tip",
     "sg-chart__tip--beside",
@@ -5834,6 +5875,7 @@
    ],
    "suites": [
     "spec/a2ui.spec.mjs",
+    "spec/chart-marks.spec.mjs",
     "spec/charts-review.spec.mjs",
     "spec/css-split.spec.mjs",
     "spec/data.spec.mjs",
@@ -6574,6 +6616,7 @@
     "dev-warning:said",
     "dev-warning:say",
     "dev-warning:titled",
+    "dev-warning:unknown",
     "dev-warning:untitled",
     "dev-warning:useDevWarning",
     "dev-warning:useSaid",
@@ -8066,6 +8109,7 @@
     "dev-warning:said",
     "dev-warning:say",
     "dev-warning:titled",
+    "dev-warning:unknown",
     "dev-warning:untitled",
     "dev-warning:useDevWarning",
     "dev-warning:useSaid",
@@ -8261,6 +8305,7 @@
     "dev-warning:said",
     "dev-warning:say",
     "dev-warning:titled",
+    "dev-warning:unknown",
     "dev-warning:untitled",
     "dev-warning:useDataWarnings",
     "dev-warning:useDevWarning",
@@ -8415,7 +8460,7 @@
    ]
   },
   "ScatterChart": {
-   "src": "charts.tsx:831-1091",
+   "src": "charts.tsx:894-1161",
    "category": "data",
    "uses": [
     "niceTicks",
@@ -8447,6 +8492,12 @@
     "chart-kit:useTipHold",
     "chart-kit:useWidth",
     "chart-kit:within",
+    "chart-marks:CORNERS",
+    "chart-marks:SHAPES",
+    "chart-marks:Swatch",
+    "chart-marks:assign",
+    "chart-marks:lineClass",
+    "chart-marks:shapePath",
     "charts:M",
     "charts:NO_GROUPS",
     "charts:Tip",
@@ -8459,6 +8510,7 @@
     "charts:logTicks",
     "charts:paintTip",
     "charts:plotKeys",
+    "charts:radiusOf",
     "charts:tickLayer",
     "charts:tipShift",
     "charts:useAxisLabels",
@@ -8484,6 +8536,7 @@
     "dev-warning:said",
     "dev-warning:say",
     "dev-warning:titled",
+    "dev-warning:unknown",
     "dev-warning:untitled",
     "dev-warning:useDevWarning",
     "dev-warning:useSaid",
@@ -8520,8 +8573,15 @@
     "sg-chart__grid",
     "sg-chart__key",
     "sg-chart__legend",
+    "sg-chart__line--*",
+    "sg-chart__line--auto",
     "sg-chart__plot",
+    "sg-chart__point",
+    "sg-chart__sample",
+    "sg-chart__sample--always",
+    "sg-chart__sample-line",
     "sg-chart__swatch",
+    "sg-chart__swatch--lined",
     "sg-chart__tick",
     "sg-chart__tip",
     "sg-chart__tip--beside",
@@ -8542,6 +8602,7 @@
     "evaluation"
    ],
    "suites": [
+    "spec/chart-marks.spec.mjs",
     "spec/charts-review.spec.mjs",
     "spec/css-split.spec.mjs",
     "spec/data.spec.mjs",
@@ -8735,6 +8796,7 @@
     "dev-warning:said",
     "dev-warning:say",
     "dev-warning:titled",
+    "dev-warning:unknown",
     "dev-warning:untitled",
     "dev-warning:useDevWarning",
     "dev-warning:useSaid",
@@ -8857,6 +8919,7 @@
     "dev-warning:said",
     "dev-warning:say",
     "dev-warning:titled",
+    "dev-warning:unknown",
     "dev-warning:untitled",
     "dev-warning:useDevWarning",
     "dev-warning:useSaid",
@@ -9115,6 +9178,7 @@
     "dev-warning:said",
     "dev-warning:say",
     "dev-warning:titled",
+    "dev-warning:unknown",
     "dev-warning:untitled",
     "dev-warning:useDataWarnings",
     "dev-warning:useDevWarning",
@@ -9243,6 +9307,7 @@
     "dev-warning:said",
     "dev-warning:say",
     "dev-warning:titled",
+    "dev-warning:unknown",
     "dev-warning:untitled",
     "dev-warning:useDevWarning",
     "dev-warning:useSaid",
@@ -9795,6 +9860,10 @@
     "chart-kit:useHoverEscape",
     "chart-kit:useTipHold",
     "chart-kit:within",
+    "chart-marks:CORNERS",
+    "chart-marks:Swatch",
+    "chart-marks:lineClass",
+    "chart-marks:shapePath",
     "context:COPY",
     "context:countCopy",
     "context:counted",
@@ -9815,6 +9884,7 @@
     "dev-warning:said",
     "dev-warning:say",
     "dev-warning:titled",
+    "dev-warning:unknown",
     "dev-warning:untitled",
     "dev-warning:useDataWarnings",
     "dev-warning:useDevWarning",
@@ -9935,8 +10005,15 @@
     "sg-chart__grid",
     "sg-chart__key",
     "sg-chart__legend",
+    "sg-chart__line--*",
+    "sg-chart__line--auto",
     "sg-chart__plot",
+    "sg-chart__point",
+    "sg-chart__sample",
+    "sg-chart__sample--always",
+    "sg-chart__sample-line",
     "sg-chart__swatch",
+    "sg-chart__swatch--lined",
     "sg-chart__tick",
     "sg-chart__tip",
     "sg-chart__tip-row",
@@ -9986,6 +10063,7 @@
    ],
    "suites": [
     "spec/a2ui.spec.mjs",
+    "spec/chart-marks.spec.mjs",
     "spec/charts-review.spec.mjs",
     "spec/css-split.spec.mjs",
     "spec/data.spec.mjs",
@@ -10002,7 +10080,7 @@
    ]
   },
   "Sparkline": {
-   "src": "charts.tsx:2219-2284",
+   "src": "charts.tsx:2292-2357",
    "category": "data",
    "uses": [],
    "usedBy": [
@@ -10038,6 +10116,7 @@
    "classes": [
     "sg-accent",
     "sg-accent-mark",
+    "sg-chart__line",
     "sg-info-text",
     "sg-label-tertiary",
     "sg-sp",
@@ -10055,12 +10134,14 @@
     "type"
    ],
    "suites": [
+    "spec/chart-marks.spec.mjs",
     "spec/css-split.spec.mjs",
     "spec/data.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/message.spec.mjs",
     "spec/print.spec.mjs",
     "spec/prose.spec.mjs",
+    "spec/reduce-motion.spec.mjs",
     "spec/sequencechart.spec.mjs"
    ]
   },
@@ -10678,6 +10759,7 @@
     "dev-warning:said",
     "dev-warning:say",
     "dev-warning:titled",
+    "dev-warning:unknown",
     "dev-warning:untitled",
     "dev-warning:useDevWarning",
     "dev-warning:useSaid",
@@ -10775,6 +10857,7 @@
     "dev-warning:said",
     "dev-warning:say",
     "dev-warning:titled",
+    "dev-warning:unknown",
     "dev-warning:untitled",
     "dev-warning:useDevWarning",
     "dev-warning:useSaid"
@@ -10848,6 +10931,7 @@
     "dev-warning:repeated",
     "dev-warning:run",
     "dev-warning:titled",
+    "dev-warning:unknown",
     "dev-warning:untitled",
     "dev-warning:useDataWarnings",
     "dev-warning:useSaidEach",
@@ -10963,6 +11047,7 @@
     "dev-warning:said",
     "dev-warning:say",
     "dev-warning:titled",
+    "dev-warning:unknown",
     "dev-warning:untitled",
     "dev-warning:useDevWarning",
     "dev-warning:useSaid",
@@ -12182,6 +12267,7 @@
     "dev-warning:said",
     "dev-warning:say",
     "dev-warning:titled",
+    "dev-warning:unknown",
     "dev-warning:untitled",
     "elapsed:wordsLocale",
     "glass-class:glassClass",
@@ -12541,6 +12627,7 @@
     "dev-warning:said",
     "dev-warning:say",
     "dev-warning:titled",
+    "dev-warning:unknown",
     "dev-warning:untitled",
     "dev-warning:useDataWarnings",
     "dev-warning:useDevWarning",
@@ -12663,6 +12750,7 @@
    ],
    "suites": [
     "spec/blur-budget.spec.mjs",
+    "spec/chart-marks.spec.mjs",
     "spec/charts-review.spec.mjs",
     "spec/data.spec.mjs",
     "spec/edge.spec.mjs",
@@ -12713,6 +12801,7 @@
     "dev-warning:said",
     "dev-warning:say",
     "dev-warning:titled",
+    "dev-warning:unknown",
     "dev-warning:untitled",
     "dev-warning:useDataWarnings",
     "dev-warning:useDevWarning",
@@ -13659,6 +13748,7 @@
     "dev-warning:said",
     "dev-warning:say",
     "dev-warning:titled",
+    "dev-warning:unknown",
     "dev-warning:untitled",
     "overlays:ToastCtx",
     "overlays:noToaster",
@@ -14344,7 +14434,7 @@
   "chart-kit.tsx": [
    {
     "name": "COLOR",
-    "lines": "9",
+    "lines": "10",
     "owners": [
      "BarChart",
      "DonutChart",
@@ -14356,7 +14446,7 @@
    },
    {
     "name": "useWidth",
-    "lines": "11-28",
+    "lines": "12-29",
     "owners": [
      "BarChart",
      "LineChart",
@@ -14366,7 +14456,7 @@
    },
    {
     "name": "localPoint",
-    "lines": "30-36",
+    "lines": "31-37",
     "owners": [
      "BarChart",
      "DonutChart",
@@ -14377,7 +14467,7 @@
    },
    {
     "name": "setAttrs",
-    "lines": "38-42",
+    "lines": "39-43",
     "owners": [
      "BarChart",
      "DonutChart",
@@ -14389,7 +14479,7 @@
    },
    {
     "name": "tickCtxs",
-    "lines": "44-47",
+    "lines": "45-48",
     "owners": [
      "BarChart",
      "CalendarHeatmap",
@@ -14400,7 +14490,7 @@
    },
    {
     "name": "tickTextW",
-    "lines": "48-61",
+    "lines": "49-62",
     "owners": [
      "BarChart",
      "CalendarHeatmap",
@@ -14411,7 +14501,7 @@
    },
    {
     "name": "srTable",
-    "lines": "73-85",
+    "lines": "76-88",
     "owners": [
      "BarChart",
      "CalendarHeatmap",
@@ -14422,7 +14512,7 @@
    },
    {
     "name": "ChartChrome",
-    "lines": "86-105",
+    "lines": "89-108",
     "owners": [
      "BarChart",
      "LineChart",
@@ -14432,7 +14522,7 @@
    },
    {
     "name": "NONE",
-    "lines": "107-110",
+    "lines": "110-113",
     "owners": [
      "BarChart",
      "LineChart",
@@ -14441,7 +14531,7 @@
    },
    {
     "name": "hiddenAmong",
-    "lines": "111-118",
+    "lines": "114-121",
     "owners": [
      "BarChart",
      "LineChart",
@@ -14450,7 +14540,7 @@
    },
    {
     "name": "useHidden",
-    "lines": "119-143",
+    "lines": "122-146",
     "owners": [
      "BarChart",
      "LineChart",
@@ -14459,7 +14549,7 @@
    },
    {
     "name": "onHoverEscape",
-    "lines": "145-160",
+    "lines": "148-163",
     "owners": [
      "BarChart",
      "CalendarHeatmap",
@@ -14471,7 +14561,7 @@
    },
    {
     "name": "STEPS",
-    "lines": "162",
+    "lines": "165",
     "owners": [
      "BarChart",
      "LineChart",
@@ -14481,7 +14571,7 @@
    },
    {
     "name": "useHoverEscape",
-    "lines": "163-194",
+    "lines": "166-197",
     "owners": [
      "BarChart",
      "LineChart",
@@ -14491,7 +14581,7 @@
    },
    {
     "name": "useTipHold",
-    "lines": "198-249",
+    "lines": "201-252",
     "owners": [
      "BarChart",
      "LineChart",
@@ -14501,7 +14591,7 @@
    },
    {
     "name": "within",
-    "lines": "250",
+    "lines": "253",
     "owners": [
      "BarChart",
      "LineChart",
@@ -14511,7 +14601,71 @@
    },
    {
     "name": "inWay",
-    "lines": "251-256",
+    "lines": "254-259",
+    "owners": [
+     "BarChart",
+     "LineChart",
+     "ScatterChart",
+     "SpanChart"
+    ]
+   }
+  ],
+  "chart-marks.tsx": [
+   {
+    "name": "LINES",
+    "lines": "11-12",
+    "owners": [
+     "LineChart"
+    ]
+   },
+   {
+    "name": "SHAPES",
+    "lines": "13",
+    "owners": [
+     "ScatterChart"
+    ]
+   },
+   {
+    "name": "assign",
+    "lines": "15-36",
+    "owners": [
+     "LineChart",
+     "ScatterChart"
+    ]
+   },
+   {
+    "name": "CORNERS",
+    "lines": "38-45",
+    "owners": [
+     "BarChart",
+     "LineChart",
+     "ScatterChart",
+     "SpanChart"
+    ]
+   },
+   {
+    "name": "shapePath",
+    "lines": "46-48",
+    "owners": [
+     "BarChart",
+     "LineChart",
+     "ScatterChart",
+     "SpanChart"
+    ]
+   },
+   {
+    "name": "lineClass",
+    "lines": "53-54",
+    "owners": [
+     "BarChart",
+     "LineChart",
+     "ScatterChart",
+     "SpanChart"
+    ]
+   },
+   {
+    "name": "Swatch",
+    "lines": "56-71",
     "owners": [
      "BarChart",
      "LineChart",
@@ -14523,42 +14677,42 @@
   "charts.tsx": [
    {
     "name": "riseSpring",
-    "lines": "40-43",
+    "lines": "52-55",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "SWING_MAX",
-    "lines": "44-45",
+    "lines": "56-57",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "swings",
-    "lines": "46",
+    "lines": "58",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "riseTime",
-    "lines": "47",
+    "lines": "59",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "riseIn",
-    "lines": "48-54",
+    "lines": "60-66",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "asIs",
-    "lines": "55-56",
+    "lines": "67-68",
     "owners": [
      "BarChart",
      "LineChart"
@@ -14566,14 +14720,14 @@
    },
    {
     "name": "NO_GROUPS",
-    "lines": "57",
+    "lines": "69",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "useAxisLabels",
-    "lines": "58-81",
+    "lines": "70-93",
     "owners": [
      "BarChart",
      "LineChart",
@@ -14582,7 +14736,7 @@
    },
    {
     "name": "extent",
-    "lines": "83-89",
+    "lines": "95-101",
     "owners": [
      "BarChart",
      "LineChart",
@@ -14592,7 +14746,7 @@
    },
    {
     "name": "useTween",
-    "lines": "92-133",
+    "lines": "104-145",
     "owners": [
      "DonutChart",
      "Sparkline"
@@ -14600,7 +14754,7 @@
    },
    {
     "name": "useMorph",
-    "lines": "151-200",
+    "lines": "163-212",
     "owners": [
      "BarChart",
      "LineChart",
@@ -14609,7 +14763,7 @@
    },
    {
     "name": "paintGrid",
-    "lines": "202-214",
+    "lines": "214-226",
     "owners": [
      "BarChart",
      "LineChart"
@@ -14617,7 +14771,7 @@
    },
    {
     "name": "paintLabels",
-    "lines": "215-228",
+    "lines": "227-240",
     "owners": [
      "BarChart",
      "LineChart"
@@ -14625,7 +14779,7 @@
    },
    {
     "name": "paintTip",
-    "lines": "229-233",
+    "lines": "241-245",
     "owners": [
      "BarChart",
      "LineChart",
@@ -14634,14 +14788,14 @@
    },
    {
     "name": "useTickFont",
-    "lines": "234-263",
+    "lines": "246-275",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "strideAt",
-    "lines": "264-265",
+    "lines": "276-277",
     "owners": [
      "BarChart",
      "LineChart"
@@ -14649,7 +14803,7 @@
    },
    {
     "name": "labelSteps",
-    "lines": "266-274",
+    "lines": "278-286",
     "owners": [
      "BarChart",
      "LineChart"
@@ -14657,7 +14811,7 @@
    },
    {
     "name": "usePainter",
-    "lines": "275-286",
+    "lines": "287-298",
     "owners": [
      "BarChart",
      "DonutChart",
@@ -14668,7 +14822,7 @@
    },
    {
     "name": "tickLayer",
-    "lines": "288-295",
+    "lines": "300-307",
     "owners": [
      "BarChart",
      "ScatterChart"
@@ -14676,7 +14830,7 @@
    },
    {
     "name": "TICK_PAD",
-    "lines": "297-302",
+    "lines": "309-314",
     "owners": [
      "BarChart",
      "LineChart"
@@ -14684,7 +14838,7 @@
    },
    {
     "name": "along",
-    "lines": "303-305",
+    "lines": "315-317",
     "owners": [
      "BarChart",
      "LineChart",
@@ -14693,7 +14847,7 @@
    },
    {
     "name": "plotY",
-    "lines": "306-309",
+    "lines": "318-321",
     "owners": [
      "BarChart",
      "LineChart"
@@ -14701,7 +14855,7 @@
    },
    {
     "name": "held",
-    "lines": "310-311",
+    "lines": "322-323",
     "owners": [
      "BarChart",
      "LineChart"
@@ -14709,7 +14863,7 @@
    },
    {
     "name": "useTickCarry",
-    "lines": "318-337",
+    "lines": "330-349",
     "owners": [
      "BarChart",
      "LineChart"
@@ -14717,7 +14871,7 @@
    },
    {
     "name": "fadingTicks",
-    "lines": "338-368",
+    "lines": "350-380",
     "owners": [
      "BarChart",
      "LineChart"
@@ -14725,7 +14879,7 @@
    },
    {
     "name": "isNum",
-    "lines": "370-371",
+    "lines": "382-383",
     "owners": [
      "BarChart",
      "DonutChart",
@@ -14735,7 +14889,7 @@
    },
    {
     "name": "bridged",
-    "lines": "372-388",
+    "lines": "384-400",
     "owners": [
      "LineChart",
      "Sparkline"
@@ -14743,7 +14897,7 @@
    },
    {
     "name": "pathOf",
-    "lines": "390-404",
+    "lines": "402-416",
     "owners": [
      "LineChart",
      "Sparkline"
@@ -14751,7 +14905,7 @@
    },
    {
     "name": "useDrawIn",
-    "lines": "406-417",
+    "lines": "418-455",
     "owners": [
      "LineChart",
      "Sparkline"
@@ -14759,7 +14913,7 @@
    },
    {
     "name": "plotKeys",
-    "lines": "421-434",
+    "lines": "459-472",
     "owners": [
      "BarChart",
      "DonutChart",
@@ -14769,7 +14923,7 @@
    },
    {
     "name": "tipShift",
-    "lines": "437-439",
+    "lines": "475-477",
     "owners": [
      "BarChart",
      "LineChart",
@@ -14778,7 +14932,7 @@
    },
    {
     "name": "Tip",
-    "lines": "440-448",
+    "lines": "478-486",
     "owners": [
      "BarChart",
      "LineChart",
@@ -14787,7 +14941,7 @@
    },
    {
     "name": "useTipEnd",
-    "lines": "450-465",
+    "lines": "488-503",
     "owners": [
      "BarChart",
      "LineChart"
@@ -14795,7 +14949,7 @@
    },
    {
     "name": "M",
-    "lines": "467",
+    "lines": "505",
     "owners": [
      "BarChart",
      "LineChart",
@@ -14804,7 +14958,7 @@
    },
    {
     "name": "within",
-    "lines": "468-469",
+    "lines": "506-507",
     "owners": [
      "BarChart",
      "DonutChart",
@@ -14813,7 +14967,7 @@
    },
    {
     "name": "yAxisWidth",
-    "lines": "470",
+    "lines": "508",
     "owners": [
      "BarChart",
      "LineChart",
@@ -14822,287 +14976,294 @@
    },
    {
     "name": "FILL",
-    "lines": "507-508",
+    "lines": "550-551",
     "owners": [
      "LineChart"
     ]
    },
    {
     "name": "CLIP",
-    "lines": "509-510",
+    "lines": "552-553",
     "owners": [
      "LineChart"
     ]
    },
    {
     "name": "paintFade",
-    "lines": "512-519",
+    "lines": "555-562",
     "owners": [
      "LineChart"
     ]
    },
    {
     "name": "LineChart",
-    "lines": "520-709",
+    "lines": "563-765",
     "owners": [
      "LineChart"
     ]
    },
    {
+    "name": "radiusOf",
+    "lines": "821-822",
+    "owners": [
+     "ScatterChart"
+    ]
+   },
+   {
     "name": "lg",
-    "lines": "762",
+    "lines": "825",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "logTicks",
-    "lines": "763-770",
+    "lines": "826-833",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "axisOf",
-    "lines": "771-788",
+    "lines": "834-851",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "carriedPlace",
-    "lines": "794-804",
+    "lines": "857-867",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "drawnTicks",
-    "lines": "805-829",
+    "lines": "868-892",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "ScatterChart",
-    "lines": "831-1091",
+    "lines": "894-1161",
     "owners": [
      "ScatterChart"
     ]
    },
    {
     "name": "barPath",
-    "lines": "1123-1132",
+    "lines": "1196-1205",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "barPathH",
-    "lines": "1134-1141",
+    "lines": "1207-1214",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "barModel",
-    "lines": "1143-1173",
+    "lines": "1216-1246",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "stackPieces",
-    "lines": "1174-1187",
+    "lines": "1247-1260",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "VAL",
-    "lines": "1188-1192",
+    "lines": "1261-1265",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "valueMetrics",
-    "lines": "1194-1196",
+    "lines": "1267-1269",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "reserve",
-    "lines": "1197-1212",
+    "lines": "1270-1285",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "beyond",
-    "lines": "1213-1218",
+    "lines": "1286-1291",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "widen",
-    "lines": "1219-1225",
+    "lines": "1292-1298",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "valueOpacity",
-    "lines": "1244-1260",
+    "lines": "1317-1333",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "planValues",
-    "lines": "1261-1292",
+    "lines": "1334-1365",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "planIds",
-    "lines": "1293",
+    "lines": "1366",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "useValuePlan",
-    "lines": "1294-1312",
+    "lines": "1367-1385",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "useValueTexts",
-    "lines": "1313-1322",
+    "lines": "1386-1395",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "paintValues",
-    "lines": "1324-1333",
+    "lines": "1397-1406",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "useValueFont",
-    "lines": "1334-1363",
+    "lines": "1407-1436",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "valueProbe",
-    "lines": "1364-1366",
+    "lines": "1437-1439",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "useValuesIn",
-    "lines": "1367-1388",
+    "lines": "1440-1461",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "ValueTexts",
-    "lines": "1390-1411",
+    "lines": "1463-1484",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "useBarTable",
-    "lines": "1413-1418",
+    "lines": "1486-1491",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "BarChart",
-    "lines": "1420-1425",
+    "lines": "1493-1498",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "BarColumns",
-    "lines": "1427-1695",
+    "lines": "1500-1768",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "ROW",
-    "lines": "1697-1705",
+    "lines": "1770-1778",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "rowBand",
-    "lines": "1706",
+    "lines": "1779",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "rowTicks",
-    "lines": "1707-1728",
+    "lines": "1780-1801",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "rowTickLabels",
-    "lines": "1729-1743",
+    "lines": "1802-1816",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "BarRows",
-    "lines": "1745-2020",
+    "lines": "1818-2093",
     "owners": [
      "BarChart"
     ]
    },
    {
     "name": "DonutChart",
-    "lines": "2055-2202",
+    "lines": "2128-2275",
     "owners": [
      "DonutChart"
     ]
    },
    {
     "name": "Sparkline",
-    "lines": "2219-2284",
+    "lines": "2292-2357",
     "owners": [
      "Sparkline"
     ]
    },
    {
     "name": "BarMeter",
-    "lines": "2300-2308",
+    "lines": "2373-2381",
     "owners": [
      "BarMeter"
     ]
    },
    {
     "name": "IntervalPlot",
-    "lines": "2330-2341",
+    "lines": "2403-2414",
     "owners": [
      "IntervalPlot"
     ]
@@ -17230,8 +17391,42 @@
     ]
    },
    {
+    "name": "unknown",
+    "lines": "123-126",
+    "owners": [
+     "ActionSheet",
+     "BarChart",
+     "CalendarHeatmap",
+     "Checkbox",
+     "DataTable",
+     "Dialog",
+     "DonutChart",
+     "Drawer",
+     "Heatmap",
+     "IconButton",
+     "LineChart",
+     "MenuItem",
+     "Radio",
+     "RibbonChart",
+     "ScatterChart",
+     "SegmentedControl",
+     "Select",
+     "SequenceChart",
+     "Sheet",
+     "SpanChart",
+     "Switch",
+     "Tab",
+     "TabBar",
+     "TabBarAction",
+     "Toaster",
+     "TransitionGraph",
+     "TreeView",
+     "useToast"
+    ]
+   },
+   {
     "name": "HELPERS",
-    "lines": "123",
+    "lines": "127",
     "owners": [
      "ActionSheet",
      "BarChart",

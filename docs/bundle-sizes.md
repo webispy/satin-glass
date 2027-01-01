@@ -14,25 +14,25 @@ React. An app that uses several components pays for what they share once, so the
 |---|---:|---:|
 | `niceTicks` | 0.5 | 0.5 |
 | `Spinner` | 8.9 | 8.9 |
-| `ThemeProvider`, `Button` | 15.7 | 15.5 |
-| `Select` | 35.4 | 34.0 |
-| `DatePicker` | 57.6 | 54.7 |
-| `Dialog` | 18.3 | 17.4 |
-| `LineChart` | 22.3 | 20.9 |
-| `DataTable` | 66.5 | 62.0 |
-| `ThemeProvider`, `Button`, `DataTable` | 67.7 | 63.2 |
+| `ThemeProvider`, `Button` | 15.8 | 15.6 |
+| `Select` | 35.5 | 34.1 |
+| `DatePicker` | 57.7 | 54.8 |
+| `Dialog` | 18.4 | 17.4 |
+| `LineChart` | 23.4 | 21.9 |
+| `DataTable` | 66.6 | 62.1 |
+| `ThemeProvider`, `Button`, `DataTable` | 67.9 | 63.3 |
 | `LogView` | 29.4 | 27.5 |
-| `Composer` | 31.9 | 29.5 |
+| `Composer` | 31.9 | 29.6 |
 | `springs` from `@satin-glass/tokens` | 0.3 | 0.3 |
 | Everything in `controls` | 42.3 | 40.3 |
-| Everything in `data` | 217.3 | 200.4 |
+| Everything in `data` | 218.6 | 201.8 |
 | Everything in `feedback` | 21.8 | 21.5 |
-| Everything in `foundation` | 22.6 | 22.3 |
-| Everything in `layout` | 50.9 | 48.0 |
-| Everything in `navigation` | 53.4 | 50.8 |
-| Everything in `overlays` | 58.9 | 55.8 |
-| Everything in `selection` | 81.0 | 76.7 |
-| Every component | 322.8 | 297.5 |
+| Everything in `foundation` | 22.7 | 22.5 |
+| Everything in `layout` | 51.0 | 48.0 |
+| Everything in `navigation` | 53.5 | 50.9 |
+| Everything in `overlays` | 59.0 | 55.9 |
+| Everything in `selection` | 81.0 | 76.8 |
+| Every component | 324.3 | 298.9 |
 
 ## Stylesheets
 
@@ -42,21 +42,21 @@ of the files `css/needs.json` lists for it.
 
 | File | Size |
 |---|---:|
-| `styles.css` | 156.5 |
-| `styles.min.css` | 67.5 |
-| `css/foundation.css` | 24.9 |
-| `css/controls.css` | 17.1 |
-| `css/layout.css` | 11.9 |
+| `styles.css` | 158.1 |
+| `styles.min.css` | 68.4 |
+| `css/foundation.css` | 25.0 |
+| `css/controls.css` | 17.3 |
+| `css/layout.css` | 12.0 |
 | `css/navigation.css` | 15.8 |
-| `css/selection.css` | 14.6 |
+| `css/selection.css` | 14.7 |
 | `css/overlays.css` | 8.1 |
 | `css/feedback.css` | 6.5 |
-| `css/charts.css` | 12.2 |
+| `css/charts.css` | 12.7 |
 | `css/graphs.css` | 4.6 |
-| `css/table.css` | 14.8 |
-| `css/code.css` | 10.6 |
-| `css/conversation.css` | 27.6 |
-| `css/data.css` | 65.5 |
+| `css/table.css` | 15.1 |
+| `css/code.css` | 10.8 |
+| `css/conversation.css` | 27.7 |
+| `css/data.css` | 66.4 |
 
 ## Stylesheets with what they need
 
@@ -66,16 +66,16 @@ What an app loads when it imports the stylesheets one by one: `css/foundation.cs
 
 | File | With what it needs |
 |---|---:|
-| `css/foundation.css` | 14.3 |
-| `css/controls.css` | 21.2 |
-| `css/layout.css` | 28.4 |
-| `css/navigation.css` | 29.6 |
-| `css/selection.css` | 39.6 |
-| `css/overlays.css` | 24.1 |
-| `css/feedback.css` | 23.0 |
-| `css/charts.css` | 25.0 |
-| `css/graphs.css` | 32.4 |
-| `css/table.css` | 39.3 |
-| `css/code.css` | 25.1 |
-| `css/conversation.css` | 33.0 |
-| `css/data.css` | 60.3 |
+| `css/foundation.css` | 14.4 |
+| `css/controls.css` | 21.4 |
+| `css/layout.css` | 28.7 |
+| `css/navigation.css` | 29.8 |
+| `css/selection.css` | 40.0 |
+| `css/overlays.css` | 24.3 |
+| `css/feedback.css` | 23.2 |
+| `css/charts.css` | 25.5 |
+| `css/graphs.css` | 32.9 |
+| `css/table.css` | 39.8 |
+| `css/code.css` | 25.5 |
+| `css/conversation.css` | 33.3 |
+| `css/data.css` | 61.2 |

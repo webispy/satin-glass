@@ -17,7 +17,7 @@ import { bundle } from './sizes.mjs';
 const REACT = fileURLToPath(new URL('../packages/react/', import.meta.url));
 const SAYS = new Set(['inDev', 'devWarn', 'useDevWarning', 'useDataWarnings']);
 /* how many such strings the sources have: change it with them, and look into a number that drops for no reason */
-const TEXTS = 92;
+const TEXTS = 96;
 const texts = [], stray = [];   /* texts: [run of text, where] */
 for (const file of readdirSync(`${REACT}src`, { recursive: true }).filter((f) => /\.tsx?$/.test(f))) {
   const src = ts.createSourceFile(file, readFileSync(`${REACT}src/${file}`, 'utf8'), ts.ScriptTarget.Latest, true);

@@ -5,6 +5,7 @@ import { startTransition, useEffect, useMemo, useRef, useState, type CSSProperti
 import { cx, useIsoLayoutEffect } from './utils';
 import { useMessages } from './messages';
 import type { ChartSeries } from './charts';
+import { Swatch, type LineMark, type PointShape } from './chart-marks';
 
 export const COLOR = (i: number) => `var(--sg-chart-${(i % 6) + 1})`;
 
@@ -67,6 +68,8 @@ export type ChartChromeProps = {
   table: ReactNode; announce: string; children: ReactNode; className?: string; style?: CSSProperties; caption?: ReactNode;
   /** the chart's resolved locale, for the words it writes */
   locale: string;
+  /** what each series looks like besides its colour, in order: its line or its point */
+  marks?: readonly { line?: LineMark; shape?: PointShape }[];
   /** the app's ref and attributes, for the figure */
   fref?: Ref<HTMLElement>; attrs?: HTMLAttributes<HTMLElement>;
 };
@@ -83,7 +86,7 @@ export function srTable(label: string, head: string[], rows: { head: string; cel
     </table></div>
   );
 }
-export function ChartChrome({ label, series, hidden, toggle, legend, table, announce, children, className, style, caption, locale, fref, attrs }: ChartChromeProps) {
+export function ChartChrome({ label, series, hidden, toggle, legend, table, announce, children, className, style, caption, locale, marks, fref, attrs }: ChartChromeProps) {
   const words = useMessages(locale);
   return (
     <figure ref={fref} {...attrs} className={cx('sg-chart', className)} style={style} aria-label={label}>
@@ -91,7 +94,7 @@ export function ChartChrome({ label, series, hidden, toggle, legend, table, anno
         <div className="sg-chart__legend" role="group" aria-label={words.chartSeries(label)}>
           {series.map((s, i) => (
             <button key={s.key} type="button" className="sg-chart__key" aria-pressed={!hidden.has(s.key)} onClick={() => toggle(s.key)}>
-              <span className="sg-chart__swatch" style={{ background: s.color ?? COLOR(i) }} aria-hidden="true" />{s.label}
+              <Swatch color={s.color ?? COLOR(i)} {...marks?.[i]} />{s.label}
             </button>
           ))}
         </div>
