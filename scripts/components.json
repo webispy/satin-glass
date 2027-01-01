@@ -244,7 +244,8 @@
     "conversation-example",
     "dashboard",
     "feedback",
-    "form"
+    "form",
+    "states"
    ],
    "suites": []
   },
@@ -787,14 +788,16 @@
     "conversation-example",
     "dashboard",
     "feedback",
-    "form"
+    "form",
+    "states"
    ],
    "suites": [
     "spec/composer-dock.spec.mjs",
     "spec/conversation-example.spec.mjs",
     "spec/data.spec.mjs",
     "spec/forced-colours.spec.mjs",
-    "spec/parts.spec.mjs"
+    "spec/parts.spec.mjs",
+    "spec/states.spec.mjs"
    ]
   },
   "BarChart": {
@@ -1204,6 +1207,7 @@
     "spec/shadow-root.spec.mjs",
     "spec/spanchart.spec.mjs",
     "spec/splitview.spec.mjs",
+    "spec/states.spec.mjs",
     "spec/touch.spec.mjs",
     "spec/treeview.spec.mjs",
     "spec/v05.spec.mjs",
@@ -1605,7 +1609,8 @@
     "form",
     "lab",
     "lists",
-    "overlays"
+    "overlays",
+    "states"
    ],
    "suites": [
     "spec/a2ui-satin.spec.mjs",
@@ -1616,7 +1621,8 @@
     "spec/parts.spec.mjs",
     "spec/print.spec.mjs",
     "spec/reduce-motion.spec.mjs",
-    "spec/settings.spec.mjs"
+    "spec/settings.spec.mjs",
+    "spec/states.spec.mjs"
    ]
   },
   "CardBody": {
@@ -1648,7 +1654,8 @@
     "form",
     "lab",
     "lists",
-    "overlays"
+    "overlays",
+    "states"
    ],
    "suites": [
     "spec/a2ui.spec.mjs",
@@ -1681,7 +1688,8 @@
     "display",
     "evaluation",
     "form",
-    "lists"
+    "lists",
+    "states"
    ],
    "suites": [
     "spec/parts.spec.mjs"
@@ -1818,6 +1826,7 @@
     "inputs",
     "lab",
     "selection",
+    "states",
     "table"
    ],
    "suites": [
@@ -1973,6 +1982,7 @@
     "inputs",
     "lab",
     "showcase",
+    "states",
     "table"
    ],
    "suites": [
@@ -1990,6 +2000,7 @@
     "spec/reduce-motion.spec.mjs",
     "spec/rtl.spec.mjs",
     "spec/settings.spec.mjs",
+    "spec/states.spec.mjs",
     "spec/text-spacing.spec.mjs",
     "spec/v06.spec.mjs"
    ]
@@ -2075,7 +2086,8 @@
     "a2ui",
     "form",
     "inputs",
-    "lab"
+    "lab",
+    "states"
    ],
    "suites": [
     "spec/a2ui-agent.spec.mjs",
@@ -2084,6 +2096,7 @@
     "spec/interact.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/parts.spec.mjs",
+    "spec/states.spec.mjs",
     "spec/text-spacing.spec.mjs"
    ]
   },
@@ -2862,6 +2875,7 @@
    "pages": [
     "conversation",
     "conversation-example",
+    "states",
     "workspace"
    ],
    "suites": [
@@ -2876,6 +2890,7 @@
     "spec/forced-colours.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/requests.spec.mjs",
+    "spec/states.spec.mjs",
     "spec/target-size.spec.mjs",
     "spec/text-spacing.spec.mjs",
     "spec/workspace.spec.mjs"
@@ -3518,6 +3533,7 @@
     "density",
     "evaluation",
     "lab",
+    "states",
     "table"
    ],
    "suites": [
@@ -3536,6 +3552,7 @@
     "spec/rtl.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/settings.spec.mjs",
+    "spec/states.spec.mjs",
     "spec/table-children.spec.mjs",
     "spec/table-details.spec.mjs",
     "spec/table-groups.spec.mjs",
@@ -4890,11 +4907,13 @@
     "density",
     "evaluation",
     "feedback",
+    "states",
     "table",
     "workspace"
    ],
    "suites": [
-    "spec/data.spec.mjs"
+    "spec/data.spec.mjs",
+    "spec/states.spec.mjs"
    ]
   },
   "ErrorIcon": {
@@ -5464,6 +5483,7 @@
     "spec/interact.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/splitview.spec.mjs",
+    "spec/states.spec.mjs",
     "spec/touch.spec.mjs",
     "spec/visual.spec.mjs"
    ]
@@ -5873,6 +5893,7 @@
     "spec/display.spec.mjs",
     "spec/parts.spec.mjs",
     "spec/settings.spec.mjs",
+    "spec/states.spec.mjs",
     "spec/text-spacing.spec.mjs",
     "spec/visual.spec.mjs"
    ]
@@ -5941,6 +5962,7 @@
     "spec/pickers.spec.mjs",
     "spec/rtl.spec.mjs",
     "spec/selection.spec.mjs",
+    "spec/states.spec.mjs",
     "spec/text-spacing.spec.mjs",
     "spec/visual.spec.mjs"
    ]
@@ -6439,6 +6461,7 @@
     "overview",
     "selection",
     "showcase",
+    "states",
     "table",
     "type",
     "workspace"
@@ -6577,6 +6600,7 @@
     "overview",
     "selection",
     "showcase",
+    "states",
     "table",
     "type",
     "workspace"
@@ -6766,6 +6790,7 @@
     "conversation-example",
     "feedback",
     "lab",
+    "states",
     "workspace"
    ],
    "suites": [
@@ -6778,6 +6803,7 @@
     "spec/messagelist.spec.mjs",
     "spec/requests.spec.mjs",
     "spec/rtl-mixed.spec.mjs",
+    "spec/states.spec.mjs",
     "spec/text-spacing.spec.mjs",
     "spec/versions.spec.mjs",
     "spec/visual.spec.mjs",
@@ -6961,6 +6987,7 @@
    "pages": [
     "conversation",
     "conversation-example",
+    "states",
     "workspace"
    ],
    "suites": [
@@ -6968,6 +6995,7 @@
     "spec/composer.spec.mjs",
     "spec/conversation-example.spec.mjs",
     "spec/messagelist.spec.mjs",
+    "spec/states.spec.mjs",
     "spec/workspace.spec.mjs"
    ]
   },
@@ -7058,6 +7086,7 @@
     "lab",
     "material",
     "motion",
+    "states",
     "table"
    ],
    "suites": []
@@ -7310,6 +7339,7 @@
     "form",
     "inputs",
     "lab",
+    "states",
     "table"
    ],
    "suites": [
@@ -7506,6 +7536,7 @@
     "lab",
     "material",
     "motion",
+    "states",
     "table"
    ],
    "suites": []
@@ -8601,6 +8632,7 @@
     "spec/rtl.spec.mjs",
     "spec/settings.spec.mjs",
     "spec/site.spec.mjs",
+    "spec/states.spec.mjs",
     "spec/treeview.spec.mjs",
     "spec/v06.spec.mjs"
    ]
@@ -8727,6 +8759,7 @@
     "spec/site.spec.mjs",
     "spec/spanchart.spec.mjs",
     "spec/splitview.spec.mjs",
+    "spec/states.spec.mjs",
     "spec/text-spacing.spec.mjs",
     "spec/touch.spec.mjs",
     "spec/v06.spec.mjs",
@@ -9475,6 +9508,7 @@
     "display",
     "evaluation",
     "lab",
+    "states",
     "table",
     "type"
    ],
@@ -9482,7 +9516,8 @@
     "spec/display.spec.mjs",
     "spec/parts.spec.mjs",
     "spec/reduce-motion.spec.mjs",
-    "spec/settings.spec.mjs"
+    "spec/settings.spec.mjs",
+    "spec/states.spec.mjs"
    ]
   },
   "Slider": {
@@ -10199,6 +10234,7 @@
     "spec/interact.spec.mjs",
     "spec/matrix.spec.mjs",
     "spec/print.spec.mjs",
+    "spec/states.spec.mjs",
     "spec/text-spacing.spec.mjs"
    ]
   },
@@ -10698,6 +10734,7 @@
     "spec/print.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/ring-contrast.spec.mjs",
+    "spec/states.spec.mjs",
     "spec/text-spacing.spec.mjs",
     "spec/touch.spec.mjs"
    ]
@@ -10826,6 +10863,7 @@
     "spec/print.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/ring-contrast.spec.mjs",
+    "spec/states.spec.mjs",
     "spec/text-spacing.spec.mjs",
     "spec/touch.spec.mjs"
    ]
@@ -11052,6 +11090,7 @@
     "spec/forced-colours.spec.mjs",
     "spec/keyvalue.spec.mjs",
     "spec/settings.spec.mjs",
+    "spec/states.spec.mjs",
     "spec/table-details.spec.mjs",
     "spec/text-spacing.spec.mjs",
     "spec/toolcall.spec.mjs"
@@ -11325,6 +11364,7 @@
     "spec/rtl.spec.mjs",
     "spec/selection.spec.mjs",
     "spec/settings.spec.mjs",
+    "spec/states.spec.mjs",
     "spec/textarea.spec.mjs",
     "spec/visual.spec.mjs"
    ]
@@ -12371,6 +12411,7 @@
     "evaluation",
     "feedback",
     "lab",
+    "states",
     "table"
    ],
    "suites": [
@@ -12776,7 +12817,8 @@
    "pages": [
     "a2ui",
     "density",
-    "lab"
+    "lab",
+    "states"
    ],
    "suites": [
     "spec/a2ui-agent.spec.mjs",
@@ -13252,6 +13294,7 @@
     "overlays",
     "selection",
     "showcase",
+    "states",
     "table",
     "type",
     "workspace"

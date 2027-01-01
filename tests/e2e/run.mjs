@@ -192,6 +192,8 @@ perEngine(checks, 'number fields', 'spec/number.spec.mjs');
 perEngine(checks, 'key-value lists', 'spec/keyvalue.spec.mjs');
 /* density: one screen at both densities, the heights the guide gives, 390 px */
 perEngine(checks, 'density', 'spec/density.spec.mjs');
+/* states: a table and a conversation through each state of a task, and the Icons guide's sizes */
+perEngine(checks, 'states', 'spec/states.spec.mjs');
 perEngine(checks, 'grid and container', 'spec/grid.spec.mjs');
 perEngine(checks, 'small parts: card media, scroll fade, badge anchor, card header, interval plot, menu label, motion scope', 'spec/parts.spec.mjs');
 /* code: inline size and colour, the block's head, scrolling, wrapping, copying (and a refused copy) */

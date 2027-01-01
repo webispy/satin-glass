@@ -65,6 +65,7 @@
   "sources": { "chromium": 18, "firefox": 25, "webkit": 23 },
   "span chart: running bars, captions, focus rings, keys": { "chromium": 37, "firefox": 35, "webkit": 46 },
   "split view: looks, placements, handle, breakpoint, nesting": { "chromium": 46, "firefox": 67, "webkit": 56 },
+  "states": { "chromium": 35, "firefox": 39, "webkit": 38 },
   "status bar: groups, dividers, narrow widths, keys, menu": { "chromium": 11, "firefox": 21, "webkit": 14 },
   "streaming and thinking": { "chromium": 36, "firefox": 41, "webkit": 38 },
   "strip browsing (wheel, pan, fling)": { "chromium": 13, "firefox": 18, "webkit": 14 },

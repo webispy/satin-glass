@@ -875,6 +875,41 @@ html[lang='ko'] .home, html[lang='ko'] .docs__content > header, html[lang='ko'] 
 .density__detail-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px 24px; align-items: start; }
 @container (width >= 720px) { .density__screen { grid-template-columns: 168px minmax(0, 1fr); } .density__detail { grid-column: 2; } .density__detail-body { grid-template-columns: minmax(0, 1fr) 200px; } }
 
+/* one task's states (pages/states-example.tsx): the card keeps its height, and a
+   notice takes its room from the content, so nothing around it moves */
+.states { display: flex; flex-direction: column; gap: 16px; }
+.states__answer { margin-block-end: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.states__body { box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; height: 400px; }
+.states__body--chat { height: 464px; }
+.states .sg-card > .states__body { padding: 12px 16px 16px; }   /* over the card's own, in whatever order the stylesheets come */
+.states__body > :not(.states__area) { flex: none; }
+.states__area { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.states__area:has(> .sg-empty) { overflow: auto; }   /* beside a long draft and a notice it has less room than it needs */
+.states__area > .sg-empty { align-self: safe center; }
+.states__list { height: 100%; min-height: 0; }
+.states__bubbles { display: flex; flex-direction: column; gap: 20px; padding: 16px; }
+.states__bubbles > .sg-skeleton--rect { align-self: flex-end; }
+
+/* the Icons guide (pages/guides-icons.tsx) */
+.icons__case { display: flex; gap: 8px; width: 260px; max-width: 100%; }
+.icons__case > .sg-banner { flex: 1; }
+.guide :is(.icons__case .sg-list, .icons__rtl ol) { padding-inline-start: 0; gap: 0; }   /* not lists of the guide's own */
+.icons__play { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--sg-fill); color: var(--sg-label); }
+.icons__play svg { width: 40px; height: 40px; }
+.icons__row { display: inline-flex; align-items: center; gap: 10px; }
+.icons__pair { display: flex; flex-wrap: wrap; gap: 24px; }
+.icons__pair figure { margin: 0; display: flex; align-items: center; gap: 12px; }
+.icons__rtl > .sg-breadcrumbs { flex: none; }
+.guide .icons__rtl ol { display: grid; }
+.icons__rtl { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+[dir="rtl"] { --icons-flip: -1; }
+[dir="ltr"] { --icons-flip: 1; }
+.icons__along { transform: scaleX(var(--icons-flip, 1)); }
+/* the guide's two comparisons fit a phone, where a scrolled table would hide what is compared */
+.icons__tight .api__table { min-width: 0; }
+.icons__tight .api__table :is(th, td) { white-space: normal; }
+@media (width < 600px) { .icons__case { width: 180px; } .icons__tight .api__table :is(th, td) { padding-inline: 8px; } .icons__tight .icons__row { gap: 5px; } .icons__sizes tbody th { width: 34%; } }
+
 /* the agent workspace example (#30): the sidebar, the split view and the status bar fill a frame of their own */
 .ws { display: flex; flex-direction: column; height: min(720px, calc(100dvh - 120px)); min-height: 480px; border-radius: calc(var(--sg-radius-md) + 8px); /* concentric with the app bar's buttons, 8 px in */ overflow: hidden;
   position: relative; isolation: isolate; background: var(--sg-bg); }
