@@ -6,7 +6,7 @@ import {
 import { flushSync } from 'react-dom';
 import { cx, useMergedRefs, useIsoLayoutEffect, useStableId, useLatest } from './utils';
 import { useLocaleOf, useMessages } from './messages';
-import { numberSyntax, plain, shift, stepFrom, type NumberFormatOptions } from './number-format';
+import { numberSyntax, plain, shift, stepFrom, type NumberFormatOptions, type NumberSyntax } from './number-format';
 import { isFocused, shadowRootsOf } from '@satin-glass/core';
 
 export type { NumberFormatOptions } from './number-format';
@@ -21,10 +21,20 @@ type Own = {
       only when it changed; null when emptied. Not on every keystroke: "1." or "-" on the way never reach it. A typed
       number is rounded to the fraction digits the format shows (see `formatOptions`) */
   onChange?: (value: number | null) => void;
-  /** the lowest value; a lower typed number becomes this on leaving the field (default: none) */
+  /** the lowest value (default: none). `outOfRange` decides what happens to a lower typed number; the arrow keys stop
+      here */
   min?: number;
-  /** the highest value; a higher typed number becomes this on leaving the field (default: none) */
+  /** the highest value (default: none). `outOfRange` decides what happens to a higher typed number; the arrow keys stop
+      here */
   max?: number;
+  /** what becomes of a typed number below `min` or above `max` when it is committed. 'reject' (default): it stays in the
+      field, marked invalid with the range under it; `onChange` is not called, and the form does not submit until it is
+      mended, as with text that is not a number. A form or a button that opts out of validation (`noValidate`,
+      `formNoValidate`) does submit, with the last number taken. 'clamp': it becomes the limit, and the field says so
+      until the next edit; for a setting that applies at once, such as zoom. An Enter that submits sends the limit right
+      away. Either way a whole number within the range that is too long to hold exactly is an error, and a value the
+      app gives is never moved: out of range, it stops the form with 'reject' */
+  outOfRange?: 'reject' | 'clamp';
   /** what an arrow key adds or takes away, landing on the grid `min` + k·step (0 + k·step without `min`); Page Up and
       Page Down move ten steps. In the value's own units: 0.01 is one point of a percent (default 1; 0.01 for a
       percent) */
@@ -79,16 +89,19 @@ export type NumberFieldProps = Native & Own & {
   unit?: string;
 };
 
+/* a text, the number it was read as, and the writing it was read in; `given`: nobody typed it, it is the app's value */
+type Typed = { text: string; in: NumberSyntax; given?: boolean } & ReturnType<NumberSyntax['read']>;
+
 const ok = (n: number | undefined) => (typeof n === 'number' && Number.isFinite(n) ? n : undefined);
 const subscribe = () => () => {};
 
 /** A number typed into a field: written in the locale's way when not being edited, stepped with the arrow keys,
-    kept within `min` and `max`. Stepper stays the control for small counts tapped up and down. */
+    held to `min` and `max`. Stepper stays the control for small counts tapped up and down. */
 export const NumberField = /* @__PURE__ */ forwardRef<HTMLInputElement, NumberFieldProps>(function NumberField(props, ref) {
   const {
-    value, defaultValue = null, onChange, min: minProp, max: maxProp, step: stepProp, wheel = false, locale: localeProp,
+    value, defaultValue = null, onChange, min: minProp, max: maxProp, outOfRange = 'reject', step: stepProp, wheel = false, locale: localeProp,
     formatOptions, unit: unitProp, label, helperText, error, startAdornment, endAdornment, fieldClassName, className, name, form,
-    id, disabled, readOnly, required, requiredMessage, inputMode, onFocus, onBlur, onKeyDown, onInput, ...rest
+    id, disabled, readOnly, required, requiredMessage, inputMode, onFocus, onBlur, onKeyDown, onInput, onInvalid, ...rest
   } = props;
   const auto = useStableId('sg-number');
   const fid = id ?? auto;
@@ -121,28 +134,39 @@ export const NumberField = /* @__PURE__ */ forwardRef<HTMLInputElement, NumberFi
   /* server and hydration render a plain number; the locale's writing follows right after (a client render formats at once) */
   const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
 
-  /* draft: the text being edited (null: written from the value); bad: text left in the field that is not a number */
+  /* draft: the text being edited (null: written from the value); left: what was not taken, as it was read when it was
+     typed: it is not read again in another writing (1,5 is no number in English and would be 1.5 in German) */
   const [draft, setDraft] = useState<string | null>(null);
-  const [bad, setBad] = useState<string | null>(null);
-  /* what the live region says; a correction only once the field shows it (a parent may refuse the clamped value) */
-  const [said, setSaid] = useState<{ text: string; v?: number | null }>({ text: '' });
-  const say = (text: string, v?: number | null) => setSaid({ text, v });
-  /* a correction the parent refused is dropped, so a later change to the same value does not announce it */
-  if (said.v !== undefined && said.v !== current) setSaid({ text: '' });
+  const [left, setLeft] = useState<Typed | null>(null);
+  /* a number left in one writing and shown in another (the app changed the format) is the same number: 15 is not 15% */
+  const bad = left && (left.in !== syntax && left.exact && typeof left.n === 'number' ? syntax.edit(left.n) : left.text);
+  /* what the live region says: why the text was not taken, or the limit a number was moved to. The words are written as
+     they are shown, in the writing of now */
+  const [said, setSaid] = useState<'wrong' | { v: number; bound: 'min' | 'max' } | null>(null);
+  /* a correction is dropped once the field does not show it: a parent refused it, or the value or the limit changed */
+  const moved = said !== null && said !== 'wrong' ? said : null;
+  if (moved && (moved.v !== current || moved.v !== (moved.bound === 'max' ? max : min))) setSaid(null);
   /* a new value (from outside, or the field's own commit) replaces the edit */
   const [prev, setPrev] = useState(current);
-  if (prev !== current) { setPrev(current); setDraft(null); setBad(null); }
+  if (prev !== current) { setPrev(current); setDraft(null); setLeft(null); }
 
   const shownFor = (v: number | null) => (v === null ? '' : !hydrated ? (percent ? `${shift(plain(v), 2)}%` : plain(v)) : focused ? syntax.edit(v) : syntax.display(v));
   const text = focused ? draft ?? bad ?? shownFor(current) : bad ?? shownFor(current);
-  /* the number in the field: read from the text only while it is being edited or was left as not a number; else the
+  /* the number in the field: read from the text only while it is being edited or was left as it was typed; else the
      value itself (the shown text may be rounded, "$1.23" for 1.23456, or written plainly before hydration) */
-  const parsed = bad !== null ? undefined : focused && draft !== null ? syntax.parse(draft) : current;
-  const invalidText = parsed === undefined;
+  const { n: parsed, exact } = left ?? (focused && draft !== null ? syntax.read(draft) : { n: current, exact: true });
+  const unread = parsed === undefined || !exact;
+  /* why a number, or the text it was read from, is not taken; the range comes first, as a number too long to hold is
+     still past a limit */
+  const why = ({ n, exact: whole }: Pick<Typed, 'n' | 'exact'>) => (n === undefined ? 'text' : n !== null && clamp(n) !== n ? (outOfRange === 'clamp' ? null : 'range') : whole ? null : 'long');
+  const limitText = (v: number | undefined) => (v === undefined ? undefined : syntax.full(v) + (unit ? ` ${unit}` : ''));
+  const reason = why({ n: parsed, exact });
+  /* a theme's empty word is no word: the reason still stops the form */
+  const wrong = reason === null ? '' : (reason === 'range' ? m.numberRange(limitText(min), limitText(max)) : reason === 'long' ? m.numberTooLong : '') || m.numberInvalid;
 
-  /* the visible input carries the parse error to the form's own validation, so a submit with "12a" is stopped; a
+  /* the visible input carries what is wrong to the form's own validation, so a submit with "12a" is stopped; a
      required field with only spaces in it is empty too. By the message, so that one takes the other's place */
-  const blocked = invalidText ? m.numberInvalid : required && parsed === null ? requiredMessage?.trim() || m.numberInvalid : '';
+  const blocked = wrong || (required && parsed === null ? requiredMessage?.trim() || m.numberInvalid : '');
   useIsoLayoutEffect(() => { el.current?.setCustomValidity(blocked); }, [blocked]);
   /* text typed before hydration is kept as the edit */
   const first = useRef(true);
@@ -158,32 +182,37 @@ export const NumberField = /* @__PURE__ */ forwardRef<HTMLInputElement, NumberFi
   });
 
   const commitValue = (v: number | null) => {
-    setDraft(null); setBad(null);
+    setDraft(null); setLeft(null);
     if (v === current) return;
     if (!controlled) setInner(v);
     onChange?.(v);
   };
-  /* the text read and committed; returns false when it is not a number. `left`: as the field is left, which then shows
-     the value in the writing of now, and so does the message */
-  const commit = (t: string, left = false) => {
-    /* a read-only or disabled field keeps its value, whatever Enter or a submit does */
-    if (readOnly || disabled) { setDraft(null); return true; }
-    const n = syntax.parse(t);
-    if (n === undefined) { setBad(t); setDraft(null); say(m.numberInvalid); return false; }
+  /* what was typed, committed; returns false when it is not taken */
+  const take = (r: Typed) => {
+    const { n } = r;
+    if (why(r) !== null || n === undefined) { setLeft(r); setDraft(null); setSaid('wrong'); return false; }
     if (n === null) { commitValue(null); return true; }
-    /* a number out of range becomes the limit, as the app gave it. One within takes the format's fraction digits, so that
-       what is shown is what is committed, and never leaves the range by it; the value as it was (Enter or a submit reads
-       an untouched field too) keeps its own */
+    /* a number out of range becomes the limit ('clamp'), as the app gave it. One within takes the format's fraction
+       digits, so that what is shown is what is committed, and never leaves the range by it; the value typed again keeps
+       its own */
     const limit = clamp(n), c = limit !== n ? limit : n === current ? n : clamp(syntax.round(n));
-    const word = left ? now.unit : unit;
-    if (limit !== n) say(m.numberClamped((left ? numberSyntax(now.locale, now.format, now.unit) : syntax).display(c) + (word ? ` ${word}` : ''), n > c ? 'max' : 'min'), c);
+    if (limit !== n) setSaid({ v: c, bound: n > c ? 'max' : 'min' });
     commitValue(c);
     return true;
+  };
+  const commit = (t: string) => {
+    /* a read-only or disabled field keeps its value, whatever Enter or a submit does */
+    if (readOnly || disabled) { setDraft(null); return true; }
+    if (draft !== null || t !== text) return take({ text: t, ...syntax.read(t), in: syntax });
+    /* nothing was typed: the app's value is not moved into the range, only marked where it is not allowed */
+    if (left?.given && reason === null) { setLeft(null); return true; }
+    if (left) return take(left);
+    return current === null || reason === null || take({ text: syntax.edit(current), n: current, exact: true, in: syntax, given: true });
   };
   /* the value a step would give: from the text being edited (an invalid text takes no step), an empty field starts at
      0 within the bounds; undefined when nothing would change */
   const stepped = (dir: 1 | -1, times = 1) => {
-    if (disabled || readOnly || invalidText) return undefined;
+    if (disabled || readOnly || unread) return undefined;
     const from = parsed ?? null;
     /* from empty: the first step lands on 0 within the bounds, the rest go on from there */
     const next = from === null ? (times > 1 ? clamp(stepFrom(clamp(0), dir, step, min ?? 0, times - 1)) : clamp(0)) : clamp(stepFrom(from, dir, step, min ?? 0, times));
@@ -192,7 +221,7 @@ export const NumberField = /* @__PURE__ */ forwardRef<HTMLInputElement, NumberFi
   const stepBy = (dir: 1 | -1, times = 1) => {
     const next = stepped(dir, times);
     if (next === undefined) return false;
-    say('');
+    setSaid(null);
     commitValue(next);
     return true;
   };
@@ -242,7 +271,7 @@ export const NumberField = /* @__PURE__ */ forwardRef<HTMLInputElement, NumberFi
        empty), the submit stops here, before the app's handler, as the browser's own check would have */
     const submit = (e: Event) => {
       const f = t.form;
-      if (e.target !== f || !f || !isFocused(t) || composingRef.current) return;
+      if (e.target !== f || !f || !(isFocused(t) || mendedRef.current) || composingRef.current) return;
       flushSync(() => commitRef.current(t.value));
       /* the form's own opt-outs (noValidate, a "save draft" button's formNoValidate) are kept; reported once */
       const submitter = (e as SubmitEvent).submitter as HTMLButtonElement | HTMLInputElement | null;
@@ -252,7 +281,7 @@ export const NumberField = /* @__PURE__ */ forwardRef<HTMLInputElement, NumberFi
     const reset = (e: Event) => {
       if (e.target !== t.form) return;
       /* after the reset has run, unless the app cancelled it; each reset on its own */
-      const id = setTimeout(() => { timers.delete(id); if (e.defaultPrevented) return; setDraft(null); setBad(null); say(''); if (!controlled) setInner(defaultRef.current); });
+      const id = setTimeout(() => { timers.delete(id); if (e.defaultPrevented) return; setDraft(null); setLeft(null); setSaid(null); if (!controlled) setInner(defaultRef.current); });
       timers.add(id);
     };
     /* heard on the document, and on the shadow root the field is in: a form's submit and reset do not leave it */
@@ -261,6 +290,8 @@ export const NumberField = /* @__PURE__ */ forwardRef<HTMLInputElement, NumberFi
     return () => { at.forEach((r) => { r.removeEventListener('submit', submit, true); r.removeEventListener('reset', reset, true); }); timers.forEach(clearTimeout); };
   }, [controlled]);
   const commitRef = useLatest(commit);
+  /* text that was not taken and now would be (the app has changed the range): committed by the submit */
+  const mended = left !== null && reason === null, mendedRef = useLatest(mended);
   const defaultRef = useLatest(defaultValue);
 
   const keys = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -274,19 +305,21 @@ export const NumberField = /* @__PURE__ */ forwardRef<HTMLInputElement, NumberFi
       case 'PageUp': stepBy(1, 10); done = true; break;
       case 'PageDown': stepBy(-1, 10); done = true; break;
       /* to a limit, when there is one; text that is not a number stays, as for the arrows */
-      case 'Home': if (min !== undefined && !readOnly && !disabled) { if (!invalidText) commitValue(min); done = true; } break;
-      case 'End': if (max !== undefined && !readOnly && !disabled) { if (!invalidText) commitValue(max); done = true; } break;
+      case 'Home': if (min !== undefined && !readOnly && !disabled) { if (!unread) { setSaid(null); commitValue(min); } done = true; } break;
+      case 'End': if (max !== undefined && !readOnly && !disabled) { if (!unread) { setSaid(null); commitValue(max); } done = true; } break;
       case 'Enter': commit(e.currentTarget.value); break;   /* not prevented: Enter still submits a form */
     }
     if (done) e.preventDefault();
   };
 
-  const invalid = Boolean(error) || bad !== null;
-  /* '' (a form library's "no error") is no message: the field's own (the number could not be read) or the helper
-     text stays, as in TextField */
-  const help = error && typeof error !== 'boolean' ? error : bad !== null ? m.numberInvalid : helperText;
+  const refused = left !== null ? wrong : '', invalid = Boolean(error) || refused !== '';
+  /* 'clamp': what was changed, until the next edit or step */
+  const note = moved && moved.v === current ? m.numberClamped(limitText(moved.v)!, moved.bound) : '';
+  /* '' (a form library's "no error") is no message: the field's own (the number was not taken, or was changed) or the
+     helper text stays, as in TextField */
+  const help = error && typeof error !== 'boolean' ? error : refused || note || helperText;
   const helpId = help ? `${fid}-help` : undefined;
-  const valueNow = parsed !== undefined && parsed !== null && parsed >= (min ?? -Infinity) && parsed <= (max ?? Infinity) ? parsed : undefined;
+  const valueNow = exact && parsed !== undefined && parsed !== null && parsed >= (min ?? -Infinity) && parsed <= (max ?? Infinity) ? parsed : undefined;
   /* value text only where the writing adds meaning (15%, €12.00, 12 kg) */
   const meaning = (format?.style && format.style !== 'decimal') || unit;
   const valueText = valueNow === undefined || !meaning ? undefined : `${hydrated ? syntax.display(valueNow) : shownFor(valueNow)}${unit ? ` ${unit}` : ''}`;
@@ -320,9 +353,12 @@ export const NumberField = /* @__PURE__ */ forwardRef<HTMLInputElement, NumberFi
           aria-describedby={cx(rest['aria-describedby'], helpId) || undefined}
           /* text still there from an edit that was never left (disabled in the middle of it) keeps its writing */
           onFocus={(e) => { if (draft === null) editing.current = now; setFocused(true); onFocus?.(e); }}
-          onBlur={(e) => { setFocused(false); if (draft !== null) commit(draft, true); onBlur?.(e); }}
-          onInput={(e) => { setDraft(e.currentTarget.value); setBad(null); say(''); onInput?.(e); }}
+          onBlur={(e) => { setFocused(false); if (draft !== null || mended) commit(e.currentTarget.value); onBlur?.(e); }}
+          onInput={(e) => { setDraft(e.currentTarget.value); setLeft(null); setSaid(null); onInput?.(e); }}
           onChange={() => {}}
+          /* the browser stopped a submit that did not leave the field (requestSubmit), or found the app's own value out
+             of range: the field says why, as it would have when left. The browser says it aloud */
+          onInvalid={(e) => { if (reason !== null && !left) { commit(e.currentTarget.value); setSaid(null); } onInvalid?.(e); }}
           onKeyDown={keys}
         />
         {unit && <span className="sg-number__unit" aria-hidden="true">{unit}</span>}
@@ -330,7 +366,7 @@ export const NumberField = /* @__PURE__ */ forwardRef<HTMLInputElement, NumberFi
         {/* the plain number for the form; the shown text is the locale's */}
         {/* the committed number for the form: a submit commits the edit first */}
         {name !== undefined && <input type="hidden" name={name} form={form} disabled={disabled} value={machine} />}
-        <span className="sg-visually-hidden" aria-live="polite">{said.v === undefined || said.v === current ? said.text : ''}</span>
+        <span className="sg-visually-hidden" aria-live="polite">{said === 'wrong' ? refused : note}</span>
       </div>
       {help && <span id={helpId} className="sg-field__help">{help}</span>}
     </div>

@@ -507,7 +507,7 @@ function WidthPanel({ name, locale, value, cell, read, min, words, langOf, onWid
       <span className="sg-table__width-name" aria-hidden="true">{name}</span>
       <div className="sg-table__width-row">
         <IconButton size="sm" variant="neutral" icon={<MinusIcon />} label={words.narrower} lang={langOf('narrower')} aria-disabled={w <= min || undefined} onClick={() => { if (w > min) step(-WIDTH_STEP); }} />
-        <NumberField aria-label={name} locale={locale} value={w} min={min} step={WIDTH_STEP} unit="px" fieldClassName="sg-table__width-field" onChange={(v) => { if (v !== null) onWidth(v); }} />
+        <NumberField aria-label={name} locale={locale} value={w} min={min} outOfRange="clamp" step={WIDTH_STEP} unit="px" fieldClassName="sg-table__width-field" onChange={(v) => { if (v !== null) onWidth(v); }} />
         <IconButton size="sm" variant="neutral" icon={<PlusIcon />} label={words.wider} lang={langOf('wider')} onClick={() => step(WIDTH_STEP)} />
       </div>
       <Button size="sm" variant="neutral" aria-disabled={!onReset || undefined} onClick={onReset} lang={langOf('resetWidths')}>{words.resetWidths}</Button>

@@ -2767,6 +2767,7 @@
     "spec/forced-colours.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/matrix.spec.mjs",
+    "spec/number.spec.mjs",
     "spec/print.spec.mjs",
     "spec/reduce-motion.spec.mjs",
     "spec/ring-contrast.spec.mjs",
@@ -2909,7 +2910,8 @@
     "foundation.css",
     "navigation.css",
     "overlays.css",
-    "selection.css"
+    "selection.css",
+    "table.css"
    ],
    "pages": [
     "conversation",
@@ -3854,6 +3856,7 @@
     "spec/interact.spec.mjs",
     "spec/look-review.spec.mjs",
     "spec/matrix.spec.mjs",
+    "spec/number.spec.mjs",
     "spec/picker-sheet.spec.mjs",
     "spec/pickers.spec.mjs",
     "spec/print.spec.mjs",
@@ -7385,7 +7388,7 @@
    ]
   },
   "NumberField": {
-   "src": "number.tsx:85-338",
+   "src": "number.tsx:98-374",
    "category": "controls",
    "uses": [
     "useLocale"
@@ -7457,7 +7460,8 @@
     "controls.css",
     "conversation.css",
     "foundation.css",
-    "selection.css"
+    "selection.css",
+    "table.css"
    ],
    "pages": [
     "a2ui",
@@ -7486,6 +7490,7 @@
     "spec/selection.spec.mjs",
     "spec/settings.spec.mjs",
     "spec/shadow-root.spec.mjs",
+    "spec/table-widths.spec.mjs",
     "spec/text-spacing.spec.mjs",
     "spec/textarea.spec.mjs",
     "spec/visual.spec.mjs"
@@ -9166,6 +9171,7 @@
     "spec/forced-colours.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/matrix.spec.mjs",
+    "spec/number.spec.mjs",
     "spec/parts.spec.mjs",
     "spec/picker-sheet.spec.mjs",
     "spec/print.spec.mjs",
@@ -9175,6 +9181,7 @@
     "spec/selection.spec.mjs",
     "spec/settings.spec.mjs",
     "spec/site.spec.mjs",
+    "spec/table-widths.spec.mjs",
     "spec/target-size.spec.mjs",
     "spec/text-spacing.spec.mjs",
     "spec/textarea.spec.mjs",
@@ -11549,7 +11556,8 @@
     "controls.css",
     "conversation.css",
     "foundation.css",
-    "selection.css"
+    "selection.css",
+    "table.css"
    ],
    "pages": [
     "*"
@@ -11569,6 +11577,7 @@
     "spec/selection.spec.mjs",
     "spec/settings.spec.mjs",
     "spec/states.spec.mjs",
+    "spec/table-widths.spec.mjs",
     "spec/textarea.spec.mjs",
     "spec/touch-sizes.spec.mjs",
     "spec/visual.spec.mjs"
@@ -12069,6 +12078,7 @@
     "spec/forced-colours.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/matrix.spec.mjs",
+    "spec/number.spec.mjs",
     "spec/picker-sheet.spec.mjs",
     "spec/pickers.spec.mjs",
     "spec/print.spec.mjs",
@@ -20138,14 +20148,14 @@
    },
    {
     "name": "numberSyntax",
-    "lines": "77-184",
+    "lines": "83-210",
     "owners": [
      "NumberField"
     ]
    },
    {
     "name": "big",
-    "lines": "186-191",
+    "lines": "212-217",
     "owners": [
      "NumberField",
      "Slider"
@@ -20153,7 +20163,7 @@
    },
    {
     "name": "unbig",
-    "lines": "192-195",
+    "lines": "218-221",
     "owners": [
      "NumberField",
      "Slider"
@@ -20161,7 +20171,7 @@
    },
    {
     "name": "stepFrom",
-    "lines": "197-208",
+    "lines": "223-234",
     "owners": [
      "NumberField",
      "Slider"
@@ -20169,7 +20179,7 @@
    },
    {
     "name": "numberFormat",
-    "lines": "210-214",
+    "lines": "236-240",
     "owners": [
      "AttachmentCard",
      "Composer",
@@ -20179,7 +20189,7 @@
    },
    {
     "name": "UNITS",
-    "lines": "216-217",
+    "lines": "242-243",
     "owners": [
      "AttachmentCard",
      "Composer"
@@ -20187,7 +20197,7 @@
    },
    {
     "name": "formatBytes",
-    "lines": "218-229",
+    "lines": "244-255",
     "owners": [
      "AttachmentCard",
      "Composer"
@@ -20195,7 +20205,7 @@
    },
    {
     "name": "entry",
-    "lines": "231-232",
+    "lines": "257-258",
     "owners": [
      "Slider",
      "Stepper"
@@ -20203,7 +20213,7 @@
    },
    {
     "name": "validStep",
-    "lines": "234-236",
+    "lines": "260-262",
     "owners": [
      "Slider",
      "Stepper"
@@ -20213,21 +20223,21 @@
   "number.tsx": [
    {
     "name": "ok",
-    "lines": "82",
+    "lines": "95",
     "owners": [
      "NumberField"
     ]
    },
    {
     "name": "subscribe",
-    "lines": "83",
+    "lines": "96",
     "owners": [
      "NumberField"
     ]
    },
    {
     "name": "NumberField",
-    "lines": "85-338",
+    "lines": "98-374",
     "owners": [
      "NumberField"
     ]
@@ -26086,7 +26096,7 @@
    },
    {
     "name": "en",
-    "lines": "14-329",
+    "lines": "14-335",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -26164,7 +26174,7 @@
    },
    {
     "name": "ko",
-    "lines": "338-494",
+    "lines": "344-502",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -26242,7 +26252,7 @@
    },
    {
     "name": "cached",
-    "lines": "496-508",
+    "lines": "504-516",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -26320,7 +26330,7 @@
    },
    {
     "name": "languageOf",
-    "lines": "509-513",
+    "lines": "517-521",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -26398,7 +26408,7 @@
    },
    {
     "name": "messagesFor",
-    "lines": "515-516",
+    "lines": "523-524",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -26476,7 +26486,7 @@
    },
    {
     "name": "wordsScope",
-    "lines": "518-522",
+    "lines": "526-530",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -26553,7 +26563,7 @@
    },
    {
     "name": "clean",
-    "lines": "532-547",
+    "lines": "540-555",
     "owners": [
      "ThemeProvider",
      "describeWeekdays"
@@ -26561,21 +26571,21 @@
    },
    {
     "name": "deepMerge",
-    "lines": "548-552",
+    "lines": "556-560",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "addMessages",
-    "lines": "553-559",
+    "lines": "561-567",
     "owners": [
      "ThemeProvider"
     ]
    },
    {
     "name": "supplied",
-    "lines": "561-562",
+    "lines": "569-570",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -26628,7 +26638,7 @@
    },
    {
     "name": "isSupplied",
-    "lines": "563-564",
+    "lines": "571-572",
     "owners": [
      "ActionSheet",
      "ApprovalRequest",
@@ -26679,7 +26689,7 @@
    },
    {
     "name": "mergeMessages",
-    "lines": "566-587",
+    "lines": "574-595",
     "owners": [
      "ThemeProvider",
      "describeWeekdays"

@@ -79,12 +79,23 @@ describe('a format that changes during an edit', () => {
     expect(on.mock.calls).toEqual([[15]]);
   });
   it('a correction made as the field is left is said as it is then shown', () => {
-    const { rerender } = render(at({ max: 10 }));
+    const { rerender } = render(at({ max: 10, outOfRange: 'clamp' }));
     focus(); type('15');
-    rerender(at({ max: 10, formatOptions: { style: 'percent' } }));
+    rerender(at({ max: 10, outOfRange: 'clamp', formatOptions: { style: 'percent' } }));
     leave();
     expect(field().value).toBe('1,000%');
     expect(document.querySelector('[aria-live]')!.textContent).toContain('1,000%');
+  });
+  it('a number left out of range stays that number when the format changes, as it is left and later', () => {
+    const on = vi.fn(), pct = { style: 'percent' } as const, help = () => document.querySelector('.sg-field__help')?.textContent;
+    const { rerender } = render(at({ max: 10, onChange: on }));
+    focus(); type('15');
+    rerender(at({ max: 10, onChange: on, formatOptions: pct }));
+    leave();
+    expect([field().value, field().getAttribute('aria-invalid'), help()]).toEqual(['1500', 'true', 'Enter at most 1,000%']);
+    rerender(at({ max: 10, onChange: on }));
+    expect([field().value, field().getAttribute('aria-invalid'), help()]).toEqual(['15', 'true', 'Enter at most 10']);
+    expect(on).not.toHaveBeenCalled();
   });
 });
 

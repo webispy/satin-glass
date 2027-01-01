@@ -79,7 +79,7 @@ describe('NumberField commits', () => {
   });
   it('rounds before the limits, and says only that a number was out of range', () => {
     const onChange = vi.fn();
-    const { container } = render(<NumberField label="Price" formatOptions={{ style: 'currency', currency: 'USD' }} max={9.999} onChange={onChange} />);
+    const { container } = render(<NumberField label="Price" formatOptions={{ style: 'currency', currency: 'USD' }} max={9.999} outOfRange="clamp" onChange={onChange} />);
     const said = () => container.querySelector('[aria-live]')!.textContent;
     type('9.996'); leave();
     expect([onChange.mock.lastCall, said()]).toEqual([[9.999], '']);
@@ -90,7 +90,7 @@ describe('NumberField commits', () => {
   });
   it('past a limit finer than the format, the value is the limit, and the message names the right one', () => {
     const onChange = vi.fn();
-    const { container } = render(<NumberField label="Price" formatOptions={{ style: 'currency', currency: 'USD' }} min={1.236} max={5.234} onChange={onChange} />);
+    const { container } = render(<NumberField label="Price" formatOptions={{ style: 'currency', currency: 'USD' }} min={1.236} max={5.234} outOfRange="clamp" onChange={onChange} />);
     const said = () => container.querySelector('[aria-live]')!.textContent;
     type('5.2341'); leave();
     expect([onChange.mock.lastCall, said()]).toEqual([[5.234], expect.stringMatching(/highest/)]);
@@ -98,7 +98,7 @@ describe('NumberField commits', () => {
     expect([onChange.mock.lastCall, said()]).toEqual([[1.236], expect.stringMatching(/lowest/)]);
   });
   it('with one value allowed, says which way the number was out of range', () => {
-    const { container } = render(<NumberField label="n" min={5} max={5} />);
+    const { container } = render(<NumberField label="n" min={5} max={5} outOfRange="clamp" />);
     type('4'); leave();
     expect(container.querySelector('[aria-live]')!.textContent).toMatch(/lowest/);
   });
@@ -139,7 +139,7 @@ describe('NumberField commits', () => {
   });
   it('moves a typed number into the range on leaving, and says so once', () => {
     const onChange = vi.fn();
-    const { container } = render(<NumberField label="n" min={1} max={12} onChange={onChange} />);
+    const { container } = render(<NumberField label="n" min={1} max={12} outOfRange="clamp" onChange={onChange} />);
     type('40'); leave();
     expect([onChange.mock.calls, box().value]).toEqual([[[12]], '12']);
     expect(container.querySelector('[aria-live]')!.textContent).toBe('Changed to 12, the highest allowed');
@@ -189,7 +189,7 @@ describe('NumberField guards', () => {
     expect(onChange.mock.calls).toEqual([[1e-21]]);
   });
   it('a clamp the parent refuses is not announced', () => {
-    function Refuses() { return <NumberField label="n" max={10} value={5} onChange={() => {}} />; }
+    function Refuses() { return <NumberField label="n" max={10} outOfRange="clamp" value={5} onChange={() => {}} />; }
     const { container } = render(<Refuses />);
     type('40'); leave();
     expect([box().value, container.querySelector('[aria-live]')!.textContent]).toEqual(['5', '']);
@@ -234,7 +234,7 @@ describe('NumberField guards', () => {
   it('a refused correction is not said later, when the value reaches that limit from outside', () => {
     function Later() {
       const [v, setV] = useState<number | null>(5);
-      return <><NumberField label="n" max={10} value={v} onChange={() => {}} /><button onClick={() => setV(10)}>ten</button></>;
+      return <><NumberField label="n" max={10} outOfRange="clamp" value={v} onChange={() => {}} /><button onClick={() => setV(10)}>ten</button></>;
     }
     const { container } = render(<Later />);
     type('40'); leave();
@@ -429,7 +429,7 @@ describe('NumberField tells assistive technology', () => {
     expect(box().inputMode).toBe('decimal');
   });
   it('Korean words', () => {
-    const { container } = render(<ThemeProvider theme={createTheme({ locale: 'ko-KR' })}><NumberField label="인원" max={12} /></ThemeProvider>);
+    const { container } = render(<ThemeProvider theme={createTheme({ locale: 'ko-KR' })}><NumberField label="인원" max={12} outOfRange="clamp" /></ThemeProvider>);
     type('20'); leave();
     expect(container.querySelector('[aria-live]')!.textContent).toBe('최댓값 12에 맞췄습니다');
     type('스물'); leave();

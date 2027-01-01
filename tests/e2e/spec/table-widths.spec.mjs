@@ -7,6 +7,7 @@
 // covers: data
 // components: DataTable   (for `pnpm e2e:affected`: an export this suite finds by role or text)
 import { test, check, withQ, pw } from '../fixtures.mjs';
+import { words } from '../words.mjs';
 
 const settle = (p) => pw.quiet(p);
 const open = async (newPage, demo, { w = 1280, h = 900, q = '', ...ctx } = {}) => {
@@ -109,6 +110,11 @@ test('the panel: a width without dragging, steps, the minimum, and back to the c
   check('two steps: 32 px wider, the button still under the pointer', await width() === w0 + 32 && Math.abs(now.x - at.x) <= 1, `${await width()} ${at.x} ${now.x}`);
   await field.fill('70'); await field.press('Enter'); await settle(p);
   check('typed: 70 px', await width() === 70, String(await width()));
+  const row = async () => JSON.stringify(await Promise.all([narrower, field, wider].map(async (l) => { const r = await l.boundingBox(); return [Math.round(r.x), Math.round(r.y)]; }))), before = await row();
+  await field.fill('10'); await field.press('Enter'); await settle(p);
+  const note = panel.locator('.sg-field__help'), under = (await note.boundingBox()).y >= (await field.boundingBox()).y + (await field.boundingBox()).height;
+  check('typed under the least: 64 px, said on a line under the buttons, which stay where they were', await width() === 64 && await note.textContent() === words().numberClamped('64 px', 'min') && under && await row() === before, `${await width()} ${await note.textContent()} ${before} ${await row()}`);
+  await field.fill('70'); await field.press('Enter'); await settle(p);
   await narrower.click(); await settle(p);
   check('a step narrower stops at 64, where the button says so and keeps the focus', await width() === 64 && await narrower.getAttribute('aria-disabled') === 'true' && (process.env.BROWSER === 'webkit' || await narrower.evaluate((e) => e === document.activeElement)), String(await width()));
   await reset.click(); await settle(p);
