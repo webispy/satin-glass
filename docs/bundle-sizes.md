@@ -15,10 +15,10 @@ React. An app that uses several components pays for what they share once, so the
 | `niceTicks` | 0.5 | 0.5 |
 | `Spinner` | 8.9 | 8.9 |
 | `ThemeProvider`, `Button` | 15.8 | 15.6 |
-| `Select` | 35.5 | 34.1 |
-| `DatePicker` | 57.7 | 54.8 |
-| `Dialog` | 18.4 | 17.4 |
-| `LineChart` | 23.4 | 21.9 |
+| `Select` | 35.6 | 34.2 |
+| `DatePicker` | 61.4 | 58.3 |
+| `Dialog` | 18.5 | 17.5 |
+| `LineChart` | 23.5 | 21.9 |
 | `DataTable` | 66.6 | 62.1 |
 | `ThemeProvider`, `Button`, `DataTable` | 67.9 | 63.3 |
 | `LogView` | 29.4 | 27.5 |
@@ -28,11 +28,11 @@ React. An app that uses several components pays for what they share once, so the
 | Everything in `data` | 218.6 | 201.8 |
 | Everything in `feedback` | 21.8 | 21.5 |
 | Everything in `foundation` | 22.7 | 22.5 |
-| Everything in `layout` | 51.0 | 48.0 |
+| Everything in `layout` | 50.8 | 48.0 |
 | Everything in `navigation` | 53.5 | 50.9 |
-| Everything in `overlays` | 59.0 | 55.9 |
-| Everything in `selection` | 81.0 | 76.8 |
-| Every component | 324.3 | 298.9 |
+| Everything in `overlays` | 59.3 | 56.2 |
+| Everything in `selection` | 85.2 | 80.7 |
+| Every component | 328.4 | 303.0 |
 
 ## Stylesheets
 
@@ -42,21 +42,21 @@ of the files `css/needs.json` lists for it.
 
 | File | Size |
 |---|---:|
-| `styles.css` | 158.1 |
-| `styles.min.css` | 68.4 |
+| `styles.css` | 159.2 |
+| `styles.min.css` | 68.9 |
 | `css/foundation.css` | 25.0 |
 | `css/controls.css` | 17.3 |
-| `css/layout.css` | 12.0 |
+| `css/layout.css` | 12.3 |
 | `css/navigation.css` | 15.8 |
-| `css/selection.css` | 14.7 |
-| `css/overlays.css` | 8.1 |
+| `css/selection.css` | 15.1 |
+| `css/overlays.css` | 8.3 |
 | `css/feedback.css` | 6.5 |
 | `css/charts.css` | 12.7 |
 | `css/graphs.css` | 4.6 |
 | `css/table.css` | 15.1 |
 | `css/code.css` | 10.8 |
-| `css/conversation.css` | 27.7 |
-| `css/data.css` | 66.4 |
+| `css/conversation.css` | 27.8 |
+| `css/data.css` | 66.7 |
 
 ## Stylesheets with what they need
 
@@ -68,14 +68,14 @@ What an app loads when it imports the stylesheets one by one: `css/foundation.cs
 |---|---:|
 | `css/foundation.css` | 14.4 |
 | `css/controls.css` | 21.4 |
-| `css/layout.css` | 28.7 |
+| `css/layout.css` | 28.9 |
 | `css/navigation.css` | 29.8 |
-| `css/selection.css` | 40.0 |
+| `css/selection.css` | 40.5 |
 | `css/overlays.css` | 24.3 |
 | `css/feedback.css` | 23.2 |
-| `css/charts.css` | 25.5 |
-| `css/graphs.css` | 32.9 |
-| `css/table.css` | 39.8 |
+| `css/charts.css` | 25.7 |
+| `css/graphs.css` | 33.0 |
+| `css/table.css` | 40.3 |
 | `css/code.css` | 25.5 |
-| `css/conversation.css` | 33.3 |
-| `css/data.css` | 61.2 |
+| `css/conversation.css` | 33.4 |
+| `css/data.css` | 61.7 |

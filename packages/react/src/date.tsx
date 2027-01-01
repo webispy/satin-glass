@@ -8,7 +8,7 @@
    RangeCalendar and DateRangePicker (0.4) choose a start and an end on the same grid: the days between are joined
    by one band whose head rides a spring: it follows the pointer while the end is chosen and runs a touch past the
    end when it is picked, which the end day then takes (stretch, then stick). */
-import { forwardRef, useCallback, useContext, useEffect, useInsertionEffect, useMemo, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
+import { forwardRef, memo, useCallback, useContext, useEffect, useInsertionEffect, useMemo, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 import { createContext } from './context';
 import { Spring, animate, fade, loop, motionFor, prefersReducedMotion, type Placement, timing, deepActive, eventWithin, isFocused, shadowRootsOf } from '@satin-glass/core';
 import { chain, cx, LangCtx, mergeRefs, pickerName, useLabelText, useControllable, useIsoLayoutEffect, useResettable, useStableId, useLatest } from './utils';
@@ -28,6 +28,8 @@ import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from './icons';
 import { toISODate } from './iso-date';
 import { dateFormat } from './date-format';
 import { play } from './waapi';
+import { INERT } from './inert';
+import { AHEAD, useMonthSwipe } from './calendar-swipe';
 export { toISODate };
 
 /* ---------------------------------------------------------------- date helpers (local days)
@@ -154,6 +156,24 @@ export type CalendarProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'o
   /** names the month grid (default: the month and year it shows); with two months, the pair */
   'aria-label'?: string;
 };
+
+/* a day's full date, worked out once: 42 of them are the dear part of a month's render */
+const fulls = new WeakMap<object, Map<number, string>>();
+const fullOf = (f: { format: (d: Date) => string }, d: Date) => { let m = fulls.get(f); if (!m) fulls.set(f, (m = new Map())); const k = d.getTime(); let t = m.get(k); if (t === undefined) { if (m.size > 366) m.clear(); m.set(k, (t = f.format(d))); } return t; };
+/* the months a swipe moves, drawn apart from the calendar (calendar-swipe.ts), and again only when something in `of`, all
+   that `draw` reads, has changed: not for a focus moved, nor for the month the header names */
+const MonthStrip = /* @__PURE__ */ memo(function MonthStrip({ swipe, draw, still }: { of: readonly unknown[]; still: () => boolean; swipe: Pick<ReturnType<typeof useMonthSwipe>, 'track' | 'strip' | 'placed'>; draw: (mid: number) => ReactNode }) {
+  const [on, setOn] = useState(false), [mid, setMid] = useState(0);
+  useIsoLayoutEffect(() => { swipe.strip.current = (m) => { setOn(true); if (m !== undefined) setMid(m); }; return () => { swipe.strip.current = () => {}; }; }, [swipe.strip]);
+  /* on a touch screen, once the calendar (and the sheet it came in) is at rest */
+  useEffect(() => {
+    if (typeof matchMedia !== 'function' || !matchMedia('(any-pointer: coarse)').matches || still()) return;
+    const t = setTimeout(() => setOn(true), 600);
+    return () => clearTimeout(t);
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  useIsoLayoutEffect(() => { if (on) swipe.placed(); }, [on]);   // eslint-disable-line react-hooks/exhaustive-deps
+  return on ? <div className="sg-calendar__strip" aria-hidden="true" inert={INERT}><div ref={swipe.track} className="sg-calendar__track">{draw(mid)}</div></div> : null;
+}, (a, b) => a.of.every((x, i) => Object.is(x, b.of[i])));
 
 export const Calendar = /* @__PURE__ */ forwardRef<HTMLDivElement, CalendarProps>(function Calendar(
   { value, defaultValue = null, onChange, min, max, isDateDisabled, locale: localeProp, weekStartsOn = 0, autoFocus, defaultMonth, openTo = 'day', monthPicker = 'grid', className, 'aria-label': ariaLabel, onFocus, onBlur, ...rest }, ref,
@@ -298,9 +318,11 @@ export const Calendar = /* @__PURE__ */ forwardRef<HTMLDivElement, CalendarProps
 
   /* the month changed: slide the grids (and their months' names) in from the side it came from, mirrored right to
      left */
-  const last = useRef(firstM);
+  const last = useRef(firstM), turning = useRef(false), swiped = useRef(false), swipeFocus = useRef(false);
   useIsoLayoutEffect(() => {
     const prev = last.current; last.current = firstM;
+    if (prev !== firstM) swiped.current = turning.current;
+    if (turning.current) { turning.current = false; return; }   /* turned by a swipe: the months are already moving */
     const els = root.current ? [...root.current.querySelectorAll<HTMLElement>('.sg-calendar__body, .sg-calendar__mtitle')] : [];
     if (!els.length || prev === null || firstM === null || prev === firstM) return;   /* the first month known does not slide in */
     const dir = (firstM > prev ? 1 : -1) * (getComputedStyle(els[0]).direction === 'rtl' ? -1 : 1);
@@ -355,11 +377,12 @@ export const Calendar = /* @__PURE__ */ forwardRef<HTMLDivElement, CalendarProps
   useEffect(() => {
     if (!keyboard.current) return;
     keyboard.current = false;
-    root.current?.querySelector<HTMLButtonElement>(`[data-date="${toISODate(focused)}"]`)?.focus();
-  }, [focusedK]);
+    const still = swipeFocus.current; swipeFocus.current = false;   /* after a swipe the focus scrolls nothing: the days are where the hand left them */
+    root.current?.querySelector<HTMLButtonElement>(`[data-date="${toISODate(focused)}"]`)?.focus({ preventScroll: still });
+  }, [focusedK, firstM]);   /* (two months: the same day may have moved to the other grid) */
   /* a flag no move took (going back to the same month's days) is dropped once the render is in, so a later move made
      elsewhere (the next month's button) does not pull focus into the grid */
-  useEffect(() => { keyboard.current = false; });
+  useEffect(() => { keyboard.current = false; swipeFocus.current = false; });
   /* once the month is known and, asked for two on the page, the container measured (the tab stop may move then), and
      once its day is shown (a calendar mounted hidden waits to be shown); not if the app has put the focus elsewhere
      meanwhile */
@@ -395,8 +418,34 @@ export const Calendar = /* @__PURE__ */ forwardRef<HTMLDivElement, CalendarProps
   const goMonth = (n: number) => {
     const m = addMonths(month, n);
     setMonth(m);
-    setFocused((f) => (inView(f, monthKey(m)) ? f : addMonths(f, n)));
+    /* (a neighbouring month's day, shown in the grid's corner, can have the focus: a month on may be out of the view) */
+    const to = (f: Date) => { const t = addMonths(f, n); return inView(t, monthKey(m)) ? t : addMonths(f, (m.getFullYear() - f.getFullYear()) * 12 + m.getMonth() - f.getMonth()); };
+    setFocused((f) => (inView(f, monthKey(m)) ? f : to(f)));
   };
+  /* 6 weeks starting on weekStartsOn, so the grid never changes height */
+  const weeksOf = (first: Date) => { const s0 = addDays(first, -((first.getDay() - weekStartsOn + 7) % 7)); return Array.from({ length: 6 }, (_, w) => Array.from({ length: 7 }, (_, i) => addDays(s0, w * 7 + i))); };
+  const weeks = weeksOf(month), start = weeks[0][0];
+  const pair = count === 2;
+  const canGo = (n: number) => (n < 0 ? !(min && ymd(addDays(addMonths(month, n + 1), -1)) < ymd(min)) : !(max && ymd(addMonths(month, n + count - 1)) > ymd(max)));
+  const given = [count, min && ymd(min), max && ymd(max), v && ymd(v), range?.start && ymd(range.start), range?.end && ymd(range.end), weekStartsOn, todayK, now?.zone].join();
+  const swipe = useMonthSwipe(viewBox, view === 'day' && !pending, firstM, given, canGo, (n) => { turning.current = swipe.turning(); if (holdsFocus(viewBox.current)) { keyboard.current = true; swipeFocus.current = true; } goMonth(n); });
+  /* the month the header names: the one a swipe is on its way to */
+  const named = swipe.to ? addMonths(month, swipe.to) : month, named2 = addMonths(named, 1);
+  /* a month as the calendar draws it, for the strip (words and no buttons); `at` is their place, in grids from the first */
+  const peek = (at: number) => { const m = addMonths(month, at); const blank = (d: Date) => pair && !sameMonth(d, m);
+    /* the range's run that starts in this cell: from the range's start, the week's or (two months) the month's first day */
+    const to = range?.end ?? candidate, s0 = range?.start ? ymd(range.start) : 0, e0 = s0 && to ? ymd(to) : 0;
+    const inRun = (d: Date) => e0 > s0 && !blank(d) && ymd(d) >= s0 && ymd(d) <= e0;
+    const run = (wk: Date[], i: number) => { if (!inRun(wk[i]) || (i && inRun(wk[i - 1]))) return 0; let n = 1; while (i + n < 7 && inRun(wk[i + n])) n++; return n; };
+    return (
+    <div key={`peek${ymd(m)}`} className="sg-calendar__peek" data-pair={pair || undefined} data-at={at} style={{ '--_at': at } as CSSProperties}>
+      <table className="sg-calendar__grid" aria-multiselectable={range ? true : undefined}><thead><tr>{weeks[0].map((d) => <th key={d.getDay()}>&nbsp;</th>)}</tr></thead>
+        <tbody>{weeksOf(m).map((wk, i) => <tr key={i}>{wk.map((d, j) => {
+          const k = ymd(d), sel = range ? Boolean((range.start && k === ymd(range.start)) || (range.end && k === ymd(range.end))) : !!v && k === ymd(v);
+          const n = run(wk, j);
+          return <td key={k}>{n > 0 && <span className="sg-calendar__run" data-kind={range?.end ? undefined : 'faint'} style={{ '--_n': n } as CSSProperties} />}{!blank(d) && <span className="sg-day" aria-pressed={sel} aria-disabled={disabled(d) || undefined} data-today={k === todayK ? '' : undefined} data-outside={sameMonth(d, m) ? undefined : ''}>{range && sel && <span className="sg-day__face" />}<span>{d.getDate()}</span></span>}</td>;
+        })}</tr>)}</tbody></table>
+    </div>); };
   const focusDay = (d0: Date) => {
     /* keyboard movement stays inside min / max; days disabled by isDateDisabled stay focusable (aria-disabled) */
     let d = d0;
@@ -430,9 +479,6 @@ export const Calendar = /* @__PURE__ */ forwardRef<HTMLDivElement, CalendarProps
     focusDay(d);
   };
 
-  /* 6 weeks starting on weekStartsOn, so the grid never changes height */
-  const weeksOf = (first: Date) => { const s0 = addDays(first, -((first.getDay() - weekStartsOn + 7) % 7)); return Array.from({ length: 6 }, (_, w) => Array.from({ length: 7 }, (_, i) => addDays(s0, w * 7 + i))); };
-  const weeks = weeksOf(month), start = weeks[0][0];
   const titleId = `${id}-title`;
 
   /* ---- the range band: the days between lie in a groove (the path a range is laid along: depth -1) holding the
@@ -533,7 +579,7 @@ export const Calendar = /* @__PURE__ */ forwardRef<HTMLDivElement, CalendarProps
     };
     if (fresh || newStart) {
       e.stop?.(); e.stop = null; e.H.jump(tintTo); paint(runsAt(tintTo));
-      if (monthMoved) play(layer, [{ opacity: 0 }, { opacity: 1 }], { duration: timing.bandIn, delay: timing.bandInDelay, fill: 'backwards' });   /* after the month's slide */
+      if (monthMoved && !swiped.current) play(layer, [{ opacity: 0 }, { opacity: 1 }], { duration: timing.bandIn, delay: timing.bandInDelay, fill: 'backwards' });   /* after the month's slide */
       if (newStart && was && !reduced) seat(startD);
       else if (committed && !monthMoved && !reduced) seat(range.end!);   /* an end chosen as the grid changed */
       return;
@@ -564,14 +610,13 @@ export const Calendar = /* @__PURE__ */ forwardRef<HTMLDivElement, CalendarProps
   /* two months: each grid is named by its month, and the caller's label names the pair. One header over both: the
      chips name the first month, the second month's name sits over its own grid, and the arrows stay at the end, so
      the header is as tall as one month's and the order of its controls is the same (#5, chosen from three studies) */
-  const pair = count === 2;
   const mtitle = (m: Date) => <div key={monthKey(m)} className="sg-calendar__mtitle" aria-hidden="true">{pending ? '' : fmt.title.format(m)}</div>;
   const chips = (
     <div className="sg-calendar__chips">
       {(() => {
         const chip = (which: 'year' | 'month') => {
           const open = !pending && (wheels ? view === 'month' : view === which);
-          const shown = pending ? '' : which === 'year' ? fmt.year.format(month) : fmt.month.format(month);
+          const shown = pending ? '' : which === 'year' ? fmt.year.format(named) : fmt.month.format(named);
           return (
             <button key={which} type="button" className="sg-calendar__chip" aria-expanded={open} disabled={pending || undefined}
               aria-label={`${shown ? `${shown}, ` : ''}${which === 'year' ? t.pickYear : t.pickMonth}`}
@@ -606,7 +651,7 @@ export const Calendar = /* @__PURE__ */ forwardRef<HTMLDivElement, CalendarProps
     <IconButton key="n" size="sm" icon={<ChevronRightIcon />} label={t.next} lang={fb('next')} {...on(max ? ymd(addMonths(month, count)) > ymd(max) : false, () => goMonth(1))} />,
   ];
   const navHidden = wheels && view === 'month' && !pending;
-  const second = pair && view === 'day' ? mtitle(shownMonths[1]) : null;
+  const second = pair && view === 'day' ? mtitle(named2) : null;
 
   /* the range drawn: chosen, or from the start to the day under the pointer while the end is chosen */
   const lo = range?.start ?? null;
@@ -648,7 +693,7 @@ export const Calendar = /* @__PURE__ */ forwardRef<HTMLDivElement, CalendarProps
                       {range && sel && <span className="sg-day__face" aria-hidden="true" />}
                       {/* the number is what you see; the full date is what a screen reader hears */}
                       <span aria-hidden="true">{d.getDate()}</span>
-                      <span className="sg-visually-hidden">{`${fmt.full.format(d)}${isToday ? `, ${t.today}` : ''}${role ? `, ${role}` : ''}`}</span>
+                      <span className="sg-visually-hidden">{`${fullOf(fmt.full, d)}${isToday ? `, ${t.today}` : ''}${role ? `, ${role}` : ''}`}</span>
                     </button>
                   </td>
                 );
@@ -707,6 +752,8 @@ export const Calendar = /* @__PURE__ */ forwardRef<HTMLDivElement, CalendarProps
           {shownMonths.map((m, gi) => <div key={gi} className="sg-calendar__month">{grid(m, gi)}</div>)}
         </div>
       ) : grid(month, 0)}
+      {view === 'day' && !pending && <MonthStrip swipe={swipe} still={() => prefersReducedMotion(viewBox.current)}
+        of={[firstM, given, isDateDisabled, hoverKey]} draw={(mid) => Array.from({ length: 2 * AHEAD + count }, (_, i) => mid - AHEAD + i).filter((n) => (n < 0 ? canGo(n) : n < count || canGo(n - count + 1))).map(peek)} />}
       </div>
     </div>
   );

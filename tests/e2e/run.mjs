@@ -258,6 +258,7 @@ perEngine(motion, 'date and time', 'spec/datetime.spec.mjs');
 variants(motion, 'date and time', 'spec/datetime.spec.mjs', ['?mode=dark&hc=1&rt=1', '?rm=1']);
 /* the pickers as a bottom sheet on a narrow touch screen (#914): sizes, the tabs, the ways out, a range's band */
 perEngine(motion, 'pickers in a sheet', 'spec/picker-sheet.spec.mjs');
+perEngine(motion, 'a calendar swiped', 'spec/calendar-swipe.spec.mjs');
 /* a theme's touch sizes (#913): every part's height off, on and by the pointer, hit areas, a panel in a portal */
 perEngine(checks, 'touch sizes', 'spec/touch-sizes.spec.mjs');
 perEngine(motion, '0.5 components', 'spec/v05.spec.mjs');

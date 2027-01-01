@@ -25,7 +25,7 @@ const LIBRARY_DATA = new Set((
   'invalid jump k key keys kind label landing lane large large-shown layout leave leaving line lines ' +
   'loading look mono more-bottom more-top moving muted n name now nowrap on open orientation out outside pair part ' +
   'pass phase picked picking pop probe r readonly render resizing rings roll scale scroll secondary seg ' +
-  'selectable sep sheen short-bar si sid side skip split state status step t tint title titled toast today tree ' +
+  'selectable sep sheen short-bar si sid side skip split state status step swiping t tint title titled toast today tree ' +
   'tone transparent-top truncate unit val value variant vi wide wrap xl zoomed').split(' '));
 /* An item's DataAttributes as they go on its element (#568), spread before the component's own attributes there, so
    that its own win, even one it leaves out (undefined). Only own enumerable keys named as an HTML data attribute (a
