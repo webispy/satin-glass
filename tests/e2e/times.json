@@ -12,6 +12,7 @@
   "axe with each popup open": { "chromium 1/2": 540, "chromium 2/2": 540 },
   "blur budget": { "chromium": 37, "firefox": 45, "webkit": 44 },
   "calendar heatmap": { "chromium": 43, "firefox": 48, "webkit": 53 },
+  "charts: lines and points": { "chromium": 14, "firefox": 17, "webkit": 25 },
   "charts: scaled, right to left, scrolled": { "chromium": 9, "firefox": 9, "webkit": 12 },
   "code": { "chromium": 15, "firefox": 17, "webkit": 14 },
   "composer": { "chromium": 42, "firefox": 62, "webkit": 63 },

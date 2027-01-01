@@ -11,7 +11,8 @@ const data = [
 
 export default function Example() {
   return (
-    /* pointLabel names each point; group puts it in one of groups, which name and colour them */
+    /* pointLabel names each point; group puts it in one of groups, which name the groups;
+       each group takes a colour and a shape of its own, or the `color` and `shape` you give it */
     <ScatterChart aria-label="Units sold by price" data={data} x="price" y="sold" pointLabel="name" height={240}
       group="kind" groups={[{ key: 'clothing', label: 'Clothing' }, { key: 'kitchen', label: 'Kitchen' }]}
       highlight={['Mug']} xLabel="Price" yLabel="Units sold" xFormat={(v) => `£${v}`} />

@@ -17,6 +17,8 @@ import { useLocaleOf, useMessages } from './messages';
 import { niceTicks } from './ticks';
 import { COLOR, ChartChrome, localPoint, setAttrs, srTable, tickTextW, useHidden, useHoverEscape, useTipHold, useWidth, type TickFont } from './chart-kit';
 import { defaultFmt, nf, tickFormat } from './chart-format';
+import { LINES, SHAPES, Swatch, assign, lineClass, shapePath, type LineMark, type LinePattern, type PointShape } from './chart-marks';
+export type { LinePattern, PointShape };
 import { rangeShare } from './range';
 export { niceTicks };
 
@@ -31,6 +33,16 @@ export type ChartSeries = {
   label: string;
   /** any CSS colour (default: the chart palette, in the series' order) */
   color?: string;
+};
+/** a series of a LineChart: a ChartSeries and how its line is drawn */
+export type LineSeries = ChartSeries & {
+  /** how its line is drawn, in every theme (default: the chart's `line`) */
+  line?: LinePattern;
+};
+/** a group of a ScatterChart: a ChartSeries and what its points are drawn as */
+export type ScatterGroup = ChartSeries & {
+  /** what its points are drawn as, in every theme (default: the chart's `shape`) */
+  shape?: PointShape;
 };
 /** one row of a chart's `data`: a record of fields by name, holding each series' value (a number; null or undefined
     for a gap) and the category or x value it is drawn at */
@@ -54,7 +66,7 @@ function riseIn(col: SVGGElement, axis: 'x' | 'y', delay: number, swing: boolean
 }
 /* defaults shared by every chart, so a memo keyed on them holds while the option is unset */
 const asIs = (v: string) => v;
-const NO_GROUPS: ChartSeries[] = [];
+const NO_GROUPS: ScatterGroup[] = [];
 /* An axis's tick labels, and the ticks it is leaving with the labels they were drawn with. The outgoing ticks are the
    ones on screen when the axis changed (rebuilt from the old endpoints, they could be ticks never shown: a 0.2 step
    rebuilt as 0.25). Labels are made once per set of ticks, not on every frame of the move. */
@@ -411,8 +423,34 @@ function useDrawIn(ref: React.RefObject<SVGGElement | null>, deps: unknown[] = [
     if (prefersReducedMotion(g)) { fade(g as unknown as HTMLElement, 0, 1, timing.appear); return; }
     /* the pace of the personality's 'gentle', never overshooting (a stroke drawn past its end would leave a gap) */
     const draw = { response: motionFor(g).gentle.response, damping: 1 };
-    g.querySelectorAll<SVGPathElement>('[data-draw]').forEach((p, i) => { animate(p, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], draw, { delay: i * 60, fill: 'backwards' }); });
+    const ends: (() => void)[] = [];
+    g.querySelectorAll<SVGPathElement>('[data-draw]').forEach((p, i) => {
+      const timing = { delay: i * 60, fill: 'backwards' } as const;
+      /* a Sparkline's path has a length of 1 always */
+      if (!p.classList.contains('sg-chart__line')) { animate(p, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], draw, timing); return; }
+      /* a pattern is made of the dash itself, so such a line is uncovered from its start instead (with room around it for
+         its width), and the dots beside it with it */
+      const dash = getComputedStyle(p).strokeDasharray;
+      if (dash && dash !== 'none') {
+        animate(p.parentElement!, [{ clipPath: 'inset(-9px 100% -9px -9px)' }, { clipPath: 'inset(-9px -9px -9px -9px)' }], draw, timing);
+        return;
+      }
+      /* on a length of 1, which would stretch a pattern: only for as long as the line draws in */
+      const a = animate(p, [{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], draw, timing);
+      if (a.playState === 'finished') return;
+      p.setAttribute('pathLength', '1');
+      /* and no longer when the page is printed meanwhile: print gives the line its pattern */
+      const view = p.ownerDocument.defaultView;
+      let over = false;
+      const done = () => { if (over) return; over = true; p.removeAttribute('pathLength'); view?.removeEventListener('beforeprint', end); };
+      const end = () => { done(); a.cancel(); };
+      view?.addEventListener('beforeprint', end);
+      a.finished.then(done, done);
+      ends.push(end);
+    });
     g.querySelectorAll<SVGElement>('[data-fade]').forEach((p) => { animate(p, [{ opacity: 0 }, { opacity: 1 }], 'gentle', { delay: 200, fill: 'backwards' }); });
+    /* hidden by an Activity and shown again, it starts afresh: the first must not take the length from the second */
+    return () => { for (const end of ends) end(); };
   }, deps);
 }
 
@@ -433,7 +471,7 @@ function plotKeys(e: KeyboardEvent, count: number, active: Active, set: (a: Acti
   set(n !== null && n >= 0 && n < count ? n : null);   /* nothing to step to without data */
 }
 
-type TipRow = { color: string; label: string; value: string };
+type TipRow = { color: string; label: string; value: string; line?: LineMark; shape?: PointShape };
 /* beside the point, on the side with more room, and never past the plot's sides: a card would cut it off (#610 R-255).
    `y` in a height `h`: a chart so narrow that the words wrap keeps it within the plot's top and bottom too */
 const tipShift = (x: number, w: number, y = 0, h = 0, ty?: string) => `translate(clamp(${-x}px, ${x > w * 0.6 ? '-100% - 12px' : '12px'}, ${w - x}px - 100%), ${ty ? (h > 0 ? `clamp(${-y}px, ${ty}, ${h - y}px - 100%)` : ty) : h > 0 && w < 320 ? `clamp(${-y}px, -50%, ${h - y}px - 100%)` : '-50%'})`;
@@ -442,7 +480,7 @@ function Tip({ x, y, w, h, title, rows, place, ty }: { x: number; y: number; w: 
   return (
     <div className={cx('sg-chart__tip', !place && 'sg-chart__tip--beside')} aria-hidden="true" style={place ?? { left: x, top: y, transform: tipShift(x, w, y, h, ty), '--_ty': ty } as CSSProperties}>
       <div className="sg-chart__tip-title">{title}</div>
-      {rows.map((r) => <div key={r.label} className="sg-chart__tip-row">{r.color && <span className="sg-chart__swatch" style={{ background: r.color }} />}{r.label}<b>{r.value}</b></div>)}
+      {rows.map((r) => <div key={r.label} className="sg-chart__tip-row">{r.color && <Swatch color={r.color} line={r.line} shape={r.shape} />}{r.label}<b>{r.value}</b></div>)}
     </div>
   );
 }
@@ -476,9 +514,14 @@ export type LineChartProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
   data: readonly ChartDatum[];
   /** key of the x label in each datum */
   x: string;
-  /** what to draw: each series' `key` in the data, its `label` (legend, tooltip, table) and `color` (default: the
-      theme's chart colours, in order) */
-  series: readonly ChartSeries[];
+  /** what to draw: each series' `key` in the data, its `label` (legend, tooltip, table), its `color` (default: the
+      theme's chart colours, in order) and its `line` */
+  series: readonly LineSeries[];
+  /** how every line is drawn, in every theme: 'solid', 'dashed', 'dotted', 'dash-dot', 'short-dash' or
+      'dash-dot-dot'; a series' own `line` comes first. Left out, lines are solid; when there are several,
+      each of the first six has a pattern of its own in high contrast, forced colours and print. Lines given the same
+      pattern differ by colour alone: they can look alike in print, in forced colours and to a reader who does not see the colours */
+  line?: LinePattern;
   /** fill under the lines */
   area?: boolean;
   /** 'smooth' (monotone: it never overshoots a point) or 'linear' (straight segments) */
@@ -517,7 +560,7 @@ function paintFade(el: Element | null, g: Fade): boolean {
   setAttrs(stops[0], { 'stop-opacity': g.a }); setAttrs(stops[1], { offset: g.at }); setAttrs(stops[2], { 'stop-opacity': g.b });
   return true;
 }
-export const LineChart = /* @__PURE__ */ forwardRef<HTMLElement, LineChartProps>(function LineChart({ data, x, series, area, curve = 'smooth', zero, height = 240, yFormat, xFormat: xFormatProp, legend = true, locale: localeProp, 'aria-label': label, caption, className, style, ...rest }, fref) {
+export const LineChart = /* @__PURE__ */ forwardRef<HTMLElement, LineChartProps>(function LineChart({ data, x, series, line, area, curve = 'smooth', zero, height = 240, yFormat, xFormat: xFormatProp, legend = true, locale: localeProp, 'aria-label': label, caption, className, style, ...rest }, fref) {
   useDevWarning('LineChart', 'no name', ({ namelessChart }) => namelessChart(label));
   const locale = useLocaleOf(localeProp);
   const fmt = yFormat ?? defaultFmt(locale), xFormat = xFormatProp ?? asIs;
@@ -534,6 +577,12 @@ export const LineChart = /* @__PURE__ */ forwardRef<HTMLElement, LineChartProps>
   const hold = useTipHold(box, 'y', !kbd), end = useTipEnd(box, M.top, height - M.top - M.bottom);
   const tips = useHoverEscape(box, active, !kbd, () => setActive(null), (i) => i < data.length, hold);
   const gid = useStableId('sg-lc');
+  const assigned = assign(LINES, series.map((s) => s.line), line), patterned = assigned.filter((m) => m.value !== 'solid');
+  /* samples of the lines stand in the legend and the tooltip wherever a line is not solid: everywhere for one the app
+     asked for, else where the stylesheet draws the automatic ones */
+  const samples = patterned.length > 0, always = patterned.some((m) => !m.auto);
+  const lines = assigned.map((m): LineMark => ({ ...m, always }));
+  useDevWarning('LineChart', 'unknown line', ({ unknown }) => unknown('line', LINES, [line, ...series.map((s) => s.line)]));
   const shown = series.filter((s) => !hidden.has(s.key));
   const vals = shown.flatMap((s) => data.map((d) => d[s.key]).filter(isNum));
   /* zero on the scale, whichever side of it the values are: an area stands on the zero line or hangs from it (zero
@@ -609,7 +658,9 @@ export const LineChart = /* @__PURE__ */ forwardRef<HTMLElement, LineChartProps>
       if (area) for (const r of runs) if (r.length > 1) for (const q of r) { const y = Math.min(M.top + ih, Math.max(M.top, q[1])); if (y < top) top = y; else if (y > bot) bot = y; }
       const up = base - top, down = bot - base, most = Math.max(up, down, 1e-6);
       const grad: Fade = bot - top > 1e-6 ? { y1: top, y2: bot, at: up / (bot - top), a: FILL * (up / most), b: FILL * (down / most) } : { y1: base, y2: base + 1, at: 0, a: 0, b: 0 };
-      return { key: s.key, si, line, fill, grad };
+      /* the same dots again, for a pattern of dashes, which may leave one out (shown there alone, charts.css) */
+      const dots = runs.filter((r) => r.length === 1).map((r) => `${pathOf(r, false)}h0`).join('');
+      return { key: s.key, si, line, dots, fill, grad };
     });
     /* the crosshair's dots sit on the lines as drawn (on the target values, they left the line while it moved) */
     const dot = (si: number, i: number) => ys[si * data.length + i] ?? Y(y0);
@@ -639,6 +690,7 @@ export const LineChart = /* @__PURE__ */ forwardRef<HTMLElement, LineChartProps>
       const sg = groups.get(l.key);
       if (!sg) return false;
       setAttrs(sg.querySelector('[data-draw]'), { d: l.line });
+      setAttrs(sg.querySelector('.sg-chart__dots'), { d: l.dots });
       const f = sg.querySelector('[data-fade]');
       if (f) setAttrs(f, { d: l.fill }); else if (area && l.fill) return false;
       if (f && !paintFade(svg.querySelector(`[data-grad="${l.si}"]`), l.grad)) return false;
@@ -661,13 +713,13 @@ export const LineChart = /* @__PURE__ */ forwardRef<HTMLElement, LineChartProps>
     setActive(i);
   };
   const cell = (v: ChartDatum[string]) => (isNum(v) ? fmt(v) : '—');
-  const rowsFor = (i: number) => shown.map((s) => ({ color: s.color ?? COLOR(series.indexOf(s)), label: s.label, value: cell(data[i][s.key]) }));
+  const rowsFor = (i: number): TipRow[] => shown.map((s) => { const si = series.indexOf(s); return { color: s.color ?? COLOR(si), label: s.label, value: cell(data[i][s.key]), line: samples ? lines[si] : undefined }; });
   const announce = kbd && active !== null ? `${xFormat(String(data[active][x]))}: ${rowsFor(active).map((r) => `${r.label} ${r.value}`).join(', ')}` : '';
   /* keyed on the formatters too: the defaults are kept at module level, but an app's inline one is new on every render */
   const table = useMemo(() => srTable(label, series.map((s) => s.label), data.map((d) => ({ head: xFormat(String(d[x])), cells: series.map((s) => cell(d[s.key])) }))), [label, series, data, x, xFormat, fmt]);
   return (
     <ChartChrome label={label} locale={locale} series={series} hidden={hidden} toggle={toggle} legend={legend} announce={announce} caption={caption} className={className} style={style} fref={fref} attrs={rest}
-      table={table}>
+      table={table} marks={samples ? lines.map((m) => ({ line: m })) : undefined}>
       <div ref={box} className="sg-chart__plot" tabIndex={0} role="img" aria-label={label}
         onPointerMove={onMove} onPointerDown={(e) => { tips.left(); onMove(e); }} onPointerLeave={(e) => hold.leave(e, () => { tips.left(); setActive(null); })} onBlur={() => setActive(null)}
         onKeyDown={(e) => { tips.keyed(e, active); setKbd(true); plotKeys(e, data.length, active, setActive); }}>
@@ -691,7 +743,11 @@ export const LineChart = /* @__PURE__ */ forwardRef<HTMLElement, LineChartProps>
             {G.lines.map((l) => l && (
               <g key={l.key} data-k={l.key} style={{ color: series[l.si].color ?? COLOR(l.si) }}>
                 {area && l.fill && <path data-fade d={l.fill} fill={`url(#${gid}-${l.si})`} clipPath={`url(#${gid}-plot)`} />}
-                <path data-draw className="sg-chart__line" d={l.line} pathLength={1} />
+                {/* by how it is drawn: a line that changes that while it draws in is drawn whole at once */}
+                <g key={lineClass(lines[l.si])} className="sg-chart__stroke">
+                  <path data-draw className={cx('sg-chart__line', lineClass(lines[l.si]))} d={l.line} />
+                  {l.dots && <path className="sg-chart__dots" d={l.dots} />}
+                </g>
               </g>
             ))}
           </g>
@@ -727,9 +783,14 @@ export type ScatterChartProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & 
   pointLabel: string;
   /** key whose value puts a point in a group; `groups` names them (key = that value), colours and orders them */
   group?: string;
-  /** the groups, in legend order: `key` is a value of the `group` field, with its `label` and `color` (default:
-      none: every point takes the first chart colour, and the tooltip names its group by the value) */
-  groups?: readonly ChartSeries[];
+  /** the groups, in legend order: `key` is a value of the `group` field, with its `label`, `color` and `shape`
+      (default: none: every point takes the first chart colour, and the tooltip names its group by the value) */
+  groups?: readonly ScatterGroup[];
+  /** what every point is drawn as: 'circle', 'square', 'triangle', 'diamond', 'cross' or 'triangle-down'; a group's own
+      `shape` comes first. Left out, each of the first six groups has a shape of its own, and points without a group
+      are circles. Groups given the same shape differ by colour alone: they can look alike in print, in forced colours and to
+      a reader who does not see the colours */
+  shape?: PointShape;
   /** names of points to pick out */
   highlight?: readonly string[];
   /** 'log' for values that span orders of magnitude, such as prices (only values above 0 are plotted) */
@@ -757,6 +818,8 @@ export type ScatterChartProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & 
   className?: string; style?: CSSProperties;
 };
 
+/* a picked point is larger; a shape with corners less so, as it reaches further to the sides, where its name stands */
+const radiusOf = (picked: boolean, shape: PointShape) => (!picked ? 5 : shape === 'circle' ? 6.5 : 6);
 /* `even`: a log axis whose ticks are evenly spaced numbers, not 1 · 2 · 5 per decade */
 type Axis = { lo: number; hi: number; ticks: number[]; even?: boolean };
 const lg = Math.log10;
@@ -828,7 +891,7 @@ function drawnTicks(s: Shown, axis: 0 | 1, from: number[], to: number[], p: numb
   return out;
 }
 
-export const ScatterChart = /* @__PURE__ */ forwardRef<HTMLElement, ScatterChartProps>(function ScatterChart({ data, x, y, pointLabel, group, groups: groupsProp, highlight, xScale = 'linear', yScale = 'linear', xLabel = x, yLabel = y, xFormat, yFormat, height = 280, legend = true, locale: localeProp, 'aria-label': label, caption, className, style, ...rest }, fref) {
+export const ScatterChart = /* @__PURE__ */ forwardRef<HTMLElement, ScatterChartProps>(function ScatterChart({ data, x, y, pointLabel, group, groups: groupsProp, shape, highlight, xScale = 'linear', yScale = 'linear', xLabel = x, yLabel = y, xFormat, yFormat, height = 280, legend = true, locale: localeProp, 'aria-label': label, caption, className, style, ...rest }, fref) {
   useDevWarning('ScatterChart', 'no name', ({ namelessChart }) => namelessChart(label));
   const locale = useLocaleOf(localeProp), words = useMessages(locale);
   const fx = xFormat ?? defaultFmt(locale), fy = yFormat ?? defaultFmt(locale), groups = groupsProp ?? NO_GROUPS;
@@ -841,6 +904,9 @@ export const ScatterChart = /* @__PURE__ */ forwardRef<HTMLElement, ScatterChart
   const xl = xScale === 'log', yl = yScale === 'log';
   const num = (d: ChartDatum, k: string, log: boolean) => { const v = d[k]; return typeof v === 'number' && isFinite(v) && (!log || v > 0) ? v : null; };
   const gi = (d: ChartDatum) => (group ? groups.findIndex((s) => s.key === String(d[group])) : -1);
+  const shapes = assign(SHAPES, groups.map((s) => s.shape), shape).map((m) => m.value), lone = shape !== undefined && SHAPES.includes(shape) ? shape : 'circle';
+  useDevWarning('ScatterChart', 'unknown shape', ({ unknown }) => unknown('shape', SHAPES, [shape, ...groups.map((s) => s.shape)]));
+  const shapeOf = (d: ChartDatum) => shapes[gi(d)] ?? lone;
   const colorOf = (d: ChartDatum) => { const i = gi(d); return i >= 0 ? groups[i].color ?? COLOR(i) : COLOR(0); };
   const onShow = (d: ChartDatum) => !group || !hidden.has(String(d[group]));
   const plotted = data.map((d, i) => i).filter((i) => num(data[i], x, xl) !== null && num(data[i], y, yl) !== null);
@@ -1021,7 +1087,10 @@ export const ScatterChart = /* @__PURE__ */ forwardRef<HTMLElement, ScatterChart
     }
     setAttrs(svg.querySelector('[data-title=y]'), { x: D.left });
     setAttrs(svg.querySelector('[data-title=x]'), { x: D.left + D.iw });
-    for (const c of svg.querySelectorAll<SVGCircleElement>('circle[data-pop]')) { const [cx, cy] = D.pos(+(c.dataset.i ?? 0)); setAttrs(c, { cx, cy }); }
+    for (const c of svg.querySelectorAll<SVGElement>('[data-pop]')) {
+      const i = +(c.dataset.i ?? 0), [cx, cy] = D.pos(i), s = shapeOf(data[i]);
+      setAttrs(c, s === 'circle' ? { cx, cy } : { d: shapePath(s, cx, cy, radiusOf(picked.has(name(i)), s)) });
+    }
     const names = svg.querySelectorAll<SVGTextElement>('text[data-name]');
     if (names.length !== D.labels.length) return false;
     D.labels.forEach((l, k) => setAttrs(names[k], { x: l.x, y: l.y, 'text-anchor': l.anchor, display: l.off ? 'none' : null }));
@@ -1035,7 +1104,7 @@ export const ScatterChart = /* @__PURE__ */ forwardRef<HTMLElement, ScatterChart
     if (!el) return;
     if (prefersReducedMotion(el)) { fade(el as unknown as HTMLElement, 0, 1, timing.appear); return; }
     const pts = Array.from(el.querySelectorAll<SVGElement>('[data-pop]'));
-    const order = pts.map((p, k) => [k, +(p.getAttribute('cx') ?? 0)] as const).sort((a, b) => a[1] - b[1]).map(([k]) => k);
+    const order = pts.map((p, k) => [k, geo.current.pos(+(p.dataset.i ?? 0))[0]] as const).sort((a, b) => a[1] - b[1]).map(([k]) => k);
     order.forEach((k, n) => { animate(pts[k], [{ transform: 'scale(0)' }, { transform: 'scale(1)' }], 'pop', { delay: Math.min(n * 12, 300), fill: 'backwards' }); });
   }, [measured !== null]);
   /* keys walk the points left to right, as they are drawn (they cross while they move) */
@@ -1052,7 +1121,7 @@ export const ScatterChart = /* @__PURE__ */ forwardRef<HTMLElement, ScatterChart
     setActive(best);
   };
   const rowsFor = (i: number): TipRow[] => [
-    ...(group && data[i][group] != null ? [{ color: colorOf(data[i]), label: groups[gi(data[i])]?.label ?? String(data[i][group]), value: '' }] : []),
+    ...(group && data[i][group] != null ? [{ color: colorOf(data[i]), shape: shapeOf(data[i]), label: groups[gi(data[i])]?.label ?? String(data[i][group]), value: '' }] : []),
     { color: '', label: xLabel, value: fx(num(data[i], x, xl)!) },
     { color: '', label: yLabel, value: fy(num(data[i], y, yl)!) },
   ];
@@ -1065,7 +1134,7 @@ export const ScatterChart = /* @__PURE__ */ forwardRef<HTMLElement, ScatterChart
   const mounted = (q: { on: boolean }) => q.on || moving;
   return (
     <ChartChrome label={label} locale={locale} series={groups} hidden={hidden} toggle={toggle} legend={legend && !!group} announce={announce} caption={caption} className={className} style={style} fref={fref} attrs={rest}
-      table={table}>
+      table={table} marks={shapes.map((s) => ({ shape: s }))}>
       <div ref={box} className="sg-chart__plot sg-scatter" tabIndex={0} role="img" aria-label={label}
         onPointerMove={onMove} onPointerDown={(e) => { tips.left(); onMove(e); }} onPointerLeave={(e) => hold.leave(e, () => { tips.left(); setActive(null); })} onBlur={() => setActive(null)}
         onKeyDown={(e) => { tips.keyed(e, active); setKbd(true); const order = byX(), at = active === null ? null : order.indexOf(active); plotKeys(e, order.length, at !== null && at >= 0 ? at : null, (n) => setActive(n === null ? null : order[n] ?? null)); }}>
@@ -1078,8 +1147,9 @@ export const ScatterChart = /* @__PURE__ */ forwardRef<HTMLElement, ScatterChart
             {/* the picked points last, over the rest: a hollow one (high contrast) would cover a picked one's centre */}
             {(picked.size ? [...plotted].sort((a, b) => +picked.has(name(a)) - +picked.has(name(b))) : plotted).map((i) => {
               if (!onShow(data[i])) return null;
-              const [cx, cy] = pos(i), on = picked.has(name(i));
-              return <circle key={i} data-pop data-i={i} className="sg-scatter__point" data-picked={on || undefined} data-active={active === i || undefined} cx={cx} cy={cy} r={on ? 6.5 : 5} style={{ '--_c': colorOf(data[i]) } as CSSProperties} />;
+              const [cx, cy] = pos(i), on = picked.has(name(i)), s = shapeOf(data[i]);
+              const own = { 'data-pop': true, 'data-i': i, className: 'sg-scatter__point', 'data-picked': on || undefined, 'data-active': active === i || undefined, style: { '--_c': colorOf(data[i]) } as CSSProperties };
+              return s === 'circle' ? <circle key={i} {...own} cx={cx} cy={cy} r={radiusOf(on, s)} /> : <path key={i} {...own} d={shapePath(s, cx, cy, radiusOf(on, s))} />;
             })}
             {G.labels.map((l) => <text key={`l${l.i}`} data-name className="sg-scatter__label" x={l.x} y={l.y} dy="0.35em" textAnchor={l.anchor} display={l.off ? 'none' : undefined}>{name(l.i)}</text>)}
           </g>
@@ -1091,7 +1161,10 @@ export const ScatterChart = /* @__PURE__ */ forwardRef<HTMLElement, ScatterChart
 });
 
 /* ------------------------------------------------------------------------------------------------ BarChart */
-export type BarChartProps = Omit<LineChartProps, 'area' | 'curve' | 'zero' | 'data' | 'height'> & {
+export type BarChartProps = Omit<LineChartProps, 'area' | 'curve' | 'zero' | 'data' | 'height' | 'series' | 'line'> & {
+  /** what to draw: each series' `key` in the data, its `label` (legend, tooltip, table) and `color` (default: the
+      theme's chart colours, in order) */
+  series: readonly ChartSeries[];
   /** one object per category, in order: its label under `x` and each series' value under the series' key; a value
       that is not a finite number (null, missing, NaN) draws no bar. Bars stand on a zero line: a negative value draws
       a bar below it (stacked, negative values stack down from zero and positive ones up), and the axis then reaches

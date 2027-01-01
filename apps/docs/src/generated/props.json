@@ -8327,10 +8327,17 @@
    },
    {
     "name": "series",
-    "type": "readonly ChartSeries[]",
+    "type": "readonly LineSeries[]",
     "required": true,
     "default": null,
-    "description": "What to draw: each series' `key` in the data, its `label` (legend, tooltip, table) and `color` (default: the theme's chart colours, in order)."
+    "description": "What to draw: each series' `key` in the data, its `label` (legend, tooltip, table), its `color` (default: the theme's chart colours, in order) and its `line`."
+   },
+   {
+    "name": "line",
+    "type": "LinePattern",
+    "required": false,
+    "default": null,
+    "description": "How every line is drawn, in every theme: 'solid', 'dashed', 'dotted', 'dash-dot', 'short-dash' or 'dash-dot-dot'; a series' own `line` comes first. Left out, lines are solid; when there are several, each of the first six has a pattern of its own in high contrast, forced colours and print. Lines given the same pattern differ by colour alone: they can look alike in print, in forced colours and to a reader who does not see the colours."
    },
    {
     "name": "area",
@@ -8470,10 +8477,17 @@
    },
    {
     "name": "groups",
-    "type": "readonly ChartSeries[]",
+    "type": "readonly ScatterGroup[]",
     "required": false,
     "default": null,
-    "description": "The groups, in legend order: `key` is a value of the `group` field, with its `label` and `color` (default: none: every point takes the first chart colour, and the tooltip names its group by the value)."
+    "description": "The groups, in legend order: `key` is a value of the `group` field, with its `label`, `color` and `shape` (default: none: every point takes the first chart colour, and the tooltip names its group by the value)."
+   },
+   {
+    "name": "shape",
+    "type": "PointShape",
+    "required": false,
+    "default": null,
+    "description": "What every point is drawn as: 'circle', 'square', 'triangle', 'diamond', 'cross' or 'triangle-down'; a group's own `shape` comes first. Left out, each of the first six groups has a shape of its own, and points without a group are circles. Groups given the same shape differ by colour alone: they can look alike in print, in forced colours and to a reader who does not see the colours."
    },
    {
     "name": "highlight",
@@ -8619,13 +8633,6 @@
     "description": "BCP 47 locale for the default number formats and the words the chart writes (default: the ThemeProvider's `locale`, else 'en-US')."
    },
    {
-    "name": "series",
-    "type": "readonly ChartSeries[]",
-    "required": true,
-    "default": null,
-    "description": "What to draw: each series' `key` in the data, its `label` (legend, tooltip, table) and `color` (default: the theme's chart colours, in order)."
-   },
-   {
     "name": "yFormat",
     "type": "(v: number) => string",
     "required": false,
@@ -8638,6 +8645,13 @@
     "required": false,
     "default": null,
     "description": "Writes the x labels (axis, tooltip, table; default: the label as it is in the data)."
+   },
+   {
+    "name": "series",
+    "type": "readonly ChartSeries[]",
+    "required": true,
+    "default": null,
+    "description": "What to draw: each series' `key` in the data, its `label` (legend, tooltip, table) and `color` (default: the theme's chart colours, in order)."
    },
    {
     "name": "data",
@@ -15901,6 +15915,18 @@
   "category": "data",
   "of": "ColumnChooser"
  },
+ "LinePattern": {
+  "kind": "alias",
+  "category": "data",
+  "description": "How a line is drawn: 'solid', or a pattern of dashes and dots.",
+  "definition": "type LinePattern = 'solid' | 'dashed' | 'dotted' | 'dash-dot' | 'short-dash' | 'dash-dot-dot'"
+ },
+ "PointShape": {
+  "kind": "alias",
+  "category": "data",
+  "description": "What a point is drawn as; a 'cross' stands upright, as a plus sign does.",
+  "definition": "type PointShape = 'circle' | 'square' | 'triangle' | 'diamond' | 'cross' | 'triangle-down'"
+ },
  "ChartSeries": {
   "kind": "type",
   "category": "data",
@@ -15926,6 +15952,78 @@
     "required": false,
     "default": null,
     "description": "Any CSS colour (default: the chart palette, in the series' order)."
+   }
+  ],
+  "inherits": []
+ },
+ "LineSeries": {
+  "kind": "type",
+  "category": "data",
+  "description": "A series of a LineChart: a ChartSeries and how its line is drawn.",
+  "props": [
+   {
+    "name": "key",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "In `series`, the field of each datum that holds this series' values; in a ScatterChart's `groups`, the value of the `group` field that puts a point in this group (`group=\"region\"`: a point { region: 'west' } is in the group whose key is 'west')."
+   },
+   {
+    "name": "label",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "Its name in the legend, the tooltip and screen-reader announcements."
+   },
+   {
+    "name": "color",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Any CSS colour (default: the chart palette, in the series' order)."
+   },
+   {
+    "name": "line",
+    "type": "LinePattern",
+    "required": false,
+    "default": null,
+    "description": "How its line is drawn, in every theme (default: the chart's `line`)."
+   }
+  ],
+  "inherits": []
+ },
+ "ScatterGroup": {
+  "kind": "type",
+  "category": "data",
+  "description": "A group of a ScatterChart: a ChartSeries and what its points are drawn as.",
+  "props": [
+   {
+    "name": "key",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "In `series`, the field of each datum that holds this series' values; in a ScatterChart's `groups`, the value of the `group` field that puts a point in this group (`group=\"region\"`: a point { region: 'west' } is in the group whose key is 'west')."
+   },
+   {
+    "name": "label",
+    "type": "string",
+    "required": true,
+    "default": null,
+    "description": "Its name in the legend, the tooltip and screen-reader announcements."
+   },
+   {
+    "name": "color",
+    "type": "string",
+    "required": false,
+    "default": null,
+    "description": "Any CSS colour (default: the chart palette, in the series' order)."
+   },
+   {
+    "name": "shape",
+    "type": "PointShape",
+    "required": false,
+    "default": null,
+    "description": "What its points are drawn as, in every theme (default: the chart's `shape`)."
    }
   ],
   "inherits": []
