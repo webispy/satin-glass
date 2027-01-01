@@ -97,9 +97,10 @@ const light = /* @__PURE__ */ (() => ({
   'glass-selection': rgba(p.iris[500], 0.14),
   'shadow-color': '18, 20, 44',
   'shadow-strength': '1',
-  /* data series, in order: hues spaced around the wheel and alternating light/dark, so neighbours differ in
-     both hue and lightness (and still separate for common colour-vision deficiencies); each ≥ 3:1 on surface */
-  'chart-1': p.iris[600], 'chart-2': p.teal[600], 'chart-3': p.coral[600], 'chart-4': p.azure[700], 'chart-5': p.orchid[600], 'chart-6': p.jade[700],
+  /* data series, in order: six hues, each at a step chosen for it, so that any two can be told apart with
+     full colour vision and with each of the three colour-vision deficiencies, and every one is ≥ 3:1 on the surface
+     (4.5:1 in high contrast). The build checks all fifteen pairs in every theme (#791, R-494) */
+  'chart-1': p.iris[600], 'chart-2': p.teal[800], 'chart-3': p.lime[600], 'chart-4': p.coral[800], 'chart-5': p.rose[500], 'chart-6': p.orchid[700],
   'chart-grid': rgba(p.slate[900], 0.08),
   ...scale('seq', [p.teal[200], p.teal[400], p.teal[600], p.teal[800], p.teal[950]], [p.slate[950], p.slate[950], '#000000', p.slate[50], p.slate[50]]),
   ...scale('div', [p.coral[700], p.coral[400], p.slate[100], p.azure[400], p.azure[700]], [p.slate[50], p.slate[950], p.slate[950], p.slate[950], p.slate[50]]),
@@ -160,7 +161,7 @@ const dark: Semantic = /* @__PURE__ */ (() => ({
   'glass-selection': rgba(p.iris[400], 0.24),
   'shadow-color': '0, 0, 0',
   'shadow-strength': '2.2',
-  'chart-1': p.iris[400], 'chart-2': p.teal[400], 'chart-3': p.coral[400], 'chart-4': p.azure[300], 'chart-5': p.orchid[400], 'chart-6': p.jade[300],
+  'chart-1': p.iris[400], 'chart-2': p.teal[500], 'chart-3': p.lime[300], 'chart-4': p.coral[500], 'chart-5': p.rose[300], 'chart-6': p.orchid[500],
   'chart-grid': 'rgba(255, 255, 255, 0.08)',
   ...scale('seq', [p.teal[900], p.teal[700], p.teal[500], p.teal[300], p.teal[100]], [p.slate[50], p.slate[50], p.slate[950], p.slate[950], p.slate[950]]),
   ...scale('div', [p.coral[200], p.coral[500], p.slate[800], p.azure[500], p.azure[200]], [p.slate[950], '#000000', p.slate[50], p.slate[950], p.slate[950]]),
@@ -186,7 +187,7 @@ const lightHc: Semantic = /* @__PURE__ */ (() => ({
   'glass-selection': 'transparent',   /* high contrast: the selection outline replaces the tint (8.2) */
   /* no highlight here (it is transparent): hover shades the solid fill toward the control's ink, so it stays opaque */
   'glass-hover-ink': '100%', 'glass-hover-amount': '6%',
-  'chart-1': p.iris[800], 'chart-2': p.teal[800], 'chart-3': p.coral[800], 'chart-4': p.azure[900], 'chart-5': p.orchid[800], 'chart-6': p.jade[900],
+  'chart-1': p.iris[600], 'chart-2': p.teal[900], 'chart-3': p.lime[700], 'chart-4': p.coral[900], 'chart-5': p.rose[600], 'chart-6': p.orchid[800],
   'chart-grid': rgba(p.slate[900], 0.22),
   ...scale('seq', [p.teal[200], p.teal[300], p.teal[400], p.teal[800], p.teal[950]], ['#000000', '#000000', '#000000', '#ffffff', '#ffffff']),
   ...scale('div', [p.coral[800], p.coral[400], p.slate[50], p.azure[400], p.azure[800]], ['#ffffff', '#000000', '#000000', '#000000', '#ffffff']),
@@ -210,7 +211,7 @@ const darkHc: Semantic = /* @__PURE__ */ (() => ({
   'glass-selection': 'transparent',   /* high contrast: the selection outline replaces the tint (8.2) */
   /* no highlight here (it is transparent): hover shades the solid fill toward the control's ink, so it stays opaque */
   'glass-hover-ink': '100%', 'glass-hover-amount': '6%',
-  'chart-1': p.iris[300], 'chart-2': p.teal[200], 'chart-3': p.coral[300], 'chart-4': p.azure[200], 'chart-5': p.orchid[300], 'chart-6': p.jade[200],
+  'chart-1': p.iris[400], 'chart-2': p.teal[500], 'chart-3': p.lime[200], 'chart-4': p.coral[500], 'chart-5': p.rose[300], 'chart-6': p.orchid[500],
   'chart-grid': 'rgba(255, 255, 255, 0.24)',
   ...scale('seq', [p.teal[900], p.teal[800], p.teal[400], p.teal[200], p.teal[50]], ['#ffffff', '#ffffff', '#000000', '#000000', '#000000']),
   ...scale('div', [p.coral[100], p.coral[400], p.slate[900], p.azure[400], p.azure[100]], ['#000000', '#000000', '#ffffff', '#000000', '#000000']),
