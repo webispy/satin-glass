@@ -4,6 +4,7 @@
 import { forwardRef, useEffect, useMemo, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import type { Placement } from '@satin-glass/core';
 import { chain, cx, dataAttrs, type DataAttributes, mergeRefs, popupLabel, startsWithTyped, useIsoLayoutEffect, useResettable, useStableId } from './utils';
+import { useShutWhenDisabled } from './fieldset';
 import { devWarn, useDevWarning } from './dev-warning';
 import { useFormField } from './form-field';
 import { Portal, useGlassLight } from './foundation';
@@ -154,13 +155,15 @@ export const Select = /* @__PURE__ */ forwardRef(function Select<T extends strin
   const pressingReset = useRef<() => boolean>(() => false);
   const { panel, mounted } = useAnchored(open, trigger.current, placement, () => { if (!pressingReset.current()) setOpen(false); }, null, { matchWidth: variant === 'field' });
 
+  const barred = useShutWhenDisabled(trigger, open, disabled, () => setOpen(false));
+
   const openAt = (i: number) => { setActive(i); setOpen(true); };
   /* a search lasts one opening: closing ends it, and opening by key or click starts none (only typing does) */
   const fresh = () => { typed.current.buf = ''; };
   useEffect(() => { if (!open) { fresh(); setKeys(false); } }, [open]);
   const choose = (i: number) => {
     const o = flat[i];
-    if (!o || o.disabled) return;
+    if (!o || o.disabled || barred()) return;
     devWarn(typed, 'Select', 'no onChange', () => value !== undefined && !onChange && o.value !== v && 'an option was chosen, but nothing changes: with `value`, give it an `onChange` that sets the value, or use `defaultValue`');
     setV(o.value); setOpen(false);
     /* Safari does not focus a button on click: make sure the select has focus after a choice, so the keyboard

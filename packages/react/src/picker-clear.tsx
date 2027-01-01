@@ -1,7 +1,6 @@
 /* The Clear button of the date and time pickers (#607 R-089). A picker's field is one button, so what empties it sits
    in the open panel: under a calendar, or at the start of the row with Cancel and Done. */
 import { useState } from 'react';
-import { useIsoLayoutEffect } from './utils';
 import { fallbackLang, isSupplied } from './messages';
 import type { Messages } from './words';
 import { Button } from './button';
@@ -15,11 +14,6 @@ export function useOffersClear(open: boolean, offers: boolean) {
   const next = { open, shows: open ? offers : at.shows };
   setAt(next);
   return next.shows;
-}
-/** A picker's field disabled while its panel is open: the panel closes, and what was being chosen goes with it. (What is
-    still pressed as the panel leaves is refused where it is taken) */
-export function useShutWhenDisabled(disabled: boolean | undefined, shut: () => void) {
-  useIsoLayoutEffect(() => { if (disabled) shut(); }, [disabled]);   // eslint-disable-line react-hooks/exhaustive-deps
 }
 /** `can`: there is a value now, and the picker still offers to clear it; when false, Clear is unavailable but keeps the
     focus */

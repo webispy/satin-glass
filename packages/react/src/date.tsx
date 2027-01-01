@@ -17,7 +17,8 @@ import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { IconButton } from './button';
 import { useLimitPress } from './limit-press';
-import { PickerClear, useOffersClear, useShutWhenDisabled } from './picker-clear';
+import { useShutWhenDisabled } from './fieldset';
+import { PickerClear, useOffersClear } from './picker-clear';
 import { Wheel, WheelGroup } from './wheel';
 import { WheelBesideCtx } from './wheel-shared';
 import { fallbackLang, isSupplied, useLocaleOf, useMessages } from './messages';
@@ -915,9 +916,9 @@ export const DatePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, DatePick
   const calendar = { min, max, isDateDisabled, weekStartsOn, defaultMonth, openTo, monthPicker };
   const [v, setV, resetV] = useDayValue(value, defaultValue, (d) => { if (d) onChange?.(d); else onClear?.(); });
   const [open, setOpen] = useState(false);
-  useShutWhenDisabled(disabled, () => setOpen(false));
   useToday();   /* written again when the time zone changes, so the field shows the day the form submits */
   const trigger = useRef<HTMLButtonElement>(null);
+  const barred = useShutWhenDisabled(trigger, open, disabled, () => setOpen(false));
   const triggerRef = useMemo(() => mergeRefs(ref, trigger), [ref]);
   const auto = useStableId('sg-date');
   const fid = id ?? auto;
@@ -952,8 +953,8 @@ export const DatePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, DatePick
   const names = n.panel(drawn);
   const contents = (mounted || at.sheet) && (
     <>
-      <Calendar {...calendar} locale={locale} value={v} onChange={(d) => { if (!disabled) setV(d); setOpen(false); }} />
-      {offersClear && <PickerClear row words={words} locale={locale} can={canClear} onClick={() => { setV(null); setOpen(false); }} />}
+      <Calendar {...calendar} locale={locale} value={v} onChange={(d) => { if (!barred()) setV(d); setOpen(false); }} />
+      {offersClear && <PickerClear row words={words} locale={locale} can={canClear} onClick={() => { if (!barred()) setV(null); setOpen(false); }} />}
     </>
   );
   return (
@@ -1221,8 +1222,8 @@ export const DateRangePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Dat
   const closing = useRef(0);
   const setOpen = (o: boolean | ((was: boolean) => boolean)) => { clearTimeout(closing.current); setOpenNow(o); };
   useEffect(() => () => clearTimeout(closing.current), []);
-  useShutWhenDisabled(disabled, () => setOpen(false));
   const trigger = useRef<HTMLButtonElement>(null);
+  const barred = useShutWhenDisabled(trigger, open, disabled, () => setOpen(false));
   const triggerRef = useMemo(() => mergeRefs(ref, trigger), [ref]);
   const auto = useStableId('sg-range');
   const fid = id ?? auto;
@@ -1260,9 +1261,9 @@ export const DateRangePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, Dat
     <>
       <PanelMonths.Provider value={range.months === 2 && roomy && !at.sheet ? 2 : 1}>
       <RangeCalendar key={opening} {...range} unit={unit} locale={locale} value={v}
-        onChange={(r) => { if (disabled) return; setV(r); clearTimeout(closing.current); closing.current = window.setTimeout(() => setOpenNow(false), timing.closeAfterChoice); /* let the band fill before it closes */ }} />
+        onChange={(r) => { if (barred()) return; setV(r); clearTimeout(closing.current); closing.current = window.setTimeout(() => setOpenNow(false), timing.closeAfterChoice); /* let the band fill before it closes */ }} />
       </PanelMonths.Provider>
-      {offersClear && <PickerClear row words={words} locale={locale} can={canClear} onClick={() => { setV(null); setOpen(false); }} />}
+      {offersClear && <PickerClear row words={words} locale={locale} can={canClear} onClick={() => { if (!barred()) setV(null); setOpen(false); }} />}
     </>
   );
   return (

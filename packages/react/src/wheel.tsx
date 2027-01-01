@@ -16,7 +16,8 @@ import { useFormField } from './form-field';
 import { Portal, useGlassLight, useTheme } from './foundation';
 import { glassClass } from './glass-class';
 import { Button } from './button';
-import { PickerClear, useOffersClear, useShutWhenDisabled } from './picker-clear';
+import { useShutWhenDisabled } from './fieldset';
+import { PickerClear, useOffersClear } from './picker-clear';
 import { onPanelTab, useAnchored } from './overlay-hooks';
 import { PickerSheet, usePresentation } from './picker-sheet';
 import { advanceLens, newLensState, SQUEEZE_W, type LensState } from './wheel-lens';
@@ -782,11 +783,11 @@ export const TimePicker = /* @__PURE__ */ forwardRef<HTMLButtonElement, TimePick
   const lightRef = useGlassLight();
   /* the draft as it opened: leaving without moving a wheel is not a choice (an empty field stays empty) */
   const opened = useRef<string | null>(null);
-  const commit = () => { flush(); const d = draftNow.current; if (d && d !== vs && !disabled) setV(d); setOpen(false); };
+  const commit = () => { flush(); const d = draftNow.current; if (d && d !== vs && !barred()) setV(d); setOpen(false); };
   const cancel = () => setOpen(false);
-  useShutWhenDisabled(disabled, cancel);
+  const barred = useShutWhenDisabled(trigger, open, disabled, cancel);
   /* at once: a wheel still turning is not landed first, and the draft goes with the panel */
-  const clear = () => { setV(null); setOpen(false); };
+  const clear = () => { if (!barred()) setV(null); setOpen(false); };
   const canClear = !!clearable && !disabled && vt != null, offersClear = useOffersClear(open, canClear);
   const leave = () => { flush(); if (draftNow.current !== opened.current) commit(); else cancel(); };
   /* set below, from the form side: a press on the form's reset button (the reset drops the draft) */

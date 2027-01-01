@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useRef, useState, type CSSProperties, type FocusEvent, type HTMLAttributes, type KeyboardEvent, type RefObject } from 'react';
 import { drag, loop, motionFor, prefersReducedMotion, Spring } from '@satin-glass/core';
 import { chain, cx, useMergedRefs, useIsoLayoutEffect, useLatest, useResettable } from './utils';
+import { watchFieldsets } from './fieldset';
 import { glassClass } from './glass-class';
 import { usePressReset } from './press-reset';
 import { decimals, stepFrom, validStep, entry } from './number-format';
@@ -49,9 +50,7 @@ function useBarred(field: RefObject<HTMLInputElement | null>, own: boolean | und
     if (!f) return;
     const read = () => setBarred(f.matches(':disabled'));
     read();
-    const seen = new MutationObserver(read);
-    for (let s = f.closest('fieldset'); s; s = s.parentElement?.closest('fieldset') ?? null) seen.observe(s, { attributes: true, attributeFilter: ['disabled'], childList: true });
-    return () => seen.disconnect();
+    return watchFieldsets(f, read);
   }, [own]);
   return barred;
 }

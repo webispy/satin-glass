@@ -1289,7 +1289,7 @@
    ]
   },
   "Calendar": {
-   "src": "date.tsx:157-712",
+   "src": "date.tsx:158-713",
    "category": "selection",
    "uses": [
     "ChevronDownIcon",
@@ -2539,7 +2539,7 @@
    ]
   },
   "Combobox": {
-   "src": "combobox.tsx:122-472",
+   "src": "combobox.tsx:123-477",
    "category": "selection",
    "uses": [
     "CheckIcon",
@@ -2564,6 +2564,8 @@
     "context:counted",
     "context:createContext",
     "elapsed:wordsLocale",
+    "fieldset:useShutWhenDisabled",
+    "fieldset:watchFieldsets",
     "form-field:blocking",
     "form-field:checks",
     "form-field:flush",
@@ -3605,7 +3607,7 @@
    ]
   },
   "DatePicker": {
-   "src": "date.tsx:907-989",
+   "src": "date.tsx:908-990",
    "category": "selection",
    "uses": [
     "Button",
@@ -3641,6 +3643,8 @@
     "date:ymd",
     "date:zone",
     "elapsed:wordsLocale",
+    "fieldset:useShutWhenDisabled",
+    "fieldset:watchFieldsets",
     "form-field:blocking",
     "form-field:checks",
     "form-field:flush",
@@ -3721,7 +3725,6 @@
     "overlay-hooks:wayBack",
     "picker-clear:PickerClear",
     "picker-clear:useOffersClear",
-    "picker-clear:useShutWhenDisabled",
     "picker-sheet:PHONE",
     "picker-sheet:PickerSheet",
     "picker-sheet:inModal",
@@ -3868,7 +3871,7 @@
    ]
   },
   "DateRangePicker": {
-   "src": "date.tsx:1192-1299",
+   "src": "date.tsx:1193-1300",
    "category": "selection",
    "uses": [
     "Button",
@@ -3909,6 +3912,8 @@
     "date:ymd",
     "date:zone",
     "elapsed:wordsLocale",
+    "fieldset:useShutWhenDisabled",
+    "fieldset:watchFieldsets",
     "form-field:blocking",
     "form-field:checks",
     "form-field:flush",
@@ -3989,7 +3994,6 @@
     "overlay-hooks:wayBack",
     "picker-clear:PickerClear",
     "picker-clear:useOffersClear",
-    "picker-clear:useShutWhenDisabled",
     "picker-sheet:PHONE",
     "picker-sheet:PickerSheet",
     "picker-sheet:inModal",
@@ -4133,7 +4137,7 @@
    ]
   },
   "DateTimePicker": {
-   "src": "datetime.tsx:209-442",
+   "src": "datetime.tsx:210-444",
    "category": "selection",
    "uses": [
     "Button",
@@ -4177,6 +4181,8 @@
     "datetime:toCivil",
     "datetime:write",
     "elapsed:wordsLocale",
+    "fieldset:useShutWhenDisabled",
+    "fieldset:watchFieldsets",
     "form-field:blocking",
     "form-field:checks",
     "form-field:flush",
@@ -4257,7 +4263,6 @@
     "overlay-hooks:wayBack",
     "picker-clear:PickerClear",
     "picker-clear:useOffersClear",
-    "picker-clear:useShutWhenDisabled",
     "picker-sheet:PHONE",
     "picker-sheet:PickerSheet",
     "picker-sheet:inModal",
@@ -8230,7 +8235,7 @@
    ]
   },
   "RangeCalendar": {
-   "src": "date.tsx:1064-1130",
+   "src": "date.tsx:1065-1131",
    "category": "selection",
    "uses": [
     "Calendar",
@@ -8917,7 +8922,7 @@
    ]
   },
   "Select": {
-   "src": "select.tsx:94-338",
+   "src": "select.tsx:95-341",
    "category": "selection",
    "uses": [
     "CheckIcon",
@@ -8956,6 +8961,8 @@
     "dev-warning:useDevWarning",
     "dev-warning:useSaid",
     "elapsed:wordsLocale",
+    "fieldset:useShutWhenDisabled",
+    "fieldset:watchFieldsets",
     "form-field:blocking",
     "form-field:checks",
     "form-field:flush",
@@ -9691,12 +9698,13 @@
    ]
   },
   "Slider": {
-   "src": "slider.tsx:63-347",
+   "src": "slider.tsx:62-346",
    "category": "controls",
    "uses": [],
    "usedBy": [],
    "consumers": [],
    "internals": [
+    "fieldset:watchFieldsets",
     "form-reset:FIELD",
     "form-reset:listen",
     "form-reset:native",
@@ -11822,7 +11830,7 @@
    ]
   },
   "TimePicker": {
-   "src": "wheel.tsx:748-876",
+   "src": "wheel.tsx:749-877",
    "category": "selection",
    "uses": [
     "Button",
@@ -11847,6 +11855,8 @@
     "date-format:FITS",
     "date-format:dateFormat",
     "elapsed:wordsLocale",
+    "fieldset:useShutWhenDisabled",
+    "fieldset:watchFieldsets",
     "form-field:blocking",
     "form-field:checks",
     "form-field:flush",
@@ -11924,7 +11934,6 @@
     "overlay-hooks:wayBack",
     "picker-clear:PickerClear",
     "picker-clear:useOffersClear",
-    "picker-clear:useShutWhenDisabled",
     "picker-sheet:PHONE",
     "picker-sheet:PickerSheet",
     "picker-sheet:inModal",
@@ -12076,7 +12085,7 @@
    ]
   },
   "TimeWheel": {
-   "src": "wheel.tsx:646-688",
+   "src": "wheel.tsx:647-689",
    "category": "selection",
    "uses": [
     "Wheel",
@@ -13076,7 +13085,7 @@
    ]
   },
   "Wheel": {
-   "src": "wheel.tsx:153-601",
+   "src": "wheel.tsx:154-602",
    "category": "selection",
    "uses": [
     "useControllable",
@@ -13166,7 +13175,7 @@
    ]
   },
   "WheelGroup": {
-   "src": "wheel.tsx:609-618",
+   "src": "wheel.tsx:610-619",
    "category": "selection",
    "uses": [],
    "usedBy": [
@@ -15483,49 +15492,49 @@
   "combobox.tsx": [
    {
     "name": "isGroup",
-    "lines": "89",
-    "owners": [
-     "Combobox"
-    ]
-   },
-   {
-    "name": "textOf",
     "lines": "90",
     "owners": [
      "Combobox"
     ]
    },
    {
-    "name": "norm",
+    "name": "textOf",
     "lines": "91",
     "owners": [
      "Combobox"
     ]
    },
    {
-    "name": "contains",
+    "name": "norm",
     "lines": "92",
     "owners": [
      "Combobox"
     ]
    },
    {
+    "name": "contains",
+    "lines": "93",
+    "owners": [
+     "Combobox"
+    ]
+   },
+   {
     "name": "Marked",
-    "lines": "94-118",
+    "lines": "95-119",
     "owners": [
      "Combobox"
     ]
    },
    {
     "name": "Values",
-    "lines": "120",
+    "lines": "121",
     "owners": [
      "Combobox"
     ]
    },
    {
     "name": "Combobox",
-    "lines": "122-472",
+    "lines": "123-477",
     "owners": [
      "Combobox"
     ]
@@ -16349,7 +16358,7 @@
   "date.tsx": [
    {
     "name": "ymd",
-    "lines": "32-35",
+    "lines": "33-36",
     "owners": [
      "Calendar",
      "DatePicker",
@@ -16359,7 +16368,7 @@
    },
    {
     "name": "day",
-    "lines": "36-37",
+    "lines": "37-38",
     "owners": [
      "Calendar",
      "DatePicker",
@@ -16369,7 +16378,7 @@
    },
    {
     "name": "addDays",
-    "lines": "38",
+    "lines": "39",
     "owners": [
      "Calendar",
      "RangeCalendar"
@@ -16377,35 +16386,35 @@
    },
    {
     "name": "addMonths",
-    "lines": "39-43",
+    "lines": "40-44",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "monthKey",
-    "lines": "44",
-    "owners": [
-     "Calendar"
-    ]
-   },
-   {
-    "name": "fromMonthKey",
     "lines": "45",
     "owners": [
      "Calendar"
     ]
    },
    {
-    "name": "sameMonth",
+    "name": "fromMonthKey",
     "lines": "46",
     "owners": [
      "Calendar"
     ]
    },
    {
+    "name": "sameMonth",
+    "lines": "47",
+    "owners": [
+     "Calendar"
+    ]
+   },
+   {
     "name": "dayWatchers",
-    "lines": "48-54",
+    "lines": "49-55",
     "owners": [
      "Calendar",
      "DatePicker",
@@ -16415,7 +16424,7 @@
    },
    {
     "name": "unwatchDay",
-    "lines": "55",
+    "lines": "56",
     "owners": [
      "Calendar",
      "DatePicker",
@@ -16425,7 +16434,7 @@
    },
    {
     "name": "watchDay",
-    "lines": "56-60",
+    "lines": "57-61",
     "owners": [
      "Calendar",
      "DatePicker",
@@ -16435,7 +16444,7 @@
    },
    {
     "name": "startDayWatch",
-    "lines": "61-76",
+    "lines": "62-77",
     "owners": [
      "Calendar",
      "DatePicker",
@@ -16445,7 +16454,7 @@
    },
    {
     "name": "zone",
-    "lines": "77-81",
+    "lines": "78-82",
     "owners": [
      "Calendar",
      "DatePicker",
@@ -16455,16 +16464,6 @@
    },
    {
     "name": "readZone",
-    "lines": "82",
-    "owners": [
-     "Calendar",
-     "DatePicker",
-     "DateRangePicker",
-     "RangeCalendar"
-    ]
-   },
-   {
-    "name": "todayNow",
     "lines": "83",
     "owners": [
      "Calendar",
@@ -16474,8 +16473,18 @@
     ]
    },
    {
+    "name": "todayNow",
+    "lines": "84",
+    "owners": [
+     "Calendar",
+     "DatePicker",
+     "DateRangePicker",
+     "RangeCalendar"
+    ]
+   },
+   {
     "name": "useToday",
-    "lines": "85-88",
+    "lines": "86-89",
     "owners": [
      "Calendar",
      "DatePicker",
@@ -16485,7 +16494,7 @@
    },
    {
     "name": "fromKey",
-    "lines": "89-90",
+    "lines": "90-91",
     "owners": [
      "Calendar",
      "DatePicker",
@@ -16495,15 +16504,6 @@
    },
    {
     "name": "keyOf",
-    "lines": "91",
-    "owners": [
-     "Calendar",
-     "DatePicker",
-     "RangeCalendar"
-    ]
-   },
-   {
-    "name": "dayOf",
     "lines": "92",
     "owners": [
      "Calendar",
@@ -16512,8 +16512,17 @@
     ]
    },
    {
+    "name": "dayOf",
+    "lines": "93",
+    "owners": [
+     "Calendar",
+     "DatePicker",
+     "RangeCalendar"
+    ]
+   },
+   {
     "name": "useDayValue",
-    "lines": "93-102",
+    "lines": "94-103",
     "owners": [
      "Calendar",
      "DatePicker"
@@ -16521,14 +16530,14 @@
    },
    {
     "name": "shownOnPage",
-    "lines": "103-110",
+    "lines": "104-111",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "PAIR_WIDTH",
-    "lines": "111-112",
+    "lines": "112-113",
     "owners": [
      "Calendar",
      "DateRangePicker"
@@ -16536,14 +16545,14 @@
    },
    {
     "name": "NO_MONTH",
-    "lines": "113-114",
+    "lines": "114-115",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "RangeContext",
-    "lines": "124",
+    "lines": "125",
     "owners": [
      "Calendar",
      "RangeCalendar"
@@ -16551,49 +16560,49 @@
    },
    {
     "name": "Calendar",
-    "lines": "157-712",
+    "lines": "158-713",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "holdsFocus",
-    "lines": "719-720",
+    "lines": "720-721",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "useGridKeys",
-    "lines": "721-775",
+    "lines": "722-776",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "GridCells",
-    "lines": "776-782",
+    "lines": "777-783",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "MonthGrid",
-    "lines": "783-793",
+    "lines": "784-794",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "YearGrid",
-    "lines": "794-847",
+    "lines": "795-848",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "CalendarIcon",
-    "lines": "903-905",
+    "lines": "904-906",
     "owners": [
      "DatePicker",
      "DateRangePicker"
@@ -16601,21 +16610,21 @@
    },
    {
     "name": "DatePicker",
-    "lines": "907-989",
+    "lines": "908-990",
     "owners": [
      "DatePicker"
     ]
    },
    {
     "name": "bandGeometry",
-    "lines": "991-1012",
+    "lines": "992-1013",
     "owners": [
      "Calendar"
     ]
    },
    {
     "name": "utcDay",
-    "lines": "1021-1022",
+    "lines": "1022-1023",
     "owners": [
      "DateRangePicker",
      "RangeCalendar"
@@ -16623,7 +16632,7 @@
    },
    {
     "name": "spanDays",
-    "lines": "1023",
+    "lines": "1024",
     "owners": [
      "DateRangePicker",
      "RangeCalendar"
@@ -16631,7 +16640,7 @@
    },
    {
     "name": "useRangeValue",
-    "lines": "1026-1033",
+    "lines": "1027-1034",
     "owners": [
      "DateRangePicker",
      "RangeCalendar"
@@ -16639,7 +16648,7 @@
    },
    {
     "name": "PanelMonths",
-    "lines": "1061-1062",
+    "lines": "1062-1063",
     "owners": [
      "DateRangePicker",
      "RangeCalendar"
@@ -16647,14 +16656,14 @@
    },
    {
     "name": "RangeCalendar",
-    "lines": "1064-1130",
+    "lines": "1065-1131",
     "owners": [
      "RangeCalendar"
     ]
    },
    {
     "name": "formatRange",
-    "lines": "1132-1136",
+    "lines": "1133-1137",
     "owners": [
      "Calendar",
      "DateRangePicker",
@@ -16663,7 +16672,7 @@
    },
    {
     "name": "DateRangePicker",
-    "lines": "1192-1299",
+    "lines": "1193-1300",
     "owners": [
      "DateRangePicker"
     ]
@@ -16688,126 +16697,126 @@
   "datetime.tsx": [
    {
     "name": "dayKey",
-    "lines": "38",
+    "lines": "39",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
     "name": "localDay",
-    "lines": "39-40",
+    "lines": "40-41",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
     "name": "keyOfDate",
-    "lines": "41",
+    "lines": "42",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
     "name": "FIRST_DAY,LAST_DAY",
-    "lines": "42-43",
+    "lines": "43-44",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
     "name": "RE",
-    "lines": "44",
+    "lines": "45",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
     "name": "daysIn",
-    "lines": "45-46",
+    "lines": "46-47",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
     "name": "parseDateTime",
-    "lines": "47-54",
+    "lines": "48-55",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
     "name": "civilKey",
-    "lines": "55",
-    "owners": [
-     "DateTimePicker"
-    ]
-   },
-   {
-    "name": "civilMin",
     "lines": "56",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
-    "name": "toCivil",
+    "name": "civilMin",
     "lines": "57",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
+    "name": "toCivil",
+    "lines": "58",
+    "owners": [
+     "DateTimePicker"
+    ]
+   },
+   {
     "name": "write",
-    "lines": "58-60",
+    "lines": "59-61",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
     "name": "allowed",
-    "lines": "68-76",
+    "lines": "69-77",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
     "name": "inside",
-    "lines": "77",
+    "lines": "78",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
     "name": "minuteRows",
-    "lines": "78-86",
+    "lines": "79-87",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
     "name": "nearest",
-    "lines": "87-100",
+    "lines": "88-101",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
     "name": "CalendarClockIcon",
-    "lines": "114-116",
+    "lines": "115-117",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
     "name": "SIDE_BY_SIDE",
-    "lines": "118-120",
+    "lines": "119-121",
     "owners": [
      "DateTimePicker"
     ]
    },
    {
     "name": "DateTimePicker",
-    "lines": "209-442",
+    "lines": "210-444",
     "owners": [
      "DateTimePicker"
     ]
@@ -17916,6 +17925,33 @@
     "lines": "377-388",
     "owners": [
      "EmptyState"
+    ]
+   }
+  ],
+  "fieldset.ts": [
+   {
+    "name": "watchFieldsets",
+    "lines": "6-12",
+    "owners": [
+     "Combobox",
+     "DatePicker",
+     "DateRangePicker",
+     "DateTimePicker",
+     "Select",
+     "Slider",
+     "TimePicker"
+    ]
+   },
+   {
+    "name": "useShutWhenDisabled",
+    "lines": "14-27",
+    "owners": [
+     "Combobox",
+     "DatePicker",
+     "DateRangePicker",
+     "DateTimePicker",
+     "Select",
+     "TimePicker"
     ]
    }
   ],
@@ -21695,17 +21731,7 @@
   "picker-clear.tsx": [
    {
     "name": "useOffersClear",
-    "lines": "9-18",
-    "owners": [
-     "DatePicker",
-     "DateRangePicker",
-     "DateTimePicker",
-     "TimePicker"
-    ]
-   },
-   {
-    "name": "useShutWhenDisabled",
-    "lines": "19-23",
+    "lines": "8-17",
     "owners": [
      "DatePicker",
      "DateRangePicker",
@@ -21715,7 +21741,7 @@
    },
    {
     "name": "PickerClear",
-    "lines": "24-29",
+    "lines": "18-23",
     "owners": [
      "DatePicker",
      "DateRangePicker",
@@ -22329,28 +22355,28 @@
   "select.tsx": [
    {
     "name": "ChevronsIcon",
-    "lines": "88-90",
+    "lines": "89-91",
     "owners": [
      "Select"
     ]
    },
    {
     "name": "isGroup",
-    "lines": "91",
-    "owners": [
-     "Select"
-    ]
-   },
-   {
-    "name": "textOf",
     "lines": "92",
     "owners": [
      "Select"
     ]
    },
    {
+    "name": "textOf",
+    "lines": "93",
+    "owners": [
+     "Select"
+    ]
+   },
+   {
     "name": "Select",
-    "lines": "94-338",
+    "lines": "95-341",
     "owners": [
      "Select"
     ]
@@ -22571,28 +22597,28 @@
   "slider.tsx": [
    {
     "name": "useBarred",
-    "lines": "39-57",
+    "lines": "40-56",
     "owners": [
      "Slider"
     ]
    },
    {
     "name": "KEYED_BUBBLE_MS",
-    "lines": "59-60",
+    "lines": "58-59",
     "owners": [
      "Slider"
     ]
    },
    {
     "name": "TOUCH_SLOP",
-    "lines": "61-62",
+    "lines": "60-61",
     "owners": [
      "Slider"
     ]
    },
    {
     "name": "Slider",
-    "lines": "63-347",
+    "lines": "62-346",
     "owners": [
      "Slider"
     ]
@@ -25674,14 +25700,14 @@
   "wheel.tsx": [
    {
     "name": "highContrastAt",
-    "lines": "28-34",
+    "lines": "29-35",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "GroupContext",
-    "lines": "71-74",
+    "lines": "72-75",
     "owners": [
      "Wheel",
      "WheelGroup"
@@ -25689,7 +25715,7 @@
    },
    {
     "name": "Lens",
-    "lines": "75",
+    "lines": "76",
     "owners": [
      "Wheel",
      "WheelGroup"
@@ -25697,98 +25723,98 @@
    },
    {
     "name": "lensStates",
-    "lines": "77-85",
+    "lines": "78-86",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "lensState",
-    "lines": "86-90",
+    "lines": "87-91",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "HOLD,MIN_HOLD,KNOCK_GAP",
-    "lines": "91",
+    "lines": "92",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "arm",
-    "lines": "91-100",
+    "lines": "92-101",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "tickLens",
-    "lines": "101-113",
+    "lines": "102-114",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "wake",
-    "lines": "114",
+    "lines": "115",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "turning",
-    "lines": "115-130",
+    "lines": "116-131",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "knock",
-    "lines": "131-139",
+    "lines": "132-140",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "letGo",
-    "lines": "140-145",
+    "lines": "141-146",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "sameRows",
-    "lines": "147-148",
+    "lines": "148-149",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "NONE",
-    "lines": "150-151",
+    "lines": "151-152",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "Wheel",
-    "lines": "153-601",
+    "lines": "154-602",
     "owners": [
      "Wheel"
     ]
    },
    {
     "name": "WheelGroup",
-    "lines": "609-618",
+    "lines": "610-619",
     "owners": [
      "WheelGroup"
     ]
    },
    {
     "name": "TimeDraft",
-    "lines": "643-644",
+    "lines": "644-645",
     "owners": [
      "TimePicker",
      "TimeWheel"
@@ -25796,28 +25822,28 @@
    },
    {
     "name": "TimeWheel",
-    "lines": "646-688",
+    "lines": "647-689",
     "owners": [
      "TimeWheel"
     ]
    },
    {
     "name": "ClockIcon",
-    "lines": "741-743",
+    "lines": "742-744",
     "owners": [
      "TimePicker"
     ]
    },
    {
     "name": "HOUR_STOP",
-    "lines": "745-746",
+    "lines": "746-747",
     "owners": [
      "TimePicker"
     ]
    },
    {
     "name": "TimePicker",
-    "lines": "748-876",
+    "lines": "749-877",
     "owners": [
      "TimePicker"
     ]
