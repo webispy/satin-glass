@@ -84,7 +84,8 @@ export type DrawerPlacement =
       /** the edge it comes in from: 'end' (default) or 'start' follow the writing direction; 'top' and 'bottom' span the
       full width */
       side?: 'start' | 'end';
-      /** the width of a start / end drawer: px or any CSS length */
+      /** the width of a start / end drawer: px or any CSS length (default 360). On a screen where it would leave less
+          than 44 px of page beside it, it takes the full width less its 12 px margins */
       width?: Length; height?: never })
   /** from the top or bottom edge, the full width; height default half the screen */
   | ({
