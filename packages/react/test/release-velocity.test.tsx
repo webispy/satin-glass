@@ -3,7 +3,7 @@ import { render, screen, act, waitFor, cleanup, fireEvent } from '@testing-libra
 import userEvent from '@testing-library/user-event';
 import { startTransition, useState } from 'react';
 import { timing, easing, springs, springEasing, springDuration } from '@satin-glass/core';
-import { exitEdge, swipeExit } from '../src/overlay-hooks';
+import { dragTo, exitEdge, swipeExit } from '../src/overlay-hooks';
 import { releaseSeed, resisted, stackSeeds } from '../src/utils';
 import { Sheet, Drawer } from '../src';
 
@@ -70,7 +70,7 @@ describe('exitEdge after a swipe: the distance left is signed along the way out'
     if (x) this.m41 = +x[1]; if (y) this.m42 = +y[1]; } }
   const run = (at: string, offscreen: string, velocity: { x: number; y: number }) => {
     const p = document.createElement('div'); document.body.appendChild(p);
-    p.style.transform = at;   /* where the drag left it */
+    dragTo(p, at);   /* where the drag left it */
     const calls: KeyframeAnimationOptions[] = [];
     p.animate = ((_k: Keyframe[], o: KeyframeAnimationOptions) => { calls.push(o); return { finished: Promise.resolve(), cancel() {}, effect: null, playState: 'finished' } as unknown as Animation; }) as typeof p.animate;
     exitEdge(p, offscreen, timing.sheetOut, { velocity });

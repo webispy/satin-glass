@@ -126,27 +126,46 @@ export function track(p: HTMLElement, a: Animation): Animation {
 }
 /* opacity: null when the panel's own animations were not fading it (an app's opacity is the app's) */
 type Drawn = { transform: string; opacity: number | null };
-const fades = (a: Animation) => !!(a.effect as KeyframeEffect | null)?.getKeyframes?.().some((k) => 'opacity' in k);
+const sets = (a: Animation, what: string) => !!(a.effect as KeyframeEffect | null)?.getKeyframes?.().some((k) => what in k);
+const fades = (a: Animation) => sets(a, 'opacity'), moves = (a: Animation) => sets(a, 'transform');
+/* the panels whose inline transform is a drag's (`dragTo`): any other is the app's, and stays */
+const dragged = new WeakSet<HTMLElement>();
+/** Puts the panel where a drag has it; '' lets go of it. */
+export function dragTo(p: HTMLElement, transform: string): void { if (transform) dragged.add(p); else dragged.delete(p); p.style.transform = transform; }
+/* the panels last moved as an edge panel. Moved to the centre since (the window widened across 900 px), how far they
+   had slid means nothing there: `centre` lets go of it */
+const edged = new WeakSet<HTMLElement>();
 /* Where the panel is drawn, when its own animations run (or hold an exit's end) or a drag's last transform is left
    inline; those are stopped and cleared, so what comes next starts from there. Null: it is at rest. Re-opened while
    the exit still ran, the exit's held end (fill: 'both') used to apply again once the entrance let go, leaving the
    open panel offscreen, or transparent after reduced motion's fade; and a swipe's inline transform held it part way. */
-function takeOver(p: HTMLElement): Drawn | null {
+function takeOver(p: HTMLElement, centre = false): Drawn | null {
   const own = [...(moving.get(p) ?? [])].filter((a) => a.playState !== 'idle');   /* idle: cancelled (by a drag too) */
-  if (!own.length && !p.style.transform) return null;
+  const slid = dragged.has(p) && !!p.style.transform, moved = centre && (slid || edged.has(p));
+  dragged.delete(p);
+  if (centre) edged.delete(p); else edged.add(p);
+  if (!own.length && !slid) return null;
   const cs = getComputedStyle(p), o = parseFloat(cs.opacity);
-  const at = { transform: cs.transform || 'none', opacity: own.some(fades) && Number.isFinite(o) ? o : null };
+  /* a transform none of them was moving (reduced motion only fades) is the app's */
+  const at = { transform: !moved && (slid || own.some(moves)) ? cs.transform || 'none' : 'none', opacity: own.some(fades) && Number.isFinite(o) ? o : null };
   own.forEach((a) => a.cancel());
   moving.delete(p);
-  p.style.transform = '';
+  if (slid) p.style.transform = '';
   return at;
 }
 const done = (a: Animation) => a.finished.then(() => undefined, () => undefined);
+/* reduced motion, at the edge and in the centre: a fade in place. Leaving, it fades where it was caught */
+const fadeIn = (p: HTMLElement, from: number) => done(track(p, play(p, [{ opacity: from }, { opacity: 1 }], { duration: timing.appear, fill: 'backwards' })));
+function fadeOut(p: HTMLElement, at: Drawn | null, scrim: HTMLElement | null): Promise<void> {
+  scrimOut(scrim, timing.leave, 'linear');
+  const there = at && at.transform !== 'none' ? { transform: at.transform } : {};
+  return done(track(p, play(p, [{ opacity: at?.opacity ?? 1, ...there }, { opacity: 0, ...there }], { duration: timing.leave, fill: 'both' })));
+}
 /** An edge panel's entrance: from `offscreen`, or re-opened mid-exit from where it is, the transform on `spring` (a
     panel caught part faded comes back to full on the way). Reduced motion: a fade in, from its opacity. */
 export function enterEdge(p: HTMLElement, offscreen: string, spring: SpringName | SpringParams): Promise<void> {
   const at = takeOver(p), from = at ? at.opacity ?? 1 : 0;
-  if (prefersReducedMotion(p)) return done(track(p, play(p, [{ opacity: from }, { opacity: 1 }], { duration: timing.appear, fill: 'backwards' })));
+  if (prefersReducedMotion(p)) return fadeIn(p, from);
   if (at && from < 1) track(p, play(p, [{ opacity: from }, { opacity: 1 }], { duration: timing.appear, fill: 'backwards' }));
   return done(track(p, animate(p, [{ transform: at ? at.transform : offscreen }, { transform: 'none' }], spring)));
 }
@@ -174,20 +193,17 @@ const shiftOf = (t: string) => { try { const m = new DOMMatrixReadOnly(t === 'no
     there or beyond, it is done there. Reduced motion: a fade out where it is (a swipe's release point too). */
 export function exitEdge(p: HTMLElement, offscreen: string, ms: number, swipe?: SwipeRelease, scrim: HTMLElement | null = null): Promise<void> {
   const at = takeOver(p);
-  if (prefersReducedMotion(p)) {
-    scrimOut(scrim, timing.leave, 'linear');
-    if (at && at.transform !== 'none') p.style.transform = at.transform;   /* cleared by the next takeover */
-    return done(track(p, play(p, [{ opacity: at?.opacity ?? 1 }, { opacity: 0 }], { duration: timing.leave, fill: 'both' })));
-  }
+  if (prefersReducedMotion(p)) return fadeOut(p, at, scrim);
   const o = at?.opacity ?? null, held = o !== null && o < 1 ? { opacity: o } : {};
   const from = at ? at.transform : 'none';
   let t: { duration: number; easing: string } | null = null;
   if (swipe) {
     /* where offscreen is, in px from rest: set for a moment and read back (once per swipe); the way out is that
        direction, and what is left is measured along it, signed */
+    const own = p.style.transform;
     p.style.transform = offscreen;
     const a = shiftOf(from), b = shiftOf(getComputedStyle(p).transform);
-    p.style.transform = '';
+    p.style.transform = own;
     const len = Math.hypot(b.x, b.y);
     if (len > 0) {
       const ux = b.x / len, uy = b.y / len;
@@ -197,22 +213,33 @@ export function exitEdge(p: HTMLElement, offscreen: string, ms: number, swipe?: 
   scrimOut(scrim, t?.duration ?? ms, t?.easing ?? easing.exit);
   return done(track(p, play(p, [{ transform: from, ...held }, { transform: offscreen, ...held }], { duration: t?.duration ?? ms, easing: t?.easing ?? easing.exit, fill: 'both' })));
 }
-/** The same panels where a wide screen has them in the centre (the ActionSheet, #922): they grow in place as a centred
-    Sheet does (bloomIn from 0.94, as far as the motion personality goes, and bloomOut to 0.96), but as motions of the
-    panel's own, so that one turned round part way goes on from where it is. `moved`: an exit taken over from the
-    bottom edge's as the window widened: the panel is in the centre already, and fades there from as faint as it was,
-    without the slide it had begun, which would run back up. Reduced motion: the edge panels' fades. */
-export function enterCentre(p: HTMLElement): Promise<void> {
-  if (prefersReducedMotion(p)) return enterEdge(p, 'none', 'bouncy');
-  const at = takeOver(p), from = at ? at.opacity ?? 1 : 0, reach = 0.45 + 0.55 * (motionFor(p).squash / 0.14);
+/** A panel in the centre (a Dialog, and on a wide screen a Sheet and an ActionSheet, #922): it grows in place from
+    `small`, as far as the motion personality goes, and leaves to 0.96, both as motions of the panel's own (#929),
+    so that one turned round part way goes on from where it is. Moved there from the edge part way (the window widened), it
+    drops the slide, which would run back. Reduced motion: the edge panels' fades. */
+export function enterCentre(p: HTMLElement, small = 0.94): Promise<void> {
+  const at = takeOver(p, true), from = at ? at.opacity ?? 1 : 0;
+  if (prefersReducedMotion(p)) return fadeIn(p, from);
+  const reach = 0.45 + 0.55 * (motionFor(p).squash / 0.14);
   if (from < 1) track(p, play(p, [{ opacity: from }, { opacity: 1 }], { duration: 120 * (1 - from), easing: 'linear', fill: 'backwards' }));
-  return done(track(p, animate(p, [{ transform: at ? at.transform : `scale(${(1 - 0.06 * reach).toFixed(3)})` }, { transform: 'none' }], 'bouncy')));
+  return done(track(p, animate(p, [{ transform: at ? at.transform : `scale(${(1 - (1 - small) * reach).toFixed(3)})` }, { transform: 'none' }], 'bouncy')));
 }
-export function exitCentre(p: HTMLElement, scrim: HTMLElement | null, moved = false): Promise<void> {
-  if (prefersReducedMotion(p)) return exitEdge(p, 'none', timing.fold, undefined, scrim);
-  const at = takeOver(p);
+export function exitCentre(p: HTMLElement, scrim: HTMLElement | null): Promise<void> {
+  const at = takeOver(p, true);
+  if (prefersReducedMotion(p)) return fadeOut(p, at, scrim);
   scrimOut(scrim, timing.fold, easing.fold);
-  return done(track(p, play(p, [{ transform: (!moved && at?.transform) || 'none', opacity: at?.opacity ?? 1 }, { transform: 'scale(0.96)', opacity: 0 }], { duration: timing.fold, easing: easing.fold, fill: 'both' })));
+  return done(track(p, play(p, [{ transform: at?.transform ?? 'none', opacity: at?.opacity ?? 1 }, { transform: 'scale(0.96)', opacity: 0 }], { duration: timing.fold, easing: easing.fold, fill: 'both' })));
+}
+/** From 900 px a Sheet and an ActionSheet are in the centre */
+export const wideScreen = () => (typeof matchMedia === 'function' ? matchMedia('(min-width: 900px)') : null);
+/** The exit of a panel at the edge on a narrow screen and in the centre of a wide one. The window taken across 900 px on
+    the way out, its place changes at once, and it leaves as it does from there (`leave`, called again): the slide, from
+    the centre, would end with part of it still on the screen. Gone when the last of them ends. */
+export async function exitAcross(p: HTMLElement, out: Promise<void>, leave: () => Promise<void>): Promise<void> {
+  const screen = wideScreen(), crossed = () => { if (p.isConnected) out = leave(); };
+  screen?.addEventListener?.('change', crossed);
+  for (let was; was !== out;) { was = out; await was; }
+  screen?.removeEventListener?.('change', crossed);
 }
 /** The release of the swipe that asked an edge panel to close, for that close's exit only. `arm` it as the drag lets
     go, before onClose('swipe'), with where the drag began (its pointerdown's target). It is captured when the close
