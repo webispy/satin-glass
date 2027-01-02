@@ -20,6 +20,7 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 import { chain, cx, dataAttrs, type DataAttributes, mergeRefs, useClient, useControllable, type UseList, useIsoLayoutEffect, useLatest, useStableId, type Tone } from './utils';
+import { useShutWhenDisabled, watchFieldsets } from './fieldset';
 import { useDevWarning } from './dev-warning';
 import { Tooltip } from './feedback';
 import { Skeleton } from './skeleton';
@@ -460,27 +461,32 @@ function ResizeGrip({ label, open, on, onPress }: { label: string; open: boolean
   useIsoLayoutEffect(() => {
     const g = el.current;
     if (!g) return;
-    let live = false, by = {};
+    let live = false, gone = false, by = {};
+    const barred = () => g.matches(':disabled');
     const stop = () => { live = false; removeEventListener('keydown', esc, true); };
     const off = drag(g, {
       axis: 'x', threshold: 2,
-      start: () => { dragged.current = false; },
+      start: () => { dragged.current = false; return barred() ? false : undefined; },
       move: ({ dx, event }) => {
         if (!live) {
           /* a finger's press wanders more than a mouse's */
           if (event.pointerType === 'touch' && Math.abs(dx) < 6) return;
           dragged.current = true;
           if (!h.current.start(by = {})) return;
+          /* what the start drew may have disabled the grip, or taken it away */
+          if (gone || barred()) { h.current.drop(by); off.cancel(); return; }
           live = true;
           addEventListener('keydown', esc, true);
         }
         h.current.move(by, dx);
       },
       /* let go where the last move did not reach: there */
-      end: ({ dx }, cancelled) => { if (!live) return; if (!cancelled) h.current.move(by, dx); stop(); h.current.end(by, cancelled); },
+      end: ({ dx }, cancelled) => { if (!live) return; const no = cancelled || barred(); if (!no) h.current.move(by, dx); stop(); h.current.end(by, no); },
     });
     const esc = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape' && h.current.holds(by)) { e.preventDefault(); e.stopPropagation(); off.cancel(); } };
-    return () => { off(); if (live) { stop(); h.current.drop(by); } };
+    /* a fieldset round the table disabled from the press on ends it as cancelled, whatever comes after */
+    const unwatch = watchFieldsets(g, () => { if (barred()) off.cancel(); });
+    return () => { gone = true; unwatch(); off(); if (live) { stop(); h.current.drop(by); } };
   }, []);
   return <button ref={el} type="button" className="sg-table__resize" tabIndex={-1} aria-label={label} aria-haspopup="dialog" aria-expanded={open} data-sg-nodrag=""
     onClick={(e) => { if (dragged.current && e.detail > 0) { dragged.current = false; return; } onPress(e.currentTarget); }} />;
@@ -1318,6 +1324,14 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
   /* the panel goes with its column */
   const edited = editor && cols.find((c) => c.key === editor.key && c.resizable);
   useEffect(() => { if (editor && !edited) setEditor(null); }, [editor, edited]);
+  /* the panel is out of the table, and so of a fieldset round it: what disables the grip it was opened from ends it */
+  const grip = useRef<HTMLButtonElement | null>(null);
+  useShutWhenDisabled(grip, !!edited, undefined, () => setEditor(null));
+  /* (a grip replaced with its header tells nothing any more: the one the column has now does) */
+  const barred = (c: Column<T>) => {
+    const g = grip.current?.isConnected ? grip.current : cellEl(-1, cols.indexOf(c) + U)?.querySelector(':scope > .sg-table__resize');
+    return !g || g.matches(':disabled');
+  };
 
   /* ---- header */
   const sortIcon = (c: Column<T>) => {
@@ -1365,7 +1379,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
         style={resizable ? { ...cellStyle(colIdx, c), zIndex: headZ(colIdx) } : cellStyle(colIdx, c)}>
         {c.meter?.secondary && alignOf(c) === 'end'
           ? <span className="sg-table__meter-head" style={w === undefined ? undefined : ({ '--_mt-b': `${w}px` } as CSSProperties)}>{placed}</span> : placed}
-        {c.resizable && <ResizeGrip label={t.resizeColumn(headerTextOf(c, c.key))} open={editor?.key === c.key} on={gripDrag(c, colIdx)} onPress={(el) => setEditor((was) => (was?.key === c.key ? null : { key: c.key, el: el.closest('th')! }))} />}
+        {c.resizable && <ResizeGrip label={t.resizeColumn(headerTextOf(c, c.key))} open={editor?.key === c.key} on={gripDrag(c, colIdx)} onPress={(el) => { grip.current = el; setEditor((was) => (was?.key === c.key ? null : { key: c.key, el: el.closest('th')! })); }} />}
       </th>
     );
   };
@@ -1669,7 +1683,7 @@ export const DataTable = /* @__PURE__ */ forwardRef(function DataTable<T>({
           pointer at every step */}
       <Popover open={!!edited} onClose={() => setEditor(null)} anchor={editor?.el ?? null} placement="bottom-start" aria-label={name} width={248} className="sg-table__widths">
         {edited && <WidthPanel name={name} locale={locale} value={editedW} cell={editor!.el} read={() => readWidths().pins[edited.key]} min={minOf(edited)} words={t} langOf={langOf}
-          onWidth={(w) => resizeTo(edited, w)} onReset={Object.keys(set).length ? () => setWidths({}) : undefined} />}
+          onWidth={(w) => { if (!barred(edited)) resizeTo(edited, w); }} onReset={Object.keys(set).length ? () => { if (!barred(edited)) setWidths({}); } : undefined} />}
       </Popover>
     </>
   );
@@ -1707,12 +1721,14 @@ export const ColumnChooser = /* @__PURE__ */ forwardRef(function ColumnChooser<T
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
   const btnRef = useMemo(() => mergeRefs(ref, btn), [ref]);
+  const barred = useShutWhenDisabled(btn, open, rest.disabled, () => setOpen(false));
   const can = (c: Column<T>) => c.hideable ?? !c.sticky;
   /* as the table reads them: a column that cannot be hidden here and is hidden all the same (the app's doing, or it was
      hidden before it was frozen) is not shown, and can be put back */
   const off = new Set(hidden.filter((k) => columns.some((c) => c.key === k)));
   const shown = columns.length - off.size;
   const set = (keys: string[], show: boolean) => {
+    if (barred()) return;
     const next = new Set(off);
     for (const k of keys) show ? next.delete(k) : next.add(k);
     /* never hide everything: keep the first of these on if nothing else would show */
@@ -1760,7 +1776,7 @@ export const ColumnChooser = /* @__PURE__ */ forwardRef(function ColumnChooser<T
         })}
         {off.size > 0 && (
           <div className="sg-colchooser__foot">
-            <Button size="sm" variant="plain" onClick={() => onHiddenChange([])} lang={lang(labels.showAll, t, 'showAll')}>{labels.showAll ?? t.showAll}</Button>
+            <Button size="sm" variant="plain" onClick={() => { if (!barred()) onHiddenChange([]); }} lang={lang(labels.showAll, t, 'showAll')}>{labels.showAll ?? t.showAll}</Button>
           </div>
         )}
       </Popover>

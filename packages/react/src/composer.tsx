@@ -272,7 +272,8 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
     if (composing.current) { pending.current ??= {}; return; }
     cancelPending();
     const now = el.value;
-    if (!canSend(now)) return;
+    /* (a fieldset round it disables the field too, and only the element says so) */
+    if (!canSend(now) || barred()) return;
     /* a form reset not followed yet: the text may read the same and mean another person */
     onSend(now, (value === undefined && resetDone() ? null : plug.current?.tokens()) ?? []);
     /* after a normal return only: a throw keeps the draft */
@@ -369,9 +370,11 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
 
   /* ---- files: pasted into the field, dropped on the composer ---- */
   const takesFiles = Boolean(onFiles) && !disabled;
+  /* a fieldset round it disables the field, not the card that files are dropped on */
+  const barred = () => !!area.current?.matches(':disabled');
   const paste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
     onPaste?.(e);
-    if (e.defaultPrevented || !takesFiles) return;
+    if (e.defaultPrevented || !takesFiles || barred()) return;
     const files = Array.from(e.clipboardData?.files ?? []);
     if (!files.length) return;
     const types = Array.from(e.clipboardData.types);
@@ -396,9 +399,10 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
     return () => { document.removeEventListener('drop', endDrag, true); document.removeEventListener('dragend', endDrag, true); };
   }, [over]);
   const drag = {
-    onDragEnter: (e: DragEvent<HTMLDivElement>) => { if (!carriesFiles(e)) return; depth.current++; setOver(true); if (takesFiles) e.preventDefault(); },
+    onDragEnter: (e: DragEvent<HTMLDivElement>) => { if (!carriesFiles(e) || barred()) return; depth.current++; setOver(true); if (takesFiles) e.preventDefault(); },
     onDragOver: (e: DragEvent<HTMLDivElement>) => {
       if (!carriesFiles(e)) return;
+      if (barred()) { endDrag(); return; }
       if (!over) { depth.current = Math.max(depth.current, 1); setOver(true); }
       if (takesFiles) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; }
     },
@@ -407,7 +411,7 @@ export const Composer = /* @__PURE__ */ forwardRef<HTMLTextAreaElement, Composer
       if (!carriesFiles(e)) return;
       endDrag();
       /* a drop something inside has handled (a control in a slot, the app's own onDrop on the field) is its own */
-      if (!takesFiles || e.defaultPrevented) return;
+      if (!takesFiles || barred() || e.defaultPrevented) return;
       const files = Array.from(e.dataTransfer.files);
       /* an empty files list with file-kind items still goes to the app, which may read the entries; with neither,
          nothing is taken, and the drop is left to the browser */

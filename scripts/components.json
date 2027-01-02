@@ -2490,7 +2490,7 @@
    ]
   },
   "ColumnChooser": {
-   "src": "table.tsx:1704-1769",
+   "src": "table.tsx:1718-1785",
    "category": "data",
    "uses": [
     "Button",
@@ -2506,6 +2506,8 @@
     "context:counted",
     "context:createContext",
     "elapsed:wordsLocale",
+    "fieldset:useShutWhenDisabled",
+    "fieldset:watchFieldsets",
     "messages:useLocaleOf",
     "messages:useMessages",
     "messages:useWordLang",
@@ -2518,6 +2520,7 @@
     "utils:idSafe",
     "utils:mergeRefs",
     "utils:refInProps",
+    "utils:useIsoLayoutEffect",
     "utils:useStableId",
     "words:cached",
     "words:en",
@@ -2799,7 +2802,7 @@
    ]
   },
   "Composer": {
-   "src": "composer.tsx:219-1411",
+   "src": "composer.tsx:219-1415",
    "category": "data",
    "uses": [
     "Button",
@@ -3010,7 +3013,7 @@
    ]
   },
   "ComposerSuggestions": {
-   "src": "composer-suggestions.tsx:88-423",
+   "src": "composer-suggestions.tsx:89-425",
    "category": "data",
    "uses": [
     "Portal",
@@ -3047,6 +3050,8 @@
     "context:counted",
     "context:createContext",
     "elapsed:wordsLocale",
+    "fieldset:useShutWhenDisabled",
+    "fieldset:watchFieldsets",
     "glass-class:glassClass",
     "messages:useLocaleOf",
     "messages:useMessages",
@@ -3359,7 +3364,7 @@
    "suites": []
   },
   "DataTable": {
-   "src": "table.tsx:518-1676",
+   "src": "table.tsx:524-1690",
    "category": "data",
    "uses": [
     "Button",
@@ -3412,6 +3417,8 @@
     "elapsed:newFold",
     "elapsed:settleFold",
     "elapsed:wordsLocale",
+    "fieldset:useShutWhenDisabled",
+    "fieldset:watchFieldsets",
     "inert:INERT",
     "inert:inertValue",
     "messages:useLocaleOf",
@@ -7409,7 +7416,7 @@
    ]
   },
   "NumberField": {
-   "src": "number.tsx:98-374",
+   "src": "number.tsx:98-376",
    "category": "controls",
    "uses": [
     "useLocale"
@@ -15624,70 +15631,70 @@
   "composer-suggestions.tsx": [
    {
     "name": "copy",
-    "lines": "73",
+    "lines": "74",
     "owners": [
      "ComposerSuggestions"
     ]
    },
    {
     "name": "KINDS",
-    "lines": "74-76",
+    "lines": "75-77",
     "owners": [
      "ComposerSuggestions"
     ]
    },
    {
     "name": "kindOf",
-    "lines": "77",
-    "owners": [
-     "ComposerSuggestions"
-    ]
-   },
-   {
-    "name": "sameTokens",
     "lines": "78",
     "owners": [
      "ComposerSuggestions"
     ]
    },
    {
+    "name": "sameTokens",
+    "lines": "79",
+    "owners": [
+     "ComposerSuggestions"
+    ]
+   },
+   {
     "name": "focused",
-    "lines": "79-80",
+    "lines": "80-81",
     "owners": [
      "ComposerSuggestions"
     ]
    },
    {
     "name": "BLEED",
-    "lines": "81",
-    "owners": [
-     "ComposerSuggestions"
-    ]
-   },
-   {
-    "name": "COPIED",
     "lines": "82",
     "owners": [
      "ComposerSuggestions"
     ]
    },
    {
+    "name": "COPIED",
+    "lines": "83",
+    "owners": [
+     "ComposerSuggestions"
+    ]
+   },
+   {
     "name": "NARROW",
-    "lines": "83-84",
+    "lines": "84-85",
     "owners": [
      "ComposerSuggestions"
     ]
    },
    {
     "name": "LIST",
-    "lines": "85-86",
+    "lines": "86-87",
     "owners": [
      "ComposerSuggestions"
     ]
    },
    {
     "name": "ComposerSuggestions",
-    "lines": "88-423",
+    "lines": "89-425",
     "owners": [
      "ComposerSuggestions"
     ]
@@ -15866,7 +15873,7 @@
    },
    {
     "name": "Composer",
-    "lines": "219-1411",
+    "lines": "219-1415",
     "owners": [
      "Composer"
     ]
@@ -18025,7 +18032,10 @@
     "name": "watchFieldsets",
     "lines": "6-12",
     "owners": [
+     "ColumnChooser",
      "Combobox",
+     "ComposerSuggestions",
+     "DataTable",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -18038,7 +18048,10 @@
     "name": "useShutWhenDisabled",
     "lines": "14-27",
     "owners": [
+     "ColumnChooser",
      "Combobox",
+     "ComposerSuggestions",
+     "DataTable",
      "DatePicker",
      "DateRangePicker",
      "DateTimePicker",
@@ -20321,7 +20334,7 @@
    },
    {
     "name": "NumberField",
-    "lines": "98-374",
+    "lines": "98-376",
     "owners": [
      "NumberField"
     ]
@@ -23662,154 +23675,154 @@
   "table.tsx": [
    {
     "name": "ROW_H",
-    "lines": "332",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "WIDTH_STEP",
     "lines": "333",
     "owners": [
      "DataTable"
     ]
    },
    {
-    "name": "FOCUSABLE",
+    "name": "WIDTH_STEP",
     "lines": "334",
     "owners": [
      "DataTable"
     ]
    },
    {
+    "name": "FOCUSABLE",
+    "lines": "335",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
     "name": "COMPOSITE",
-    "lines": "335-338",
+    "lines": "336-339",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "KEEPS_KEYS",
-    "lines": "339-340",
+    "lines": "340-341",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "UNSTOPPED",
-    "lines": "341-343",
+    "lines": "342-344",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "CELL",
-    "lines": "344-345",
+    "lines": "345-346",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "GRID",
-    "lines": "346-347",
+    "lines": "347-348",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "GROUP_BOXES",
-    "lines": "348",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "INNER_TABBABLE",
     "lines": "349",
     "owners": [
      "DataTable"
     ]
    },
    {
+    "name": "INNER_TABBABLE",
+    "lines": "350",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
     "name": "NO_KEYS",
-    "lines": "351-352",
+    "lines": "352-353",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "NO_WIDTHS",
-    "lines": "353",
-    "owners": [
-     "DataTable"
-    ]
-   },
-   {
-    "name": "NONE_OPEN",
     "lines": "354",
     "owners": [
      "DataTable"
     ]
    },
    {
-    "name": "DETAIL_CELL,BAND_CELL",
+    "name": "NONE_OPEN",
     "lines": "355",
     "owners": [
      "DataTable"
     ]
    },
    {
+    "name": "DETAIL_CELL,BAND_CELL",
+    "lines": "356",
+    "owners": [
+     "DataTable"
+    ]
+   },
+   {
     "name": "detailOf",
-    "lines": "356-357",
+    "lines": "357-358",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "useControlsIn",
-    "lines": "358-370",
+    "lines": "359-371",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "GroupLabel",
-    "lines": "371-376",
+    "lines": "372-377",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "DetailRow",
-    "lines": "389-447",
+    "lines": "390-448",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "ResizeGrip",
-    "lines": "454-487",
+    "lines": "455-493",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "WidthPanel",
-    "lines": "489-516",
+    "lines": "495-522",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "DataTable",
-    "lines": "518-1676",
+    "lines": "524-1690",
     "owners": [
      "DataTable"
     ]
    },
    {
     "name": "ColumnChooser",
-    "lines": "1704-1769",
+    "lines": "1718-1785",
     "owners": [
      "ColumnChooser"
     ]
@@ -24699,6 +24712,7 @@
      "ChipGroup",
      "ChoiceList",
      "CodeBlock",
+     "ColumnChooser",
      "Combobox",
      "Composer",
      "ComposerDock",

@@ -6,6 +6,7 @@
 import { useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { dataAttrs, mergeRefs, useIsoLayoutEffect, useLatest, useStableId, type DataAttributes } from './utils';
+import { useShutWhenDisabled } from './fieldset';
 import { Portal, useGlassLight } from './foundation';
 import { glassClass } from './glass-class';
 import { useAnchored } from './overlay-hooks';
@@ -108,6 +109,7 @@ export function ComposerSuggestions({ triggers, defaultTokens, onTokensChange, l
   const trigger = rule && opensAt(now.current.text, opened!.start, rule, now.current.tokens) ? rule : undefined, open = trigger ? opened : null;
   const lost = opened !== null && !trigger;
   useEffect(() => { if (lost) setOpen(null); }, [lost]);
+  const barred = useShutWhenDisabled(area, !!opened, !editable, () => setOpen(null));
   /* the character whose list was closed (Escape, Enter with nothing to pick): it stays closed until the caret leaves */
   const shut = useRef(-1);
   const [host, setHost] = useState<HTMLElement | null>(null);
@@ -240,7 +242,7 @@ export function ComposerSuggestions({ triggers, defaultTokens, onTokensChange, l
   const turned = () => { const was = now.current; catchUp(); if (now.current === was) return false; setOpen(null); return true; };
   const pick = (x: ComposerItem | undefined) => {
     const el = area.current;
-    if (!open || !trigger || !el || !x || x.disabled || el.readOnly || el.disabled || turned()) return;
+    if (!open || !trigger || !el || !x || x.disabled || el.readOnly || barred() || turned()) return;
     /* its line breaks as the field keeps them */
     const put = (trigger.char + (x.insert ?? x.label)).replace(/\r\n?/g, '\n'), after = el.value.slice(open.end), rest = el.value.length - (open.end - open.start);
     /* within the field's maxLength, as what is typed: the space after it is left out first; a token that does not fit
@@ -271,7 +273,7 @@ export function ComposerSuggestions({ triggers, defaultTokens, onTokensChange, l
       if (e.key === 'Enter' && !e.repeat) { e.preventDefault(); if (flat[active]) pick(flat[active]); else close(); return true; }
       if (e.key === 'Tab') close();
     }
-    if (bare && !e.shiftKey && (e.key === 'Backspace' || e.key === 'Delete') && !el.readOnly && el.selectionStart === el.selectionEnd) {
+    if (bare && !e.shiftKey && (e.key === 'Backspace' || e.key === 'Delete') && !el.readOnly && !barred() && el.selectionStart === el.selectionEnd) {
       const t = tokenAt(now.current.tokens, el.selectionStart, e.key);
       if (t) { e.preventDefault(); write(t.start, t.end, ''); return true; }
     }

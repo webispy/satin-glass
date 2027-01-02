@@ -14,7 +14,7 @@ export function watchFieldsets(el: Element | null, read: () => void): () => void
 /** A field disabled while its panel is open, by its own `disabled` or by a fieldset around it: `shut` closes the panel,
     and what was being chosen goes with it. Returns whether the field is disabled now, for what is still pressed as the
     panel leaves: it is refused where it would be taken. */
-export function useShutWhenDisabled(field: RefObject<HTMLButtonElement | HTMLInputElement | null>, open: boolean, disabled: boolean | undefined, shut: () => void): () => boolean {
+export function useShutWhenDisabled(field: RefObject<HTMLButtonElement | HTMLInputElement | HTMLTextAreaElement | null>, open: boolean, disabled: boolean | undefined, shut: () => void): () => boolean {
   const latest = useRef(shut);
   useIsoLayoutEffect(() => { latest.current = shut; });
   useIsoLayoutEffect(() => {
