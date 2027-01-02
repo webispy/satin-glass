@@ -181,6 +181,8 @@ export const NumberField = /* @__PURE__ */ forwardRef<HTMLInputElement, NumberFi
     else if (t.value !== text) commit(t.value);
   });
 
+  /* a fieldset round the field disables it too, and only the element says so */
+  const barred = () => disabled || readOnly || !!el.current?.matches(':disabled');
   const commitValue = (v: number | null) => {
     setDraft(null); setLeft(null);
     if (v === current) return;
@@ -202,7 +204,7 @@ export const NumberField = /* @__PURE__ */ forwardRef<HTMLInputElement, NumberFi
   };
   const commit = (t: string) => {
     /* a read-only or disabled field keeps its value, whatever Enter or a submit does */
-    if (readOnly || disabled) { setDraft(null); return true; }
+    if (barred()) { setDraft(null); return true; }
     if (draft !== null || t !== text) return take({ text: t, ...syntax.read(t), in: syntax });
     /* nothing was typed: the app's value is not moved into the range, only marked where it is not allowed */
     if (left?.given && reason === null) { setLeft(null); return true; }
@@ -212,7 +214,7 @@ export const NumberField = /* @__PURE__ */ forwardRef<HTMLInputElement, NumberFi
   /* the value a step would give: from the text being edited (an invalid text takes no step), an empty field starts at
      0 within the bounds; undefined when nothing would change */
   const stepped = (dir: 1 | -1, times = 1) => {
-    if (disabled || readOnly || unread) return undefined;
+    if (barred() || unread) return undefined;
     const from = parsed ?? null;
     /* from empty: the first step lands on 0 within the bounds, the rest go on from there */
     const next = from === null ? (times > 1 ? clamp(stepFrom(clamp(0), dir, step, min ?? 0, times - 1)) : clamp(0)) : clamp(stepFrom(from, dir, step, min ?? 0, times));
@@ -305,8 +307,8 @@ export const NumberField = /* @__PURE__ */ forwardRef<HTMLInputElement, NumberFi
       case 'PageUp': stepBy(1, 10); done = true; break;
       case 'PageDown': stepBy(-1, 10); done = true; break;
       /* to a limit, when there is one; text that is not a number stays, as for the arrows */
-      case 'Home': if (min !== undefined && !readOnly && !disabled) { if (!unread) { setSaid(null); commitValue(min); } done = true; } break;
-      case 'End': if (max !== undefined && !readOnly && !disabled) { if (!unread) { setSaid(null); commitValue(max); } done = true; } break;
+      case 'Home': if (min !== undefined && !barred()) { if (!unread) { setSaid(null); commitValue(min); } done = true; } break;
+      case 'End': if (max !== undefined && !barred()) { if (!unread) { setSaid(null); commitValue(max); } done = true; } break;
       case 'Enter': commit(e.currentTarget.value); break;   /* not prevented: Enter still submits a form */
     }
     if (done) e.preventDefault();
