@@ -1,17 +1,19 @@
 /* The reference's entries (reference/#/Button): one per exported component for an app developer looking up an option
-   and for a designer or tester checking a build against the design language — an example that works, its options and
-   accessibility, then, folded, its parts with their tokens, variants, states, how each setting redraws it, motion, and
+   and for a designer or tester checking a build against the design language — an example that works, its options, for
+   some components their states side by side, and accessibility, then, folded, its parts with their tokens, variants, states, how each setting redraws it, motion, and
    where it is shown and tested; one per type (its fields, or its definition), per hook and per function (its signatures, parameters and
    what it returns); and the index of them all. scripts/docs-specs.mjs reads all of it from the stylesheets and the
    code into generated/specs.json when the docs start or build, and scripts/docs-props.mjs from the types into
    generated/props.json. Each entry links to its demo in the gallery, where a demo names it. */
 import { Fragment, use, useEffect, useRef, useState, type ComponentType, type MouseEvent, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { Accordion, Button, Code, Link, List, ListItem, SearchField, Select, Text } from '@satin-glass/react';
 import { PanelsTopLeft } from 'lucide-react';
 import SPECS from '../generated/specs.json';
 import { ALL, ApiTable, CodeLines, Params, Returns, TypeText } from '../api';
 import { ExampleCode, Page, Section } from '../shared';
 import EXAMPLES from './examples.json';
+import { States, hasStates } from './states';
 import { useSite } from '../frame';
 import { L, useLang, useT, type Pair } from '../i18n';
 import { returning } from '../scroll';
@@ -273,11 +275,11 @@ const keptFold = () => (history.state as { sgFold?: boolean } | null)?.sgFold;
 const keepFold = (open: boolean) => history.replaceState({ ...history.state, sgFold: open }, '');
 
 /* the sections an address can name (#/Button/parts): these, then those folded under Style details */
-const OPEN = ['example', 'options', 'accessibility', 'style'], FOLDED = ['overview', 'parts', 'variants', 'states', 'settings', 'motion', 'sources'];
+const OPEN = ['example', 'options', 'comparison', 'accessibility', 'style'], FOLDED = ['overview', 'parts', 'variants', 'states', 'settings', 'motion', 'sources'];
 export const SECTIONS = [...OPEN, ...FOLDED];
 
-/** A component's entry: an example that works, its options and accessibility, then what the stylesheets say of it,
-    folded (long tables, for checking a build). `section`: what the address names; one that is folded is opened. */
+/** A component's entry: an example that works, its options, for some components their states side by side, and accessibility, then
+    what the stylesheets say of it, folded (long tables, for checking a build). `section`: what the address names; one that is folded is opened. */
 export function Sheet({ name, hash, section }: { name: string; hash: string; section: string }) {
   const t = useT(), site = useSite(), s = COMPONENTS[name];
   const ref = useFocusTitle(section);
@@ -297,6 +299,13 @@ export function Sheet({ name, hash, section }: { name: string; hash: string; sec
   /* each history entry has its own, from the start: Back to one that was folded folds it again */
   useEffect(() => { if (keptFold() === undefined) keepFold(unfolded); }, [hash]);   // eslint-disable-line react-hooks/exhaustive-deps
   useSection(hash, section);
+  /* the link to the state styles followed when the address names them already: the router has nowhere to go */
+  const toValues = (e: MouseEvent) => {
+    if (location.hash !== `#/${name}/states` || opensElsewhere(e)) return;
+    e.preventDefault();
+    if (!unfolded) flushSync(() => { setUnfolded(true); setFolds(folds + 1); keepFold(true); });
+    toSection('states');
+  };
   const options = OPTIONS[name]?.props ?? [];
   const e = ALL[name], parent = e?.kind === 'component' ? e.childOf : undefined;
   return (
@@ -323,6 +332,7 @@ export function Sheet({ name, hash, section }: { name: string; hash: string; sec
       )}
       <Section id="options" title={t({ en: 'Options', ko: '옵션' })}><ApiTable name={name} heading={false} /></Section>
 
+      {hasStates(name) && <States name={name} onValues={toValues} />}
       <Section id="accessibility" title={t({ en: 'Accessibility', ko: '접근성' })}>
         <dl className="spec__facts">
           <dt>{t({ en: 'Roles', ko: '역할' })}</dt><dd><Tags items={s.a11y.roles} /></dd>
@@ -367,8 +377,8 @@ export function Sheet({ name, hash, section }: { name: string; hash: string; sec
               </Part>
             )}
             {s.states.length > 0 && (
-              <Part id="states" title={t({ en: 'States', ko: '상태' })}>
-                <Table caption={t({ en: `${name} states`, ko: `${name} 상태` })} head={[t({ en: 'State', ko: '상태' }), t({ en: 'What changes', ko: '바뀌는 값' })]}
+              <Part id="states" title={t({ en: 'State styles', ko: '상태별 스타일' })}>
+                <Table caption={t({ en: `${name} state styles`, ko: `${name} 상태별 스타일` })} head={[t({ en: 'State', ko: '상태' }), t({ en: 'What changes', ko: '바뀌는 값' })]}
                   rows={s.states.map((v) => [joined(STATE, v.state, t), <Values props={v.props} />])} />
               </Part>
             )}

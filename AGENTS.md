@@ -75,8 +75,8 @@ defects these checks would have found.
   description or a stale `apps/docs/src/generated/props.json`.
 - The docs site is three documents: the introduction at the root, the gallery (`gallery/`, the demos) and the
   reference (`reference/`). A component's reference entry is a copyable example (chosen in
-  `apps/docs/src/reference/examples.json`), the option table from `props.json` (above; a type's entry has only this)
-  and its roles and keys, then, folded, the rest of its spec — parts with their tokens, variants, states and motion —
+  `apps/docs/src/reference/examples.json`), the option table from `props.json` (above; a type's entry has only this),
+  for some the component in each of its states (`apps/docs/src/reference/states.tsx`), and its roles and keys, then, folded, the rest of its spec — parts with their tokens, variants, states and motion —
   which, like the roles and keys, `scripts/docs-specs.mjs` generates whenever the docs app is started or built; the spec needs no regenerating by
   hand. If a spec reads wrong, the script usually cannot place one of the rules: fix the script, not the stylesheet.
 - A visible label must stay inside the control's accessible name as a word (WCAG 2.5.3): "3 페이지", not "3페이지",
