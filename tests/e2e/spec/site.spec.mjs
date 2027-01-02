@@ -590,6 +590,93 @@ test('reference entries opened directly: a hook, a type alias, a declarative chi
   check('reference #/Tab: a declarative child — its options, and a link to TabBar, which reads them', tab.opened && tab.title === 'Tab' && tab.kind === '컴포넌트' && ['dataAttributes', 'value', 'label', 'icon', 'badge', 'disabled'].every((n) => tab.options.includes(n)) && tab.parent === '#/TabBar' && tab.rail === 'Tab', JSON.stringify(tab));
 });
 
+/* a component's entry: an example that works, its code and the style tables folded; an address that names a section
+   opens it there, the folded ones too, and Back returns to the place left (#940) */
+test('reference entry: the example, what is folded, and links to a section', async ({ newPage }) => {
+  const p = await open(newPage, `${pw.REFERENCE}/${withQ('lang=ko')}#/Button`);
+  const heads = () => p.$$eval('.docs__page .section > h2', (hs) => hs.map((h) => h.parentElement.id.slice(5)));
+  check('reference #/Button: the example first, then options, accessibility, the style details', (await entry(p, 'Button')) && (await heads()).join() === 'example,options,accessibility,style', (await heads()).join());
+  check('reference #/Button: no style table drawn until it is asked for', (await p.locator('.spec__part').count()) === 0);
+  const live = p.locator('#demo-example .usage__live').getByRole('button', { name: 'Save' });
+  await live.click();
+  check('reference #/Button: its example works', await poll(p, () => document.querySelector('#demo-example .usage__live button')?.getAttribute('aria-busy') === 'true'));
+  const code = p.locator('#demo-example').getByRole('button', { name: '코드', exact: true });
+  const was = await code.getAttribute('aria-expanded'); await code.click(); await pw.quiet(p);
+  check('reference #/Button: its code is folded, and opens', was === 'false' && await p.locator('#demo-example .sg-accordion__region').evaluate((r) => r.offsetHeight > 100 && !r.inert && r.textContent.includes("from '@satin-glass/react'")));
+
+  /* to a section, by a link: the same entry, the tables open, the heading below the header with the focus */
+  const top = () => p.evaluate(() => { const a = document.activeElement; return { id: a.closest('section')?.id, h: a.tagName, y: Math.round(a.getBoundingClientRect().top), head: Math.round(document.querySelector('.site-head__bar').getBoundingClientRect().bottom) }; });
+  await p.evaluate(() => scrollTo(0, 120)); await pw.quiet(p);
+  await p.evaluate(() => { location.hash = '#/Button/states'; });
+  await pw.until(p, () => document.activeElement.closest('#demo-states')); await pw.quiet(p);
+  const s = await top();
+  check('reference #/Button/states: opened at that table, below the header', s.id === 'demo-states' && s.h === 'H4' && s.y >= s.head && s.y < s.head + 80, JSON.stringify(s));
+  check('reference #/Button/states: the rail still marks the entry', (await p.locator('.docs__nav [aria-current="page"]').textContent()) === 'Button');
+  await p.goBack(); await pw.quiet(p);
+  const folded = () => p.locator('#demo-style .sg-accordion__trigger').getAttribute('aria-expanded');
+  check('reference: Back from a section, the place left, the style details folded as they were', await poll(p, () => location.hash === '#/Button' && Math.abs(scrollY - 120) <= 2) && (await folded()) === 'false', `${await p.evaluate(() => scrollY)} ${await folded()}`);
+  /* and on: they are open, as left there */
+  await p.goForward(); await pw.quiet(p);
+  check('reference: Forward to the section, open', await poll(p, () => location.hash === '#/Button/states' && scrollY > 1000) && (await folded()) === 'true', `${await p.evaluate(() => scrollY)} ${await folded()}`);
+
+  /* the style details opened by hand, a place far down in them, another entry: Back finds both */
+  await p.goto(`${pw.REFERENCE}/${withQ('lang=ko&d=5')}#/Button`); await entry(p, 'Button');
+  await p.locator('#demo-style .sg-accordion__trigger').click(); await pw.quiet(p);
+  await p.evaluate(() => document.querySelector('#demo-motion').scrollIntoView()); await pw.quiet(p);
+  const far = await p.evaluate(() => scrollY);
+  await p.evaluate(() => { location.hash = '#/ButtonGroup'; }); await entry(p, 'ButtonGroup'); await pw.quiet(p);
+  await p.goBack(); await entry(p, 'Button');
+  check('reference: Back to an entry whose style details were open, the place left in them', far > 3000 && await poll(p, (y) => Math.abs(scrollY - y) <= 2, far), `${far} ${await p.evaluate(() => scrollY)}`);
+
+  /* a section's own link, again from elsewhere on the page; then the entry's row in the rail: its top */
+  const parts = p.locator('#demo-parts > h4 > a');
+  for (const n of [1, 2]) {
+    await parts.click(); await pw.until(p, () => document.activeElement.closest('#demo-parts')); await pw.quiet(p);
+    const r = await top();
+    check(`reference: a section's own link, followed ${n === 1 ? 'once' : 'again'}`, r.id === 'demo-parts' && r.y >= r.head && r.y < r.head + 80 && new URL(p.url()).hash === '#/Button/parts', JSON.stringify(r));
+    await p.evaluate(() => { document.activeElement.blur(); document.querySelector('#demo-motion').scrollIntoView(); }); await pw.quiet(p);
+  }
+  await p.locator('.docs__nav a[href="#/Button"]').click(); await pw.quiet(p);
+  check('reference: the entry\'s row in the rail, from a section: its top', await poll(p, () => scrollY === 0 && location.hash === '#/Button'), String(await p.evaluate(() => scrollY)));
+
+  /* opened directly, and closed again */
+  await p.goto(`${pw.REFERENCE}/${withQ('lang=ko&d=1')}#/Switch/parts`); await entry(p, 'Switch');
+  await pw.until(p, () => document.activeElement.closest('#demo-parts')); await pw.quiet(p);
+  const d = await top();
+  check('reference #/Switch/parts, opened directly: at its parts', d.id === 'demo-parts' && d.y >= d.head && d.y < d.head + 80, JSON.stringify(d));
+  const fold = p.locator('#demo-style .sg-accordion__trigger');
+  await fold.click(); await pw.quiet(p);
+  check('reference: the style details close again', (await fold.getAttribute('aria-expanded')) === 'false' && await p.locator('#demo-style .sg-accordion__region').evaluate((r) => r.offsetHeight === 0 && r.inert));
+
+  /* the language changed there, come back to from another section: the reader stays, the focus too */
+  await p.goto(`${pw.REFERENCE}/${withQ('lang=ko&d=3')}#/Switch/parts`); await entry(p, 'Switch');
+  await pw.until(p, () => document.activeElement.closest('#demo-parts')); await pw.quiet(p);
+  await p.locator('#demo-motion > h4 > a').click(); await pw.until(p, () => document.activeElement.closest('#demo-motion')); await pw.quiet(p);
+  await p.goBack(); await pw.until(p, () => location.hash === '#/Switch/parts'); await pw.quiet(p);
+  await p.locator('.site-head').getByRole('radio', { name: 'English' }).click(); await pw.until(p, () => document.documentElement.lang === 'en'); await pw.quiet(p);
+  check('reference: another language at a section keeps the focus on its control', await p.evaluate(() => !!document.activeElement.closest('.site-head') && !!document.querySelector('#demo-parts')));
+
+  /* an example's links go nowhere here */
+  await p.goto(`${pw.REFERENCE}/${withQ('lang=ko&d=4')}#/Tag`); await entry(p, 'Tag');
+  await p.locator('#demo-example .usage__live a[href^="#"]').first().click(); await pw.quiet(p);
+  check('reference #/Tag: a link in the example keeps the entry', new URL(p.url()).hash === '#/Tag');
+
+  /* one with no example starts at its options; one without the section named opens at its top */
+  await p.goto(`${pw.REFERENCE}/${withQ('lang=ko&d=2')}#/VisuallyHidden/variants`);
+  check('reference #/VisuallyHidden/variants: no example, no such table: its top', (await entry(p, 'VisuallyHidden')) && (await heads())[0] === 'options' && (await p.evaluate(() => scrollY)) === 0, (await heads()).join());
+});
+
+/* an example whose code does not come: the entry is whole without it, and says so */
+test('reference entry: an example that does not load', async ({ newPage, pageErrors }) => {
+  const before = pageErrors.length;
+  const p = await newPage({ viewport: { width: 1280, height: 900 } });
+  await p.route(/assets\/overlays-sheet[^/]*\.js/, (r) => r.abort());
+  await p.goto(`${pw.REFERENCE}/${withQ('lang=ko')}#/Sheet`);
+  check('reference #/Sheet: its options are there', await entry(p, 'Sheet'));
+  check('reference #/Sheet: the example could not be loaded, and a way to try again', (await p.locator('#demo-example').textContent()).includes('예제를 불러오지 못했습니다.') && await p.locator('#demo-example').getByRole('button', { name: '다시 불러오기' }).count() === 1);
+  pageErrors.splice(before);   /* the requests stopped here */
+});
+
 /* ---- the gallery's sections link to the reference's entries ---- */
 test('gallery and reference link to each other', async ({ newPage }) => {
   const p = await open(newPage, `${pw.GALLERY}/${withQ('lang=ko')}#/buttons`);
@@ -1162,7 +1249,7 @@ test('reference at 390 px: a long signature and a long definition wrap', async (
 /* ---- a reference entry on a phone: its options one under another (no sideways table), its spec tables and the theming
    guide's settings still there; the entry's description said once ---- */
 test('reference entry at 390 px and at 1280 px: the options', async ({ newPage }) => {
-  const p = await open(newPage, `${pw.REFERENCE}/${withQ('lang=ko')}#/Slider`, { width: 390, height: 844 });
+  const p = await open(newPage, `${pw.REFERENCE}/${withQ('lang=ko')}#/Slider/parts`, { width: 390, height: 844 });
   const e = await p.evaluate(() => {
     const shown = (el) => !!el && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().height > 0;
     const api = document.querySelector('.docs__page .api');

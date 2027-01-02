@@ -34,7 +34,8 @@ export const PAGES = NARROWED ? ALL_PAGES.filter((id) => asked.includes(id)) : A
 const SITE = [
   { id: 'home', path: '/', hash: '', ready: '.home__main' },
   { id: 'reference', path: '/reference/', hash: '#/', ready: 'main .docs__page .specs__list' },
-  { id: 'reference/Button', path: '/reference/', hash: '#/Button', ready: 'main .docs__page .api' },
+  /* opened at its parts, so that the style tables, folded otherwise, are drawn too */
+  { id: 'reference/Button', path: '/reference/', hash: '#/Button/parts', ready: 'main .docs__page .spec__part' },
   { id: 'reference/DataTable', path: '/reference/', hash: '#/DataTable', ready: 'main .docs__page .api' },
   { id: 'reference/Column', path: '/reference/', hash: '#/Column', ready: 'main .docs__page .api' },
   ...GUIDES.map((g) => ({ id: `reference/guide/${g}`, path: '/reference/', hash: `#/guide/${g}`, ready: 'main .docs__page section' })),

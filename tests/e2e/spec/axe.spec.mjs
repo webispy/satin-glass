@@ -24,7 +24,10 @@
 // the suite's own "no page errors during the scan" line.
 import { test, check, withQ, pw } from '../fixtures.mjs';
 import { PAGES, NARROWED, WALK, SPECIMENS } from '../pages.mjs';
+import { readFileSync } from 'node:fs';
 import { scan, still } from '../axe.mjs';
+/* every component has a key there */
+const EXAMPLES = JSON.parse(readFileSync(new URL('../../../apps/docs/src/reference/examples.json', import.meta.url), 'utf8'));
 
 const PAINT = ['mode', 'hc', 'rt'];
 /* a theme's query for a walk's URLs (WALK's url takes it whole): the theme the test names, Q's other settings */
@@ -62,7 +65,9 @@ const auditList = async (newPage) => {
     if (hrefs.length < 150 || missing.length) check(`the reference's rail lists every entry (${hrefs.length} found)`, false, missing.length ? `not listed: ${missing.join(', ')}` : '');
     /* an entry is up once its previous/next links are drawn (types, hooks and functions have no option table); a
        guide once its sections are, not the index's (an unknown guide falls back to the index) */
-    const every = hrefs.map((h) => ({ id: `reference/${h.slice(2)}`, url: (origin, q = '') => `${origin}/reference/${q}${h}`, ready: [h.startsWith('#/guide/') ? 'main .docs__page:not(:has(.specs__list)) section' : 'main .docs__page .specs__neighbours'], fresh: true }));
+    /* a component's entry is opened at its parts: the style tables are folded otherwise */
+    const at = (h) => (Object.hasOwn(EXAMPLES, h.slice(2)) ? `${h}/parts` : h);
+    const every = hrefs.map((h) => ({ id: `reference/${h.slice(2)}`, url: (origin, q = '') => `${origin}/reference/${q}${at(h)}`, ready: [h.startsWith('#/guide/') ? 'main .docs__page:not(:has(.specs__list)) section' : 'main .docs__page .specs__neighbours'], fresh: true, ...(Object.hasOwn(EXAMPLES, h.slice(2)) && { ready: [`main .docs__page:has(.specs__neighbours)${EXAMPLES[h.slice(2)] ? ':has(.specs__example)' : ''} .spec__part`] }) }));
     audit.splice(sampled, audit.filter((x) => x.id.startsWith('reference/')).length, ...every);
     console.log(`E2E_REFERENCE=all: ${every.length} reference pages`);
   }

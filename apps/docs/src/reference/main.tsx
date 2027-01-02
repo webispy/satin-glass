@@ -1,7 +1,7 @@
 /* The reference (reference/): the guides, and one entry per export — a component's options and its spec, a type's
    fields or definition, a hook's or a function's signature — chosen from a rail of them all, in four sections (components,
    types, hooks, functions), each A to Z. The demos are in the gallery (gallery/), the introduction at the root.
-   Hashes: #/ the index, #/Button an entry, #/guide/start a guide, #/page/table a former API tab's entries. */
+   Hashes: #/ the index, #/Button an entry, #/Button/parts a section of a component's, #/guide/start a guide, #/page/table a former API tab's entries. */
 import { StrictMode, Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
@@ -17,7 +17,7 @@ import { keepScroll } from '../scroll';
 import { partsOf } from '../address';
 import { LEGACY_API } from '../legacy';
 import { NoMatch, matches, searchKey } from '../search';
-import { CallableSheet, GROUPS, Index, Sheet, TypeSheet, groupOf, kept, own } from './entry';
+import { CallableSheet, GROUPS, Index, SECTIONS, Sheet, TypeSheet, groupOf, kept, own } from './entry';
 
 const guides = () => fetched(import('../pages/guides'));
 const GUIDES: { id: string; label: Pair; icon: LucideIcon; el: ReturnType<typeof lazy> }[] = [
@@ -51,8 +51,11 @@ const keyOf = (hash: string) => {
   if (a === 'guide' && GUIDES.some((g) => g.id === b)) return `guide/${b}`;
   /* a former API tab's entries (#/page/table, an old link's): no row of the rail is that page */
   if (a === 'page' && own(LEGACY_API, b)) return `page/${b}`;
-  return null;
+  /* a section of a component's entry: the entry */
+  return groupOf(a) === 'components' && SECTIONS.includes(b) ? a : null;
 };
+/* the section an entry's address names, or '' */
+const sectionOf = (hash: string) => { const [a = '', b = ''] = partsOf(hash) ?? []; return keyOf(hash) === a ? b : ''; };
 
 function useHashState() {
   const [hash, setHash] = useState(() => location.hash);
@@ -77,7 +80,7 @@ function View({ hash }: { hash: string }) {
   if (a === 'guide') { const G = GUIDES.find((x) => x.id === b)!.el; return <Suspense fallback={<div className="docs__page" />}><G /></Suspense>; }
   if (a === 'page') return <Index key={`page/${b}`} only={LEGACY_API[b]} from={{ id: b, label: GALLERY_LABELS[b] ?? { en: b, ko: b } }} />;
   const g = groupOf(a);
-  if (g === 'components') return <Sheet key={a} name={a} />;
+  if (g === 'components') return <Suspense fallback={<div className="docs__page" />}><Sheet key={a} name={a} hash={hash} section={sectionOf(hash)} /></Suspense>;
   if (g === 'types') return <TypeSheet key={a} name={a} />;
   return <CallableSheet key={a} name={a} />;
 }
@@ -140,8 +143,8 @@ function Reference() {
     </div>
   );
   return (
-    <Frame doc="reference" label={t({ en: 'Reference', ko: '레퍼런스' })} title={titleOf(current, t)} page={hash} hash={hash} extra={search} nav={(close) => <Rail current={current} close={close} q={q} />}>
-      <PageBoundary page={hash}><View key={lang} hash={hash} /></PageBoundary>
+    <Frame doc="reference" label={t({ en: 'Reference', ko: '레퍼런스' })} title={titleOf(current, t)} page={current ?? hash} hash={hash} extra={search} nav={(close) => <Rail current={current} close={close} q={q} />}>
+      <PageBoundary page={current ?? hash}><View key={lang} hash={hash} /></PageBoundary>
     </Frame>
   );
 }

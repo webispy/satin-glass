@@ -68,6 +68,7 @@
     "spec/data.spec.mjs",
     "spec/interact.spec.mjs",
     "spec/reduce-motion.spec.mjs",
+    "spec/site.spec.mjs",
     "spec/v05.spec.mjs"
    ]
   },

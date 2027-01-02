@@ -162,7 +162,7 @@ for (const lang of ['en', 'ko']) test(`reference index and entries, ${lang}`, as
 test('reference entries with and without parts (ko)', async ({ newPage }) => {
   const p = await open(newPage);
   for (const [name, parts] of [['Button', true], ['MenuItem', true], ['Column', false], ['CloseReason', false], ['useToast', false]]) {
-    await p.goto(R(`#/${name}`, 'ko'));
+    await p.goto(R(`#/${name}${parts ? '/parts' : ''}`, 'ko'));
     await p.waitForFunction((n) => document.querySelector('.docs__content header')?.firstElementChild?.textContent === n && document.querySelector('.api__table, .api__code'), name, { timeout: 15000 });
     const r = await p.evaluate(() => ({ rows: document.querySelectorAll('.api__table tbody tr').length, code: document.querySelectorAll('.api__code').length, parts: !!document.querySelector('.spec__table--wide') }));
     check(`reference #/${name} (ko): ${parts ? 'its options and parts' : 'no parts'}`, (r.rows > 0 || r.code > 0) && r.parts === parts, JSON.stringify(r));
