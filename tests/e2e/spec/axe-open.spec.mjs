@@ -147,6 +147,9 @@ const EXPECTED = {
   form: {
     'demo-sign-up': '0:listbox 1:sg-datepicker-panel 2:sg-timepicker-panel 3:listbox 4:listbox',
   },
+  density: {
+    'density': '0:listbox',
+  },
   'conversation-example': {
     'conversation-example': '0:sg-menu',
   },
