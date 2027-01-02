@@ -76,6 +76,11 @@ export type NumberSyntax = {
   full: (v: number) => string;
   /** the number `display` writes: rounded to the format's fraction digits, or as it is where the format sets none */
   round: (v: number) => number;
+  /** the text read as the server writes numbers, whatever the locale: a point for the decimals, no groups, "%" for a
+      percent; the field's own digits and units around it are taken too */
+  readServed: (text: string) => { n: number | null | undefined; exact: boolean };
+  /** whether a point separates groups here (1.234 is a thousand and more) */
+  pointGroups: boolean;
   /** the value in the field's own units, as the hidden form value ("0.15" for 15%) */
   scale: 1 | 100;
 };
@@ -138,7 +143,7 @@ export function numberSyntax(locale: string, options?: NumberFormatOptions, unit
   const edit = (v: number) => toLocal(scale === 100 ? shift(plain(v), 2) : plain(v));
 
   /* the text as plain decimal digits, in the units shown; null when empty, undefined when it is not a number */
-  const ascii = (raw: string): string | null | undefined => {
+  const ascii = (raw: string, served = false): string | null | undefined => {
     let s = raw.replace(BIDI, '').trim();
     if (!s) return null;
     /* the affixes each once and on their own side; one sign, on the side the locale puts the minus (before or after
@@ -146,7 +151,9 @@ export function numberSyntax(locale: string, options?: NumberFormatOptions, unit
     let neg = false, signSeen = false;
     const used = new Set<string>();
     /* the field's own unit: once, after the number */
-    if (suffix && s.endsWith(suffix)) { s = s.slice(0, -suffix.length); used.add(suffix); }
+    if (suffix && s.endsWith(suffix)) { s = s.slice(0, -suffix.length).trim(); used.add(suffix); }
+    /* the server's percent sign, in place of the locale's */
+    if (served && scale === 100 && s.endsWith('%') && !used.has('%')) { s = s.slice(0, -1); for (const a of [...before, ...after]) used.add(a); }
     const strip = (atStart: boolean) => {
       for (let again = true; again;) {
         again = false;
@@ -168,9 +175,9 @@ export function numberSyntax(locale: string, options?: NumberFormatOptions, unit
     for (const ch of s) {
       const d = toAscii(ch);
       if (d !== null) { if (frac === undefined) { int += d; run++; } else frac += d; continue; }
-      const isGroup = ch === group || (groupIsSpace && SPACE.test(ch));
+      const isGroup = !served && (ch === group || (groupIsSpace && SPACE.test(ch)));
       /* the locale's decimal sign; '.' too where it is not the group sign (typing 1234.5 in fr-FR) */
-      const isDecimal = ch === decimal || (ch === '.' && group !== '.' && decimal !== '.');
+      const isDecimal = served ? ch === '.' : ch === decimal || (ch === '.' && group !== '.' && decimal !== '.');
       if (isGroup && frac === undefined && run > 0) { groups.push(run); run = 0; continue; }
       if (isDecimal && frac === undefined) { frac = ''; continue; }
       return undefined;
@@ -184,8 +191,8 @@ export function numberSyntax(locale: string, options?: NumberFormatOptions, unit
     }
     return `${neg ? '-' : ''}${int || '0'}${frac ? '.' + frac : ''}`;
   };
-  const read = (raw: string) => {
-    const t = ascii(raw);
+  const read = (raw: string, served = false) => {
+    const t = ascii(raw, served);
     if (typeof t !== 'string') return { n: t, exact: true };
     const n = Number(scale === 100 ? shift(t, -2) : t) + 0;   /* -0 is 0 */
     /* the digits before the decimal sign, in the units shown (a percent's are two more than its value's) */
@@ -206,7 +213,20 @@ export function numberSyntax(locale: string, options?: NumberFormatOptions, unit
       return edit(Math.abs(v));
     }).join('');
   };
-  return { display, edit, parse, read, full, round, scale };
+  return { display, edit, parse, read: (t) => read(t), full, round, scale, readServed: (t) => read(t, true), pointGroups: group === '.' };
+}
+
+/** A text typed over `served`, the plain number the server wrote, before the locale's writing was there. It is read both
+    ways, as the locale writes and as the server did. Where only one is a number, that is it; where both are and they
+    differ, as 1.234 in German, nobody can tell, and it is none. With no point in `served`, a point is the reader's own:
+    the locale's, where that has a meaning for it */
+export function readOver(served: string, text: string, syntax: NumberSyntax): ReturnType<NumberSyntax['read']> {
+  const local = syntax.read(text);
+  if (local.n === null || (syntax.pointGroups && text.includes('.') && !served.includes('.'))) return local;
+  const other = syntax.readServed(text);
+  if (typeof other.n !== 'number') return local;
+  if (local.n === undefined) return other;
+  return local.n === other.n ? local : { n: undefined, exact: false };
 }
 
 /* a decimal string as an integer of `d` decimals, exactly */
