@@ -164,8 +164,9 @@ test('the pointer', async ({ newPage }) => {
   await opened(p);
   await p.mouse.move(c2.x + 12, c2.y + 12);
   await p.waitForTimeout(60);   // fixed: the bound for "at once"
-  /* every card on screen, the one folding away (inert) included */
-  const shown = await p.locator('.sg-hovercard').evaluateAll((cs) => cs.filter((c) => getComputedStyle(c).visibility !== 'hidden').map((c) => document.getElementById(c.getAttribute('aria-labelledby'))?.textContent));
+  /* every card on screen, the one folding away (inert) included; found and read in one step, as one removed between
+     the two has no style and would pass for a visible one */
+  const shown = await p.evaluate(() => [...document.querySelectorAll('.sg-hovercard')].filter((c) => getComputedStyle(c).visibility !== 'hidden').map((c) => document.getElementById(c.getAttribute('aria-labelledby'))?.textContent));
   check('hover: the next chip takes over at once, the card before gone at once', shown.length === 1 && shown[0]?.startsWith('디자인'), JSON.stringify(shown));
 });
 
