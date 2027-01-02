@@ -6,7 +6,7 @@ import {
 import { flushSync } from 'react-dom';
 import { cx, useMergedRefs, useIsoLayoutEffect, useStableId, useLatest } from './utils';
 import { useLocaleOf, useMessages } from './messages';
-import { numberSyntax, plain, shift, stepFrom, type NumberFormatOptions, type NumberSyntax } from './number-format';
+import { numberSyntax, plain, readOver, shift, stepFrom, type NumberFormatOptions, type NumberSyntax } from './number-format';
 import { isFocused, shadowRootsOf } from '@satin-glass/core';
 
 export type { NumberFormatOptions } from './number-format';
@@ -138,6 +138,8 @@ export const NumberField = /* @__PURE__ */ forwardRef<HTMLInputElement, NumberFi
      typed: it is not read again in another writing (1,5 is no number in English and would be 1.5 in German) */
   const [draft, setDraft] = useState<string | null>(null);
   const [left, setLeft] = useState<Typed | null>(null);
+  /* the server's text the draft was begun over, before hydration: until it is committed it is read with that in mind */
+  const [served, setServed] = useState<string | null>(null);
   /* a number left in one writing and shown in another (the app changed the format) is the same number: 15 is not 15% */
   const bad = left && (left.in !== syntax && left.exact && typeof left.n === 'number' ? syntax.edit(left.n) : left.text);
   /* what the live region says: why the text was not taken, or the limit a number was moved to. The words are written as
@@ -148,25 +150,26 @@ export const NumberField = /* @__PURE__ */ forwardRef<HTMLInputElement, NumberFi
   if (moved && (moved.v !== current || moved.v !== (moved.bound === 'max' ? max : min))) setSaid(null);
   /* a new value (from outside, or the field's own commit) replaces the edit */
   const [prev, setPrev] = useState(current);
-  if (prev !== current) { setPrev(current); setDraft(null); setLeft(null); }
+  if (prev !== current) { setPrev(current); setDraft(null); setLeft(null); setServed(null); }
 
   const shownFor = (v: number | null) => (v === null ? '' : !hydrated ? (percent ? `${shift(plain(v), 2)}%` : plain(v)) : focused ? syntax.edit(v) : syntax.display(v));
   const text = focused ? draft ?? bad ?? shownFor(current) : bad ?? shownFor(current);
   /* the number in the field: read from the text only while it is being edited or was left as it was typed; else the
      value itself (the shown text may be rounded, "$1.23" for 1.23456, or written plainly before hydration) */
-  const { n: parsed, exact } = left ?? (focused && draft !== null ? syntax.read(draft) : { n: current, exact: true });
+  const { n: parsed, exact } = left ?? (focused && draft !== null ? (served !== null ? readOver(served, draft, syntax) : syntax.read(draft)) : { n: current, exact: true });
   const unread = parsed === undefined || !exact;
   /* why a number, or the text it was read from, is not taken; the range comes first, as a number too long to hold is
      still past a limit */
   const why = ({ n, exact: whole }: Pick<Typed, 'n' | 'exact'>) => (n === undefined ? 'text' : n !== null && clamp(n) !== n ? (outOfRange === 'clamp' ? null : 'range') : whole ? null : 'long');
   const limitText = (v: number | undefined) => (v === undefined ? undefined : syntax.full(v) + (unit ? ` ${unit}` : ''));
-  const reason = why({ n: parsed, exact });
   /* a theme's empty word is no word: the reason still stops the form */
-  const wrong = reason === null ? '' : (reason === 'range' ? m.numberRange(limitText(min), limitText(max)) : reason === 'long' ? m.numberTooLong : '') || m.numberInvalid;
+  const wordsOf = (r: ReturnType<typeof why>) => (r === null ? '' : (r === 'range' ? m.numberRange(limitText(min), limitText(max)) : r === 'long' ? m.numberTooLong : '') || m.numberInvalid);
+  const reason = why({ n: parsed, exact }), wrong = wordsOf(reason);
 
   /* the visible input carries what is wrong to the form's own validation, so a submit with "12a" is stopped; a
      required field with only spaces in it is empty too. By the message, so that one takes the other's place */
-  const blocked = wrong || (required && parsed === null ? requiredMessage?.trim() || m.numberInvalid : '');
+  const blockedBy = (n: number | null | undefined, words: string) => words || (required && n === null ? requiredMessage?.trim() || m.numberInvalid : '');
+  const blocked = blockedBy(parsed, wrong);
   useIsoLayoutEffect(() => { el.current?.setCustomValidity(blocked); }, [blocked]);
   /* text typed before hydration is kept as the edit */
   const first = useRef(true);
@@ -176,15 +179,16 @@ export const NumberField = /* @__PURE__ */ forwardRef<HTMLInputElement, NumberFi
     const t = el.current;
     if (!t) return;
     /* focused before hydration: editing from now on (any text typed is the edit); already left with new text: it is
-       committed, as leaving would have */
-    if (isFocused(t)) { editing.current = now; setFocused(true); if (t.value !== text) setDraft(t.value); }
-    else if (t.value !== text) commit(t.value);
+       committed, as leaving would have. Either way it was typed over the server's writing */
+    const typed = t.value, over = hydrated || typed === text ? null : text;
+    if (isFocused(t)) { editing.current = now; setFocused(true); if (typed !== text) { setServed(over); setDraft(typed); } }
+    else if (typed !== text) commit(typed, over);
   });
 
   /* a fieldset round the field disables it too, and only the element says so */
   const barred = () => disabled || readOnly || !!el.current?.matches(':disabled');
   const commitValue = (v: number | null) => {
-    setDraft(null); setLeft(null);
+    setDraft(null); setLeft(null); setServed(null);
     if (v === current) return;
     if (!controlled) setInner(v);
     onChange?.(v);
@@ -192,7 +196,7 @@ export const NumberField = /* @__PURE__ */ forwardRef<HTMLInputElement, NumberFi
   /* what was typed, committed; returns false when it is not taken */
   const take = (r: Typed) => {
     const { n } = r;
-    if (why(r) !== null || n === undefined) { setLeft(r); setDraft(null); setSaid('wrong'); return false; }
+    if (why(r) !== null || n === undefined) { setLeft(r); setDraft(null); setServed(null); setSaid('wrong'); return false; }
     if (n === null) { commitValue(null); return true; }
     /* a number out of range becomes the limit ('clamp'), as the app gave it. One within takes the format's fraction
        digits, so that what is shown is what is committed, and never leaves the range by it; the value typed again keeps
@@ -202,10 +206,10 @@ export const NumberField = /* @__PURE__ */ forwardRef<HTMLInputElement, NumberFi
     commitValue(c);
     return true;
   };
-  const commit = (t: string) => {
+  const commit = (t: string, over = served) => {
     /* a read-only or disabled field keeps its value, whatever Enter or a submit does */
     if (barred()) { setDraft(null); return true; }
-    if (draft !== null || t !== text) return take({ text: t, ...syntax.read(t), in: syntax });
+    if (draft !== null || t !== text) return take({ text: t, ...(over !== null ? readOver(over, t, syntax) : syntax.read(t)), in: syntax });
     /* nothing was typed: the app's value is not moved into the range, only marked where it is not allowed */
     if (left?.given && reason === null) { setLeft(null); return true; }
     if (left) return take(left);
@@ -263,38 +267,81 @@ export const NumberField = /* @__PURE__ */ forwardRef<HTMLInputElement, NumberFi
     };
   }, []);
 
+  /* whether a reset has run that is not acted on yet: the text is the default's then, not the reader's */
+  const resetRan = useRef((): boolean => false);
   /* a form submit commits the edit first; a reset goes back to the default */
   useEffect(() => {
     const t = el.current;
     if (!t) return;
-    const timers = new Set<ReturnType<typeof setTimeout>>();
+    /* the resets not acted on yet: each waits for its event to be over, as the app may cancel it until then */
+    const resets = new Map<Event, { timer: ReturnType<typeof setTimeout>; end: () => void; mine: boolean }>();
+    resetRan.current = () => [...resets].some(([e, r]) => !e.eventPhase && !e.defaultPrevented && r.mine);
+    /* the event is over: back to the default, or, cancelled, as it was. Returns whether it took effect */
+    const settle = (e: Event) => {
+      const r = resets.get(e);
+      if (!r) return false;
+      clearTimeout(r.timer); r.end(); resets.delete(e);
+      const took = !e.defaultPrevented && r.mine;
+      if (took) flushSync(() => { setDraft(null); setLeft(null); setServed(null); setSaid(null); if (!controlledRef.current) setInner(defaultRef.current); });
+      /* the browser's reset goes past React, which would miss the next edit back to the number from before it */
+      if (took) t.value = t.value;
+      /* by hand: what was cleared below may be the very message that stands */
+      t.setCustomValidity(blockedRef.current.now);
+      return took;
+    };
     /* committed before the form reads its data: flushed, so the hidden input holds the value the parent took (a
        refused edit submits the value it kept). If what is left no longer passes (a required field the parent kept
        empty), the submit stops here, before the app's handler, as the browser's own check would have */
     const submit = (e: Event) => {
       const f = t.form;
-      if (e.target !== f || !f || !(isFocused(t) || mendedRef.current) || composingRef.current) return;
-      flushSync(() => commitRef.current(t.value));
+      if (e.target !== f || !f) return;
+      /* a reset just before it: the form reads the default, not what was typed until then */
+      const waiting = [...resets.keys()].filter((r) => !r.eventPhase), back = waiting.map(settle).includes(true);
+      if (!back && (isFocused(t) || mendedRef.current) && !composingRef.current) flushSync(() => commitRef.current(t.value));
+      /* (after a reset, looked at again in any case: the browser looked while it was not known to hold) */
+      else if (!waiting.length) return;
       /* the form's own opt-outs (noValidate, a "save draft" button's formNoValidate) are kept; reported once */
       const submitter = (e as SubmitEvent).submitter as HTMLButtonElement | HTMLInputElement | null;
       if (f.noValidate || submitter?.formNoValidate) return;
       if (!t.reportValidity()) { e.preventDefault(); e.stopImmediatePropagation(); }
     };
     const reset = (e: Event) => {
-      if (e.target !== t.form) return;
+      if (e.target !== t.form || resets.has(e)) return;
       /* after the reset has run, unless the app cancelled it; each reset on its own */
-      const id = setTimeout(() => { timers.delete(id); if (e.defaultPrevented) return; setDraft(null); setLeft(null); setSaid(null); if (!controlled) setInner(defaultRef.current); });
-      timers.add(id);
+      /* the last to hear of it (added now, so after every listener the app has there; where the app stops the event, the
+         timer alone is left). One not cancelled by now, to a number that passes, leaves no error behind: the browser
+         checks a submit in the same task before any event of it. The native reset that follows puts that number in, too */
+      const root = t.getRootNode(), end: EventTarget = root.nodeType === 11 ? root : window;
+      const form = t.form!;
+      const last = (x: Event) => {
+        if (x !== e) return;
+        /* whether it is this form's as the browser resets it, whatever form it is moved to before this is acted on */
+        const { passes, text: back } = freshRef.current, r = resets.get(e), mine = t.form === form;
+        if (r) r.mine = mine;
+        if (e.defaultPrevented || !passes || !mine) return;
+        t.setCustomValidity('');
+        /* (the text shown stays until then: in a field never typed in, it would follow the default) */
+        const shown = t.value;
+        t.defaultValue = back;
+        if (t.value !== shown) t.value = shown;
+      };
+      end.addEventListener('reset', last);
+      resets.set(e, { mine: true, timer: setTimeout(() => settle(e)), end: () => end.removeEventListener('reset', last) });
     };
     /* heard on the document, and on the shadow root the field is in: a form's submit and reset do not leave it */
     const at: EventTarget[] = [document, ...shadowRootsOf(t).slice(0, 1)];
     at.forEach((r) => { r.addEventListener('submit', submit, true); r.addEventListener('reset', reset, true); });
-    return () => { at.forEach((r) => { r.removeEventListener('submit', submit, true); r.removeEventListener('reset', reset, true); }); timers.forEach(clearTimeout); };
-  }, [controlled]);
+    return () => { at.forEach((r) => { r.removeEventListener('submit', submit, true); r.removeEventListener('reset', reset, true); }); resets.forEach((r) => { clearTimeout(r.timer); r.end(); }); };
+  }, []);
+  const controlledRef = useLatest(controlled);
   const commitRef = useLatest(commit);
   /* text that was not taken and now would be (the app has changed the range): committed by the submit */
   const mended = left !== null && reason === null, mendedRef = useLatest(mended);
   const defaultRef = useLatest(defaultValue);
+  const blockedRef = useLatest({ now: blocked });
+  /* what a reset puts back, and whether the form takes it */
+  const fresh = controlled ? current : ok(defaultValue ?? undefined) ?? null;
+  const freshRef = useLatest({ text: shownFor(fresh), passes: !blockedBy(fresh, wordsOf(why({ n: fresh, exact: true }))) });
 
   const keys = (e: KeyboardEvent<HTMLInputElement>) => {
     onKeyDown?.(e);
@@ -355,7 +402,7 @@ export const NumberField = /* @__PURE__ */ forwardRef<HTMLInputElement, NumberFi
           aria-describedby={cx(rest['aria-describedby'], helpId) || undefined}
           /* text still there from an edit that was never left (disabled in the middle of it) keeps its writing */
           onFocus={(e) => { if (draft === null) editing.current = now; setFocused(true); onFocus?.(e); }}
-          onBlur={(e) => { setFocused(false); if (draft !== null || mended) commit(e.currentTarget.value); onBlur?.(e); }}
+          onBlur={(e) => { setFocused(false); if ((draft !== null || mended) && !resetRan.current()) commit(e.currentTarget.value); onBlur?.(e); }}
           onInput={(e) => { setDraft(e.currentTarget.value); setLeft(null); setSaid(null); onInput?.(e); }}
           onChange={() => {}}
           /* the browser stopped a submit that did not leave the field (requestSubmit), or found the app's own value out

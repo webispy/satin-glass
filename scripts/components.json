@@ -7418,7 +7418,7 @@
    ]
   },
   "NumberField": {
-   "src": "number.tsx:98-376",
+   "src": "number.tsx:98-423",
    "category": "controls",
    "uses": [
     "useLocale"
@@ -7446,6 +7446,7 @@
     "number-format:numberFormat",
     "number-format:numberSyntax",
     "number-format:plain",
+    "number-format:readOver",
     "number-format:shift",
     "number-format:stepFrom",
     "number-format:trimZeros",
@@ -20249,14 +20250,21 @@
    },
    {
     "name": "numberSyntax",
-    "lines": "83-210",
+    "lines": "88-217",
+    "owners": [
+     "NumberField"
+    ]
+   },
+   {
+    "name": "readOver",
+    "lines": "219-230",
     "owners": [
      "NumberField"
     ]
    },
    {
     "name": "big",
-    "lines": "212-217",
+    "lines": "232-237",
     "owners": [
      "NumberField",
      "Slider"
@@ -20264,7 +20272,7 @@
    },
    {
     "name": "unbig",
-    "lines": "218-221",
+    "lines": "238-241",
     "owners": [
      "NumberField",
      "Slider"
@@ -20272,7 +20280,7 @@
    },
    {
     "name": "stepFrom",
-    "lines": "223-234",
+    "lines": "243-254",
     "owners": [
      "NumberField",
      "Slider"
@@ -20280,7 +20288,7 @@
    },
    {
     "name": "numberFormat",
-    "lines": "236-240",
+    "lines": "256-260",
     "owners": [
      "AttachmentCard",
      "Composer",
@@ -20290,7 +20298,7 @@
    },
    {
     "name": "UNITS",
-    "lines": "242-243",
+    "lines": "262-263",
     "owners": [
      "AttachmentCard",
      "Composer"
@@ -20298,7 +20306,7 @@
    },
    {
     "name": "formatBytes",
-    "lines": "244-255",
+    "lines": "264-275",
     "owners": [
      "AttachmentCard",
      "Composer"
@@ -20306,7 +20314,7 @@
    },
    {
     "name": "entry",
-    "lines": "257-258",
+    "lines": "277-278",
     "owners": [
      "Slider",
      "Stepper"
@@ -20314,7 +20322,7 @@
    },
    {
     "name": "validStep",
-    "lines": "260-262",
+    "lines": "280-282",
     "owners": [
      "Slider",
      "Stepper"
@@ -20338,7 +20346,7 @@
    },
    {
     "name": "NumberField",
-    "lines": "98-376",
+    "lines": "98-423",
     "owners": [
      "NumberField"
     ]

@@ -19,20 +19,20 @@ React. An app that uses several components pays for what they share once, so the
 | `DatePicker` | 61.5 | 58.4 |
 | `Dialog` | 18.5 | 17.5 |
 | `LineChart` | 23.6 | 22.1 |
-| `DataTable` | 67.5 | 63.0 |
-| `ThemeProvider`, `Button`, `DataTable` | 68.8 | 64.2 |
+| `DataTable` | 68.2 | 63.6 |
+| `ThemeProvider`, `Button`, `DataTable` | 69.5 | 64.8 |
 | `LogView` | 29.5 | 27.6 |
 | `Composer` | 32.1 | 29.7 |
 | `springs` from `@satin-glass/tokens` | 0.3 | 0.3 |
-| Everything in `controls` | 43.0 | 41.0 |
-| Everything in `data` | 219.7 | 202.9 |
+| Everything in `controls` | 43.7 | 41.6 |
+| Everything in `data` | 220.3 | 203.4 |
 | Everything in `feedback` | 21.9 | 21.6 |
 | Everything in `foundation` | 22.8 | 22.6 |
 | Everything in `layout` | 50.9 | 48.1 |
 | Everything in `navigation` | 53.6 | 51.0 |
 | Everything in `overlays` | 59.4 | 56.4 |
 | Everything in `selection` | 85.3 | 80.8 |
-| Every component | 329.3 | 303.8 |
+| Every component | 329.9 | 304.4 |
 
 ## Stylesheets
 
