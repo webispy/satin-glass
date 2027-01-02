@@ -27,8 +27,6 @@ const THEMES = [['light', ''], ['dark high contrast', 'mode=dark&hc=1']], BOTH =
    (tag and classes, as scan gives them), none when left out; the same element with another beside it is a finding. One
    that is not seen is printed, so none outlives its fix */
 const KNOWN = [
-  /* an open Select's value text is 4.44:1 on its tint in the light theme, in a list row (inline) */
-  ...['distance-unit', 'map-downloads'].map((c) => ({ rule: 'color-contrast', page: 'selection', themes: ['light'], opener: `demo-select/${c}`, el: '.sg-select__value > span:not(.sg-select__placeholder)', in: 'opener', kin: ['button.sg-select.sg-select--inline', 'ul.sg-list'], issue: '#789, R-481' })),
   /* a tree's open branch is named by its own row, and axe compares the name with the rows nested in it as well (the
      nesting is the APG's: a branch holds its group). The name is the row's visible words; the branches open at rest have it too */
   { rule: 'label-content-name-mismatch', page: 'type', themes: BOTH, opener: 'treeview/generated', el: ':scope', in: 'opener', why: 'named by its own row, not by the rows nested in it' },

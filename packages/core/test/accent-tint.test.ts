@@ -22,12 +22,12 @@ describe('the accent tint', () => {
   it('takes its share of the accent\'s text colour from the theme: 6 % in light, 10 % in dark', () => {
     expect([...css['foundation.css'].matchAll(/--_sg-tint: ([^;]+);/g)].map((m) => m[1])).toEqual(['var(--_light, 6%)var(--_dark, 10%)']);
   });
-  it.each([['light', 0.06, 0.18], ['dark', 0.1, 0.28]] as const)('%s: its text is over 4.5:1 on a card, a page and a grouped page, at rest, under the pointer and in a field', (theme, p, alpha) => {
+  it.each([['light', 0.06, 0.18], ['dark', 0.1, 0.28]] as const)('%s: its text is over 4.5:1 on a card, a page and a grouped page, at rest, under the pointer, in a field and in a neutral Banner', (theme, p, alpha) => {
     const t = themes[theme] as Record<string, string>, fill = tint(parse(t['accent-soft']), parse(t['accent-text']), p), ink = parse(t['accent-on-soft']);
     expect(fill[3]).toBeCloseTo(alpha, 2);
     for (const ground of ['surface', 'bg', 'bg-grouped']) {
-      const page = parse(t[ground]), field = over(parse(t['groove-soft']), page);
-      for (const [state, f, under] of [['at rest', fill, page], ['under the pointer', mix(fill, 0.92, parse(t.accent)), page], ['a chip in a field', fill, field]] as const)
+      const page = parse(t[ground]), field = over(parse(t['groove-soft']), page), banner = over(parse(t.fill), page), hover = mix(fill, 0.92, parse(t.accent));
+      for (const [state, f, under] of [['at rest', fill, page], ['under the pointer', hover, page], ['under the pointer in a neutral Banner', hover, banner], ['a chip in a field', fill, field]] as const)
         expect(contrast(ink, over(f, under)), `${ground}, ${state}`).toBeGreaterThan(4.5);
     }
     /* an attached sidebar's current item: its subtitle and count */

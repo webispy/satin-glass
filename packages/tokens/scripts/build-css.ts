@@ -210,10 +210,10 @@ writeFileSync(new URL('../dist/tokens.css.d.ts', import.meta.url), 'export {};\n
 /* ---- contrast report (WCAG 2): fails the build if a required pair is below its target ---- */
 const pairs: [string, string, number][] = [
   ['label', 'bg', 7], ['label', 'bg-elevated', 7], ['label-secondary', 'bg', 4.5], ['label-secondary', 'bg-grouped', 4.5],
-  ['label-tertiary', 'bg', 4.5], ['label-tertiary', 'surface', 4.5], ['label-tertiary', 'bg-grouped', 4.5], ['accent-text', 'bg', 4.5], ['accent-text', 'bg-elevated', 4.5],
+  ['label-tertiary', 'bg', 4.5], ['label-tertiary', 'surface', 4.5], ['label-tertiary', 'bg-grouped', 4.5], ['accent-text', 'bg-elevated', 4.5],
   /* a text link sits in running text on any ground, a selected table row included (DataTable mixes 9% accent into the surface) */
   ['link-text', 'bg', 4.5], ['link-text', 'bg-grouped', 4.5], ['link-text', 'surface', 4.5], ['link-text', 'bg-elevated', 4.5], ['link-text', 'selected-row', 4.5], ['on-accent', 'accent', 4.5],
-  ['danger-text', 'bg', 4.5], ['success-text', 'bg', 4.5], ['info-text', 'bg', 4.5], ['warning-text', 'bg', 4.5],
+  ['success-text', 'bg', 4.5], ['info-text', 'bg', 4.5], ['warning-text', 'bg', 4.5],
   /* the focus ring on every ground a focused control sits on (#150): the page, a grouped page, a card, a raised
      panel and a selected table row */
   ['focus-ring', 'bg', 3], ['focus-ring', 'bg-grouped', 3], ['focus-ring', 'surface', 3], ['focus-ring', 'bg-elevated', 3], ['focus-ring', 'selected-row', 3],
@@ -243,6 +243,9 @@ pairs.push(['on-accent', 'accent-hover', 4.5], ['on-accent', 'accent-pressed', 4
   /* a placeholder in a field, whose trough is the soft groove */
   ['label-secondary', 'groove-soft@bg', 4.5], ['label-secondary', 'groove-soft@surface', 4.5], ['label-secondary', 'groove-soft@bg-grouped', 4.5],
   ['#ffffff', 'glass-fill-clear@#ffffff', 4.5], ['glass-ink', 'glass-fill@#ffffff', 4.5]);
+/* accent and danger text on the page, a grouped page and a card, bare and under a plain button's or an inline select's
+   fills, hovered or open and pressed (#947). Not checked: the same on glass, or inside a toned Banner */
+for (const text of ['accent-text', 'danger-text']) for (const under of ['bg', 'bg-grouped', 'surface']) pairs.push(...[under, `fill@${under}`, `fill-strong@${under}`].map((g): [string, string, number] => [text, g, 4.5]));
 /* DiffView (#29): a removed side's danger tint and an added side's success tint over the surface: the text on them,
    the numbers and glyphs in secondary text, and the scroller's focus ring drawn over them */
 pairs.push(['label', 'danger-soft@surface', 7], ['label', 'success-soft@surface', 7],
