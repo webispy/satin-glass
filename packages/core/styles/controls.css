@@ -61,8 +61,7 @@
 .sg-button--tinted, .sg-button--neutral:where(:not([aria-pressed="true"])) { box-shadow: var(--_hc, none)var(--_std, var(--_off-line, inset 0 0 0 1px var(--sg-separator-strong))); }
 /* pressed (#382): a plain or neutral button with aria-pressed="true" turns something on and off (8.2). It shows the
    press held: the strong fill, a 1 px stroke in the tertiary label colour (3:1 or more against the fill and against
-   the ground in every theme; the fill alone is about 1.2:1) and the text in the label colour (accent text on the
-   fill falls under 4.5:1). High contrast draws the selection outline over the stroke. Hover and a press keep the fill
+   the ground in every theme; the fill alone is about 1.2:1) and the text in the label colour. High contrast draws the selection outline over the stroke. Hover and a press keep the fill
    (--_sg-pressed, read by their rules). The selector weighs one attribute, as `.sg-button` weighs one class, so an
    app's own rule for its button wins at rest; to change the fill under the pointer and pressed too, it sets
    --_sg-pressed as well. Buttons only: a link has no pressed state. "mixed" is left to the app */

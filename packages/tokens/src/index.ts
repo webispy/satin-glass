@@ -54,17 +54,20 @@ const light = /* @__PURE__ */ (() => ({
   'accent-hover': p.iris[700],
   'accent-pressed': p.iris[800],
   'accent-soft': rgba(p.iris[500], 0.13),
-  'accent-text': p.iris[600],
-  /* text on the soft (tinted) accent fills: darker than accent-text, so tinted buttons and chips reach 4.5:1; a little
-     darker than iris-700, which on the firmer tint of a button (foundation.css) was 4.35:1 hovered on bg-grouped */
-  'accent-on-soft': '#4148c8',
-  /* a text link (Link, .sg-link): one step darker than accent-text, which is 4.21:1 on bg-grouped and 4.36:1 on a
-     selected table row; this one keeps 4.5:1 on every ground a link sits on in running text */
+  /* accent and danger text, one step darker than the fills of the same name: 4.5:1 on the page, a grouped page and a
+     card, and on a control's hover and press fill over each (iris-600 was 4.44 hovered on a card, 3.62 pressed on a
+     grouped page) */
+  'accent-text': p.iris[700],
+  /* text on the soft (tinted) accent fills: a little darker than iris-700, so that a tinted button hovered in a neutral
+     Banner on a grouped page, the darkest ground it has, keeps 4.5:1 (foundation.css mixes its firmer tint) */
+  'accent-on-soft': '#3c42bc',
+  /* a text link (Link, .sg-link): the colour of accent-text here, and a token of its own, as an app may set the two
+     apart; 4.5:1 on every ground a link sits on in running text, a selected table row too */
   'link-text': p.iris[700],
   'on-accent': '#ffffff',
   'success': p.jade[600], 'success-soft': rgba(p.jade[500], 0.14), 'success-text': p.jade[700],
   'warning': p.amber[500], 'warning-soft': rgba(p.amber[400], 0.2), 'warning-text': p.amber[800],
-  'danger': p.ruby[600], 'danger-soft': rgba(p.ruby[500], 0.12), 'danger-text': p.ruby[600], 'danger-on-soft': p.ruby[700],
+  'danger': p.ruby[600], 'danger-soft': rgba(p.ruby[500], 0.12), 'danger-text': p.ruby[700], 'danger-on-soft': p.ruby[700],
   /* filled danger surfaces with white text (badges, destructive filled buttons) */
   'danger-fill': p.ruby[600],
   'badge-fill': p.ruby[600],   /* a count on an icon */
@@ -178,9 +181,9 @@ const lightHc: Semantic = /* @__PURE__ */ (() => ({
   'fill': rgba(p.slate[700], 0.14),
   'fill-strong': rgba(p.slate[700], 0.24),
   'groove': rgba(p.slate[700], 0.24), 'groove-soft': rgba(p.slate[700], 0.14),
-  'accent': p.iris[800], 'accent-hover': p.iris[900], 'accent-pressed': p.iris[950], 'accent-text': p.iris[800], 'accent-on-soft': p.iris[900], 'link-text': p.iris[800],
+  'accent': p.iris[800], 'accent-hover': p.iris[900], 'accent-pressed': p.iris[950], 'accent-text': p.iris[900], 'accent-on-soft': p.iris[900], 'link-text': p.iris[800],
   'danger-fill': p.ruby[800], 'danger-on-soft': p.ruby[900], 'badge-fill': p.ruby[800],
-  'danger-text': p.ruby[800], 'success-text': p.jade[800], 'info-text': p.azure[800], 'warning-text': p.amber[900],
+  'danger-text': p.ruby[900], 'success-text': p.jade[800], 'info-text': p.azure[800], 'warning-text': p.amber[900],
   'focus-ring': '#000000',
   'glass-fill': '#ffffff', 'glass-fill-strong': '#ffffff', 'glass-fill-subtle': '#ffffff', 'glass-fill-clear': 'rgba(0, 0, 0, 0.72)',
   'glass-rim-lit': '#000000', 'glass-rim-shade': '#000000', 'glass-rim-mid': '#000000', 'glass-rim-width': '1.5px', 'glass-grain': 'none', 'glass-depth': 'rgba(255, 255, 255, 0)', 'glass-highlight': 'rgba(255, 255, 255, 0)',

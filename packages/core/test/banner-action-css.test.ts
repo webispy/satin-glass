@@ -101,9 +101,9 @@ describe('a tinted action in a toned Banner', () => {
       expect(r[state][1], `${r.tone} on ${r.g}, ${state}`).toBeGreaterThan(7);
     }
     expect(card(theme, 'rest')).toEqual(theme === 'light-hc'
-      ? [[9.75, 14.5], [9.68, 14.46], [9.55, 13.87], [9.66, 13.79]] : [[7.83, 9.08], [7.81, 8.95], [8.04, 9.23], [8.1, 9.37]]);
+      ? [[9.75, 14.5], [9.68, 14.46], [9.55, 13.87], [9.66, 13.6]] : [[7.83, 9.08], [7.81, 8.95], [8.04, 9.23], [8.1, 9.37]]);
     expect(card(theme, 'hover')).toEqual(theme === 'light-hc'
-      ? [[8.61, 13.49], [8.54, 13.47], [8.42, 12.79], [8.53, 12.65]] : [[7.89, 8.07], [7.89, 7.94], [8.13, 8.2], [8.17, 8.33]]);
+      ? [[8.61, 13.49], [8.54, 13.47], [8.42, 12.79], [8.53, 12.4]] : [[7.89, 8.07], [7.89, 7.94], [8.13, 8.2], [8.17, 8.33]]);
   });
   it.each(['light-hc', 'dark-hc'] as const)('%s: the fill stands off the banner as the accent\'s did, to within 0.02 of its ratio', (theme) => {
     /* neither reaches 3:1, before or now: 1.12 to 1.45. Dark high contrast, info on a page: 1.45 before, 1.44 now */
@@ -115,16 +115,16 @@ describe('a tinted action in a toned Banner', () => {
       expect(r[state][1], `${r.tone} on ${r.g}, ${state}`).toBeGreaterThan(7);
     }
     expect(card(theme, 'rest')).toEqual(theme === 'light'
-      ? [[5.36, 11.19], [5.32, 11.15], [5.24, 10.7], [5.31, 10.97]] : [[6.04, 7.88], [6.02, 7.76], [6.2, 8.04], [6.25, 8.21]]);
+      ? [[5.93, 11.19], [5.88, 11.15], [5.8, 10.7], [5.87, 10.57]] : [[6.04, 7.88], [6.02, 7.76], [6.2, 8.04], [6.25, 8.21]]);
     expect(card(theme, 'hover')).toEqual(theme === 'light'
-      ? [[4.89, 10.51], [4.85, 10.48], [4.78, 9.97], [4.84, 10.27]] : [[5.8, 7.15], [5.8, 7.03], [5.98, 7.3], [6.01, 7.46]]);
+      ? [[5.41, 10.51], [5.37, 10.48], [5.29, 9.97], [5.36, 9.77]] : [[5.8, 7.15], [5.8, 7.03], [5.98, 7.3], [6.01, 7.46]]);
     /* the least on any of the three grounds, at rest and under the pointer: in dark, success on a card */
-    expect([Math.min(...all(theme).map((r) => r.rest[1])), Math.min(...all(theme).map((r) => r.hover[1]))].map(round)).toEqual(theme === 'light' ? [9.5, 8.87] : [7.76, 7.03]);
+    expect([Math.min(...all(theme).map((r) => r.rest[1])), Math.min(...all(theme).map((r) => r.hover[1]))].map(round)).toEqual(theme === 'light' ? [9.26, 8.59] : [7.76, 7.03]);
   });
   it('under the pointer the fill steps away from the fill at rest: by how much, beside the accent\'s, in the four themes', () => {
     const span = (theme: ThemeName, i: 0 | 1) => { const v = all(theme).map((r) => r.step[i]); return [Math.min(...v), Math.max(...v)].map(round); };
     const THEMES = ['light', 'dark', 'light-hc', 'dark-hc'] as const;
     expect(THEMES.map((t) => span(t, 0))).toEqual([[1.09, 1.1], [1.04, 1.06], [1.13, 1.13], [1.01, 1.01]]);   /* the accent's */
-    expect(THEMES.map((t) => span(t, 1))).toEqual([[1.06, 1.07], [1.1, 1.12], [1.07, 1.09], [1.12, 1.14]]);   /* the tone's */
+    expect(THEMES.map((t) => span(t, 1))).toEqual([[1.06, 1.08], [1.1, 1.12], [1.07, 1.1], [1.12, 1.14]]);   /* the tone's */
   });
 });
