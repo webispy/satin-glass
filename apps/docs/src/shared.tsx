@@ -4,6 +4,7 @@ import { Accordion, Button, Code, CodeBlock, Menu, MenuItem, Text } from '@satin
 import { AppWindow, BookOpenText, ChevronDown, FileCode2, ListTree, SquareTerminal } from 'lucide-react';
 import { L, useT } from './i18n';
 import { useSite } from './frame';
+import { partsOf } from './address';
 import { opensElsewhere } from './keys';
 
 /** The onClick of an in-page link of a demo (a footnote, a tag's subject): the docs route by the hash, so it moves the
@@ -90,7 +91,7 @@ function Contents({ root, tab }: { root: RefObject<HTMLDivElement | null>; tab: 
          gallery's front page */
       const hrefOf = (h: HTMLElement) => {
         const sec = h.parentElement?.closest<HTMLElement>('section[id^="demo-"]');
-        return sec && h.parentElement === sec ? `${location.hash.split('/').slice(0, 2).join('/') || '#/'}/${sec.id.slice(5)}` : location.hash || '#/';
+        return sec && h.parentElement === sec ? `#/${partsOf(location.hash)?.[0] ?? ''}/${sec.id.slice(5)}` : location.hash || '#/';
       };
       setHeads(hs.map((h) => ({ id: h.id, text: (h.querySelector('code')?.textContent ?? h.textContent ?? '').trim(), sub: h.tagName === 'H3', href: hrefOf(h) })));
     };
@@ -254,6 +255,19 @@ export function GuideTable({ label, head, rows, code = true }: { label: string; 
   );
 }
 
+/** An example's source, to copy, after a note on what it needs besides the library. */
+export function ExampleCode({ code }: { code: string }) {
+  return (
+    <>
+      {/* an example's icons come from a package of their own: said here, once, for every example that uses them */}
+      {/from 'lucide-react'/.test(code) && <Text variant="footnote" tone="secondary"><L
+        en={<>The icons come from <Code>lucide-react</Code>, which the library does not include. Install it with <Code>npm i lucide-react</Code>, or use icons of your own.</>}
+        ko={<>아이콘은 <Code>lucide-react</Code>에서 가져옵니다. 이 패키지는 라이브러리에 포함되어 있지 않으므로 <Code>npm i lucide-react</Code>로 설치하거나 앱에서 쓰는 아이콘으로 바꾸세요.</>} /></Text>}
+      <Snippet lang="tsx" raw>{code}</Snippet>
+    </>
+  );
+}
+
 /** How to use it: a small example module, run live and shown as the code it is (the same file, imported with ?raw),
     so the code on the page is the code that runs and can be copied whole. */
 export function Usage({ title, example: Example, code, pause }: { title?: ReactNode; example: ComponentType; code: string; /** its effects stop while it is closed, for one that runs by itself (its state must do without them) */ pause?: boolean }) {
@@ -278,11 +292,7 @@ export function Usage({ title, example: Example, code, pause }: { title?: ReactN
               {/* an example's placeholder link (href="#") would open the gallery's overview: here it goes nowhere */}
               <div className="usage__live" onClick={(e) => { if ((e.target as Element).closest('a[href="#"]')) e.preventDefault(); }}>{seen && <Activity mode={pause && away ? 'hidden' : 'visible'}><Example /></Activity>}</div>
             </figure>
-            {/* an example's icons come from a package of their own: said here, once, for every example that uses them */}
-            {/from 'lucide-react'/.test(code) && <Text variant="footnote" tone="secondary"><L
-              en={<>The icons come from <Code>lucide-react</Code>, which the library does not include. Install it with <Code>npm i lucide-react</Code>, or use icons of your own.</>}
-              ko={<>아이콘은 <Code>lucide-react</Code>에서 가져옵니다. 이 패키지는 라이브러리에 포함되어 있지 않으므로 <Code>npm i lucide-react</Code>로 설치하거나 앱에서 쓰는 아이콘으로 바꾸세요.</>} /></Text>}
-            <Snippet lang="tsx" raw>{code}</Snippet>
+            <ExampleCode code={code} />
           </div>
         ),
       }]} />

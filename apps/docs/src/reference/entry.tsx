@@ -1,19 +1,22 @@
 /* The reference's entries (reference/#/Button): one per exported component for an app developer looking up an option
-   and for a designer or tester checking a build against the design language — its options first, then its parts with
-   their tokens, variants, states, how each setting redraws it, motion, accessibility, and where it is shown and
-   tested; one per type (its fields, or its definition), per hook and per function (its signatures, parameters and
+   and for a designer or tester checking a build against the design language — an example that works, its options and
+   accessibility, then, folded, its parts with their tokens, variants, states, how each setting redraws it, motion, and
+   where it is shown and tested; one per type (its fields, or its definition), per hook and per function (its signatures, parameters and
    what it returns); and the index of them all. scripts/docs-specs.mjs reads all of it from the stylesheets and the
    code into generated/specs.json when the docs start or build, and scripts/docs-props.mjs from the types into
    generated/props.json. Each entry links to its demo in the gallery, where a demo names it. */
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Code, Link, List, ListItem, SearchField, Select, Text } from '@satin-glass/react';
+import { Fragment, use, useEffect, useRef, useState, type ComponentType, type MouseEvent, type ReactNode } from 'react';
+import { Accordion, Button, Code, Link, List, ListItem, SearchField, Select, Text } from '@satin-glass/react';
 import { PanelsTopLeft } from 'lucide-react';
 import SPECS from '../generated/specs.json';
 import { ALL, ApiTable, CodeLines, Params, Returns, TypeText } from '../api';
-import { Page, Section } from '../shared';
+import { ExampleCode, Page, Section } from '../shared';
+import EXAMPLES from './examples.json';
 import { useSite } from '../frame';
 import { L, useLang, useT, type Pair } from '../i18n';
 import { returning } from '../scroll';
+import { partsOf } from '../address';
+import { opensElsewhere } from '../keys';
 import { A2UI_README, NoMatch, matches, searchKey } from '../search';
 
 type Props = Record<string, string>;
@@ -209,18 +212,91 @@ const focusTitle = (el: HTMLElement | null) => {
   if (!h) return;
   h.tabIndex = -1; h.focus({ preventScroll: true });
 };
-function useFocusTitle() {
+function useFocusTitle(section = '') {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const moved = kept.moved; kept.moved = false;
-    if (moved) focusTitle(ref.current);
+    if (moved && !section) focusTitle(ref.current);   /* a section's address: its heading instead (useSection) */
   }, []);
   return ref;
 }
+/* a section's heading at the top, with the focus; whether the entry has that section */
+const toSection = (id: string) => {
+  const h = document.querySelector<HTMLElement>(`#demo-${id} > :is(h2, h4)`);
+  if (!h) return false;
+  h.tabIndex = -1; h.focus({ preventScroll: true });
+  h.scrollIntoView({ block: 'start' });
+  return true;
+};
+/* the history entry last gone to: the page drawn again for it (another language) stays where it is */
+let landed: unknown;
+/* an address that names a section (#/Button/parts) goes to it; one of the same entry that names none, or one this
+   component does not have, to the entry's top. A reader who comes back (Back, a reload) gets the place they left
+   (scroll.ts) */
+function useSection(hash: string, section: string) {
+  const first = useRef(true);
+  useEffect(() => {
+    const fresh = first.current, at = (history.state as { sgEntry?: string } | null)?.sgEntry;
+    first.current = false; kept.moved = false;
+    if (at && at === landed) return;
+    if (returning()) { landed = at; return; }
+    const f = requestAnimationFrame(() => { landed = at; if (!(section && toSection(section)) && !fresh) scrollTo(0, 0); });
+    return () => { cancelAnimationFrame(f); first.current = fresh; };
+  }, [hash]);   // eslint-disable-line react-hooks/exhaustive-deps
+}
 
-export function Sheet({ name }: { name: string }) {
+/* a section of the style details: its heading links to itself, as the contents list leaves it out */
+function Part({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  const at = partsOf(location.hash)?.[0] ?? '';
+  return <section className="spec__part" id={`demo-${id}`}><h4><a href={`#/${at}/${id}`} onClick={(e) => { if (location.hash === `#/${at}/${id}` && !opensElsewhere(e)) { e.preventDefault(); toSection(id); } }}>{title}</a></h4>{children}</section>;
+}
+
+/* the gallery's copyable examples, each loaded with its source when an entry that shows it opens: before the page is
+   drawn, so that nothing moves as it comes. One that does not load is null, and the entry says so in its place */
+const MODS = import.meta.glob<{ default: ComponentType }>('../examples/*.tsx'), SOURCES_OF = import.meta.glob<string>('../examples/*.tsx', { query: '?raw', import: 'default' });
+const EXAMPLE_OF = EXAMPLES as Record<string, string | null>;
+type Example = { Example: ComponentType; code: string };
+const loaded = new Map<string, Promise<Example | null>>();
+const exampleOf = (name: string): Promise<Example | null> => {
+  const file = EXAMPLE_OF[name] ?? '', path = `../examples/${file}.tsx`;
+  let p = loaded.get(file);
+  if (!p) loaded.set(file, p = file ? Promise.all([MODS[path](), SOURCES_OF[path]()]).then(([m, code]) => ({ Example: m.default, code }), () => null) : Promise.resolve(null));
+  return p;
+};
+
+/* an example's links in the page (a tag's, a breadcrumb's) lead to the gallery's pages, or nowhere: none here */
+const inExample = (e: MouseEvent) => { if ((e.target as Element).closest('a[href^="#"]')) e.preventDefault(); };
+
+/* whether the reader left the style details open or closed, kept with the history entry: Back and a reload find the
+   page as long as it was */
+const keptFold = () => (history.state as { sgFold?: boolean } | null)?.sgFold;
+const keepFold = (open: boolean) => history.replaceState({ ...history.state, sgFold: open }, '');
+
+/* the sections an address can name (#/Button/parts): these, then those folded under Style details */
+const OPEN = ['example', 'options', 'accessibility', 'style'], FOLDED = ['overview', 'parts', 'variants', 'states', 'settings', 'motion', 'sources'];
+export const SECTIONS = [...OPEN, ...FOLDED];
+
+/** A component's entry: an example that works, its options and accessibility, then what the stylesheets say of it,
+    folded (long tables, for checking a build). `section`: what the address names; one that is folded is opened. */
+export function Sheet({ name, hash, section }: { name: string; hash: string; section: string }) {
   const t = useT(), site = useSite(), s = COMPONENTS[name];
-  const ref = useFocusTitle();
+  const ref = useFocusTitle(section);
+  const example = use(exampleOf(name));
+  /* opened by its heading, or by an address that names a section in it */
+  const [unfolded, setUnfolded] = useState(() => keptFold() ?? FOLDED.includes(section)), [asked, setAsked] = useState(hash);
+  /* by an address it is open at once (a new one, mounted open): the page goes to a place in it, which has to be there */
+  const [folds, setFolds] = useState(0);
+  if (asked !== hash) {
+    setAsked(hash);
+    const now = keptFold() ?? (FOLDED.includes(section) || unfolded);
+    if (now !== unfolded) { setUnfolded(now); setFolds(folds + 1); }
+  }
+  /* drawn when first opened: the tables are most of the page's elements */
+  const [seen, setSeen] = useState(unfolded);
+  if (unfolded && !seen) setSeen(true);
+  /* each history entry has its own, from the start: Back to one that was folded folds it again */
+  useEffect(() => { if (keptFold() === undefined) keepFold(unfolded); }, [hash]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useSection(hash, section);
   const options = OPTIONS[name]?.props ?? [];
   const e = ALL[name], parent = e?.kind === 'component' ? e.childOf : undefined;
   return (
@@ -231,60 +307,23 @@ export function Sheet({ name }: { name: string }) {
           en={<>Written as a direct child of <Link href={`#/${parent}`}><code>{parent}</code></Link>, which reads its options and draws it; <code>{name}</code> renders nothing on its own.</>}
           ko={<><Link href={`#/${parent}`}><code>{parent}</code></Link>의 직접 자식으로 씁니다. <code>{parent}</code>가 옵션을 읽어 그리며, <code>{name}</code> 자체는 아무것도 렌더링하지 않습니다.</>} /></Text>
       )}
-      <Text as="p" tone="secondary" className="specs__basis">{t({ en: 'Values below are those of the default light theme and the Lively motion personality.', ko: '아래 값은 기본 라이트 테마와 ‘생동’ 모션 성격 기준입니다.' })}</Text>
-      <Section title={t({ en: 'Options', ko: '옵션' })}><ApiTable name={name} heading={false} /></Section>
-
-      <Section title={t({ en: 'Overview', ko: '개요' })}>
-        <dl className="spec__facts">
-          <dt>{t({ en: 'Category', ko: '카테고리' })}</dt><dd>{t(CATEGORY[s.category])}</dd>
-          <dt>{t({ en: 'Options', ko: '옵션' })}</dt>
-          <dd>{t({ en: `${options.length}, ${options.filter((o) => o.required).length} required`, ko: `${options.length}개, 필수 ${options.filter((o) => o.required).length}개` })}
-            {options.some((o) => o.name === 'labels') && <> · {t({ en: 'built-in words can be changed (labels)', ko: '내장 문구 변경 가능(labels)' })}</>}</dd>
-          <dt>{t({ en: 'Responds to', ko: '대응하는 설정' })}</dt>
-          <dd>{s.settings.length ? s.settings.map((x) => label(SETTING, x, t)).join(', ') : t({ en: 'tokens only', ko: '토큰으로만 대응' })}</dd>
-          <dt>{t({ en: 'Shared styles', ko: '공통 스타일' })}</dt><dd><Tags items={s.shared} /></dd>
-        </dl>
-      </Section>
-
-      <Section title={t({ en: 'Parts', ko: '부위' })}>
-        {s.parts.length ? (
-          <Table wide caption={t({ en: `${name} parts`, ko: `${name} 부위` })}
-            head={[t({ en: 'Part', ko: '부위' }), t({ en: 'Shape and size', ko: '모양과 크기' }), t({ en: 'Spacing', ko: '여백' }), t({ en: 'Text', ko: '글자' }), t({ en: 'Material', ko: '재질' })]}
-            rows={s.parts.map((p) => [<code>{p.cls}</code>, <Values props={{ ...p.vars, ...p.shape }} />, <Values props={p.space} />, <Values props={p.type} />, <Values props={p.material} />])} />
-        ) : <Text tone="secondary" as="p">{s.shared.length
-          ? t({ en: 'No CSS rules of its own: it uses the shared styles above.', ko: '자체 스타일 규칙이 없습니다. 위의 공통 스타일을 씁니다.' })
-          : t({ en: 'No CSS rules of its own.', ko: '자체 스타일 규칙이 없습니다.' })}</Text>}
-      </Section>
-
-      {s.variants.length > 0 && (
-        <Section title={t({ en: 'Variants', ko: '변형' })}>
-          <Table caption={t({ en: `${name} variants`, ko: `${name} 변형` })} head={[t({ en: 'Condition', ko: '조건' }), t({ en: 'What changes', ko: '바뀌는 값' })]}
-            rows={s.variants.map((v) => [<code>{v.when}</code>, <Values props={v.props} />])} />
+      {EXAMPLE_OF[name] && !example && (
+        <Section id="example" title={t({ en: 'Example', ko: '예제' })}>
+          <Text as="p" tone="secondary">{t({ en: 'The example could not be loaded.', ko: '예제를 불러오지 못했습니다.' })}</Text>
+          <Button size="sm" variant="tinted" className="specs__fold" onClick={() => location.reload()}>{t({ en: 'Reload', ko: '다시 불러오기' })}</Button>
         </Section>
       )}
-      {s.states.length > 0 && (
-        <Section title={t({ en: 'States', ko: '상태' })}>
-          <Table caption={t({ en: `${name} states`, ko: `${name} 상태` })} head={[t({ en: 'State', ko: '상태' }), t({ en: 'What changes', ko: '바뀌는 값' })]}
-            rows={s.states.map((v) => [joined(STATE, v.state, t), <Values props={v.props} />])} />
+      {example && (
+        <Section id="example" title={t({ en: 'Example', ko: '예제' })}>
+          {/* the examples' own headings start at h4, as in the gallery's usage cards */}
+          <h3 className="sg-visually-hidden">{t({ en: 'Preview', ko: '미리보기' })}</h3>
+          <div className="usage__preview specs__example"><div className="usage__live" onClick={inExample}><example.Example /></div></div>
+          <Accordion className="specs__fold" items={[{ value: 'code', title: t({ en: 'Code', ko: '코드' }), content: <div className="usage__body"><ExampleCode code={example.code} /></div> }]} />
         </Section>
       )}
-      {s.adapts.length > 0 && (
-        <Section title={t({ en: 'Settings', ko: '설정별 변화' })}>
-          <Table caption={t({ en: `${name} under each setting`, ko: `설정별 ${name}` })} head={[t({ en: 'Setting', ko: '설정' }), t({ en: 'What changes', ko: '바뀌는 값' })]}
-            rows={s.adapts.map((v) => [joined(SETTING, v.setting, t), <Values props={v.props} />])} />
-        </Section>
-      )}
+      <Section id="options" title={t({ en: 'Options', ko: '옵션' })}><ApiTable name={name} heading={false} /></Section>
 
-      <Section title={t({ en: 'Motion', ko: '모션' })}>
-        {s.motion.length > 0 && (
-          <Table caption={t({ en: `${name} motion`, ko: `${name} 모션` })} head={[t({ en: 'Part', ko: '부위' }), t({ en: 'Condition', ko: '조건' }), t({ en: 'Value', ko: '값' })]}
-            rows={s.motion.map((m) => [<code>{m.part}</code>, m.when ? <code>{m.when}</code> : t({ en: 'always', ko: '항상' }), <><code>{m.prop}</code> <code className="api__type">{m.value}</code></>])} />
-        )}
-        <p className="api__desc spec__note">{t({ en: 'Driven by code (springs, drags)', ko: '코드로 제어하는 모션(스프링, 드래그)' })}: <Tags items={s.jsMotion} />
-          {!s.motion.length && !s.jsMotion.length && <> · {t({ en: 'nothing moves', ko: '움직임 없음' })}</>}</p>
-      </Section>
-
-      <Section title={t({ en: 'Accessibility', ko: '접근성' })}>
+      <Section id="accessibility" title={t({ en: 'Accessibility', ko: '접근성' })}>
         <dl className="spec__facts">
           <dt>{t({ en: 'Roles', ko: '역할' })}</dt><dd><Tags items={s.a11y.roles} /></dd>
           <dt>ARIA</dt><dd><Tags items={s.a11y.aria} /></dd>
@@ -293,14 +332,74 @@ export function Sheet({ name }: { name: string }) {
         </dl>
       </Section>
 
-      <Section title={t({ en: 'Docs, tests and styles', ko: '문서, 테스트, 스타일' })}>
-        <dl className="spec__facts">
-          <dt>{t({ en: 'Gallery pages', ko: '갤러리 페이지' })}</dt>
-          <dd>{s.pages.includes('*') ? t({ en: 'every page', ko: '모든 페이지' }) : s.pages.length ? s.pages.map((p, i) => <Fragment key={p}>{i > 0 && ' '}<Link href={site('gallery', `#/${p}`)}>{p}</Link></Fragment>) : '–'}</dd>
-          <dt>{t({ en: 'e2e tests', ko: 'e2e 테스트' })}</dt><dd><Tags items={s.suites} /></dd>
-          <dt>{t({ en: 'Stylesheets', ko: '스타일시트' })}</dt><dd><Tags items={s.stylesheets} /></dd>
-          {s.styledIn.length > 0 && <><dt>{t({ en: 'Restyled inside', ko: '다른 컴포넌트에서 재정의' })}</dt><dd><Tags items={s.styledIn} /></dd></>}
-        </dl>
+      <Section id="style" title={t({ en: 'Style details', ko: '스타일 상세' })}>
+        <Accordion key={folds} className="specs__fold" expanded={unfolded ? ['style'] : []} onExpandedChange={(v) => { setUnfolded(v.length > 0); keepFold(v.length > 0); }} items={[{
+          value: 'style', title: t({ en: 'Parts, variants, states, settings and motion', ko: '부위, 변형, 상태, 설정, 모션' }),
+          content: seen && (
+            <>
+              <Text as="p" tone="secondary" className="specs__basis">{t({ en: 'Values below are those of the default light theme and the Lively motion personality.', ko: '아래 값은 기본 라이트 테마와 ‘생동’ 모션 성격 기준입니다.' })}</Text>
+            <Part id="overview" title={t({ en: 'Overview', ko: '개요' })}>
+              <dl className="spec__facts">
+                <dt>{t({ en: 'Category', ko: '카테고리' })}</dt><dd>{t(CATEGORY[s.category])}</dd>
+                <dt>{t({ en: 'Options', ko: '옵션' })}</dt>
+                <dd>{t({ en: `${options.length}, ${options.filter((o) => o.required).length} required`, ko: `${options.length}개, 필수 ${options.filter((o) => o.required).length}개` })}
+                  {options.some((o) => o.name === 'labels') && <> · {t({ en: 'built-in words can be changed (labels)', ko: '내장 문구 변경 가능(labels)' })}</>}</dd>
+                <dt>{t({ en: 'Responds to', ko: '대응하는 설정' })}</dt>
+                <dd>{s.settings.length ? s.settings.map((x) => label(SETTING, x, t)).join(', ') : t({ en: 'tokens only', ko: '토큰으로만 대응' })}</dd>
+                <dt>{t({ en: 'Shared styles', ko: '공통 스타일' })}</dt><dd><Tags items={s.shared} /></dd>
+              </dl>
+            </Part>
+
+            <Part id="parts" title={t({ en: 'Parts', ko: '부위' })}>
+              {s.parts.length ? (
+                <Table wide caption={t({ en: `${name} parts`, ko: `${name} 부위` })}
+                  head={[t({ en: 'Part', ko: '부위' }), t({ en: 'Shape and size', ko: '모양과 크기' }), t({ en: 'Spacing', ko: '여백' }), t({ en: 'Text', ko: '글자' }), t({ en: 'Material', ko: '재질' })]}
+                  rows={s.parts.map((p) => [<code>{p.cls}</code>, <Values props={{ ...p.vars, ...p.shape }} />, <Values props={p.space} />, <Values props={p.type} />, <Values props={p.material} />])} />
+              ) : <Text tone="secondary" as="p">{s.shared.length
+                ? t({ en: 'No CSS rules of its own: it uses the shared styles above.', ko: '자체 스타일 규칙이 없습니다. 위의 공통 스타일을 씁니다.' })
+                : t({ en: 'No CSS rules of its own.', ko: '자체 스타일 규칙이 없습니다.' })}</Text>}
+            </Part>
+
+            {s.variants.length > 0 && (
+              <Part id="variants" title={t({ en: 'Variants', ko: '변형' })}>
+                <Table caption={t({ en: `${name} variants`, ko: `${name} 변형` })} head={[t({ en: 'Condition', ko: '조건' }), t({ en: 'What changes', ko: '바뀌는 값' })]}
+                  rows={s.variants.map((v) => [<code>{v.when}</code>, <Values props={v.props} />])} />
+              </Part>
+            )}
+            {s.states.length > 0 && (
+              <Part id="states" title={t({ en: 'States', ko: '상태' })}>
+                <Table caption={t({ en: `${name} states`, ko: `${name} 상태` })} head={[t({ en: 'State', ko: '상태' }), t({ en: 'What changes', ko: '바뀌는 값' })]}
+                  rows={s.states.map((v) => [joined(STATE, v.state, t), <Values props={v.props} />])} />
+              </Part>
+            )}
+            {s.adapts.length > 0 && (
+              <Part id="settings" title={t({ en: 'Settings', ko: '설정별 변화' })}>
+                <Table caption={t({ en: `${name} under each setting`, ko: `설정별 ${name}` })} head={[t({ en: 'Setting', ko: '설정' }), t({ en: 'What changes', ko: '바뀌는 값' })]}
+                  rows={s.adapts.map((v) => [joined(SETTING, v.setting, t), <Values props={v.props} />])} />
+              </Part>
+            )}
+
+            <Part id="motion" title={t({ en: 'Motion', ko: '모션' })}>
+              {s.motion.length > 0 && (
+                <Table caption={t({ en: `${name} motion`, ko: `${name} 모션` })} head={[t({ en: 'Part', ko: '부위' }), t({ en: 'Condition', ko: '조건' }), t({ en: 'Value', ko: '값' })]}
+                  rows={s.motion.map((m) => [<code>{m.part}</code>, m.when ? <code>{m.when}</code> : t({ en: 'always', ko: '항상' }), <><code>{m.prop}</code> <code className="api__type">{m.value}</code></>])} />
+              )}
+              <p className="api__desc spec__note">{t({ en: 'Driven by code (springs, drags)', ko: '코드로 제어하는 모션(스프링, 드래그)' })}: <Tags items={s.jsMotion} />
+                {!s.motion.length && !s.jsMotion.length && <> · {t({ en: 'nothing moves', ko: '움직임 없음' })}</>}</p>
+            </Part>
+
+            <Part id="sources" title={t({ en: 'Docs, tests and styles', ko: '문서, 테스트, 스타일' })}>
+              <dl className="spec__facts">
+                <dt>{t({ en: 'Gallery pages', ko: '갤러리 페이지' })}</dt>
+                <dd>{s.pages.includes('*') ? t({ en: 'every page', ko: '모든 페이지' }) : s.pages.length ? s.pages.map((p, i) => <Fragment key={p}>{i > 0 && ' '}<Link href={site('gallery', `#/${p}`)}>{p}</Link></Fragment>) : '–'}</dd>
+                <dt>{t({ en: 'e2e tests', ko: 'e2e 테스트' })}</dt><dd><Tags items={s.suites} /></dd>
+                <dt>{t({ en: 'Stylesheets', ko: '스타일시트' })}</dt><dd><Tags items={s.stylesheets} /></dd>
+                {s.styledIn.length > 0 && <><dt>{t({ en: 'Restyled inside', ko: '다른 컴포넌트에서 재정의' })}</dt><dd><Tags items={s.styledIn} /></dd></>}
+              </dl>
+            </Part>
+            </>
+          ),
+        }]} />
       </Section>
       <Neighbours name={name} />
     </Page>

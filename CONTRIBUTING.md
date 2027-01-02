@@ -116,8 +116,9 @@ Signed-off-by: Your Name <you@example.com>
    English and Korean; the component reads them with `useMessages` (`messages.ts`). Give every option JSDoc.
 4. Show it in the docs: a section on its category page of the gallery in both languages, with its name in the
    section's `refs` (the section then links to its reference entry, and the entry back to the section), and a usage
-   example in `apps/docs/src/examples/`. Run `node scripts/docs-props.mjs`; its reference entry is generated.
-   The category table in the Getting started guide is drawn from the same file, so it needs no edit.
+   example in `apps/docs/src/examples/`, named for the component in `apps/docs/src/reference/examples.json` (`null` for
+   one without). Run `node scripts/docs-props.mjs`; the rest of its reference entry is generated.
+   The category table in the Getting started guide is drawn from what that script writes, so it needs no edit.
 5. Add unit tests for its behaviour. Once the design is chosen, add e2e for interaction and motion (see below).
    The suites that walk every page (`corners`, `target-size`, `blur-budget`, `focus`, `edge` with 320 px reflow, `axe`,
    `matrix`, `sweep`, `css-split`, `i18n`) pick it up by themselves.
