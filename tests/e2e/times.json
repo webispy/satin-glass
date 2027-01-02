@@ -52,6 +52,7 @@
   "progress keeps momentum across updates": { "chromium": 2 },
   "prose": { "chromium": 11, "firefox": 17, "webkit": 14 },
   "reduced motion": { "chromium": 88, "firefox": 92, "webkit": 109 },
+  "reference states": { "chromium": 18, "firefox": 22, "webkit": 17 },
   "release velocity (touch)": { "chromium": 43 },
   "render matrix": { "chromium 1/3": 193, "chromium 2/3": 137, "chromium 3/3": 162, "chromium en 1/3": 165, "chromium en 2/3": 121, "chromium en 3/3": 145, "firefox 1/2": 237, "firefox 2/2": 208, "webkit 1/2": 233, "webkit 2/2": 237 },
   "ribbon chart": { "chromium": 27, "firefox": 37, "webkit": 42 },

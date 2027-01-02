@@ -139,6 +139,8 @@ perEngine(checks, 'calendar heatmap', 'spec/calendar-heatmap.spec.mjs');
 perEngine(checks, 'transitiongraph', 'spec/transitiongraph.spec.mjs');
 perEngine(checks, 'sequencechart', 'spec/sequencechart.spec.mjs');
 perEngine(checks, 'the docs site: three documents, header, page frame', 'spec/site.spec.mjs');
+/* a reference entry's states side by side (#940): the ones drawn against the ones the pointer and the keyboard draw */
+perEngine(checks, 'reference states', 'spec/reference-states.spec.mjs');
 perEngine(checks, 'axe', 'spec/axe.spec.mjs');
 sharded(checks, 'render matrix', 'spec/matrix.spec.mjs', (b) => (b === 'chromium' ? 3 : 2));
 /* English, the default language, whose labels run longer: in the full run (every engine, no suites picked, not

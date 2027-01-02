@@ -595,7 +595,7 @@ test('reference entries opened directly: a hook, a type alias, a declarative chi
 test('reference entry: the example, what is folded, and links to a section', async ({ newPage }) => {
   const p = await open(newPage, `${pw.REFERENCE}/${withQ('lang=ko')}#/Button`);
   const heads = () => p.$$eval('.docs__page .section > h2', (hs) => hs.map((h) => h.parentElement.id.slice(5)));
-  check('reference #/Button: the example first, then options, accessibility, the style details', (await entry(p, 'Button')) && (await heads()).join() === 'example,options,accessibility,style', (await heads()).join());
+  check('reference #/Button: the example first, then options, states, accessibility, the style details', (await entry(p, 'Button')) && (await heads()).join() === 'example,options,comparison,accessibility,style', (await heads()).join());
   check('reference #/Button: no style table drawn until it is asked for', (await p.locator('.spec__part').count()) === 0);
   const live = p.locator('#demo-example .usage__live').getByRole('button', { name: 'Save' });
   await live.click();
